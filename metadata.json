@@ -1,0 +1,6 @@
+{
+  "name": "SalePilot",
+  "description": "AI-powered chat commerce platform integrating social channels with Odoo ERP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

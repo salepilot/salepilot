@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #4F46E5; /* Indigo 600 */
+  --color-primary-hover: #4338CA; /* Indigo 700 */
+  --color-bg-app: #F9FAFB; /* Gray 50 */
+  --color-card-bg: #FFFFFF;
+  --color-text-main: #111827; /* Gray 900 */
+}
