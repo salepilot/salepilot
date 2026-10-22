@@ -1,0 +1,47 @@
+import React, { forwardRef } from 'react';
+
+export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+  label?: React.ReactNode;
+  description?: React.ReactNode;
+}
+
+export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
+  ({ className = '', label, description, id, disabled, checked, ...props }, ref) => {
+    const generatedId = React.useId();
+    const switchId = id || generatedId;
+
+    return (
+      <div className="flex items-center justify-between gap-4 min-h-[44px] py-1 select-none">
+        {(label || description) && (
+          <label htmlFor={switchId} className="cursor-pointer text-sm flex-1">
+            {label && (
+              <span className="font-medium text-[var(--color-text)] block">{label}</span>
+            )}
+            {description && (
+              <span className="text-xs text-[var(--color-text-muted)] mt-0.5 block">
+                {description}
+              </span>
+            )}
+          </label>
+        )}
+        <div className="relative inline-flex items-center shrink-0">
+          <input
+            type="checkbox"
+            role="switch"
+            ref={ref}
+            id={switchId}
+            disabled={disabled}
+            checked={checked}
+            className="peer sr-only"
+            {...props}
+          />
+          <div className={`w-12 h-7 rounded-full bg-[var(--color-border-strong)] peer-checked:bg-[var(--color-primary)] transition-colors duration-200 cursor-pointer peer-disabled:opacity-50 peer-disabled:cursor-not-allowed peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-[var(--color-primary)] ${className}`}>
+            <div className="w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-200 translate-x-1 translate-y-1 peer-checked:translate-x-6" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+Switch.displayName = 'Switch';

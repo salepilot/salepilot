@@ -1,0 +1,84 @@
+import React, { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import { IconButton } from '../atoms/IconButton';
+
+export interface SheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  children: React.ReactNode;
+  position?: 'bottom' | 'right';
+}
+
+export const Sheet: React.FC<SheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  position = 'bottom',
+}) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else {
+      if (dialog.open) {
+        dialog.close();
+      }
+    }
+  }, [isOpen]);
+
+  const handleCancel = (e: React.SyntheticEvent<HTMLDialogElement, Event>) => {
+    e.preventDefault();
+    onClose();
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (e.target === dialogRef.current) {
+      onClose();
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const positionStyles =
+    position === 'bottom'
+      ? 'w-full max-w-lg mt-auto mb-0 rounded-t-3xl rounded-b-none border-t border-[var(--color-border)] animate-slide-up'
+      : 'w-full max-w-sm ml-auto mr-0 h-full rounded-l-2xl rounded-r-none border-l border-[var(--color-border)] animate-slide-left';
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onCancel={handleCancel}
+      onClick={handleBackdropClick}
+      className={`p-0 bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
+    >
+      <div className="flex flex-col h-full max-h-[85dvh] safe-padding-bottom">
+        {position === 'bottom' && (
+          <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto my-2.5 shrink-0" />
+        )}
+        <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--color-border-subtle)] shrink-0">
+          <div className="text-base font-semibold text-[var(--color-text)]">
+            {title}
+          </div>
+          <IconButton
+            aria-label="Cerrar panel"
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+          >
+            <X className="w-5 h-5" />
+          </IconButton>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+      </div>
+    </dialog>
+  );
+};

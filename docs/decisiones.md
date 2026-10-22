@@ -142,3 +142,13 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
 | | 0 | | |
+| 2026-10-22 | 1 | Orden secuencial de refactor por fases alineado a la guía | Evitar refactorizar auth o UI antes de establecer boundaries y contrato OpenAPI |
+| 2026-10-22 | 1 | Rescate de página Leads.tsx en la ruta de pedidos/contactos (Sesión 10) | Evitar código huérfano y aprovechar componentes ya desarrollados |
+| 2026-10-22 | 2 | Estructura FSD Single SPA con boundaries por ESLint | Prevenir acoplamiento entre dominios sin sobrecoste de infraestructura monorepo |
+| 2026-10-22 | 2 | i18n con catálogo fuertemente tipado desde es-CO | Garantizar autocompletado y detección de claves faltantes en tiempo de compilación |
+| 2026-10-22 | 3 | Uso de `<dialog>` nativo para modales y hojas | Garantizar accesibilidad de foco, escape por teclado y compatibilidad estricta con CSP |
+| 2026-10-22 | 3 | Sanitización estricta de marcas por tenant vía CSSOM | Permitir temas por negocio (colores hex, https logos) previniendo inyección de código |
+| 2026-10-22 | 4 | Shell adaptativo con navegación dividida por viewport | Proporcionar experiencia móvil first con barra fija e interfaz de escritorio con sidebar colapsable |
+| 2026-10-22 | 4 | Control de navegación con RequireAuth y RequireRole en React Router | Garantizar que el renderizado por rol sea seguro en cliente y muestre pantalla 403 contextual |
+| 2026-10-22 | 4 | Sincronización de estado de UI y filtros en la URL con useSearchParams | Asegurar que filtros, búsquedas y paginación se preserven en enlaces compartibles y recargas |
+

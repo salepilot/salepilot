@@ -1,0 +1,2853 @@
+openapi: 3.1.0
+info:
+  title: Panel de Bots de Ventas y Tienda API
+  version: 0.1.0
+  description: Contrato de API como fuente de verdad para el panel de gestión de bots de ventas, suscripciones y superficie pública de comercio.
+servers:
+  - url: /api/v1
+    description: Servidor de API v1
+security:
+  - BearerAuth: []
+
+paths:
+  # ---------------------------------------------------------------------------
+  # AUTENTICACIÓN Y CUENTA
+  # ---------------------------------------------------------------------------
+  /auth/login:
+    post:
+      summary: Iniciar sesión con correo y contraseña
+      operationId: authLogin
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+                password:
+                  type: string
+                  format: password
+                  example: ClaveSegura123!
+      responses:
+        '200':
+          description: Sesión iniciada correctamente (Access Token en respuesta, Refresh Token en cookie HttpOnly)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, user]
+                properties:
+                  accessToken:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /auth/signup:
+    post:
+      summary: Registro de nueva empresa / usuario
+      operationId: authSignup
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [companyName, fullName, email, password, acceptedTerms, captchaToken]
+              properties:
+                companyName:
+                  type: string
+                  example: Modas Medellín S.A.S.
+                fullName:
+                  type: string
+                  example: Carlos Mendoza
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+                password:
+                  type: string
+                  format: password
+                  example: ClaveSegura123!
+                acceptedTerms:
+                  type: boolean
+                  example: true
+                captchaToken:
+                  type: string
+                  example: captcha_token_abc123
+      responses:
+        '200':
+          description: Respuesta neutral para prevenir enumeración de correos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si el correo es válido y no está registrado, recibirás un enlace de verificación.
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /auth/verify-email:
+    post:
+      summary: Verificación de correo electrónico con token
+      operationId: authVerifyEmail
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  example: vtok_9876543210
+      responses:
+        '200':
+          description: Correo verificado correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Correo verificado exitosamente.
+        '400':
+          $ref: '#/components/responses/400Error'
+
+  /auth/resend-verification:
+    post:
+      summary: Reenviar correo de verificación
+      operationId: authResendVerification
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+      responses:
+        '200':
+          description: Respuesta neutral
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si la cuenta requiere verificación, se ha reenviado el mensaje.
+
+  /auth/forgot-password:
+    post:
+      summary: Solicitar enlace de recuperación de contraseña
+      operationId: authForgotPassword
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+      responses:
+        '200':
+          description: Respuesta neutral
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si el correo está registrado, se enviarán las instrucciones.
+
+  /auth/reset-password:
+    post:
+      summary: Establecer nueva contraseña con token
+      operationId: authResetPassword
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  example: rtok_1234567890
+                newPassword:
+                  type: string
+                  format: password
+                  example: NuevaClave2026!
+      responses:
+        '200':
+          description: Contraseña restablecida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Contraseña actualizada correctamente.
+
+  /auth/refresh:
+    post:
+      summary: Renovar el token de acceso mediante cookie HttpOnly
+      operationId: authRefresh
+      x-roles: [public]
+      security: []
+      responses:
+        '200':
+          description: Token de acceso renovado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken]
+                properties:
+                  accessToken:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /auth/logout:
+    post:
+      summary: Cerrar sesión (invalida cookie y token)
+      operationId: authLogout
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Sesión cerrada correctamente.
+
+  /auth/me:
+    get:
+      summary: Obtener perfil del usuario autenticado
+      operationId: authMe
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Perfil de usuario actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  # ---------------------------------------------------------------------------
+  # CONVERSACIONES Y MENSAJES
+  # ---------------------------------------------------------------------------
+  /conversations:
+    get:
+      summary: Listar conversaciones con filtros y paginación por cursor
+      operationId: listConversations
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [bot_active, waiting_agent, agent_active, closed]
+        - name: assignee
+          in: query
+          required: false
+          schema:
+            type: string
+            example: usr_12345
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: María
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de conversaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+                  nextCursor:
+                    type: [string, "null"]
+                    example: cur_xyz789
+
+  /conversations/{id}:
+    get:
+      summary: Obtener detalle de una conversación
+      operationId: getConversation
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      responses:
+        '200':
+          description: Detalle de la conversación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /conversations/{id}/messages:
+    get:
+      summary: Obtener historial de mensajes de una conversación
+      operationId: listMessages
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Mensajes de la conversación
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+                  nextCursor:
+                    type: [string, "null"]
+
+    post:
+      summary: Enviar un mensaje manual a la conversación
+      operationId: createMessage
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  example: Hola, con gusto te ayudo a gestionar el envío a Cali.
+                mediaUrl:
+                  type: [string, "null"]
+      responses:
+        '201':
+          description: Mensaje creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '402':
+          $ref: '#/components/responses/402Error'
+
+  /conversations/{id}/take:
+    post:
+      summary: Tomar la conversación por parte del asesor actual
+      operationId: takeConversation
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      responses:
+        '200':
+          description: Conversación asignada al usuario actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '409':
+          description: La conversación ya está tomada por otro asesor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /conversations/{id}/release:
+    post:
+      summary: Liberar conversación para que vuelva al bot o a la cola
+      operationId: releaseConversation
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      responses:
+        '200':
+          description: Conversación liberada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+
+  /conversations/{id}/close:
+    post:
+      summary: Cerrar la conversación
+      operationId: closeConversation
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      responses:
+        '200':
+          description: Conversación cerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+
+  # ---------------------------------------------------------------------------
+  # CONTACTOS
+  # ---------------------------------------------------------------------------
+  /contacts:
+    get:
+      summary: Listar contactos
+      operationId: listContacts
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Gómez
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de contactos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contact'
+                  nextCursor:
+                    type: [string, "null"]
+
+  /contacts/{id}:
+    get:
+      summary: Obtener información detallada del contacto
+      operationId: getContact
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: con_5001
+      responses:
+        '200':
+          description: Detalle del contacto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  # ---------------------------------------------------------------------------
+  # PEDIDOS (PANEL)
+  # ---------------------------------------------------------------------------
+  /orders:
+    get:
+      summary: Listar pedidos en el panel de administración
+      operationId: listOrders
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+        - name: paymentStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: PED-000123
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de pedidos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: [string, "null"]
+
+  /orders/{id}:
+    get:
+      summary: Detalle de pedido en el panel
+      operationId: getOrder
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '200':
+          description: Detalle del pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  # ---------------------------------------------------------------------------
+  # CONFIGURACIÓN DEL BOT
+  # ---------------------------------------------------------------------------
+  /bot-config:
+    get:
+      summary: Obtener configuración global del bot de ventas
+      operationId: getBotConfig
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Configuración actual del bot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfig'
+
+    put:
+      summary: Actualizar configuración del bot
+      operationId: updateBotConfig
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotConfig'
+      responses:
+        '200':
+          description: Configuración actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfig'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  # ---------------------------------------------------------------------------
+  # CANALES E INTEGRACIONES
+  # ---------------------------------------------------------------------------
+  /channels:
+    get:
+      summary: Listar canales de comunicación
+      operationId: listChannels
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Lista de canales
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Channel'
+
+  /channels/{id}:
+    patch:
+      summary: Actualizar estado o ajustes de un canal
+      operationId: updateChannel
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chn_wa01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [connected, needs_attention, disconnected]
+      responses:
+        '200':
+          description: Canal actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+
+  /integrations:
+    get:
+      summary: Listar integraciones externas
+      operationId: listIntegrations
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Lista de integraciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Integration'
+
+  /integrations/{id}:
+    patch:
+      summary: Actualizar estado de integración
+      operationId: updateIntegration
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: int_shp01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [connected, syncing, sync_error, disconnected]
+      responses:
+        '200':
+          description: Integración actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+
+  # ---------------------------------------------------------------------------
+  # EQUIPO DE TRABAJO
+  # ---------------------------------------------------------------------------
+  /team/members:
+    get:
+      summary: Listar miembros del equipo
+      operationId: listTeamMembers
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Integrantes del equipo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TeamMember'
+
+  /team/invitations:
+    post:
+      summary: Invitar a un nuevo colaborador
+      operationId: createTeamInvitation
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: agente.santiago@ejemplo.co
+                role:
+                  type: string
+                  enum: [admin, agent, viewer]
+                  example: agent
+      responses:
+        '201':
+          description: Invitación creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitationId, email, role, createdAt]
+                properties:
+                  invitationId:
+                    type: string
+                    example: inv_9001
+                  email:
+                    type: string
+                  role:
+                    type: string
+                  createdAt:
+                    type: string
+
+  /team/members/{id}:
+    patch:
+      summary: Actualizar rol, estado o disponibilidad de un integrante
+      operationId: updateTeamMember
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: usr_1002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum: [admin, agent, viewer]
+                status:
+                  type: string
+                  enum: [active, disabled]
+                availability:
+                  type: string
+                  enum: [available, busy, offline]
+      responses:
+        '200':
+          description: Integrante actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+
+    delete:
+      summary: Eliminar o desactivar integrante del equipo
+      operationId: deleteTeamMember
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: usr_1002
+      responses:
+        '200':
+          description: Integrante eliminado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Miembro eliminado del equipo.
+
+  # ---------------------------------------------------------------------------
+  # MÉTRICAS Y DASHBOARD
+  # ---------------------------------------------------------------------------
+  /metrics/summary:
+    get:
+      summary: Resumen de KPIs y serie diaria para el Dashboard
+      operationId: getMetricsSummary
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 7d
+      responses:
+        '200':
+          description: Métricas del dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kpis, dailySeries]
+                properties:
+                  kpis:
+                    type: object
+                    required: [totalConversations, closedSales, totalRevenueCop, avgResponseTimeSeconds]
+                    properties:
+                      totalConversations:
+                        $ref: '#/components/schemas/KpiMetric'
+                      closedSales:
+                        $ref: '#/components/schemas/KpiMetric'
+                      totalRevenueCop:
+                        $ref: '#/components/schemas/KpiMetric'
+                      avgResponseTimeSeconds:
+                        $ref: '#/components/schemas/KpiMetric'
+                  dailySeries:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, conversations, sales, revenueCop]
+                      properties:
+                        date:
+                          type: string
+                          example: "2026-10-21"
+                        conversations:
+                          type: integer
+                          example: 45
+                        sales:
+                          type: integer
+                          example: 12
+                        revenueCop:
+                          type: integer
+                          example: 238000000
+
+  # ---------------------------------------------------------------------------
+  # SUSCRIPCIÓN, PLANES Y CONSUMO (BILLING)
+  # ---------------------------------------------------------------------------
+  /billing/plans:
+    get:
+      summary: Catálogo de planes disponibles (free, pro, business)
+      operationId: listBillingPlans
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Catálogo de planes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Plan'
+
+  /billing/subscription:
+    get:
+      summary: Estado de suscripción actual y periodo de prueba
+      operationId: getSubscriptionState
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Estado de suscripción
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+
+  /billing/entitlements:
+    get:
+      summary: Entitlements (fuente de verdad para límites y funciones habilitadas)
+      operationId: getEntitlements
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Entitlements del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlements'
+
+  /billing/usage:
+    get:
+      summary: Consumo por día y por métrica
+      operationId: getBillingUsage
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Consumo diario
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, metric, count]
+                      properties:
+                        date:
+                          type: string
+                          example: "2026-10-21"
+                        metric:
+                          type: string
+                          example: messages_month
+                        count:
+                          type: integer
+                          example: 350
+
+  /billing/trial/extension-requests:
+    post:
+      summary: Solicitar extensión de prueba de 7 días (máximo una vez)
+      operationId: requestTrialExtension
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Extensión otorgada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, newTrialEndsAt]
+                properties:
+                  message:
+                    type: string
+                    example: Extensión de prueba concedida por 7 días.
+                  newTrialEndsAt:
+                    type: string
+                    example: "2026-11-05T23:59:59Z"
+        '409':
+          description: La extensión ya fue utilizada previamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /billing/checkout-sessions:
+    post:
+      summary: Crear sesión de pago alojado para contratar o cambiar plan
+      operationId: createBillingCheckoutSession
+      x-roles: [owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planId]
+              properties:
+                planId:
+                  type: string
+                  example: plan_pro
+      responses:
+        '200':
+          description: Sesión de checkout creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
+                    example: https://pasarela.ejemplo.co/checkout/chk_session_12345
+
+  /billing/portal-sessions:
+    post:
+      summary: Crear sesión para el portal de facturación
+      operationId: createBillingPortalSession
+      x-roles: [owner]
+      responses:
+        '200':
+          description: URL del portal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
+                    example: https://pasarela.ejemplo.co/portal/usr_session_9988
+
+  /billing/subscription/cancel:
+    post:
+      summary: Solicitar cancelación de la suscripción al final del periodo
+      operationId: cancelSubscription
+      x-roles: [owner]
+      responses:
+        '200':
+          description: Cancelación programada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, cancelAtPeriodEnd]
+                properties:
+                  message:
+                    type: string
+                    example: La suscripción se cancelará al finalizar el periodo actual.
+                  cancelAtPeriodEnd:
+                    type: boolean
+                    example: true
+
+  /billing/subscription/reactivate:
+    post:
+      summary: Reactivar una suscripción pendiente de cancelación
+      operationId: reactivateSubscription
+      x-roles: [owner]
+      responses:
+        '200':
+          description: Suscripción reactivada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, cancelAtPeriodEnd]
+                properties:
+                  message:
+                    type: string
+                    example: Suscripción reactivada.
+                  cancelAtPeriodEnd:
+                    type: boolean
+                    example: false
+
+  # ---------------------------------------------------------------------------
+  # ONBOARDING / ACTIVACIÓN
+  # ---------------------------------------------------------------------------
+  /onboarding/progress:
+    get:
+      summary: Obtener checklist de activación inicial
+      operationId: getOnboardingProgress
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Pasos de activación
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [steps]
+                properties:
+                  steps:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OnboardingStep'
+
+  /onboarding/steps/{id}:
+    patch:
+      summary: Actualizar estado de un paso de activación
+      operationId: updateOnboardingStep
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: connect_channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completed]
+              properties:
+                completed:
+                  type: boolean
+      responses:
+        '200':
+          description: Paso de activación actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingStep'
+
+  # ---------------------------------------------------------------------------
+  # TIENDA PÚBLICA (STOREFRONT)
+  # ---------------------------------------------------------------------------
+  /store/config:
+    get:
+      summary: Configuración de tienda, datos legales del vendedor y políticas
+      operationId: getStoreConfig
+      x-roles: [public]
+      security: []
+      responses:
+        '200':
+          description: Configuración de la tienda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreConfig'
+
+  /store/categories:
+    get:
+      summary: Árbol de categorías públicas de la tienda
+      operationId: listStoreCategories
+      x-roles: [public]
+      security: []
+      responses:
+        '200':
+          description: Categorías de la tienda
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StoreCategory'
+
+  /store/products:
+    get:
+      summary: Buscar y filtrar catálogo de productos con facets
+      operationId: listStoreProducts
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: chaqueta
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            example: ropa-hombre
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [price_asc, price_desc, newest, popular]
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resultados del catálogo con facets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor, facets, priceRange]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StoreProductSummary'
+                  nextCursor:
+                    type: [string, "null"]
+                  facets:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, key, options]
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                        options:
+                          type: array
+                          items:
+                            type: object
+                            required: [value, label, count]
+                            properties:
+                              value:
+                                type: string
+                              label:
+                                type: string
+                              count:
+                                type: integer
+                  priceRange:
+                    type: object
+                    required: [minCop, maxCop]
+                    properties:
+                      minCop:
+                        type: integer
+                      maxCop:
+                        type: integer
+
+  /store/products/{slug}:
+    get:
+      summary: Ficha detallada del producto por slug
+      operationId: getStoreProductBySlug
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chaqueta-cuero-negra
+      responses:
+        '200':
+          description: Ficha completa del producto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreProductDetail'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /store/search/suggestions:
+    get:
+      summary: Sugerencias rápidas de búsqueda para autocompletado
+      operationId: getStoreSearchSuggestions
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: chaq
+      responses:
+        '200':
+          description: Sugerencias de búsqueda
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products, categories]
+                properties:
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, slug, priceCop, imageUrl]
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        priceCop:
+                          type: integer
+                        imageUrl:
+                          type: string
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, slug]
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        slug:
+                          type: string
+
+  # CARRITO DE COMPRAS
+  /store/carts:
+    post:
+      summary: Crear un carrito de compras anónimo
+      operationId: createCart
+      x-roles: [public]
+      security: []
+      responses:
+        '201':
+          description: Carrito creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+
+  /store/carts/{id}:
+    get:
+      summary: Obtener estado actual del carrito
+      operationId: getCart
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+      responses:
+        '200':
+          description: Carrito actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /store/carts/{id}/items:
+    post:
+      summary: Agregar item al carrito
+      operationId: addCartItem
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId:
+                  type: string
+                  example: prd_101
+                variantId:
+                  type: [string, "null"]
+                  example: var_202
+                quantity:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Item agregado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+
+  /store/carts/{id}/items/{itemId}:
+    patch:
+      summary: Modificar cantidad de un item del carrito
+      operationId: updateCartItem
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: item_771
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: integer
+                  example: 2
+      responses:
+        '200':
+          description: Cantidad actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+
+    delete:
+      summary: Eliminar item del carrito
+      operationId: removeCartItem
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: item_771
+      responses:
+        '200':
+          description: Item eliminado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+
+  # CHECKOUT
+  /store/checkouts:
+    post:
+      summary: Iniciar borrador de checkout desde un carrito
+      operationId: createCheckoutDraft
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartId]
+              properties:
+                cartId:
+                  type: string
+                  example: cart_8822001
+      responses:
+        '201':
+          description: Borrador de checkout creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutDraft'
+
+  /store/checkouts/{id}:
+    patch:
+      summary: Actualizar borrador de checkout (contacto, dirección, método de entrega, pago)
+      operationId: updateCheckoutDraft
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chk_330011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact:
+                  type: object
+                  properties:
+                    fullName:
+                      type: string
+                      example: María Paula Torres
+                    email:
+                      type: string
+                      format: email
+                      example: maria.torres@ejemplo.co
+                    phone:
+                      type: string
+                      example: "+573001234567"
+                shippingAddress:
+                  type: object
+                  properties:
+                    addressLine:
+                      type: string
+                      example: Calle 100 # 15-20 Apt 402
+                    city:
+                      type: string
+                      example: Bogotá D.C.
+                    department:
+                      type: string
+                      example: Cundinamarca
+                    notes:
+                      type: string
+                      example: Dejar en portería
+                deliveryOptionId:
+                  type: string
+                  example: del_standard
+                paymentMethodKind:
+                  type: string
+                  enum: [hosted_redirect, cash_on_delivery, bank_transfer, cash_voucher]
+                  example: hosted_redirect
+      responses:
+        '200':
+          description: Checkout actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutDraft'
+
+  /store/checkouts/{id}/delivery-options:
+    get:
+      summary: Obtener opciones de envío con costo y plazo
+      operationId: getCheckoutDeliveryOptions
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chk_330011
+      responses:
+        '200':
+          description: Opciones de envío
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, costCop, estimatedDays]
+                      properties:
+                        id:
+                          type: string
+                          example: del_standard
+                        name:
+                          type: string
+                          example: Envío Nacional Transportadora
+                        costCop:
+                          type: integer
+                          example: 1200000
+                        estimatedDays:
+                          type: string
+                          example: 2 a 4 días hábiles
+
+  /store/checkouts/{id}/payment-methods:
+    get:
+      summary: Listar métodos de pago disponibles para la tienda
+      operationId: getCheckoutPaymentMethods
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chk_330011
+      responses:
+        '200':
+          description: Métodos de pago
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, kind]
+                      properties:
+                        id:
+                          type: string
+                          example: pay_pasarela
+                        name:
+                          type: string
+                          example: Tarjeta de Crédito / PSE / Nequi
+                        kind:
+                          type: string
+                          enum: [hosted_redirect, cash_on_delivery, bank_transfer, cash_voucher]
+                          example: hosted_redirect
+                        instructions:
+                          type: [string, "null"]
+
+  /store/checkouts/{id}/complete:
+    post:
+      summary: Completar checkout de forma idempotente
+      operationId: completeCheckout
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chk_330011
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_9988776655
+      responses:
+        '200':
+          description: Pedido creado o retornado si ya estaba completado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    $ref: '#/components/schemas/Order'
+                  paymentUrl:
+                    type: [string, "null"]
+                    example: https://pasarela.ejemplo.co/pay/ord_9001
+                  paymentInstructions:
+                    type: [string, "null"]
+        '409':
+          description: Conflicto de inventario, precio cambiado o cobertura no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # PEDIDOS DESDE LA TIENDA
+  /store/orders/{id}/access-sessions:
+    post:
+      summary: Intercambiar token de acceso a pedido por cookie de sesión corta httpOnly
+      operationId: createOrderAccessSession
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderAccessToken]
+              properties:
+                orderAccessToken:
+                  type: string
+                  example: oat_12345abcde
+      responses:
+        '200':
+          description: Sesión concedida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Sesión de consulta de pedido autorizada.
+
+  /store/orders/{id}:
+    get:
+      summary: Consulta pública del estado del pedido
+      operationId: getStoreOrder
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '200':
+          description: Detalle público del pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  # ASISTENTE DE VENTAS
+  /store/assistant/messages:
+    post:
+      summary: Enviar mensaje al asistente de ventas (Respuesta streaming SSE)
+      operationId: sendAssistantMessage
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                conversationId:
+                  type: [string, "null"]
+                  example: conv_store_901
+                text:
+                  type: string
+                  example: ¿Tienes chaquetas de cuero en talla M?
+                context:
+                  type: object
+                  properties:
+                    productId:
+                      type: [string, "null"]
+                    cartId:
+                      type: [string, "null"]
+      responses:
+        '200':
+          description: Transmisión de bloques tipados por Server-Sent Events (SSE)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /store/assistant/handoff:
+    post:
+      summary: Solicitar atención por parte de un asesor humano
+      operationId: requestAssistantHandoff
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conversationId]
+              properties:
+                conversationId:
+                  type: string
+                  example: conv_store_901
+                reason:
+                  type: [string, "null"]
+                  example: Quisiera negociar un pedido por volumen
+      responses:
+        '200':
+          description: Traspaso registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: waiting_agent
+
+  /store/assistant/conversations/{id}/events:
+    get:
+      summary: Suscripción SSE en tiempo real a la conversación del asistente
+      operationId: listenAssistantEvents
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_store_901
+        - name: conversationToken
+          in: query
+          required: true
+          schema:
+            type: string
+            example: ctok_99001122
+      responses:
+        '200':
+          description: Flujo de eventos del asistente
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  # ---------------------------------------------------------------------------
+  # TIEMPO REAL (PANEL DE ADMINISTRACIÓN)
+  # ---------------------------------------------------------------------------
+  /events:
+    get:
+      summary: Canal SSE en tiempo real para eventos del panel
+      operationId: listenPanelEvents
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created, payment.confirmed, subscription.updated)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+# ---------------------------------------------------------------------------
+# ESQUEMAS Y COMPONENTES
+# ---------------------------------------------------------------------------
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          example: plan_limit_reached
+        message:
+          type: string
+          example: Has alcanzado el límite mensual de conversaciones de tu plan actual.
+        details:
+          type: object
+          additionalProperties: true
+          example:
+            metric: messages_month
+            currentUsage: 1000
+            planLimit: 1000
+        requestId:
+          type: string
+          example: req_abc123xyz
+
+    User:
+      type: object
+      required: [id, email, fullName, role, tenantId, companyName]
+      properties:
+        id:
+          type: string
+          example: usr_1001
+        email:
+          type: string
+          format: email
+          example: carlos.mendoza@ejemplo.co
+        fullName:
+          type: string
+          example: Carlos Mendoza
+        role:
+          type: string
+          enum: [owner, admin, agent, viewer]
+          example: owner
+        tenantId:
+          type: string
+          example: ten_8811
+        companyName:
+          type: string
+          example: Modas Medellín S.A.S.
+        avatarUrl:
+          type: [string, "null"]
+
+    Conversation:
+      type: object
+      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, tags]
+      properties:
+        id:
+          type: string
+          example: conv_1001
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          example: "+573001234567"
+        channel:
+          type: string
+          enum: [whatsapp, instagram, messenger, webchat, store_assistant]
+          example: whatsapp
+        status:
+          type: string
+          enum: [bot_active, waiting_agent, agent_active, closed]
+          example: bot_active
+        assigneeId:
+          type: [string, "null"]
+          example: usr_1002
+        unreadCount:
+          type: integer
+          example: 0
+        lastMessageAt:
+          type: string
+          example: "2026-10-22T14:30:00Z"
+        lastMessagePreview:
+          type: string
+          example: ¿Tienen envíos disponibles para Cali?
+        handoffReason:
+          type: [string, "null"]
+          enum: [keyword, repeated_failure, complaint, customer_request]
+        whatsappWindowEndsAt:
+          type: [string, "null"]
+          example: "2026-10-23T14:30:00Z"
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["cliente_nuevo", "interesado_chaquetas"]
+
+    Message:
+      type: object
+      required: [id, conversationId, direction, author, type, content, createdAt]
+      properties:
+        id:
+          type: string
+          example: msg_7001
+        conversationId:
+          type: string
+          example: conv_1001
+        direction:
+          type: string
+          enum: [inbound, outbound]
+          example: inbound
+        author:
+          type: string
+          enum: [customer, bot, agent, system]
+          example: customer
+        type:
+          type: string
+          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template]
+          example: text
+        content:
+          type: string
+          example: Hola, quiero saber más sobre la chaqueta de cuero negra.
+        mediaUrl:
+          type: [string, "null"]
+        deliveryStatus:
+          type: [string, "null"]
+          enum: [pending, sent, delivered, read, failed]
+          example: read
+        failureCode:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          example: "2026-10-22T14:30:00Z"
+
+    Contact:
+      type: object
+      required: [id, fullName, phone, channel, tags, totalOrdersCount, totalSpentCop, createdAt]
+      properties:
+        id:
+          type: string
+          example: con_5001
+        fullName:
+          type: string
+          example: María Paula Torres
+        phone:
+          type: string
+          example: "+573001234567"
+        email:
+          type: [string, "null"]
+          example: maria.torres@ejemplo.co
+        channel:
+          type: string
+          example: whatsapp
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["frecuente"]
+        notes:
+          type: [string, "null"]
+          example: Prefiere atención por las mañanas
+        totalOrdersCount:
+          type: integer
+          example: 3
+        totalSpentCop:
+          type: integer
+          example: 59700000
+        createdAt:
+          type: string
+          example: "2026-09-01T10:00:00Z"
+
+    Order:
+      type: object
+      required: [id, orderNumber, contactId, contactName, contactPhone, orderStatus, paymentStatus, items, subtotalCop, taxAmountCop, shippingCostCop, totalCop, shippingAddress, paymentMethodKind, createdAt]
+      properties:
+        id:
+          type: string
+          example: ord_9001
+        orderNumber:
+          type: string
+          example: PED-000123
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          example: "+573001234567"
+        orderStatus:
+          type: string
+          enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+          example: confirmed
+        paymentStatus:
+          type: string
+          enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
+          example: paid
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name, quantity, unitPriceCop, totalPriceCop]
+            properties:
+              id:
+                type: string
+                example: prd_101
+              name:
+                type: string
+                example: Chaqueta de Cuero Clasica Negra
+              quantity:
+                type: integer
+                example: 1
+              unitPriceCop:
+                type: integer
+                example: 19900000
+              totalPriceCop:
+                type: integer
+                example: 19900000
+        subtotalCop:
+          type: integer
+          example: 16722689
+        taxAmountCop:
+          type: integer
+          example: 3177311
+        shippingCostCop:
+          type: integer
+          example: 1200000
+        totalCop:
+          type: integer
+          example: 21100000
+        shippingAddress:
+          type: object
+          required: [addressLine, city, department]
+          properties:
+            addressLine:
+              type: string
+              example: Calle 100 # 15-20 Apt 402
+            city:
+              type: string
+              example: Bogotá D.C.
+            department:
+              type: string
+              example: Cundinamarca
+            notes:
+              type: [string, "null"]
+        paymentMethodKind:
+          type: string
+          enum: [hosted_redirect, cash_on_delivery, bank_transfer, cash_voucher]
+          example: hosted_redirect
+        trackingNumber:
+          type: [string, "null"]
+          example: TCK-998877
+        carrier:
+          type: [string, "null"]
+          example: Servientrega
+        createdAt:
+          type: string
+          example: "2026-10-22T15:00:00Z"
+        paidAt:
+          type: [string, "null"]
+          example: "2026-10-22T15:05:00Z"
+
+    BotConfig:
+      type: object
+      required: [id, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions]
+      properties:
+        id:
+          type: string
+          example: bot_cfg_01
+        welcomeMessage:
+          type: string
+          example: ¡Hola! Bienvenid@ a nuestra tienda. ¿En qué te podemos asesorar hoy?
+        defaultFallbackMessage:
+          type: string
+          example: Un asesor humano continuará con tu atención en breve.
+        autoHandoffEnabled:
+          type: boolean
+          example: true
+        maxUnansweredMessages:
+          type: integer
+          example: 3
+        businessHours:
+          type: object
+          required: [enabled, schedule]
+          properties:
+            enabled:
+              type: boolean
+              example: true
+            schedule:
+              type: array
+              items:
+                type: object
+                required: [dayOfWeek, startTime, endTime]
+                properties:
+                  dayOfWeek:
+                    type: integer
+                    example: 1
+                  startTime:
+                    type: string
+                    example: "08:00"
+                  endTime:
+                    type: string
+                    example: "18:00"
+        promptInstructions:
+          type: string
+          example: Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo.
+
+    Channel:
+      type: object
+      required: [id, name, type, status]
+      properties:
+        id:
+          type: string
+          example: chn_wa01
+        name:
+          type: string
+          example: WhatsApp Business Principal
+        type:
+          type: string
+          enum: [whatsapp, instagram, messenger, webchat]
+          example: whatsapp
+        status:
+          type: string
+          enum: [connected, needs_attention, disconnected]
+          example: connected
+        phoneNumber:
+          type: [string, "null"]
+          example: "+573009998877"
+        lastSyncAt:
+          type: [string, "null"]
+          example: "2026-10-22T12:00:00Z"
+
+    Integration:
+      type: object
+      required: [id, name, provider, status]
+      properties:
+        id:
+          type: string
+          example: int_shp01
+        name:
+          type: string
+          example: Conector Shopify Tienda Principal
+        provider:
+          type: string
+          enum: [shopify, woocommerce, custom_webhook]
+          example: shopify
+        status:
+          type: string
+          enum: [connected, syncing, sync_error, disconnected]
+          example: connected
+        lastSyncAt:
+          type: [string, "null"]
+          example: "2026-10-22T11:45:00Z"
+
+    TeamMember:
+      type: object
+      required: [id, fullName, email, role, status, availability, createdAt]
+      properties:
+        id:
+          type: string
+          example: usr_1002
+        fullName:
+          type: string
+          example: Santiago Gómez
+        email:
+          type: string
+          format: email
+          example: santiago.gomez@ejemplo.co
+        role:
+          type: string
+          enum: [owner, admin, agent, viewer]
+          example: agent
+        status:
+          type: string
+          enum: [active, disabled]
+          example: active
+        availability:
+          type: string
+          enum: [available, busy, offline]
+          example: available
+        createdAt:
+          type: string
+          example: "2026-09-15T08:00:00Z"
+
+    KpiMetric:
+      type: object
+      required: [current, previous, changePercentage]
+      properties:
+        current:
+          type: number
+          example: 120
+        previous:
+          type: number
+          example: 100
+        changePercentage:
+          type: number
+          example: 20.0
+
+    Plan:
+      type: object
+      required: [id, name, priceCopMonth, priceCopYear, trialDays, limits, features]
+      properties:
+        id:
+          type: string
+          enum: [plan_free, plan_pro, plan_business]
+          example: plan_pro
+        name:
+          type: string
+          example: Plan Pro
+        priceCopMonth:
+          type: integer
+          example: 19900000
+        priceCopYear:
+          type: integer
+          example: 199000000
+        trialDays:
+          type: integer
+          example: 14
+        limits:
+          type: object
+          required: [messages_month, channels, seats, connectors, ai_tokens]
+          properties:
+            messages_month:
+              type: integer
+              example: 5000
+            channels:
+              type: integer
+              example: 3
+            seats:
+              type: integer
+              example: 5
+            connectors:
+              type: integer
+              example: 2
+            ai_tokens:
+              type: integer
+              example: 500000
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
+
+    Subscription:
+      type: object
+      required: [plan, status, cancelAtPeriodEnd, trialExtensionAvailable, serverTime]
+      properties:
+        plan:
+          type: string
+          enum: [free, pro, business]
+          example: pro
+        status:
+          type: string
+          enum: [trialing, active, past_due, canceled, trial_expired, free]
+          example: trialing
+        trialEndsAt:
+          type: [string, "null"]
+          example: "2026-10-29T23:59:59Z"
+        currentPeriodEnd:
+          type: [string, "null"]
+          example: "2026-11-22T23:59:59Z"
+        cancelAtPeriodEnd:
+          type: boolean
+          example: false
+        gracePeriodEndsAt:
+          type: [string, "null"]
+        dataRetentionEndsAt:
+          type: [string, "null"]
+          example: "2027-01-22T23:59:59Z"
+        trialExtensionAvailable:
+          type: boolean
+          example: true
+        serverTime:
+          type: string
+          example: "2026-10-22T12:00:00Z"
+
+    Entitlements:
+      type: object
+      required: [features, limits, usage]
+      properties:
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
+          example:
+            channels.instagram: true
+            bot.simulator: true
+            analytics.export: true
+            store.assistant: true
+        limits:
+          type: object
+          additionalProperties:
+            type: number
+          example:
+            messages_month: 5000
+            channels: 3
+            seats: 5
+            connectors: 2
+            ai_tokens: 500000
+        usage:
+          type: object
+          additionalProperties:
+            type: number
+          example:
+            messages_month: 1250
+            channels: 1
+            seats: 2
+            connectors: 1
+            ai_tokens: 45000
+
+    OnboardingStep:
+      type: object
+      required: [id, label, completed]
+      properties:
+        id:
+          type: string
+          example: connect_channel
+        label:
+          type: string
+          example: Conectar primer canal de atención
+        completed:
+          type: boolean
+          example: true
+        completedAt:
+          type: [string, "null"]
+          example: "2026-10-22T10:00:00Z"
+
+    StoreConfig:
+      type: object
+      required: [businessName, logoUrl, currency, allowedThemeTokens, policies, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant]
+      properties:
+        businessName:
+          type: string
+          example: Moda & Estilo Colombia
+        logoUrl:
+          type: string
+          example: https://cdn.ejemplo.co/logos/tienda.png
+        currency:
+          type: string
+          example: COP
+        allowedThemeTokens:
+          type: object
+          properties:
+            primaryColor:
+              type: string
+              example: "#0f172a"
+            accentColor:
+              type: string
+              example: "#2563eb"
+        policies:
+          type: object
+          required: [shipping, returns, warranty, rightOfWithdrawal]
+          properties:
+            shipping:
+              type: string
+              example: Envíos nacionales en 2 a 5 días hábiles.
+            returns:
+              type: string
+              example: Devoluciones sin costo en los primeros 30 días.
+            warranty:
+              type: string
+              example: Garantía de 90 días por defectos de fábrica.
+            rightOfWithdrawal:
+              type: string
+              example: Derecho de retracto aplicable dentro de los 5 días hábiles siguientes a la entrega según Ley 1480/2011.
+        legalData:
+          type: object
+          required: [companyName, nit, address, phone, supportEmail]
+          properties:
+            companyName:
+              type: string
+              example: Moda & Estilo Colombia S.A.S.
+            nit:
+              type: string
+              example: 900.123.456-7
+            address:
+              type: string
+              example: Carrera 7 # 71-21, Bogotá D.C.
+            phone:
+              type: string
+              example: "+576013000000"
+            supportEmail:
+              type: string
+              example: atencion@modaestilo.co
+        pqrChannelUrl:
+          type: string
+          example: https://modaestilo.co/pqr
+        termsUrl:
+          type: string
+          example: https://modaestilo.co/terminos
+        privacyUrl:
+          type: string
+          example: https://modaestilo.co/privacidad
+        assistant:
+          type: object
+          required: [enabled]
+          properties:
+            enabled:
+              type: boolean
+              example: true
+
+    StoreCategory:
+      type: object
+      required: [id, name, slug, count]
+      properties:
+        id:
+          type: string
+          example: cat_10
+        name:
+          type: string
+          example: Chaquetas y Chaquetones
+        slug:
+          type: string
+          example: chaquetas
+        count:
+          type: integer
+          example: 24
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreCategory'
+
+    StoreProductSummary:
+      type: object
+      required: [id, name, slug, priceCop, isAvailable, imageUrl]
+      properties:
+        id:
+          type: string
+          example: prd_101
+        name:
+          type: string
+          example: Chaqueta de Cuero Clasica
+        slug:
+          type: string
+          example: chaqueta-cuero-clasica
+        priceCop:
+          type: integer
+          example: 19900000
+        previousPriceCop:
+          type: [integer, "null"]
+          example: 24900000
+        isAvailable:
+          type: boolean
+          example: true
+        imageUrl:
+          type: string
+          example: https://cdn.ejemplo.co/productos/chaqueta1.jpg
+
+    StoreProductDetail:
+      type: object
+      required: [id, name, slug, descriptionHtml, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
+      properties:
+        id:
+          type: string
+          example: prd_101
+        name:
+          type: string
+          example: Chaqueta de Cuero Clasica Negra
+        slug:
+          type: string
+          example: chaqueta-cuero-clasica-negra
+        descriptionHtml:
+          type: string
+          example: <p>Chaqueta en 100% cuero ovino con forro térmico interno.</p>
+        priceCop:
+          type: integer
+          example: 19900000
+        previousPriceCop:
+          type: [integer, "null"]
+          example: 24900000
+        taxBreakdown:
+          type: object
+          required: [includedTaxCop, taxRatePercentage]
+          properties:
+            includedTaxCop:
+              type: integer
+              example: 3177311
+            taxRatePercentage:
+              type: number
+              example: 19.0
+        availabilityStatus:
+          type: string
+          enum: [in_stock, low_stock, out_of_stock, backorder]
+          example: in_stock
+        estimatedDelivery:
+          type: string
+          example: 2 a 4 días hábiles a nivel nacional
+        images:
+          type: array
+          items:
+            type: object
+            required: [url, altText]
+            properties:
+              url:
+                type: string
+              altText:
+                type: string
+        variants:
+          type: array
+          items:
+            type: object
+            required: [id, sku, attributes, priceCop, isAvailable]
+            properties:
+              id:
+                type: string
+              sku:
+                type: string
+              attributes:
+                type: object
+                additionalProperties:
+                  type: string
+              priceCop:
+                type: integer
+              isAvailable:
+                type: boolean
+        relatedProducts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreProductSummary'
+
+    Cart:
+      type: object
+      required: [id, lines, subtotalCop, taxAmountCop, totalCop, warnings]
+      properties:
+        id:
+          type: string
+          example: cart_8822001
+        lines:
+          type: array
+          items:
+            type: object
+            required: [itemId, productId, productName, quantity, unitPriceCop, totalPriceCop]
+            properties:
+              itemId:
+                type: string
+                example: item_771
+              productId:
+                type: string
+                example: prd_101
+              variantId:
+                type: [string, "null"]
+              productName:
+                type: string
+                example: Chaqueta de Cuero Clasica
+              quantity:
+                type: integer
+                example: 1
+              unitPriceCop:
+                type: integer
+                example: 19900000
+              totalPriceCop:
+                type: integer
+                example: 19900000
+        subtotalCop:
+          type: integer
+          example: 16722689
+        taxAmountCop:
+          type: integer
+          example: 3177311
+        totalCop:
+          type: integer
+          example: 19900000
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                example: price_changed
+              message:
+                type: string
+                example: El precio de un producto en tu carrito se actualizó.
+
+    CheckoutDraft:
+      type: object
+      required: [id, cartId, totalCop, status]
+      properties:
+        id:
+          type: string
+          example: chk_330011
+        cartId:
+          type: string
+          example: cart_8822001
+        totalCop:
+          type: integer
+          example: 21100000
+        status:
+          type: string
+          enum: [open, completed, expired]
+          example: open
+        contact:
+          type: object
+          properties:
+            fullName:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+        shippingAddress:
+          type: object
+          properties:
+            addressLine:
+              type: string
+            city:
+              type: string
+            department:
+              type: string
+            notes:
+              type: string
+        deliveryOptionId:
+          type: [string, "null"]
+        paymentMethodKind:
+          type: [string, "null"]
+
+  responses:
+    400Error:
+      description: Solicitud incorrecta o malformada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: bad_request
+            message: Parámetros de la solicitud no válidos.
+            requestId: req_err_400_abc
+
+    401Error:
+      description: No autenticado o token expirado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: unauthenticated
+            message: Sesión no válida o token expirado. Por favor inicia sesión nuevamente.
+            requestId: req_err_401_abc
+
+    402Error:
+      description: Pago requerido o límite de plan alcanzado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: plan_limit_reached
+            message: Has alcanzado el límite de conversaciones de tu plan actual.
+            details:
+              metric: messages_month
+              currentUsage: 5000
+              planLimit: 5000
+            requestId: req_err_402_abc
+
+    403Error:
+      description: Acción no permitida para el rol actual
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: forbidden
+            message: No tienes permisos suficientes para realizar esta acción.
+            requestId: req_err_403_abc
+
+    404Error:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: not_found
+            message: El recurso solicitado no existe o fue eliminado.
+            requestId: req_err_404_abc
+
+    409Error:
+      description: Conflicto de estado o regla de negocio
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: out_of_stock
+            message: Uno o más productos en el carrito ya no tienen stock disponible.
+            details:
+              productId: prd_101
+              availableStock: 0
+            requestId: req_err_409_abc
+
+    422Error:
+      description: Error de validación de formulario
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: validation_failed
+            message: Verifique los campos ingresados en el formulario.
+            details:
+              field: email
+              error: Correo electrónico inválido
+            requestId: req_err_422_abc
+
+    429Error:
+      description: Demasiadas solicitudes (Límite de tasa)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: rate_limit_exceeded
+            message: Has realizado demasiadas solicitudes. Intenta de nuevo en unos minutos.
+            requestId: req_err_429_abc
+
+    500Error:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: internal_server_error
+            message: Ocurrió un error inesperado. Si el problema persiste contacte a soporte.
+            requestId: req_err_500_abc

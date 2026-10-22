@@ -1,0 +1,45 @@
+import React from 'react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button } from '../atoms/Button';
+
+export interface ErrorStateProps {
+  title?: string;
+  message?: string;
+  requestId?: string;
+  onRetry?: () => void;
+  className?: string;
+}
+
+export const ErrorState: React.FC<ErrorStateProps> = ({
+  title = 'Ha ocurrido un error',
+  message = 'No se pudieron cargar los datos. Por favor, intenta de nuevo.',
+  requestId,
+  onRetry,
+  className = '',
+}) => {
+  return (
+    <div
+      role="alert"
+      className={`flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] text-[var(--color-text)] my-4 ${className}`}
+    >
+      <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 text-[var(--color-danger)] flex items-center justify-center mb-3 shrink-0">
+        <AlertTriangle className="w-6 h-6" />
+      </div>
+      <h3 className="text-base font-semibold text-[var(--color-text)] mb-1">{title}</h3>
+      <p className="text-sm text-[var(--color-text-muted)] max-w-md mb-3">{message}</p>
+
+      {requestId && (
+        <p className="text-xs font-mono text-[var(--color-text-subtle)] bg-[var(--color-surface)] px-2.5 py-1 rounded-md border border-[var(--color-border)] mb-4">
+          ID de Solicitud: {requestId}
+        </p>
+      )}
+
+      {onRetry && (
+        <Button variant="danger" size="sm" onClick={onRetry}>
+          <RefreshCw className="w-4 h-4 mr-1.5" />
+          Reintentar
+        </Button>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,78 @@
+import React, { useEffect, useRef } from 'react';
+import { ErrorState } from '../molecules/ErrorState';
+import { Skeleton } from '../atoms/Skeleton';
+
+export interface PageShellProps {
+  title: string;
+  description?: string | undefined;
+  actions?: React.ReactNode;
+  isLoading?: boolean | undefined;
+  error?: Error | string | null | undefined;
+  onRetry?: (() => void) | undefined;
+  children: React.ReactNode;
+  className?: string | undefined;
+}
+
+export const PageShell: React.FC<PageShellProps> = ({
+  title,
+  description,
+  actions,
+  isLoading = false,
+  error,
+  onRetry,
+  children,
+  className = '',
+}) => {
+  const h1Ref = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    h1Ref.current?.focus();
+    document.title = `${title} | Panel de Ventas`;
+  }, [title]);
+
+  const errorProps: {
+    title: string;
+    message: string;
+    onRetry?: () => void;
+  } = {
+    title: 'No se pudo cargar la sección',
+    message: typeof error === 'string' ? error : (error?.message || 'Error desconocido'),
+  };
+
+  if (onRetry) {
+    errorProps.onRetry = onRetry;
+  }
+
+  return (
+    <div className={`p-4 sm:p-6 md:p-8 max-w-[var(--container-max-width)] mx-auto space-y-6 ${className}`}>
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
+        <div>
+          <h1
+            ref={h1Ref}
+            tabIndex={-1}
+            className="text-xl sm:text-2xl font-bold text-[var(--color-text)] focus-visible:outline-none"
+          >
+            {title}
+          </h1>
+          {description && (
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">
+              {description}
+            </p>
+          )}
+        </div>
+        {actions && <div className="flex items-center gap-2.5 shrink-0">{actions}</div>}
+      </header>
+
+      {error ? (
+        <ErrorState {...errorProps} />
+      ) : isLoading ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Cargando contenido de la página">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : (
+        <main>{children}</main>
+      )}
+    </div>
+  );
+};
