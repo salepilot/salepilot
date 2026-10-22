@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { SubscriptionPlan } from '../types/api';
 import { Card, Button, Badge } from '../components/ui';
-import { Check, Sparkles, MessageSquare, Bot, Users, RefreshCw, CreditCard, PlusCircle, RotateCcw } from 'lucide-react';
+import { Check, Sparkles, CreditCard } from 'lucide-react';
 import { useRBAC } from '../hooks/useRBAC';
 import { PLAN_CONFIGS } from '../context/SubscriptionContext';
 import { PaymentCheckoutModal } from '../components/PaymentCheckoutModal';
-import { PlanUsageCounter } from '../components/PlanUsageCounter';
 
 export const SubscriptionPage = () => {
-  const { role, subscription, checkPermission } = useRBAC();
+  const { subscription, checkPermission } = useRBAC();
   const [selectedPlanForCheckout, setSelectedPlanForCheckout] = useState<SubscriptionPlan | null>(null);
 
   const canManageBilling = checkPermission('manage_billing').allowed;
-  const metrics = subscription.getUsageMetrics();
   const plans = Object.values(PLAN_CONFIGS);
 
   const handleOpenCheckout = (planId: SubscriptionPlan) => {
@@ -21,14 +19,6 @@ export const SubscriptionPage = () => {
       return;
     }
     setSelectedPlanForCheckout(planId);
-  };
-
-  const handleSimulateLead = () => {
-    const success = subscription.incrementLeads();
-    if (!success) {
-      alert('¡Has alcanzado el límite diario de leads de tu plan! Para capturar más leads, mejora tu suscripción.');
-      setSelectedPlanForCheckout('pro');
-    }
   };
 
   return (
@@ -47,7 +37,7 @@ export const SubscriptionPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Planes y Suscripción</h1>
           <p className="text-sm text-gray-500">
-            Monitorea el consumo de tus recursos y actualiza tu plan con la pasarela de prueba
+            Explora los planes disponibles y actualiza tu suscripción en cualquier momento
           </p>
         </div>
 
@@ -61,72 +51,6 @@ export const SubscriptionPage = () => {
               Plan {subscription.currentPlanConfig.name} Activo
             </Badge>
           )}
-        </div>
-      </div>
-
-      {/* Section: Live Plan Usage Counters with Progress Bars & Upgrade Triggers */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-              <span>Contadores y Límites por Plan</span>
-            </h2>
-            <p className="text-xs text-gray-500">
-              Conoce cuánto te falta para completar cada límite. Al alcanzar el 100%, podrás mejorar tu plan inmediatamente.
-            </p>
-          </div>
-
-          {/* Testing actions to verify counters */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleSimulateLead}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-primary rounded-xl text-xs font-semibold cursor-pointer transition-colors"
-              title="Simula un lead entrante para verificar el contador"
-            >
-              <PlusCircle size={14} />
-              <span>+1 Lead (Probar límite)</span>
-            </button>
-            <button
-              onClick={subscription.resetDailyUsage}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-medium cursor-pointer transition-colors"
-              title="Reiniciar consumo diario"
-            >
-              <RotateCcw size={13} />
-              <span>Reiniciar</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* 1. Leads Counter */}
-          <PlanUsageCounter
-            metric={metrics.leads}
-            icon={<MessageSquare size={18} />}
-            onUpgrade={() => setSelectedPlanForCheckout('pro')}
-            onSimulateIncrement={handleSimulateLead}
-          />
-
-          {/* 2. Bots / Channels Counter */}
-          <PlanUsageCounter
-            metric={metrics.bots}
-            icon={<Bot size={18} />}
-            onUpgrade={() => setSelectedPlanForCheckout('pro')}
-          />
-
-          {/* 3. Team Users Counter */}
-          <PlanUsageCounter
-            metric={metrics.users}
-            icon={<Users size={18} />}
-            onUpgrade={() => setSelectedPlanForCheckout('pro')}
-          />
-
-          {/* 4. Odoo ERP Sync Counter */}
-          <PlanUsageCounter
-            metric={metrics.odoo}
-            icon={<RefreshCw size={18} />}
-            onUpgrade={() => setSelectedPlanForCheckout('pro')}
-          />
         </div>
       </div>
 
@@ -147,7 +71,7 @@ export const SubscriptionPage = () => {
                 </Badge>
               </div>
               <p className="text-xs text-gray-600 max-w-xl">
-                Configurado con la variable de entorno para pruebas. La prueba incluye 1 bot de WhatsApp con hasta 5 leads diarios sin costo. Puedes probar la compra con la tarjeta estándar.
+                Configurado para pruebas. La prueba incluye 1 bot de WhatsApp con hasta 5 leads diarios sin costo. Puedes probar la compra con la tarjeta estándar.
               </p>
             </div>
 

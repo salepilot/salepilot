@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UserPlus, Lock, Sparkles, UserCheck, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Lock, Sparkles, UserCheck, CheckCircle2, Shield, Mail } from 'lucide-react';
 import { Button, Card, Badge } from '../components/ui';
 import { useRBAC } from '../hooks/useRBAC';
 import { PlanGateModal } from '../components/PlanGateModal';
@@ -24,6 +24,25 @@ export const TeamManagement = () => {
     });
   };
 
+  const teamMembers = [
+    {
+      id: '1',
+      name: user?.name || 'Administrador Principal',
+      email: user?.email || 'admin@salepilot.com',
+      role: 'Superadmin / Propietario',
+      status: 'Activo',
+      access: 'Control total de la tienda y facturación'
+    },
+    {
+      id: '2',
+      name: 'Carlos Ventas (Ejemplo Pro)',
+      email: 'carlos@salepilot.com',
+      role: 'Ventas (Manager)',
+      status: isTrialGated ? 'Bloqueado (Requiere Pro)' : 'Activo',
+      access: 'Gestión de chats y catálogo'
+    }
+  ];
+
   return (
     <div className="space-y-6 pb-20 max-w-5xl mx-auto">
       <PlanGateModal
@@ -44,7 +63,7 @@ export const TeamManagement = () => {
               </Badge>
             )}
           </div>
-          <p className="text-sm text-gray-500">Gestiona los accesos y miembros autorizados de tu tienda</p>
+          <p className="text-sm text-gray-500">Administra los permisos y colaboradores autorizados en tu tienda</p>
         </div>
 
         <Button 
@@ -73,7 +92,7 @@ export const TeamManagement = () => {
             <div>
               <h3 className="font-bold text-sm text-amber-900">Límite de la Prueba Gratuita</h3>
               <p className="text-xs text-amber-700 mt-0.5">
-                Tu prueba de 7 días está configurada para 1 usuario administrador (Superadmin). Para incorporar a tu equipo de ventas y supervisores, actualiza al Plan Pro.
+                Tu prueba de 7 días incluye 1 usuario administrador. Para incorporar a tu equipo de ventas y supervisores, actualiza al Plan Pro.
               </p>
             </div>
           </div>
@@ -88,45 +107,62 @@ export const TeamManagement = () => {
         </Card>
       )}
 
-      {/* Active User Card - Superadmin Only */}
+      {/* Team Members List (Semantic Organisation) */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
-          Miembro Principal
+          Colaboradores Asignados
         </h2>
         
-        <Card className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-gray-100 shadow-sm">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-13 h-13 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0 shadow-sm">
-              {user?.name?.charAt(0) || 'S'}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-bold text-base text-gray-900 truncate">
-                  {user?.name || 'Superadmin'}
-                </h3>
-                <Badge variant="info" className="text-[11px]">
-                  Superadmin
-                </Badge>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                  <CheckCircle2 size={11} /> Propietario
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 mt-1 truncate">
-                {user?.email || 'admin@salepilot.com'}
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-4">
+          {teamMembers.map((member, index) => {
+            const isOwner = index === 0;
+            const isLocked = isTrialGated && !isOwner;
 
-          <div className="flex items-center gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 justify-between sm:justify-end">
-            <div className="text-right">
-              <span className="text-xs font-semibold text-gray-700 block">Acceso Completo</span>
-              <span className="text-[11px] text-gray-400">Control total de la tienda</span>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-              <UserCheck size={16} />
-            </div>
-          </div>
-        </Card>
+            return (
+              <Card key={member.id} className={`p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-gray-100 shadow-sm ${isLocked ? 'opacity-75 bg-gray-50/60' : ''}`}>
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0 shadow-sm ${isOwner ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-700'}`}>
+                    {member.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold text-base text-gray-900 truncate">
+                        {member.name}
+                      </h3>
+                      <Badge variant={isOwner ? 'info' : 'neutral'} className="text-[11px]">
+                        {member.role}
+                      </Badge>
+                      {isOwner && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+                          <CheckCircle2 size={11} /> Propietario
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1 truncate">
+                      <Mail size={12} /> {member.email} · <span className="text-gray-600 font-medium">{member.access}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 justify-between sm:justify-end">
+                  <Badge variant={isLocked ? 'warning' : 'success'}>
+                    {member.status}
+                  </Badge>
+                  {isLocked && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={handleInviteClick}
+                      className="text-xs text-primary border-primary/30"
+                    >
+                      Desbloquear
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
       </div>
 
       {/* Upgrade Callout for Additional Team Seats */}

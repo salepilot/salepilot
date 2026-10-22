@@ -1,0 +1,48 @@
+# Panel de bots de ventas (front)
+
+## Decisiones de arquitectura (Sesión 0; completar antes de la Sesión 2)
+- Apps: <una app | monorepo con apps/admin y apps/store + packages/*>
+- Tienda: <SPA | SSR con <framework>>
+- Dominios de la tienda: <subdominio por negocio | dominio propio del cliente>
+- Librerías que se conservan del front actual: <ver docs/decisiones.md>
+
+## Reglas
+- Solo front. React + TypeScript estricto + Vite. Backend simulado con OpenAPI + MSW.
+- Páginas existentes: NO reescribir desde cero; auditar, refactorizar y completar.
+- Mobile first (360 px). Clean code y SOLID: la UI depende de puertos, no de fetch/SSE.
+- Arquitectura por features: app → features → shared. Una feature no importa de otra.
+- Prohibido any, @ts-ignore, console.log y dangerouslySetInnerHTML (única excepción: SafeHtml, abajo).
+- Tipos de API generados desde api/openapi.yaml; nunca a mano.
+- Access token solo en memoria. Sin secretos en el front. Todo input externo con Zod.
+- Estados siempre: cargando, vacío, error, sin conexión, sin permiso.
+- Plan y prueba gratuita: el servidor es la fuente de verdad (suscripción y entitlements). El front
+  solo refleja y guía; nunca decide el acceso con el reloj del cliente. Ocultar o bloquear en la UI
+  es experiencia, no seguridad. Nunca se capturan datos de tarjeta en el front.
+- Estándar UX/UI de comercio: flujo Inicio → Descubrimiento → Categoría/Búsqueda → Ficha → Carrito →
+  Checkout → Confirmación; la compra tradicional funciona sin el bot; Atomic Design y design tokens;
+  Baymard como referencia de principios (no citar cifras de memoria); sin patrones engañosos, cargos
+  ocultos, urgencia artificial ni opciones preseleccionadas que perjudiquen; el bot recomienda solo del
+  catálogo real, añade al carrito solo por acción explícita, el backend valida y el bot no confirma
+  ventas; no inventar colores de marca si ya hay identidad visual.
+- Todo prompt de pantalla o funcionalidad (tienda y panel) incluye: objetivo, contexto, flujo afectado,
+  componentes afectados, comportamiento esperado, estados (carga, error, éxito, sin datos), responsive,
+  accesibilidad, restricciones técnicas y criterios de aceptación verificables. Reutiliza el Design
+  System; sin duplicar componentes ni añadir librerías visuales.
+- WCAG 2.2 AA. Textos en español (es-CO) SIEMPRE desde el catálogo i18n (shared/i18n), nunca literales;
+  formatos con Intl (COP sin decimales: maximumFractionDigits 0; America/Bogota).
+- Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
+  con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
+  y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.
+- HTML de terceros (descripciones del catálogo): solo con el componente SafeHtml de shared/ui (lista
+  blanca de etiquetas); es la ÚNICA excepción a la prohibición de dangerouslySetInnerHTML.
+- Aserciones de tipo: prohibidas salvo "as const" (regla @typescript-eslint/consistent-type-assertions).
+- Estilos: sin <style> ni atributos style en HTML; se permite asignar estilos por CSSOM (prop style de
+  React, element.style.setProperty) solo para valores calculados (virtualización, variables de tema).
+- Almacenamiento del navegador: solo ids opacos (cartId, checkoutId y su clave de idempotencia,
+  conversationId) con caducidad; nunca datos personales, borradores de mensajes, tokens,
+  entitlements ni estado de suscripción.
+- Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
+  datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
+- Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
+- Verificación: pnpm typecheck && pnpm lint && pnpm test (mostrar solo errores).
+- Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.

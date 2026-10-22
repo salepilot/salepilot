@@ -1,9 +1,33 @@
 import { Mic } from 'lucide-react';
 
+interface SpeechRecognitionEvent {
+  results: {
+    [index: number]: {
+      [index: number]: {
+        transcript: string;
+      };
+    };
+  };
+}
+
+interface ISpeechRecognition {
+  lang: string;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  start: () => void;
+}
+
+interface ISpeechRecognitionConstructor {
+  new (): ISpeechRecognition;
+}
+
 export const VoiceInputButton = ({ onResult }: { onResult: (text: string) => void }) => {
   const startDictation = () => {
     // Using SpeechRecognition for transcription as MediaRecorder captures raw audio data only.
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: ISpeechRecognitionConstructor;
+      webkitSpeechRecognition?: ISpeechRecognitionConstructor;
+    };
+    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     
     if (!SpeechRecognition) {
       alert("La función de dictado no es compatible con este navegador.");
@@ -12,7 +36,7 @@ export const VoiceInputButton = ({ onResult }: { onResult: (text: string) => voi
 
     const recognition = new SpeechRecognition();
     recognition.lang = 'es-ES';
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
       onResult(event.results[0][0].transcript);
     };
     recognition.start();
