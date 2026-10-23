@@ -6,8 +6,7 @@ interface SafeHtmlProps {
 }
 
 const ALLOWED_TAGS = new Set([
-  'p', 'b', 'i', 'em', 'strong', 'a', 'ul', 'ol', 'li', 'br',
-  'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'code', 'pre'
+  'p', 'br', 'ul', 'li', 'strong', 'em', 'a', 'img'
 ]);
 
 function sanitizeHtml(dirtyHtml: string): string {
@@ -34,5 +33,6 @@ function sanitizeHtml(dirtyHtml: string): string {
  */
 export const SafeHtml: React.FC<SafeHtmlProps> = ({ html, className }) => {
   const sanitized = sanitizeHtml(html);
+  /* eslint-disable-next-line react/no-danger */
   return <div className={className} dangerouslySetInnerHTML={{ __html: sanitized }} />;
 };

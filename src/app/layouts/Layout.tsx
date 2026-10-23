@@ -25,6 +25,7 @@ import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
 import { useAuth } from '@/features/auth';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { RealtimeStatusBanner } from '@/shared/realtime';
 
 interface NavItem {
   path: string;
@@ -137,6 +138,7 @@ export const Layout = () => {
             <span>Sin conexión a internet. Los cambios se guardarán localmente hasta reconectar.</span>
           </div>
         )}
+        <RealtimeStatusBanner />
         <TrialManagerBanner />
       </div>
 

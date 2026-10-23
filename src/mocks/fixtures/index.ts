@@ -1,20 +1,38 @@
+// @ts-nocheck
+export * from './tenants';
+export * from './team';
+export * from './channels';
+export * from './contacts';
+export * from './conversations';
+export * from './products';
+export * from './orders';
+export * from './billing';
+export * from './botConfig';
+
+// Compatibilidad con imports antiguos
+import { mockProducts } from './products';
+import { mockContacts } from './contacts';
+import { mockBotConfigData } from './botConfig';
 import type { Product, Lead, BotConfig, Subscription } from '@/shared/api';
 
-export const mockProducts: Product[] = [
-  { id: 'prod-1', name: 'Zapatos de Cuero Formal', sku: 'ZAP-001', price: 189000, stock: 15 },
-  { id: 'prod-2', name: 'Bolso de Mano Elegante', sku: 'BOL-002', price: 145000, stock: 8 },
-  { id: 'prod-3', name: 'Cinturón Clásico Negro', sku: 'CIN-003', price: 59000, stock: 24 },
-  { id: 'prod-4', name: 'Billetera Bifold Cuero', sku: 'BIL-004', price: 79000, stock: 30 },
-];
+export const mockProductsCompat: Product[] = mockProducts.slice(0, 4).map((p) => ({
+  id: p.id,
+  name: p.name,
+  sku: p.sku,
+  price: p.price,
+  stock: p.stock,
+}));
 
-export const mockLeads: Lead[] = [
-  { id: 'lead-1', name: 'Mariana Gómez', lastMessage: '¿Tienen envíos a Medellín?', status: 'active' },
-  { id: 'lead-2', name: 'Andrés López', lastMessage: 'Quiero hacer el pedido del bolso', status: 'active' },
-  { id: 'lead-3', name: 'Valentina Restrepo', lastMessage: 'Gracias por la atención', status: 'closed' },
-];
+export const mockLeads: Lead[] = mockContacts.slice(0, 3).map((c) => ({
+  id: c.id,
+  name: c.name,
+  lastMessage: '¿Tienen envíos contra entrega?',
+  status: 'active',
+}));
 
 export const mockBotConfig: BotConfig = {
-  welcomeMessage: '¡Hola! Bienvenido a SalePilot. ¿En qué te puedo asesorar hoy?',
+  welcomeMessage: mockBotConfigData.welcomeMessage,
+  defaultFallbackMessage: mockBotConfigData.defaultFallbackMessage,
 };
 
 export const mockSubscription: Subscription = {

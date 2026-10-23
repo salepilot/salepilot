@@ -1,50 +1,33 @@
-export interface ProductItem {
+import { StoreProductDetail, StoreProductSummary } from '../api/schema';
+
+export type Money = {
+  amount: number;
+  currency: string;
+  formatted: string;
+};
+
+export type Variant = {
   id: string;
   name: string;
-  sku: string;
-  price: number;
+  price: Money;
   stock: number;
-  category?: string | undefined;
-  description?: string | undefined;
-  imageUrl?: string | undefined;
-  currency?: string | undefined;
-}
+};
 
-export interface CartItem {
-  productId: string;
-  product: ProductItem;
-  quantity: number;
-  unitPrice: number;
-  subtotal: number;
-}
+export type Product = StoreProductDetail;
+export type ProductSummary = StoreProductSummary;
 
-export interface Cart {
+export type Cart = {
   id: string;
-  items: CartItem[];
-  subtotal: number;
-  tax: number;
-  total: number;
+  lines: CartLine[];
+  subtotal: Money;
+  total: Money;
   updatedAt: string;
-}
+};
 
-export interface OrderItem {
-  productId: string;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
-  subtotal: number;
-}
-
-export interface Order {
+export type CartLine = {
   id: string;
-  orderNumber: string;
-  customerName: string;
-  customerPhone?: string | undefined;
-  customerEmail?: string | undefined;
-  items: OrderItem[];
-  total: number;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentMethod: 'hosted_redirect' | 'cash_on_delivery' | 'bank_transfer' | 'cash_voucher';
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
-  createdAt: string;
-}
+  productId: string;
+  variantId: string;
+  quantity: number;
+  price: Money;
+};

@@ -141,7 +141,7 @@ export const Settings = () => {
             <p className="text-xs text-gray-500">{user?.email || 'admin@salepilot.com'}</p>
           </div>
           <Badge variant="info" className="capitalize">
-            {user?.role === 'admin' ? 'Administrador' : user?.role === 'manager' ? 'Ventas' : 'Lector'}
+            {user?.role === 'owner' ? 'Propietario' : user?.role === 'admin' ? 'Administrador' : user?.role === 'agent' ? 'Agente' : 'Visualizador'}
           </Badge>
         </div>
 

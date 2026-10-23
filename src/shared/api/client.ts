@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
+import { apiEvents } from './events';
 
 let accessTokenInMemory: string | null = null;
 
@@ -9,10 +10,10 @@ export const setAccessToken = (token: string | null): void => {
 };
 
 export class ApiError extends Error {
-  code: string;
-  status: number;
-  requestId: string;
-  details?: Record<string, unknown> | undefined;
+  readonly code: string;
+  readonly status: number;
+  readonly requestId: string;
+  readonly details?: Record<string, unknown> | undefined;
 
   constructor(
     status: number,
@@ -32,9 +33,61 @@ export class ApiError extends Error {
   }
 }
 
+export const getBaseUrl = (): string => {
+  if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')) {
+    return `${window.location.origin}/api/v1`;
+  }
+  return 'http://localhost:3000/api/v1';
+};
+
 export const apiClient = createClient<paths>({
-  baseUrl: '/api/v1',
+  baseUrl: getBaseUrl(),
 });
+
+let refreshPromise: Promise<string | null> | null = null;
+
+export async function attemptTokenRefresh(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(`${getBaseUrl()}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        setAccessToken(null);
+        apiEvents.emit('unauthorized', { message: 'La sesión ha expirado.' });
+        return null;
+      }
+
+      const data = (await response.json()) as { accessToken?: string };
+      if (data?.accessToken && typeof data.accessToken === 'string') {
+        setAccessToken(data.accessToken);
+        return data.accessToken;
+      }
+
+      setAccessToken(null);
+      apiEvents.emit('unauthorized', { message: 'Token de acceso no recibido.' });
+      return null;
+    } catch {
+      setAccessToken(null);
+      apiEvents.emit('unauthorized', { message: 'Error al renovar la sesión.' });
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
 
 const apiMiddleware: Middleware = {
   onRequest({ request, schemaPath }) {
@@ -51,7 +104,20 @@ const apiMiddleware: Middleware = {
     return request;
   },
 
-  async onResponse({ response }) {
+  async onResponse({ response, request, schemaPath }) {
+    if (response.status === 401 && !schemaPath.startsWith('/auth/')) {
+      // Intentar un único refresh de token
+      const newToken = await attemptTokenRefresh();
+      if (newToken) {
+        const retryRequest = new Request(request);
+        retryRequest.headers.set('Authorization', `Bearer ${newToken}`);
+        const retryResponse = await fetch(retryRequest);
+        if (retryResponse.ok) {
+          return retryResponse;
+        }
+      }
+    }
+
     if (!response.ok) {
       let code = 'unknown_error';
       let message = 'Ocurrió un error inesperado al procesar la solicitud.';
@@ -59,17 +125,35 @@ const apiMiddleware: Middleware = {
       let details: Record<string, unknown> | undefined = undefined;
 
       try {
-        const errorData = await response.clone().json();
+        const errorData = (await response.clone().json()) as {
+          code?: string;
+          message?: string;
+          requestId?: string;
+          details?: Record<string, unknown>;
+        };
         if (errorData && typeof errorData === 'object') {
           if (typeof errorData.code === 'string') code = errorData.code;
           if (typeof errorData.message === 'string') message = errorData.message;
           if (typeof errorData.requestId === 'string') requestId = errorData.requestId;
           if (errorData.details && typeof errorData.details === 'object') {
-            details = errorData.details as Record<string, unknown>;
+            details = errorData.details;
           }
         }
       } catch {
-        // Fallback for non-JSON response errors
+        // Fallback for non-JSON responses
+      }
+
+      // Eventos globales por código HTTP
+      if (response.status === 401) {
+        apiEvents.emit('unauthorized', { message });
+      } else if (response.status === 403) {
+        apiEvents.emit('forbidden', { message, requestId, path: schemaPath });
+      } else if (response.status === 429) {
+        const retryAfterHeader = response.headers.get('Retry-After');
+        const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || 30 : 30;
+        apiEvents.emit('rate_limited', { retryAfterSeconds, message });
+      } else if (response.status >= 500) {
+        apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
       throw new ApiError(response.status, code, message, requestId, details);

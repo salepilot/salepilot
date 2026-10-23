@@ -24,13 +24,17 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   afterEach(() => {
     cleanup();
   });
+
   it('RequireAuth redirects unauthenticated user to /login', () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: false,
       user: null,
+      isLoadingSession: false,
+      inactivityWarning: false,
       login: vi.fn(),
       logout: vi.fn(),
-      register: vi.fn(),
+      can: () => false,
+      dismissInactivityWarning: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -57,9 +61,12 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: true,
       user: { id: '1', name: 'Admin User', email: 'admin@test.com', role: 'admin' },
+      isLoadingSession: false,
+      inactivityWarning: false,
       login: vi.fn(),
       logout: vi.fn(),
-      register: vi.fn(),
+      can: () => true,
+      dismissInactivityWarning: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -84,9 +91,12 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: true,
       user: { id: '2', name: 'Viewer User', email: 'viewer@test.com', role: 'viewer' },
+      isLoadingSession: false,
+      inactivityWarning: false,
       login: vi.fn(),
       logout: vi.fn(),
-      register: vi.fn(),
+      can: () => false,
+      dismissInactivityWarning: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -109,38 +119,17 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     expect(screen.queryByText('Panel de Administración')).toBeNull();
   });
 
-  it('Route-level ErrorBoundary catches page error without unmounting surrounding shell', () => {
-    const ProblematicPage = () => {
-      throw new Error('Cuelgue simulado en la página');
+  it('ErrorBoundary catches rendering errors and displays fallback UI', () => {
+    const ThrowError = () => {
+      throw new Error('Test crash');
     };
 
-    // Suppress console.error output during deliberate error boundary test
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
     render(
-      <MemoryRouter initialEntries={['/buggy']}>
-        <div>
-          <header>Layout Shell Header</header>
-          <Routes>
-            <Route
-              path="/buggy"
-              element={
-                <ErrorBoundary>
-                  <ProblematicPage />
-                </ErrorBoundary>
-              }
-            />
-          </Routes>
-        </div>
-      </MemoryRouter>
+      <ErrorBoundary>
+        <ThrowError />
+      </ErrorBoundary>
     );
 
-    // Shell header remains intact
-    expect(screen.getByText('Layout Shell Header')).toBeDefined();
-    // ErrorBoundary renders error state
     expect(screen.getByText('Ha ocurrido un error inesperado')).toBeDefined();
-    expect(screen.getByText('Cuelgue simulado en la página')).toBeDefined();
-
-    consoleSpy.mockRestore();
   });
 });

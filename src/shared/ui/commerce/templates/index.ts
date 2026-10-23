@@ -1,2 +1,4 @@
-// Commerce Templates exports (Session 7B)
-export {};
+export * from './StorefrontLayout';
+export * from './CheckoutLayout';
+export * from './ProductLayout';
+export * from './CatalogLayout';

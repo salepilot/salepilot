@@ -1,10 +1,17 @@
 import React from 'react';
+import { QueryProvider } from '@/shared/api';
 import { AppProvider } from './AppContext';
 import { ThemeProvider } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 import { AuthProvider, useAuth } from '@/features/auth';
 import { SubscriptionProvider, useSubscription, EntitlementsProvider } from '@/shared/entitlements';
 import { ErrorBoundary } from '@/app/errors';
+import { RealtimeProvider, useRealtimeSync } from '@/shared/realtime';
+
+const RealtimeSyncBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useRealtimeSync();
+  return <>{children}</>;
+};
 
 const EntitlementsBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
@@ -24,17 +31,23 @@ const EntitlementsBridge: React.FC<{ children: React.ReactNode }> = ({ children 
 export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <ErrorBoundary>
-      <AppProvider>
-        <ThemeProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <SubscriptionProvider>
-                <EntitlementsBridge>{children}</EntitlementsBridge>
-              </SubscriptionProvider>
-            </AuthProvider>
-          </ToastProvider>
-        </ThemeProvider>
-      </AppProvider>
+      <QueryProvider>
+        <AppProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <RealtimeProvider>
+                <RealtimeSyncBridge>
+                  <AuthProvider>
+                    <SubscriptionProvider>
+                      <EntitlementsBridge>{children}</EntitlementsBridge>
+                    </SubscriptionProvider>
+                  </AuthProvider>
+                </RealtimeSyncBridge>
+              </RealtimeProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </AppProvider>
+      </QueryProvider>
     </ErrorBoundary>
   );
 };

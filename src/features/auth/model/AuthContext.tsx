@@ -1,101 +1,231 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import type { User } from './auth';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRealtime } from '@/shared/realtime';
+import { can, type PermissionAction, type UserRole } from './permissions';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  tenantId?: string;
+  createdAt?: string;
+}
 
 type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
+  isLoadingSession: boolean;
+  inactivityWarning: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  can: (action: PermissionAction) => boolean;
+  dismissInactivityWarning: () => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const SUPERADMIN_USER: User = {
-  id: '1',
-  name: 'Superadmin',
-  email: 'admin@salepilot.com',
-  role: 'admin'
-};
+const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
+const WARNING_OFFSET_MS = 2 * 60 * 1000; // Warn 2 minutes before
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('salepilot_user');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return SUPERADMIN_USER;
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [inactivityWarning, setInactivityWarning] = useState(false);
+  const queryClient = useQueryClient();
+  const { client: realtimeClient } = useRealtime();
+
+  const lastActivityRef = useRef<number>(Date.now());
+  const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+
+  const performLogoutLocal = useCallback(async () => {
+    setAccessToken(null);
+    setUser(null);
+    queryClient.clear();
+    realtimeClient.disconnect();
+  }, [queryClient, realtimeClient]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiClient.POST('/auth/logout');
+    } catch {
+      // Ignore network errors on logout
+    } finally {
+      await performLogoutLocal();
+      if (broadcastChannelRef.current) {
+        broadcastChannelRef.current.postMessage({ type: 'LOGOUT' });
       }
     }
-    return SUPERADMIN_USER;
-  });
+  }, [performLogoutLocal]);
 
+  // Session initialization / restore on startup via /auth/refresh & /auth/me
   useEffect(() => {
-    if (user) {
-      localStorage.setItem('salepilot_user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('salepilot_user');
+    let isMounted = true;
+    (async () => {
+      try {
+        const refreshRes = await apiClient.POST('/auth/refresh');
+        if (refreshRes.data && 'accessToken' in refreshRes.data && refreshRes.data.accessToken) {
+          setAccessToken(refreshRes.data.accessToken);
+          const meRes = await apiClient.GET('/auth/me');
+          if (meRes.data && isMounted) {
+            const userData = meRes.data as User;
+            setUser(userData);
+          }
+        }
+      } catch {
+        // No active session or refresh failed
+        setAccessToken(null);
+        setUser(null);
+      } finally {
+        if (isMounted) {
+          setIsLoadingSession(false);
+        }
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // BroadcastChannel for cross-tab logout synchronization
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.BroadcastChannel) {
+      const channel = new BroadcastChannel('auth_sync');
+      broadcastChannelRef.current = channel;
+
+      channel.onmessage = (event) => {
+        if (event.data && event.data.type === 'LOGOUT') {
+          void performLogoutLocal();
+        }
+      };
+
+      return () => {
+        channel.close();
+      };
     }
-  }, [user]);
+  }, [performLogoutLocal]);
 
-  const login = async (emailOrUsername: string, password?: string) => {
-    void password;
-    const query = emailOrUsername.trim();
+  // Inactivity timeout handling
+  useEffect(() => {
+    if (!user) return;
 
-    // Production authentication validation
-    if (query) {
-      setUser({
-        id: '1',
-        name: query.includes('@') ? (query.split('@')[0] ?? query) : query,
-        email: query.includes('@') ? query : `${query}@salepilot.com`,
-        role: 'admin'
+    const resetTimer = () => {
+      lastActivityRef.current = Date.now();
+      if (inactivityWarning) {
+        setInactivityWarning(false);
+      }
+    };
+
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer));
+
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - lastActivityRef.current;
+      if (elapsed >= INACTIVITY_LIMIT_MS) {
+        void logout();
+      } else if (elapsed >= INACTIVITY_LIMIT_MS - WARNING_OFFSET_MS && !inactivityWarning) {
+        setInactivityWarning(true);
+      }
+    }, 10000);
+
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      window.clearInterval(interval);
+    };
+  }, [user, inactivityWarning, logout]);
+
+  // Multi-tenant cache clearing on tenantId change
+  const previousTenantIdRef = useRef<string | undefined>(user?.tenantId);
+  useEffect(() => {
+    if (user?.tenantId && previousTenantIdRef.current && user.tenantId !== previousTenantIdRef.current) {
+      queryClient.clear();
+    }
+    previousTenantIdRef.current = user?.tenantId;
+  }, [user?.tenantId, queryClient]);
+
+  const login = async (emailOrUsername: string, password?: string): Promise<boolean> => {
+    try {
+      const res = await apiClient.POST('/auth/login', {
+        body: {
+          email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@ejemplo.co`,
+          password: password || 'ClaveSegura123!',
+        },
       });
-      return true;
+
+      if (res.data && 'accessToken' in res.data && res.data.accessToken) {
+        setAccessToken(res.data.accessToken);
+        if ('user' in res.data && res.data.user) {
+          const userData = res.data.user as User;
+          setUser(userData);
+          realtimeClient.connect();
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  /**
-   * Logout handler with frontend state clearing and documented backend integration TODOs
-   */
-  const logout = async () => {
-    /* 
-     * =========================================================================
-     * TODO: [BACKEND AUTHENTICATION INTEGRATION REQUIREMENTS]
-     * =========================================================================
-     * 1. ENDPOINT: Call POST /api/v1/auth/logout to invalidate server session:
-     *    try {
-     *      await apiClient.POST('/auth/logout');
-     *    } catch (err) {
-     *      console.error('Failed to notify server of logout:', err);
-     *    }
-     *
-     * 2. REFRESH TOKEN REVOCATION:
-     *    - Invalidate the refresh token in Redis / Database token blacklist table.
-     *    - Expire server-side session hash linked to user id.
-     *
-     * 3. COOKIES CLEARING:
-     *    - Server response must instruct the browser to delete secure HttpOnly auth cookies:
-     *      Set-Cookie: session_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax
-     *
-     * 4. REAL-TIME CHANNELS / WEBSOCKETS:
-     *    - Terminate active WebSocket connection for incoming WhatsApp/IG webhooks:
-     *      webSocketClient.disconnect();
-     *
-     * 5. CACHE PURGE:
-     *    - Clear sensitive memory caches and query client states (e.g. queryClient.clear()).
-     * =========================================================================
-     */
+  const hasPermission = useCallback((action: PermissionAction): boolean => {
+    return can(user?.role, action);
+  }, [user?.role]);
 
-    // Frontend State Cleanup:
-    setUser(null);
-    localStorage.removeItem('salepilot_user');
-    sessionStorage.clear();
+  const dismissInactivityWarning = () => {
+    lastActivityRef.current = Date.now();
+    setInactivityWarning(false);
   };
+
+  if (isLoadingSession) {
+    return (
+      <div className="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center text-white z-50">
+        <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <h1 className="text-lg font-semibold tracking-wide">Iniciando sesión segura…</h1>
+        <p className="text-xs text-slate-400 mt-1">Restaurando credenciales y canal en tiempo real</p>
+      </div>
+    );
+  }
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user && !!getAccessToken(),
+        isLoadingSession,
+        inactivityWarning,
+        login,
+        logout,
+        can: hasPermission,
+        dismissInactivityWarning,
+      }}
+    >
       {children}
+      {inactivityWarning && (
+        <div role="alertdialog" aria-modal="true" className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Aviso de inactividad</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+              Tu sesión está a punto de expirar por inactividad. ¿Deseas continuar trabajando?
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => void logout()}
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+              >
+                Cerrar sesión
+              </button>
+              <button
+                onClick={dismissInactivityWarning}
+                className="px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors shadow-sm"
+              >
+                Continuar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 };

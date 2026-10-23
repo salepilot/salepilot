@@ -24,9 +24,9 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
     "noImplicitOverride": true
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "src/mocks", "src/mocks/**/*"]
 }

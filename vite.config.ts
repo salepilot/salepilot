@@ -1,11 +1,34 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import fs from 'node:fs';
+import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const isMocking = process.env.VITE_API_MOCKING === 'true';
+
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'remove-msw-in-prod',
+        transform(code, id) {
+          if (!isMocking && (id.includes('/mocks/') || id.includes('mockServiceWorker'))) {
+            return { code: 'export default {};', map: null };
+          }
+          return null;
+        },
+        closeBundle() {
+          if (!isMocking) {
+            const swPath = path.resolve(__dirname, 'dist/mockServiceWorker.js');
+            if (fs.existsSync(swPath)) {
+              fs.unlinkSync(swPath);
+            }
+          }
+        },
+      },
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
