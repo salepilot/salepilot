@@ -692,12 +692,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Channel'
+                  nextCursor:
+                    type: [string, "null"]
 
   /channels/{id}:
     patch:
@@ -741,12 +743,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Integration'
+                  nextCursor:
+                    type: [string, "null"]
 
   /integrations/{id}:
     patch:
@@ -793,12 +797,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/TeamMember'
+                  nextCursor:
+                    type: [string, "null"]
 
   /team/invitations:
     post:
@@ -971,12 +977,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Plan'
+                  nextCursor:
+                    type: [string, "null"]
 
   /billing/subscription:
     get:
@@ -1016,7 +1024,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
@@ -1033,6 +1041,8 @@ paths:
                         count:
                           type: integer
                           example: 350
+                  nextCursor:
+                    type: [string, "null"]
 
   /billing/trial/extension-requests:
     post:
@@ -1232,12 +1242,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/StoreCategory'
+                  nextCursor:
+                    type: [string, "null"]
 
   /store/products:
     get:
@@ -1638,7 +1650,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
@@ -1658,6 +1670,8 @@ paths:
                         estimatedDays:
                           type: string
                           example: 2 a 4 días hábiles
+                  nextCursor:
+                    type: [string, "null"]
 
   /store/checkouts/{id}/payment-methods:
     get:
@@ -1679,7 +1693,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
@@ -1699,6 +1713,8 @@ paths:
                           example: hosted_redirect
                         instructions:
                           type: [string, "null"]
+                  nextCursor:
+                    type: [string, "null"]
 
   /store/checkouts/{id}/complete:
     post:
@@ -2742,6 +2758,112 @@ components:
         paymentMethodKind:
           type: [string, "null"]
 
+    AssistantStreamBlock:
+      type: object
+      required: [type]
+      discriminator:
+        propertyName: type
+      oneOf:
+        - $ref: '#/components/schemas/AssistantTextBlock'
+        - $ref: '#/components/schemas/AssistantProductRefsBlock'
+        - $ref: '#/components/schemas/AssistantComparisonBlock'
+        - $ref: '#/components/schemas/AssistantVariantPromptBlock'
+        - $ref: '#/components/schemas/AssistantQuickRepliesBlock'
+        - $ref: '#/components/schemas/AssistantCartSummaryRequestBlock'
+        - $ref: '#/components/schemas/AssistantHandoffNoticeBlock'
+
+    AssistantTextBlock:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          const: text
+        text:
+          type: string
+          example: "Claro que sí, tenemos estas opciones disponibles en tu talla:"
+
+    AssistantProductRefsBlock:
+      type: object
+      required: [type, productIds]
+      description: Referencias de producto con solo IDs (el front hidrata precio, imagen y disponibilidad desde el catálogo real)
+      properties:
+        type:
+          type: string
+          const: product_refs
+        productIds:
+          type: array
+          items:
+            type: string
+          example: ["prd_101", "prd_102"]
+
+    AssistantComparisonBlock:
+      type: object
+      required: [type, productIds, attributeKeys]
+      properties:
+        type:
+          type: string
+          const: comparison
+        productIds:
+          type: array
+          items:
+            type: string
+          example: ["prd_101", "prd_102"]
+        attributeKeys:
+          type: array
+          items:
+            type: string
+          example: ["material", "garantía", "precio"]
+
+    AssistantVariantPromptBlock:
+      type: object
+      required: [type, productId, promptText]
+      properties:
+        type:
+          type: string
+          const: variant_prompt
+        productId:
+          type: string
+          example: prd_101
+        promptText:
+          type: string
+          example: Por favor selecciona la talla y color para continuar
+
+    AssistantQuickRepliesBlock:
+      type: object
+      required: [type, options]
+      properties:
+        type:
+          type: string
+          const: quick_replies
+        options:
+          type: array
+          items:
+            type: string
+          example: ["Ver catálogo", "Hablar con asesor", "Consultar estado de pedido"]
+
+    AssistantCartSummaryRequestBlock:
+      type: object
+      required: [type, cartId]
+      properties:
+        type:
+          type: string
+          const: cart_summary_request
+        cartId:
+          type: string
+          example: cart_8822001
+
+    AssistantHandoffNoticeBlock:
+      type: object
+      required: [type, reason]
+      properties:
+        type:
+          type: string
+          const: handoff_notice
+        reason:
+          type: string
+          example: Te estamos comunicando con un asesor humano.
+
   responses:
     400Error:
       description: Solicitud incorrecta o malformada
@@ -2771,14 +2893,36 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          example:
-            code: plan_limit_reached
-            message: Has alcanzado el límite de conversaciones de tu plan actual.
-            details:
-              metric: messages_month
-              currentUsage: 5000
-              planLimit: 5000
-            requestId: req_err_402_abc
+          examples:
+            planLimitReached:
+              summary: Límite mensual de plan alcanzado
+              value:
+                code: plan_limit_reached
+                message: Has alcanzado el límite de conversaciones de tu plan actual.
+                details:
+                  metric: messages_month
+                  currentUsage: 5000
+                  planLimit: 5000
+                requestId: req_err_402_limit
+            trialExpired:
+              summary: Periodo de prueba finalizado
+              value:
+                code: trial_expired
+                message: Tu periodo de prueba de 14 días ha expirado. Por favor adquiere un plan para continuar.
+                details:
+                  trialEndedAt: "2026-10-22T23:59:59Z"
+                  gracePeriodEndsAt: "2026-10-25T23:59:59Z"
+                requestId: req_err_402_trial
+            featureNotInPlan:
+              summary: Función no incluida en el plan contratado
+              value:
+                code: feature_not_in_plan
+                message: La función solicitada no está disponible en tu plan actual.
+                details:
+                  feature: connectors.custom_webhook
+                  requiredPlan: business
+                  currentPlan: pro
+                requestId: req_err_402_feature
 
     403Error:
       description: Acción no permitida para el rol actual
@@ -2808,13 +2952,45 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          example:
-            code: out_of_stock
-            message: Uno o más productos en el carrito ya no tienen stock disponible.
-            details:
-              productId: prd_101
-              availableStock: 0
-            requestId: req_err_409_abc
+          examples:
+            outOfStock:
+              summary: Producto sin inventario disponible
+              value:
+                code: out_of_stock
+                message: Uno o más productos en el carrito ya no tienen stock disponible.
+                details:
+                  productId: prd_101
+                  availableStock: 0
+                  requestedQuantity: 1
+                requestId: req_err_409_stock
+            priceChanged:
+              summary: Precio actualizado en el catálogo
+              value:
+                code: price_changed
+                message: El precio de un producto en el carrito ha variado.
+                details:
+                  productId: prd_101
+                  oldPriceCop: 17900000
+                  newPriceCop: 19900000
+                requestId: req_err_409_price
+            deliveryUnavailable:
+              summary: Cobertura de entrega no disponible
+              value:
+                code: delivery_unavailable
+                message: No hay opciones de entrega disponibles para la dirección indicada.
+                details:
+                  municipalityCode: "05001"
+                  departmentCode: "05"
+                requestId: req_err_409_delivery
+            conversationAlreadyTaken:
+              summary: Conversación ya tomada por otro asesor
+              value:
+                code: conversation_already_taken
+                message: La conversación ya ha sido tomada por otro asesor.
+                details:
+                  assigneeId: usr_1003
+                  assigneeName: Andrea Ríos
+                requestId: req_err_409_taken
 
     422Error:
       description: Error de validación de formulario

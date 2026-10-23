@@ -63,15 +63,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
      * =========================================================================
      * TODO: [BACKEND AUTHENTICATION INTEGRATION REQUIREMENTS]
      * =========================================================================
-     * 1. ENDPOINT: Call POST /api/auth/logout to invalidate server session:
+     * 1. ENDPOINT: Call POST /api/v1/auth/logout to invalidate server session:
      *    try {
-     *      await fetch('/api/auth/logout', {
-     *        method: 'POST',
-     *        headers: {
-     *          'Content-Type': 'application/json',
-     *          'Authorization': `Bearer ${storedAuthToken}`
-     *        }
-     *      });
+     *      await apiClient.POST('/auth/logout');
      *    } catch (err) {
      *      console.error('Failed to notify server of logout:', err);
      *    }

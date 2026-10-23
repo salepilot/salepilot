@@ -1,16 +1,17 @@
 import type { components } from './schema';
 
+// OpenAPI 3.1 Contract Models (Fuente de Verdad)
 export type User = components['schemas']['User'];
 export type Conversation = components['schemas']['Conversation'];
 export type Message = components['schemas']['Message'];
 export type Contact = components['schemas']['Contact'];
 export type Order = components['schemas']['Order'];
-export type BotConfig = components['schemas']['BotConfig'];
+export type BotConfigSchema = components['schemas']['BotConfig'];
 export type Channel = components['schemas']['Channel'];
 export type Integration = components['schemas']['Integration'];
 export type TeamMember = components['schemas']['TeamMember'];
 export type Plan = components['schemas']['Plan'];
-export type Subscription = components['schemas']['Subscription'];
+export type SubscriptionSchema = components['schemas']['Subscription'];
 export type Entitlements = components['schemas']['Entitlements'];
 export type OnboardingStep = components['schemas']['OnboardingStep'];
 export type StoreConfig = components['schemas']['StoreConfig'];
@@ -20,17 +21,52 @@ export type StoreProductDetail = components['schemas']['StoreProductDetail'];
 export type Cart = components['schemas']['Cart'];
 export type CheckoutDraft = components['schemas']['CheckoutDraft'];
 export type ApiErrorSchema = components['schemas']['ApiError'];
+export type AssistantStreamBlock = components['schemas']['AssistantStreamBlock'];
 
-export type SubscriptionPlan = Subscription['plan'];
+// Planes del contrato OpenAPI 3.1
+export type ContractPlan = components['schemas']['Subscription']['plan'];
 
-// Compatibility type alias for Lead -> Contact
-export type Lead = Contact;
+// Plan de suscripción para compatibilidad con componentes y mocks existentes
+export type SubscriptionPlan = 'starter' | 'pro' | 'business';
 
-// Compatibility type for legacy product structure
 export type Product = {
   id: string;
   name: string;
   sku: string;
   price: number;
   stock: number;
+};
+
+// Tipos de compatibilidad para datos existentes del front
+export type Lead = {
+  id: string;
+  name: string;
+  lastMessage: string;
+  status: 'active' | 'closed';
+};
+
+export type BotConfig = {
+  id?: string;
+  welcomeMessage: string;
+  defaultFallbackMessage?: string;
+  autoHandoffEnabled?: boolean;
+  maxUnansweredMessages?: number;
+  businessHours?: {
+    enabled: boolean;
+    schedule: { dayOfWeek: number; startTime: string; endTime: string }[];
+  };
+  promptInstructions?: string;
+};
+
+export type Subscription = {
+  plan: SubscriptionPlan;
+  status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired' | 'free';
+  trialEndsAt?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean;
+  gracePeriodEndsAt?: string | null;
+  dataRetentionEndsAt?: string | null;
+  trialExtensionAvailable?: boolean;
+  serverTime?: string;
+  nextBillingDate?: string;
 };

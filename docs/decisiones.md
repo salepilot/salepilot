@@ -132,8 +132,8 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 ## 8. Contrato
 
-- Versión del contrato OpenAPI acordada: ____ (se marca "0.1 acordada" al cerrar la Sesión 5)
-- Revisó negocio: ____ · Revisó técnica: ____
+- Versión del contrato OpenAPI acordada: 0.1 acordada (Sesión 5)
+- Revisó negocio: Validado según docs/contrato-insumos.md · Revisó técnica: Validado con Redocly CLI
 
 ---
 
@@ -151,4 +151,6 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-22 | 4 | Shell adaptativo con navegación dividida por viewport | Proporcionar experiencia móvil first con barra fija e interfaz de escritorio con sidebar colapsable |
 | 2026-10-22 | 4 | Control de navegación con RequireAuth y RequireRole en React Router | Garantizar que el renderizado por rol sea seguro en cliente y muestre pantalla 403 contextual |
 | 2026-10-22 | 4 | Sincronización de estado de UI y filtros en la URL con useSearchParams | Asegurar que filtros, búsquedas y paginación se preserven en enlaces compartibles y recargas |
+| 2026-10-23 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad (/api/v1) | Establecer endpoints, esquemas tipados, roles (x-roles) y errores normalizados para panel y tienda |
+| 2026-10-23 | 5 | Cliente HTTP tipado con openapi-fetch y ApiError unificado | Erradicar llamadas fetch sueltas, centralizar token en memoria y soporte de cookies HttpOnly en /auth/* |
 

@@ -12,21 +12,23 @@ export class ApiError extends Error {
   code: string;
   status: number;
   requestId: string;
-  details?: Record<string, unknown>;
+  details?: Record<string, unknown> | undefined;
 
   constructor(
     status: number,
     code: string,
     message: string,
     requestId: string,
-    details?: Record<string, unknown>
+    details?: Record<string, unknown> | undefined
   ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.requestId = requestId;
-    this.details = details;
+    if (details !== undefined) {
+      this.details = details;
+    }
   }
 }
 
@@ -35,16 +37,15 @@ export const apiClient = createClient<paths>({
 });
 
 const apiMiddleware: Middleware = {
-  async onRequest({ request, options }) {
+  onRequest({ request, schemaPath }) {
     request.headers.set('X-Requested-With', 'XMLHttpRequest');
 
     if (accessTokenInMemory) {
       request.headers.set('Authorization', `Bearer ${accessTokenInMemory}`);
     }
 
-    const url = new URL(request.url, 'http://localhost');
-    if (url.pathname.includes('/auth/')) {
-      options.credentials = 'include';
+    if (schemaPath.startsWith('/auth/')) {
+      return new Request(request, { credentials: 'include' });
     }
 
     return request;

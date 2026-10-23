@@ -1588,6 +1588,97 @@ export interface components {
             deliveryOptionId?: string | null;
             paymentMethodKind?: string | null;
         };
+        AssistantStreamBlock: components["schemas"]["AssistantTextBlock"] | components["schemas"]["AssistantProductRefsBlock"] | components["schemas"]["AssistantComparisonBlock"] | components["schemas"]["AssistantVariantPromptBlock"] | components["schemas"]["AssistantQuickRepliesBlock"] | components["schemas"]["AssistantCartSummaryRequestBlock"] | components["schemas"]["AssistantHandoffNoticeBlock"];
+        AssistantTextBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantTextBlock";
+            /** @example Claro que sí, tenemos estas opciones disponibles en tu talla: */
+            text: string;
+        };
+        /** @description Referencias de producto con solo IDs (el front hidrata precio, imagen y disponibilidad desde el catálogo real) */
+        AssistantProductRefsBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantProductRefsBlock";
+            /**
+             * @example [
+             *       "prd_101",
+             *       "prd_102"
+             *     ]
+             */
+            productIds: string[];
+        };
+        AssistantComparisonBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantComparisonBlock";
+            /**
+             * @example [
+             *       "prd_101",
+             *       "prd_102"
+             *     ]
+             */
+            productIds: string[];
+            /**
+             * @example [
+             *       "material",
+             *       "garantía",
+             *       "precio"
+             *     ]
+             */
+            attributeKeys: string[];
+        };
+        AssistantVariantPromptBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantVariantPromptBlock";
+            /** @example prd_101 */
+            productId: string;
+            /** @example Por favor selecciona la talla y color para continuar */
+            promptText: string;
+        };
+        AssistantQuickRepliesBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantQuickRepliesBlock";
+            /**
+             * @example [
+             *       "Ver catálogo",
+             *       "Hablar con asesor",
+             *       "Consultar estado de pedido"
+             *     ]
+             */
+            options: string[];
+        };
+        AssistantCartSummaryRequestBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantCartSummaryRequestBlock";
+            /** @example cart_8822001 */
+            cartId: string;
+        };
+        AssistantHandoffNoticeBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantHandoffNoticeBlock";
+            /** @example Te estamos comunicando con un asesor humano. */
+            reason: string;
+        };
     };
     responses: {
         /** @description Solicitud incorrecta o malformada */
@@ -1628,18 +1719,6 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                /**
-                 * @example {
-                 *       "code": "plan_limit_reached",
-                 *       "message": "Has alcanzado el límite de conversaciones de tu plan actual.",
-                 *       "details": {
-                 *         "metric": "messages_month",
-                 *         "currentUsage": 5000,
-                 *         "planLimit": 5000
-                 *       },
-                 *       "requestId": "req_err_402_abc"
-                 *     }
-                 */
                 "application/json": components["schemas"]["ApiError"];
             };
         };
@@ -1681,17 +1760,6 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                /**
-                 * @example {
-                 *       "code": "out_of_stock",
-                 *       "message": "Uno o más productos en el carrito ya no tienen stock disponible.",
-                 *       "details": {
-                 *         "productId": "prd_101",
-                 *         "availableStock": 0
-                 *       },
-                 *       "requestId": "req_err_409_abc"
-                 *     }
-                 */
                 "application/json": components["schemas"]["ApiError"];
             };
         };
@@ -2394,6 +2462,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["Channel"][];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -2445,6 +2514,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["Integration"][];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -2496,6 +2566,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["TeamMember"][];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -2656,6 +2727,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["Plan"][];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -2725,6 +2797,7 @@ export interface operations {
                             /** @example 350 */
                             count: number;
                         }[];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -2954,6 +3027,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["StoreCategory"][];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -3297,6 +3371,7 @@ export interface operations {
                             /** @example 2 a 4 días hábiles */
                             estimatedDays: string;
                         }[];
+                        nextCursor: string | null;
                     };
                 };
             };
@@ -3332,6 +3407,7 @@ export interface operations {
                             kind: "hosted_redirect" | "cash_on_delivery" | "bank_transfer" | "cash_voucher";
                             instructions?: string | null;
                         }[];
+                        nextCursor: string | null;
                     };
                 };
             };
