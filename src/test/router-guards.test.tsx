@@ -60,7 +60,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   it('RequireRole allows access when user has required role', () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: true,
-      user: { id: '1', name: 'Admin User', email: 'admin@test.com', role: 'admin' },
+      user: { id: '1', fullName: 'Admin User', email: 'admin@test.com', role: 'admin', tenantId: 't1', companyName: 'Test Co' },
       isLoadingSession: false,
       inactivityWarning: false,
       login: vi.fn(),
@@ -90,7 +90,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   it('RequireRole shows 403 Forbidden page when user has insufficient role', () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: true,
-      user: { id: '2', name: 'Viewer User', email: 'viewer@test.com', role: 'viewer' },
+      user: { id: '2', fullName: 'Viewer User', email: 'viewer@test.com', role: 'viewer', tenantId: 't1', companyName: 'Test Co' },
       isLoadingSession: false,
       inactivityWarning: false,
       login: vi.fn(),

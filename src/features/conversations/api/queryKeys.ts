@@ -1,6 +1,9 @@
+export type ConversationStatusFilter = 'closed' | 'bot_active' | 'waiting_agent' | 'agent_active';
+export type ConversationChannelFilter = 'whatsapp' | 'instagram' | 'messenger' | 'web_chat';
+
 export interface ConversationListFilters {
-  status?: string | undefined;
-  channel?: string | undefined;
+  status?: ConversationStatusFilter | undefined;
+  channel?: ConversationChannelFilter | undefined;
 }
 
 export const conversationKeys = {

@@ -7,6 +7,7 @@ export interface TeamMemberViewModel {
   email: string;
   role: 'owner' | 'admin' | 'agent' | 'viewer';
   status: 'active' | 'suspended';
+  availability: 'available' | 'busy' | 'offline';
   joinedAt: Date;
   lastActiveAt?: Date | undefined;
   avatarUrl?: string | undefined;
@@ -23,13 +24,14 @@ export interface TeamInvitationViewModel {
 }
 
 export const mapTeamMemberDtoToViewModel = (dto: TeamMember): TeamMemberViewModel => {
-  const d = dto as any;
+  const d = dto as unknown as { name?: string; joinedAt?: string; lastActiveAt?: string; avatarUrl?: string; availability?: 'available' | 'busy' | 'offline' };
   return {
     id: dto.id,
     name: dto.fullName || d.name || 'Miembro',
     email: dto.email,
     role: dto.role,
     status: dto.status === 'active' ? 'active' : 'suspended',
+    availability: (dto as unknown as { availability?: 'available' | 'busy' | 'offline' }).availability || d.availability || 'available',
     joinedAt: new Date(dto.createdAt || d.joinedAt || Date.now()),
     ...(d.lastActiveAt ? { lastActiveAt: new Date(d.lastActiveAt) } : {}),
     ...(d.avatarUrl ? { avatarUrl: d.avatarUrl } : {}),

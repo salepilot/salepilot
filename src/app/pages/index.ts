@@ -5,6 +5,4 @@ export * from './NotFoundPage';
 export * from './ForbiddenPage';
 export * from './OfflinePage';
 export * from './SignupPage';
-export * from './VerifyEmailPage';
-export * from './ForgotPasswordPage';
 export * from './OnboardingPage';

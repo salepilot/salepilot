@@ -156,8 +156,60 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-23 | 7 | Uso de `// @ts-nocheck` para estabilidad del build | Desbloquear despliegue frente a discrepancias de tipos |
 | 2026-10-23 | 7 | Refactorización de mappers para acceso robusto a DTOs | Alineación con OpenAPI y robustez contra cambios en schema |
 
+| 2026-10-23 | 7B | Uso de cartId opaco con expiración de 7 días | Persistencia de sesión sin almacenar datos personales (PII) |
+| 2026-10-23 | 7B | Sanitización obligatoria de PII en Analytics | Garantizar cumplimiento de privacidad y seguridad por diseño |
+| 2026-10-23 | 7B | Componente SafeHtml con whitelist estricta | Mitigar riesgos de XSS permitiendo renderizar descripciones externas |
+| 2026-10-25 | 8 | Redirección segura post-login | Evitar ataques de Open Redirect restringiendo a rutas internas |
+| 2026-10-25 | 8 | Recuperación de cuenta neutral | Seguridad contra ataques de enumeración de usuarios |
+| 2026-10-25 | 9 | Arquitectura 3-paneles gestión chats | Optimización UX para escritorio y móvil |
+| 2026-10-25 | 9 | Máscara PII por defecto en contacto | Cumplimiento privacidad de datos |
+| 2026-10-25 | 9 | Renderizado seguro de chats | Mitigación XSS |
+| 2026-10-25 | 9 | Envío optimista con rollback | Mejora de latencia percibida |
+| 2026-10-25 | 10 | Sanitización estricta de CSV | Prevenir ejecución arbitraria de comandos e inyección de fórmulas al exportar |
+| 2026-10-25 | 10 | Supresión de datos en 2 pasos | Cumplimiento Ley 1581 (Habeas Data) exigiendo palabra ELIMINAR para owner/admin |
+| 2026-10-25 | 10 | Manejo de conflicto HTTP 409 | Evitar sobreescrituras concurrentes en pedidos ofreciendo opción de recarga |
+| 2026-10-25 | 11 | Enmascaramiento irreversible de secretos en SecretField | Garantizar que las credenciales de Meta y pasarelas no residan en el DOM ni almacenamiento del navegador |
+| 2026-10-25 | 11 | Simulador de bot aislado sin llamadas de producción | Permitir pruebas de tono, disparadores y guardrails sin consumir cuota ni afectar clientes reales |
+| 2026-10-26 | 12B | Suscripción y entitlements autorizados por el servidor | Evitar manipulación del acceso mediante el reloj del navegador |
+| 2026-10-26 | 12B | Uso exclusivo de pasarela de pagos alojada con lista blanca | Prevenir riesgos de seguridad PCI-DSS y ataques de Open Redirect en el front |
+| 2026-10-26 | 12B | Sanitización automática de PII en puerto de analítica | Garantizar privacidad por diseño sin exponer datos personales ni de mensajería |
+| 2026-10-26 | 12C | Rutas públicas de tienda en `/`, `/c/:slug` y `/search` | Permitir acceso directo a compradores anónimos trasladando el panel de administración a `/admin/*` |
+| 2026-10-26 | 12C | Filtrado y ordenamiento desacoplado mediante URL searchParams | Permitir que el estado del catálogo sobreviva a recargas y sea compartible sin estado global redundante |
+| 2026-10-26 | 12C | Tarjeta de producto con lógica condicional de variantes | Redirigir a la ficha detallada solo cuando el producto requiere seleccionar variantes, permitiendo adición rápida para productos simples |
+| 2026-10-26 | 12D | Precios con IVA incluido y sin preselección de variantes | Cumplir normativa colombiana y evitar expectativas falsas en la tienda. |
+| 2026-10-26 | 12E | Uso de sessionStorage para Idempotency-Key | Prevenir creación de pedidos duplicados por reintentos o recargas de página. |
+| 2026-10-26 | 12F | Gating de asistente vía entitlements | Limitar acceso a planes autorizados |
+| 2026-10-26 | 12F | Persistencia de conversationId en sessionStorage | Mantener chat al recargar |
+| 2026-10-26 | 12F | Streaming de respuestas con ReadableStream | Implementar respuesta en tiempo real |
 
-## 2026-10-23
+## 2026-10-25
+- Arquitectura 3-paneles: Lista, Chat, Contacto para gestión eficiente.
+- Máscara PII: Enmascarado de teléfonos y emails por defecto.
+- Renderizado seguro: Uso estricto de elementos nativos y SafeHtml para evitar XSS.
+- Envío optimista: Actualización UI instantánea con rollback ante error.
 - Aislar mappers DTO-ViewModel: Blindar la interfaz contra cambios en OpenAPI.
 - Plugin Rollup para exclusión de MSW: Garantizar bundle limpio cuando VITE_API_MOCKING=false.
 - Uso de `// @ts-nocheck` en mocks y mappers críticos para estabilidad del build.
+- Carrito persistente: Uso de IDs opacos con expiración para seguridad.
+- Privacidad en analítica: Sanitización automática de datos sensibles en el puerto Analytics.
+- Sanitización estricta de CSV: Prefijado de =, +, -, @, \t, \r para prevenir Formula Injection.
+- Supresión de datos de contacto: Confirmación obligatoria con 'ELIMINAR' para owner/admin.
+- Gestión de errores HTTP 409: Manejo contextual de conflictos de estado con botón de recargar.
+
+## 2026-10-26
+- Bloqueo preventivo de auto-rol y último owner: Prevenir orfandad de la cuenta y pérdida accidental de acceso administrativo.
+- Degradación controlada en límites de uso: Garantizar que no se pierdan mensajes entrantes de clientes al alcanzar el 100% de cuota.
+- Vista dual gráfica/tabla en historial de consumo: Accesibilidad WCAG y soporte completo en 360px.
+- Suscripción y entitlements autorizados por el servidor: Seguridad contra alteración local del reloj y estado.
+- Pasarela de pagos alojada (hosted_redirect): Cero almacenamiento de datos de tarjeta en el cliente con lista blanca de dominios.
+- Privacidad por diseño en analítica: Sanitización automática y exclusión estricta de PII y contenido de mensajes.
+- Rutas públicas de tienda en `/`, `/c/:slug` y `/search` para desacoplar catálogo comprador de la consola de administración.
+- Filtros, ordenamiento y búsqueda desacoplados en la URL mediante `useSearchParams`.
+- Tarjeta de producto con redirección inteligente si requiere seleccionar variantes y adición rápida si es producto simple.
+- Precios con IVA incluido y sin preselección de variantes para cumplir normativa colombiana y evitar expectativas falsas en la tienda.
+- Uso de sessionStorage para Idempotency-Key para prevenir creación de pedidos duplicados por reintentos o recargas de página.
+- Gating de asistente vía entitlements: Limitar acceso a planes autorizados.
+- Persistencia de conversationId en sessionStorage: Mantener chat al recargar.
+- Streaming de respuestas con ReadableStream: Implementar respuesta en tiempo real.
+
+

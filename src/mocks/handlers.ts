@@ -653,32 +653,32 @@ export const handlers = [
     if (err) return err;
 
     const url = new URL(request.url);
-    const range = url.searchParams.get('range') || 'last_30_days';
+    const range = url.searchParams.get('range') || '7d';
+    const days = range === '90d' ? 90 : range === '30d' ? 30 : 7;
+
+    // Generar serie diaria simulada
+    const dailySeries = Array.from({ length: days }).map((_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (days - 1 - i));
+      return {
+        date: date.toISOString().split('T')[0],
+        conversations: Math.floor(Math.random() * 50) + 20,
+        sales: Math.floor(Math.random() * 10) + 2,
+        revenueCop: (Math.floor(Math.random() * 5) + 1) * 150000,
+      };
+    });
 
     return HttpResponse.json({
-      period: {
-        range,
-        startDate: '2026-09-23T00:00:00Z',
-        endDate: '2026-10-23T23:59:59Z',
+      kpis: {
+        totalConversations: { current: 450, previous: 400, changePercentage: 12.5 },
+        avgResponseTimeSeconds: { current: 35, previous: 42, changePercentage: -16.6 },
+        botResolutionRate: { current: 68, previous: 62, changePercentage: 9.6 },
+        handoverRate: { current: 22, previous: 25, changePercentage: -12.0 },
+        orderConversion: { current: 18.5, previous: 15.2, changePercentage: 21.7 },
+        totalRevenueCop: { current: 12450000, previous: 10500000, changePercentage: 18.5 },
+        avgTicketCop: { current: 155625, previous: 148000, changePercentage: 5.1 },
       },
-      revenue: {
-        total: 18450000,
-        currency: 'COP',
-        previousPeriodTotal: 15200000,
-        changePercentage: 21.38,
-      },
-      orders: {
-        total: db.orders.length,
-        confirmed: db.orders.filter((o) => o.orderStatus === 'confirmed' || o.orderStatus === 'delivered').length,
-        cancelled: db.orders.filter((o) => o.orderStatus === 'cancelled').length,
-      },
-      conversations: {
-        total: db.conversations.length,
-        botHandled: 34,
-        humanHandled: 26,
-        avgResponseTimeSeconds: 45,
-      },
-      conversionRate: 14.8,
+      dailySeries,
     });
   }),
 

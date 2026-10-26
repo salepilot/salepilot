@@ -1,210 +1,237 @@
-import { useState, useRef, useEffect } from 'react';
-import { useRBAC, useSubscription } from '@/shared/entitlements';
-import { PaymentCheckoutModal } from '@/shared/ui';
-import { formatTimeBogota } from '@/shared/lib/formatters';
-import { leadSchema } from '@/shared/lib/validation';
-import { ChatList, type Conversation } from '../components/ChatList';
-import { MessageThread } from '../components/MessageThread';
-import { NewLeadModal } from '../components/NewLeadModal';
+import React, { useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useUrlFilters } from '@/app/hooks/useUrlFilters';
+import { useRealtimeSync } from '@/shared/realtime/hooks';
+import { Sheet } from '@/shared/ui';
+import {
+  ConversationList,
+  ChatView,
+  ContactPanel,
+  NewLeadModal,
+} from '../components';
+import {
+  useConversationsList,
+  useConversation,
+  useConversationMessages,
+} from '../api/useConversations';
+import {
+  useSendMessage,
+  useTakeConversation,
+  useReleaseConversation,
+  useCloseConversation,
+} from '../api/useConversationMutations';
+import { type ConversationStatusFilter } from '../api/queryKeys';
 
 export const Conversations = () => {
-  const { checkPermission } = useRBAC();
-  const { getUsageMetrics } = useSubscription();
-  const metrics = getUsageMetrics();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  
+  // Real-time synchronization
+  useRealtimeSync();
 
-  const [conversations, setConversations] = useState<Conversation[]>([
-    { 
-      id: '1', 
-      name: 'Ana García', 
-      phone: '+57 300 1234567',
-      channel: 'WhatsApp', 
-      lastMessage: '¿Cuál es el precio del plan Pro?', 
-      time: '10:30 AM', 
-      status: 'new', 
-      stage: 'Interesado',
-      messages: [
-        { sender: 'client', text: 'Hola, buen día. Necesito información de los bots.', timestamp: '10:28 AM' },
-        { sender: 'bot', text: '¡Hola Ana! Con gusto. Nuestros bots de WhatsApp automatizan ventas 24/7.', timestamp: '10:29 AM', status: 'read' },
-        { sender: 'client', text: '¿Cuál es el precio del plan Pro?', timestamp: '10:30 AM' }
-      ]
-    },
-    { 
-      id: '2', 
-      name: 'Juan Pérez', 
-      phone: '+57 310 9876543',
-      channel: 'WhatsApp', 
-      lastMessage: 'Muchas gracias por la asesoría', 
-      time: '09:15 AM', 
-      status: 'read', 
-      stage: 'Cerrado',
-      messages: [
-        { sender: 'client', text: 'Hola, ¿tienen stock disponible para envío imediato?', timestamp: '09:10 AM' },
-        { sender: 'bot', text: '¡Hola Juan! Sí, tenemos stock disponible en bodegas de Bogotá y Medellín.', timestamp: '09:12 AM', status: 'read' },
-        { sender: 'client', text: 'Muchas gracias por la asesoría', timestamp: '09:15 AM' }
-      ]
-    },
-    { 
-      id: '3', 
-      name: 'María Alejandra Torres', 
-      phone: '+57 320 5551122',
-      channel: 'WhatsApp', 
-      lastMessage: 'Quiero agendar una demo con Odoo ERP', 
-      time: 'Ayer', 
-      status: 'urgent', 
-      stage: 'Negociación',
-      messages: [
-        { sender: 'client', text: 'Quiero agendar una demo con Odoo ERP para mi ferretería.', timestamp: 'Ayer 4:20 PM' },
-        { sender: 'bot', text: 'Hola María. Claro que sí, nuestro conector Odoo sincroniza inventarios y pedidos automáticamente.', timestamp: 'Ayer 4:21 PM', status: 'read' }
-      ]
-    }
-  ]);
+  // URL Filters for search and status
+  const { getParam, setParam, query, setQuery } = useUrlFilters();
+  const statusFilter = (getParam('status') as ConversationStatusFilter) || 'all';
 
-  const [activeChatId, setActiveChatId] = useState<string | null>('1');
-  const [message, setMessage] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [stageFilter, setStageFilter] = useState<string>('todos');
-  const [summary, setSummary] = useState<string | null>(null);
-  const [showCheckout, setShowCheckout] = useState(false);
+  // State for secondary UI elements
+  const [showContactPanel, setShowContactPanel] = useState(true);
   const [showNewLeadModal, setShowNewLeadModal] = useState(false);
-  const [newLeadError, setNewLeadError] = useState<string | null>(null);
 
-  const [newLeadForm, setNewLeadForm] = useState<{
-    name: string;
-    phone: string;
-    channel: 'WhatsApp' | 'Instagram' | 'Web';
-    notes: string;
-  }>({
-    name: '',
-    phone: '',
-    channel: 'WhatsApp',
-    notes: '',
+  // Data fetching
+  const {
+    data: conversationsData,
+    isLoading: isLoadingList,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useConversationsList({
+    status: statusFilter === 'all' ? undefined : statusFilter,
+    q: query,
   });
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { data: activeConversation } = useConversation(id);
+  const { 
+    data: messagesData, 
+    isLoading: isLoadingMessages,
+    hasNextPage: hasNextPageMessages,
+    isFetchingNextPage: isFetchingNextPageMessages,
+    fetchNextPage: fetchNextPageMessages,
+  } = useConversationMessages(id);
 
-  const activeChat = conversations.find(c => c.id === activeChatId) || conversations[0];
-  const canReply = checkPermission('reply_chats').allowed;
+  // Mutations
+  const sendMessageMutation = useSendMessage(id || '');
+  const takeMutation = useTakeConversation();
+  const releaseMutation = useReleaseConversation();
+  const closeMutation = useCloseConversation();
 
+  // Focus management
+  const chatViewRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeChat?.messages]);
-
-  const getStageVariant = (stage: string): 'success' | 'warning' | 'info' => {
-    if (stage === 'Cerrado') return 'success';
-    if (stage === 'Interesado' || stage === 'Negociación') return 'info';
-    return 'warning';
-  };
-
-  const handleSummarize = () => {
-    if (!activeChat) return;
-    setSummary(`Resumen de IA (WhatsApp): El cliente ${activeChat.name} está en etapa [${activeChat.stage}]. Última consulta: "${activeChat.lastMessage}". Intención de compra alta detectada.`);
-  };
-
-  const handleSendMessage = () => {
-    if (!canReply) {
-      alert('Acceso Restringido: Tu cuenta actual solo tiene permisos de lectura.');
-      return;
+    if (id && chatViewRef.current) {
+      chatViewRef.current.focus();
     }
-    if (!message.trim() || !activeChatId) return;
+  }, [id]);
 
-    const currentTime = formatTimeBogota(new Date());
-    const updatedConversations = conversations.map(c => {
-      if (c.id === activeChatId) {
-        return {
-          ...c,
-          lastMessage: message,
-          time: currentTime,
-          messages: [
-            ...c.messages,
-            { sender: 'agent' as const, text: message, timestamp: currentTime, status: 'sent' as const }
-          ]
-        };
-      }
-      return c;
-    });
+  // Flattened conversations for the list
+  const allConversations = useMemo(() => 
+    conversationsData?.pages.flatMap(page => page.items) || [], 
+    [conversationsData]
+  );
 
-    setConversations(updatedConversations);
-    setMessage('');
+  const allMessages = useMemo(() => 
+    messagesData?.pages.flatMap(page => page.items) || [], 
+    [messagesData]
+  );
+
+  // Handlers
+  const handleSelectChat = (chatId: string) => {
+    navigate(`/conversations/${chatId}${window.location.search}`);
   };
 
-  const handleCreateLead = (e: React.FormEvent) => {
-    e.preventDefault();
-    setNewLeadError(null);
-    const validation = leadSchema.safeParse(newLeadForm);
-    if (!validation.success) {
-      setNewLeadError(validation.error.issues[0]?.message || 'Error de validación');
-      return;
+  const handleSendMessage = (text: string) => {
+    if (!id) return;
+    sendMessageMutation.mutate(text);
+  };
+
+  const handleRetryMessage = (messageId: string) => {
+    const msg = allMessages.find(m => m.id === messageId);
+    if (msg && id) {
+      sendMessageMutation.mutate(msg.text);
     }
+  };
 
-    const newConv: Conversation = {
-      id: Date.now().toString(),
-      name: newLeadForm.name,
-      phone: newLeadForm.phone,
-      channel: newLeadForm.channel,
-      lastMessage: newLeadForm.notes || 'Nuevo lead creado desde panel',
-      time: 'Ahora',
-      status: 'new',
-      stage: 'Contacto',
-      messages: [
-        { sender: 'bot', text: `¡Hola ${newLeadForm.name}! Bienvenido a nuestro canal de WhatsApp. ¿Cómo podemos apoyarte hoy?`, timestamp: 'Ahora' }
-      ]
-    };
+  const handleTake = () => {
+    if (!id) return;
+    takeMutation.mutate(id);
+  };
 
-    setConversations([newConv, ...conversations]);
-    setActiveChatId(newConv.id);
-    setShowNewLeadModal(false);
-    setNewLeadForm({ name: '', phone: '', channel: 'WhatsApp', notes: '' });
+  const handleRelease = () => {
+    if (!id) return;
+    releaseMutation.mutate(id);
+  };
+
+  const handleClose = () => {
+    if (!id) return;
+    if (window.confirm(t('conversations.confirm_close', '¿Estás seguro de que deseas cerrar esta conversación?'))) {
+      closeMutation.mutate(id);
+    }
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col lg:flex-row bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
-      {/* Chat List Sidebar */}
-      <ChatList 
-        conversations={conversations}
-        activeChatId={activeChatId}
-        onSelectChat={(id) => { setActiveChatId(id); setSummary(null); }}
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        stageFilter={stageFilter}
-        onStageFilterChange={setStageFilter}
-        onNewLeadClick={() => setShowNewLeadModal(true)}
-        getStageVariant={getStageVariant}
-      />
-
-      {/* Active Message Thread */}
-      {activeChat ? (
-        <MessageThread 
-          activeChat={activeChat}
-          messagesEndRef={messagesEndRef}
-          message={message}
-          onMessageChange={setMessage}
-          onSendMessage={handleSendMessage}
-          canReply={canReply}
-          summary={summary}
-          onSummarize={handleSummarize}
-          onShowCheckout={() => setShowCheckout(true)}
+    <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] flex flex-col lg:flex-row bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+      {/* 1. Conversations List (Left Panel) */}
+      <div className={`w-full lg:w-auto h-full ${id ? 'hidden lg:block' : 'block'}`}>
+        <ConversationList
+          conversations={allConversations}
+          isLoading={isLoadingList}
+          activeChatId={id || null}
+          onSelectChat={handleSelectChat}
+          searchTerm={query}
+          onSearchChange={setQuery}
+          statusFilter={statusFilter}
+          onStatusFilterChange={(val) => setParam('status', val === 'all' ? null : val)}
+          onNewLeadClick={() => setShowNewLeadModal(true)}
+          hasNextPage={!!hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          onLoadMore={fetchNextPage}
         />
-      ) : (
-        <div className="flex-1 flex items-center justify-center bg-gray-50 text-gray-400 text-sm">
-          Selecciona una conversación para comenzar
+      </div>
+
+      {/* 2. Chat View (Central Panel) */}
+      <div 
+        ref={chatViewRef}
+        tabIndex={-1}
+        className={`flex-1 h-full flex flex-col focus:outline-hidden ${!id ? 'hidden lg:flex' : 'flex'}`}
+      >
+        {id && activeConversation ? (
+          <ChatView
+            conversation={activeConversation}
+            messages={allMessages}
+            isLoadingMessages={isLoadingMessages}
+            hasNextPage={!!hasNextPageMessages}
+            isFetchingNextPage={isFetchingNextPageMessages}
+            onLoadMoreMessages={fetchNextPageMessages}
+            onSendMessage={handleSendMessage}
+            onTake={handleTake}
+            onRelease={handleRelease}
+            onClose={handleClose}
+            onRetryMessage={handleRetryMessage}
+            isMutating={{
+              taking: takeMutation.isPending,
+              releasing: releaseMutation.isPending,
+              closing: closeMutation.isPending,
+              sending: sendMessageMutation.isPending,
+            }}
+            onBack={() => navigate(`/conversations${window.location.search}`)}
+            onToggleContactPanel={() => setShowContactPanel(!showContactPanel)}
+            showContactPanel={showContactPanel}
+          />
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 text-gray-400 gap-4 p-8 text-center">
+            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center border border-gray-100 shadow-sm text-gray-200">
+              <MessageSquareText size={40} />
+            </div>
+            <div>
+              <p className="text-gray-900 font-semibold text-lg">{t('conversations.select.title', 'Tu bandeja de entrada')}</p>
+              <p className="text-sm max-w-xs mx-auto mt-1">
+                {t('conversations.select.description', 'Selecciona un chat de la lista para empezar a atender clientes en tiempo real.')}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Contact Panel (Right Panel - Desktop) */}
+      {id && activeConversation && showContactPanel && (
+        <div className="hidden lg:block h-full border-l border-gray-100">
+          <ContactPanel conversation={activeConversation} />
         </div>
       )}
 
-      {/* New Lead Modal */}
-      <NewLeadModal 
+      {/* 3b. Contact Panel (Mobile - Sheet) */}
+      {id && activeConversation && (
+        <Sheet
+          isOpen={showContactPanel}
+          onClose={() => setShowContactPanel(false)}
+          title={t('contacts.detail.title', 'Detalle del Contacto')}
+          position="right"
+        >
+          <div className="h-full -mx-5 -my-5">
+            <ContactPanel conversation={activeConversation} />
+          </div>
+        </Sheet>
+      )}
+
+      {/* Modals */}
+      <NewLeadModal
         isOpen={showNewLeadModal}
         onClose={() => setShowNewLeadModal(false)}
-        form={newLeadForm}
-        onFormChange={setNewLeadForm}
-        onSubmit={handleCreateLead}
-        error={newLeadError}
-      />
-
-      <PaymentCheckoutModal 
-        isOpen={showCheckout}
-        onClose={() => setShowCheckout(false)}
-        targetPlan={metrics.leads.canUpgrade ? 'pro' : 'business'}
+        form={{ name: '', phone: '', channel: 'WhatsApp', notes: '' }}
+        onFormChange={() => {}} // Integration with real API needed
+        onSubmit={(e) => e.preventDefault()} // Integration with real API needed
+        error={null}
       />
     </div>
   );
 };
+
+// Internal icon for empty state
+const MessageSquareText = ({ size }: { size: number }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    <path d="M13 8H7"/>
+    <path d="M17 12H7"/>
+  </svg>
+);

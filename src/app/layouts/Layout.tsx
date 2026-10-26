@@ -26,6 +26,7 @@ import { useAuth } from '@/features/auth';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
+import { useRealtimeSync } from '@/shared/realtime/hooks';
 
 interface NavItem {
   path: string;
@@ -69,6 +70,7 @@ export const Layout = () => {
   const { logout, user } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const { isOffline } = useRouteFocusAndTitle();
+  useRealtimeSync();
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);

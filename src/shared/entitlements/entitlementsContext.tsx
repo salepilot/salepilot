@@ -130,6 +130,32 @@ export const evaluatePermission = (
     return { allowed: true };
   }
 
+  // 8. Take Conversations
+  if (action === 'take_conversations') {
+    if (role === 'viewer') {
+      return {
+        allowed: false,
+        isRoleRestricted: true,
+        requiredRole: 'agent',
+        reason: 'Tu rol de solo lectura no permite tomar el control de conversaciones.',
+      };
+    }
+    return { allowed: true };
+  }
+
+  // 9. See Full PII
+  if (action === 'see_full_pii') {
+    if (role === 'viewer') {
+      return {
+        allowed: false,
+        isRoleRestricted: true,
+        requiredRole: 'agent',
+        reason: 'Tu rol de solo lectura no permite ver datos personales completos.',
+      };
+    }
+    return { allowed: true };
+  }
+
   return { allowed: true };
 };
 

@@ -30,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {endIcon && (
-          <div className="absolute right-3.5 text-[var(--color-text-muted)] pointer-events-none flex items-center justify-center">
+          <div className="absolute right-3.5 text-[var(--color-text-muted)] flex items-center justify-center pointer-events-none [&>button]:pointer-events-auto [&>a]:pointer-events-auto">
             {endIcon}
           </div>
         )}

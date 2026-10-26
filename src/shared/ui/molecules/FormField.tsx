@@ -22,20 +22,35 @@ export const FormField: React.FC<FormFieldProps> = ({
   className = '',
 }) => {
   const generatedId = useId();
-  const childId = children.props.id || `field-${generatedId}`;
+
+  if (!React.isValidElement(children)) {
+    return null;
+  }
+
+  const childProps = children.props as { id?: string };
+  const childId = childProps.id || `field-${generatedId}`;
   const hintId = hint ? `${childId}-hint` : undefined;
   const errorId = error ? `${childId}-error` : undefined;
 
   const describedBy = [hintId, errorId].filter(Boolean).join(' ');
 
-  const propsToPass: {
+  // Intrinsic HTML elements ('div', 'input', 'select', etc.) must NEVER receive custom non-standard attributes like `error`
+  const isHtmlTag = typeof children.type === 'string';
+
+  const propsToPass: Partial<{
     id: string;
     error: boolean;
-    'aria-describedby'?: string;
-  } = {
+    'aria-invalid': boolean;
+    'aria-describedby': string;
+  }> = {
     id: childId,
-    error: !!error,
   };
+
+  if (!isHtmlTag) {
+    propsToPass.error = !!error;
+  } else if (error) {
+    propsToPass['aria-invalid'] = true;
+  }
 
   if (describedBy) {
     propsToPass['aria-describedby'] = describedBy;

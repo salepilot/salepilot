@@ -34,7 +34,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
           <>
             <div className="absolute inset-y-0 left-2 flex items-center">
               <IconButton
-                variant="white"
+                variant="secondary"
                 size="sm"
                 onClick={handlePrev}
                 aria-label="Imagen anterior"
@@ -45,7 +45,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
             </div>
             <div className="absolute inset-y-0 right-2 flex items-center">
               <IconButton
-                variant="white"
+                variant="secondary"
                 size="sm"
                 onClick={handleNext}
                 aria-label="Siguiente imagen"

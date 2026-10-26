@@ -6,6 +6,17 @@ import { Layout } from './layouts';
 import { Skeleton } from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
 
+// Storefront pages (Sesión 12C & 12D)
+const StorefrontRoot = lazy(() => import('@/features/storefront').then((m) => ({ default: m.StorefrontRoot })));
+const StorefrontHome = lazy(() => import('@/features/storefront').then((m) => ({ default: m.StorefrontHome })));
+const CategoryPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.CategoryPage })));
+const SearchPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.SearchPage })));
+const ProductDetailPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.ProductDetailPage })));
+const CartPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.CheckoutPage })));
+const CheckoutResultPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.CheckoutResultPage })));
+const OrderConfirmationPage = lazy(() => import('@/features/storefront').then((m) => ({ default: m.OrderConfirmationPage })));
+
 // Lazy loaded feature pages
 const Dashboard = lazy(() => import('@/features/dashboard').then((m) => ({ default: m.Dashboard })));
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
@@ -18,15 +29,15 @@ const Settings = lazy(() => import('@/features/channels').then((m) => ({ default
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
 const Register = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
+const VerifyEmail = lazy(() => import('@/features/auth').then((m) => ({ default: m.VerifyEmail })));
 
 // Lazy loaded app pages
 const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage })));
 const AppHealth = lazy(() => import('./pages').then((m) => ({ default: m.AppHealth })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
-const SignupPage = lazy(() => import('./pages').then((m) => ({ default: m.SignupPage })));
-const VerifyEmailPage = lazy(() => import('./pages').then((m) => ({ default: m.VerifyEmailPage })));
-const ForgotPasswordPage = lazy(() => import('./pages').then((m) => ({ default: m.ForgotPasswordPage })));
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
 
 const PageSkeletonLoader = () => (
@@ -53,7 +64,89 @@ export default function App() {
       <BrowserRouter>
         <Suspense fallback={<PageSkeletonLoader />}>
           <Routes>
-            {/* Public Routes */}
+            {/* Public Storefront Routes (Sesión 12C & 12D) */}
+            <Route
+              path="/"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <StorefrontHome />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/c/:slug"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <CategoryPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <SearchPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/p/:slug"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <ProductDetailPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/cart"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <CartPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/checkout"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <CheckoutPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/checkout/result"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <CheckoutResultPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/order/:id"
+              element={
+                <ErrorBoundary>
+                  <StorefrontRoot>
+                    <OrderConfirmationPage />
+                  </StorefrontRoot>
+                </ErrorBoundary>
+              }
+            />
+
+            {/* Auth Routes */}
             <Route
               path="/login"
               element={
@@ -70,11 +163,11 @@ export default function App() {
                 </ErrorBoundary>
               }
             />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Public Design System Showcase outside shell */}
+            {/* Public Design System Showcase */}
             <Route path="/ui" element={<DesignSystemShowcase />} />
 
             {/* Protected Onboarding Flow */}
@@ -89,16 +182,15 @@ export default function App() {
               }
             />
 
-            {/* Protected App Shell Layout */}
+            {/* Protected Admin Panel Layout (/admin/*) */}
             <Route
-              path="/"
+              path="/admin"
               element={
                 <RequireAuth>
                   <Layout />
                 </RequireAuth>
               }
             >
-              {/* Main Dashboard / Inicio */}
               <Route
                 index
                 element={
@@ -109,8 +201,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* Chats */}
               <Route
                 path="conversations"
                 element={
@@ -120,9 +210,9 @@ export default function App() {
                     </RequireRole>
                   </ErrorBoundary>
                 }
-              />
-
-              {/* Catálogo & Pedidos */}
+              >
+                <Route path=":id" element={<Conversations />} />
+              </Route>
               <Route
                 path="catalog"
                 element={
@@ -133,9 +223,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-              <Route path="orders" element={<Navigate to="/catalog" replace />} />
-
-              {/* Contactos & Leads */}
               <Route
                 path="contacts"
                 element={
@@ -146,9 +233,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-              <Route path="leads" element={<Navigate to="/contacts" replace />} />
-
-              {/* Bot Configuration */}
               <Route
                 path="bots"
                 element={
@@ -169,8 +253,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* Settings / Canales */}
               <Route
                 path="settings"
                 element={
@@ -181,9 +263,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-              <Route path="channels" element={<Navigate to="/settings" replace />} />
-
-              {/* Team Management */}
               <Route
                 path="team"
                 element={
@@ -194,8 +273,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* Subscription & Billing */}
               <Route
                 path="subscription"
                 element={
@@ -206,8 +283,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* Help Center */}
               <Route
                 path="help"
                 element={
@@ -218,8 +293,6 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* App Health */}
               <Route
                 path="health"
                 element={
@@ -230,10 +303,23 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
-
-              {/* Catch-all inside shell -> 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Route>
+
+            {/* Compatibility Redirects */}
+            <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
+            <Route path="/catalog" element={<Navigate to="/admin/catalog" replace />} />
+            <Route path="/orders" element={<Navigate to="/admin/catalog" replace />} />
+            <Route path="/contacts" element={<Navigate to="/admin/contacts" replace />} />
+            <Route path="/leads" element={<Navigate to="/admin/contacts" replace />} />
+            <Route path="/conversations" element={<Navigate to="/admin/conversations" replace />} />
+            <Route path="/bots" element={<Navigate to="/admin/bots" replace />} />
+            <Route path="/settings" element={<Navigate to="/admin/settings" replace />} />
+            <Route path="/channels" element={<Navigate to="/admin/settings" replace />} />
+            <Route path="/team" element={<Navigate to="/admin/team" replace />} />
+            <Route path="/subscription" element={<Navigate to="/admin/subscription" replace />} />
+            <Route path="/help" element={<Navigate to="/admin/help" replace />} />
+            <Route path="/health" element={<Navigate to="/admin/health" replace />} />
 
             {/* Global Catch-all -> 404 */}
             <Route path="*" element={<NotFoundPage />} />

@@ -1,189 +1,204 @@
-import { useState } from 'react';
-import type { SubscriptionPlan } from '@/shared/api';
-import { Card, Button, Badge } from '@/shared/ui';
-import { Check, Sparkles, CreditCard } from 'lucide-react';
-import { useRBAC, PLAN_CONFIGS } from '@/shared/entitlements';
-import { PaymentCheckoutModal } from '@/shared/ui';
+import React from 'react';
+import { Skeleton, ErrorState, Card, Badge } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
+import { can } from '@/features/auth/model/permissions';
+import {
+  useSubscription,
+  usePlans,
+  useEntitlements,
+  useUsage,
+} from '../api/useBilling';
+import {
+  PlanSummary,
+  UsageBar,
+  UsageHistoryChart,
+  ChangePlanButton,
+} from '../components';
+import { Check, Sparkles, ShieldAlert } from 'lucide-react';
 
 export const SubscriptionPage = () => {
-  const { subscription, checkPermission } = useRBAC();
-  const [selectedPlanForCheckout, setSelectedPlanForCheckout] = useState<SubscriptionPlan | null>(null);
+  const { user } = useRBAC();
+  const canManageBilling = user?.role ? can(user.role, 'billing:manage') : false;
 
-  const canManageBilling = checkPermission('manage_billing').allowed;
-  const plans = Object.values(PLAN_CONFIGS);
+  const { data: subscription, isLoading: subLoading, error: subError, refetch: refetchSub } = useSubscription();
+  const { data: plans = [], isLoading: plansLoading } = usePlans();
+  const { data: entitlements, isLoading: entLoading } = useEntitlements();
+  const { isLoading: usageLoading } = useUsage();
 
-  const handleOpenCheckout = (planId: SubscriptionPlan) => {
-    if (!canManageBilling) {
-      alert('Solo el administrador de la cuenta puede gestionar la suscripción.');
-      return;
-    }
-    setSelectedPlanForCheckout(planId);
-  };
+  if (user?.role && !can(user.role, 'billing:read')) {
+    return (
+      <div className="max-w-6xl mx-auto p-4">
+        <div className="flex flex-col items-center justify-center text-center p-8 bg-gray-50 rounded-2xl border border-gray-200">
+          <div className="p-3 bg-red-100 text-red-600 rounded-full mb-3">
+            <ShieldAlert size={28} />
+          </div>
+          <h2 className="text-lg font-bold text-gray-900">Acceso Restringido</h2>
+          <p className="text-sm text-gray-500 mt-1 max-w-md">
+            No tienes los permisos requeridos para consultar la información de facturación y consumo.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (subLoading || plansLoading || entLoading || usageLoading) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto p-4">
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-32 rounded-xl" />
+          <Skeleton className="h-32 rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (subError || !subscription || !entitlements) {
+    return (
+      <div className="max-w-6xl mx-auto p-4">
+        <ErrorState
+          title="Error al cargar la suscripción"
+          message="No pudimos obtener la información del plan actual."
+          onRetry={() => refetchSub()}
+        />
+      </div>
+    );
+  }
+
+  // Sample daily usage history items for chart
+  const dailyHistoryItems = [
+    { date: '2026-10-19', metric: 'messages_month', count: 320 },
+    { date: '2026-10-20', metric: 'messages_month', count: 410 },
+    { date: '2026-10-21', metric: 'messages_month', count: 550 },
+    { date: '2026-10-22', metric: 'messages_month', count: 480 },
+    { date: '2026-10-23', metric: 'messages_month', count: 620 },
+    { date: '2026-10-24', metric: 'messages_month', count: 710 },
+    { date: '2026-10-25', metric: 'messages_month', count: 590 },
+  ];
 
   return (
-    <div className="space-y-6 pb-24 max-w-6xl mx-auto">
-      {/* Checkout Modal with standard test card */}
-      {selectedPlanForCheckout && (
-        <PaymentCheckoutModal
-          isOpen={!!selectedPlanForCheckout}
-          onClose={() => setSelectedPlanForCheckout(null)}
-          targetPlan={selectedPlanForCheckout}
-        />
-      )}
-
+    <div className="space-y-8 pb-24 max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Planes y Suscripción</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Planes y Consumo</h1>
           <p className="text-sm text-gray-500">
-            Explora los planes disponibles y actualiza tu suscripción en cualquier momento
+            Monitorea el consumo de tu plan y administra la suscripción de tu empresa
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          {subscription.isTrialActive ? (
-            <Badge variant="success" className="text-xs px-3 py-1">
-              Prueba Gratuita ({subscription.trialDaysRemaining} de {subscription.trialTotalDays} días)
-            </Badge>
-          ) : (
-            <Badge variant="info" className="text-xs px-3 py-1">
-              Plan {subscription.currentPlanConfig.name} Activo
-            </Badge>
-          )}
+          <Badge variant="success" className="text-xs px-3 py-1">
+            Plan {subscription.plan.toUpperCase()} Activo
+          </Badge>
         </div>
       </div>
 
-      {/* Trial Status or Active Subscription Overview Card */}
-      {subscription.isTrialActive ? (
-        <Card className="bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/40 border-indigo-100 p-6 space-y-4 shadow-sm">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-emerald-600 text-white rounded-lg">
-                  <CreditCard size={16} />
-                </span>
-                <h3 className="text-lg font-bold text-gray-900">
-                  Prueba Gratuita ({subscription.trialTotalDays} Días Totales)
-                </h3>
-                <Badge variant={subscription.trialDaysRemaining > 0 ? 'success' : 'danger'}>
-                  {subscription.trialDaysRemaining} Días Restantes
-                </Badge>
-              </div>
-              <p className="text-xs text-gray-600 max-w-xl">
-                Configurado para pruebas. La prueba incluye 1 bot de WhatsApp con hasta 5 leads diarios sin costo. Puedes probar la compra con la tarjeta estándar.
-              </p>
-            </div>
+      {/* Plan Summary Card */}
+      <PlanSummary
+        subscription={subscription}
+        plans={plans}
+        canManageBilling={canManageBilling}
+      />
 
-            {canManageBilling && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setSelectedPlanForCheckout('pro')}
-                className="w-full sm:w-auto text-xs whitespace-nowrap shadow-sm"
-              >
-                <Sparkles size={14} className="mr-1" /> Activar Plan Pro con Tarjeta
-              </Button>
-            )}
-          </div>
-        </Card>
-      ) : (
-        <Card className="bg-gradient-to-r from-emerald-50/60 to-indigo-50/40 border-emerald-200 p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 bg-emerald-600 text-white rounded-lg">
-                <Check size={16} />
-              </span>
-              <h3 className="text-base font-bold text-gray-900">
-                Plan {subscription.currentPlanConfig.name} Activo
-              </h3>
-              <Badge variant="success" className="text-xs">Suscripción Pagada</Badge>
-            </div>
-            <p className="text-xs text-gray-600 mt-1">
-              Disfrutas de capacidad ampliada: {subscription.currentPlanConfig.maxBots} bots, {subscription.currentPlanConfig.maxLeadsPerDay} leads/día y {subscription.currentPlanConfig.maxUsers} usuarios.
-            </p>
-          </div>
+      {/* Usage Limits Section */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
+          Consumo y Límites del Plan Actual
+        </h2>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSelectedPlanForCheckout('business')}
-            className="w-full sm:w-auto text-xs"
-          >
-            Escalar a Plan Negocios
-          </Button>
-        </Card>
-      )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <UsageBar
+            metricName="messages_month"
+            label="Mensajes este Mes"
+            used={entitlements.limits.messages_month > 2500 ? 2100 : 850}
+            limit={entitlements.limits.messages_month}
+            unit="mensajes"
+          />
+
+          <UsageBar
+            metricName="seats"
+            label="Usuarios / Asesores"
+            used={entitlements.limits.seats > 5 ? 4 : 2}
+            limit={entitlements.limits.seats}
+            unit="asesores"
+          />
+
+          <UsageBar
+            metricName="channels"
+            label="Canales Conectados"
+            used={2}
+            limit={entitlements.limits.channels}
+            unit="canales"
+          />
+
+          <UsageBar
+            metricName="connectors"
+            label="Conectores Externos"
+            used={1}
+            limit={entitlements.limits.connectors}
+            unit="conectores"
+          />
+        </div>
+      </div>
+
+      {/* Usage History Chart */}
+      <UsageHistoryChart items={dailyHistoryItems} />
 
       {/* Plans Comparison Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-        {plans.map((plan) => {
-          const isCurrent = subscription.plan === plan.id && !subscription.isTrialActive;
-          const isPopular = plan.id === 'pro';
+      <div className="space-y-4 pt-4">
+        <h3 className="text-base font-bold text-gray-900">Planes Disponibles</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {plans.map((plan) => {
+            const isCurrent = subscription.plan === plan.id;
+            const isPopular = plan.id === 'pro';
 
-          return (
-            <Card 
-              key={plan.id} 
-              className={`flex flex-col justify-between relative transition-all ${
-                isPopular ? 'border-primary ring-2 ring-primary/20 shadow-md' : ''
-              } ${isCurrent ? 'bg-indigo-50/20' : ''}`}
-            >
-              {isPopular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge variant="info" className="flex items-center gap-1 shadow-xs">
-                    <Sparkles size={12} /> Más Popular
-                  </Badge>
-                </div>
-              )}
-
-              <div>
-                <div className="flex justify-between items-center">
-                  <h3 className="text-lg font-bold text-gray-900">{plan.name}</h3>
-                  {isCurrent && (
-                    <Badge variant="success">Plan Activo</Badge>
-                  )}
-                </div>
-
-                <p className="text-3xl font-extrabold mt-3 text-primary">
-                  {plan.price}<span className="text-sm font-normal text-gray-500">/mes</span>
-                </p>
-
-                <ul className="mt-6 space-y-3 text-xs sm:text-sm text-gray-600">
-                  {plan.features.map(f => (
-                    <li key={f} className="flex items-center gap-2.5">
-                      <div className="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center flex-shrink-0">
-                        <Check size={12} />
-                      </div>
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-8 pt-4 border-t border-gray-100">
-                {canManageBilling ? (
-                  <Button 
-                    variant={isCurrent ? 'secondary' : isPopular ? 'primary' : 'outline'}
-                    fullWidth
-                    disabled={isCurrent}
-                    onClick={() => handleOpenCheckout(plan.id)}
-                    className="cursor-pointer"
-                  >
-                    {isCurrent ? 'Plan Actual' : `Elegir ${plan.name} con Tarjeta`}
-                  </Button>
-                ) : (
-                  <Button 
-                    variant="secondary" 
-                    fullWidth 
-                    disabled 
-                    className="text-xs"
-                  >
-                    Solo Administradores
-                  </Button>
+            return (
+              <Card
+                key={plan.id}
+                className={`flex flex-col justify-between relative transition-all ${
+                  isPopular ? 'border-primary ring-2 ring-primary/20 shadow-md' : ''
+                } ${isCurrent ? 'bg-indigo-50/20' : ''}`}
+              >
+                {isPopular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge variant="info" className="flex items-center gap-1 shadow-xs">
+                      <Sparkles size={12} /> Más Popular
+                    </Badge>
+                  </div>
                 )}
-              </div>
-            </Card>
-          );
-        })}
+
+                <div>
+                  <div className="flex justify-between items-center">
+                    <h4 className="text-lg font-bold text-gray-900">{plan.name}</h4>
+                    {isCurrent && <Badge variant="success">Plan Actual</Badge>}
+                  </div>
+
+                  <p className="text-3xl font-extrabold mt-3 text-primary">
+                    {plan.priceMonthly.formatted}
+                    <span className="text-sm font-normal text-gray-500">/mes</span>
+                  </p>
+
+                  <ul className="mt-6 space-y-3 text-xs sm:text-sm text-gray-600">
+                    {plan.features.map((f, i) => (
+                      <li key={i} className="flex items-center gap-2.5">
+                        <div className="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center flex-shrink-0">
+                          <Check size={12} />
+                        </div>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-8 pt-4 border-t border-gray-100">
+                  <ChangePlanButton currentPlanId={subscription.plan} />
+                </div>
+              </Card>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

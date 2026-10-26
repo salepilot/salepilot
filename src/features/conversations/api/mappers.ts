@@ -8,6 +8,9 @@ export interface MessageViewModel {
   text: string;
   createdAt: Date;
   status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | undefined;
+  type?: 'text' | 'image' | 'audio' | 'video' | 'location' | 'interactive' | undefined;
+  mediaUrl?: string | undefined;
+  metadata?: any;
 }
 
 export interface ConversationViewModel {
@@ -45,7 +48,10 @@ export const mapMessageDtoToViewModel = (dto: Message): MessageViewModel => {
     senderName: d.senderName || d.author || 'Desconocido',
     text: d.text || d.content || '',
     createdAt: new Date(dto.createdAt),
-    ...(d.status ? { status: d.status } : {}),
+    status: d.status,
+    type: d.type || 'text',
+    mediaUrl: d.mediaUrl,
+    metadata: d.metadata,
   };
 };
 

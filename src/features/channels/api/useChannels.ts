@@ -14,7 +14,7 @@ export const useChannelsList = () => {
     queryFn: async () => {
       const response = await apiClient.GET('/channels');
       if (response.error || !response.data) {
-        throw new Error('Error al cargar canales');
+        throw new Error('Error al cargar la lista de canales');
       }
       return response.data.items.map(mapChannelDtoToViewModel);
     },
@@ -28,7 +28,7 @@ export const useIntegrationsList = () => {
     queryFn: async () => {
       const response = await apiClient.GET('/integrations');
       if (response.error || !response.data) {
-        throw new Error('Error al cargar integraciones');
+        throw new Error('Error al cargar la lista de integraciones');
       }
       return response.data.items.map(mapIntegrationDtoToViewModel);
     },
@@ -48,7 +48,7 @@ export const useToggleChannel = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error('Error al actualizar canal');
+        throw new Error('Error al actualizar el estado del canal');
       }
 
       return mapChannelDtoToViewModel(response.data);
@@ -77,7 +77,7 @@ export const useToggleChannel = () => {
   });
 };
 
-export const useConnectIntegration = () => {
+export const useSyncIntegration = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -88,7 +88,29 @@ export const useConnectIntegration = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error('Error al conectar integración');
+        throw new Error('Error al sincronizar la integración');
+      }
+
+      return mapIntegrationDtoToViewModel(response.data);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: channelKeys.integrations() });
+    },
+  });
+};
+
+export const useDisconnectIntegration = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiClient.PATCH('/integrations/{id}', {
+        params: { path: { id } },
+        body: { status: 'disconnected' },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error('Error al desconectar la integración');
       }
 
       return mapIntegrationDtoToViewModel(response.data);

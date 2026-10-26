@@ -5,9 +5,10 @@ import { IconButton } from '../../atoms/IconButton';
 interface AssistantPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  children?: React.ReactNode;
 }
 
-export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose }) => {
+export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose, children }) => {
   if (!isOpen) return null;
 
   return (
@@ -23,13 +24,16 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose 
             </span>
           </div>
         </div>
-        <IconButton variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/10">
+        <IconButton aria-label="Cerrar asistente" variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/10">
           <X className="w-5 h-5" />
         </IconButton>
       </div>
-      <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col justify-center items-center text-center gap-2">
-        <p className="text-gray-500 text-sm">¿En qué puedo ayudarte hoy?</p>
-        <span className="text-xs text-gray-400 italic">(Lógica de chat en Sesión 12F)</span>
+      <div className="flex-1 overflow-y-auto bg-gray-50 flex flex-col">
+        {children || (
+          <div className="flex-1 p-4 flex flex-col justify-center items-center text-center gap-2">
+            <p className="text-gray-500 text-sm">¿En qué puedo ayudarte hoy?</p>
+          </div>
+        )}
       </div>
     </div>
   );

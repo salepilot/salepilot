@@ -52,16 +52,23 @@ export interface UsageMetricViewModel {
   percentage: number;
 }
 
-export const mapPlanDtoToViewModel = (dto: Plan): PlanViewModel => ({
-  id: dto.id,
-  name: dto.name,
-  description: dto.description,
-  priceMonthly: createMoney(dto.priceMonthly, dto.currency || 'COP'),
-  priceAnnually: createMoney(dto.priceAnnually, dto.currency || 'COP'),
-  currency: dto.currency || 'COP',
-  features: dto.features,
-  limits: dto.limits,
-});
+export const mapPlanDtoToViewModel = (dto: Plan): PlanViewModel => {
+  const planId = dto.id.replace('plan_', '') as 'free' | 'pro' | 'business';
+  const featuresList = Object.entries(dto.features)
+    .filter(([, enabled]) => enabled)
+    .map(([key]) => key);
+
+  return {
+    id: planId,
+    name: dto.name,
+    description: '', // API Plan missing description
+    priceMonthly: createMoney(dto.priceCopMonth, 'COP'),
+    priceAnnually: createMoney(dto.priceCopYear, 'COP'),
+    currency: 'COP',
+    features: featuresList,
+    limits: dto.limits,
+  };
+};
 
 export const mapSubscriptionDtoToViewModel = (dto: SubscriptionSchema): SubscriptionViewModel => ({
   plan: dto.plan,
@@ -75,7 +82,20 @@ export const mapSubscriptionDtoToViewModel = (dto: SubscriptionSchema): Subscrip
   serverTime: new Date(dto.serverTime),
 });
 
-export const mapEntitlementsDtoToViewModel = (dto: Entitlements): EntitlementsViewModel => ({
-  limits: dto.limits,
-  features: dto.features,
-});
+export const mapEntitlementsDtoToViewModel = (dto: Entitlements): EntitlementsViewModel => {
+  return {
+    limits: {
+      messages_month: dto.limits?.messages_month ?? 0,
+      channels: dto.limits?.channels ?? 0,
+      seats: dto.limits?.seats ?? 0,
+      connectors: dto.limits?.connectors ?? 0,
+      ai_tokens: dto.limits?.ai_tokens ?? 0,
+    },
+    features: {
+      'channels.instagram': !!dto.features?.['channels.instagram'],
+      'bot.simulator': !!dto.features?.['bot.simulator'],
+      'analytics.export': !!dto.features?.['analytics.export'],
+      'store.assistant': !!dto.features?.['store.assistant'],
+    },
+  };
+};

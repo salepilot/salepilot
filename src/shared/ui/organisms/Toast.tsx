@@ -123,3 +123,38 @@ export const useToast = () => {
   if (!context) throw new Error('useToast must be used within a ToastProvider');
   return context;
 };
+
+// Standalone Toast component
+export interface ToastProps {
+  title: string;
+  variant?: 'success' | 'danger' | 'warning' | 'info';
+  onClose?: () => void;
+}
+
+export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }) => {
+  return (
+    <div
+      role={variant === 'danger' ? 'alert' : 'status'}
+      aria-live={variant === 'danger' ? 'assertive' : 'polite'}
+      className="fixed bottom-4 right-4 z-50 flex items-center justify-between gap-3 p-3.5 px-4 rounded-2xl shadow-xl bg-gray-900 text-white border border-gray-800 max-w-sm"
+    >
+      <div className="flex items-center gap-2.5 text-xs font-medium">
+        {variant === 'success' && <CheckCircle2 size={16} className="text-green-400 shrink-0" />}
+        {variant === 'danger' && <AlertCircle size={16} className="text-red-400 shrink-0" />}
+        {variant === 'warning' && <AlertCircle size={16} className="text-amber-400 shrink-0" />}
+        {variant === 'info' && <Info size={16} className="text-blue-400 shrink-0" />}
+        <span>{title}</span>
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-gray-400 hover:text-white p-1 rounded-lg shrink-0"
+          aria-label="Cerrar notificación"
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+};

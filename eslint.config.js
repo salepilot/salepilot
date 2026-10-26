@@ -102,15 +102,5 @@ export default typescriptEslint.config(
       'i18next/no-literal-string': 'off',
     },
   },
-  {
-    // Technical Debt: Files to be internationalized
-    files: [
-      'src/features/**/*.tsx',
-      'src/app/**/*.tsx',
-      'src/shared/ui/**/*.tsx',
-    ],
-    rules: {
-      'i18next/no-literal-string': 'off',
-    },
-  }
+
 );

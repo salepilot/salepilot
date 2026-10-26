@@ -99,7 +99,7 @@ export const useResetPasswordMutation = () => {
   return useMutation({
     mutationFn: async ({ token, password }: { token: string; password: string }) => {
       const response = await apiClient.POST('/auth/reset-password', {
-        body: { token, password },
+        body: { token, newPassword: password },
       });
 
       if (response.error || !response.data) {

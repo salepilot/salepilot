@@ -2,8 +2,10 @@ import React from 'react';
 import { useSubscription } from '@/shared/entitlements';
 import { Card, Button, Badge } from '../atoms';
 import { MessageSquare, Check, X, Zap } from 'lucide-react';
+import { useTranslation } from '@/shared/i18n';
 
 export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  const { t } = useTranslation();
   const { setTrialActive, setTrialDays, isTrialActive, trialDaysRemaining } = useSubscription();
 
   if (!isOpen) return null;
@@ -20,6 +22,7 @@ export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100"
+          aria-label={t('billing.trial.close')}
         >
           <X size={18} />
         </button>
@@ -30,31 +33,31 @@ export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
           </div>
 
           <div>
-            <Badge variant="success" className="mb-2">Prueba Gratuita 7 Días</Badge>
+            <Badge variant="success" className="mb-2">{t('billing.trial.badge')}</Badge>
             <h2 className="text-xl font-extrabold text-gray-900">
-              {isTrialActive ? 'Tu Prueba de WhatsApp Está Activa' : 'Prueba SalePilot Gratis'}
+              {isTrialActive ? t('billing.trial.titleActive') : t('billing.trial.titleInactive')}
             </h2>
             <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              Disfruta de 7 días sin costo adicional para automatizar tus ventas por WhatsApp.
+              {t('billing.trial.description')}
             </p>
           </div>
 
           <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 text-left space-y-2 text-xs text-gray-700">
             <div className="flex items-center gap-2">
               <Check size={14} className="text-green-600 flex-shrink-0" />
-              <span>Canal habilitado: <strong>1 Bot de WhatsApp</strong></span>
+              <span>{t('billing.trial.benefit_bot')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Check size={14} className="text-green-600 flex-shrink-0" />
-              <span>Hasta <strong>5 leads de clientes por día</strong></span>
+              <span>{t('billing.trial.benefit_leads')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Check size={14} className="text-green-600 flex-shrink-0" />
-              <span>1 Usuario administrador principal</span>
+              <span>{t('billing.trial.benefit_user')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Check size={14} className="text-green-600 flex-shrink-0" />
-              <span>Sin tarjeta de crédito ni cobros automáticos</span>
+              <span>{t('billing.trial.benefit_card')}</span>
             </div>
           </div>
 
@@ -64,7 +67,7 @@ export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
               fullWidth
               onClick={handleStartTrial}
             >
-              <Zap size={16} /> <span>{isTrialActive ? `Continuar (${trialDaysRemaining} días restantes)` : 'Comenzar Prueba Gratuita'}</span>
+              <Zap size={16} /> <span>{isTrialActive ? t('billing.trial.cta_continue', { count: trialDaysRemaining }) : t('billing.trial.cta_start')}</span>
             </Button>
             <Button
               variant="ghost"
@@ -72,7 +75,7 @@ export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
               onClick={onClose}
               className="text-xs !py-1.5"
             >
-              Cerrar
+              {t('billing.trial.close')}
             </Button>
           </div>
         </div>

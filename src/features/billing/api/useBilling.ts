@@ -61,7 +61,17 @@ export const useUsage = () => {
       if (response.error || !response.data) {
         throw new Error('Error al cargar consumo de la cuenta');
       }
-      return response.data as Record<string, UsageMetricViewModel>;
+      
+      const metrics: Record<string, UsageMetricViewModel> = {};
+      response.data.items.forEach(item => {
+        metrics[item.metric] = {
+          used: item.count,
+          limit: 1000, // Fallback limit as it's not in usage API
+          percentage: Math.min(Math.round((item.count / 1000) * 100), 100),
+        };
+      });
+      
+      return metrics;
     },
     staleTime: 30_000,
   });

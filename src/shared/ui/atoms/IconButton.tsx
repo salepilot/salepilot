@@ -2,15 +2,17 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  'aria-label': string;
+  'aria-label'?: string;
   variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  icon?: React.ReactNode;
 }
 
 export const IconButton: React.FC<IconButtonProps> = ({
   'aria-label': ariaLabel,
   children,
+  icon,
   variant = 'ghost',
   size = 'md',
   isLoading = false,
@@ -53,7 +55,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
       {isLoading ? (
         <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
       ) : (
-        children
+        children || icon
       )}
     </button>
   );

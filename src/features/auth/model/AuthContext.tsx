@@ -2,16 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
-import { can, type PermissionAction, type UserRole } from './permissions';
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  tenantId?: string;
-  createdAt?: string;
-}
+import { can, type PermissionAction } from './permissions';
+import type { User, UserRole } from '@/shared/entitlements';
 
 type AuthContextType = {
   user: User | null;
@@ -69,7 +61,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setAccessToken(refreshRes.data.accessToken);
           const meRes = await apiClient.GET('/auth/me');
           if (meRes.data && isMounted) {
-            const userData = meRes.data as User;
+            // Transform API user to view model
+            const userData: User = {
+              id: meRes.data.id,
+              email: meRes.data.email,
+              name: meRes.data.fullName,
+              role: meRes.data.role as UserRole,
+              tenantId: meRes.data.tenantId,
+            };
             setUser(userData);
           }
         }
@@ -157,7 +156,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (res.data && 'accessToken' in res.data && res.data.accessToken) {
         setAccessToken(res.data.accessToken);
         if ('user' in res.data && res.data.user) {
-          const userData = res.data.user as User;
+          const apiUser = res.data.user;
+          const userData: User = {
+            id: apiUser.id,
+            email: apiUser.email,
+            name: apiUser.fullName,
+            role: apiUser.role as UserRole,
+            tenantId: apiUser.tenantId,
+          };
           setUser(userData);
           realtimeClient.connect();
           return true;

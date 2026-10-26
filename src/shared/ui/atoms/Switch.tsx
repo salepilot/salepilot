@@ -3,10 +3,11 @@ import React, { forwardRef } from 'react';
 export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: React.ReactNode;
   description?: React.ReactNode;
+  error?: boolean;
 }
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
-  ({ className = '', label, description, id, disabled, checked, ...props }, ref) => {
+  ({ className = '', label, description, error = false, id, disabled, checked, ...props }, ref) => {
     const generatedId = React.useId();
     const switchId = id || generatedId;
 
@@ -32,6 +33,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
             id={switchId}
             disabled={disabled}
             checked={checked}
+            aria-invalid={error ? true : undefined}
             className="peer sr-only"
             {...props}
           />

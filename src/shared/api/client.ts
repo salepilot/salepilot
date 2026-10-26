@@ -146,6 +146,8 @@ const apiMiddleware: Middleware = {
       // Eventos globales por código HTTP
       if (response.status === 401) {
         apiEvents.emit('unauthorized', { message });
+      } else if (response.status === 402) {
+        apiEvents.emit('payment_required', { code, message, requestId, details });
       } else if (response.status === 403) {
         apiEvents.emit('forbidden', { message, requestId, path: schemaPath });
       } else if (response.status === 429) {

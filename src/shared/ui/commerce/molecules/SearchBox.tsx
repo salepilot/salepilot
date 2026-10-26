@@ -4,9 +4,13 @@ import { Input } from '../../atoms/Input';
 
 interface SearchBoxProps {
   onSearch: (query: string) => void;
+  placeholder?: string;
 }
 
-export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch }) => {
+import { useTranslation } from '@/shared/i18n';
+
+export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -59,7 +63,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch }) => {
         }}
         onKeyDown={handleKeyDown}
         onFocus={() => setShowSuggestions(true)}
-        placeholder="Buscar productos..."
+        placeholder={placeholder || t('storefront.header.searchPlaceholder')}
         role="combobox"
         aria-expanded={showSuggestions && allSuggestions.length > 0}
         aria-haspopup="listbox"
@@ -91,7 +95,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch }) => {
                 <span className="text-lg">{item.type === 'category' ? '📁' : '📦'}</span>
                 <div>
                   <span className="block font-medium text-sm">{item.name}</span>
-                  {item.type === 'category' && <span className="text-xs text-gray-400">Categoría</span>}
+                  {item.type === 'category' && <span className="text-xs text-gray-400">{t('catalog.category')}</span>}
                 </div>
               </div>
             </li>

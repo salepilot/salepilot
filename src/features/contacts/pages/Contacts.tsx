@@ -1,0 +1,167 @@
+import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useContactsList } from '../api/useContacts';
+import { ContactFilters, ContactTable, ContactCard } from '../components';
+import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { ContactDetail } from './ContactDetail';
+import { Users, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { ContactViewModel } from '../api/mappers';
+
+export const Contacts: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [selectedContact, setSelectedContact] = useState<ContactViewModel | null>(null);
+
+  const filters = {
+    q: searchParams.get('q') || undefined,
+  };
+
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useContactsList(filters);
+
+  const allContacts = data?.pages.flatMap((p) => p.items) || [];
+
+  if (selectedContact) {
+    return (
+      <div className="space-y-4">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setSelectedContact(null)}
+          className="text-xs"
+        >
+          &larr; Volver a la lista de contactos
+        </Button>
+        <ContactDetail />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <Users className="text-primary" size={24} />
+            <span>Gestión de Contactos</span>
+          </h1>
+          <p className="text-sm text-gray-500">
+            Busca, gestiona etiquetas, notas y derechos de supresión de tus clientes
+          </p>
+        </div>
+      </div>
+
+      {/* Filters Bar */}
+      <ContactFilters />
+
+      {/* View Toggle Bar */}
+      <div className="flex justify-between items-center bg-white p-3 rounded-2xl border border-gray-100 shadow-xs">
+        <span className="text-xs text-gray-500 font-medium px-2">
+          {allContacts.length} {allContacts.length === 1 ? 'contacto encontrado' : 'contactos encontrados'}
+        </span>
+
+        <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <button
+            onClick={() => setViewMode('table')}
+            className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
+              viewMode === 'table' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
+            }`}
+            title="Vista de tabla"
+            aria-label="Vista de tabla"
+          >
+            <List size={16} />
+          </button>
+          <button
+            onClick={() => setViewMode('cards')}
+            className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
+              viewMode === 'cards' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
+            }`}
+            title="Vista de tarjetas"
+            aria-label="Vista de tarjetas"
+          >
+            <LayoutGrid size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Content States */}
+      {isLoading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+      ) : isError ? (
+        <ErrorState
+          title="Error al cargar contactos"
+          description="Ocurrió un problema al obtener el listado de contactos. Verifica tu conexión."
+          onRetry={() => void refetch()}
+        />
+      ) : allContacts.length === 0 ? (
+        <EmptyState
+          title="No se encontraron contactos"
+          description="Intenta ajustando los criterios de búsqueda o etiquetas."
+        />
+      ) : (
+        <div className="space-y-4">
+          {/* Mobile vs Desktop View */}
+          <div className="block sm:hidden space-y-3">
+            {allContacts.map((contact) => (
+              <ContactCard
+                key={contact.id}
+                contact={contact}
+                onSelect={(con) => setSelectedContact(con)}
+              />
+            ))}
+          </div>
+
+          <div className="hidden sm:block">
+            {viewMode === 'table' ? (
+              <Card className="p-0 overflow-hidden border border-gray-100 shadow-xs">
+                <ContactTable
+                  contacts={allContacts}
+                  onSelectContact={(con) => setSelectedContact(con)}
+                />
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {allContacts.map((contact) => (
+                  <ContactCard
+                    key={contact.id}
+                    contact={contact}
+                    onSelect={(con) => setSelectedContact(con)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Cursor Pagination Button */}
+          {hasNextPage && (
+            <div className="flex justify-center pt-4">
+              <Button
+                variant="outline"
+                onClick={() => void fetchNextPage()}
+                isLoading={isFetchingNextPage}
+                className="flex items-center gap-1 text-xs px-6"
+              >
+                <span>Cargar más contactos</span>
+                <ChevronRight size={14} />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Export as Leads for App.tsx compatibility
+export const Leads = Contacts;

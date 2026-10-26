@@ -9,11 +9,14 @@ export interface UserViewModel {
   createdAt: Date;
 }
 
-export const mapUserDtoToViewModel = (dto: User): UserViewModel => ({
-  id: dto.id,
-  email: dto.email,
-  name: dto.name,
-  role: dto.role,
-  tenantId: dto.tenantId,
-  createdAt: new Date(dto.createdAt),
-});
+export const mapUserDtoToViewModel = (dto: User): UserViewModel => {
+  const d = dto as any;
+  return {
+    id: dto.id,
+    email: dto.email,
+    name: dto.fullName || d.name || 'Usuario',
+    role: dto.role,
+    tenantId: dto.tenantId,
+    createdAt: new Date(d.createdAt || Date.now()),
+  };
+};

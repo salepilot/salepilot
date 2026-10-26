@@ -25,7 +25,10 @@ const ROUTE_TITLES: Record<string, string> = {
   '/onboarding': 'Bienvenido a SalePilot | SalePilot',
 };
 
-export function useRouteFocusAndTitle(): { isOffline: boolean } {
+export function useRouteFocusAndTitle(
+  customTitle?: string,
+  focusRef?: React.RefObject<HTMLElement | null>
+): { isOffline: boolean } {
   const location = useLocation();
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
@@ -45,11 +48,19 @@ export function useRouteFocusAndTitle(): { isOffline: boolean } {
   useEffect(() => {
     // 1. Update document title
     const currentPath = location.pathname;
-    const title = ROUTE_TITLES[currentPath] || 'SalePilot | Panel de Ventas Bot';
+    const title = customTitle || ROUTE_TITLES[currentPath] || 'SalePilot | Panel de Ventas Bot';
     document.title = title;
 
-    // 2. Focus on top H1 tag for screen reader accessibility on route changes
+    // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes
     const timer = setTimeout(() => {
+      if (focusRef?.current) {
+        if (!focusRef.current.getAttribute('tabindex')) {
+          focusRef.current.setAttribute('tabindex', '-1');
+        }
+        focusRef.current.focus();
+        return;
+      }
+
       const h1Element = document.querySelector<HTMLHeadingElement>('main h1, #main-content h1, h1');
       if (h1Element) {
         if (!h1Element.getAttribute('tabindex')) {
@@ -68,7 +79,7 @@ export function useRouteFocusAndTitle(): { isOffline: boolean } {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [location.pathname]);
+  }, [location.pathname, customTitle, focusRef]);
 
   return { isOffline };
 }

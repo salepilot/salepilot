@@ -1,49 +1,52 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../model/AuthContext';
-import { Card, Button, Badge, FormField, Input, Checkbox } from '@/shared/ui';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { Card, Badge } from '@/shared/ui';
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from '@/shared/i18n';
+import { LoginForm } from '../components/LoginForm';
+import { useLoginMutation } from '../api/useAuthApi';
+import { type LoginFormValues } from '../model/validation';
+import { useState } from 'react';
 
 export const Login = () => {
-  const [email, setEmail] = useState(() => {
-    return localStorage.getItem('salepilot_remembered_username') || '';
-  });
-  const [password, setPassword] = useState('');
-  const [rememberUser, setRememberUser] = useState<boolean>(() => {
-    return localStorage.getItem('salepilot_remember_user') === 'true';
-  });
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [error, setError] = useState<string | null>(null);
+  const loginMutation = useLoginMutation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError('Por favor completa todos los campos.');
-      return;
-    }
+  const from = (location.state as any)?.from?.pathname || '/';
 
-    setIsLoading(true);
-    setError('');
-
-    if (rememberUser) {
+  const handleLogin = async (data: LoginFormValues) => {
+    setError(null);
+    
+    // Manage remember me
+    if (data.remember) {
       localStorage.setItem('salepilot_remember_user', 'true');
-      localStorage.setItem('salepilot_remembered_username', email.trim());
+      localStorage.setItem('salepilot_remembered_username', data.email);
     } else {
       localStorage.removeItem('salepilot_remember_user');
       localStorage.removeItem('salepilot_remembered_username');
     }
 
-    setTimeout(async () => {
-      const success = await login(email, password);
-      setIsLoading(false);
-      if (success) {
-        navigate('/');
+    try {
+      await loginMutation.mutateAsync({
+        email: data.email,
+        password: data.password,
+      });
+      
+      // Redirect to original destination, ensuring it's an internal path
+      if (from.startsWith('/') && !from.startsWith('//')) {
+        navigate(from, { replace: true });
       } else {
-        setError('Credenciales inválidas. Verifica tu usuario y contraseña.');
+        navigate('/', { replace: true });
       }
-    }, 400);
+    } catch (err: any) {
+      if (err.status === 429) {
+        setError(t('auth.errorTooManyAttempts'));
+      } else {
+        setError(t('auth.errorInvalidCredentials'));
+      }
+    }
   };
 
   return (
@@ -51,8 +54,8 @@ export const Login = () => {
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
           <Badge variant="info" className="mb-1">Acceso Seguro</Badge>
-          <h1 className="text-2xl font-extrabold text-[var(--color-text)]">Bienvenido a SalePilot</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">Inicia sesión con tus credenciales de tienda</p>
+          <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.loginTitle')}</h1>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('auth.loginSubtitle')}</p>
         </div>
 
         {error && (
@@ -61,45 +64,16 @@ export const Login = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <FormField label="Usuario o Correo Electrónico" required>
-            <Input
-              type="text"
-              placeholder="ejemplo@empresa.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              required
-            />
-          </FormField>
+        <LoginForm onSubmit={handleLogin} isLoading={loginMutation.isPending} />
 
-          <FormField label="Contraseña" required>
-            <Input
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </FormField>
-
-          <Checkbox
-            label="Recordar usuario"
-            checked={rememberUser}
-            onChange={(e) => setRememberUser(e.target.checked)}
-          />
-
-          <Button
-            variant="primary"
-            fullWidth
-            isLoading={isLoading}
-            type="submit"
-            className="mt-2"
+        <div className="text-center">
+          <Link
+            to="/forgot-password"
+            className="text-xs text-[var(--color-primary)] hover:underline font-medium"
           >
-            Iniciar Sesión
-          </Button>
-        </form>
+            {t('auth.forgotPassword')}
+          </Link>
+        </div>
 
         <div className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>¿No tienes una cuenta aún? </span>
@@ -107,7 +81,7 @@ export const Login = () => {
             to="/register"
             className="font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-0.5"
           >
-            <span>Regístrate gratis</span>
+            <span>{t('auth.registerButton')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

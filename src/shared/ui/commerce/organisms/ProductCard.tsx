@@ -1,20 +1,105 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ProductSummary } from '../../../commerce/types';
 import { Price } from '../atoms/Price';
+import { AvailabilityBadge } from '../atoms/AvailabilityBadge';
+import { AddToCartButton } from '../molecules/AddToCartButton';
+import { mapToMoney } from '../../../commerce/mappers';
+import { useCart, useProduct } from '../../../commerce/hooks';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '@/shared/i18n';
 
 interface ProductCardProps {
   product: ProductSummary;
   compact?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, compact = false }) => {
-  return (
-    <div className={`border rounded-lg p-4 flex ${compact ? 'gap-2' : 'flex-col gap-4'}`}>
-      <img src={product.imageUrl} alt={product.name} className={`object-cover rounded ${compact ? 'w-16 h-16' : 'w-full h-48'}`} />
-      <div className="flex flex-col gap-1">
-        <h3 className="font-semibold">{product.name}</h3>
-        <Price currentPrice={product.price} />
-      </div>
-    </div>
+export const ProductCard = React.memo(({ product, compact = false }: ProductCardProps) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { addToCart } = useCart();
+  const { prefetchProduct } = useProduct(product.slug);
+  const [addStatus, setAddStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'disabled'>(
+    product.isAvailable ? 'idle' : 'disabled'
   );
-};
+
+  const hasRealDiscount =
+    typeof product.previousPriceCop === 'number' && product.previousPriceCop > product.priceCop;
+
+  const requiresVariants = (product as any).hasVariants || (product as any).requiresVariantSelection;
+
+  const handleQuickAdd = () => {
+    if (requiresVariants) {
+      navigate(`/p/${product.slug}`);
+      return;
+    }
+
+    setAddStatus('loading');
+    try {
+      addToCart({ productId: product.id, quantity: 1 });
+      setAddStatus('success');
+      setTimeout(() => setAddStatus('idle'), 2000);
+    } catch {
+      setAddStatus('error');
+      setTimeout(() => setAddStatus('idle'), 3000);
+    }
+  };
+
+  return (
+    <article
+      onClick={() => navigate(`/p/${product.slug}`)}
+      onMouseEnter={() => prefetchProduct()}
+      className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-white hover:shadow-md transition-all ${
+        compact ? 'gap-2' : 'gap-4'
+      }`}
+    >
+      <div className="flex flex-col gap-3">
+        {/* Image */}
+        <div className="relative overflow-hidden rounded-xl bg-gray-100 aspect-square w-full">
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
+          />
+          {!product.isAvailable && (
+            <div className="absolute top-2 right-2">
+              <AvailabilityBadge status="out_of_stock" />
+            </div>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2 text-base">
+            {product.name}
+          </h3>
+          <Price
+            currentPrice={mapToMoney(product.priceCop)}
+            previousPrice={hasRealDiscount && product.previousPriceCop ? mapToMoney(product.previousPriceCop) : undefined}
+          />
+        </div>
+      </div>
+
+      {/* Action Button */}
+      <div className="mt-2">
+        {requiresVariants ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/p/${product.slug}`);
+            }}
+            className="w-full py-2.5 px-4 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-200"
+          >
+            {t('storefront.product.viewOptions')}
+          </button>
+        ) : (
+          <AddToCartButton
+            status={addStatus}
+            reason={!product.isAvailable ? t('storefront.product.outOfStock') : undefined}
+            onClick={handleQuickAdd}
+          />
+        )}
+      </div>
+    </article>
+  );
+});

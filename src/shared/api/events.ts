@@ -1,9 +1,25 @@
+export interface PaymentRequiredDetails {
+  code?: string;
+  message?: string;
+  requestId?: string;
+  details?: {
+    feature?: string;
+    requiredPlan?: string;
+    currentPlan?: string;
+    metric?: string;
+    limit?: number;
+    current?: number;
+    [key: string]: unknown;
+  };
+}
+
 export interface ApiGlobalEvents {
   unauthorized: { message?: string };
   forbidden: { message?: string; requestId?: string; path?: string };
   rate_limited: { retryAfterSeconds: number; message?: string };
   server_error: { status: number; message: string; requestId: string };
   subscription_updated: { state: string };
+  payment_required: PaymentRequiredDetails;
 }
 
 type GenericCallback = (data: any) => void;

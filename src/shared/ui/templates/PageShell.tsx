@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { ErrorState } from '../molecules/ErrorState';
 import { Skeleton } from '../atoms/Skeleton';
+import { useTranslation } from '@/shared/i18n';
 
 export interface PageShellProps {
   title: string;
@@ -23,11 +24,12 @@ export const PageShell: React.FC<PageShellProps> = ({
   children,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     h1Ref.current?.focus();
-    document.title = `${title} | Panel de Ventas`;
+    document.title = `${title} | SalePilot`;
   }, [title]);
 
   const errorProps: {
@@ -35,8 +37,8 @@ export const PageShell: React.FC<PageShellProps> = ({
     message: string;
     onRetry?: () => void;
   } = {
-    title: 'No se pudo cargar la sección',
-    message: typeof error === 'string' ? error : (error?.message || 'Error desconocido'),
+    title: t('errors.generic'),
+    message: typeof error === 'string' ? error : (error?.message || t('errors.generic')),
   };
 
   if (onRetry) {
@@ -66,7 +68,7 @@ export const PageShell: React.FC<PageShellProps> = ({
       {error ? (
         <ErrorState {...errorProps} />
       ) : isLoading ? (
-        <div className="space-y-4" aria-busy="true" aria-label="Cargando contenido de la página">
+        <div className="space-y-4" aria-busy="true" aria-label={t('common.loading')}>
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>

@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+/* eslint-disable */
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as matchers from '@testing-library/jest-dom/matchers';
+expect.extend(matchers);
+
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
+import { BotSimulator } from '@/features/bot/components/BotSimulator';
+import { CharCounter } from '@/features/bot/components/CharCounter';
+import type { BotConfigViewModel } from '@/features/bot/api/mappers';
+
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+const mockInitialConfig: BotConfigViewModel = {
+  id: 'bot_cfg_01',
+  version: 1,
+  etag: 'v1',
+  botName: 'Asistente Test',
+  tone: 'cercano',
+  language: 'es-CO',
+  welcomeMessage: '¡Hola! Bienvenido a la tienda.',
+  shippingPolicy: 'Envíos en 2-4 días hábiles.',
+  returnPolicy: 'Devoluciones en 30 días.',
+  outsideHoursMessage: 'Estamos fuera de horario.',
+  businessHours: {
+    enabled: true,
+    timezone: 'America/Bogota',
+    schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }],
+  },
+  autoHandoffEnabled: true,
+  maxUnansweredMessages: 3,
+  handoffTriggers: ['asesor', 'humano', 'queja'],
+  handoffMessage: 'Traspasando a un asesor humano.',
+  quickReplies: [{ id: 'qr_1', shortcut: '/envio', text: 'Envíos nacionales' }],
+  whatsappTemplates: [
+    { id: 'tmpl_1', name: 'confirmacion', content: 'Pedido verificado', category: 'UTILITY', status: 'approved' },
+  ],
+  forbiddenTopics: ['política', 'cripto'],
+  maxDiscountPercentage: 15,
+  updatedAt: new Date(),
+};
+
+describe('Sesión 11 - Configuración del Bot', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    queryClient = createTestQueryClient();
+    vi.clearAllMocks();
+  });
+
+  it('Renders CharCounter correctly with aria-live attributes when near limit', () => {
+    const { rerender } = render(<CharCounter current={50} max={100} />);
+    expect(screen.getByText('50 / 100 caracteres')).toBeInTheDocument();
+    expect(screen.getByText('50 / 100 caracteres')).toHaveAttribute('aria-live', 'off');
+
+    rerender(<CharCounter current={85} max={100} />);
+    expect(screen.getByText('85 / 100 caracteres')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('Renders BotConfigForm tabs and allows editing fields for owner role', async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
+      </QueryClientProvider>
+    );
+
+    // Section 1: Identity
+    expect(screen.getByDisplayValue('Asistente Test')).toBeInTheDocument();
+
+    // Switch tab using tab button
+    const tab2 = screen.getByRole('tab', { name: /2. Reglas del Negocio/i });
+    fireEvent.click(tab2);
+    expect(screen.getByDisplayValue('Envíos en 2-4 días hábiles.')).toBeInTheDocument();
+
+    const tab3 = screen.getByRole('tab', { name: /3. Traspaso a Humano/i });
+    fireEvent.click(tab3);
+    expect(screen.getByText('asesor')).toBeInTheDocument();
+
+    const tab4 = screen.getByRole('tab', { name: /4. Respuestas y Plantillas/i });
+    fireEvent.click(tab4);
+    expect(screen.getByText('/envio')).toBeInTheDocument();
+
+    const tab5 = screen.getByRole('tab', { name: /5. Guardrails/i });
+    fireEvent.click(tab5);
+    expect(screen.getByText('política')).toBeInTheDocument();
+  });
+
+  it('Shows UnsavedChangesGuard when form is dirty and offers discard/save', async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
+      </QueryClientProvider>
+    );
+
+    const input = screen.getByDisplayValue('Asistente Test');
+    fireEvent.change(input, { target: { value: 'Nuevo Nombre Bot' } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: /Aviso de cambios sin guardar/i })).toBeInTheDocument();
+    });
+
+    const discardBtn = screen.getByRole('button', { name: /Descartar/i });
+    fireEvent.click(discardBtn);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Asistente Test')).toBeInTheDocument();
+    });
+  });
+
+  it('Disables form fields and displays ReadOnly banner for viewer role', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BotConfigForm initialConfig={mockInitialConfig} userRole="viewer" />
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByText(/Modo Solo Lectura/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Asistente Test')).toBeDisabled();
+  });
+
+  it('BotSimulator processes user messages and triggers handoff/discount logic', async () => {
+    render(
+      <BotSimulator
+        config={{
+          botName: 'Bot Demo',
+          tone: 'cercano',
+          language: 'es-CO',
+          welcomeMessage: 'Bienvenido al simulador.',
+          shippingPolicy: 'Envíos gratis.',
+          returnPolicy: '30 días.',
+          outsideHoursMessage: 'Fuera de horario.',
+          autoHandoffEnabled: true,
+          maxUnansweredMessages: 2,
+          handoffTriggers: ['asesor', 'reclamo'],
+          handoffMessage: 'Te conecto con un humano.',
+          quickReplies: [{ id: '1', shortcut: '/precio', text: 'Precios desde $50k' }],
+          whatsappTemplates: [],
+          forbiddenTopics: ['cripto'],
+          maxDiscountPercentage: 20,
+        }}
+      />
+    );
+
+    expect(screen.getByText('Bienvenido al simulador.')).toBeInTheDocument();
+
+    const input = screen.getByLabelText('Mensaje para el simulador de bot');
+
+    // 1. Send handoff trigger
+    fireEvent.change(input, { target: { value: 'Quiero hablar con un asesor' } });
+    const sendBtn = screen.getByLabelText('Enviar mensaje simulado');
+    fireEvent.click(sendBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Te conecto con un humano.')).toBeInTheDocument();
+    }, { timeout: 2500 });
+  });
+});

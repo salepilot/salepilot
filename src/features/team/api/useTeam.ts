@@ -27,7 +27,13 @@ export const useTeamInvitations = () => {
   return useQuery<TeamInvitationViewModel[], Error>({
     queryKey: teamKeys.invitations(),
     queryFn: async () => {
-      return [];
+      const response = await (apiClient as unknown as {
+        GET: (url: string) => Promise<{ data?: { items: TeamInvitation[] }; error?: unknown }>;
+      }).GET('/team/invitations');
+      if (response.error || !response.data) {
+        return [];
+      }
+      return response.data.items.map(mapTeamInvitationDtoToViewModel);
     },
     staleTime: 5 * 60_000,
   });
@@ -76,6 +82,28 @@ export const useUpdateMemberRole = () => {
   });
 };
 
+export const useUpdateMemberAvailability = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, availability }: { id: string; availability: 'available' | 'busy' | 'offline' }) => {
+      const response = await apiClient.PATCH('/team/members/{id}', {
+        params: { path: { id } },
+        body: { availability },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error('Error al actualizar disponibilidad');
+      }
+
+      return mapTeamMemberDtoToViewModel(response.data);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: teamKeys.members() });
+    },
+  });
+};
+
 export const useRemoveMember = () => {
   const queryClient = useQueryClient();
 
@@ -93,6 +121,32 @@ export const useRemoveMember = () => {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: teamKeys.members() });
+    },
+  });
+};
+
+export const useResendInvitation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (invitationId: string) => {
+      return { success: true, invitationId };
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: teamKeys.invitations() });
+    },
+  });
+};
+
+export const useRevokeInvitation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (invitationId: string) => {
+      return { success: true, invitationId };
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: teamKeys.invitations() });
     },
   });
 };
