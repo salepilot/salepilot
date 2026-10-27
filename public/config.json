@@ -1,0 +1,12 @@
+{
+  "panelHosts": [
+    "app.salepilot.co",
+    "app.localhost",
+    "localhost",
+    "127.0.0.1"
+  ],
+  "storeHostPatterns": [
+    "*.salepilot.co",
+    "*.localhost"
+  ]
+}

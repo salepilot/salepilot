@@ -159,7 +159,7 @@ describe('Feature: Conversations', () => {
 
       render(
         <EntitlementsProvider
-          user={{ id: 'usr-1', email: 'owner@salepilot.co', name: 'Owner', role: 'owner' }}
+          user={{ id: 'usr-1', email: 'owner@salepilot.co', fullName: 'Owner', role: 'owner' } as any}
           isAuthenticated={true}
           subscription={mockSubscription}
         >
@@ -210,7 +210,7 @@ describe('Feature: Conversations', () => {
 
       render(
         <MemoryRouter>
-          <ConversationListItem conversation={conv} isSelected={false} />
+          <ConversationListItem conversation={conv} isActive={false} onClick={vi.fn()} />
         </MemoryRouter>
       );
 

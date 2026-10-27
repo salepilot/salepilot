@@ -1,10 +1,12 @@
-import { lazy, Suspense } from 'react';
-import { createBrowserRouter, createRoutesFromElements, RouterProvider, Route, Navigate, ScrollRestoration } from 'react-router-dom';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate } from 'react-router-dom';
 import { AppProviders } from './providers';
 import { RequireAuth, RequireRole } from './router';
 import { Layout } from './layouts';
 import { Skeleton } from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
+import { loadSurfaceConfig } from '@/shared/api';
+import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
 
 // Storefront pages (Sesión 12C & 12D)
 const StorefrontRoot = lazy(() => import('@/features/storefront/components/StorefrontRoot').then((m) => ({ default: m.StorefrontRoot })));
@@ -17,7 +19,7 @@ const CheckoutPage = lazy(() => import('@/features/storefront/pages/CheckoutPage
 const CheckoutResultPage = lazy(() => import('@/features/storefront/pages/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })));
 const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
 
-// Lazy loaded feature pages
+// Panel Feature pages
 const Dashboard = lazy(() => import('@/features/dashboard').then((m) => ({ default: m.Dashboard })));
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
@@ -33,12 +35,14 @@ const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ defau
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
 const VerifyEmail = lazy(() => import('@/features/auth').then((m) => ({ default: m.VerifyEmail })));
 
-// Lazy loaded app pages
+// Panel App pages
 const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage })));
 const AppHealth = lazy(() => import('./pages').then((m) => ({ default: m.AppHealth })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
+const SignupPage = lazy(() => import('./pages').then((m) => ({ default: m.SignupPage })));
+const StoreSettingsPage = lazy(() => import('./pages').then((m) => ({ default: m.StoreSettingsPage })));
 
 const PageSkeletonLoader = () => (
   <div className="p-4 sm:p-8 space-y-6 max-w-5xl mx-auto w-full animate-pulse" aria-busy="true" aria-label="Cargando contenido">
@@ -58,7 +62,52 @@ const PageSkeletonLoader = () => (
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 
-const router = createBrowserRouter(
+// 1. PANEL ROUTER: Private administration panel routes
+const panelRouter = createBrowserRouter(
+  createRoutesFromElements(
+    <Route path="/" element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Layout /></Suspense></ErrorBoundary>}>
+      {/* Root panel path: Dashboard protected by RequireAuth */}
+      <Route index element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Dashboard /></RequireRole></RequireAuth>} />
+      
+      {/* Protected Navigation Routes */}
+      <Route path="conversations" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Conversations /></RequireRole></RequireAuth>}>
+        <Route path=":id" element={<Conversations />} />
+      </Route>
+      <Route path="catalog" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Catalog /></RequireRole></RequireAuth>} />
+      <Route path="contacts" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Leads /></RequireRole></RequireAuth>} />
+      <Route path="bots" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><Bots /></RequireRole></RequireAuth>} />
+      <Route path="bots/config" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><BotConfigDetail /></RequireRole></RequireAuth>} />
+      <Route path="settings" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><Settings /></RequireRole></RequireAuth>} />
+      <Route path="team" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><TeamManagement /></RequireRole></RequireAuth>} />
+      <Route path="store-settings" element={<RequireAuth><RequireRole allowedRoles={['owner', 'admin', 'viewer']}><StoreSettingsPage /></RequireRole></RequireAuth>} />
+      <Route path="subscription" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><SubscriptionPage /></RequireRole></RequireAuth>} />
+      <Route path="help" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><HelpPage /></RequireRole></RequireAuth>} />
+      <Route path="health" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><AppHealth /></RequireRole></RequireAuth>} />
+      <Route path="ui" element={<DesignSystemShowcase />} />
+
+      {/* Public Auth & Onboarding Routes */}
+      <Route path="login" element={<Login />} />
+      <Route path="signup" element={<SignupPage />} />
+      <Route path="register" element={<Register />} />
+      <Route path="verify-email" element={<VerifyEmail />} />
+      <Route path="forgot-password" element={<ForgotPassword />} />
+      <Route path="reset-password" element={<ResetPassword />} />
+      <Route path="onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+
+      {/* Internal redirects */}
+      <Route path="orders" element={<Navigate to="/catalog" replace />} />
+      <Route path="leads" element={<Navigate to="/contacts" replace />} />
+      <Route path="channels" element={<Navigate to="/settings" replace />} />
+      <Route path="dashboard" element={<Navigate to="/" replace />} />
+
+      {/* 404 Fallback */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Route>
+  )
+);
+
+// 2. STORE ROUTER: Public storefront routes
+const storeRouter = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/" element={<Suspense fallback={<PageSkeletonLoader />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
       <Route index element={<StorefrontHome />} />
@@ -69,55 +118,30 @@ const router = createBrowserRouter(
       <Route path="checkout" element={<CheckoutPage />} />
       <Route path="checkout/result" element={<CheckoutResultPage />} />
       <Route path="order/:id" element={<OrderConfirmationPage />} />
-      
-      <Route path="login" element={<Login />} />
-      <Route path="register" element={<Register />} />
-      <Route path="verify-email" element={<VerifyEmail />} />
-      <Route path="forgot-password" element={<ForgotPassword />} />
-      <Route path="reset-password" element={<ResetPassword />} />
-      <Route path="ui" element={<DesignSystemShowcase />} />
-      <Route path="onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
-      
-      <Route path="admin" element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route index element={<RequireRole allowedRoles={[...ALL_ROLES]}><Dashboard /></RequireRole>} />
-        <Route path="conversations" element={<RequireRole allowedRoles={[...ALL_ROLES]}><Conversations /></RequireRole>}>
-          <Route path=":id" element={<Conversations />} />
-        </Route>
-        <Route path="catalog" element={<RequireRole allowedRoles={[...ALL_ROLES]}><Catalog /></RequireRole>} />
-        <Route path="contacts" element={<RequireRole allowedRoles={[...ALL_ROLES]}><Leads /></RequireRole>} />
-        <Route path="bots" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><Bots /></RequireRole>} />
-        <Route path="bots/config" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><BotConfigDetail /></RequireRole>} />
-        <Route path="settings" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><Settings /></RequireRole>} />
-        <Route path="team" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><TeamManagement /></RequireRole>} />
-        <Route path="subscription" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><SubscriptionPage /></RequireRole>} />
-        <Route path="help" element={<RequireRole allowedRoles={[...ALL_ROLES]}><HelpPage /></RequireRole>} />
-        <Route path="health" element={<RequireRole allowedRoles={[...ADMIN_ROLES]}><AppHealth /></RequireRole>} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-
-      <Route path="dashboard" element={<Navigate to="/admin" replace />} />
-      <Route path="catalog" element={<Navigate to="/admin/catalog" replace />} />
-      <Route path="orders" element={<Navigate to="/admin/catalog" replace />} />
-      <Route path="contacts" element={<Navigate to="/admin/contacts" replace />} />
-      <Route path="leads" element={<Navigate to="/admin/contacts" replace />} />
-      <Route path="conversations" element={<Navigate to="/admin/conversations" replace />} />
-      <Route path="bots" element={<Navigate to="/admin/bots" replace />} />
-      <Route path="settings" element={<Navigate to="/admin/settings" replace />} />
-      <Route path="channels" element={<Navigate to="/admin/settings" replace />} />
-      <Route path="team" element={<Navigate to="/admin/team" replace />} />
-      <Route path="subscription" element={<Navigate to="/admin/subscription" replace />} />
-      <Route path="help" element={<Navigate to="/admin/help" replace />} />
-      <Route path="health" element={<Navigate to="/admin/health" replace />} />
-
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   )
 );
 
 export default function App() {
+  const [config, setConfig] = useState<SurfaceConfig>(DEFAULT_SURFACE_CONFIG);
+
+  useEffect(() => {
+    loadSurfaceConfig().then((data) => {
+      if (data && Array.isArray(data.panelHosts) && Array.isArray(data.storeHostPatterns)) {
+        setConfig(data);
+      }
+    });
+  }, []);
+
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const surface = resolveSurface(currentHost, config);
+
+  const activeRouter = surface === 'store' ? storeRouter : panelRouter;
+
   return (
     <AppProviders>
-      <RouterProvider router={router} />
+      <RouterProvider router={activeRouter} />
     </AppProviders>
   );
 }

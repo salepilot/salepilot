@@ -62,7 +62,7 @@ export const useUpdateBotConfig = () => {
         } as any,
       });
 
-      if (response.status === 409) {
+      if (response.response?.status === 409) {
         // Fetch current server version
         const currentServerRes = await apiClient.GET('/bot-config');
         const serverVm = mapBotConfigDtoToViewModel(currentServerRes.data || {});

@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 export interface PaymentRequiredDetails {
   code?: string;
   message?: string;

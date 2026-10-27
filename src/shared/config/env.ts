@@ -4,7 +4,7 @@ const envSchema = z.object({
   VITE_API_BASE_URL: z.string().default('/api/v1'),
   VITE_API_MOCKING: z
     .enum(['true', 'false'])
-    .default('false')
+    .default('true')
     .transform((val) => val === 'true'),
   VITE_APP_ENV: z
     .enum(['development', 'test', 'staging', 'production'])

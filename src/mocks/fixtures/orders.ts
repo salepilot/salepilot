@@ -1,85 +1,54 @@
-// @ts-nocheck
-import type { Order } from '@/shared/api';
-import { mockContacts } from './contacts';
-import { mockProducts } from './products';
+export interface OrderFixture {
+  id: string;
+  orderNumber: string;
+  tenantId: string;
+  customerName: string;
+  customerEmail: string;
+  total: number;
+  totalCop: number;
+  currency: string;
+  status: 'pending_confirmation' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+  orderStatus: 'pending_confirmation' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+  paymentStatus: 'pending' | 'authorized' | 'paid' | 'failed' | 'expired' | 'pay_on_delivery' | 'refunded' | 'partially_refunded';
+  items: Array<{ productId: string; title: string; quantity: number; price: number }>;
+  createdAt: string;
+}
 
-const paymentMethods = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
-const orderStatuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const;
-const paymentStatuses = ['pending', 'paid', 'failed', 'refunded'] as const;
-
-export const mockOrders: Order[] = Array.from({ length: 50 }).map((_, index) => {
-  const id = `ord-${index + 1}`;
-  const orderNumber = `ORD-2026-${(1001 + index).toString()}`;
-  const contact = mockContacts[index % mockContacts.length]!;
-
-  const p1 = mockProducts[index % mockProducts.length]!;
-  const p2 = mockProducts[(index + 5) % mockProducts.length]!;
-
-  const items = [
-    {
-      productId: p1.id,
-      productName: p1.name,
-      sku: p1.sku,
-      quantity: (index % 2) + 1,
-      unitPrice: p1.price,
-      subtotal: p1.price * ((index % 2) + 1),
-    },
+export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, index) => {
+  const id = `ord_${2000 + index}`;
+  const statuses: OrderFixture['status'][] = [
+    'pending_confirmation',
+    'confirmed',
+    'preparing',
+    'shipped',
+    'delivered',
   ];
+  const paymentStatuses: OrderFixture['paymentStatus'][] = ['pending', 'paid', 'pay_on_delivery'];
 
-  if (index % 3 === 0) {
-    items.push({
-      productId: p2.id,
-      productName: p2.name,
-      sku: p2.sku,
-      quantity: 1,
-      unitPrice: p2.price,
-      subtotal: p2.price,
-    });
-  }
-
-  const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
-  const tax = Math.round(subtotal * 0.19);
-  const total = subtotal + tax;
-
-  const paymentMethod = paymentMethods[index % paymentMethods.length]!;
-  const orderStatus = orderStatuses[index % orderStatuses.length]!;
-
-  let paymentStatus: (typeof paymentStatuses)[number] = 'paid';
-  if (orderStatus === 'cancelled') {
-    paymentStatus = index % 2 === 0 ? 'refunded' : 'failed';
-  } else if (orderStatus === 'pending') {
-    paymentStatus = paymentMethod === 'cash_on_delivery' ? 'pending' : 'pending';
-  } else if (paymentMethod === 'cash_on_delivery' && orderStatus === 'confirmed') {
-    paymentStatus = 'pending';
-  }
-
-  const daysAgo = Math.floor(index / 2);
-  const createdAt = new Date(Date.now() - (daysAgo * 24 * 3600 * 1000 + (index % 24) * 3600 * 1000)).toISOString();
-  const updatedAt = new Date(new Date(createdAt).getTime() + 4 * 3600 * 1000).toISOString();
+  const status = statuses[index % statuses.length] ?? 'confirmed';
+  const paymentStatus = paymentStatuses[index % paymentStatuses.length] ?? 'paid';
+  const total = 120000 + (index * 7500) % 500000;
 
   return {
     id,
-    orderNumber,
-    customerName: contact.name,
-    customerEmail: contact.email,
-    customerPhone: contact.phone,
-    shippingAddress: {
-      address: `Calle ${10 + (index % 80)} # ${20 + (index % 50)}-${index % 30}`,
-      city: contact.city,
-      department: contact.city === 'Medellín' ? 'Antioquia' : (contact.city === 'Bogotá' ? 'Cundinamarca' : 'Valle del Cauca'),
-      country: 'Colombia',
-      postalCode: '050021',
-    },
-    items,
-    subtotal,
-    tax,
+    orderNumber: `PED-${String(100000 + index)}`,
+    tenantId: index % 2 === 0 ? 'tenant_1' : 'tenant_2',
+    customerName: `Cliente Pedido ${index + 1}`,
+    customerEmail: `cliente.pedido${index + 1}@ejemplo.co`,
     total,
+    totalCop: total,
     currency: 'COP',
-    orderStatus,
+    status,
+    orderStatus: status,
     paymentStatus,
-    paymentMethod,
-    channel: index % 2 === 0 ? 'whatsapp' : (index % 3 === 0 ? 'instagram' : 'web_chat'),
-    createdAt,
-    updatedAt,
+    items: [
+      {
+        productId: 'prod_1000',
+        title: 'Producto de Ejemplo 1',
+        quantity: 2,
+        price: total / 2,
+      },
+    ],
+    createdAt: new Date(Date.now() - index * 86400000).toISOString(),
   };
 });

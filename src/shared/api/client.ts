@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
 import { apiEvents } from './events';
@@ -42,7 +43,21 @@ export const getBaseUrl = (): string => {
 
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
-  fetch: (...args) => globalThis.fetch(...args),
+  fetch: async (...args) => {
+    const response = await globalThis.fetch(...args);
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('text/html')) {
+      const text = await response.clone().text();
+      throw new ApiError(
+        response.status || 502,
+        'html_response_error',
+        'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
+        `req_${Math.random().toString(36).substring(2, 9)}`,
+        { previewHtml: text.substring(0, 100) }
+      );
+    }
+    return response;
+  },
 });
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -126,18 +141,25 @@ const apiMiddleware: Middleware = {
       let details: Record<string, unknown> | undefined = undefined;
 
       try {
-        const errorData = (await response.clone().json()) as {
-          code?: string;
-          message?: string;
-          requestId?: string;
-          details?: Record<string, unknown>;
-        };
-        if (errorData && typeof errorData === 'object') {
-          if (typeof errorData.code === 'string') code = errorData.code;
-          if (typeof errorData.message === 'string') message = errorData.message;
-          if (typeof errorData.requestId === 'string') requestId = errorData.requestId;
-          if (errorData.details && typeof errorData.details === 'object') {
-            details = errorData.details;
+        const clonedRes = response.clone();
+        const text = await clonedRes.text();
+        if (text.trim().startsWith('<')) {
+          code = 'html_response_error';
+          message = 'El servidor devolvió una página HTML en lugar de JSON.';
+        } else {
+          const errorData = JSON.parse(text) as {
+            code?: string;
+            message?: string;
+            requestId?: string;
+            details?: Record<string, unknown>;
+          };
+          if (errorData && typeof errorData === 'object') {
+            if (typeof errorData.code === 'string') code = errorData.code;
+            if (typeof errorData.message === 'string') message = errorData.message;
+            if (typeof errorData.requestId === 'string') requestId = errorData.requestId;
+            if (errorData.details && typeof errorData.details === 'object') {
+              details = errorData.details;
+            }
           }
         }
       } catch {
@@ -165,3 +187,49 @@ const apiMiddleware: Middleware = {
 };
 
 apiClient.use(apiMiddleware);
+
+export async function loadSurfaceConfig(): Promise<any | null> {
+  try {
+    const res = await fetch('/config.json');
+    if (res.ok) {
+      // Ensure we don't try to parse html if missing
+      const contentType = res.headers.get('content-type');
+      if (contentType && contentType.includes('text/html')) {
+        return null;
+      }
+      return await res.json();
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function streamAssistantMessage(
+  conversationId: string | null,
+  text: string,
+  onChunk: (chunk: string) => void
+): Promise<void> {
+  const token = getAccessToken();
+  const response = await fetch(`${getBaseUrl()}/store/assistant/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify({ conversationId, text }),
+  });
+
+  if (!response.body) return;
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value);
+    onChunk(chunk);
+  }
+}

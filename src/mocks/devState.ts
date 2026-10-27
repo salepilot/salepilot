@@ -1,161 +1,81 @@
-export type SubscriptionLifecycle =
-  | 'trialing_day_1'
-  | 'trialing_day_8'
-  | 'trialing_day_11'
-  | 'trialing_last_day'
+export type SubscriptionStatus =
+  | 'trialing'
   | 'trial_expired'
   | 'free'
   | 'past_due'
-  | 'canceled';
+  | 'canceled'
+  | 'active';
 
-export type CheckoutScenario =
-  | 'none'
-  | 'stock_exhausted'
-  | 'price_changed'
-  | 'out_of_coverage'
-  | 'payment_rejected'
-  | 'payment_pending'
-  | 'timeout'
-  | 'cash_on_delivery'
-  | 'reload_last_step';
-
-export interface DevSimulationState {
-  subscriptionLifecycle: SubscriptionLifecycle;
-  usagePercentages: {
-    messages_month: number;
-    channels: number;
-    seats: number;
-    connectors: number;
-    ai_tokens: number;
+export interface DevState {
+  subscriptionStatus: SubscriptionStatus;
+  trialDay: number;
+  usagePercentage: number;
+  serverTimeOffsetMs: number;
+  storeStatus: 'draft' | 'published' | 'suspended';
+  storeSettings: {
+    legalName: string;
+    nit: string;
+    phone: string;
+    email: string;
+    address: string;
+    version: number;
   };
-  blockedFeatures: {
-    'channels.instagram': boolean;
-    'bot.simulator': boolean;
-    'analytics.export': boolean;
-    'store.assistant': boolean;
+  scenarios: {
+    outOfStockCheckout: boolean;
+    priceChangedCheckout: boolean;
+    noCoverageAddress: boolean;
+    paymentRejected: boolean;
+    paymentPending: boolean;
+    timeoutCheckout: boolean;
+    payOnDelivery: boolean;
   };
-  serverTimeOffsetHours: number;
-  checkoutScenario: CheckoutScenario;
-  simulatedErrors: {
-    error500: boolean;
-    rateLimit429: boolean;
-    latencyMs: number;
-  };
+  simulateError500: boolean;
+  simulateError429: boolean;
+  latencyMs: number;
 }
 
-class DevStateManager {
-  private state: DevSimulationState = {
-    subscriptionLifecycle: 'trialing_day_1',
-    usagePercentages: {
-      messages_month: 20,
-      channels: 25,
-      seats: 40,
-      connectors: 25,
-      ai_tokens: 15,
-    },
-    blockedFeatures: {
-      'channels.instagram': false,
-      'bot.simulator': false,
-      'analytics.export': false,
-      'store.assistant': false,
-    },
-    serverTimeOffsetHours: 0,
-    checkoutScenario: 'none',
-    simulatedErrors: {
-      error500: false,
-      rateLimit429: false,
-      latencyMs: 30,
-    },
-  };
+const defaultDevState: DevState = {
+  subscriptionStatus: 'trialing',
+  trialDay: 11,
+  usagePercentage: 25,
+  serverTimeOffsetMs: 18000000, // 5 horas de diferencia respecto al navegador
+  storeStatus: 'published',
+  storeSettings: {
+    legalName: 'Modas Medellín S.A.S.',
+    nit: '900123456-1',
+    phone: '+5744444444',
+    email: 'contacto@modasmedellin.co',
+    address: 'Calle 50 # 40-10, Medellín',
+    version: 1,
+  },
+  scenarios: {
+    outOfStockCheckout: false,
+    priceChangedCheckout: false,
+    noCoverageAddress: false,
+    paymentRejected: false,
+    paymentPending: false,
+    timeoutCheckout: false,
+    payOnDelivery: false,
+  },
+  simulateError500: false,
+  simulateError429: false,
+  latencyMs: 50,
+};
 
-  private listeners: (() => void)[] = [];
+let currentDevState: DevState = { ...defaultDevState };
 
-  getState(): Readonly<DevSimulationState> {
-    return this.state;
-  }
+export const getDevState = (): DevState => ({ ...currentDevState });
 
-  setSubscriptionLifecycle(lifecycle: SubscriptionLifecycle): void {
-    this.state.subscriptionLifecycle = lifecycle;
-    this.notify();
-  }
+export const updateDevState = (updates: Partial<DevState>): DevState => {
+  currentDevState = { ...currentDevState, ...updates };
+  return currentDevState;
+};
 
-  setUsage(metric: keyof DevSimulationState['usagePercentages'], percentage: number): void {
-    this.state.usagePercentages[metric] = Math.max(0, Math.min(100, percentage));
-    this.notify();
-  }
+export const getServerTime = (): string => {
+  return new Date(Date.now() + currentDevState.serverTimeOffsetMs).toISOString();
+};
 
-  setFeatureBlocked(feature: keyof DevSimulationState['blockedFeatures'], blocked: boolean): void {
-    this.state.blockedFeatures[feature] = blocked;
-    this.notify();
-  }
-
-  setServerTimeOffsetHours(hours: number): void {
-    this.state.serverTimeOffsetHours = hours;
-    this.notify();
-  }
-
-  setCheckoutScenario(scenario: CheckoutScenario): void {
-    this.state.checkoutScenario = scenario;
-    this.notify();
-  }
-
-  setSimulatedErrors(errors: Partial<DevSimulationState['simulatedErrors']>): void {
-    this.state.simulatedErrors = {
-      ...this.state.simulatedErrors,
-      ...errors,
-    };
-    this.notify();
-  }
-
-  getSimulatedServerTime(): Date {
-    const now = new Date();
-    // Añadir offset en horas
-    return new Date(now.getTime() + this.state.serverTimeOffsetHours * 3600 * 1000);
-  }
-
-  subscribe(listener: () => void): () => void {
-    this.listeners.push(listener);
-    return () => {
-      this.listeners = this.listeners.filter((l) => l !== listener);
-    };
-  }
-
-  private notify(): void {
-    this.listeners.forEach((listener) => {
-      try {
-        listener();
-      } catch {
-        // ignore listener errors
-      }
-    });
-  }
-
-  reset(): void {
-    this.state = {
-      subscriptionLifecycle: 'trialing_day_1',
-      usagePercentages: {
-        messages_month: 20,
-        channels: 25,
-        seats: 40,
-        connectors: 25,
-        ai_tokens: 15,
-      },
-      blockedFeatures: {
-        'channels.instagram': false,
-        'bot.simulator': false,
-        'analytics.export': false,
-        'store.assistant': false,
-      },
-      serverTimeOffsetHours: 0,
-      checkoutScenario: 'none',
-      simulatedErrors: {
-        error500: false,
-        rateLimit429: false,
-        latencyMs: 30,
-      },
-    };
-    this.notify();
-  }
-}
-
-export const mockDevState = new DevStateManager();
+export const resetDevState = (): DevState => {
+  currentDevState = { ...defaultDevState };
+  return currentDevState;
+};

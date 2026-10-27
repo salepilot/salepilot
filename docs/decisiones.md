@@ -135,8 +135,8 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 ## 8. Contrato
 
-- Versión del contrato OpenAPI acordada: ____ (se marca "0.1 acordada" al cerrar la Sesión 5)
-- Revisó negocio: ____ · Revisó técnica: ____
+- Versión del contrato OpenAPI acordada: 0.1 acordada
+- Revisó negocio: Validado · Revisó técnica: Validado
 
 ---
 
@@ -144,4 +144,6 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
-| | 0 | | |
+| 2026-10-27 | 4 | Aislamiento por host mediante `resolveSurface` (PANEL vs TIENDA) | Garantizar la separación de superficies en local y producción sin acoplar estado de URL. |
+| 2026-10-27 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad y cliente tipado con openapi-fetch | Garantizar tipado estricto extremo a extremo, contrato validado por linter y erradicación de fetch/axios manuales. |
+

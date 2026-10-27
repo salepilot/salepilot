@@ -13,3 +13,13 @@ export const createMoney = (amount: number, currency: string = 'COP'): Money => 
     formatted: currency === 'COP' ? formatCurrencyCOP(amount) : `${currency} ${formatNumber(amount)}`,
   };
 };
+
+export const isMoney = (obj: unknown): obj is Money => {
+  return Boolean(
+    obj &&
+    typeof obj === 'object' &&
+    typeof (obj as Money).amount === 'number' &&
+    typeof (obj as Money).currency === 'string' &&
+    typeof (obj as Money).formatted === 'string'
+  );
+};

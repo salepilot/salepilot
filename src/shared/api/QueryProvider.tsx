@@ -8,14 +8,14 @@ export interface QueryProviderProps {
 
 export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
   const [isReady, setIsReady] = useState(() => {
-    if (typeof window === 'undefined' || import.meta.env.VITE_API_MOCKING !== 'true') {
+    if (typeof window === 'undefined' || import.meta.env.VITE_API_MOCKING === 'false') {
       return true;
     }
     return false;
   });
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && import.meta.env.VITE_API_MOCKING === 'true' && !isReady) {
+    if (typeof window !== 'undefined' && import.meta.env.VITE_API_MOCKING !== 'false' && !isReady) {
       import('@/mocks/browser')
         .then(({ startMockWorker }) => startMockWorker())
         .catch(() => {

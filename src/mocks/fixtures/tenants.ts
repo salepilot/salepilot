@@ -1,40 +1,28 @@
-export interface Tenant {
+export interface TenantFixture {
   id: string;
+  slug: string;
   name: string;
-  nit: string;
-  subdomain: string;
   customDomain?: string;
-  city: string;
+  storeStatus: 'draft' | 'published' | 'suspended';
   currency: string;
-  timezone: string;
-  phone: string;
-  email: string;
-  address: string;
+  country: string;
 }
 
-export const mockTenants: Tenant[] = [
+export const tenantsFixture: TenantFixture[] = [
   {
-    id: 'tenant-1',
+    id: 'tenant_1',
+    slug: 'modas-medellin',
     name: 'Modas Medellín S.A.S.',
-    nit: '901.234.567-8',
-    subdomain: 'modasmedellin',
-    city: 'Medellín',
+    storeStatus: 'published',
     currency: 'COP',
-    timezone: 'America/Bogota',
-    phone: '+57 300 234 5678',
-    email: 'contacto@modasmedellin.co',
-    address: 'Carrera 43A # 1Sur-188, El Poblado, Medellín, Antioquia',
+    country: 'CO',
   },
   {
-    id: 'tenant-2',
-    name: 'Café del Valle S.A.S.',
-    nit: '900.876.543-2',
-    subdomain: 'cafedelvalle',
-    city: 'Cali',
+    id: 'tenant_2',
+    slug: 'café-bogota',
+    name: 'Café de Bogotá & Co.',
+    storeStatus: 'draft',
     currency: 'COP',
-    timezone: 'America/Bogota',
-    phone: '+57 315 987 6543',
-    email: 'hola@cafedelvalle.co',
-    address: 'Avenida 6N # 24N-02, Granada, Cali, Valle del Cauca',
+    country: 'CO',
   },
 ];

@@ -1,82 +1,80 @@
-// @ts-nocheck
-import type { Plan, Entitlements } from '@/shared/api';
-
-export const mockPlans: Plan[] = [
+export const billingPlansFixture = [
   {
-    id: 'free',
+    id: 'plan_free',
     name: 'Gratuito',
-    description: 'Funciones básicas para pequeños negocios empezando a vender',
-    priceMonthly: 0,
-    priceAnnually: 0,
-    currency: 'COP',
-    features: [
-      'Hasta 100 mensajes al mes',
-      '1 canal conectado (WhatsApp o Web Chat)',
-      '1 usuario',
-      'Sin integraciones externas',
-    ],
+    priceCopMonth: 0,
+    priceCopYear: 0,
+    features: {
+      'channels.instagram': false,
+      'bot.simulator': false,
+      'analytics.export': false,
+      'store.assistant': false,
+    },
     limits: {
-      messages_month: 100,
+      messages_month: 500,
       channels: 1,
       seats: 1,
-      connectors: 0,
+      connectors: 1,
       ai_tokens: 10000,
     },
   },
   {
-    id: 'pro',
+    id: 'plan_pro',
     name: 'Pro',
-    description: 'Para negocios en crecimiento que buscan automatizar sus ventas con IA',
-    priceMonthly: 189000,
-    priceAnnually: 1890000,
-    currency: 'COP',
-    features: [
-      'Hasta 2.500 mensajes al mes',
-      'Hasta 4 canales conectados (WhatsApp, Instagram, Messenger, Web)',
-      'Hasta 5 usuarios de equipo',
-      'Integración con Shopify, Mercado Libre y Odoo ERP',
-      'Simulador de Bot y asistente virtual',
-      'Exportación de métricas y analítica avanzada',
-    ],
+    priceCopMonth: 18000000,
+    priceCopYear: 180000000,
+    features: {
+      'channels.instagram': true,
+      'bot.simulator': true,
+      'analytics.export': true,
+      'store.assistant': true,
+    },
     limits: {
-      messages_month: 2500,
-      channels: 4,
+      messages_month: 5000,
+      channels: 5,
       seats: 5,
-      connectors: 3,
-      ai_tokens: 250000,
+      connectors: 5,
+      ai_tokens: 100000,
     },
   },
   {
-    id: 'business',
+    id: 'plan_business',
     name: 'Business',
-    description: 'Para medianas y grandes empresas con operaciones omnicanal de alto volumen',
-    priceMonthly: 399000,
-    priceAnnually: 3990000,
-    currency: 'COP',
-    features: [
-      'Hasta 10.000 mensajes al mes',
-      'Canales ilimitados',
-      'Hasta 15 usuarios',
-      'Conectores ilimitados y soporte prioritario',
-      'Modelos de IA personalizados y SLA 99.9%',
-    ],
+    priceCopMonth: 45000000,
+    priceCopYear: 450000000,
+    features: {
+      'channels.instagram': true,
+      'bot.simulator': true,
+      'analytics.export': true,
+      'store.assistant': true,
+    },
     limits: {
-      messages_month: 10000,
-      channels: 10,
-      seats: 15,
-      connectors: 10,
-      ai_tokens: 1000000,
+      messages_month: 25000,
+      channels: 20,
+      seats: 20,
+      connectors: 20,
+      ai_tokens: 500000,
     },
   },
 ];
 
-export const mockBaseEntitlements: Entitlements = {
+export const billingSubscriptionFixture = {
+  plan: 'pro' as const,
+  status: 'trialing' as const,
+  trialEndsAt: new Date(Date.now() + 11 * 86400000).toISOString(),
+  currentPeriodEnd: new Date(Date.now() + 11 * 86400000).toISOString(),
+  cancelAtPeriodEnd: false,
+  trialExtensionAvailable: true,
+  serverTime: new Date().toISOString(),
+};
+
+export const billingEntitlementsFixture = {
   limits: {
-    messages_month: 2500,
-    channels: 4,
+    messages_month: 5000,
+    channels: 5,
     seats: 5,
-    connectors: 3,
-    ai_tokens: 250000,
+    connectors: 5,
+    ai_tokens: 100000,
   },
   features: {
     'channels.instagram': true,
@@ -84,4 +82,30 @@ export const mockBaseEntitlements: Entitlements = {
     'analytics.export': true,
     'store.assistant': true,
   },
+};
+
+export const billingUsageFixture = {
+  items: [
+    { date: '2026-10-21', metric: 'messages_month', count: 1250 },
+    { date: '2026-10-21', metric: 'channels', count: 2 },
+    { date: '2026-10-21', metric: 'seats', count: 3 },
+    { date: '2026-10-21', metric: 'connectors', count: 1 },
+    { date: '2026-10-21', metric: 'ai_tokens', count: 45000 },
+  ],
+  nextCursor: null,
+};
+
+export const billingFixture = {
+  planId: 'plan_pro',
+  status: 'trialing',
+  trialDaysLeft: 11,
+  renewalDate: new Date(Date.now() + 11 * 86400000).toISOString(),
+  usage: {
+    messages: { current: 1250, limit: 5000, percentage: 25 },
+    contacts: { current: 400, limit: 2000, percentage: 20 },
+    aiTokens: { current: 45000, limit: 100000, percentage: 45 },
+  },
+  history: [
+    { id: 'inv_1', date: '2026-10-01', amount: 18000000, currency: 'COP', status: 'paid', pdfUrl: '#' },
+  ],
 };

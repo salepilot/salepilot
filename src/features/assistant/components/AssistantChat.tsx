@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAssistantContext } from '../model/AssistantContext';
 import { useAssistantMessages } from '../api/useAssistant';
 import { Button, Input } from '@/shared/ui/atoms';
-import { getBaseUrl, getAccessToken } from '@/shared/api/client';
+import { streamAssistantMessage } from '@/shared/api';
 
 export const AssistantChat = () => {
   const { close } = useAssistantContext();
@@ -24,30 +24,9 @@ export const AssistantChat = () => {
   const handleSend = async () => {
     if (!input.trim()) return;
     
-    const token = getAccessToken();
-    const response = await fetch(`${getBaseUrl()}/store/assistant/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : '',
-      },
-      body: JSON.stringify({
-        conversationId,
-        text: input,
-      }),
-    });
-
-    if (!response.body) return;
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const chunk = decoder.decode(value);
+    await streamAssistantMessage(conversationId, input, (chunk) => {
       // Process SSE chunks
-    }
+    });
     
     setInput('');
   };
