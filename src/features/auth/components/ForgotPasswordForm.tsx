@@ -30,7 +30,7 @@ export const ForgotPasswordForm = ({ onSubmit, isLoading }: ForgotPasswordFormPr
         <Input
           {...register('email')}
           type="email"
-          placeholder="ejemplo@empresa.com"
+          placeholder={t('auth.emailPlaceholder')}
           autoComplete="email"
           aria-invalid={!!errors.email}
         />

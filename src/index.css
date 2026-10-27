@@ -177,6 +177,11 @@
   }
 
   /* Base Body Settings for Mobile-First & Ergonomics */
+  html {
+    scroll-padding-top: 5rem;
+    scroll-behavior: smooth;
+  }
+
   html, body {
     background-color: var(--color-surface-subtle);
     color: var(--color-text);
@@ -188,6 +193,25 @@
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Focus ring outline enhancement ensuring visibility over sticky headers & high contrast */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* High Contrast Mode (forced-colors) adjustments */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: 3px;
+    }
+    button:disabled, input:disabled, select:disabled {
+      opacity: 1;
+      color: GrayText;
+      border-color: GrayText;
+    }
   }
 
   /* Respect reduced motion preferences */
@@ -205,6 +229,11 @@
 .touch-target {
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
+}
+
+.touch-target-lg {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .safe-padding-bottom {

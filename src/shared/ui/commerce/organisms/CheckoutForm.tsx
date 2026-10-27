@@ -2,23 +2,27 @@ import React from 'react';
 import { Input } from '../../atoms/Input';
 import { FormField } from '../../molecules/FormField';
 
+import { useTranslation } from '@/shared/i18n';
+
 export const CheckoutForm: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <form className="flex flex-col gap-4">
-      <FormField label="Nombre completo">
-        <Input placeholder="Tu nombre completo" />
+      <FormField label={t('auth.name')}>
+        <Input placeholder={t('auth.name')} />
       </FormField>
-      <FormField label="Teléfono (+57)">
+      <FormField label={t('auth.phone')}>
         <Input type="tel" placeholder="300 123 4567" />
       </FormField>
-      <FormField label="Dirección">
-        <Input placeholder="Calle o Carrera con número" />
+      <FormField label={t('storefront.checkout.shippingAddress')}>
+        <Input placeholder={t('storefront.checkout.shippingAddress')} />
       </FormField>
-      <FormField label="Departamento">
-        <Input placeholder="Departamento" />
+      <FormField label={t('storefront.checkout.department')}>
+        <Input placeholder={t('storefront.checkout.department')} />
       </FormField>
-      <FormField label="Municipio">
-        <Input placeholder="Ciudad o Municipio" />
+      <FormField label={t('storefront.checkout.city')}>
+        <Input placeholder={t('storefront.checkout.city')} />
       </FormField>
     </form>
   );

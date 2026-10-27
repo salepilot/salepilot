@@ -17,7 +17,7 @@ export const StorefrontHome: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = `${config?.businessName || t('storefront.header.title')} - Inicio`;
+    document.title = `${config?.businessName || t('storefront.header.title')} - ${t('storefront.home.heroTitle')}`;
     h1Ref.current?.focus();
     analytics.track('view_item_list', { list_name: 'inicio_destacados' });
   }, [config, t]);
@@ -29,7 +29,7 @@ export const StorefrontHome: React.FC = () => {
           <Skeleton className="h-10 w-72 rounded-xl" />
           <Skeleton className="h-5 w-96 rounded-lg" />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-64 w-full rounded-xl" />
           ))}
@@ -108,7 +108,7 @@ export const StorefrontHome: React.FC = () => {
             description={t('storefront.home.noProductsDesc')}
           />
         ) : (
-          <ProductGrid products={products} />
+          <ProductGrid products={products} priorityCount={4} />
         )}
       </section>
 

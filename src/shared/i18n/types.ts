@@ -8,4 +8,16 @@ type Leaves<T, D extends number = 4> = [D] extends [never]
 
 type CleanLeaves<T> = T extends `${infer Head}.` ? Head : T;
 
+type DeepString<T> = {
+  [K in keyof T]: T[K] extends object ? DeepString<T[K]> : string;
+};
+
+type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : string;
+};
+
+export type TranslationDictionary = DeepPartial<DeepString<typeof esCO>>;
+
+
 export type TranslationKey = CleanLeaves<Leaves<typeof esCO>>;
+

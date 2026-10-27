@@ -38,6 +38,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      target: 'es2022',
+      sourcemap: false,
+      minify: 'esbuild',
+      cssMinify: true,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -45,26 +49,42 @@ export default defineConfig(({ mode }) => {
               if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
                 return 'react-vendor';
               }
-              if (id.includes('lucide-react') || id.includes('motion') || id.includes('clsx') || id.includes('tailwind-merge')) {
-                return 'ui-vendor';
+              if (id.includes('lucide-react')) {
+                return 'icons';
+              }
+              if (id.includes('motion')) {
+                return 'animation';
               }
               if (id.includes('@tanstack/react-query')) {
-                return 'query-vendor';
-              }
-              if (id.includes('i18next') || id.includes('react-i18next')) {
-                return 'i18n-vendor';
+                return 'query';
               }
               if (id.includes('recharts')) {
-                return 'charts-vendor';
+                return 'charts';
+              }
+              if (id.includes('i18next') || id.includes('react-i18next')) {
+                return 'i18n';
+              }
+              if (id.includes('date-fns')) {
+                return 'utils';
+              }
+              if (id.includes('papaparse')) {
+                return 'csv';
+              }
+              if (id.includes('zod')) {
+                return 'validation';
               }
               return 'vendor';
             }
           },
         },
       },
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: 600,
+      reportCompressedSize: true,
     },
     server: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

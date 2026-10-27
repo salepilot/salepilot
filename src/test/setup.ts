@@ -1,7 +1,10 @@
-import '@testing-library/jest-dom';
-import { beforeAll, afterEach, afterAll } from 'vitest';
+import { beforeAll, afterEach, afterAll, expect } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { toHaveNoViolations } from 'jest-axe';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+
+expect.extend(toHaveNoViolations);
 
 beforeAll(() => {
   if (typeof HTMLDialogElement !== 'undefined') {
@@ -17,7 +20,10 @@ beforeAll(() => {
   server.listen();
 });
 
+import { cleanup } from '@testing-library/react';
+
 afterEach(() => {
+  cleanup();
   server.resetHandlers();
   db.reset();
 });
@@ -25,3 +31,4 @@ afterEach(() => {
 afterAll(() => {
   server.close();
 });
+

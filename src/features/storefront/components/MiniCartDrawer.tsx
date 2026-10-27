@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ShoppingBag, X, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Money } from '@/shared/commerce/types';
 import { Button } from '@/shared/ui/atoms/Button';
+import { useTranslation } from '@/shared/i18n';
 
 interface MiniCartDrawerProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
   cartTotal,
   totalItemsCount = 0,
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -46,9 +48,9 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
       <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col p-6 animate-slide-left overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between border-b pb-4 mb-4">
-          <div className="flex items-center gap-2 text-green-700 font-bold text-lg" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 text-green-700 font-bold text-lg" role="status" aria-live="polite">
             <CheckCircle2 className="w-6 h-6 text-green-600 shrink-0" />
-            <span>¡Agregado al carrito!</span>
+            <span>{t('auth.addedToCart')}</span>
           </div>
           <button
             ref={closeButtonRef}
@@ -79,9 +81,9 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               <div>
                 <h4 className="font-semibold text-gray-900 text-sm truncate">{addedItem.name}</h4>
                 {addedItem.variantName && (
-                  <p className="text-xs text-gray-500 mt-0.5">Opción: {addedItem.variantName}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{t('auth.cartOption', { option: addedItem.variantName })}</p>
                 )}
-                <p className="text-xs text-gray-500 mt-0.5">Cantidad: {addedItem.quantity}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{t('auth.cartQuantity', { quantity: addedItem.quantity })}</p>
               </div>
               <p className="font-bold text-blue-600 text-sm">{addedItem.price.formatted}</p>
             </div>
@@ -91,7 +93,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
         {/* Cart Total Summary */}
         <div className="mt-auto border-t pt-4 space-y-4">
           <div className="flex justify-between items-center text-sm">
-            <span className="text-gray-600">Total en tu carrito ({totalItemsCount} items):</span>
+            <span className="text-gray-600">{t('auth.cartTotalItems', { count: totalItemsCount })}</span>
             <span className="font-bold text-lg text-gray-900">
               {cartTotal ? cartTotal.formatted : '$ 0'}
             </span>
@@ -107,7 +109,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               }}
               className="w-full flex items-center justify-center gap-2 text-base font-semibold py-3"
             >
-              <span>Ver carrito</span>
+              <span>{t('auth.viewCart')}</span>
               <ArrowRight className="w-5 h-5" />
             </Button>
 
@@ -117,7 +119,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               onClick={onClose}
               className="w-full text-gray-700 py-3"
             >
-              Seguir comprando
+              {t('auth.keepShopping')}
             </Button>
           </div>
         </div>

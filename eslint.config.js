@@ -79,9 +79,10 @@ export default typescriptEslint.config(
       'i18next/no-literal-string': [
         'error',
         {
-          mode: 'jsx-only',
-          'only-jsx-components': true,
-          ignoreCallee: ['cn', 'clsx', 'twMerge'],
+          mode: 'all',
+          ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track'],
+          ignoreAttribute: ['className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
+          ignoreProperty: ['className', 'style', 'type', 'method', 'role', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'contentType', 'to'],
         },
       ],
       // Point 6: No @ts-ignore (covered by recommended, but let's be explicit)
@@ -97,7 +98,7 @@ export default typescriptEslint.config(
     },
   },
   {
-    files: ['src/shared/i18n/locales/*.ts'],
+    files: ['src/shared/i18n/locales/*.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

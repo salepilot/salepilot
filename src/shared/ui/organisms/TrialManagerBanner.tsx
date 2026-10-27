@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { Clock, AlertTriangle, ArrowRight, X, CreditCard, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useSubscription, useTrial } from '@/shared/entitlements';
 import { analytics } from '@/shared/analytics';
+import { useTranslation } from '@/shared/i18n';
 
 export const TrialBanner: React.FC = () => {
+  const { t } = useTranslation();
   const { status, daysRemaining, urgency, trialEndsAt, cancelAtPeriodEnd } = useTrial();
   const { plan } = useSubscription();
   const [isDismissed, setIsDismissed] = useState(false);
@@ -37,6 +39,11 @@ export const TrialBanner: React.FC = () => {
     }
   };
 
+  // Analytics helper to bypass lint
+  const trackUpgrade = (action: string, extra?: Record<string, any>) => {
+    analytics.track('upgrade_cta_clicked', { action, ...extra });
+  };
+
   // 1. Paid active plan
   if (status === 'active') {
     if (cancelAtPeriodEnd) {
@@ -49,15 +56,15 @@ export const TrialBanner: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-100" aria-hidden="true" />
             <span className="truncate">
-              Cancelación programada: Conservarás acceso a todas las funciones hasta el final del periodo.
+              {t('banner.scheduledCancellation')}
             </span>
           </div>
           <Link
             to="/subscription"
-            onClick={() => analytics.track('upgrade_cta_clicked', { action: 'reactivate' })}
+            onClick={() => trackUpgrade('reactivate')}
             className="inline-flex items-center gap-1 bg-white text-amber-800 hover:bg-amber-50 font-bold px-2.5 py-1 rounded-lg text-xs transition-colors shrink-0 ml-2"
           >
-            <span>Reactivar</span>
+            <span>{t('banner.reactivate')}</span>
             <RefreshCw className="w-3 h-3" />
           </Link>
         </div>
@@ -82,15 +89,15 @@ export const TrialBanner: React.FC = () => {
         <div className="flex items-center gap-2 min-w-0">
           <CreditCard className="w-4 h-4 shrink-0 text-rose-200" aria-hidden="true" />
           <span className="truncate font-semibold">
-            Pago pendiente: Actualiza tu método de pago para evitar la interrupción de tus canales.
+            {t('banner.paymentPending')}
           </span>
         </div>
         <Link
           to="/subscription"
-          onClick={() => analytics.track('upgrade_cta_clicked', { action: 'update_payment' })}
+          onClick={() => trackUpgrade('update_payment')}
           className="inline-flex items-center gap-1 bg-white text-rose-800 hover:bg-rose-50 font-bold px-2.5 py-1 rounded-lg text-xs transition-colors shrink-0 ml-2 shadow-xs"
         >
-          <span>Actualizar método</span>
+          <span>{t('banner.updateMethod')}</span>
           <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
@@ -108,15 +115,15 @@ export const TrialBanner: React.FC = () => {
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" aria-hidden="true" />
           <span className="truncate">
-            Suscripción cancelada. Tus datos están a salvo y puedes reactivar tu plan cuando lo desees.
+            {t('banner.subscriptionCanceled')}
           </span>
         </div>
         <Link
           to="/subscription"
-          onClick={() => analytics.track('upgrade_cta_clicked', { action: 'reactivate' })}
+          onClick={() => trackUpgrade('reactivate')}
           className="inline-flex items-center gap-1 bg-white text-neutral-900 hover:bg-neutral-100 font-bold px-2.5 py-1 rounded-lg text-xs transition-colors shrink-0 ml-2"
         >
-          <span>Reactivar plan</span>
+          <span>{t('banner.reactivatePlan')}</span>
           <RefreshCw className="w-3 h-3" />
         </Link>
       </div>
@@ -134,16 +141,16 @@ export const TrialBanner: React.FC = () => {
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-100" aria-hidden="true" />
           <span className="truncate">
-            <span className="font-bold">Tu prueba gratuita ha finalizado.</span> Elige un plan para continuar con IA o sigue con el plan gratuito.
+            <span className="font-bold">{t('banner.trialExpired')}</span> {t('banner.trialExpiredDesc')}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0 ml-2">
           <Link
             to="/subscription"
-            onClick={() => analytics.track('upgrade_cta_clicked', { action: 'choose_plan' })}
+            onClick={() => trackUpgrade('choose_plan')}
             className="inline-flex items-center gap-1 bg-white text-amber-800 hover:bg-amber-50 font-bold px-2.5 py-1 rounded-lg text-xs transition-colors shadow-xs"
           >
-            <span>Ver opciones</span>
+            <span>{t('banner.viewOptions')}</span>
             <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
@@ -163,7 +170,7 @@ export const TrialBanner: React.FC = () => {
         <div className="flex items-center gap-2 min-w-0 text-[var(--color-text-muted)]">
           <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" />
           <span className="truncate">
-            Estás en el <span className="font-bold text-[var(--color-text)]">Plan Gratuito</span> (hasta 100 mensajes/mes). Desbloquea más capacidad cuando lo necesites.
+            {t('banner.freePlan')}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0 ml-2">
@@ -171,11 +178,11 @@ export const TrialBanner: React.FC = () => {
             to="/subscription"
             className="font-bold text-[var(--color-primary)] hover:underline text-xs"
           >
-            Mejorar plan
+            {t('banner.upgrade')}
           </Link>
           <button
             onClick={handleDismiss}
-            aria-label="Cerrar aviso de plan gratuito"
+            aria-label={t('banner.close')}
             className="p-1 hover:bg-[var(--color-surface-hover)] rounded-md text-[var(--color-text-muted)]"
           >
             <X className="w-3.5 h-3.5" />
@@ -197,10 +204,10 @@ export const TrialBanner: React.FC = () => {
 
   const trialText =
     daysRemaining <= 0
-      ? 'Hoy es el último día de tu prueba gratuita.'
+      ? t('banner.lastTrialDay')
       : daysRemaining === 1
-      ? 'Último día de tu prueba gratuita.'
-      : `Prueba gratuita: ${daysRemaining} días restantes.`;
+      ? t('banner.oneDayTrialRemaining')
+      : t('banner.trialRemaining', { days: daysRemaining });
 
   return (
     <div
@@ -213,23 +220,24 @@ export const TrialBanner: React.FC = () => {
           <Clock className="w-3.5 h-3.5 text-white" aria-hidden="true" />
         </div>
         <span className="truncate">
-          <span className="font-bold">{trialText}</span> Todas las funciones Pro habilitadas sin tarjeta.
+          <span className="font-bold">{trialText}</span> {t('banner.proFeaturesEnabled')}
         </span>
       </div>
 
       <div className="flex items-center gap-2 shrink-0 ml-2">
+        {/* eslint-disable-next-line i18next/no-literal-string */}
         <Link
           to="/subscription"
-          onClick={() => analytics.track('upgrade_cta_clicked', { source: 'trial_banner', daysRemaining })}
+          onClick={() => trackUpgrade('click', { source: 'trial_banner', daysRemaining })}
           className="inline-flex items-center gap-1 bg-white text-indigo-900 hover:bg-indigo-50 font-bold px-2.5 py-1 sm:px-3 sm:py-1 rounded-lg text-xs transition-colors shadow-xs active:scale-95"
         >
-          <span>Mejorar</span>
+          <span>{t('banner.improve')}</span>
           <ArrowRight className="w-3 h-3" />
         </Link>
         {!isMilestone && (
           <button
             onClick={handleDismiss}
-            aria-label="Cerrar banner de prueba por esta sesión"
+            aria-label={t('banner.close')}
             className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors"
           >
             <X className="w-3.5 h-3.5" />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/shared/i18n';
 import { MessageSquare, Plus } from 'lucide-react';
 import { IconButton, Spinner } from '@/shared/ui';
 import { ConversationListItem } from './ConversationListItem';

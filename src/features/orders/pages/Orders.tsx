@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useOrdersList } from '../api/useOrders';
 import { OrderFilters, OrderTable, OrderCard, CsvExportButton } from '../components';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
 import { OrderDetail } from './OrderDetail';
 import { ShoppingBag, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import { OrderViewModel } from '../api/mappers';
 
 export const Orders: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
   const [selectedOrder, setSelectedOrder] = useState<OrderViewModel | null>(null);
@@ -39,7 +41,7 @@ export const Orders: React.FC = () => {
           onClick={() => setSelectedOrder(null)}
           className="text-xs"
         >
-          &larr; Volver a la lista de pedidos
+          &larr; {t('orders.backToList')}
         </Button>
         <OrderDetail />
       </div>
@@ -53,10 +55,10 @@ export const Orders: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <ShoppingBag className="text-primary" size={24} />
-            <span>Gestión de Pedidos</span>
+            <span>{t('orders.managementTitle')}</span>
           </h1>
           <p className="text-sm text-gray-500">
-            Filtra, consulta y actualiza los pedidos de tu tienda
+            {t('orders.managementSubtitle')}
           </p>
         </div>
 
@@ -71,7 +73,7 @@ export const Orders: React.FC = () => {
       {/* View Toggle Bar */}
       <div className="flex justify-between items-center bg-white p-3 rounded-2xl border border-gray-100 shadow-xs">
         <span className="text-xs text-gray-500 font-medium px-2">
-          {allOrders.length} {allOrders.length === 1 ? 'pedido encontrado' : 'pedidos encontrados'}
+          {allOrders.length} {t(allOrders.length === 1 ? 'orders.found_one' : 'orders.found_other')}
         </span>
 
         <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
@@ -80,8 +82,8 @@ export const Orders: React.FC = () => {
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === 'table' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
-            title="Vista de tabla"
-            aria-label="Vista de tabla"
+            title={t('contacts.viewTable')}
+            aria-label={t('contacts.viewTable')}
           >
             <List size={16} />
           </button>
@@ -90,8 +92,8 @@ export const Orders: React.FC = () => {
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === 'cards' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
-            title="Vista de tarjetas"
-            aria-label="Vista de tarjetas"
+            title={t('contacts.viewCards')}
+            aria-label={t('contacts.viewCards')}
           >
             <LayoutGrid size={16} />
           </button>
@@ -106,14 +108,14 @@ export const Orders: React.FC = () => {
         </div>
       ) : isError ? (
         <ErrorState
-          title="Error al cargar pedidos"
-          description="Ocurrió un problema al obtener el listado de pedidos. Verifica tu conexión."
+          title={t('orders.loadError')}
+          description={t('orders.loadErrorDesc')}
           onRetry={() => void refetch()}
         />
       ) : allOrders.length === 0 ? (
         <EmptyState
-          title="No se encontraron pedidos"
-          description="Intenta ajustando los filtros de búsqueda o el rango de fechas."
+          title={t('orders.emptyTitle')}
+          description={t('orders.emptyDesc')}
         />
       ) : (
         <div className="space-y-4">
@@ -158,7 +160,7 @@ export const Orders: React.FC = () => {
                 isLoading={isFetchingNextPage}
                 className="flex items-center gap-1 text-xs px-6"
               >
-                <span>Cargar más pedidos</span>
+                <span>{t('orders.loadMore')}</span>
                 <ChevronRight size={14} />
               </Button>
             </div>

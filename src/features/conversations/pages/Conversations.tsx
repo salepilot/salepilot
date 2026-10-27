@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/shared/i18n';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { Sheet } from '@/shared/ui';

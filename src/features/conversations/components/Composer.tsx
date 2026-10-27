@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Send, Smile, Paperclip, Zap } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, formatDuration } from '@/shared/i18n';
 import { IconButton, Button } from '@/shared/ui';
 import { QuickReplies } from './QuickReplies';
 
@@ -64,7 +64,7 @@ export const Composer: React.FC<ComposerProps> = ({
             variant="ghost" 
             onClick={() => setShowQuickReplies(!showQuickReplies)}
             className="hover:bg-primary/5 h-9 w-9"
-            aria-label={t('conversations.quick_replies', 'Respuestas rápidas')}
+            aria-label={t('conversations.quick_replies_title')}
           />
         </div>
 
@@ -76,7 +76,7 @@ export const Composer: React.FC<ComposerProps> = ({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={placeholder || t('conversations.composer_placeholder', 'Escribe un mensaje...')}
+            placeholder={placeholder || t('conversations.composer_placeholder')}
             className="w-full px-4 py-2.5 text-sm rounded-2xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-gray-50 resize-none min-h-[42px] max-h-[150px] transition-all scrollbar-thin"
           />
         </div>
@@ -89,7 +89,7 @@ export const Composer: React.FC<ComposerProps> = ({
             className="rounded-xl h-9 w-9 sm:w-auto sm:px-4 flex items-center justify-center p-0"
           >
             <Send size={18} className="sm:mr-2" />
-            <span className="hidden sm:inline">{t('common.send', 'Enviar')}</span>
+            <span className="hidden sm:inline">{t('common.send')}</span>
           </Button>
         </div>
 
@@ -101,7 +101,7 @@ export const Composer: React.FC<ComposerProps> = ({
       </div>
 
       <div className="flex items-center gap-4 px-1 text-[10px] text-gray-400 font-medium">
-        <span>{t('conversations.newline_hint', 'Shift + Enter para nueva línea')}</span>
+        <span>{t('conversations.newline_hint')}</span>
         <div className="flex items-center gap-1.5 ml-auto">
           <IconButton icon={<Smile size={14} />} variant="ghost" className="h-6 w-6 p-0" />
           <IconButton icon={<Paperclip size={14} />} variant="ghost" className="h-6 w-6 p-0" />

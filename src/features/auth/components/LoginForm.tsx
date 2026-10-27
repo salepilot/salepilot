@@ -37,7 +37,7 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
         <Input
           {...register('email')}
           type="email"
-          placeholder="ejemplo@empresa.com"
+          placeholder={t('auth.emailPlaceholder')}
           autoComplete="username"
           aria-invalid={!!errors.email}
         />
@@ -51,7 +51,7 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
         <Input
           {...register('password')}
           type={showPassword ? 'text' : 'password'}
-          placeholder="••••••••"
+          placeholder={t('auth.passwordPlaceholder')}
           autoComplete="current-password"
           aria-invalid={!!errors.password}
           endIcon={
@@ -59,7 +59,7 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none"
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -70,7 +70,7 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
       <div className="flex items-center justify-between">
         <Checkbox
           {...register('remember')}
-          label="Recordar usuario"
+          label={t('auth.rememberUser')}
         />
       </div>
 

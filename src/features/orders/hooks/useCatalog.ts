@@ -116,6 +116,14 @@ export const useCatalog = () => {
 
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('El archivo supera el tamaño máximo permitido (5MB).');
+        return;
+      }
+      if (!file.name.endsWith('.csv') && file.type !== 'text/csv' && file.type !== 'application/vnd.ms-excel') {
+        alert('Formato de archivo inválido. Solo se permiten archivos .csv.');
+        return;
+      }
       Papa.parse(file, {
         complete: (results) => {
           const rows = Array.isArray(results.data) ? results.data : [];

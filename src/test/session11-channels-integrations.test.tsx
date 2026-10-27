@@ -126,15 +126,19 @@ describe('Sesión 11 - Canales e Integraciones', () => {
     // Trigger sync
     const syncBtn = screen.getByRole('button', { name: /Sincronizar Ahora/i });
     fireEvent.click(syncBtn);
-    expect(handleSync).toHaveBeenCalledWith('integ_shopify_01');
+    await waitFor(() => {
+      expect(handleSync).toHaveBeenCalledWith('integ_shopify_01');
+    });
 
-    // Click Disconnect button on card
+    // Click Disconnect button on card once enabled
     const disconnectBtn = screen.getByRole('button', { name: /Desconectar/i });
+    await waitFor(() => expect(disconnectBtn).not.toBeDisabled());
     fireEvent.click(disconnectBtn);
 
     // Verify modal text
     await waitFor(() => {
-      expect(screen.getByText(/¿Estás seguro de que deseas desconectar la integración/i)).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByText(/desconectar la integración/i)).toBeInTheDocument();
     });
 
     // Confirm disconnection inside modal

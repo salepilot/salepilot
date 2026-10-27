@@ -3,6 +3,7 @@ import { ProductSummary } from '../../../commerce/types';
 import { Price } from '../atoms/Price';
 import { AvailabilityBadge } from '../atoms/AvailabilityBadge';
 import { AddToCartButton } from '../molecules/AddToCartButton';
+import { ProductImage } from '../atoms/ProductImage';
 import { mapToMoney } from '../../../commerce/mappers';
 import { useCart, useProduct } from '../../../commerce/hooks';
 import { useNavigate } from 'react-router-dom';
@@ -11,9 +12,10 @@ import { useTranslation } from '@/shared/i18n';
 interface ProductCardProps {
   product: ProductSummary;
   compact?: boolean;
+  priority?: boolean;
 }
 
-export const ProductCard = React.memo(({ product, compact = false }: ProductCardProps) => {
+export const ProductCard = React.memo(({ product, compact = false, priority = false }: ProductCardProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
@@ -48,6 +50,7 @@ export const ProductCard = React.memo(({ product, compact = false }: ProductCard
     <article
       onClick={() => navigate(`/p/${product.slug}`)}
       onMouseEnter={() => prefetchProduct()}
+      onFocus={() => prefetchProduct()}
       className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-white hover:shadow-md transition-all ${
         compact ? 'gap-2' : 'gap-4'
       }`}
@@ -55,11 +58,11 @@ export const ProductCard = React.memo(({ product, compact = false }: ProductCard
       <div className="flex flex-col gap-3">
         {/* Image */}
         <div className="relative overflow-hidden rounded-xl bg-gray-100 aspect-square w-full">
-          <img
+          <ProductImage
             src={product.imageUrl}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
+            priority={priority}
+            className="group-hover:scale-105 transition-transform duration-300"
           />
           {!product.isAvailable && (
             <div className="absolute top-2 right-2">

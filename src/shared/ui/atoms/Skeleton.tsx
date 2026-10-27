@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { useTranslation } from '@/shared/i18n';
+
 export interface SkeletonProps {
   className?: string;
   variant?: 'text' | 'circular' | 'rectangular';
@@ -13,6 +15,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   width,
   height,
 }) => {
+  const { t } = useTranslation();
   const base = "animate-pulse bg-[var(--color-border)]";
   const variants = {
     text: "h-4 w-full rounded",
@@ -28,7 +31,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   return (
     <div
       role="status"
-      aria-label="Cargando contenido..."
+      aria-label={t('common.loading')}
       className={`${base} ${variants[variant]} ${className}`}
       style={style}
     />

@@ -36,6 +36,13 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
 }) => {
   const content = (
     <div className="flex flex-col gap-6">
+      {/* Polite live region for announcing filter result count changes */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {resultsCount === 1
+          ? 'Se encontró 1 resultado con los filtros aplicados'
+          : `Se encontraron ${resultsCount} resultados con los filtros aplicados`}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {Object.entries(activeFilters).flatMap(([key, values]) =>
           values.map((val) => (
@@ -49,18 +56,18 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
       </div>
 
       {facets.map((facet) => (
-        <div key={facet.key} className="flex flex-col gap-3">
-          <h3 className="font-bold text-gray-900">{facet.name}</h3>
+        <fieldset key={facet.key} className="flex flex-col gap-3 border-none p-0 m-0">
+          <legend className="font-bold text-gray-900 text-base">{facet.name}</legend>
           <div className="flex flex-col gap-2">
             {facet.options.map((option) => (
               <label
                 key={option.value}
-                className="flex items-center gap-3 cursor-pointer py-1"
+                className="flex items-center gap-3 cursor-pointer py-1.5 min-h-[44px] touch-target"
               >
                 <input
                   type="checkbox"
-                  className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  checked={activeFilters[facet.key]?.includes(option.value)}
+                  className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 focus:outline-none focus:ring-2"
+                  checked={activeFilters[facet.key]?.includes(option.value) || false}
                   onChange={() => onFilterChange(facet.key, option.value)}
                 />
                 <span className="flex-1 text-gray-700">{option.label}</span>
@@ -68,7 +75,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
               </label>
             ))}
           </div>
-        </div>
+        </fieldset>
       ))}
     </div>
   );

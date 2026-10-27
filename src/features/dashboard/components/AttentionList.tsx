@@ -26,8 +26,8 @@ export const AttentionList = () => {
         <h3 className="font-bold text-[var(--color-text)] mb-4">{t('dashboard.attention.title')}</h3>
         <div className="text-center py-6 space-y-3">
           <AlertCircle className="mx-auto text-[var(--color-danger)]" size={32} />
-          <p className="text-sm text-[var(--color-text-muted)]">Error al cargar pendientes</p>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Reintentar</Button>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.attention.errorLoading')}</p>
+          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>{t('common.retry')}</Button>
         </div>
       </Card>
     );
@@ -63,7 +63,7 @@ export const AttentionList = () => {
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-xs text-[var(--color-text)] truncate">{conv.contactName}</p>
-                    <p className="text-[10px] text-[var(--color-text-muted)] mt-0.5 truncate">{conv.lastMessage?.text || 'Sin mensajes'}</p>
+                    <p className="text-[10px] text-[var(--color-text-muted)] mt-0.5 truncate">{conv.lastMessage?.text || t('conversations.no_messages')}</p>
                     <div className="flex items-center gap-2 mt-2">
                       <Badge variant="neutral" className="text-[9px] px-1.5 py-0 uppercase">
                         {conv.channel}
@@ -98,7 +98,7 @@ export const AttentionList = () => {
             size="sm" 
             className="text-xs"
           >
-            Ver todos los pendientes
+            {t('dashboard.attention.viewAll')}
           </Button>
         </div>
       )}

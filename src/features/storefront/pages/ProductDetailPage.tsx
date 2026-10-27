@@ -15,6 +15,7 @@ import { MiniCartDrawer } from '../components/MiniCartDrawer';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
+import { JsonLd } from '@/shared/ui/commerce/atoms/JsonLd';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
@@ -49,7 +50,7 @@ export const ProductDetailPage: React.FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isSubmittingRef = useRef<boolean>(false);
 
-  const title = product ? `${product.name} | ${config?.businessName || 'Tienda'}` : 'Producto';
+  const title = product ? `${product.name} | ${config?.businessName || t('storefront.header.title')}` : t('storefront.product.notFound');
   useRouteFocusAndTitle(title, headingRef);
 
   // Sync state with URL variant param
@@ -141,19 +142,34 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   // 1. Loading State
+  const productLd = product ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.descriptionHtml?.replace(/<[^>]*>?/gm, ''),
+    image: product.imageUrl || product.images?.[0]?.url,
+    sku: product.id,
+    offers: {
+      '@type': 'Offer',
+      price: currentPriceAmount,
+      priceCurrency: 'COP',
+      availability: isAvailable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  } : null;
+
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 animate-pulse" aria-busy="true">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-10 animate-pulse" aria-busy="true">
         <Skeleton className="h-6 w-48 rounded-lg" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           <Skeleton className="aspect-square w-full rounded-2xl" />
-          <div className="space-y-6">
+          <div className="flex flex-col gap-6">
             <div className="space-y-2">
               <Skeleton className="h-4 w-24 rounded-lg" />
               <Skeleton className="h-10 w-3/4 rounded-xl" />
             </div>
             <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-32 w-full rounded-2xl" />
+            <Skeleton className="h-48 w-full rounded-2xl" />
             <Skeleton className="h-12 w-full rounded-xl" />
           </div>
         </div>
@@ -192,6 +208,7 @@ export const ProductDetailPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
+      {productLd && <JsonLd data={productLd} />}
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[

@@ -1,7 +1,5 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useTranslation, formatDate, formatRelativeTime } from '@/shared/i18n';
 
 interface DaySeparatorProps {
   date: Date;
@@ -9,16 +7,9 @@ interface DaySeparatorProps {
 
 export const DaySeparator: React.FC<DaySeparatorProps> = ({ date }) => {
   const { t } = useTranslation();
-  const now = new Date();
   
-  let label: string;
-  if (format(date, 'yyyy-MM-dd') === format(now, 'yyyy-MM-dd')) {
-    label = t('common.today', 'Hoy');
-  } else if (format(date, 'yyyy-MM-dd') === format(new Date(now.setDate(now.getDate() - 1)), 'yyyy-MM-dd')) {
-    label = t('common.yesterday', 'Ayer');
-  } else {
-    label = format(date, "d 'de' MMMM", { locale: es });
-  }
+  // Usar formatRelativeTime para "hoy" y "ayer", o formatDate para el resto
+  const label = formatRelativeTime(date);
 
   return (
     <div className="flex items-center justify-center my-6">

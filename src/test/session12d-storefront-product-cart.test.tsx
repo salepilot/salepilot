@@ -211,7 +211,7 @@ describe('Sesión 12D - Ficha de Producto y Carrito', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Chaqueta de Cuero Negra' })).toBeDefined();
     expect(screen.getByText('IVA Incluido')).toBeDefined();
     expect(screen.getByText('Talla M')).toBeDefined();
-    expect(screen.getByText('Agotado')).toBeDefined();
+    expect(await screen.findByText('Agotado')).toBeDefined();
     expect(screen.getByText('Chaqueta 100% cuero genuino con forro térmico interno.')).toBeDefined();
     expect(screen.getByText('Preguntar sobre este producto')).toBeDefined();
 

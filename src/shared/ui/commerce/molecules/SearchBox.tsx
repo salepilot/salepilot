@@ -64,7 +64,9 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
         onKeyDown={handleKeyDown}
         onFocus={() => setShowSuggestions(true)}
         placeholder={placeholder || t('storefront.header.searchPlaceholder')}
+        aria-label={placeholder || t('storefront.header.searchPlaceholder')}
         role="combobox"
+        aria-autocomplete="list"
         aria-expanded={showSuggestions && allSuggestions.length > 0}
         aria-haspopup="listbox"
         aria-controls="search-results"

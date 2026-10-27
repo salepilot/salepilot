@@ -2,6 +2,7 @@ import React from 'react';
 import { Skeleton, ErrorState, Card, Badge } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/features/auth/model/permissions';
+import { useTranslation } from '@/shared/i18n';
 import {
   useSubscription,
   usePlans,
@@ -17,6 +18,7 @@ import {
 import { Check, Sparkles, ShieldAlert } from 'lucide-react';
 
 export const SubscriptionPage = () => {
+  const { t } = useTranslation();
   const { user } = useRBAC();
   const canManageBilling = user?.role ? can(user.role, 'billing:manage') : false;
 
@@ -32,9 +34,9 @@ export const SubscriptionPage = () => {
           <div className="p-3 bg-red-100 text-red-600 rounded-full mb-3">
             <ShieldAlert size={28} />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">Acceso Restringido</h2>
+          <h2 className="text-lg font-bold text-gray-900">{t('billing.restrictedAccess')}</h2>
           <p className="text-sm text-gray-500 mt-1 max-w-md">
-            No tienes los permisos requeridos para consultar la información de facturación y consumo.
+            {t('billing.noPermissionDesc')}
           </p>
         </div>
       </div>
@@ -58,8 +60,8 @@ export const SubscriptionPage = () => {
     return (
       <div className="max-w-6xl mx-auto p-4">
         <ErrorState
-          title="Error al cargar la suscripción"
-          message="No pudimos obtener la información del plan actual."
+          title={t('billing.loadError')}
+          message={t('billing.loadErrorDesc')}
           onRetry={() => refetchSub()}
         />
       </div>
@@ -82,15 +84,15 @@ export const SubscriptionPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Planes y Consumo</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('billing.title')}</h1>
           <p className="text-sm text-gray-500">
-            Monitorea el consumo de tu plan y administra la suscripción de tu empresa
+            {t('billing.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge variant="success" className="text-xs px-3 py-1">
-            Plan {subscription.plan.toUpperCase()} Activo
+            {t('billing.activePlan', { plan: subscription.plan.toUpperCase() })}
           </Badge>
         </div>
       </div>
@@ -105,40 +107,40 @@ export const SubscriptionPage = () => {
       {/* Usage Limits Section */}
       <div className="space-y-4">
         <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
-          Consumo y Límites del Plan Actual
+          {t('billing.currentPlanLimits')}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <UsageBar
             metricName="messages_month"
-            label="Mensajes este Mes"
+            label={t('billing.messagesMonth')}
             used={entitlements.limits.messages_month > 2500 ? 2100 : 850}
             limit={entitlements.limits.messages_month}
-            unit="mensajes"
+            unit={t('billing.unitMessages')}
           />
 
           <UsageBar
             metricName="seats"
-            label="Usuarios / Asesores"
+            label={t('billing.seats')}
             used={entitlements.limits.seats > 5 ? 4 : 2}
             limit={entitlements.limits.seats}
-            unit="asesores"
+            unit={t('billing.unitAgents')}
           />
 
           <UsageBar
             metricName="channels"
-            label="Canales Conectados"
+            label={t('billing.channels')}
             used={2}
             limit={entitlements.limits.channels}
-            unit="canales"
+            unit={t('billing.unitChannels')}
           />
 
           <UsageBar
             metricName="connectors"
-            label="Conectores Externos"
+            label={t('billing.connectors')}
             used={1}
             limit={entitlements.limits.connectors}
-            unit="conectores"
+            unit={t('billing.unitConnectors')}
           />
         </div>
       </div>
@@ -148,7 +150,7 @@ export const SubscriptionPage = () => {
 
       {/* Plans Comparison Grid */}
       <div className="space-y-4 pt-4">
-        <h3 className="text-base font-bold text-gray-900">Planes Disponibles</h3>
+        <h3 className="text-base font-bold text-gray-900">{t('billing.availablePlans')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans.map((plan) => {
             const isCurrent = subscription.plan === plan.id;
@@ -164,7 +166,7 @@ export const SubscriptionPage = () => {
                 {isPopular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <Badge variant="info" className="flex items-center gap-1 shadow-xs">
-                      <Sparkles size={12} /> Más Popular
+                      <Sparkles size={12} /> {t('billing.mostPopular')}
                     </Badge>
                   </div>
                 )}
@@ -172,12 +174,12 @@ export const SubscriptionPage = () => {
                 <div>
                   <div className="flex justify-between items-center">
                     <h4 className="text-lg font-bold text-gray-900">{plan.name}</h4>
-                    {isCurrent && <Badge variant="success">Plan Actual</Badge>}
+                    {isCurrent && <Badge variant="success">{t('billing.currentPlan')}</Badge>}
                   </div>
 
                   <p className="text-3xl font-extrabold mt-3 text-primary">
                     {plan.priceMonthly.formatted}
-                    <span className="text-sm font-normal text-gray-500">/mes</span>
+                    <span className="text-sm font-normal text-gray-500">{t('billing.perMonth')}</span>
                   </p>
 
                   <ul className="mt-6 space-y-3 text-xs sm:text-sm text-gray-600">

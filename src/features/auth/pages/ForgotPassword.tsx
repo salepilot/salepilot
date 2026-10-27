@@ -49,7 +49,7 @@ export const ForgotPassword = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
-          <Badge variant="info" className="mb-1">Recuperación</Badge>
+          <Badge variant="info" className="mb-1">{t('auth.forgotPasswordBadge')}</Badge>
           <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.forgotPasswordTitle')}</h1>
           <p className="text-xs text-[var(--color-text-muted)]">
             {t('auth.forgotPasswordInstructions')}

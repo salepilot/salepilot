@@ -58,7 +58,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
         </div>
       )}
 
-      {lines.map((line) => {
+      {lines.map((line, index) => {
         const unitMoney = line.unitPriceCop ? mapToMoney(line.unitPriceCop) : line.price ? mapToMoney(line.price.amount) : mapToMoney(0);
         const totalMoney = line.totalPriceCop ? mapToMoney(line.totalPriceCop) : mapToMoney(unitMoney.amount * line.quantity);
         const maxStock = line.stock ?? 99;
@@ -66,7 +66,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
 
         return (
           <div
-            key={line.id}
+            key={line.id || line.productId || `cart-line-${index}`}
             className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white border border-gray-200 rounded-2xl gap-4 hover:shadow-xs transition-shadow"
           >
             {/* Product Image + Details */}
@@ -95,7 +95,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
 
                 {line.variantName && (
                   <span className="text-xs font-medium text-gray-500 mt-0.5">
-                    Opción: {line.variantName}
+                    {`Opción: ${line.variantName}`}
                   </span>
                 )}
 

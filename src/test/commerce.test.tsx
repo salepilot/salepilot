@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
@@ -12,7 +12,7 @@ describe('Commerce Components & Logic', () => {
       const maliciousHtml = `
         <p>Descripción segura</p>
         <script>alert("hack")</script>
-        <img src="x" onerror="alert(1)">
+        <img src="https://example.com/x.jpg" onerror="alert(1)">
         <a href="javascript:void(0)">Link roto</a>
         <a href="https://google.com">Link seguro</a>
         <ul onclick="evil()"><li>Item</li></ul>

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { SmartLink } from '@/shared/ui';
 import {
   LayoutDashboard,
   MessageSquareText,
@@ -36,23 +37,23 @@ interface NavItem {
 }
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: '/', name: 'Inicio', icon: LayoutDashboard },
-  { path: '/conversations', name: 'Chats', icon: MessageSquareText },
-  { path: '/catalog', name: 'Pedidos', icon: ShoppingBag },
+  { path: '/', name: 'navigation.dashboard', icon: LayoutDashboard },
+  { path: '/conversations', name: 'navigation.conversations', icon: MessageSquareText },
+  { path: '/catalog', name: 'navigation.catalog', icon: ShoppingBag },
 ];
 
 const ALL_SIDEBAR_NAV: NavItem[] = [
-  { path: '/', name: 'Inicio', icon: LayoutDashboard },
-  { path: '/conversations', name: 'Chats', icon: MessageSquareText },
-  { path: '/catalog', name: 'Pedidos', icon: ShoppingBag },
-  { path: '/contacts', name: 'Contactos', icon: Users },
-  { path: '/bots', name: 'Bot', icon: Bot, roles: ['owner', 'admin'] },
-  { path: '/settings', name: 'Canales', icon: Settings, roles: ['owner', 'admin'] },
-  { path: '/team', name: 'Equipo', icon: UserCheck, roles: ['owner', 'admin'] },
-  { path: '/subscription', name: 'Plan', icon: CreditCard, roles: ['owner', 'admin'] },
-  { path: '/help', name: 'Ayuda', icon: HelpCircle },
-  { path: '/health', name: 'Estado', icon: Activity, roles: ['owner', 'admin'] },
-  { path: '/ui', name: 'Design System', icon: Palette },
+  { path: '/', name: 'navigation.dashboard', icon: LayoutDashboard },
+  { path: '/conversations', name: 'navigation.conversations', icon: MessageSquareText },
+  { path: '/catalog', name: 'navigation.catalog', icon: ShoppingBag },
+  { path: '/contacts', name: 'navigation.contacts', icon: Users },
+  { path: '/bots', name: 'navigation.bots', icon: Bot, roles: ['owner', 'admin'] },
+  { path: '/settings', name: 'navigation.settings', icon: Settings, roles: ['owner', 'admin'] },
+  { path: '/team', name: 'navigation.team', icon: UserCheck, roles: ['owner', 'admin'] },
+  { path: '/subscription', name: 'navigation.subscription', icon: CreditCard, roles: ['owner', 'admin'] },
+  { path: '/help', name: 'navigation.help', icon: HelpCircle },
+  { path: '/health', name: 'navigation.health', icon: Activity, roles: ['owner', 'admin'] },
+  { path: '/ui', name: 'navigation.design_system', icon: Palette },
 ];
 
 const ROLE_DISPLAY_NAMES: Record<string, string> = {
@@ -116,7 +117,7 @@ export const Layout = () => {
 
   const getPageTitle = (path: string) => {
     const match = ALL_SIDEBAR_NAV.find((item) => item.path === path);
-    return match ? match.name : 'Panel de Control';
+    return match ? t(match.name as any) : t('navigation.dashboard');
   };
 
   return (
@@ -126,7 +127,7 @@ export const Layout = () => {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[var(--color-primary)] focus:text-white focus:rounded-xl focus:font-bold focus:shadow-2xl focus:outline-none"
       >
-        Saltar al contenido principal
+        {t('common.skip_to_content')}
       </a>
 
       {/* Account Status & Offline Banners (Reserved Top Banner Slot) */}
@@ -137,7 +138,7 @@ export const Layout = () => {
             className="bg-amber-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
           >
             <WifiOff size={16} />
-            <span>Sin conexión a internet. Los cambios se guardarán localmente hasta reconectar.</span>
+            <span>{t('common.offline_message')}</span>
           </div>
         )}
         <RealtimeStatusBanner />
@@ -154,7 +155,7 @@ export const Layout = () => {
         >
           {/* Sidebar Header */}
           <div className="h-16 px-4 border-b border-[var(--color-border)] flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-3 overflow-hidden">
+            <SmartLink to="/" className="flex items-center gap-3 overflow-hidden">
               <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-white font-black flex items-center justify-center shrink-0 shadow-md">
                 SP
               </div>
@@ -168,7 +169,7 @@ export const Layout = () => {
                   </span>
                 </div>
               )}
-            </Link>
+            </SmartLink>
 
             <button
               onClick={toggleSidebar}
@@ -182,7 +183,7 @@ export const Layout = () => {
           {/* User Role Badge in Sidebar */}
           {isSidebarOpen && (
             <div className="mx-3 mt-3 p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--color-text-muted)]">Rol activo:</span>
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('common.active_role')}:</span>
               <span className="px-2 py-0.5 bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold text-[11px] rounded-full">
                 {ROLE_DISPLAY_NAMES[currentUserRole] || currentUserRole}
               </span>
@@ -194,10 +195,10 @@ export const Layout = () => {
             {filteredNavItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
-                <Link
+                <SmartLink
                   key={item.path}
                   to={item.path}
-                  title={!isSidebarOpen ? item.name : undefined}
+                  title={!isSidebarOpen ? t(item.name as any) : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all min-h-[44px] ${
                     isActive
                       ? 'bg-[var(--color-primary)] text-white font-bold shadow-sm'
@@ -205,8 +206,8 @@ export const Layout = () => {
                   }`}
                 >
                   <item.icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-[var(--color-text-muted)]'}`} />
-                  {isSidebarOpen && <span className="truncate">{item.name}</span>}
-                </Link>
+                  {isSidebarOpen && <span className="truncate">{t(item.name as any)}</span>}
+                </SmartLink>
               );
             })}
           </nav>
@@ -221,7 +222,7 @@ export const Layout = () => {
               title="Cerrar sesión"
             >
               <LogOut className="w-5 h-5 shrink-0" />
-              {isSidebarOpen && <span>Cerrar Sesión</span>}
+              {isSidebarOpen && <span>{t('navigation.logout')}</span>}
             </button>
           </div>
         </aside>
@@ -286,23 +287,23 @@ export const Layout = () => {
                       <p className="text-[11px] text-[var(--color-text-muted)] truncate">{user?.email}</p>
                     </div>
 
-                    <Link
+                    <SmartLink
                       to="/subscription"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
                       <CreditCard size={16} className="text-[var(--color-text-muted)]" />
-                      <span>Suscripción y Límites</span>
-                    </Link>
+                      <span>{t('navigation.subscription')}</span>
+                    </SmartLink>
 
-                    <Link
+                    <SmartLink
                       to="/help"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
                       <HelpCircle size={16} className="text-[var(--color-text-muted)]" />
-                      <span>Ayuda e Integraciones</span>
-                    </Link>
+                      <span>{t('navigation.help')}</span>
+                    </SmartLink>
 
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
                       <button
@@ -310,7 +311,7 @@ export const Layout = () => {
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors"
                       >
                         <LogOut size={16} />
-                        <span>Cerrar Sesión</span>
+                        <span>{t('navigation.logout')}</span>
                       </button>
                     </div>
                   </div>
@@ -334,7 +335,7 @@ export const Layout = () => {
       <Sheet
         isOpen={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
-        title="Más Opciones"
+        title={t('common.more_options')}
       >
         <div className="space-y-4 pt-1">
           {/* User Profile Card inside Mobile Sheet */}
@@ -356,7 +357,7 @@ export const Layout = () => {
             {secondaryMobileItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
-                <Link
+                <SmartLink
                   key={item.path}
                   to={item.path}
                   onClick={() => setIsMoreOpen(false)}
@@ -367,8 +368,8 @@ export const Layout = () => {
                   }`}
                 >
                   <item.icon className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" />
-                  <span className="text-xs font-semibold truncate">{item.name}</span>
-                </Link>
+                  <span className="text-xs font-semibold truncate">{t(item.name as any)}</span>
+                </SmartLink>
               );
             })}
           </div>
@@ -377,7 +378,7 @@ export const Layout = () => {
           <div className="pt-2 border-t border-[var(--color-border)]">
             <Button fullWidth variant="danger" size="md" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-1.5" />
-              <span>Cerrar Sesión</span>
+              <span>{t('navigation.logout')}</span>
             </Button>
           </div>
         </div>
@@ -391,7 +392,7 @@ export const Layout = () => {
         {PRIMARY_MOBILE_NAV.map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <Link
+            <SmartLink
               key={item.path}
               to={item.path}
               className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl transition-colors ${
@@ -401,8 +402,8 @@ export const Layout = () => {
               }`}
             >
               <item.icon className="w-5 h-5" />
-              <span className="text-[11px] leading-none">{item.name}</span>
-            </Link>
+              <span className="text-[11px] leading-none">{t(item.name as any)}</span>
+            </SmartLink>
           );
         })}
 
@@ -415,7 +416,7 @@ export const Layout = () => {
           }`}
         >
           <Menu className="w-5 h-5" />
-          <span className="text-[11px] leading-none">Más</span>
+          <span className="text-[11px] leading-none">{t('common.more')}</span>
         </button>
       </nav>
     </div>

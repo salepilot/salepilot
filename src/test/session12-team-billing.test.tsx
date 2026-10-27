@@ -1,6 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
 // @vitest-environment jsdom
-/* eslint-disable */
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
@@ -25,6 +24,11 @@ import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext'
 import { can } from '@/features/auth/model/permissions';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppProviders } from '@/app/providers';
+import { TeamManagement } from '@/features/team/pages/TeamManagement';
+import { SubscriptionPage } from '@/features/billing/pages/Subscription';
+import { mapTeamMemberDtoToViewModel, mapTeamInvitationDtoToViewModel } from '@/features/team/api/mappers';
+import { mapSubscriptionDtoToViewModel, mapPlanDtoToViewModel } from '@/features/billing/api/mappers';
 
 describe('Session 12: Team & Roles, Plan & Consumption', () => {
   afterEach(() => {
@@ -455,5 +459,69 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     expect(screen.getByText(/Plan Actual: Plan Pro/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Cambiar \/ Actualizar Plan/i })).toBeInTheDocument();
+  });
+
+  it('12. Maps team members and invitations correctly', () => {
+    const memberDto = {
+      id: 'usr-1',
+      fullName: 'Andrés López',
+      email: 'andres@salepilot.co',
+      role: 'admin' as const,
+      status: 'active' as const,
+      createdAt: '2026-03-01T00:00:00Z',
+    };
+    const memberVm = mapTeamMemberDtoToViewModel(memberDto as any);
+    expect(memberVm.id).toBe('usr-1');
+    expect(memberVm.name).toBe('Andrés López');
+    expect(memberVm.role).toBe('admin');
+    expect(memberVm.status).toBe('active');
+
+    const invDto = {
+      id: 'inv-99',
+      email: 'invitado@test.com',
+      role: 'agent' as const,
+      invitedBy: 'Andrés',
+      invitedAt: '2026-10-20T00:00:00Z',
+      expiresAt: '2026-10-27T00:00:00Z',
+      status: 'pending' as const,
+    };
+    const invVm = mapTeamInvitationDtoToViewModel(invDto as any);
+    expect(invVm.id).toBe('inv-99');
+    expect(invVm.email).toBe('invitado@test.com');
+    expect(invVm.status).toBe('pending');
+  });
+
+  it('13. Renders TeamManagement page with members list and invite action', async () => {
+    const testClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={testClient}>
+        <MemoryRouter initialEntries={['/admin/team']}>
+          <TeamManagement />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: /equipo y accesos/i })).toBeInTheDocument();
+    });
+  });
+
+  it('14. Renders SubscriptionPage with plan details', async () => {
+    const testClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={testClient}>
+        <MemoryRouter initialEntries={['/admin/plan']}>
+          <SubscriptionPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: /planes y consumo/i })).toBeInTheDocument();
+    });
   });
 });

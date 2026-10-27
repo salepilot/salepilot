@@ -18,7 +18,7 @@ export const ResetPassword = () => {
 
   const handleResetPassword = async (data: ResetPasswordFormValues) => {
     if (!token) {
-      setError('Token de recuperación no válido o ausente.');
+      setError(t('auth.tokenInvalid'));
       return;
     }
 
@@ -29,7 +29,7 @@ export const ResetPassword = () => {
       });
       setIsSuccess(true);
     } catch (err) {
-      setError('El enlace ha vencido o es inválido. Por favor solicita uno nuevo.');
+      setError(t('auth.linkExpiredOrInvalid'));
     }
   };
 
@@ -41,13 +41,13 @@ export const ResetPassword = () => {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">¡Todo listo!</h1>
+            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.passwordResetAllReady')}</h1>
             <p className="text-sm text-[var(--color-text-muted)]">
               {t('auth.passwordResetSuccess')}
             </p>
           </div>
           <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
-            Ir al inicio de sesión
+            {t('auth.goToLogin')}
           </Button>
         </Card>
       </div>
@@ -62,13 +62,13 @@ export const ResetPassword = () => {
             <KeyRound className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">Enlace Inválido</h1>
+            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.invalidLinkTitle')}</h1>
             <p className="text-sm text-[var(--color-text-muted)]">
-              No hemos encontrado un token de recuperación válido en la URL.
+              {t('auth.invalidLinkDesc')}
             </p>
           </div>
           <Button variant="outline" fullWidth onClick={() => navigate('/forgot-password')}>
-            Solicitar nuevo enlace
+            {t('auth.requestNewLink')}
           </Button>
         </Card>
       </div>
@@ -79,7 +79,7 @@ export const ResetPassword = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
-          <Badge variant="info" className="mb-1">Seguridad</Badge>
+          <Badge variant="info" className="mb-1">{t('auth.securityBadge')}</Badge>
           <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.resetPasswordTitle')}</h1>
           <p className="text-xs text-[var(--color-text-muted)]">
             {t('auth.resetPasswordInstructions')}

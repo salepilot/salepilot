@@ -19,6 +19,8 @@ export function formatDateTime(
   options?: Intl.DateTimeFormatOptions
 ): string {
   const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return '';
+
   const defaultOptions: Intl.DateTimeFormatOptions = {
     timeZone: 'America/Bogota',
     dateStyle: 'medium',
@@ -36,6 +38,8 @@ export function formatDate(
   options?: Intl.DateTimeFormatOptions
 ): string {
   const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return '';
+
   return new Intl.DateTimeFormat('es-CO', {
     timeZone: 'America/Bogota',
     dateStyle: 'medium',
@@ -48,14 +52,15 @@ export function formatDate(
  */
 export function formatRelativeTime(date: Date | string | number): string {
   const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return '';
+
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - d.getTime()) / 1000);
 
   const rtf = new Intl.RelativeTimeFormat('es-CO', { numeric: 'auto' });
 
-  if (Math.abs(diffInSeconds) < 60) return 'ahora';
-  
   const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (Math.abs(diffInSeconds) < 60) return 'ahora';
   if (Math.abs(diffInMinutes) < 60) return rtf.format(-diffInMinutes, 'minute');
   
   const diffInHours = Math.floor(diffInMinutes / 60);
@@ -65,6 +70,18 @@ export function formatRelativeTime(date: Date | string | number): string {
   if (Math.abs(diffInDays) < 7) return rtf.format(-diffInDays, 'day');
 
   return formatDate(d);
+}
+
+/**
+ * Helper para formatear duraciones (ej. "2m 35s").
+ */
+export function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  if (mins > 0) {
+    return `${mins}m ${s}s`;
+  }
+  return `${s}s`;
 }
 
 /**

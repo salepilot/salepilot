@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/shared/i18n';
 import { Clock, Info } from 'lucide-react';
 import { Button } from '@/shared/ui';
 

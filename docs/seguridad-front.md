@@ -1,0 +1,84 @@
+# Modelo de Amenazas y Seguridad del Front-End (Sesión 15)
+
+## 1. Introducción y Alcance
+Este documento detalla el modelo de amenazas, la estrategia de defensa en profundidad y los controles de seguridad implementados en el front-end de SalePilot (tanto para el panel de administración en `/admin/*` como para la tienda pública y asistente).
+
+## 2. Dominios Permitidos para Conexión (CSP Connect Whitelist)
+- **API Backend**: `'self'`, `https://api.salepilot.ai`, `wss://ws.salepilot.ai`
+- **Captcha (reCAPTCHA Enterprise / No interactivo)**: `https://www.google.com/recaptcha/`, `https://www.gstatic.com/recaptcha/`
+- **Analítica (si aceptada)**: `https://region1.google-analytics.com`, `https://region1.analytics.google.com`
+- **Pasarela de Pagos (Hosted Redirect)**: `https://checkout.stripe.com`, `https://pay.payu.com`
+- **CDN de Imágenes / Catálogo**: `https://images.unsplash.com`, `https://cdn.shopify.com`, `https://res.cloudinary.com`
+
+---
+
+## 3. Matriz de Amenazas y Mitigaciones
+
+### A. Cross-Site Scripting (XSS)
+- **Amenaza**: Inyección de scripts maliciosos a través de nombres de clientes, notas, mensajes de chat o descripciones de productos externas.
+- **Mitigación**:
+  - Renderizado por defecto de todo texto de usuario como texto plano (React escapa automáticamente).
+  - Uso exclusivo del componente `SafeHtml` para descripciones de catálogo externas, aplicando una lista blanca estricta de etiquetas (`p`, `br`, `ul`, `li`, `strong`, `em`, `a`, `img`) y saneamiento de atributos de eventos (`on*`) y protocolos peligrosos (`javascript:`).
+  - Integración de una política estricta de **Trusted Types** (`salepilot-safe-html`) requerida por la CSP (`require-trusted-types-for 'script'`).
+  - Validación de enlaces externos (`rel="noopener noreferrer"` y restricción estricta de protocolos permitidos: `http`, `https`, `tel`, `mailto`).
+
+### B. Robo de Tokens y Credenciales (Token Theft)
+- **Amenaza**: Exfiltración de tokens de sesión mediante XSS o almacenamiento inseguro.
+- **Mitigación**:
+  - El Access Token de autenticación vive **únicamente en memoria** (estado voluminoso del cliente HTTP/contexto), nunca en `localStorage`, `sessionStorage` ni cookies accesibles por JS.
+  - El Refresh Token se almacena en cookies con atributos `HttpOnly`, `Secure` y `SameSite=Strict`.
+  - Cero persistencia de PII (datos personales) en el almacenamiento local.
+
+### C. Clickjacking e Inyección de Marcos (Clickjacking / Frame Injection)
+- **Amenaza**: Incrustación de la aplicación en sitios maliciosos de terceros para engañar al usuario.
+- **Mitigación**:
+  - Cabecera CSP y directiva `frame-ancestors 'none'` que impide que la aplicación sea embebida en iframes de otros dominios.
+
+### D. Open Redirect y Redirecciones Abiertas
+- **Amenaza**: Redirigir a los usuarios tras la autenticación o checkout a sitios externos maliciosos.
+- **Mitigación**:
+  - Validación estricta de URLs de redirección (solo rutas internas relativas o dominios explícitos en lista blanca para pasarelas de pago y portales alojados).
+  - Rechazo automático de URLs que comiencen con protocolos no seguros o dominios externos no autorizados.
+
+### E. Fuga de Datos entre Tenants en Caché (Cross-Tenant Cache Leak)
+- **Amenaza**: Exposición de datos de un negocio a usuarios de otro negocio mediante almacenamiento en caché compartido.
+- **Mitigación**:
+  - Aislamiento de tenants por ID opacos (`tenantId`, `cartId`, `checkoutId`) con caducidad estricta.
+  - Uso de `sessionStorage` únicamente para borradores efímeros e IDs opacos (como `checkoutId` y su clave de idempotencia), eliminados al cerrar la sesión o pestaña.
+  - Cero persistencia de entitlements o estado de suscripción en el navegador; la fuente de verdad absoluta es el backend.
+
+### F. Dependencias Comprometidas y Supply Chain Attacks
+- **Amenaza**: Inclusión de paquetes npm maliciosos con vulnerabilidades de seguridad.
+- **Mitigación**:
+  - Verificación de auditoría de paquetes en CI (`pnpm audit`).
+  - Bloqueo mediante `pnpm-lock.yaml` obligatorio con versiones fijadas.
+  - Generación de SBOM (Software Bill of Materials) y escaneo continuo mediante Dependabot/Renovate.
+  - Revisión estricta de licencias y ausencia absoluta de mapas de código fuente públicos (`sourcemap: false`) en compilaciones de producción.
+
+---
+
+## 4. Política de Seguridad de Contenido (CSP) Estricta
+
+```http
+default-src 'self';
+script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
+style-src 'self';
+img-src 'self' data: https://images.unsplash.com https://cdn.shopify.com https://res.cloudinary.com;
+font-src 'self';
+connect-src 'self' https://api.salepilot.ai wss://ws.salepilot.ai https://region1.google-analytics.com;
+frame-src https://www.google.com/recaptcha/;
+frame-ancestors 'none';
+base-uri 'self';
+form-action 'self' https://checkout.stripe.com https://pay.payu.com;
+object-src 'none';
+require-trusted-types-for 'script';
+```
+
+*(Nota: Panel y tienda operan con políticas segregadas donde el panel no requiere conectividad de pasarela ni CDN de catálogo de tienda, y la tienda no requiere herramientas administrativas).*
+
+---
+
+## 5. Contrato de Seguridad CSRF y Pagos
+
+- **CSRF**: Las peticiones de mutación (`POST`, `PUT`, `DELETE`) emplean cookies `SameSite=Strict` o `SameSite=Lax` combinadas con una cabecera personalizada obligatoria (`X-Requested-With: SalePilot-Client` o token anti-CSRF emitido por el backend), previniendo ataques de falsificación de peticiones en sitios cruzados.
+- **Pagos y Trial**: El front nunca procesa, ve ni almacena datos de tarjetas de crédito. Los flujos de pago utilizan exclusivamente redirección a pasarelas alojadas (`hosted_redirect`) validadas contra una lista blanca estricta de URLs. El reloj y los permisos del cliente jamás deciden el estado de la prueba gratuita o la suscripción; el backend autoriza cada acción mediante `entitlements`.

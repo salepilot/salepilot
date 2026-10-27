@@ -33,7 +33,7 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
         <Input
           {...register('password')}
           type={showPassword ? 'text' : 'password'}
-          placeholder="••••••••"
+          placeholder={t('auth.passwordPlaceholder')}
           autoComplete="new-password"
           aria-invalid={!!errors.password}
           endIcon={
@@ -41,7 +41,7 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none"
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -50,14 +50,14 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
       </FormField>
 
       <FormField 
-        label="Confirmar Contraseña" 
+        label={t('auth.confirmPassword')} 
         error={errors.confirmPassword?.message}
         required
       >
         <Input
           {...register('confirmPassword')}
           type={showPassword ? 'text' : 'password'}
-          placeholder="••••••••"
+          placeholder={t('auth.passwordPlaceholder')}
           autoComplete="new-password"
           aria-invalid={!!errors.confirmPassword}
         />
@@ -69,7 +69,7 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
         fullWidth
         isLoading={isLoading}
       >
-        Actualizar Contraseña
+        {t('auth.updatePassword')}
       </Button>
     </form>
   );

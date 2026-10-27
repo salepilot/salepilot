@@ -1,6 +1,6 @@
 import React from 'react';
 import { Bot, User, MapPin, Play } from 'lucide-react';
-import { formatTimeBogota } from '@/shared/lib/formatters';
+import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import { type MessageViewModel } from '../api/mappers';
 
@@ -10,6 +10,7 @@ interface MessageBubbleProps {
 }
 
 export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message, onRetry }) => {
+  const { t } = useTranslation();
   const isCustomer = message.sender === 'customer';
   const isBot = message.sender === 'bot';
 
@@ -20,7 +21,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
           <div className="space-y-2">
             <img 
               src={message.mediaUrl} 
-              alt="Sent image" 
+              alt={t('conversations.messages.sentImage')} 
               className="rounded-lg max-w-full max-h-64 object-cover border border-gray-100 shadow-xs"
               loading="lazy"
             />
@@ -35,8 +36,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
                 <MapPin size={20} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold truncate">Ubicación compartida</p>
-                <p className="text-[10px] text-gray-500 truncate">Ver en el mapa</p>
+                <p className="text-xs font-bold truncate">{t('conversations.messages.locationShared')}</p>
+                <p className="text-[10px] text-gray-500 truncate">{t('conversations.messages.viewOnMap')}</p>
               </div>
             </div>
             {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
@@ -80,12 +81,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
             {isBot ? (
               <>
                 <Bot size={12} className="text-indigo-500" />
-                <span>Bot SalePilot AI</span>
+                <span>{t('conversations.messages.botName')}</span>
               </>
             ) : (
               <>
                 <User size={12} className="text-primary" />
-                <span>{message.senderName || 'Asesor'}</span>
+                <span>{message.senderName || t('conversations.status.agent')}</span>
               </>
             )}
           </div>
@@ -107,7 +108,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
               isCustomer ? 'text-gray-400' : isBot ? 'text-indigo-400' : 'text-primary-foreground/70'
             }`}
           >
-            <span>{formatTimeBogota(message.createdAt)}</span>
+            <span>{formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
             {!isCustomer && <DeliveryStatus status={message.status} onRetry={onRetry} />}
           </div>
         </div>

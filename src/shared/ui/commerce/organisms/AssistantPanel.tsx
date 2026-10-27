@@ -9,22 +9,61 @@ interface AssistantPanelProps {
 }
 
 export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose, children }) => {
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      previousFocusRef.current = document.activeElement as HTMLElement;
+      setTimeout(() => {
+        panelRef.current?.focus();
+      }, 50);
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          onClose();
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+        if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+          previousFocusRef.current.focus();
+        }
+      };
+    }
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-24 right-6 w-80 md:w-96 h-[500px] max-h-[70vh] bg-white rounded-2xl shadow-2xl border z-50 flex flex-col animate-slide-up-fade">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Asistente de compras virtual"
+      className="fixed bottom-24 right-4 md:right-6 w-[calc(100vw-2rem)] md:w-96 h-[500px] max-h-[70vh] bg-white rounded-2xl shadow-2xl border z-50 flex flex-col focus:outline-none focus:ring-2 focus:ring-blue-600 animate-slide-up-fade"
+    >
       <div className="p-4 border-b flex items-center justify-between bg-blue-600 text-white rounded-t-2xl">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">🤖</div>
           <div>
-            <h3 className="font-bold text-sm">Asistente de Compras</h3>
+            <h2 className="font-bold text-sm">Asistente de Compras</h2>
             <span className="text-xs text-blue-100 flex items-center gap-1">
-              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" aria-hidden="true" />
               En línea
             </span>
           </div>
         </div>
-        <IconButton aria-label="Cerrar asistente" variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/10">
+        <IconButton
+          aria-label="Cerrar asistente"
+          variant="ghost"
+          size="sm"
+          onClick={onClose}
+          className="text-white hover:bg-white/10 min-h-[44px] min-w-[44px]"
+        >
           <X className="w-5 h-5" />
         </IconButton>
       </div>

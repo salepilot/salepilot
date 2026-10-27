@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useContactsList } from '../api/useContacts';
 import { ContactFilters, ContactTable, ContactCard } from '../components';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
 import { ContactDetail } from './ContactDetail';
 import { Users, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import { ContactViewModel } from '../api/mappers';
 
 export const Contacts: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [selectedContact, setSelectedContact] = useState<ContactViewModel | null>(null);
@@ -37,7 +39,7 @@ export const Contacts: React.FC = () => {
           onClick={() => setSelectedContact(null)}
           className="text-xs"
         >
-          &larr; Volver a la lista de contactos
+          &larr; {t('contacts.backToList')}
         </Button>
         <ContactDetail />
       </div>
@@ -51,10 +53,10 @@ export const Contacts: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <Users className="text-primary" size={24} />
-            <span>Gestión de Contactos</span>
+            <span>{t('contacts.managementTitle')}</span>
           </h1>
           <p className="text-sm text-gray-500">
-            Busca, gestiona etiquetas, notas y derechos de supresión de tus clientes
+            {t('contacts.managementSubtitle')}
           </p>
         </div>
       </div>
@@ -65,7 +67,7 @@ export const Contacts: React.FC = () => {
       {/* View Toggle Bar */}
       <div className="flex justify-between items-center bg-white p-3 rounded-2xl border border-gray-100 shadow-xs">
         <span className="text-xs text-gray-500 font-medium px-2">
-          {allContacts.length} {allContacts.length === 1 ? 'contacto encontrado' : 'contactos encontrados'}
+          {allContacts.length} {t(allContacts.length === 1 ? 'contacts.found_one' : 'contacts.found_other')}
         </span>
 
         <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
@@ -74,8 +76,8 @@ export const Contacts: React.FC = () => {
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === 'table' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
-            title="Vista de tabla"
-            aria-label="Vista de tabla"
+            title={t('contacts.viewTable')}
+            aria-label={t('contacts.viewTable')}
           >
             <List size={16} />
           </button>
@@ -84,8 +86,8 @@ export const Contacts: React.FC = () => {
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === 'cards' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
             }`}
-            title="Vista de tarjetas"
-            aria-label="Vista de tarjetas"
+            title={t('contacts.viewCards')}
+            aria-label={t('contacts.viewCards')}
           >
             <LayoutGrid size={16} />
           </button>
@@ -100,14 +102,14 @@ export const Contacts: React.FC = () => {
         </div>
       ) : isError ? (
         <ErrorState
-          title="Error al cargar contactos"
-          description="Ocurrió un problema al obtener el listado de contactos. Verifica tu conexión."
+          title={t('contacts.loadError')}
+          description={t('contacts.loadErrorDesc')}
           onRetry={() => void refetch()}
         />
       ) : allContacts.length === 0 ? (
         <EmptyState
-          title="No se encontraron contactos"
-          description="Intenta ajustando los criterios de búsqueda o etiquetas."
+          title={t('contacts.emptyTitle')}
+          description={t('contacts.emptyDesc')}
         />
       ) : (
         <div className="space-y-4">
@@ -152,7 +154,7 @@ export const Contacts: React.FC = () => {
                 isLoading={isFetchingNextPage}
                 className="flex items-center gap-1 text-xs px-6"
               >
-                <span>Cargar más contactos</span>
+                <span>{t('contacts.loadMore')}</span>
                 <ChevronRight size={14} />
               </Button>
             </div>

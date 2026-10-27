@@ -42,6 +42,7 @@ export const getBaseUrl = (): string => {
 
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
+  fetch: (...args) => globalThis.fetch(...args),
 });
 
 let refreshPromise: Promise<string | null> | null = null;

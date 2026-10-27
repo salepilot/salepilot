@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '../../atoms/IconButton';
 import { ProductImage } from '../atoms/ProductImage';
+import { useTranslation } from '@/shared/i18n';
 
 interface ProductGalleryProps {
   images: { url: string; alt: string }[];
 }
 
 export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
+  const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
 
   if (!images.length) return null;
@@ -21,13 +23,23 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className="flex flex-col gap-4"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') {
+          handlePrev();
+        } else if (e.key === 'ArrowRight') {
+          handleNext();
+        }
+      }}
+    >
       {/* Main Image */}
       <div className="relative aspect-square overflow-hidden rounded-xl bg-gray-100 group">
         <ProductImage
           src={images[activeIndex].url}
           alt={images[activeIndex].alt}
           className="w-full h-full"
+          priority={true}
         />
         
         {images.length > 1 && (
@@ -38,7 +50,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 size="sm"
                 onClick={handlePrev}
                 aria-label="Imagen anterior"
-                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-600 transition-opacity min-h-[44px] min-w-[44px]"
               >
                 <ChevronLeft className="w-6 h-6" />
               </IconButton>
@@ -48,8 +60,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 variant="secondary"
                 size="sm"
                 onClick={handleNext}
-                aria-label="Siguiente imagen"
-                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Imagen siguiente"
+                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-600 transition-opacity min-h-[44px] min-w-[44px]"
               >
                 <ChevronRight className="w-6 h-6" />
               </IconButton>
@@ -60,16 +72,22 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
 
       {/* Thumbnails */}
       {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        <div
+          role="region"
+          aria-label="Miniaturas de producto"
+          className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
+        >
           {images.map((img, index) => (
             <button
               key={img.url}
               onClick={() => setActiveIndex(index)}
-              className={`relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
-                activeIndex === index ? 'border-blue-600 ring-2 ring-blue-100' : 'border-transparent'
+              aria-label={`Ver imagen ${index + 1} de ${images.length}: ${img.alt}`}
+              aria-current={activeIndex === index ? 'true' : undefined}
+              className={`relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+                activeIndex === index ? 'border-blue-600 ring-2 ring-blue-100' : 'border-gray-200 hover:border-gray-400'
               }`}
             >
-              <ProductImage src={img.url} alt={img.alt} className="w-full h-full" />
+              <ProductImage src={img.url} alt={img.alt} className="w-full h-full object-cover" />
             </button>
           ))}
         </div>

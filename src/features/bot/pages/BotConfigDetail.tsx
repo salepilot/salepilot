@@ -4,10 +4,12 @@ import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator } from '../components/BotSimulator';
 import { useAuth } from '@/features/auth';
 import { Skeleton, ErrorState, Sheet, Button, Badge } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
 import { Bot, Sparkles, MessageSquare, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const BotConfigDetail: React.FC = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: config, isLoading, isError, error, refetch } = useBotConfig();
@@ -29,8 +31,8 @@ export const BotConfigDetail: React.FC = () => {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <ErrorState
-          title="No se pudo cargar la configuración del bot"
-          description={error?.message || 'Ocurrió un error al consultar el servidor.'}
+          title={t('bot.loadError')}
+          description={error?.message || t('bot.loadErrorDesc')}
           onRetry={() => refetch()}
         />
       </div>
@@ -50,16 +52,16 @@ export const BotConfigDetail: React.FC = () => {
             className="text-xs text-gray-500 hover:text-gray-900 flex items-center gap-1 mb-1 transition-colors"
           >
             <ArrowLeft size={14} />
-            <span>Volver a Bots</span>
+            <span>{t('bot.backToBots')}</span>
           </button>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2.5">
-            <span>Configuración del Bot</span>
+            <span>{t('bot.detailTitle')}</span>
             <Badge variant="info" className="capitalize text-xs">
               {config.tone}
             </Badge>
           </h1>
           <p className="text-xs text-gray-500">
-            Personaliza las 5 secciones clave, prueba en el simulador y guarda los cambios.
+            {t('bot.detailSubtitle')}
           </p>
         </div>
 
@@ -73,7 +75,7 @@ export const BotConfigDetail: React.FC = () => {
             className="w-full gap-2 border-indigo-200 text-indigo-700 bg-indigo-50/50"
           >
             <Sparkles size={16} />
-            <span>Abrir Simulador de Bot</span>
+            <span>{t('bot.openSimulator')}</span>
           </Button>
         </div>
       </div>
@@ -93,9 +95,9 @@ export const BotConfigDetail: React.FC = () => {
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2">
                 <Bot size={18} className="text-indigo-600" />
-                <span>Simulador Aislado</span>
+                <span>{t('bot.isolatedSimulator')}</span>
               </h2>
-              <span className="text-xs text-gray-400">Prueba respuestas en tiempo real</span>
+              <span className="text-xs text-gray-400">{t('bot.testRealTime')}</span>
             </div>
 
             <BotSimulator
@@ -125,7 +127,7 @@ export const BotConfigDetail: React.FC = () => {
       <Sheet
         isOpen={isSimulatorOpenMobile}
         onClose={() => setIsSimulatorOpenMobile(false)}
-        title="Simulador de Bot (Móvil)"
+        title={t('bot.openSimulator')}
       >
         <div className="p-2">
           <BotSimulator

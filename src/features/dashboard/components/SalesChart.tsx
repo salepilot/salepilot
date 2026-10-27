@@ -11,8 +11,7 @@ import {
 } from 'recharts';
 import { Card, Button, Table } from '@/shared/ui';
 import { ChartBar, Table as TableIcon } from 'lucide-react';
-import { useTranslation } from '@/shared/i18n';
-import { formatCOP } from '@/shared/lib/formatters';
+import { useTranslation, formatCurrencyCOP } from '@/shared/i18n';
 
 interface DailyData {
   date: string;
@@ -49,9 +48,9 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h3 className="font-bold text-[var(--color-text)] text-base sm:text-lg">
-            Rendimiento Comercial
+            {t('dashboard.chart.performanceTitle')}
           </h3>
-          <p className="text-xs text-[var(--color-text-muted)]">Ventas y conversaciones diarias</p>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('dashboard.chart.dailySummary')}</p>
         </div>
         
         <div className="flex items-center gap-2 bg-[var(--color-surface-subtle)] p-1 rounded-lg border border-[var(--color-border-subtle)]">
@@ -141,10 +140,10 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
             <Table>
               <thead>
                 <tr>
-                  <th className="text-left py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Fecha</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Ventas</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Conversaciones</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Ingresos</th>
+                  <th className="text-left py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.date')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.sales')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.conversations')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.revenue')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border-subtle)]">
@@ -153,7 +152,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
                     <td className="py-2.5 px-3 text-xs text-[var(--color-text)] font-medium">{day.date}</td>
                     <td className="py-2.5 px-3 text-xs text-right text-[var(--color-text)]">{day.sales}</td>
                     <td className="py-2.5 px-3 text-xs text-right text-[var(--color-text)]">{day.conversations}</td>
-                    <td className="py-2.5 px-3 text-xs text-right font-bold text-[var(--color-text)]">{formatCOP(day.revenueCop)}</td>
+                    <td className="py-2.5 px-3 text-xs text-right font-bold text-[var(--color-text)]">{formatCurrencyCOP(day.revenueCop)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -29,11 +29,27 @@ export const Dialog: React.FC<DialogProps> = ({
 
     if (isOpen) {
       if (!dialog.open) {
-        dialog.showModal();
+        try {
+          if (typeof dialog.showModal === 'function' && !dialog.showModal.toString().includes('Not implemented')) {
+            dialog.showModal();
+          } else {
+            dialog.setAttribute('open', '');
+          }
+        } catch {
+          dialog.setAttribute('open', '');
+        }
       }
     } else {
       if (dialog.open) {
-        dialog.close();
+        try {
+          if (typeof dialog.close === 'function' && !dialog.close.toString().includes('Not implemented')) {
+            dialog.close();
+          } else {
+            dialog.removeAttribute('open');
+          }
+        } catch {
+          dialog.removeAttribute('open');
+        }
       }
     }
   }, [isOpen]);

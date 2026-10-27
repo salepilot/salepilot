@@ -45,7 +45,7 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {variants.map((variant) => {
           const isSelected = selectedVariantId === variant.id;
-          const isOutOfStock = variant.stock === 0;
+          const isOutOfStock = variant.stock === 0 || variant.isAvailable === false;
 
           return (
             <button
@@ -75,9 +75,10 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
                   </span>
                 ) : null}
                 {isOutOfStock && (
-                  <span className="text-[10px] text-red-600 font-bold uppercase tracking-wider">
-                    Agotado
-                  </span>
+                  <>
+                    <span className="text-[10px] text-red-600 font-bold uppercase tracking-wider">Agotado</span>
+                    <span className="sr-only"> - Opción no disponible</span>
+                  </>
                 )}
               </div>
             </button>

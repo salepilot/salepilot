@@ -46,10 +46,11 @@ export const FormField: React.FC<FormFieldProps> = ({
     id: childId,
   };
 
-  if (!isHtmlTag) {
-    propsToPass.error = !!error;
-  } else if (error) {
+  if (error) {
     propsToPass['aria-invalid'] = true;
+    if (!isHtmlTag) {
+      propsToPass.error = true;
+    }
   }
 
   if (describedBy) {

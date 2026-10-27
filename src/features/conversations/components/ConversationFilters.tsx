@@ -1,6 +1,6 @@
 import React from 'react';
 import { Search, Filter } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/shared/i18n';
 import { type ConversationStatusFilter } from '../api/queryKeys';
 
 interface ConversationFiltersProps {

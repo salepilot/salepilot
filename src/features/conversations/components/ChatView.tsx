@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/shared/i18n';
 import { Phone, ChevronLeft, Info, MessageSquare } from 'lucide-react';
 import { Badge, IconButton, Spinner } from '@/shared/ui';
 import { MessageBubble } from './MessageBubble';

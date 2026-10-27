@@ -1,8 +1,7 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Bot, User } from 'lucide-react';
 import { Badge } from '@/shared/ui';
-import { formatRelativeTime } from '@/shared/lib/formatters';
+import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import { type ConversationViewModel } from '../api/mappers';
 
 interface ConversationListItemProps {

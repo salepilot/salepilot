@@ -43,31 +43,19 @@ export interface MetricsSummaryViewModel {
   dailySeries: DailyPointDto[];
 }
 
+import { formatCurrencyCOP, formatDuration, formatNumber } from '@/shared/i18n';
+
 export const mapMetricsSummaryDtoToViewModel = (dto: MetricsSummaryDto): MetricsSummaryViewModel => {
-  const formatSecs = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const s = Math.round(secs % 60);
-    return mins > 0 ? `${mins}m ${s}s` : `${s}s`;
-  };
-
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
   return {
     kpis: {
       totalConversations: {
         value: dto.kpis.totalConversations.current,
-        formattedValue: dto.kpis.totalConversations.current.toLocaleString(),
+        formattedValue: formatNumber(dto.kpis.totalConversations.current),
         variation: dto.kpis.totalConversations.changePercentage,
       },
       avgResponseTimeSeconds: {
         value: dto.kpis.avgResponseTimeSeconds.current,
-        formattedValue: formatSecs(dto.kpis.avgResponseTimeSeconds.current),
+        formattedValue: formatDuration(dto.kpis.avgResponseTimeSeconds.current),
         variation: dto.kpis.avgResponseTimeSeconds.changePercentage,
       },
       botResolutionRate: {
@@ -87,12 +75,12 @@ export const mapMetricsSummaryDtoToViewModel = (dto: MetricsSummaryDto): Metrics
       },
       totalRevenueCop: {
         value: dto.kpis.totalRevenueCop.current,
-        formattedValue: formatCurrency(dto.kpis.totalRevenueCop.current),
+        formattedValue: formatCurrencyCOP(dto.kpis.totalRevenueCop.current),
         variation: dto.kpis.totalRevenueCop.changePercentage,
       },
       avgTicketCop: {
         value: dto.kpis.avgTicketCop.current,
-        formattedValue: formatCurrency(dto.kpis.avgTicketCop.current),
+        formattedValue: formatCurrencyCOP(dto.kpis.avgTicketCop.current),
         variation: dto.kpis.avgTicketCop.changePercentage,
       },
     },

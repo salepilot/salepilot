@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* eslint-disable */
+
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';

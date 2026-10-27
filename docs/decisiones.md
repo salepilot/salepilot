@@ -181,6 +181,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-26 | 12F | Gating de asistente vía entitlements | Limitar acceso a planes autorizados |
 | 2026-10-26 | 12F | Persistencia de conversationId en sessionStorage | Mantener chat al recargar |
 | 2026-10-26 | 12F | Streaming de respuestas con ReadableStream | Implementar respuesta en tiempo real |
+| 2026-10-26 | 13 | Tipado estricto de i18n con es-CO | Garantizar autocompletado y validación de claves en tiempo de compilación. |
+| 2026-10-26 | 13 | SafeScrollRestoration para resiliencia | Evitar fallos de render en tests fuera del DataRouter conservando scroll en producción. |
+| 2026-10-26 | 14 | Conformidad WCAG 2.2 AA con jest-axe | Garantizar accesibilidad universal en tienda y panel. |
+| 2026-10-26 | 14 | Scroll padding top global | Evitar que el foco del teclado quede oculto bajo cabeceras fijas. |
+| 2026-10-26 | 15 | CSP estricta, Trusted Types y validación de archivos/enlaces | Garantizar seguridad robusta frente a XSS, inyecciones y ataques de cadena de suministro. |
 
 ## 2026-10-25
 - Arquitectura 3-paneles: Lista, Chat, Contacto para gestión eficiente.
@@ -211,5 +216,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 - Gating de asistente vía entitlements: Limitar acceso a planes autorizados.
 - Persistencia de conversationId en sessionStorage: Mantener chat al recargar.
 - Streaming de respuestas con ReadableStream: Implementar respuesta en tiempo real.
+- Tipado estricto de i18n con es-CO: Garantizar validación de claves en compilación.
+- SafeScrollRestoration para resiliencia: Evitar fallos de render en tests fuera del DataRouter conservando scroll en producción.
+- Conformidad WCAG 2.2 AA con jest-axe: Garantizar accesibilidad universal en tienda y panel.
+- Scroll padding top global: Evitar que el foco del teclado quede oculto bajo cabeceras fijas.
+- CSP estricta, Trusted Types y validación de archivos/enlaces: Garantizar seguridad robusta frente a XSS, inyecciones y ataques de cadena de suministro.
+
 
 
