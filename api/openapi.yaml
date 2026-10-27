@@ -30,7 +30,7 @@ paths:
                 email:
                   type: string
                   format: email
-                  example: carlos.mendoza@ejemplo.co
+                  example: invitado@ejemplo.co
                 password:
                   type: string
                   format: password
@@ -73,11 +73,11 @@ paths:
                   example: Modas Medellín S.A.S.
                 fullName:
                   type: string
-                  example: Carlos Mendoza
+                  example: Invitado
                 email:
                   type: string
                   format: email
-                  example: carlos.mendoza@ejemplo.co
+                  example: invitado@ejemplo.co
                 password:
                   type: string
                   format: password
@@ -1046,7 +1046,7 @@ paths:
 
   /billing/trial/extension-requests:
     post:
-      summary: Solicitar extensión de prueba de 7 días (máximo una vez)
+      summary: Solicitar extensión de prueba de 2 días (máximo una vez)
       operationId: requestTrialExtension
       x-roles: [owner, admin]
       responses:
@@ -1060,10 +1060,10 @@ paths:
                 properties:
                   message:
                     type: string
-                    example: Extensión de prueba concedida por 7 días.
+                    example: Extensión de prueba concedida por 2 días.
                   newTrialEndsAt:
                     type: string
-                    example: "2026-11-05T23:59:59Z"
+                    example: "2026-10-31T23:59:59Z"
         '409':
           description: La extensión ya fue utilizada previamente
           content:
@@ -1973,10 +1973,10 @@ components:
         email:
           type: string
           format: email
-          example: carlos.mendoza@ejemplo.co
+          example: invitado@ejemplo.co
         fullName:
           type: string
-          example: Carlos Mendoza
+          example: Invitado
         role:
           type: string
           enum: [owner, admin, agent, viewer]
