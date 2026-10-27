@@ -186,6 +186,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-26 | 14 | Conformidad WCAG 2.2 AA con jest-axe | Garantizar accesibilidad universal en tienda y panel. |
 | 2026-10-26 | 14 | Scroll padding top global | Evitar que el foco del teclado quede oculto bajo cabeceras fijas. |
 | 2026-10-26 | 15 | CSP estricta, Trusted Types y validación de archivos/enlaces | Garantizar seguridad robusta frente a XSS, inyecciones y ataques de cadena de suministro. |
+| 2026-10-27 | 16 | Aislamiento estricto de pruebas (isolate: true) en Vitest | Prevenir contaminación de mocks entre contextos de autenticación y test. |
 
 ## 2026-10-25
 - Arquitectura 3-paneles: Lista, Chat, Contacto para gestión eficiente.
@@ -221,6 +222,10 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 - Conformidad WCAG 2.2 AA con jest-axe: Garantizar accesibilidad universal en tienda y panel.
 - Scroll padding top global: Evitar que el foco del teclado quede oculto bajo cabeceras fijas.
 - CSP estricta, Trusted Types y validación de archivos/enlaces: Garantizar seguridad robusta frente a XSS, inyecciones y ataques de cadena de suministro.
+
+## 2026-10-27
+- Aislamiento estricto (`isolate: true`) en Vitest: Prevenir contaminación de mocks entre contextos en suites de test.
+
 
 
 
