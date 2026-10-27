@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SmartLink } from '@/shared/ui';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
   MessageSquareText,
@@ -67,7 +69,11 @@ const ROLE_DISPLAY_NAMES: Record<string, string> = {
   viewer: 'Visualizador',
 };
 
-export const Layout = () => {
+interface AppLayoutProps {
+  children?: ReactNode;
+}
+
+export const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { themeMode, setThemeMode } = useTheme();
@@ -329,7 +335,7 @@ export const Layout = () => {
             tabIndex={-1}
             className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
           >
-            <Outlet />
+            {children ?? <Outlet />}
           </main>
         </div>
       </div>
@@ -425,3 +431,40 @@ export const Layout = () => {
     </div>
   );
 };
+
+interface AuthLayoutProps {
+  children?: ReactNode;
+}
+
+export const AuthLayout = ({ children }: AuthLayoutProps) => {
+  const { t } = useTranslation();
+  useRouteFocusAndTitle();
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
+      <header className="flex justify-center px-4 py-8">
+        <SmartLink to="/" className="flex items-center gap-3" aria-label="SalePilot">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] font-black text-white">
+            SP
+          </span>
+          <span className="text-xl font-extrabold tracking-tight">SalePilot</span>
+        </SmartLink>
+      </header>
+      <main className="flex w-full flex-1 items-start justify-center px-4 pb-8">
+        <div className="w-full max-w-[480px]">
+          {children ?? <Outlet />}
+        </div>
+      </main>
+      <footer className="flex justify-center gap-6 px-4 py-6 text-sm text-[var(--color-text-muted)]">
+        <SmartLink to="/help" className="underline underline-offset-4">
+          {t('navigation.help')}
+        </SmartLink>
+        <SmartLink to="/privacy" className="underline underline-offset-4">
+          {t('common.privacy', { defaultValue: 'Privacidad' })}
+        </SmartLink>
+      </footer>
+    </div>
+  );
+};
+
+export const Layout = AppLayout;

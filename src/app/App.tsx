@@ -1,8 +1,10 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
-import { RequireAuth, RequireRole } from './router';
-import { Layout } from './layouts';
+import { GuestOnly, RequireAuth, RequireRole } from './router';
+import { AppLayout, AuthLayout } from './layouts';
+import { useAuth } from '@/features/auth';
 import { Skeleton } from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
@@ -30,10 +32,11 @@ const SubscriptionPage = lazy(() => import('@/features/billing').then((m) => ({ 
 const Settings = lazy(() => import('@/features/channels').then((m) => ({ default: m.Settings })));
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
-const Register = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
 const VerifyEmail = lazy(() => import('@/features/auth').then((m) => ({ default: m.VerifyEmail })));
+const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 
 // Panel App pages
 const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage })));
@@ -41,7 +44,6 @@ const AppHealth = lazy(() => import('./pages').then((m) => ({ default: m.AppHeal
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
-const SignupPage = lazy(() => import('./pages').then((m) => ({ default: m.SignupPage })));
 const StoreSettingsPage = lazy(() => import('./pages').then((m) => ({ default: m.StoreSettingsPage })));
 
 const PageSkeletonLoader = () => (
@@ -62,49 +64,76 @@ const PageSkeletonLoader = () => (
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 
-// 1. PANEL ROUTER: Private administration panel routes
-const panelRouter = createBrowserRouter(
-  createRoutesFromElements(
-    <Route path="/" element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Layout /></Suspense></ErrorBoundary>}>
-      {/* Root panel path: Dashboard protected by RequireAuth */}
-      <Route index element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Dashboard /></RequireRole></RequireAuth>} />
-      
-      {/* Protected Navigation Routes */}
-      <Route path="conversations" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Conversations /></RequireRole></RequireAuth>}>
-        <Route path=":id" element={<Conversations />} />
-      </Route>
-      <Route path="catalog" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Catalog /></RequireRole></RequireAuth>} />
-      <Route path="contacts" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><Leads /></RequireRole></RequireAuth>} />
-      <Route path="bots" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><Bots /></RequireRole></RequireAuth>} />
-      <Route path="bots/config" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><BotConfigDetail /></RequireRole></RequireAuth>} />
-      <Route path="settings" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><Settings /></RequireRole></RequireAuth>} />
-      <Route path="team" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><TeamManagement /></RequireRole></RequireAuth>} />
-      <Route path="store-settings" element={<RequireAuth><RequireRole allowedRoles={['owner', 'admin', 'viewer']}><StoreSettingsPage /></RequireRole></RequireAuth>} />
-      <Route path="subscription" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><SubscriptionPage /></RequireRole></RequireAuth>} />
-      <Route path="help" element={<RequireAuth><RequireRole allowedRoles={[...ALL_ROLES]}><HelpPage /></RequireRole></RequireAuth>} />
-      <Route path="health" element={<RequireAuth><RequireRole allowedRoles={[...ADMIN_ROLES]}><AppHealth /></RequireRole></RequireAuth>} />
-      <Route path="ui" element={<DesignSystemShowcase />} />
-
-      {/* Public Auth & Onboarding Routes */}
-      <Route path="login" element={<Login />} />
-      <Route path="signup" element={<SignupPage />} />
-      <Route path="register" element={<Register />} />
-      <Route path="verify-email" element={<VerifyEmail />} />
-      <Route path="forgot-password" element={<ForgotPassword />} />
-      <Route path="reset-password" element={<ResetPassword />} />
-      <Route path="onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
-
-      {/* Internal redirects */}
-      <Route path="orders" element={<Navigate to="/catalog" replace />} />
-      <Route path="leads" element={<Navigate to="/contacts" replace />} />
-      <Route path="channels" element={<Navigate to="/settings" replace />} />
-      <Route path="dashboard" element={<Navigate to="/" replace />} />
-
-      {/* 404 Fallback */}
-      <Route path="*" element={<NotFoundPage />} />
-    </Route>
-  )
+const ProtectedPage = ({
+  children,
+  allowedRoles,
+}: {
+  children: ReactNode;
+  allowedRoles: readonly ('owner' | 'admin' | 'agent' | 'viewer' | 'manager')[];
+}) => (
+  <RequireRole allowedRoles={[...allowedRoles]}>
+    {children}
+  </RequireRole>
 );
+
+export const PanelNotFound = () => {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated ? (
+    <AppLayout><NotFoundPage /></AppLayout>
+  ) : (
+    <AuthLayout><NotFoundPage /></AuthLayout>
+  );
+};
+
+// 1. PANEL ROUTER: public authentication and private administration routes
+export const panelRoutes = createRoutesFromElements(
+  <Route element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Outlet /></Suspense></ErrorBoundary>}>
+    <Route element={<AuthLayout />}>
+      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+      <Route path="/signup" element={<GuestOnly><RegisterRoute /></GuestOnly>} />
+      <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+      <Route path="/register" element={<GuestOnly><Navigate to="/signup" replace /></GuestOnly>} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/accept-invitation" element={<AcceptInvitation />} />
+    </Route>
+
+    <Route path="/" element={<RequireAuth><AppLayout /></RequireAuth>}>
+      <Route index element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
+      <Route path="onboarding" element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
+      <Route path="conversations" element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
+      <Route path="conversations/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
+      <Route path="orders" element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
+      <Route path="orders/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
+      <Route path="contacts" element={<ProtectedPage allowedRoles={ALL_ROLES}><Leads /></ProtectedPage>} />
+      <Route path="contacts/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Leads /></ProtectedPage>} />
+      <Route path="bot" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Bots /></ProtectedPage>} />
+      <Route path="channels" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
+      <Route path="store-settings" element={<ProtectedPage allowedRoles={['owner', 'admin', 'viewer']}><StoreSettingsPage /></ProtectedPage>} />
+      <Route path="team" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamManagement /></ProtectedPage>} />
+      <Route path="billing" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
+      <Route path="billing/checkout-result" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
+
+      <Route path="help" element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
+      <Route path="health" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
+      <Route path="ui" element={<ProtectedPage allowedRoles={ALL_ROLES}><DesignSystemShowcase /></ProtectedPage>} />
+
+      <Route path="catalog" element={<Navigate to="/orders" replace />} />
+      <Route path="leads" element={<Navigate to="/contacts" replace />} />
+      <Route path="bots" element={<Navigate to="/bot" replace />} />
+      <Route path="bots/config" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><BotConfigDetail /></ProtectedPage>} />
+      <Route path="settings" element={<Navigate to="/channels" replace />} />
+      <Route path="subscription" element={<Navigate to="/billing" replace />} />
+      <Route path="dashboard" element={<Navigate to="/" replace />} />
+      <Route path="checkout/result" element={<Navigate to="/billing/checkout-result" replace />} />
+    </Route>
+
+    <Route path="*" element={<PanelNotFound />} />
+  </Route>
+);
+
+const panelRouter = createBrowserRouter(panelRoutes);
 
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(

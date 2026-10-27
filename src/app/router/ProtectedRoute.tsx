@@ -10,12 +10,74 @@ export interface RequireAuthProps {
   children: React.ReactNode;
 }
 
+type ReturnLocation = {
+  pathname: string;
+  search?: string;
+  hash?: string;
+};
+
+const isReturnLocation = (value: unknown): value is ReturnLocation => {
+  if (typeof value !== 'object' || value === null || !('pathname' in value)) {
+    return false;
+  }
+
+  const { pathname } = value;
+  const search = 'search' in value ? value.search : undefined;
+  const hash = 'hash' in value ? value.hash : undefined;
+  return (
+    typeof pathname === 'string' &&
+    (search === undefined || typeof search === 'string') &&
+    (hash === undefined || typeof hash === 'string')
+  );
+};
+
+const getInternalReturnPath = (state: unknown, currentPath: string): string => {
+  if (typeof state !== 'object' || state === null || !('from' in state)) {
+    return '/';
+  }
+
+  const from = state.from;
+  if (
+    !isReturnLocation(from) ||
+    !from.pathname.startsWith('/') ||
+    from.pathname.startsWith('//') ||
+    from.pathname.includes('\\')
+  ) {
+    return '/';
+  }
+
+  const destination = new URL(
+    `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`,
+    'https://salepilot.local'
+  );
+  const path = `${destination.pathname}${destination.search}${destination.hash}`;
+  return destination.origin === 'https://salepilot.local' && path !== currentPath
+    ? path
+    : '/';
+};
+
 export const RequireAuth = ({ children }: RequireAuthProps) => {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <>{children}</>;
+};
+
+export const GuestOnly = ({ children }: RequireAuthProps) => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (isAuthenticated) {
+    return (
+      <Navigate
+        to={getInternalReturnPath(location.state, location.pathname)}
+        replace
+      />
+    );
   }
 
   return <>{children}</>;
