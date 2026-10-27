@@ -1,12 +1,12 @@
 # Documentación de Prueba Gratuita y Plan Gratuito (Sesión 12B)
 
 ## 1. Máquina de Estados de Suscripción (`SubscriptionStatus`)
-- `trialing`: Periodo de prueba de 14 días activo con todas las funciones Pro habilitadas.
+- `trialing`: Periodo de prueba de 7 días activo con todas las funciones Pro habilitadas.
 - `active`: Suscripción de pago activa (Pro o Negocios).
 - `past_due`: Pago pendiente o tarjeta rechazada; muestra la alerta para actualizar el método de pago.
 - `canceled`: Suscripción cancelada que conserva acceso hasta el final del periodo facturado.
 - `trial_expired`: Prueba finalizada sin elegir plan; bloquea funciones avanzadas y muestra opciones para elegir plan, continuar gratis o exportar datos.
-- `free`: Plan gratuito permanente con límites básicos (100 mensajes/mes, 1 canal, 1 usuario).
+- `free`: Plan gratuito permanente con límites básicos (1ñ25 mensajes/mes, 1 webchat, 1 usuario).
 
 ## 2. Mapa de Entitlements
 | Clave | Tipo | Prueba | Gratuito | Pro | Business |
@@ -22,7 +22,7 @@
 | `store.assistant` | función | true | false | true | true |
 
 ## 3. Textos y Restricciones de UX
-- **Sin tarjeta**: Promesa honesta "14 días de prueba gratis. Sin tarjeta de crédito."
+- **Sin tarjeta**: Promesa honesta "7 días de prueba gratis. Sin tarjeta de crédito."
 - **Casilla de términos**: NO premarcada por defecto (cumplimiento normativo y WCAG).
 - **Captcha**: No interactivo (sin acertijos, WCAG 2.2 · 3.3.8) con soporte para Cloudflare Turnstile / reCAPTCHA v3.
 - **Límites de consumo**: Componente unificado `LimitMeter` con aviso preventivo al 80% y estado informado al 100% (garantizando que no se pierden mensajes entrantes de clientes).
