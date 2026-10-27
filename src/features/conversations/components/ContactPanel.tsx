@@ -54,7 +54,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
                 <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">{t('contacts.detail.labels', 'Etiquetas')}</p>
                 <div className="flex flex-wrap gap-1 mt-1">
                   <Badge variant="info" className="text-[9px] px-1.5 py-0">Interesado</Badge>
-                  <Badge variant="outline" className="text-[9px] px-1.5 py-0">Vip</Badge>
+                  <Badge variant="neutral" className="text-[9px] px-1.5 py-0">Vip</Badge>
                 </div>
               </div>
             </div>

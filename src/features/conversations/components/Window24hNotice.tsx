@@ -18,10 +18,10 @@ export const Window24hNotice: React.FC<Window24hNoticeProps> = ({ onShowTemplate
         </div>
         <div className="flex-1">
           <h4 className="text-sm font-bold text-white mb-0.5">
-            {t('conversations.window24.title', 'Ventana de 24h vencida')}
+            {t('conversations.window24.title')}
           </h4>
           <p className="text-xs text-slate-400 leading-relaxed">
-            {t('conversations.window24.desc', 'Han pasado más de 24 horas desde el último mensaje del cliente. Solo puedes responder usando una plantilla aprobada.')}
+            {t('conversations.window24.desc')}
           </p>
         </div>
       </div>
@@ -32,7 +32,7 @@ export const Window24hNotice: React.FC<Window24hNoticeProps> = ({ onShowTemplate
           onClick={onShowTemplates}
           className="flex-1 text-xs h-9 bg-indigo-600 hover:bg-indigo-700"
         >
-          {t('conversations.window24.action', 'Usar plantilla')}
+          {t('conversations.window24.action')}
         </Button>
         <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-500 shrink-0 border border-slate-700">
           <Info size={16} />

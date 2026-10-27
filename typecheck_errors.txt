@@ -1,0 +1,90 @@
+
+> salepilot@0.0.0 typecheck
+> tsc --noEmit
+
+src/app/layouts/Layout.tsx(120,20): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(120,43): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(130,10): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(141,20): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(186,85): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(201,43): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(209,65): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(225,40): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(271,39): error TS2339: Property 'name' does not exist on type 'User'.
+src/app/layouts/Layout.tsx(274,30): error TS2339: Property 'name' does not exist on type 'User'.
+src/app/layouts/Layout.tsx(286,97): error TS2339: Property 'name' does not exist on type 'User'.
+src/app/layouts/Layout.tsx(296,30): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(305,30): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(314,32): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(338,16): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(344,35): error TS2339: Property 'name' does not exist on type 'User'.
+src/app/layouts/Layout.tsx(346,91): error TS2339: Property 'name' does not exist on type 'User'.
+src/app/layouts/Layout.tsx(371,69): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(381,22): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(405,59): error TS2304: Cannot find name 't'.
+src/app/layouts/Layout.tsx(419,55): error TS2304: Cannot find name 't'.
+src/app/providers/index.tsx(24,7): error TS2322: Type 'SubscriptionContextValue' is not assignable to type '{ plan: string; isTrialActive: boolean; trialTotalDays: number; trialDaysRemaining: number; currentPlanConfig: { name: string; price: string; maxLeadsPerDay: number; maxBots: number; maxUsers: number; maxOdooSyncs: number; hasOdoo: boolean; canManageTeam: boolean; }; getUsageMetrics: () => { ...; }; hasFeature: (fea...'.
+  Types of property 'hasFeature' are incompatible.
+    Type '(featureKey: string) => boolean' is not assignable to type '(feature: PlanFeature) => boolean'.
+      Types of parameters 'featureKey' and 'feature' are incompatible.
+        Type 'PlanFeature' is not assignable to type 'string'.
+          Type 'number' is not assignable to type 'string'.
+src/features/assistant/api/useAssistant.ts(20,62): error TS2322: Type '{ id: string; }' is not assignable to type 'undefined'.
+src/features/auth/model/AuthContext.tsx(68,15): error TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'User'.
+src/features/auth/model/AuthContext.tsx(163,13): error TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'User'.
+src/features/auth/pages/Register.tsx(34,65): error TS2367: This comparison appears to be unintentional because the types '"plan_free" | "plan_business"' and '"pro"' have no overlap.
+src/features/auth/pages/Register.tsx(150,13): error TS2322: Type '{ children: Element; label: string; error: string | undefined; required: true; htmlFor: string; }' is not assignable to type 'IntrinsicAttributes & FormFieldProps'.
+  Property 'htmlFor' does not exist on type 'IntrinsicAttributes & FormFieldProps'.
+src/features/auth/pages/Register.tsx(166,13): error TS2322: Type '{ children: Element; label: string; error: string | undefined; required: true; htmlFor: string; }' is not assignable to type 'IntrinsicAttributes & FormFieldProps'.
+  Property 'htmlFor' does not exist on type 'IntrinsicAttributes & FormFieldProps'.
+src/features/auth/pages/Register.tsx(182,13): error TS2322: Type '{ children: Element; label: string; error: string | undefined; required: true; htmlFor: string; }' is not assignable to type 'IntrinsicAttributes & FormFieldProps'.
+  Property 'htmlFor' does not exist on type 'IntrinsicAttributes & FormFieldProps'.
+src/features/auth/pages/Register.tsx(194,12): error TS2746: This JSX tag's 'children' prop expects a single child of type 'ReactElement<{ id?: string | undefined; 'aria-describedby'?: string | undefined; error?: boolean | undefined; }, string | JSXElementConstructor<any>>', but multiple children were provided.
+src/features/auth/pages/VerifyEmail.tsx(105,52): error TS2322: Type '{ children: Element; label: string; htmlFor: string; }' is not assignable to type 'IntrinsicAttributes & FormFieldProps'.
+  Property 'htmlFor' does not exist on type 'IntrinsicAttributes & FormFieldProps'.
+src/features/auth/pages/VerifyEmail.tsx(136,76): error TS2322: Type '{ children: Element; label: string; htmlFor: string; }' is not assignable to type 'IntrinsicAttributes & FormFieldProps'.
+  Property 'htmlFor' does not exist on type 'IntrinsicAttributes & FormFieldProps'.
+src/features/bot/api/useBotConfig.ts(65,20): error TS2339: Property 'status' does not exist on type 'FetchResponse<{ parameters: { query?: undefined; header?: undefined; path?: undefined; cookie?: undefined; }; requestBody: { content: { "application/json": { id: string; welcomeMessage: string; defaultFallbackMessage: string; autoHandoffEnabled: boolean; maxUnansweredMessages: number; businessHours: { ...; }; prompt...'.
+  Property 'status' does not exist on type '{ data: { id: string; welcomeMessage: string; defaultFallbackMessage: string; autoHandoffEnabled: boolean; maxUnansweredMessages: number; businessHours: { enabled: boolean; schedule: { dayOfWeek: number; startTime: string; endTime: string; }[]; }; promptInstructions: string; }; error?: undefined; response: Response; }'.
+src/features/bot/components/BotConfigSections/BusinessRulesSection.tsx(77,13): error TS2322: Type '"businessHours.enabled"' is not assignable to type '"language" | "botName" | "welcomeMessage" | "autoHandoffEnabled" | "maxUnansweredMessages" | "tone" | "shippingPolicy" | "returnPolicy" | "outsideHoursMessage" | "handoffTriggers" | ... 16 more ... | `forbiddenTopics.${number}`'.
+src/features/bot/components/BotConfigSections/BusinessRulesSection.tsx(81,17): error TS2322: Type 'string | number | boolean | string[] | { id: string; shortcut: string; text: string; } | { id: string; shortcut: string; text: string; }[] | { id: string; name: string; content: string; category: string; status: "pending" | ... 1 more ... | "rejected"; } | { ...; }[]' is not assignable to type 'boolean | undefined'.
+  Type 'string' is not assignable to type 'boolean | undefined'.
+src/features/bot/components/BotConfigSections/BusinessRulesSection.tsx(92,34): error TS2345: Argument of type '"businessHours.timezone"' is not assignable to parameter of type '"language" | "botName" | "welcomeMessage" | "autoHandoffEnabled" | "maxUnansweredMessages" | "tone" | "shippingPolicy" | "returnPolicy" | "outsideHoursMessage" | "handoffTriggers" | ... 16 more ... | `forbiddenTopics.${number}`'.
+src/features/bot/model/validation.ts(5,11): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(values: readonly ["formal", "cercano", "neutro"], params?: string | { error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; } | undefined): ZodEnum<...>', gave the following error.
+    Object literal may only specify known properties, and 'errorMap' does not exist in type '{ error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; }'.
+  Overload 2 of 2, '(entries: Readonly<Record<string, EnumValue>>, params?: string | { error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; } | undefined): ZodEnum<...>', gave the following error.
+    Argument of type 'string[]' is not assignable to parameter of type 'Readonly<Record<string, EnumValue>>'.
+      Index signature for type 'string' is missing in type 'string[]'.
+src/features/bot/pages/BotConfigDetail.tsx(35,11): error TS2322: Type '{ title: string; description: string; onRetry: () => Promise<QueryObserverResult<BotConfigViewModel, Error>>; }' is not assignable to type 'IntrinsicAttributes & ErrorStateProps'.
+  Property 'description' does not exist on type 'IntrinsicAttributes & ErrorStateProps'.
+src/features/channels/pages/Settings.tsx(135,11): error TS2322: Type '{ title: string; description: string; onRetry: () => void; }' is not assignable to type 'IntrinsicAttributes & ErrorStateProps'.
+  Property 'description' does not exist on type 'IntrinsicAttributes & ErrorStateProps'.
+src/features/contacts/pages/Contacts.tsx(106,11): error TS2322: Type '{ title: string; description: string; onRetry: () => undefined; }' is not assignable to type 'IntrinsicAttributes & ErrorStateProps'.
+  Property 'description' does not exist on type 'IntrinsicAttributes & ErrorStateProps'.
+src/features/conversations/components/ChatView.tsx(211,79): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ContactPanel.tsx(33,46): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ContactPanel.tsx(41,91): error TS2345: Argument of type '"common.phone"' is not assignable to parameter of type 'TranslationKey'.
+src/features/conversations/components/ContactPanel.tsx(54,117): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ContactPanel.tsx(68,50): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ContactPanel.tsx(89,47): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ContactPanel.tsx(93,67): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ConversationListItem.tsx(55,79): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/components/ConversationListItem.tsx(66,52): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Record<string, string | number>'.
+src/features/conversations/pages/Conversations.tsx(50,13): error TS2367: This comparison appears to be unintentional because the types 'ConversationStatusFilter' and '"all"' have no overlap.
+src/features/conversations/pages/Conversations.tsx(51,5): error TS2353: Object literal may only specify known properties, and 'q' does not exist in type 'ConversationListFilters'.
+src/features/dashboard/hooks/useDashboardMetrics.ts(11,62): error TS2339: Property 'incrementLeads' does not exist on type 'SubscriptionContextValue'.
+src/features/dashboard/hooks/useDashboardMetrics.ts(11,78): error TS2339: Property 'resetDailyUsage' does not exist on type 'SubscriptionContextValue'.
+src/features/orders/components/CsvExportButton.tsx(55,36): error TS2345: Argument of type 'OrderViewModel[]' is not assignable to parameter of type 'Record<string, unknown>[]'.
+  Type 'OrderViewModel' is not assignable to type 'Record<string, unknown>'.
+    Index signature for type 'string' is missing in type 'OrderViewModel'.
+src/features/orders/pages/Orders.tsx(112,11): error TS2322: Type '{ title: string; description: string; onRetry: () => undefined; }' is not assignable to type 'IntrinsicAttributes & ErrorStateProps'.
+  Property 'description' does not exist on type 'IntrinsicAttributes & ErrorStateProps'.
+src/features/storefront/hooks/useCheckout.ts(36,9): error TS2741: Property 'header' is missing in type '{ path: { id: string; }; }' but required in type '{ query?: undefined; header: { "Idempotency-Key": string; }; path: { id: string; }; cookie?: undefined; }'.
+src/test/security-xss.test.tsx(8,22): error TS2322: Type '{ htmlToRender: string; }' is not assignable to type 'IntrinsicAttributes & SafeHtmlProps'.
+  Property 'htmlToRender' does not exist on type 'IntrinsicAttributes & SafeHtmlProps'.
+src/test/security-xss.test.tsx(15,22): error TS2322: Type '{ htmlToRender: string; }' is not assignable to type 'IntrinsicAttributes & SafeHtmlProps'.
+  Property 'htmlToRender' does not exist on type 'IntrinsicAttributes & SafeHtmlProps'.
+src/test/session9-conversations.test.tsx(162,61): error TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'User'.
+src/test/session9-conversations.test.tsx(213,53): error TS2322: Type '{ conversation: ConversationViewModel; isSelected: boolean; }' is not assignable to type 'IntrinsicAttributes & ConversationListItemProps'.
+  Property 'isSelected' does not exist on type 'IntrinsicAttributes & ConversationListItemProps'.

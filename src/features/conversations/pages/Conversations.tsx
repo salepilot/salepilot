@@ -114,7 +114,7 @@ export const Conversations = () => {
 
   const handleClose = () => {
     if (!id) return;
-    if (window.confirm(t('conversations.confirm_close', '¿Estás seguro de que deseas cerrar esta conversación?'))) {
+    if (window.confirm(t('conversations.confirm_close'))) {
       closeMutation.mutate(id);
     }
   };
@@ -174,9 +174,9 @@ export const Conversations = () => {
               <MessageSquareText size={40} />
             </div>
             <div>
-              <p className="text-gray-900 font-semibold text-lg">{t('conversations.select.title', 'Tu bandeja de entrada')}</p>
+              <p className="text-gray-900 font-semibold text-lg">{t('conversations.select.title')}</p>
               <p className="text-sm max-w-xs mx-auto mt-1">
-                {t('conversations.select.description', 'Selecciona un chat de la lista para empezar a atender clientes en tiempo real.')}
+                {t('conversations.select.description')}
               </p>
             </div>
           </div>
@@ -195,7 +195,7 @@ export const Conversations = () => {
         <Sheet
           isOpen={showContactPanel}
           onClose={() => setShowContactPanel(false)}
-          title={t('contacts.detail.title', 'Detalle del Contacto')}
+          title={t('contacts.detail.title')}
           position="right"
         >
           <div className="h-full -mx-5 -my-5">

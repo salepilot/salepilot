@@ -115,7 +115,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <h2 className="font-bold text-gray-900 text-sm sm:text-base leading-none">
                 {conversation.contactName}
               </h2>
-              <Badge variant="outline" className="text-[9px] px-1.5 py-0 capitalize">
+              <Badge variant="neutral" className="text-[9px] px-1.5 py-0 capitalize">
                 {conversation.channel.replace('_', ' ')}
               </Badge>
             </div>
@@ -130,7 +130,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             icon={<Info size={20} className={showContactPanel ? 'text-primary' : 'text-gray-400'} />} 
             variant="ghost" 
             onClick={onToggleContactPanel}
-            aria-label={t('conversations.contact_info', 'Información del contacto')}
+            aria-label={t('conversations.contact_info')}
           />
         </div>
       </div>
@@ -156,7 +156,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         {isLoadingMessages ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-400">
             <Spinner />
-            <span className="text-xs">{t('conversations.loading_history', 'Cargando historial...')}</span>
+            <span className="text-xs">{t('conversations.loading_history')}</span>
           </div>
         ) : (
           <div className="mt-auto flex flex-col">
@@ -167,7 +167,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   disabled={isFetchingNextPage}
                   className="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline disabled:text-gray-400"
                 >
-                  {isFetchingNextPage ? t('common.loading', 'Cargando...') : t('conversations.load_older', 'Ver mensajes anteriores')}
+                  {isFetchingNextPage ? t('common.loading') : t('conversations.load_older')}
                 </button>
               </div>
             )}
@@ -177,7 +177,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center border border-gray-100 shadow-xs">
                   <MessageSquare size={32} />
                 </div>
-                <p className="text-sm font-medium">{t('conversations.no_messages_history', 'Aún no hay mensajes en este chat.')}</p>
+                <p className="text-sm font-medium">{t('conversations.no_messages_history')}</p>
               </div>
             ) : (
               messages.map((msg, idx) => {
@@ -214,7 +214,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </>
       ) : (
         <div className="p-6 text-center text-gray-400 text-xs font-medium bg-gray-100/30 border-t border-gray-100">
-          {t('conversations.chat_closed_footer', 'Esta conversación fue cerrada. Crea un nuevo lead para contactar al cliente.')}
+          {t('conversations.chat_closed_footer')}
         </div>
       )}
     </div>

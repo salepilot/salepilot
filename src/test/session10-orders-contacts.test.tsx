@@ -3,6 +3,8 @@ import React from 'react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, waitFor } from './test-utils';
+import { AppProviders } from '@/app/providers';
+import { MemoryRouter } from 'react-router-dom';
 import { sanitizeCsvField, generateCsv } from '@/features/orders/components/csvUtils';
 import { can } from '@/features/auth/model/permissions';
 import { MaskedValue } from '@/shared/ui/molecules';
@@ -26,12 +28,24 @@ beforeAll(() => {
   }
 });
 
-// Mock AuthContext so `can('orders:write')` returns true for test user
-vi.mock('@/features/auth/model/AuthContext', () => ({
-  useAuth: () => ({
+// Mock AuthContext
+const { mockAuthValue } = vi.hoisted(() => ({
+  mockAuthValue: {
     user: { id: 'u1', role: 'admin', email: 'admin@ejemplo.com', name: 'Admin Test' },
+    isAuthenticated: true,
+    isLoadingSession: false,
     can: (action: string) => action === 'orders:write' || action === 'contacts:write',
-  }),
+  }
+}));
+
+vi.mock('@/features/auth/model/AuthContext', () => ({
+  useAuth: () => mockAuthValue,
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+vi.mock('@/features/auth', () => ({
+  useAuth: () => mockAuthValue,
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 // Mock useUpdateOrderStatus mutation

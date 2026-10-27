@@ -13,16 +13,12 @@ describe('Feature: Onboarding', () => {
   });
 
   it('renders OnboardingChecklist with progress, steps and toggle functionality', async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
     render(
-      <QueryClientProvider client={queryClient}>
+      <AppProviders>
         <MemoryRouter>
           <OnboardingChecklist defaultExpanded={true} />
         </MemoryRouter>
-      </QueryClientProvider>
+      </AppProviders>
     );
 
     // Verify checklist loads

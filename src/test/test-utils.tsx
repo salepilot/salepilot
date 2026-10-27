@@ -18,11 +18,21 @@ export const createTestQueryClient = () => {
   return client;
 };
 
+import { AuthProvider } from '@/features/auth/model/AuthContext';
+import { RealtimeProvider } from '@/shared/realtime';
+import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext';
+
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
   const [testClient] = React.useState(() => createTestQueryClient());
   return (
     <QueryClientProvider client={testClient}>
-      <BrowserRouter>{children}</BrowserRouter>
+      <RealtimeProvider>
+        <AuthProvider>
+          <SubscriptionProvider>
+            <BrowserRouter>{children}</BrowserRouter>
+          </SubscriptionProvider>
+        </AuthProvider>
+      </RealtimeProvider>
     </QueryClientProvider>
   );
 };

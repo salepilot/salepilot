@@ -38,11 +38,11 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
   }, [localSearch, onSearchChange, searchTerm]);
 
   const filters: { label: string; value: ConversationStatusFilter | 'all' }[] = [
-    { label: t('conversations.filters.all', 'Todos'), value: 'all' },
-    { label: t('conversations.filters.bot_active', 'Bot activo'), value: 'bot_active' },
-    { label: t('conversations.filters.waiting_agent', 'Esperando asesor'), value: 'waiting_agent' },
-    { label: t('conversations.filters.agent_active', 'Mías'), value: 'agent_active' },
-    { label: t('conversations.filters.closed', 'Cerradas'), value: 'closed' },
+    { label: t('conversations.filters.all'), value: 'all' },
+    { label: t('conversations.filters.bot_active'), value: 'bot_active' },
+    { label: t('conversations.filters.waiting_agent'), value: 'waiting_agent' },
+    { label: t('conversations.filters.agent_active'), value: 'agent_active' },
+    { label: t('conversations.filters.closed'), value: 'closed' },
   ];
 
   return (
@@ -51,8 +51,8 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
         <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
         <input 
           type="text"
-          aria-label={t('conversations.search_label', 'Buscar conversaciones')}
-          placeholder={t('conversations.search_placeholder', 'Buscar por cliente...')}
+          aria-label={t('conversations.search_label')}
+          placeholder={t('conversations.search_placeholder')}
           value={localSearch}
           onChange={(e) => setLocalSearch(e.target.value)}
           className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-gray-50 transition-all"

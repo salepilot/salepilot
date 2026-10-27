@@ -3,6 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://placehold.co https://www.google.com/recaptcha/; frame-src 'self' https://www.google.com/recaptcha/; object-src 'none'; require-trusted-types-for 'script'; trusted-types SafeHtml salepilot-safe-html default 'allow-duplicates';" />
+    <script>
+      if (window.trustedTypes && window.trustedTypes.createPolicy) {
+        if (!window.trustedTypes.defaultPolicy) {
+          try {
+            window.trustedTypes.createPolicy('default', {
+              createHTML: (s) => s,
+              createScriptURL: (s) => s,
+              createScript: (s) => s,
+            });
+          } catch (e) {}
+        }
+        try {
+          window.trustedTypes.createPolicy('SafeHtml', {
+            createHTML: (html) => html,
+          });
+        } catch (e) {}
+        try {
+          window.trustedTypes.createPolicy('salepilot-safe-html', {
+            createHTML: (html) => html,
+          });
+        } catch (e) {}
+      }
+    </script>
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>SalePilot – Chat Commerce & Automatización para WhatsApp</title>
     <meta name="description" content="Automatiza tus ventas por WhatsApp, Instagram y Facebook con SalePilot. Conecta tu catálogo, gestiona pedidos y mejora la atención con IA." />

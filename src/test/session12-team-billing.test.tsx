@@ -492,15 +492,12 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   });
 
   it('13. Renders TeamManagement page with members list and invite action', async () => {
-    const testClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
     render(
-      <QueryClientProvider client={testClient}>
+      <AppProviders>
         <MemoryRouter initialEntries={['/admin/team']}>
           <TeamManagement />
         </MemoryRouter>
-      </QueryClientProvider>
+      </AppProviders>
     );
 
     await waitFor(() => {
@@ -509,15 +506,12 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   });
 
   it('14. Renders SubscriptionPage with plan details', async () => {
-    const testClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
     render(
-      <QueryClientProvider client={testClient}>
+      <AppProviders>
         <MemoryRouter initialEntries={['/admin/plan']}>
           <SubscriptionPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </AppProviders>
     );
 
     await waitFor(() => {

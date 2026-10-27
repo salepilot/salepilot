@@ -48,10 +48,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           </div>
           <div>
             <h1 className="font-bold text-gray-900 text-base leading-tight">
-              {t('conversations.title', 'Conversaciones')}
+              {t('conversations.title')}
             </h1>
             <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">
-              {t('conversations.subtitle', 'Bandeja de entrada')}
+              {t('conversations.subtitle')}
             </p>
           </div>
         </div>
@@ -60,7 +60,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           onClick={onNewLeadClick}
           variant="ghost"
           className="text-primary hover:bg-primary/5"
-          aria-label={t('conversations.new_lead', 'Nuevo Lead')}
+          aria-label={t('conversations.new_lead')}
         />
       </div>
 
@@ -76,7 +76,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         {isLoading && conversations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3 text-gray-400">
             <Spinner size="lg" />
-            <p className="text-sm">{t('common.loading', 'Cargando...')}</p>
+            <p className="text-sm">{t('common.loading')}</p>
           </div>
         ) : conversations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 p-8 text-center gap-4">
@@ -84,9 +84,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               <MessageSquare size={32} />
             </div>
             <div>
-              <p className="text-gray-900 font-medium">{t('conversations.empty.title', 'Sin conversaciones')}</p>
+              <p className="text-gray-900 font-medium">{t('conversations.empty.title')}</p>
               <p className="text-xs text-gray-500 mt-1">
-                {t('conversations.empty.description', 'No encontramos chats que coincidan con tus filtros.')}
+                {t('conversations.empty.description')}
               </p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   disabled={isFetchingNextPage}
                   className="text-xs font-medium text-primary hover:underline disabled:text-gray-400"
                 >
-                  {isFetchingNextPage ? t('common.loading', 'Cargando...') : t('common.load_more', 'Ver más')}
+                  {isFetchingNextPage ? t('common.loading') : t('common.load_more')}
                 </button>
               </div>
             )}

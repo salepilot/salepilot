@@ -71,10 +71,10 @@ class InMemoryDatabase {
 
   // Onboarding
   onboardingSteps = [
-    { id: 'connect_channel', title: 'Conectar un canal de mensajería', completed: true, order: 1 },
-    { id: 'sync_catalog', title: 'Configurar o sincronizar el catálogo de productos', completed: true, order: 2 },
-    { id: 'test_bot', title: 'Probar el bot en el simulador o canal en vivo', completed: false, order: 3 },
-    { id: 'invite_team', title: 'Invitar al equipo comercial', completed: false, order: 4 },
+    { id: 'connect_channel', label: 'Conectar un canal de mensajería', completed: true, order: 1 },
+    { id: 'sync_catalog', label: 'Configurar o sincronizar el catálogo de productos', completed: true, order: 2 },
+    { id: 'test_bot', label: 'Probar el bot en el simulador o canal en vivo', completed: false, order: 3 },
+    { id: 'invite_team', label: 'Invitar al equipo comercial', completed: false, order: 4 },
   ];
 
   trialExtensionRequested: boolean = false;
@@ -211,25 +211,26 @@ class InMemoryDatabase {
     };
   }
 
-  getUsage(): Record<string, { used: number; limit: number; percentage: number }> {
+  getUsage(): { items: { date: string; metric: string; count: number }[]; nextCursor: string | null } {
     const entitlements = this.getEntitlements();
     const dev = mockDevState.getState();
+    const today = new Date().toISOString().split('T')[0];
 
-    const result: Record<string, { used: number; limit: number; percentage: number }> = {};
+    const items: { date: string; metric: string; count: number }[] = [];
     const keys: (keyof typeof entitlements.limits)[] = ['messages_month', 'channels', 'seats', 'connectors', 'ai_tokens'];
 
     keys.forEach((key) => {
       const limit = entitlements.limits[key];
       const pct = dev.usagePercentages[key] ?? 20;
       const used = Math.round((limit * pct) / 100);
-      result[key] = {
-        used,
-        limit,
-        percentage: pct,
-      };
+      items.push({
+        date: today,
+        metric: key,
+        count: used,
+      });
     });
 
-    return result;
+    return { items, nextCursor: null };
   }
 
   reset(): void {
@@ -247,6 +248,12 @@ class InMemoryDatabase {
     this.orders = [...mockOrders];
     this.plans = [...mockPlans];
     this.botConfig = { ...mockBotConfigData };
+    this.onboardingSteps = [
+      { id: 'connect_channel', label: 'Conectar un canal de mensajería', completed: true, order: 1 },
+      { id: 'sync_catalog', label: 'Configurar o sincronizar el catálogo de productos', completed: true, order: 2 },
+      { id: 'test_bot', label: 'Probar el bot en el simulador o canal en vivo', completed: false, order: 3 },
+      { id: 'invite_team', label: 'Invitar al equipo comercial', completed: false, order: 4 },
+    ];
     this.carts.clear();
     this.checkouts.clear();
     this.idempotentOrders.clear();
