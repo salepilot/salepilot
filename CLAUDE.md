@@ -4,12 +4,17 @@
 - Apps: <una app | monorepo con apps/admin y apps/store + packages/*>
 - Tienda: <SPA | SSR con <framework>>
 - Dominios de la tienda: <subdominio por negocio | dominio propio del cliente>
+- Mapa de superficies: panel en <host del panel>; tienda en <slug>.<dominio>; en local: panel en
+  localhost y tienda en <slug>.localhost (o un puerto por app)
 - Librerías que se conservan del front actual: <ver docs/decisiones.md>
 
 ## Reglas
 - Solo front. React + TypeScript estricto + Vite. Backend simulado con OpenAPI + MSW.
 - Páginas existentes: NO reescribir desde cero; auditar, refactorizar y completar.
 - Mobile first (360 px). Clean code y SOLID: la UI depende de puertos, no de fetch/SSE.
+- Dos superficies separadas por host: PANEL (privado; "/" = dashboard o login) y TIENDA (pública, del
+  host de cada negocio; "/" = inicio de la tienda). Las rutas de una nunca se registran en el router de
+  la otra. La tienda se configura y publica desde el panel ("Mi tienda", Sesión 11B).
 - Arquitectura por features: app → features → shared. Una feature no importa de otra.
 - Prohibido any, @ts-ignore, console.log y dangerouslySetInnerHTML (única excepción: SafeHtml, abajo).
 - Tipos de API generados desde api/openapi.yaml; nunca a mano.
@@ -22,7 +27,7 @@
   Checkout → Confirmación; la compra tradicional funciona sin el bot; Atomic Design y design tokens;
   Baymard como referencia de principios (no citar cifras de memoria); sin patrones engañosos, cargos
   ocultos, urgencia artificial ni opciones preseleccionadas que perjudiquen; el bot recomienda solo del
-  catálogo real, añade al carrito solo por acción explícita, el backend valida y el bot no confirma
+  catálogo real, añade al carrito solo por acción explicita, el backend valida y el bot no confirma
   ventas; no inventar colores de marca si ya hay identidad visual.
 - Todo prompt de pantalla o funcionalidad (tienda y panel) incluye: objetivo, contexto, flujo afectado,
   componentes afectados, comportamiento esperado, estados (carga, error, éxito, sin datos), responsive,

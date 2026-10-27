@@ -124,6 +124,8 @@ Quién puede cambiar cada estado del pedido (a mano):
 | Suscripción | `trialing` · `active` · `past_due` · `canceled` · `trial_expired` · `free` (fijo, de la guía) |
 | Producto (tienda) | disponibilidad `in_stock` · `low_stock` (solo con dato real) · `out_of_stock` · `backorder` |
 | Checkout | `open` · `completed` · `expired` |
+| Tienda (`store status`) | `draft` (en preparación) · `published` · `suspended` (por la plataforma, con motivo) |
+| Dominio propio | `pending_dns` · `verified` · `failed` |
 
 ## 4. Roles y permisos por operación (`x-roles`)
 
@@ -146,10 +148,13 @@ Roles: **owner** (dueño, uno o más), **admin**, **agent** (asesor), **viewer**
 | Ver equipo | ✔ | ✔ | ✔ | ✔ |
 | Invitar, cambiar rol, eliminar miembro | ✔ | ✔ (no puede crear ni tocar owners) | ✘ | ✘ |
 | Cambiar su propia disponibilidad | ✔ | ✔ | ✔ | ✘ |
+| Ver configuración de la tienda (Mi tienda) | ✔ | ✔ | ✘ | ✔ |
+| Editar configuración de la tienda | ✔ | ✔ | ✘ | ✘ |
+| Publicar / despublicar la tienda | ✔ | ✔ | ✘ | ✘ |
 | Ver plan y consumo | ✔ | ✔ | ✘ | ✘ |
 | Cambiar plan, cancelar, abrir portal de facturación | ✔ | ✘ | ✘ | ✘ |
 | Onboarding (ver y marcar pasos) | ✔ | ✔ | ✘ | ✘ |
-| Operaciones `/store/*` | público (el negocio se resuelve por dominio) | | | |
+| Operaciones `/store/*` | público (el negocio se resuelve por el host; host sin negocio = 404 `store_not_found`; tienda en `draft` = solo `/store/config` con su estado) | | | |
 
 Reglas fijas: no se puede quitar al último owner; nadie cambia su propio rol; el tenant sale del token, nunca de un parámetro.
 
