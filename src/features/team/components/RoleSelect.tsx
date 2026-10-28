@@ -38,7 +38,7 @@ export const RoleSelect: React.FC<RoleSelectProps> = ({
       </Select>
 
       {isDisabled && (
-        <div className="absolute bottom-full left-0 mb-1 hidden group-hover:block bg-gray-900 text-white text-[10px] rounded px-2 py-1 whitespace-nowrap shadow-lg z-10">
+        <div className="absolute bottom-full left-0 mb-1 hidden group-hover:block bg-[var(--color-text)] text-white text-[10px] rounded px-2 py-1 whitespace-nowrap shadow-lg z-10">
           {tooltipMessage}
         </div>
       )}

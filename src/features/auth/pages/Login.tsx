@@ -3,28 +3,30 @@ import { Card, Badge } from '@/shared/ui';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { LoginForm } from '../components/LoginForm';
-import { useLoginMutation } from '../api/useAuthApi';
+import { useAuth } from '../model/AuthContext';
 import { type LoginFormValues } from '../model/validation';
 import { getInternalReturnPath } from '../model/returnPath';
 import { useState } from 'react';
 
 export const Login = () => {
   const { t } = useTranslation();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
-  const loginMutation = useLoginMutation();
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleLogin = async (data: LoginFormValues) => {
     setError(null);
-    
+    setIsSubmitting(true);
+
     try {
-      await loginMutation.mutateAsync({
-        email: data.email,
-        password: data.password,
-      });
-      
+      const authenticated = await login(data.email, data.password);
+      if (!authenticated) {
+        setError(t('auth.errorInvalidCredentials'));
+        return;
+      }
+
       navigate(getInternalReturnPath(location.state, ''), { replace: true });
     } catch (err: unknown) {
       if (typeof err === 'object' && err !== null && 'status' in err && err.status === 429) {
@@ -32,6 +34,8 @@ export const Login = () => {
       } else {
         setError(t('auth.errorInvalidCredentials'));
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -50,7 +54,7 @@ export const Login = () => {
           </div>
         )}
 
-        <LoginForm onSubmit={handleLogin} isLoading={loginMutation.isPending} />
+        <LoginForm onSubmit={handleLogin} isLoading={isSubmitting} />
 
         <div className="text-center">
           <Link

@@ -4,11 +4,13 @@ import { getDevState, getServerTime } from './devState';
 import { storeHandlers } from './storeHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
+import { channelsHandlers } from './channelsHandlers';
 
 export const handlers = [
   ...storeHandlers,
   ...storeSettingsHandlers,
   ...ordersHandlers,
+  ...channelsHandlers,
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {
@@ -197,38 +199,6 @@ export const handlers = [
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     db.botConfig = { ...db.botConfig, ...body };
     return HttpResponse.json(db.botConfig);
-  }),
-
-  // 23. GET /channels
-  http.get('/api/v1/channels', () => {
-    return HttpResponse.json({ items: db.channels, nextCursor: null });
-  }),
-
-  // 24. PATCH /channels/{id}
-  http.patch('/api/v1/channels/:id', async ({ params, request }) => {
-    const ch = db.channels.find((c) => c.id === params.id);
-    if (!ch) {
-      return HttpResponse.json({ code: 'not_found', message: 'Canal no encontrado', requestId: 'req_404' }, { status: 404 });
-    }
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    Object.assign(ch, body);
-    return HttpResponse.json(ch);
-  }),
-
-  // 25. GET /integrations
-  http.get('/api/v1/integrations', () => {
-    return HttpResponse.json({ items: db.integrations, nextCursor: null });
-  }),
-
-  // 26. PATCH /integrations/{id}
-  http.patch('/api/v1/integrations/:id', async ({ params, request }) => {
-    const int = db.integrations.find((i) => i.id === params.id);
-    if (!int) {
-      return HttpResponse.json({ code: 'not_found', message: 'Integración no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    Object.assign(int, body);
-    return HttpResponse.json(int);
   }),
 
   // 27. GET /team/members

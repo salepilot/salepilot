@@ -830,6 +830,54 @@ paths:
                   nextCursor:
                     type: [string, "null"]
 
+  /channels/connect-sessions:
+    post:
+      summary: Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
+      description: >
+        El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor.
+        El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor
+        vuelve a /channels?connected={channelId} o /channels?error={code}.
+      operationId: createChannelConnectSession
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, name]
+              properties:
+                type:
+                  type: string
+                  enum: [whatsapp, instagram, messenger, webchat]
+                name:
+                  type: string
+                  maxLength: 80
+                  example: WhatsApp Ventas
+      responses:
+        '201':
+          description: Sesión creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizationUrl]
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+                    example: https://www.facebook.com/dialog/oauth?client_id=1
+        '402':
+          description: El plan no permite más canales (code plan_limit_reached)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /channels/{id}:
     patch:
       summary: Actualizar estado o ajustes de un canal

@@ -39,18 +39,18 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="w-full lg:w-96 border-r border-gray-100 flex flex-col bg-white h-full overflow-hidden">
+    <div className="w-full lg:w-96 border-r border-[var(--color-border)] flex flex-col bg-[var(--color-surface)] h-full overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
+      <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between bg-[var(--color-surface)] shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
             <MessageSquare size={20} />
           </div>
           <div>
-            <h1 className="font-bold text-gray-900 text-base leading-tight">
+            <h1 className="font-bold text-[var(--color-text)] text-base leading-tight">
               {t('conversations.title')}
             </h1>
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">
+            <p className="text-[10px] text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
               {t('conversations.subtitle')}
             </p>
           </div>
@@ -74,18 +74,18 @@ export const ConversationList: React.FC<ConversationListProps> = ({
       {/* List content */}
       <div className="flex-1 overflow-y-auto no-scrollbar divide-y divide-gray-50">
         {isLoading && conversations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-gray-400">
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-[var(--color-text-subtle)]">
             <Spinner size="lg" />
             <p className="text-sm">{t('common.loading')}</p>
           </div>
         ) : conversations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 p-8 text-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center text-gray-300">
+            <div className="w-16 h-16 rounded-full bg-[var(--color-surface-subtle)] flex items-center justify-center text-[var(--color-text-subtle)]">
               <MessageSquare size={32} />
             </div>
             <div>
-              <p className="text-gray-900 font-medium">{t('conversations.empty.title')}</p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-[var(--color-text)] font-medium">{t('conversations.empty.title')}</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">
                 {t('conversations.empty.description')}
               </p>
             </div>
@@ -106,7 +106,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                 <button
                   onClick={onLoadMore}
                   disabled={isFetchingNextPage}
-                  className="text-xs font-medium text-primary hover:underline disabled:text-gray-400"
+                  className="text-xs font-medium text-primary hover:underline disabled:text-[var(--color-text-subtle)]"
                 >
                   {isFetchingNextPage ? t('common.loading') : t('common.load_more')}
                 </button>

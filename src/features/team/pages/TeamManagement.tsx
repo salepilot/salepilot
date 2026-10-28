@@ -92,12 +92,12 @@ export const TeamManagement = () => {
   if (user?.role && !can(user.role, 'team:read')) {
     return (
       <div className="max-w-5xl mx-auto p-4">
-        <div className="flex flex-col items-center justify-center text-center p-8 bg-gray-50 rounded-2xl border border-gray-200">
-          <div className="p-3 bg-red-100 text-red-600 rounded-full mb-3">
+        <div className="flex flex-col items-center justify-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
+          <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-full mb-3">
             <ShieldAlert size={28} />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">Acceso No Autorizado</h2>
-          <p className="text-sm text-gray-500 mt-1 max-w-md">
+          <h2 className="text-lg font-bold text-[var(--color-text)]">Acceso No Autorizado</h2>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">
             No tienes los permisos necesarios para ver o gestionar el equipo de trabajo.
           </p>
         </div>
@@ -142,12 +142,12 @@ export const TeamManagement = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900">Equipo y Accesos</h1>
+            <h1 className="text-2xl font-bold text-[var(--color-text)]">Equipo y Accesos</h1>
             <Badge variant="info" className="text-[11px]">
               {members.length} Colaboradores
             </Badge>
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[var(--color-text-muted)]">
             Gestiona quién trabaja en la cuenta y los permisos asignados por rol
           </p>
         </div>
@@ -172,7 +172,7 @@ export const TeamManagement = () => {
 
       {/* Active Members Section */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
+        <h2 className="text-sm font-bold text-[var(--color-text)] uppercase tracking-wider">
           Miembros Activos
         </h2>
 

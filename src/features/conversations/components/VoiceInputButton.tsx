@@ -53,7 +53,7 @@ export const VoiceInputButton = ({ onResult }: { onResult: (text: string) => voi
     <button
       type="button"
       onClick={startDictation}
-      className="p-2 text-gray-500 hover:text-indigo-600 rounded-lg hover:bg-gray-100 transition-colors"
+      className="p-2 text-[var(--color-text-muted)] hover:text-indigo-600 rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors"
       title="Dictar mensaje por voz"
     >
       <Mic size={20} />

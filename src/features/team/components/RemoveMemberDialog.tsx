@@ -40,7 +40,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
       title={
         <span className="flex items-center gap-3">
           <span
-            className={`p-3 rounded-xl shrink-0 ${isBlocked ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-600'}`}
+            className={`p-3 rounded-xl shrink-0 ${isBlocked ? 'bg-amber-100 text-[var(--color-warning-text)]' : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'}`}
           >
             <AlertTriangle size={24} aria-hidden="true" />
           </span>
@@ -51,7 +51,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
     >
       {isBlocked ? (
         <div className="space-y-3">
-          <p className="text-sm text-[var(--color-text)] bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+          <p className="text-sm text-[var(--color-text)] bg-[var(--color-warning-bg)] border border-amber-200 p-3.5 rounded-xl">
             {isSelf ? t('teamDialogs.removeSelfBlocked') : t('teamDialogs.removeLastOwnerBlocked')}
           </p>
           <div className="flex justify-end pt-2">

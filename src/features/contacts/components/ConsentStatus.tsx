@@ -12,11 +12,11 @@ export const ConsentStatus: React.FC<ConsentStatusProps> = ({
   consentDate,
 }) => {
   return (
-    <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100 space-y-2">
+    <div className="bg-[var(--color-surface-subtle)] p-3 rounded-2xl border border-[var(--color-border)] space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+        <span className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-1.5">
           {isOptedOut ? (
-            <ShieldAlert size={14} className="text-amber-600" />
+            <ShieldAlert size={14} className="text-[var(--color-warning-text)]" />
           ) : (
             <ShieldCheck size={14} className="text-emerald-600" />
           )}
@@ -36,7 +36,7 @@ export const ConsentStatus: React.FC<ConsentStatusProps> = ({
         )}
       </div>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-[var(--color-text-muted)]">
         {isOptedOut ? (
           <span className="text-amber-700 font-medium">
             El cliente envió palabra clave de cancelación (STOP). No enviar comunicaciones comerciales automáticas.

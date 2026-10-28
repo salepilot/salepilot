@@ -91,7 +91,7 @@ export const VerifyEmail = () => {
 
         {status === 'expired' && (
           <>
-            <div className="mx-auto w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center">
+            <div className="mx-auto w-16 h-16 bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] rounded-2xl flex items-center justify-center">
               <Clock className="w-8 h-8" />
             </div>
             <div className="space-y-1">
@@ -122,7 +122,7 @@ export const VerifyEmail = () => {
 
         {status === 'error' && (
           <>
-            <div className="mx-auto w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center">
+            <div className="mx-auto w-16 h-16 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-2xl flex items-center justify-center">
               <XCircle className="w-8 h-8" />
             </div>
             <div className="space-y-1">

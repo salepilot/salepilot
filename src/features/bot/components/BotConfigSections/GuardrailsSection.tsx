@@ -39,14 +39,14 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-          <Shield size={18} className="text-red-600" />
+        <h3 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+          <Shield size={18} className="text-[var(--color-danger)]" />
           <span>Límites y Seguridad (Guardrails)</span>
         </h3>
-        <p className="text-xs text-gray-500">Establece restricciones estrictas para evitar ofertas no autorizadas o temas sensibles.</p>
+        <p className="text-xs text-[var(--color-text-muted)]">Establece restricciones estrictas para evitar ofertas no autorizadas o temas sensibles.</p>
       </div>
 
-      <div className="p-4 bg-red-50/50 rounded-2xl border border-red-100 space-y-4">
+      <div className="p-4 bg-[var(--color-danger-bg)]/50 rounded-2xl border border-red-100 space-y-4">
         <FormField
           label="Descuento Máximo Permitido (%)"
           error={errors.maxDiscountPercentage?.message}
@@ -62,7 +62,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({
                 max={100}
                 className="pr-8"
               />
-              <Percent size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Percent size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)]" />
             </div>
             <span className="text-xs font-semibold text-red-900">
               {maxDiscountPercentage}% máx
@@ -114,7 +114,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({
                     <Badge
                       key={`${topic}_${index}`}
                       variant="danger"
-                      className="text-xs py-1 px-2.5 flex items-center gap-1.5 bg-red-100 text-red-900 border border-red-200"
+                      className="text-xs py-1 px-2.5 flex items-center gap-1.5 bg-[var(--color-danger-bg)] text-red-900 border border-red-200"
                     >
                       <span>{topic}</span>
                       {!readOnly && (
@@ -130,7 +130,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({
                     </Badge>
                   ))}
                   {forbiddenTopics.length === 0 && (
-                    <p className="text-xs text-gray-400 italic">Sin temas prohibidos configurados.</p>
+                    <p className="text-xs text-[var(--color-text-subtle)] italic">Sin temas prohibidos configurados.</p>
                   )}
                 </div>
               </div>

@@ -1,111 +1,87 @@
 import React from 'react';
 import type { ChannelViewModel } from '../api/mappers';
-import { Card, Badge, Switch, Button } from '@/shared/ui';
+import { Card, Badge, Switch } from '@/shared/ui';
 import { MessageSquare, Instagram, Facebook, Globe, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { formatDateTime, useTranslation } from '@/shared/i18n';
+import { CHANNEL_STATUSES } from '../channels.constants';
 
 interface ChannelCardProps {
   channel: ChannelViewModel;
   onToggleStatus: (id: string, newStatus: 'active' | 'inactive') => void;
-  onConfigure?: (channel: ChannelViewModel) => void;
   isUpdating?: boolean;
   readOnly?: boolean;
 }
 
-export const ChannelCard: React.FC<ChannelCardProps> = ({
-  channel,
-  onToggleStatus,
-  onConfigure,
-  isUpdating = false,
-  readOnly = false,
-}) => {
-  const renderIcon = () => {
-    switch (channel.type) {
-      case 'whatsapp':
-        return <MessageSquare size={20} className="text-green-600" />;
-      case 'instagram':
-        return <Instagram size={20} className="text-pink-600" />;
-      case 'messenger':
-        return <Facebook size={20} className="text-blue-600" />;
-      case 'web_chat':
-        return <Globe size={20} className="text-indigo-600" />;
-      default:
-        return <MessageSquare size={20} className="text-gray-600" />;
-    }
-  };
+const ICONS = {
+  whatsapp: { Icon: MessageSquare, color: 'text-[var(--color-success-text)]' },
+  instagram: { Icon: Instagram, color: 'text-pink-600' },
+  messenger: { Icon: Facebook, color: 'text-[var(--color-primary)]' },
+  web_chat: { Icon: Globe, color: 'text-indigo-600' },
+} as const;
+
+export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatus, isUpdating = false, readOnly = false }) => {
+  const { t } = useTranslation();
+  const { Icon, color } = ICONS[channel.type];
 
   const renderStatusBadge = () => {
     if (channel.status === 'active') {
       return (
         <Badge variant="success" className="gap-1 text-xs">
-          <CheckCircle2 size={12} /> Conectado
+          <CheckCircle2 aria-hidden="true" size={12} /> {t('settings.channelCard.connected')}
         </Badge>
       );
     }
-    if ((channel as any).statusRaw === 'needs_attention') {
+    if (channel.connectionStatus === CHANNEL_STATUSES.needsAttention) {
       return (
         <Badge variant="warning" className="gap-1 text-xs">
-          <AlertTriangle size={12} /> Requiere Atención
+          <AlertTriangle aria-hidden="true" size={12} /> {t('settings.channelCard.needsAttention')}
         </Badge>
       );
     }
     return (
       <Badge variant="neutral" className="gap-1 text-xs">
-        <XCircle size={12} /> Desconectado
+        <XCircle aria-hidden="true" size={12} /> {t('settings.channelCard.disconnected')}
       </Badge>
     );
   };
 
-  const maskedAccount = channel.phoneNumber
-    ? `•••• •••• ${channel.phoneNumber.slice(-4)}`
-    : `@${channel.name.toLowerCase().replace(/\s+/g, '_')}_oficial`;
+  // Solo se muestra la cuenta si el servidor la informa; no se inventan identificadores.
+  const maskedAccount = channel.phoneNumber ? `•••• •••• ${channel.phoneNumber.slice(-4)}` : t('settings.connect.accountUnknown');
 
   return (
-    <Card className="p-5 space-y-4 hover:border-gray-300 transition-all shadow-xs">
+    <Card className="p-5 space-y-4 hover:border-[var(--color-border-strong)] transition-all">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center shrink-0">
-            {renderIcon()}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+            <Icon aria-hidden="true" size={20} className={color} />
           </div>
-          <div>
-            <h3 className="font-bold text-sm text-gray-900 leading-tight">{channel.name}</h3>
-            <p className="text-xs font-mono text-gray-500">{maskedAccount}</p>
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{channel.name}</h3>
+            <p className="text-xs font-mono text-[var(--color-text-muted)]">{maskedAccount}</p>
           </div>
         </div>
-
         <div className="shrink-0">{renderStatusBadge()}</div>
       </div>
 
-      <div className="p-3 bg-gray-50/80 rounded-xl flex items-center justify-between text-xs text-gray-600 border border-gray-100">
-        <span>Última sincronización:</span>
-        <span className="font-medium text-gray-800">
-          {channel.lastSyncAt ? new Date(channel.lastSyncAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Nunca'}
+      <div className="p-3 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-between text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
+        <span>{t('settings.channelCard.lastSync')}</span>
+        <span className="font-medium text-[var(--color-text)]">
+          {channel.lastSyncAt
+            ? formatDateTime(channel.lastSyncAt, { dateStyle: undefined, timeStyle: 'short' })
+            : t('settings.channelCard.neverSynced')}
         </span>
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-gray-100 gap-3">
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={channel.status === 'active'}
-            onChange={(checked) => onToggleStatus(channel.id, checked ? 'active' : 'inactive')}
-            disabled={readOnly || isUpdating}
-            aria-label={`Activar o desactivar canal ${channel.name}`}
-          />
-          <span className="text-xs text-gray-500 font-medium">
-            {channel.status === 'active' ? 'Canal Activo' : 'Inactivo'}
-          </span>
-        </div>
-
-        {onConfigure && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onConfigure(channel)}
-            className="text-xs py-1.5"
-          >
-            Configurar
-          </Button>
-        )}
+      <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-border)]">
+        <Switch
+          checked={channel.status === 'active'}
+          onChange={(event) => onToggleStatus(channel.id, event.target.checked ? 'active' : 'inactive')}
+          disabled={readOnly || isUpdating}
+          aria-label={t('settings.connect.toggleChannel', { name: channel.name })}
+        />
+        <span className="text-xs text-[var(--color-text-muted)] font-medium">
+          {channel.status === 'active' ? t('settings.channelCard.active') : t('settings.channelCard.inactive')}
+        </span>
       </div>
     </Card>
   );

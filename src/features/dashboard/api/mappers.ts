@@ -1,28 +1,8 @@
-export interface KpiMetricDto {
-  current: number;
-  previous: number;
-  changePercentage: number;
-}
+import type { paths } from '@/shared/api/schema';
+import { formatCurrencyCOP, formatDuration, formatNumber } from '@/shared/i18n';
 
-export interface DailyPointDto {
-  date: string;
-  conversations: number;
-  sales: number;
-  revenueCop: number;
-}
-
-export interface MetricsSummaryDto {
-  kpis: {
-    totalConversations: KpiMetricDto;
-    avgResponseTimeSeconds: KpiMetricDto;
-    botResolutionRate: KpiMetricDto;
-    handoverRate: KpiMetricDto;
-    orderConversion: KpiMetricDto;
-    totalRevenueCop: KpiMetricDto;
-    avgTicketCop: KpiMetricDto;
-  };
-  dailySeries: DailyPointDto[];
-}
+export type MetricsSummaryDto =
+  paths['/metrics/summary']['get']['responses'][200]['content']['application/json'];
 
 export interface KpiViewModel {
   value: number;
@@ -33,57 +13,37 @@ export interface KpiViewModel {
 export interface MetricsSummaryViewModel {
   kpis: {
     totalConversations: KpiViewModel;
-    avgResponseTimeSeconds: KpiViewModel;
-    botResolutionRate: KpiViewModel;
-    handoverRate: KpiViewModel;
-    orderConversion: KpiViewModel;
+    closedSales: KpiViewModel;
     totalRevenueCop: KpiViewModel;
-    avgTicketCop: KpiViewModel;
+    avgResponseTimeSeconds: KpiViewModel;
   };
-  dailySeries: DailyPointDto[];
+  dailySeries: MetricsSummaryDto['dailySeries'];
 }
 
-import { formatCurrencyCOP, formatDuration, formatNumber } from '@/shared/i18n';
-
-export const mapMetricsSummaryDtoToViewModel = (dto: MetricsSummaryDto): MetricsSummaryViewModel => {
-  return {
-    kpis: {
-      totalConversations: {
-        value: dto.kpis.totalConversations.current,
-        formattedValue: formatNumber(dto.kpis.totalConversations.current),
-        variation: dto.kpis.totalConversations.changePercentage,
-      },
-      avgResponseTimeSeconds: {
-        value: dto.kpis.avgResponseTimeSeconds.current,
-        formattedValue: formatDuration(dto.kpis.avgResponseTimeSeconds.current),
-        variation: dto.kpis.avgResponseTimeSeconds.changePercentage,
-      },
-      botResolutionRate: {
-        value: dto.kpis.botResolutionRate.current,
-        formattedValue: `${dto.kpis.botResolutionRate.current}%`,
-        variation: dto.kpis.botResolutionRate.changePercentage,
-      },
-      handoverRate: {
-        value: dto.kpis.handoverRate.current,
-        formattedValue: `${dto.kpis.handoverRate.current}%`,
-        variation: dto.kpis.handoverRate.changePercentage,
-      },
-      orderConversion: {
-        value: dto.kpis.orderConversion.current,
-        formattedValue: `${dto.kpis.orderConversion.current}%`,
-        variation: dto.kpis.orderConversion.changePercentage,
-      },
-      totalRevenueCop: {
-        value: dto.kpis.totalRevenueCop.current,
-        formattedValue: formatCurrencyCOP(dto.kpis.totalRevenueCop.current),
-        variation: dto.kpis.totalRevenueCop.changePercentage,
-      },
-      avgTicketCop: {
-        value: dto.kpis.avgTicketCop.current,
-        formattedValue: formatCurrencyCOP(dto.kpis.avgTicketCop.current),
-        variation: dto.kpis.avgTicketCop.changePercentage,
-      },
+export const mapMetricsSummaryDtoToViewModel = (
+  dto: MetricsSummaryDto
+): MetricsSummaryViewModel => ({
+  kpis: {
+    totalConversations: {
+      value: dto.kpis.totalConversations.current,
+      formattedValue: formatNumber(dto.kpis.totalConversations.current),
+      variation: dto.kpis.totalConversations.changePercentage,
     },
-    dailySeries: dto.dailySeries,
-  };
-};
+    closedSales: {
+      value: dto.kpis.closedSales.current,
+      formattedValue: formatNumber(dto.kpis.closedSales.current),
+      variation: dto.kpis.closedSales.changePercentage,
+    },
+    totalRevenueCop: {
+      value: dto.kpis.totalRevenueCop.current,
+      formattedValue: formatCurrencyCOP(dto.kpis.totalRevenueCop.current),
+      variation: dto.kpis.totalRevenueCop.changePercentage,
+    },
+    avgResponseTimeSeconds: {
+      value: dto.kpis.avgResponseTimeSeconds.current,
+      formattedValue: formatDuration(dto.kpis.avgResponseTimeSeconds.current),
+      variation: dto.kpis.avgResponseTimeSeconds.changePercentage,
+    },
+  },
+  dailySeries: dto.dailySeries,
+});

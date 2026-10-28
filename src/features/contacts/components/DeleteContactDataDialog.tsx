@@ -54,16 +54,16 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
       onClose={handleClose}
       title="Supresión de Datos Personales (Derecho ARCO / Habeas Data)"
     >
-      <div className="space-y-4 text-sm text-gray-700">
+      <div className="space-y-4 text-sm text-[var(--color-text)]">
         {statusMsg ? (
-          <div className="p-4 bg-green-50 text-green-800 rounded-xl flex items-center gap-2">
+          <div className="p-4 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-xl flex items-center gap-2">
             <CheckCircle2 size={18} />
             <p className="font-medium text-xs">{statusMsg}</p>
           </div>
         ) : step === 1 ? (
           <>
-            <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl flex items-start gap-2.5">
-              <AlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-[var(--color-warning-bg)] border border-amber-200 text-[var(--color-warning-text)] rounded-xl flex items-start gap-2.5">
+              <AlertTriangle size={20} className="text-[var(--color-warning-text)] shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <p className="font-semibold">Advertencia de Supresión Permanente</p>
                 <p>
@@ -73,11 +73,11 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
               </div>
             </div>
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Los registros contables de transacciones anteriores se mantendrán anonimizados únicamente para fines legales y tributarios.
             </p>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <Button variant="outline" size="sm" onClick={handleClose}>
                 Cancelar
               </Button>
@@ -93,7 +93,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
           </>
         ) : (
           <>
-            <div className="p-3 bg-red-50 border border-red-200 text-red-900 rounded-xl text-xs space-y-2">
+            <div className="p-3 bg-[var(--color-danger-bg)] border border-red-200 text-red-900 rounded-xl text-xs space-y-2">
               <p className="font-semibold">Confirmación requerida (Paso 2 de 2)</p>
               <p>
                 Para confirmar la supresión definitiva de los datos de <strong>{contact.name}</strong>,
@@ -109,7 +109,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
               autoFocus
             />
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <Button variant="outline" size="sm" onClick={() => setStep(1)}>
                 Atrás
               </Button>

@@ -120,7 +120,7 @@ export const Conversations = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] flex flex-col lg:flex-row bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+    <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] flex flex-col lg:flex-row bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] shadow-xs overflow-hidden">
       {/* 1. Conversations List (Left Panel) */}
       <div className={`w-full lg:w-auto h-full ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
@@ -169,12 +169,12 @@ export const Conversations = () => {
             showContactPanel={showContactPanel}
           />
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 text-gray-400 gap-4 p-8 text-center">
-            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center border border-gray-100 shadow-sm text-gray-200">
+          <div className="flex-1 flex flex-col items-center justify-center bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] gap-4 p-8 text-center">
+            <div className="w-20 h-20 rounded-full bg-[var(--color-surface)] flex items-center justify-center border border-[var(--color-border)] shadow-sm text-gray-200">
               <MessageSquareText size={40} />
             </div>
             <div>
-              <p className="text-gray-900 font-semibold text-lg">{t('conversations.select.title')}</p>
+              <p className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</p>
               <p className="text-sm max-w-xs mx-auto mt-1">
                 {t('conversations.select.description')}
               </p>
@@ -185,7 +185,7 @@ export const Conversations = () => {
 
       {/* 3. Contact Panel (Right Panel - Desktop) */}
       {id && activeConversation && showContactPanel && (
-        <div className="hidden lg:block h-full border-l border-gray-100">
+        <div className="hidden lg:block h-full border-l border-[var(--color-border)]">
           <ContactPanel conversation={activeConversation} />
         </div>
       )}

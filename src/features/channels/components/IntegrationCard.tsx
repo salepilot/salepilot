@@ -11,6 +11,15 @@ import {
   Unplug,
   Database,
 } from 'lucide-react';
+import { formatDateTime, useTranslation } from '@/shared/i18n';
+import { INTEGRATION_STATUSES } from '../channels.constants';
+import type { TranslationKey } from '@/shared/i18n/types';
+
+const PROVIDER_LABELS: Record<IntegrationViewModel['provider'], TranslationKey> = {
+  shopify: 'settings.integrationCard.providerShopify',
+  woocommerce: 'settings.integrationCard.providerWoo',
+  custom_webhook: 'settings.integrationCard.providerWebhook',
+};
 
 interface IntegrationCardProps {
   integration: IntegrationViewModel;
@@ -27,6 +36,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   isSyncing = false,
   readOnly = false,
 }) => {
+  const { t } = useTranslation();
   const [showConfirmDisconnect, setShowConfirmDisconnect] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
@@ -52,11 +62,11 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const renderProviderIcon = () => {
     switch (integration.provider) {
       case 'shopify':
-        return <ShoppingBag size={20} className="text-emerald-600" />;
-      case 'odoo':
-        return <Database size={20} className="text-purple-600" />;
-      default:
-        return <ShoppingBag size={20} className="text-indigo-600" />;
+        return <ShoppingBag aria-hidden="true" size={20} className="text-emerald-600" />;
+      case 'woocommerce':
+        return <ShoppingBag aria-hidden="true" size={20} className="text-purple-600" />;
+      case 'custom_webhook':
+        return <Database aria-hidden="true" size={20} className="text-indigo-600" />;
     }
   };
 
@@ -64,68 +74,68 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
     if (integration.status === 'connected') {
       return (
         <Badge variant="success" className="gap-1 text-xs">
-          <CheckCircle2 size={12} /> Conectado
+          <CheckCircle2 size={12} /> {t('settings.integrationCard.connected')}
         </Badge>
       );
     }
-    if ((integration as any).statusRaw === 'syncing' || isSyncing) {
+    if (integration.status === INTEGRATION_STATUSES.syncing || isSyncing) {
       return (
         <Badge variant="info" className="gap-1 text-xs">
-          <RefreshCw size={12} className="animate-spin" /> Sincronizando
+          <RefreshCw size={12} className="animate-spin" /> {t('settings.integrationCard.syncing')}
         </Badge>
       );
     }
-    if ((integration as any).statusRaw === 'sync_error') {
+    if (integration.status === INTEGRATION_STATUSES.syncError) {
       return (
         <Badge variant="danger" className="gap-1 text-xs">
-          <AlertTriangle size={12} /> Error Sincro
+          <AlertTriangle size={12} /> {t('settings.integrationCard.syncError')}
         </Badge>
       );
     }
     return (
       <Badge variant="neutral" className="gap-1 text-xs">
-        <XCircle size={12} /> Desconectado
+        <XCircle size={12} /> {t('settings.integrationCard.disconnected')}
       </Badge>
     );
   };
 
   return (
-    <Card className="p-5 space-y-4 shadow-xs hover:border-gray-300 transition-all">
+    <Card className="p-5 space-y-4 shadow-xs hover:border-[var(--color-border)] transition-all">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
             {renderProviderIcon()}
           </div>
           <div>
-            <h3 className="font-bold text-sm text-gray-900 leading-tight">{integration.name}</h3>
-            <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
-              {integration.provider}
+            <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight">{integration.name}</h3>
+            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
+              {t(PROVIDER_LABELS[integration.provider])}
             </p>
           </div>
         </div>
         <div className="shrink-0">{renderStatusBadge()}</div>
       </div>
 
-      {(integration as any).statusRaw === 'sync_error' && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
-          <AlertTriangle size={15} className="text-red-600 shrink-0" />
-          <span>Fallo de sincronización: Revisa las credenciales o vuelve a conectar.</span>
+      {integration.status === INTEGRATION_STATUSES.syncError && (
+        <div className="p-3 bg-[var(--color-danger-bg)] border border-red-200 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
+          <AlertTriangle size={15} className="text-[var(--color-danger)] shrink-0" />
+          <span>{t('settings.integrationCard.syncFailure')}</span>
         </div>
       )}
 
-      <div className="p-3 bg-gray-50/80 rounded-xl flex items-center justify-between text-xs text-gray-600 border border-gray-100">
+      <div className="p-3 bg-[var(--color-surface-subtle)]/80 rounded-xl flex items-center justify-between text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
         <span className="flex items-center gap-1.5">
-          <Clock size={13} className="text-gray-400" />
-          <span>Última Sincronización:</span>
+          <Clock size={13} className="text-[var(--color-text-subtle)]" />
+          <span>{t('settings.integrationCard.lastSync')}</span>
         </span>
-        <span className="font-medium text-gray-800">
-          {integration.connectedAt
-            ? new Date(integration.connectedAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-            : 'Pendiente'}
+        <span className="font-medium text-[var(--color-text)]">
+          {integration.lastSyncAt
+            ? formatDateTime(integration.lastSyncAt)
+            : t('settings.integrationCard.pending')}
         </span>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
         {integration.status === 'connected' ? (
           <>
             {!readOnly && (
@@ -135,10 +145,10 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 size="sm"
                 onClick={() => setShowConfirmDisconnect(true)}
                 disabled={isActionLoading || isSyncing}
-                className="text-xs py-1.5 text-red-700 border-red-200 hover:bg-red-50"
+                className="text-xs py-1.5 text-red-700 border-red-200 hover:bg-[var(--color-danger-bg)]"
               >
                 <Unplug size={13} className="mr-1" />
-                <span>Desconectar</span>
+                <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
             )}
             <Button
@@ -150,7 +160,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               className="text-xs py-1.5 gap-1"
             >
               <RefreshCw size={13} />
-              <span>Sincronizar Ahora</span>
+              <span>{t('settings.integrationCard.syncNow')}</span>
             </Button>
           </>
         ) : (
@@ -163,7 +173,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             disabled={readOnly}
             className="text-xs py-1.5"
           >
-            Conectar Integración
+            {t('settings.integrationCard.connect')}
           </Button>
         )}
       </div>
@@ -172,14 +182,14 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
       <Dialog
         isOpen={showConfirmDisconnect}
         onClose={() => setShowConfirmDisconnect(false)}
-        title="Confirmar Desconexión"
+        title={t('settings.integrationCard.confirmTitle')}
       >
         <div className="space-y-4 text-xs">
-          <p className="text-gray-600">
-            ¿Estás seguro de que deseas desconectar la integración <strong className="text-gray-900">{integration.name}</strong>?
+          <p className="text-[var(--color-text-muted)]">
+            {t('settings.integrationCard.confirmMessage', { name: integration.name })}
           </p>
-          <p className="text-gray-500">
-            Se detendrá la sincronización de inventario y pedidos con este proveedor.
+          <p className="text-[var(--color-text-muted)]">
+            {t('settings.integrationCard.confirmImpact')}
           </p>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -189,7 +199,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               size="sm"
               onClick={() => setShowConfirmDisconnect(false)}
             >
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button
               type="button"
@@ -198,7 +208,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               isLoading={isActionLoading}
               onClick={handleDisconnectConfirm}
             >
-              Desconectar
+              {t('settings.integrationCard.disconnect')}
             </Button>
           </div>
         </div>

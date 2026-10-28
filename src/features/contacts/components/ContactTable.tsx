@@ -28,8 +28,8 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts, onSelectCo
       </TableHeader>
       <TableBody>
         {contacts.map((contact) => (
-          <TableRow key={contact.id} className="hover:bg-gray-50/80 transition-colors">
-            <TableCell className="font-semibold text-gray-900">{contact.name}</TableCell>
+          <TableRow key={contact.id} className="hover:bg-[var(--color-surface-subtle)]/80 transition-colors">
+            <TableCell className="font-semibold text-[var(--color-text)]">{contact.name}</TableCell>
             <TableCell>
               <MaskedValue value={contact.phone || ''} type="phone" />
             </TableCell>
@@ -45,17 +45,17 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts, onSelectCo
                     </Badge>
                   ))
                 ) : (
-                  <span className="text-xs text-gray-400 italic">Sin etiquetas</span>
+                  <span className="text-xs text-[var(--color-text-subtle)] italic">Sin etiquetas</span>
                 )}
               </div>
             </TableCell>
             <TableCell className="font-mono text-xs">{contact.totalOrders}</TableCell>
-            <TableCell className="font-bold text-gray-900">{contact.totalSpent.formatted}</TableCell>
+            <TableCell className="font-bold text-[var(--color-text)]">{contact.totalSpent.formatted}</TableCell>
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
                 <Link
                   to={`/conversations?q=${encodeURIComponent(contact.phone || contact.name)}`}
-                  className="p-1.5 text-gray-400 hover:text-primary rounded-lg hover:bg-gray-100 transition-colors"
+                  className="p-1.5 text-[var(--color-text-subtle)] hover:text-primary rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors"
                   title="Ver conversación"
                   aria-label={`Ver conversación con ${contact.name}`}
                 >

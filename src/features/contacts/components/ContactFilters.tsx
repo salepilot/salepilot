@@ -28,7 +28,7 @@ export const ContactFilters: React.FC = () => {
   const hasActiveFilters = Boolean(currentQ || currentChannel || currentTag);
 
   return (
-    <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-xs space-y-3">
+    <div className="bg-[var(--color-surface)] p-4 rounded-2xl border border-[var(--color-border)] shadow-xs space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="relative">
           <Input
@@ -38,7 +38,7 @@ export const ContactFilters: React.FC = () => {
             className="w-full pl-9"
             aria-label="Buscar contactos por nombre, teléfono o correo"
           />
-          <Search size={16} className="absolute left-3 top-3 text-gray-400 pointer-events-none" />
+          <Search size={16} className="absolute left-3 top-3 text-[var(--color-text-subtle)] pointer-events-none" />
         </div>
 
         <Select
@@ -63,12 +63,12 @@ export const ContactFilters: React.FC = () => {
       </div>
 
       {hasActiveFilters && (
-        <div className="flex justify-end pt-2 border-t border-gray-100">
+        <div className="flex justify-end pt-2 border-t border-[var(--color-border)]">
           <Button
             variant="ghost"
             size="sm"
             onClick={clearFilters}
-            className="text-xs text-gray-500 hover:text-red-600 flex items-center gap-1"
+            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center gap-1"
           >
             <FilterX size={14} />
             <span>Limpiar filtros</span>

@@ -33,7 +33,7 @@ export const ForbiddenPage = ({
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">
       <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-6 shadow-xl border-amber-200 dark:border-amber-900/50">
-        <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center border border-amber-200 dark:border-amber-800">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--color-warning-bg)] dark:bg-amber-950/40 text-[var(--color-warning-text)] dark:text-amber-400 mx-auto flex items-center justify-center border border-amber-200 dark:border-amber-800">
           <ShieldAlert size={32} />
         </div>
 

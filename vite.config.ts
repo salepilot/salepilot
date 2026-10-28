@@ -2,11 +2,14 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 export default defineConfig(({ mode }) => {
-  const isMocking = process.env.VITE_API_MOCKING === 'true';
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const isMocking = env.VITE_API_MOCKING
+    ? env.VITE_API_MOCKING === 'true'
+    : mode !== 'production';
 
   return {
     plugins: [
@@ -15,6 +18,17 @@ export default defineConfig(({ mode }) => {
       visualizer({ open: false, filename: 'dist/stats.html' }),
       {
         name: 'remove-msw-in-prod',
+        transformIndexHtml(html: string) {
+          if (!isMocking || mode === 'production') {
+            return html;
+          }
+
+          return html.replace(
+            /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(" \/>)/,
+            (_match, prefix: string, policy: string, suffix: string) =>
+              `${prefix}worker-src 'self' blob:; ${policy}${suffix}`
+          );
+        },
         transform(code, id) {
           const isTest = process.env.NODE_ENV === 'test' || mode === 'test';
           if (!isMocking && !isTest && (id.includes('/mocks/') || id.includes('mockServiceWorker'))) {

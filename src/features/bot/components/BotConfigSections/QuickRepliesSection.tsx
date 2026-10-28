@@ -46,8 +46,8 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Respuestas Rápidas y Plantillas</h3>
-        <p className="text-xs text-gray-500">Gestiona accesos directos de teclado e imita plantillas oficiales de Meta / WhatsApp.</p>
+        <h3 className="text-base font-bold text-[var(--color-text)]">Respuestas Rápidas y Plantillas</h3>
+        <p className="text-xs text-[var(--color-text-muted)]">Gestiona accesos directos de teclado e imita plantillas oficiales de Meta / WhatsApp.</p>
       </div>
 
       {/* Quick Replies Section */}
@@ -57,13 +57,13 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
         render={({ field: { value = [], onChange } }) => (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-gray-800">Biblioteca de Respuestas Rápidas</h4>
-              <span className="text-xs text-gray-400 font-mono">{value.length} guardadas</span>
+              <h4 className="text-sm font-bold text-[var(--color-text)]">Biblioteca de Respuestas Rápidas</h4>
+              <span className="text-xs text-[var(--color-text-subtle)] font-mono">{value.length} guardadas</span>
             </div>
 
             {!readOnly && (
-              <Card className="p-3.5 bg-gray-50 border border-gray-200 space-y-3">
-                <span className="text-xs font-semibold text-gray-700">Agregar Nueva Respuesta Rápida</span>
+              <Card className="p-3.5 bg-[var(--color-surface-subtle)] border border-[var(--color-border)] space-y-3">
+                <span className="text-xs font-semibold text-[var(--color-text)]">Agregar Nueva Respuesta Rápida</span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <Input
                     value={newShortcut}
@@ -103,13 +103,13 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
               {value.map((qr, index) => (
                 <div
                   key={qr.id || index}
-                  className="p-3 bg-white border border-gray-200 rounded-xl flex items-center justify-between gap-3 text-xs"
+                  className="p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg shrink-0">
                       {qr.shortcut}
                     </span>
-                    <span className="text-gray-800 truncate">{qr.text}</span>
+                    <span className="text-[var(--color-text)] truncate">{qr.text}</span>
                   </div>
                   {!readOnly && (
                     <button
@@ -117,7 +117,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
                       onClick={() => {
                         onChange(value.filter((_, i) => i !== index));
                       }}
-                      className="text-gray-400 hover:text-red-600 p-1 shrink-0"
+                      className="text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] p-1 shrink-0"
                       aria-label={`Eliminar respuesta rápida ${qr.shortcut}`}
                     >
                       <Trash2 size={14} />
@@ -126,7 +126,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
                 </div>
               ))}
               {value.length === 0 && (
-                <p className="text-xs text-gray-400 italic py-2">No hay respuestas rápidas creadas.</p>
+                <p className="text-xs text-[var(--color-text-subtle)] italic py-2">No hay respuestas rápidas creadas.</p>
               )}
             </div>
           </div>
@@ -138,14 +138,14 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
         name="whatsappTemplates"
         control={control}
         render={({ field: { value = [] } }) => (
-          <div className="space-y-3 pt-4 border-t border-gray-100">
+          <div className="space-y-3 pt-4 border-t border-[var(--color-border)]">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                  <FileText size={16} className="text-green-600" />
+                <h4 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
+                  <FileText size={16} className="text-[var(--color-success-text)]" />
                   <span>Plantillas de WhatsApp Business</span>
                 </h4>
-                <p className="text-xs text-gray-500">Estado de aprobación sincronizado con Meta Business Manager.</p>
+                <p className="text-xs text-[var(--color-text-muted)]">Estado de aprobación sincronizado con Meta Business Manager.</p>
               </div>
             </div>
 
@@ -153,16 +153,16 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({
               {value.map((tmpl) => (
                 <div
                   key={tmpl.id}
-                  className="p-3.5 bg-gray-50 border border-gray-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                  className="p-3.5 bg-[var(--color-surface-subtle)] border border-[var(--color-border)] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs text-gray-900">{tmpl.name}</span>
+                      <span className="font-mono font-bold text-xs text-[var(--color-text)]">{tmpl.name}</span>
                       <Badge variant="info" className="text-[10px] py-0 px-1.5 uppercase">
                         {tmpl.category}
                       </Badge>
                     </div>
-                    <p className="text-xs text-gray-600 line-clamp-2">{tmpl.content}</p>
+                    <p className="text-xs text-[var(--color-text-muted)] line-clamp-2">{tmpl.content}</p>
                   </div>
                   <div className="shrink-0">{renderStatusBadge(tmpl.status)}</div>
                 </div>

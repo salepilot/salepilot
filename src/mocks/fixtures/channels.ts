@@ -1,35 +1,41 @@
-export const channelsFixture = [
+import type { components } from '@/shared/api';
+
+/** Canales e integraciones tal como los define el contrato (api/openapi.yaml). */
+export type ChannelFixture = components['schemas']['Channel'];
+export type IntegrationFixture = components['schemas']['Integration'];
+
+export const channelsFixture: ChannelFixture[] = [
   {
     id: 'ch_whatsapp',
-    type: 'whatsapp' as const,
+    type: 'whatsapp',
     name: 'WhatsApp Business Principal',
-    status: 'connected' as const,
+    status: 'connected',
     phoneNumber: '+573001234567',
-    createdAt: new Date().toISOString(),
+    lastSyncAt: new Date().toISOString(),
   },
   {
     id: 'ch_instagram',
-    type: 'instagram' as const,
-    name: 'Instagram Direct (@modasmedellin)',
-    status: 'connected' as const,
-    handle: '@modasmedellin',
-    createdAt: new Date().toISOString(),
+    type: 'instagram',
+    name: 'Instagram Direct',
+    status: 'needs_attention',
+    phoneNumber: null,
+    lastSyncAt: null,
   },
 ];
 
-export const integrationsFixture = [
+export const integrationsFixture: IntegrationFixture[] = [
   {
-    id: 'int_wompi',
-    provider: 'wompi' as const,
-    name: 'Pasarela Wompi',
-    status: 'active' as const,
-    createdAt: new Date().toISOString(),
+    id: 'int_shopify',
+    provider: 'shopify',
+    name: 'Tienda Shopify',
+    status: 'connected',
+    lastSyncAt: new Date().toISOString(),
   },
   {
-    id: 'int_coordinadora',
-    provider: 'coordinadora' as const,
-    name: 'Logística Coordinadora',
-    status: 'active' as const,
-    createdAt: new Date().toISOString(),
+    id: 'int_woo',
+    provider: 'woocommerce',
+    name: 'WooCommerce',
+    status: 'disconnected',
+    lastSyncAt: null,
   },
 ];

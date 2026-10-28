@@ -85,6 +85,7 @@ export const enUS: TranslationDictionary = {
     },
     metrics: {
       totalConversations: 'Total Conversations',
+      closedSales: 'Closed Sales',
       avgResponseTime: 'Avg Response Time',
       botResolutionRate: 'Bot Resolution Rate',
       handoverRate: 'Handover Rate',

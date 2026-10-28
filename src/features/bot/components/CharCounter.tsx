@@ -15,10 +15,10 @@ export const CharCounter: React.FC<CharCounterProps> = ({ current, max, id }) =>
       id={id}
       className={`text-xs font-mono transition-colors text-right ${
         isExceeded
-          ? 'text-red-600 font-bold'
+          ? 'text-[var(--color-danger)] font-bold'
           : isNearLimit
-          ? 'text-amber-600 font-semibold'
-          : 'text-gray-400'
+          ? 'text-[var(--color-warning-text)] font-semibold'
+          : 'text-[var(--color-text-subtle)]'
       }`}
       aria-live={isNearLimit ? 'polite' : 'off'}
       aria-atomic="true"

@@ -143,9 +143,9 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-3xl shadow-sm flex flex-col h-[560px] max-w-full overflow-hidden">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-sm flex flex-col h-[560px] max-w-full overflow-hidden">
       {/* Header */}
-      <div className="p-4 bg-gray-900 text-white flex items-center justify-between shrink-0">
+      <div className="p-4 bg-[var(--color-text)] text-white flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
             <Bot size={18} />
@@ -157,7 +157,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
                 Pruebas Aisladas
               </Badge>
             </h3>
-            <p className="text-xs text-gray-400">Tono: <span className="capitalize">{config.tone}</span> · Max desc: {config.maxDiscountPercentage}%</p>
+            <p className="text-xs text-[var(--color-text-subtle)]">Tono: <span className="capitalize">{config.tone}</span> · Max desc: {config.maxDiscountPercentage}%</p>
           </div>
         </div>
         <Button
@@ -165,7 +165,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
           variant="outline"
           size="sm"
           onClick={handleReset}
-          className="text-gray-300 border-gray-700 hover:bg-gray-800 hover:text-white text-xs gap-1 py-1"
+          className="text-[var(--color-text-subtle)] border-gray-700 hover:bg-gray-800 hover:text-white text-xs gap-1 py-1"
           aria-label="Reiniciar simulador"
         >
           <RotateCcw size={13} />
@@ -180,7 +180,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
       </div>
 
       {/* Chat messages */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50">
+      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[var(--color-surface-subtle)]/50">
         {messages.map((m) => (
           <div
             key={m.id}
@@ -190,12 +190,12 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
               {m.sender === 'bot' ? (
                 <Bot size={12} className="text-indigo-600" />
               ) : (
-                <UserIcon size={12} className="text-gray-500" />
+                <UserIcon size={12} className="text-[var(--color-text-muted)]" />
               )}
-              <span className="text-[11px] font-semibold text-gray-500">
+              <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
                 {m.sender === 'bot' ? config.botName || 'Bot' : 'Tú (Cliente)'}
               </span>
-              <span className="text-[10px] text-gray-400">{m.timestamp}</span>
+              <span className="text-[10px] text-[var(--color-text-subtle)]">{m.timestamp}</span>
             </div>
 
             <div
@@ -203,12 +203,12 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
                 m.sender === 'user'
                   ? 'bg-primary text-white rounded-tr-none'
                   : m.isHandoff
-                  ? 'bg-amber-100 text-amber-900 border border-amber-300 rounded-tl-none font-medium'
-                  : 'bg-white text-gray-800 border border-gray-200 rounded-tl-none'
+                  ? 'bg-amber-100 text-[var(--color-warning-text)] border border-amber-300 rounded-tl-none font-medium'
+                  : 'bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-tl-none'
               }`}
             >
               {m.isHandoff && (
-                <div className="flex items-center gap-1 text-xs text-amber-800 font-bold mb-1">
+                <div className="flex items-center gap-1 text-xs text-[var(--color-warning-text)] font-bold mb-1">
                   <AlertCircle size={13} />
                   <span>Traspaso a Humano Activado</span>
                 </div>
@@ -219,7 +219,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
         ))}
 
         {isTyping && (
-          <div className="flex items-center gap-2 text-xs text-gray-400 font-medium pl-2">
+          <div className="flex items-center gap-2 text-xs text-[var(--color-text-subtle)] font-medium pl-2">
             <Bot size={14} className="animate-pulse text-indigo-500" />
             <span>{config.botName || 'Bot'} está escribiendo respuesta...</span>
           </div>
@@ -228,8 +228,8 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
 
       {/* Quick Suggestions */}
       {config.quickReplies.length > 0 && (
-        <div className="p-2 bg-white border-t border-gray-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0 px-1">Atajos:</span>
+        <div className="p-2 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-[10px] font-bold text-[var(--color-text-subtle)] uppercase tracking-wider shrink-0 px-1">Atajos:</span>
           {config.quickReplies.map((qr) => (
             <button
               key={qr.id}
@@ -237,7 +237,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
               onClick={() => {
                 setInputText(qr.shortcut);
               }}
-              className="text-xs font-mono bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 rounded-lg border border-gray-200 shrink-0 transition-colors"
+              className="text-xs font-mono bg-[var(--color-surface-subtle)] hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 rounded-lg border border-[var(--color-border)] shrink-0 transition-colors"
             >
               {qr.shortcut}
             </button>
@@ -246,7 +246,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
       )}
 
       {/* Input area */}
-      <form onSubmit={handleSend} className="p-3 bg-white border-t border-gray-200 flex items-center gap-2 shrink-0">
+      <form onSubmit={handleSend} className="p-3 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center gap-2 shrink-0">
         <Input
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}

@@ -95,9 +95,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }, [lastCustomerMessage, messages.length]); // Re-calculate when messages change
 
   return (
-    <div className="flex-1 flex flex-col bg-gray-50/50 h-full overflow-hidden relative">
+    <div className="flex-1 flex flex-col bg-[var(--color-surface-subtle)]/50 h-full overflow-hidden relative">
       {/* Header */}
-      <div className="bg-white border-b border-gray-100 p-4 flex items-center justify-between shadow-xs z-20">
+      <div className="bg-[var(--color-surface)] border-b border-[var(--color-border)] p-4 flex items-center justify-between shadow-xs z-20">
         <div className="flex items-center gap-3">
           {onBack && (
             <IconButton 
@@ -112,14 +112,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
           <div onClick={onToggleContactPanel} className="cursor-pointer">
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-gray-900 text-sm sm:text-base leading-none">
+              <h2 className="font-bold text-[var(--color-text)] text-sm sm:text-base leading-none">
                 {conversation.contactName}
               </h2>
               <Badge variant="neutral" className="text-[9px] px-1.5 py-0 capitalize">
                 {conversation.channel.replace('_', ' ')}
               </Badge>
             </div>
-            <p className="text-[10px] text-gray-400 font-medium flex items-center gap-1 mt-1">
+            <p className="text-[10px] text-[var(--color-text-subtle)] font-medium flex items-center gap-1 mt-1">
               <Phone size={10} /> {conversation.contactPhone}
             </p>
           </div>
@@ -127,7 +127,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
         <div className="flex items-center gap-2">
           <IconButton 
-            icon={<Info size={20} className={showContactPanel ? 'text-primary' : 'text-gray-400'} />} 
+            icon={<Info size={20} className={showContactPanel ? 'text-primary' : 'text-[var(--color-text-subtle)]'} />} 
             variant="ghost" 
             onClick={onToggleContactPanel}
             aria-label={t('conversations.contact_info')}
@@ -154,7 +154,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         aria-live="polite"
       >
         {isLoadingMessages ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[var(--color-text-subtle)]">
             <Spinner />
             <span className="text-xs">{t('conversations.loading_history')}</span>
           </div>
@@ -165,7 +165,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <button 
                   onClick={onLoadMoreMessages}
                   disabled={isFetchingNextPage}
-                  className="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline disabled:text-gray-400"
+                  className="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline disabled:text-[var(--color-text-subtle)]"
                 >
                   {isFetchingNextPage ? t('common.loading') : t('conversations.load_older')}
                 </button>
@@ -173,8 +173,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
             )}
 
             {messages.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4 text-gray-400">
-                <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center border border-gray-100 shadow-xs">
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4 text-[var(--color-text-subtle)]">
+                <div className="w-16 h-16 rounded-full bg-[var(--color-surface)] flex items-center justify-center border border-[var(--color-border)] shadow-xs">
                   <MessageSquare size={32} />
                 </div>
                 <p className="text-sm font-medium">{t('conversations.no_messages_history')}</p>
@@ -213,7 +213,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
         </>
       ) : (
-        <div className="p-6 text-center text-gray-400 text-xs font-medium bg-gray-100/30 border-t border-gray-100">
+        <div className="p-6 text-center text-[var(--color-text-subtle)] text-xs font-medium bg-[var(--color-surface-subtle)]/30 border-t border-[var(--color-border)]">
           {t('conversations.chat_closed_footer')}
         </div>
       )}

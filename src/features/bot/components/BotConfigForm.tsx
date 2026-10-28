@@ -181,8 +181,8 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({
   return (
     <form onSubmit={handleSubmit(onSave)} className="space-y-6">
       {isReadOnly && (
-        <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center gap-2.5 text-xs text-blue-800">
-          <UserCheck size={16} className="text-blue-600 shrink-0" />
+        <div className="p-3 bg-[var(--color-primary-light)] border border-[var(--color-primary)] rounded-xl flex items-center gap-2.5 text-xs text-blue-800">
+          <UserCheck size={16} className="text-[var(--color-primary)] shrink-0" />
           <span>Modo Solo Lectura: Tu rol ({userRole}) no posee permisos de edición para modificar la configuración del bot.</span>
         </div>
       )}
@@ -203,8 +203,8 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({
         />
 
         {!isReadOnly && (
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
-            <span className="text-xs text-gray-400">
+          <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between gap-4">
+            <span className="text-xs text-[var(--color-text-subtle)]">
               {isDirty ? 'Tienes cambios pendientes por guardar' : 'Todos los cambios guardados'}
             </span>
             <Button
@@ -235,14 +235,14 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({
         title="Conflicto de Edición Concurrente (409)"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-3 text-amber-800 bg-amber-50 p-3.5 rounded-xl border border-amber-200">
-            <AlertTriangle size={24} className="text-amber-600 shrink-0" />
+          <div className="flex items-center gap-3 text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] p-3.5 rounded-xl border border-amber-200">
+            <AlertTriangle size={24} className="text-[var(--color-warning-text)] shrink-0" />
             <p className="text-xs">
               La configuración del bot fue modificada por otro administrador mientras realizabas cambios.
             </p>
           </div>
 
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-[var(--color-text-muted)]">
             Para garantizar la consistencia, te recomendamos cargar la versión más reciente del servidor.
           </p>
 

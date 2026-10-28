@@ -14,19 +14,30 @@ export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
     }
     return false;
   });
+  const [mockStartupError, setMockStartupError] = useState<Error | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && isMockingEnabled && !isReady) {
       import('@/mocks/browser')
         .then(({ startMockWorker }) => startMockWorker())
-        .catch(() => {
-          // Fallback in case worker registration is blocked
+        .catch((error: unknown) => {
+          setMockStartupError(
+            error instanceof Error
+              ? error
+              : new Error('No se pudieron iniciar los mocks de la API.')
+          );
         })
         .finally(() => {
           setIsReady(true);
         });
     }
   }, [isReady]);
+
+  if (mockStartupError) {
+    throw new Error('No se pudieron iniciar los mocks de la API.', {
+      cause: mockStartupError,
+    });
+  }
 
   if (!isReady) {
     return null;

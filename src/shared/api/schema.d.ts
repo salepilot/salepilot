@@ -435,6 +435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/connect-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
+         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}.
+         */
+        post: operations["createChannelConnectSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels/{id}": {
         parameters: {
             query?: never;
@@ -2752,6 +2772,52 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    createChannelConnectSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    type: "whatsapp" | "instagram" | "messenger" | "webchat";
+                    /** @example WhatsApp Ventas */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @example https://www.facebook.com/dialog/oauth?client_id=1
+                         */
+                        authorizationUrl: string;
+                    };
+                };
+            };
+            /** @description El plan no permite más canales (code plan_limit_reached) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     updateChannel: {

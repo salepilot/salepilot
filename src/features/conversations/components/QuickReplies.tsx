@@ -21,9 +21,9 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({ onSelect, onClose })
   ];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
-      <div className="p-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-tight">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+      <div className="p-3 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)] flex items-center justify-between">
+        <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-tight">
           <MessageSquare size={14} className="text-primary" />
           {t('conversations.quick_replies_title')}
         </div>
@@ -34,7 +34,7 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({ onSelect, onClose })
           <button
             key={reply.id}
             onClick={() => onSelect(reply.text)}
-            className="w-full p-3 text-left text-sm hover:bg-primary/5 transition-colors text-gray-700 active:bg-primary/10"
+            className="w-full p-3 text-left text-sm hover:bg-primary/5 transition-colors text-[var(--color-text)] active:bg-primary/10"
           >
             {reply.text}
           </button>

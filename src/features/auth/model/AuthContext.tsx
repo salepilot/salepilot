@@ -3,7 +3,7 @@ import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
 import { can, type PermissionAction } from './permissions';
-import type { User, UserRole } from '@/shared/entitlements';
+import type { User } from '@/shared/entitlements';
 
 type AuthContextType = {
   user: User | null;
@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               id: meRes.data.id,
               email: meRes.data.email,
               fullName: meRes.data.fullName,
-              role: meRes.data.role as UserRole,
+              role: meRes.data.role,
               tenantId: meRes.data.tenantId,
             };
             setUser(userData);
@@ -145,34 +145,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [user?.tenantId, queryClient]);
 
   const login = async (emailOrUsername: string, password?: string): Promise<boolean> => {
-    try {
-      const res = await apiClient.POST('/auth/login', {
-        body: {
-          email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@ejemplo.co`,
-          password: password || 'ClaveSegura123!',
-        },
-      });
+    const res = await apiClient.POST('/auth/login', {
+      body: {
+        email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@ejemplo.co`,
+        password: password || 'ClaveSegura123!',
+      },
+    });
 
-      if (res.data && 'accessToken' in res.data && res.data.accessToken) {
-        setAccessToken(res.data.accessToken);
-        if ('user' in res.data && res.data.user) {
-          const apiUser = res.data.user;
-          const userData: User = {
-            id: apiUser.id,
-            email: apiUser.email,
-            fullName: apiUser.fullName,
-            role: apiUser.role as UserRole,
-            tenantId: apiUser.tenantId,
-          };
-          setUser(userData);
-          realtimeClient.connect();
-          return true;
-        }
+    if (res.data && 'accessToken' in res.data && res.data.accessToken) {
+      setAccessToken(res.data.accessToken);
+      if ('user' in res.data && res.data.user) {
+        const apiUser = res.data.user;
+        const userData: User = {
+          id: apiUser.id,
+          email: apiUser.email,
+          fullName: apiUser.fullName,
+          role: apiUser.role,
+          tenantId: apiUser.tenantId,
+        };
+        setUser(userData);
+        realtimeClient.connect();
+        return true;
       }
-      return false;
-    } catch {
-      return false;
     }
+    return false;
   };
 
   const hasPermission = useCallback((action: PermissionAction): boolean => {
@@ -187,7 +183,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   if (isLoadingSession) {
     return (
       <div className="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center text-white z-50">
-        <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <div className="w-12 h-12 border-4 border-[var(--color-warning)] border-t-transparent rounded-full animate-spin mb-4" />
         <h1 className="text-lg font-semibold tracking-wide">Iniciando sesión segura…</h1>
         <p className="text-xs text-slate-400 mt-1">Restaurando credenciales y canal en tiempo real</p>
       </div>
@@ -210,7 +206,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
       {inactivityWarning && (
         <div role="alertdialog" aria-modal="true" className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-lg p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800">
+          <div className="bg-[var(--color-surface)] dark:bg-slate-900 rounded-lg p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800">
             <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Aviso de inactividad</h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
               Tu sesión está a punto de expirar por inactividad. ¿Deseas continuar trabajando?

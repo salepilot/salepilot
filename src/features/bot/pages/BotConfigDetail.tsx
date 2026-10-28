@@ -50,18 +50,18 @@ export const BotConfigDetail: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/bots')}
-            className="text-xs text-gray-500 hover:text-gray-900 flex items-center gap-1 mb-1 transition-colors"
+            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
           >
             <ArrowLeft size={14} />
             <span>{t('bot.backToBots')}</span>
           </button>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
             <span>{t('bot.detailTitle')}</span>
             <Badge variant="info" className="capitalize text-xs">
               {config.tone}
             </Badge>
           </h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--color-text-muted)]">
             {t('bot.detailSubtitle')}
           </p>
         </div>
@@ -94,11 +94,11 @@ export const BotConfigDetail: React.FC = () => {
         <div className="hidden lg:block lg:col-span-5 sticky top-6">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
                 <Bot size={18} className="text-indigo-600" />
                 <span>{t('bot.isolatedSimulator')}</span>
               </h2>
-              <span className="text-xs text-gray-400">{t('bot.testRealTime')}</span>
+              <span className="text-xs text-[var(--color-text-subtle)]">{t('bot.testRealTime')}</span>
             </div>
 
             <BotSimulator

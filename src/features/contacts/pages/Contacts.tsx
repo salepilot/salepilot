@@ -52,11 +52,11 @@ export const Contacts: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2">
             <Users className="text-primary" size={24} />
             <span>{t('contacts.managementTitle')}</span>
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[var(--color-text-muted)]">
             {t('contacts.managementSubtitle')}
           </p>
         </div>
@@ -66,16 +66,16 @@ export const Contacts: React.FC = () => {
       <ContactFilters />
 
       {/* View Toggle Bar */}
-      <div className="flex justify-between items-center bg-white p-3 rounded-2xl border border-gray-100 shadow-xs">
-        <span className="text-xs text-gray-500 font-medium px-2">
+      <div className="flex justify-between items-center bg-[var(--color-surface)] p-3 rounded-2xl border border-[var(--color-border)] shadow-xs">
+        <span className="text-xs text-[var(--color-text-muted)] font-medium px-2">
           {allContacts.length} {t(allContacts.length === 1 ? 'contacts.found_one' : 'contacts.found_other')}
         </span>
 
-        <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+        <div className="flex items-center gap-1 bg-[var(--color-surface-subtle)] p-1 rounded-xl">
           <button
             onClick={() => setViewMode('table')}
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
-              viewMode === 'table' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
+              viewMode === 'table' ? 'bg-[var(--color-surface)] text-[var(--color-text)] shadow-xs' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
             title={t('contacts.viewTable')}
             aria-label={t('contacts.viewTable')}
@@ -85,7 +85,7 @@ export const Contacts: React.FC = () => {
           <button
             onClick={() => setViewMode('cards')}
             className={`p-1.5 rounded-lg text-xs font-medium transition-colors ${
-              viewMode === 'cards' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-900'
+              viewMode === 'cards' ? 'bg-[var(--color-surface)] text-[var(--color-text)] shadow-xs' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
             title={t('contacts.viewCards')}
             aria-label={t('contacts.viewCards')}
@@ -128,7 +128,7 @@ export const Contacts: React.FC = () => {
 
           <div className="hidden sm:block">
             {viewMode === 'table' ? (
-              <Card className="p-0 overflow-hidden border border-gray-100 shadow-xs">
+              <Card className="p-0 overflow-hidden border border-[var(--color-border)] shadow-xs">
                 <ContactTable
                   contacts={allContacts}
                   onSelectContact={(con) => setSelectedContact(con)}

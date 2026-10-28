@@ -22,8 +22,8 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Identidad del Bot</h3>
-        <p className="text-xs text-gray-500">Define cómo se presentará el asistente virtual ante tus clientes.</p>
+        <h3 className="text-base font-bold text-[var(--color-text)]">Identidad del Bot</h3>
+        <p className="text-xs text-[var(--color-text-muted)]">Define cómo se presentará el asistente virtual ante tus clientes.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

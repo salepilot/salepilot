@@ -151,3 +151,4 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-27 | 18 | Contrato 0.2.0 propone `/store-settings` (leer, guardar, publicar, despublicar) con requisitos calculados por el servidor | Mi tienda no tenía contrato y su lista de requisitos estaba fija en "cumplido". Pendiente de aprobación de negocio y técnica. |
 | 2026-10-27 | 18 | Contrato 0.2.0 propone `PATCH /orders/{id}/status` con `fromStatus` | El cambio de estado de pedidos no tenía endpoint y el front fingía guardarlo. Pendiente de aprobación. |
 | 2026-10-27 | 18 | Valores por defecto del bot son neutros (vacío, 0, desactivado) | Nunca se inventan políticas, plantillas ni descuentos que el bot pueda prometer a clientes. |
+| 2026-10-27 | 18 | Contrato 0.2.0 propone `POST /channels/connect-sessions`: el servidor crea la sesión y el state, el front solo redirige | Sin secretos en el navegador; el state de OAuth deja de generarse en el cliente. Pendiente de aprobación. |

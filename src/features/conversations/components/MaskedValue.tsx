@@ -36,14 +36,14 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
 
   return (
     <div className="flex items-center gap-2 group">
-      <span className={`transition-all duration-200 ${!isVisible ? 'text-gray-400 font-mono tracking-widest' : ''}`}>
+      <span className={`transition-all duration-200 ${!isVisible ? 'text-[var(--color-text-subtle)] font-mono tracking-widest' : ''}`}>
         {getMaskedText()}
       </span>
       <IconButton
         icon={isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
         variant="ghost"
         onClick={() => setIsVisible(!isVisible)}
-        className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-100/50 hover:bg-gray-200"
+        className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--color-surface-subtle)]/50 hover:bg-[var(--color-border)]"
         aria-label={isVisible ? 'Ocultar' : 'Mostrar'}
       />
     </div>

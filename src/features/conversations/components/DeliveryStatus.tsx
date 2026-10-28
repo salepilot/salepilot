@@ -14,7 +14,7 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
     return (
       <button 
         onClick={(e) => { e.stopPropagation(); onRetry?.(); }}
-        className="flex items-center gap-1 text-red-500 hover:underline active:scale-95 transition-transform"
+        className="flex items-center gap-1 text-[var(--color-danger)] hover:underline active:scale-95 transition-transform"
       >
         <AlertCircle size={12} />
         <span className="text-[9px] font-bold uppercase">Reintentar</span>
@@ -23,12 +23,12 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
   }
 
   if (status === 'read') {
-    return <CheckCheck size={12} className="text-blue-500" />;
+    return <CheckCheck size={12} className="text-[var(--color-primary)]" />;
   }
 
   if (status === 'delivered') {
-    return <CheckCheck size={12} className="text-gray-400" />;
+    return <CheckCheck size={12} className="text-[var(--color-text-subtle)]" />;
   }
 
-  return <Check size={12} className="text-gray-400" />;
+  return <Check size={12} className="text-[var(--color-text-subtle)]" />;
 };

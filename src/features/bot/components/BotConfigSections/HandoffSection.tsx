@@ -41,8 +41,8 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Traspaso a Humano (Handoff)</h3>
-        <p className="text-xs text-gray-500">Define cuándo y cómo el bot transfiere la atención a un asesor de ventas real.</p>
+        <h3 className="text-base font-bold text-[var(--color-text)]">Traspaso a Humano (Handoff)</h3>
+        <p className="text-xs text-[var(--color-text-muted)]">Define cuándo y cómo el bot transfiere la atención a un asesor de ventas real.</p>
       </div>
 
       <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 space-y-4">

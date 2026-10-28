@@ -3,11 +3,8 @@ import { useTranslation } from '@/shared/i18n';
 import { 
   MessageSquare, 
   Clock, 
-  Bot, 
-  ArrowUpRight, 
   ShoppingCart, 
-  DollarSign, 
-  Ticket,
+  DollarSign,
 } from 'lucide-react';
 import { 
   ErrorState 
@@ -72,35 +69,11 @@ export const Dashboard = () => {
           isLoading={isLoading}
         />
         <KpiCard
-          title={t('dashboard.metrics.avgResponseTime')}
-          value={kpis?.avgResponseTimeSeconds.formattedValue || '0s'}
-          variation={kpis?.avgResponseTimeSeconds.variation}
-          icon={<Clock size={24} />}
-          iconColorClass="bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
-          isLoading={isLoading}
-        />
-        <KpiCard
-          title={t('dashboard.metrics.botResolutionRate')}
-          value={kpis?.botResolutionRate.formattedValue || '0%'}
-          variation={kpis?.botResolutionRate.variation}
-          icon={<Bot size={24} />}
-          iconColorClass="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
-          isLoading={isLoading}
-        />
-        <KpiCard
-          title={t('dashboard.metrics.handoverRate')}
-          value={kpis?.handoverRate.formattedValue || '0%'}
-          variation={kpis?.handoverRate.variation}
-          icon={<ArrowUpRight size={24} />}
-          iconColorClass="bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
-          isLoading={isLoading}
-        />
-        <KpiCard
-          title={t('dashboard.metrics.orderConversion')}
-          value={kpis?.orderConversion.formattedValue || '0%'}
-          variation={kpis?.orderConversion.variation}
+          title={t('dashboard.metrics.closedSales')}
+          value={kpis?.closedSales.formattedValue || '0'}
+          variation={kpis?.closedSales.variation}
           icon={<ShoppingCart size={24} />}
-          iconColorClass="bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400"
+          iconColorClass="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
           isLoading={isLoading}
         />
         <KpiCard
@@ -112,11 +85,11 @@ export const Dashboard = () => {
           isLoading={isLoading}
         />
         <KpiCard
-          title={t('dashboard.metrics.avgTicket')}
-          value={kpis?.avgTicketCop.formattedValue || '$0'}
-          variation={kpis?.avgTicketCop.variation}
-          icon={<Ticket size={24} />}
-          iconColorClass="bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400"
+          title={t('dashboard.metrics.avgResponseTime')}
+          value={kpis?.avgResponseTimeSeconds.formattedValue || '0s'}
+          variation={kpis?.avgResponseTimeSeconds.variation}
+          icon={<Clock size={24} />}
+          iconColorClass="bg-[var(--color-primary-light)] text-[var(--color-primary)] dark:bg-[var(--color-primary-hover)]/30 dark:text-[var(--color-primary)]"
           isLoading={isLoading}
         />
         <UsageSummary />

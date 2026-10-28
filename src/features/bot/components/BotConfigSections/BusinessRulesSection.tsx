@@ -27,8 +27,8 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Reglas del Negocio</h3>
-        <p className="text-xs text-gray-500">Configura las políticas comerciales y horarios de atención comercial.</p>
+        <h3 className="text-base font-bold text-[var(--color-text)]">Reglas del Negocio</h3>
+        <p className="text-xs text-[var(--color-text-muted)]">Configura las políticas comerciales y horarios de atención comercial.</p>
       </div>
 
       <div>
@@ -67,11 +67,11 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({
         </div>
       </div>
 
-      <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
+      <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-bold text-gray-900">Horario de Atención del Bot</h4>
-            <p className="text-xs text-gray-500">Activa la respuesta automática fuera de horario laboral.</p>
+            <h4 className="text-sm font-bold text-[var(--color-text)]">Horario de Atención del Bot</h4>
+            <p className="text-xs text-[var(--color-text-muted)]">Activa la respuesta automática fuera de horario laboral.</p>
           </div>
           <Controller
             name="businessHours.enabled"

@@ -21,10 +21,10 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
     <div
       role="region"
       aria-label="Aviso de cambios sin guardar"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-8 z-40 bg-amber-50 border border-amber-300 p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-8 z-40 bg-[var(--color-warning-bg)] border border-amber-300 p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg"
     >
-      <div className="flex items-center gap-3 text-amber-900 text-sm">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-3 text-[var(--color-warning-text)] text-sm">
+        <AlertTriangle className="w-5 h-5 text-[var(--color-warning-text)] shrink-0" aria-hidden="true" />
         <span className="font-medium">Tienes cambios sin guardar en la configuración.</span>
       </div>
       <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
@@ -33,7 +33,7 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
           variant="outline"
           size="sm"
           onClick={onDiscard}
-          className="text-amber-800 border-amber-300 hover:bg-amber-100 text-xs"
+          className="text-[var(--color-warning-text)] border-amber-300 hover:bg-amber-100 text-xs"
         >
           Descartar
         </Button>

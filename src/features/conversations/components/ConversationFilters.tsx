@@ -46,21 +46,21 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
   ];
 
   return (
-    <div className="p-4 border-b border-gray-100 space-y-3 bg-white">
+    <div className="p-4 border-b border-[var(--color-border)] space-y-3 bg-[var(--color-surface)]">
       <div className="relative">
-        <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
+        <Search className="absolute left-3 top-2.5 text-[var(--color-text-subtle)]" size={18} />
         <input 
           type="text"
           aria-label={t('conversations.search_label')}
           placeholder={t('conversations.search_placeholder')}
           value={localSearch}
           onChange={(e) => setLocalSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-gray-50 transition-all"
+          className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-[var(--color-border)] focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-[var(--color-surface-subtle)] transition-all"
         />
       </div>
 
       <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
-        <Filter size={14} className="text-gray-400 shrink-0 mr-1" />
+        <Filter size={14} className="text-[var(--color-text-subtle)] shrink-0 mr-1" />
         {filters.map((f) => (
           <button
             key={f.value}
@@ -68,7 +68,7 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
               statusFilter === f.value 
                 ? 'bg-primary text-white shadow-xs' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 active:scale-95'
+                : 'bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:bg-[var(--color-border)] active:scale-95'
             }`}
           >
             {f.label}

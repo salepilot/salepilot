@@ -16,12 +16,9 @@ const mockResponses: Record<string, any> = {
   '/metrics/summary': {
     kpis: {
       totalConversations: { current: 100, previous: 90, changePercentage: 10 },
-      avgResponseTimeSeconds: { current: 30, previous: 35, changePercentage: -14 },
-      botResolutionRate: { current: 70, previous: 65, changePercentage: 7 },
-      handoverRate: { current: 20, previous: 25, changePercentage: -20 },
-      orderConversion: { current: 15, previous: 12, changePercentage: 25 },
+      closedSales: { current: 35, previous: 28, changePercentage: 25 },
       totalRevenueCop: { current: 5000000, previous: 4000000, changePercentage: 25 },
-      avgTicketCop: { current: 150000, previous: 140000, changePercentage: 7 },
+      avgResponseTimeSeconds: { current: 30, previous: 35, changePercentage: -14 },
     },
     dailySeries: [],
   },
@@ -120,7 +117,7 @@ describe('Sesión 8: Login y Dashboard', () => {
   });
 
   describe('Dashboard', () => {
-    it('debe cargar los 7 KPIs correctamente', async () => {
+    it('debe cargar los KPIs que define el contrato de métricas', async () => {
       render(
         <TestWrapper initialEntries={['/?range=7d']}>
           <Dashboard />
@@ -128,12 +125,9 @@ describe('Sesión 8: Login y Dashboard', () => {
       );
 
       expect(await screen.findByText(/conversaciones totales/i)).toBeInTheDocument();
-      expect(await screen.findByText(/tiempo respuesta \(prom\)/i)).toBeInTheDocument();
-      expect(await screen.findByText(/resolución por bot/i)).toBeInTheDocument();
-      expect(await screen.findByText(/tasa de traspaso/i)).toBeInTheDocument();
-      expect(await screen.findByText(/conversión a pedido/i)).toBeInTheDocument();
+      expect(await screen.findByText(/ventas cerradas/i)).toBeInTheDocument();
       expect(await screen.findByText(/ventas totales \(cop\)/i)).toBeInTheDocument();
-      expect(await screen.findByText(/ticket promedio/i)).toBeInTheDocument();
+      expect(await screen.findByText(/tiempo respuesta \(prom\)/i)).toBeInTheDocument();
     });
 
     it('debe mostrar la lista de atención', async () => {

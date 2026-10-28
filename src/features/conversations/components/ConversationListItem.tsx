@@ -32,33 +32,33 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
       className={`p-4 cursor-pointer transition-all flex gap-3 relative border-l-4 ${
         isActive 
           ? 'bg-indigo-50/60 border-primary' 
-          : 'hover:bg-gray-50 border-transparent'
+          : 'hover:bg-[var(--color-surface-subtle)] border-transparent'
       }`}
     >
-      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-gray-100 to-gray-200 text-gray-600 font-bold flex items-center justify-center shrink-0 shadow-xs border border-gray-100 uppercase overflow-hidden">
+      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-gray-100 to-gray-200 text-[var(--color-text-muted)] font-bold flex items-center justify-center shrink-0 shadow-xs border border-[var(--color-border)] uppercase overflow-hidden">
         {conversation.contactName.charAt(0)}
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-0.5">
-          <h3 className={`text-sm truncate font-semibold ${isActive ? 'text-primary' : 'text-gray-900'}`}>
+          <h3 className={`text-sm truncate font-semibold ${isActive ? 'text-primary' : 'text-[var(--color-text)]'}`}>
             {conversation.contactName}
           </h3>
-          <span className="text-[10px] text-gray-400 shrink-0">
+          <span className="text-[10px] text-[var(--color-text-subtle)] shrink-0">
             {formatRelativeTime(conversation.lastMessage?.createdAt || conversation.updatedAt)}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 mb-1.5">
           {getStatusIcon()}
-          <p className={`text-xs truncate ${conversation.unreadCount ? 'font-bold text-gray-900' : 'text-gray-500'}`}>
+          <p className={`text-xs truncate ${conversation.unreadCount ? 'font-bold text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>
             {conversation.lastMessage?.text || t('conversations.no_messages')}
           </p>
         </div>
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-medium text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100 capitalize">
+            <span className="text-[10px] font-medium text-[var(--color-text-subtle)] bg-[var(--color-surface-subtle)] px-2 py-0.5 rounded-md border border-[var(--color-border)] capitalize">
               {conversation.channel.replace('_', ' ')}
             </span>
             {conversation.status === 'pending' && (

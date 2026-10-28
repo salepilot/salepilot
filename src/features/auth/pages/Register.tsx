@@ -11,7 +11,6 @@ import { analytics } from '@/shared/analytics';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { ShieldCheck, Check, AlertCircle } from 'lucide-react';
-import { Trans } from 'react-i18next';
 
 export const Register = () => {
   const { t } = useTranslation();
@@ -135,7 +134,7 @@ export const Register = () => {
         {error && (
           <div
             role="alert"
-            className="p-3 bg-red-50 text-red-700 text-xs rounded-xl flex items-center gap-2 border border-red-200"
+            className="p-3 bg-[var(--color-danger-bg)] text-red-700 text-xs rounded-xl flex items-center gap-2 border border-red-200"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -219,24 +218,20 @@ export const Register = () => {
               {...register('acceptedTerms')}
               label={
                 <span className="text-xs text-[var(--color-text-muted)] leading-tight">
-                  <Trans
-                    i18nKey="auth.acceptedTermsAndPrivacy"
-                    components={[
-                      <Link key="0" to="/terminos" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
-                        Términos y Condiciones
-                      </Link>,
-                      <span key="1" />,
-                      <Link key="2" to="/privacidad" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
-                        Política de Tratamiento de Datos Personales
-                      </Link>
-                    ]}
-                  />
+                  {t('auth.acceptTermsPrefix')}{' '}
+                  <Link to="/terminos" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
+                    {t('legalDocs.terms.title')}
+                  </Link>{' '}
+                  {t('auth.acceptTermsConnector')}{' '}
+                  <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
+                    {t('legalDocs.privacy.title')}
+                  </Link>.
                 </span>
               }
               error={!!errors.acceptedTerms}
             />
             {errors.acceptedTerms && (
-              <p className="text-xs text-red-600 mt-1">{errors.acceptedTerms.message}</p>
+              <p className="text-xs text-[var(--color-danger)] mt-1">{errors.acceptedTerms.message}</p>
             )}
           </div>
 

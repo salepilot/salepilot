@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { dashboardKeys } from './queryKeys';
-import { mapMetricsSummaryDtoToViewModel, type MetricsSummaryViewModel, type MetricsSummaryDto } from './mappers';
+import { mapMetricsSummaryDtoToViewModel, type MetricsSummaryViewModel } from './mappers';
 
 export const useDashboardMetrics = (range: string = '30d') => {
   const rangeMap: Record<string, '7d' | '30d' | '90d'> = {
@@ -28,7 +28,7 @@ export const useDashboardMetrics = (range: string = '30d') => {
         throw new Error('Error al cargar métricas del dashboard');
       }
 
-      return mapMetricsSummaryDtoToViewModel(response.data as unknown as MetricsSummaryDto);
+      return mapMetricsSummaryDtoToViewModel(response.data);
     },
     staleTime: 30_000,
   });

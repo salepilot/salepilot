@@ -42,13 +42,10 @@ describe('Dashboard Error Isolation', () => {
         return {
           data: {
             kpis: {
-              totalConversations: { current: 100, previous: 90, variation: 10, formattedValue: '100' },
-              avgResponseTimeSeconds: { current: 30, previous: 35, variation: -14, formattedValue: '30s' },
-              botResolutionRate: { current: 70, previous: 65, variation: 7, formattedValue: '70%' },
-              handoverRate: { current: 20, previous: 25, variation: -20, formattedValue: '20%' },
-              orderConversion: { current: 15, previous: 12, variation: 25, formattedValue: '15%' },
-              totalRevenueCop: { current: 5000000, previous: 4000000, variation: 25, formattedValue: '$5.0M' },
-              avgTicketCop: { current: 150000, previous: 140000, variation: 7, formattedValue: '$150k' },
+              totalConversations: { current: 100, previous: 90, changePercentage: 10 },
+              closedSales: { current: 35, previous: 28, changePercentage: 25 },
+              totalRevenueCop: { current: 5000000, previous: 4000000, changePercentage: 25 },
+              avgResponseTimeSeconds: { current: 30, previous: 35, changePercentage: -14 },
             },
             dailySeries: [],
           },

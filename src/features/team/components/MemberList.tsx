@@ -60,10 +60,10 @@ export const MemberList: React.FC<MemberListProps> = ({
       )}
 
       {/* Desktop Table View */}
-      <div className="hidden md:block overflow-x-auto bg-white rounded-xl border border-gray-100 shadow-xs">
+      <div className="hidden md:block overflow-x-auto bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] shadow-xs">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
               <th scope="col" className="py-3.5 px-4">Colaborador</th>
               <th scope="col" className="py-3.5 px-4">Rol</th>
               <th scope="col" className="py-3.5 px-4">Estado</th>
@@ -78,12 +78,12 @@ export const MemberList: React.FC<MemberListProps> = ({
               const isLastOwner = member.role === 'owner' && ownersCount <= 1;
 
               return (
-                <tr key={member.id} className="hover:bg-gray-50/50 transition-colors">
+                <tr key={member.id} className="hover:bg-[var(--color-surface-subtle)]/50 transition-colors">
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <Avatar name={member.name} src={member.avatarUrl} size="md" />
                       <div>
-                        <div className="font-semibold text-gray-900 flex items-center gap-1.5">
+                        <div className="font-semibold text-[var(--color-text)] flex items-center gap-1.5">
                           {member.name}
                           {isSelf && (
                             <span className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-medium">
@@ -91,7 +91,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                        <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1 mt-0.5">
                           <Mail size={12} /> {member.email}
                         </p>
                       </div>
@@ -121,7 +121,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                     />
                   </td>
 
-                  <td className="py-3.5 px-4 text-xs text-gray-500">
+                  <td className="py-3.5 px-4 text-xs text-[var(--color-text-muted)]">
                     <span className="flex items-center gap-1">
                       <Clock size={12} />
                       {member.lastActiveAt
@@ -137,7 +137,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                       variant="ghost"
                       size="sm"
                       onClick={() => setMemberToRemove(member)}
-                      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                      className="text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] hover:text-red-700"
                       title="Eliminar miembro"
                     >
                       <UserX size={16} />
@@ -157,12 +157,12 @@ export const MemberList: React.FC<MemberListProps> = ({
           const isLastOwner = member.role === 'owner' && ownersCount <= 1;
 
           return (
-            <Card key={member.id} className="p-4 space-y-3 border-gray-100 shadow-xs">
+            <Card key={member.id} className="p-4 space-y-3 border-[var(--color-border)] shadow-xs">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Avatar name={member.name} src={member.avatarUrl} size="md" />
                   <div>
-                    <h3 className="font-bold text-gray-900 text-sm flex items-center gap-1.5">
+                    <h3 className="font-bold text-[var(--color-text)] text-sm flex items-center gap-1.5">
                       {member.name}
                       {isSelf && (
                         <span className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-medium">
@@ -170,7 +170,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                         </span>
                       )}
                     </h3>
-                    <p className="text-xs text-gray-500 truncate">{member.email}</p>
+                    <p className="text-xs text-[var(--color-text-muted)] truncate">{member.email}</p>
                   </div>
                 </div>
 
@@ -179,8 +179,8 @@ export const MemberList: React.FC<MemberListProps> = ({
                 </Badge>
               </div>
 
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-500">Rol:</span>
+              <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                <span className="text-xs text-[var(--color-text-muted)]">Rol:</span>
                 <RoleSelect
                   currentRole={member.role}
                   isSelf={isSelf}
@@ -189,8 +189,8 @@ export const MemberList: React.FC<MemberListProps> = ({
                 />
               </div>
 
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-500">Disponibilidad:</span>
+              <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                <span className="text-xs text-[var(--color-text-muted)]">Disponibilidad:</span>
                 <AgentAvailabilityToggle
                   memberId={member.id}
                   currentAvailability={member.availability || 'available'}
@@ -198,8 +198,8 @@ export const MemberList: React.FC<MemberListProps> = ({
                 />
               </div>
 
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                <span className="text-xs text-gray-400 flex items-center gap-1">
+              <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
+                <span className="text-xs text-[var(--color-text-subtle)] flex items-center gap-1">
                   <Clock size={11} />
                   {member.lastActiveAt ? member.lastActiveAt.toLocaleDateString() : 'Sin actividad'}
                 </span>
@@ -208,7 +208,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                   variant="ghost"
                   size="sm"
                   onClick={() => setMemberToRemove(member)}
-                  className="text-red-600 text-xs py-1 px-2 h-auto"
+                  className="text-[var(--color-danger)] text-xs py-1 px-2 h-auto"
                 >
                   <UserX size={14} className="mr-1" /> Eliminar
                 </Button>

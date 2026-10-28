@@ -68,7 +68,7 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-500 flex items-center gap-1">
+        <span className="text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-1">
           <TagIcon size={12} />
           <span>Etiquetas</span>
         </span>
@@ -84,11 +84,11 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
         )}
       </div>
 
-      {errorMsg && <p className="text-xs text-red-500">{errorMsg}</p>}
+      {errorMsg && <p className="text-xs text-[var(--color-danger)]">{errorMsg}</p>}
 
       <div className="flex flex-wrap gap-1.5 items-center">
         {tags.length === 0 && !isAdding && (
-          <span className="text-xs text-gray-400 italic">Sin etiquetas</span>
+          <span className="text-xs text-[var(--color-text-subtle)] italic">Sin etiquetas</span>
         )}
 
         {tags.map((tag) => (
@@ -97,7 +97,7 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
             {canEdit && (
               <button
                 onClick={() => void handleRemoveTag(tag)}
-                className="hover:text-red-600 transition-colors p-0.5 rounded-full"
+                className="hover:text-[var(--color-danger)] transition-colors p-0.5 rounded-full"
                 aria-label={`Eliminar etiqueta ${tag}`}
               >
                 <X size={10} />

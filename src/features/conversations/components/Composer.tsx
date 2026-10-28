@@ -56,11 +56,11 @@ export const Composer: React.FC<ComposerProps> = ({
   };
 
   return (
-    <div className="p-4 bg-white border-t border-gray-100 flex flex-col gap-2 shadow-[0_-1px_3px_rgba(0,0,0,0.02)]">
+    <div className="p-4 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex flex-col gap-2 shadow-[0_-1px_3px_rgba(0,0,0,0.02)]">
       <div className="flex items-end gap-2 relative">
         <div className="flex flex-col gap-1 shrink-0 mb-1">
            <IconButton 
-            icon={<Zap size={18} className={showQuickReplies ? 'text-primary' : 'text-gray-400'} />} 
+            icon={<Zap size={18} className={showQuickReplies ? 'text-primary' : 'text-[var(--color-text-subtle)]'} />} 
             variant="ghost" 
             onClick={() => setShowQuickReplies(!showQuickReplies)}
             className="hover:bg-primary/5 h-9 w-9"
@@ -77,7 +77,7 @@ export const Composer: React.FC<ComposerProps> = ({
             onKeyDown={handleKeyDown}
             disabled={disabled}
             placeholder={placeholder || t('conversations.composer_placeholder')}
-            className="w-full px-4 py-2.5 text-sm rounded-2xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-gray-50 resize-none min-h-[42px] max-h-[150px] transition-all scrollbar-thin"
+            className="w-full px-4 py-2.5 text-sm rounded-2xl border border-[var(--color-border)] focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-[var(--color-surface-subtle)] resize-none min-h-[42px] max-h-[150px] transition-all scrollbar-thin"
           />
         </div>
 
@@ -100,7 +100,7 @@ export const Composer: React.FC<ComposerProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-4 px-1 text-[10px] text-gray-400 font-medium">
+      <div className="flex items-center gap-4 px-1 text-[10px] text-[var(--color-text-subtle)] font-medium">
         <span>{t('conversations.newline_hint')}</span>
         <div className="flex items-center gap-1.5 ml-auto">
           <IconButton icon={<Smile size={14} />} variant="ghost" className="h-6 w-6 p-0" />

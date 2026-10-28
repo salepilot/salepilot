@@ -16,8 +16,8 @@ export const PermissionsMatrix: React.FC = () => {
   return (
     <Card className="p-6 space-y-4">
       <div>
-        <h3 className="text-base font-bold text-gray-900">Matriz de Permisos por Rol</h3>
-        <p className="text-xs text-gray-500">
+        <h3 className="text-base font-bold text-[var(--color-text)]">Matriz de Permisos por Rol</h3>
+        <p className="text-xs text-[var(--color-text-muted)]">
           Coherente con los permisos de acceso del sistema (Sesión 7)
         </p>
       </div>
@@ -25,7 +25,7 @@ export const PermissionsMatrix: React.FC = () => {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50 text-gray-600 uppercase">
+            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase">
               <th className="py-3 px-3">Funcionalidad / Módulo</th>
               <th className="py-3 px-3 text-center">Propietario (Owner)</th>
               <th className="py-3 px-3 text-center">Administrador</th>
@@ -35,19 +35,19 @@ export const PermissionsMatrix: React.FC = () => {
           </thead>
           <tbody className="divide-y divide-gray-100">
             {permissions.map((p, idx) => (
-              <tr key={idx} className="hover:bg-gray-50/50">
-                <td className="py-3 px-3 font-medium text-gray-900">{p.module}</td>
+              <tr key={idx} className="hover:bg-[var(--color-surface-subtle)]/50">
+                <td className="py-3 px-3 font-medium text-[var(--color-text)]">{p.module}</td>
                 <td className="py-3 px-3 text-center">
-                  {p.owner ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-gray-300" />}
+                  {p.owner ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-[var(--color-text-subtle)]" />}
                 </td>
                 <td className="py-3 px-3 text-center">
-                  {p.admin ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-gray-300" />}
+                  {p.admin ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-[var(--color-text-subtle)]" />}
                 </td>
                 <td className="py-3 px-3 text-center">
-                  {p.agent ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-gray-300" />}
+                  {p.agent ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-[var(--color-text-subtle)]" />}
                 </td>
                 <td className="py-3 px-3 text-center">
-                  {p.viewer ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-gray-300" />}
+                  {p.viewer ? <Check size={16} className="mx-auto text-emerald-600" /> : <X size={16} className="mx-auto text-[var(--color-text-subtle)]" />}
                 </td>
               </tr>
             ))}

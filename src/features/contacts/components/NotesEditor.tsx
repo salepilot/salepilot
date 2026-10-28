@@ -40,7 +40,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-500 flex items-center gap-1">
+        <span className="text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-1">
           <FileText size={14} />
           <span>Notas Internas</span>
         </span>
@@ -59,8 +59,8 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
         <p
           className={`text-xs p-2 rounded-lg flex items-center gap-1 ${
             statusMsg.type === 'success'
-              ? 'bg-green-50 text-green-700'
-              : 'bg-red-50 text-red-700'
+              ? 'bg-[var(--color-success-bg)] text-[var(--color-success-text)]'
+              : 'bg-[var(--color-danger-bg)] text-red-700'
           }`}
         >
           {statusMsg.type === 'success' && <CheckCircle2 size={12} />}
@@ -102,8 +102,8 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
           </div>
         </div>
       ) : (
-        <p className="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-xl border border-gray-100 whitespace-pre-wrap">
-          {notes || <span className="text-gray-400 italic">Sin notas registradas.</span>}
+        <p className="text-xs text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-2.5 rounded-xl border border-[var(--color-border)] whitespace-pre-wrap">
+          {notes || <span className="text-[var(--color-text-subtle)] italic">Sin notas registradas.</span>}
         </p>
       )}
     </div>

@@ -33,8 +33,8 @@ export const ContactDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6 max-w-4xl mx-auto p-4 animate-pulse">
-        <div className="h-8 bg-gray-200 rounded-xl w-48" />
-        <div className="h-64 bg-gray-200 rounded-2xl w-full" />
+        <div className="h-8 bg-[var(--color-border)] rounded-xl w-48" />
+        <div className="h-64 bg-[var(--color-border)] rounded-2xl w-full" />
       </div>
     );
   }
@@ -43,8 +43,8 @@ export const ContactDetail: React.FC = () => {
     return (
       <div className="max-w-4xl mx-auto p-4 text-center space-y-4">
         <Card className="p-8 text-center space-y-4">
-          <h2 className="text-xl font-bold text-gray-800">Contacto no encontrado</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-xl font-bold text-[var(--color-text)]">Contacto no encontrado</h2>
+          <p className="text-sm text-[var(--color-text-muted)]">
             No se pudo encontrar la información del contacto especificado.
           </p>
           <Button variant="outline" onClick={() => navigate('/contacts')}>
@@ -75,12 +75,12 @@ export const ContactDetail: React.FC = () => {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-gray-900">{contact.name}</h1>
+              <h1 className="text-2xl font-bold text-[var(--color-text)]">{contact.name}</h1>
               <Badge variant="neutral" className="capitalize text-xs font-normal">
                 {contact.channel || 'WhatsApp'}
               </Badge>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Registrado el {new Date(contact.createdAt).toLocaleDateString('es-CO')}
             </p>
           </div>
@@ -116,14 +116,14 @@ export const ContactDetail: React.FC = () => {
         <div className="md:col-span-2 space-y-6">
           {/* Personal Info Card */}
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
               <User size={18} className="text-primary" />
               <span>Información Personal</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="space-y-1">
-                <span className="text-xs font-medium text-gray-400 flex items-center gap-1">
+                <span className="text-xs font-medium text-[var(--color-text-subtle)] flex items-center gap-1">
                   <Phone size={12} />
                   <span>Teléfono</span>
                 </span>
@@ -131,31 +131,31 @@ export const ContactDetail: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <span className="text-xs font-medium text-gray-400 flex items-center gap-1">
+                <span className="text-xs font-medium text-[var(--color-text-subtle)] flex items-center gap-1">
                   <Mail size={12} />
                   <span>Correo Electrónico</span>
                 </span>
                 {contact.email ? (
                   <MaskedValue value={contact.email} type="email" />
                 ) : (
-                  <span className="text-xs text-gray-400 italic">No registrado</span>
+                  <span className="text-xs text-[var(--color-text-subtle)] italic">No registrado</span>
                 )}
               </div>
 
               <div className="space-y-1">
-                <span className="text-xs font-medium text-gray-400 flex items-center gap-1">
+                <span className="text-xs font-medium text-[var(--color-text-subtle)] flex items-center gap-1">
                   <MapPin size={12} />
                   <span>Ciudad</span>
                 </span>
-                <span className="text-gray-900 font-medium">{contact.city || 'No registrada'}</span>
+                <span className="text-[var(--color-text)] font-medium">{contact.city || 'No registrada'}</span>
               </div>
 
               <div className="space-y-1">
-                <span className="text-xs font-medium text-gray-400 flex items-center gap-1">
+                <span className="text-xs font-medium text-[var(--color-text-subtle)] flex items-center gap-1">
                   <Calendar size={12} />
                   <span>Último Contacto</span>
                 </span>
-                <span className="text-gray-900 font-medium">
+                <span className="text-[var(--color-text)] font-medium">
                   {contact.lastContactAt
                     ? new Date(contact.lastContactAt).toLocaleDateString('es-CO')
                     : 'Sin registro reciente'}
@@ -167,7 +167,7 @@ export const ContactDetail: React.FC = () => {
           {/* Tags & Notes */}
           <Card className="p-5 space-y-6">
             <TagEditor contact={contact} canEdit={canEditContact} />
-            <div className="border-t border-gray-100 pt-4">
+            <div className="border-t border-[var(--color-border)] pt-4">
               <NotesEditor contact={contact} canEdit={canEditContact} />
             </div>
           </Card>
@@ -179,19 +179,19 @@ export const ContactDetail: React.FC = () => {
         {/* Right Column: Order History Summary */}
         <div className="space-y-6">
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
               <ShoppingBag size={18} className="text-primary" />
               <span>Historial de Compras</span>
             </h2>
 
             <div className="space-y-3">
-              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 flex justify-between items-center">
+              <div className="bg-[var(--color-surface-subtle)] p-3 rounded-xl border border-[var(--color-border)] flex justify-between items-center">
                 <div>
-                  <span className="text-xs text-gray-400 block font-medium">Pedidos realizados</span>
-                  <span className="text-lg font-bold text-gray-900">{contact.totalOrders}</span>
+                  <span className="text-xs text-[var(--color-text-subtle)] block font-medium">Pedidos realizados</span>
+                  <span className="text-lg font-bold text-[var(--color-text)]">{contact.totalOrders}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-400 block font-medium">Total consumido</span>
+                  <span className="text-xs text-[var(--color-text-subtle)] block font-medium">Total consumido</span>
                   <span className="text-lg font-bold text-primary">{contact.totalSpent.formatted}</span>
                 </div>
               </div>

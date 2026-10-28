@@ -30,12 +30,12 @@ export const SubscriptionPage = () => {
   if (user?.role && !can(user.role, 'billing:read')) {
     return (
       <div className="max-w-6xl mx-auto p-4">
-        <div className="flex flex-col items-center justify-center text-center p-8 bg-gray-50 rounded-2xl border border-gray-200">
-          <div className="p-3 bg-red-100 text-red-600 rounded-full mb-3">
+        <div className="flex flex-col items-center justify-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
+          <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-full mb-3">
             <ShieldAlert size={28} />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">{t('billing.restrictedAccess')}</h2>
-          <p className="text-sm text-gray-500 mt-1 max-w-md">
+          <h2 className="text-lg font-bold text-[var(--color-text)]">{t('billing.restrictedAccess')}</h2>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">
             {t('billing.noPermissionDesc')}
           </p>
         </div>
@@ -85,8 +85,8 @@ export const SubscriptionPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('billing.title')}</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('billing.title')}</h1>
+          <p className="text-sm text-[var(--color-text-muted)]">
             {t('billing.subtitle')}
           </p>
         </div>
@@ -107,7 +107,7 @@ export const SubscriptionPage = () => {
 
       {/* Usage Limits Section */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
+        <h2 className="text-sm font-bold text-[var(--color-text)] uppercase tracking-wider">
           {t('billing.currentPlanLimits')}
         </h2>
 
@@ -151,7 +151,7 @@ export const SubscriptionPage = () => {
 
       {/* Plans Comparison Grid */}
       <div className="space-y-4 pt-4">
-        <h3 className="text-base font-bold text-gray-900">{t('billing.availablePlans')}</h3>
+        <h3 className="text-base font-bold text-[var(--color-text)]">{t('billing.availablePlans')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans.map((plan) => {
             const isCurrent = subscription.plan === plan.id;
@@ -174,19 +174,19 @@ export const SubscriptionPage = () => {
 
                 <div>
                   <div className="flex justify-between items-center">
-                    <h4 className="text-lg font-bold text-gray-900">{plan.name}</h4>
+                    <h4 className="text-lg font-bold text-[var(--color-text)]">{plan.name}</h4>
                     {isCurrent && <Badge variant="success">{t('billing.currentPlan')}</Badge>}
                   </div>
 
                   <p className="text-3xl font-extrabold mt-3 text-primary">
                     {plan.priceMonthly.formatted}
-                    <span className="text-sm font-normal text-gray-500">{t('billing.perMonth')}</span>
+                    <span className="text-sm font-normal text-[var(--color-text-muted)]">{t('billing.perMonth')}</span>
                   </p>
 
-                  <ul className="mt-6 space-y-3 text-xs sm:text-sm text-gray-600">
+                  <ul className="mt-6 space-y-3 text-xs sm:text-sm text-[var(--color-text-muted)]">
                     {plan.features.map((f, i) => (
                       <li key={i} className="flex items-center gap-2.5">
-                        <div className="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center flex-shrink-0">
+                        <div className="w-5 h-5 rounded-full bg-[var(--color-success-bg)] text-[var(--color-success-text)] flex items-center justify-center flex-shrink-0">
                           <Check size={12} />
                         </div>
                         <span>{f}</span>
@@ -195,7 +195,7 @@ export const SubscriptionPage = () => {
                   </ul>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-gray-100">
+                <div className="mt-8 pt-4 border-t border-[var(--color-border)]">
                   <ChangePlanButton currentPlanId={subscription.plan} />
                 </div>
               </Card>
