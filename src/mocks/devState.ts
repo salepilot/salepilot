@@ -6,6 +6,18 @@ export type SubscriptionStatus =
   | 'canceled'
   | 'active';
 
+/** Latencia base del mock en el navegador: deja ver los skeletons de carga. En pruebas queda en 0. */
+export const BROWSER_LATENCY_MS = 300;
+
+/** Escenario de UX aplicado a un endpoint concreto; `path` admite `:param` y `*` (relativo a /api/v1). */
+export interface EndpointOverride {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '*';
+  path: string;
+  kind: 'offline' | 'forbidden' | 'server_error' | 'rate_limited' | 'empty' | 'slow';
+  status?: number;
+  delayMs?: number;
+}
+
 export interface DevState {
   subscriptionStatus: SubscriptionStatus;
   trialDay: number;
@@ -31,6 +43,11 @@ export interface DevState {
   };
   simulateError500: boolean;
   simulateError429: boolean;
+  /** Todas las peticiones fallan como si no hubiera red. */
+  offline: boolean;
+  /** Todas las peticiones responden 403 (estado «sin permiso»). */
+  forbidden: boolean;
+  overrides: EndpointOverride[];
   latencyMs: number;
 }
 
@@ -59,15 +76,35 @@ const defaultDevState: DevState = {
   },
   simulateError500: false,
   simulateError429: false,
-  latencyMs: 50,
+  offline: false,
+  forbidden: false,
+  overrides: [],
+  // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.
+  latencyMs: 0,
 };
 
 let currentDevState: DevState = { ...defaultDevState };
+const listeners = new Set<() => void>();
+
+const notify = (): void => {
+  listeners.forEach((listener) => listener());
+};
 
 export const getDevState = (): DevState => ({ ...currentDevState });
 
+/** Referencia estable entre cambios (cada actualización crea un objeto nuevo); para `useSyncExternalStore`. */
+export const getDevStateSnapshot = (): DevState => currentDevState;
+
+export const subscribeDevState = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
 export const updateDevState = (updates: Partial<DevState>): DevState => {
   currentDevState = { ...currentDevState, ...updates };
+  notify();
   return currentDevState;
 };
 
@@ -77,5 +114,6 @@ export const getServerTime = (): string => {
 
 export const resetDevState = (): DevState => {
   currentDevState = { ...defaultDevState };
+  notify();
   return currentDevState;
 };

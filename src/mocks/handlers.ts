@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { db } from './db';
 import { getDevState, getServerTime } from './devState';
+import { scenarioMiddleware } from './scenarios';
 import { storeHandlers } from './storeHandlers';
 import { catalogHandlers } from './catalogHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
@@ -12,6 +13,7 @@ import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 export const handlers = [
+  scenarioMiddleware,
   ...storeHandlers,
   ...catalogHandlers,
   ...storeSettingsHandlers,
@@ -24,13 +26,6 @@ export const handlers = [
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {
-    const state = getDevState();
-    if (state.simulateError500) {
-      return HttpResponse.json({ code: 'server_error', message: 'Error interno simulado', requestId: 'req_500' }, { status: 500 });
-    }
-    if (state.simulateError429) {
-      return HttpResponse.json({ code: 'rate_limited', message: 'Demasiadas solicitudes', requestId: 'req_429' }, { status: 429, headers: { 'Retry-After': '30' } });
-    }
     const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
     if (!body?.email || !body?.password) {
       return HttpResponse.json({ code: 'validation_error', message: 'Credenciales incompletas', requestId: 'req_422' }, { status: 422 });

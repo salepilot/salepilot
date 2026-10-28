@@ -99,6 +99,11 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true,
+      // Datos reales en desarrollo: define VITE_DEV_PROXY_TARGET (staging, nunca producción). Con
+      // VITE_API_MOCKING=false todo pasa al backend; con true, solo lo que MSW no maneja (modo híbrido).
+      ...(env.VITE_DEV_PROXY_TARGET
+        ? { proxy: { '/api': { target: env.VITE_DEV_PROXY_TARGET, changeOrigin: true, cookieDomainRewrite: '' } } }
+        : {}),
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
