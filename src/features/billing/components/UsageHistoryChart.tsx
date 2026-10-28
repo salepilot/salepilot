@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BarChart3, Table as TableIcon, Activity } from 'lucide-react';
 import { Card, Button, EmptyState, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui';
 import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
