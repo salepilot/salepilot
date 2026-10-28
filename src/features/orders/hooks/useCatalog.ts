@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Papa from 'papaparse';
 import type { Product } from '@/shared/api';
 import { useRBAC } from '@/shared/entitlements';
+import { useTranslation } from '@/shared/i18n';
 
 export const useCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,6 +49,8 @@ export const useCatalog = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { role, checkPermission } = useRBAC();
+  const { t } = useTranslation();
+  const denialText = (key: Parameters<typeof t>[0] | undefined): string => t(key ?? 'entitlements.reasons.noRole');
 
   const handleSave = (product: Product) => {
     if (editingProduct) {
@@ -60,7 +63,7 @@ export const useCatalog = () => {
   const handleDelete = (id: string) => {
     const perm = checkPermission('delete_product');
     if (!perm.allowed) {
-      alert(perm.reason || 'Solo administradores pueden eliminar productos.');
+      alert(denialText(perm.reasonKey));
       return;
     }
     setProducts(products.filter(p => p.id !== id));
@@ -77,7 +80,7 @@ export const useCatalog = () => {
         });
         return;
       }
-      alert(perm.reason);
+      alert(denialText(perm.reasonKey));
       return;
     }
 
@@ -90,7 +93,7 @@ export const useCatalog = () => {
   const handleNewProductClick = () => {
     const perm = checkPermission('edit_catalog');
     if (!perm.allowed) {
-      alert(perm.reason || 'El rol Visualizador no tiene permisos de edición.');
+      alert(denialText(perm.reasonKey));
       return;
     }
     setEditingProduct(undefined);
@@ -100,7 +103,7 @@ export const useCatalog = () => {
   const handleEditClick = (p: Product) => {
     const perm = checkPermission('edit_catalog');
     if (!perm.allowed) {
-      alert(perm.reason || 'El rol Visualizador no tiene permisos de edición.');
+      alert(denialText(perm.reasonKey));
       return;
     }
     setEditingProduct(p);
@@ -110,7 +113,7 @@ export const useCatalog = () => {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const perm = checkPermission('edit_catalog');
     if (!perm.allowed) {
-      alert(perm.reason || 'El rol Visualizador no puede importar catálogos.');
+      alert(denialText(perm.reasonKey));
       return;
     }
 

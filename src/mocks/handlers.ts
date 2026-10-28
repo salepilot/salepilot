@@ -102,19 +102,33 @@ export const handlers = [
   }),
 
   // 31. GET /metrics/summary
-  http.get('/api/v1/metrics/summary', () => {
+  http.get('/api/v1/metrics/summary', ({ request }) => {
+    const range = new URL(request.url).searchParams.get('range') ?? '7d';
+    const days = range === '90d' ? 90 : range === '30d' ? 30 : 7;
+    const ticketCop = 130000;
+    const dailySeries = Array.from({ length: days }, (_, index) => {
+      const sales = 3 + ((index * 7) % 6);
+      return {
+        date: new Date(Date.now() - (days - 1 - index) * 86400000).toISOString().slice(0, 10),
+        conversations: 20 + ((index * 5) % 15),
+        sales,
+        revenueCop: sales * ticketCop,
+      };
+    });
+    const sum = (key: 'conversations' | 'sales' | 'revenueCop') => dailySeries.reduce((total, day) => total + day[key], 0);
+    const metric = (current: number, previous: number) => ({
+      current,
+      previous,
+      changePercentage: previous === 0 ? 0 : Math.round(((current - previous) / previous) * 1000) / 10,
+    });
     return HttpResponse.json({
       kpis: {
-        totalConversations: { current: 120, previous: 100, changePercentage: 20 },
-        closedSales: { current: 35, previous: 28, changePercentage: 25 },
-        totalRevenueCop: { current: 15450000, previous: 13200000, changePercentage: 17 },
-        avgResponseTimeSeconds: { current: 42, previous: 55, changePercentage: -23.6 },
+        totalConversations: metric(sum('conversations'), Math.round(sum('conversations') * 0.85)),
+        closedSales: metric(sum('sales'), Math.round(sum('sales') * 0.8)),
+        totalRevenueCop: metric(sum('revenueCop'), Math.round(sum('revenueCop') * 0.8)),
+        avgResponseTimeSeconds: metric(42, 55),
       },
-      dailySeries: [
-        { date: '2026-10-21', conversations: 45, sales: 12, revenueCop: 238000000 },
-        { date: '2026-10-22', conversations: 48, sales: 14, revenueCop: 260000000 },
-        { date: '2026-10-23', conversations: 52, sales: 15, revenueCop: 310000000 },
-      ],
+      dailySeries,
     });
   }),
 
@@ -135,31 +149,43 @@ export const handlers = [
 
   // 34. GET /billing/entitlements
   http.get('/api/v1/billing/entitlements', () => {
-    return HttpResponse.json(db.billingEntitlements);
+    const { usagePercentage } = getDevState();
+    const { limits } = db.billingEntitlements;
+    return HttpResponse.json({
+      ...db.billingEntitlements,
+      usage: {
+        messages_month: Math.round((limits.messages_month * usagePercentage) / 100),
+        channels: 2,
+        seats: 3,
+        connectors: 1,
+        ai_tokens: Math.round((limits.ai_tokens * usagePercentage) / 100),
+      },
+    });
   }),
 
   // 35. GET /billing/usage
   http.get('/api/v1/billing/usage', () => {
-    const state = getDevState();
-    const count = Math.round((5000 * state.usagePercentage) / 100);
-    return HttpResponse.json({
-      items: [
-        { date: '2026-10-21', metric: 'messages_month', count },
-        { date: '2026-10-21', metric: 'channels', count: 2 },
-        { date: '2026-10-21', metric: 'seats', count: 3 },
-        { date: '2026-10-21', metric: 'connectors', count: 1 },
-        { date: '2026-10-21', metric: 'ai_tokens', count: Math.round((100000 * state.usagePercentage) / 100) },
-      ],
-      nextCursor: null,
-    });
+    const { usagePercentage } = getDevState();
+    const monthTotal = Math.round((db.billingEntitlements.limits.messages_month * usagePercentage) / 100);
+    // Reparte el consumo del mes en 7 días para el historial.
+    const weights = [3, 4, 5, 4, 6, 7, 5];
+    const weightSum = weights.reduce((total, weight) => total + weight, 0);
+    const items = weights.map((weight, index) => ({
+      date: new Date(Date.now() - (weights.length - 1 - index) * 86400000).toISOString().slice(0, 10),
+      metric: 'messages_month',
+      count: Math.round((monthTotal * weight) / weightSum),
+    }));
+    return HttpResponse.json({ items, nextCursor: null });
   }),
 
   // 36. POST /billing/trial/extension-requests
   http.post('/api/v1/billing/trial/extension-requests', () => {
-    return HttpResponse.json({
-      message: 'Extensión de prueba concedida por 7 días.',
-      newTrialEndsAt: new Date(Date.now() + 18 * 86400000).toISOString(),
-    });
+    if (!db.billingSubscription.trialExtensionAvailable) {
+      return HttpResponse.json({ code: 'extension_unavailable', message: 'La prueba ya fue extendida', requestId: 'req_409' }, { status: 409 });
+    }
+    const newTrialEndsAt = new Date(Date.parse(db.billingSubscription.trialEndsAt ?? new Date().toISOString()) + 7 * 86400000).toISOString();
+    db.billingSubscription = { ...db.billingSubscription, trialEndsAt: newTrialEndsAt, trialExtensionAvailable: false };
+    return HttpResponse.json({ message: 'Extensión de prueba concedida por 7 días.', newTrialEndsAt });
   }),
 
   // 37. POST /billing/checkout-sessions
@@ -174,11 +200,13 @@ export const handlers = [
 
   // 39. POST /billing/subscription/cancel
   http.post('/api/v1/billing/subscription/cancel', () => {
+    db.billingSubscription = { ...db.billingSubscription, cancelAtPeriodEnd: true };
     return HttpResponse.json({ message: 'Suscripción programada para cancelación al término del periodo.' });
   }),
 
   // 40. POST /billing/subscription/reactivate
   http.post('/api/v1/billing/subscription/reactivate', () => {
+    db.billingSubscription = { ...db.billingSubscription, cancelAtPeriodEnd: false };
     return HttpResponse.json({ message: 'Suscripción reactivada con éxito.' });
   }),
 

@@ -1,6 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api';
 import { useSubscription } from './SubscriptionContext';
+import { PLAN_CATALOG_QUERY_KEY } from './entitlements.constants';
 import { useRBAC } from './entitlementsContext';
-import type { LimitCheckResult, FeatureAccessResult, PermissionAction } from './types';
+import type { LimitCheckResult, FeatureAccessResult, PermissionAction, AccessCheckResult } from './types';
+
+const EMPTY_PLANS_ERROR = 'Respuesta vacía del servidor (planes)';
 
 export { useSubscription };
 
@@ -17,25 +22,14 @@ export const useEntitlements = () => {
 };
 
 export const useTrial = () => {
-  const {
-    status,
-    isTrialActive,
-    trialDaysRemaining,
-    trialTotalDays,
-    trialUrgency,
-    subscription,
-    accessLevel,
-    serverTime,
-  } = useSubscription();
+  const { status, isTrialActive, trialDaysRemaining, trialUrgency, subscription, accessLevel } = useSubscription();
 
   return {
     status,
     isTrialActive,
     daysRemaining: trialDaysRemaining,
-    totalDays: trialTotalDays,
     urgency: trialUrgency,
     accessLevel,
-    serverTime,
     trialEndsAt: subscription?.trialEndsAt,
     canExtend: subscription?.trialExtensionAvailable ?? false,
     cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
@@ -48,32 +42,42 @@ export const useFeature = (featureKey: string): FeatureAccessResult => {
   return isFeatureGated(featureKey);
 };
 
-export const useLimit = (metricKey: string): LimitCheckResult => {
+export const useLimit = (metricKey: string): LimitCheckResult | null => {
   const { getLimit } = useSubscription();
   return getLimit(metricKey);
 };
 
-/**
- * Hook compuesto para verificar si el usuario puede realizar una acción
- * combinando su rol RBAC Y los entitlements del plan activo.
- */
-export const useCan = (action: PermissionAction): { allowed: boolean; reason?: string } => {
+/** Verifica si la persona puede hacer una acción combinando su rol y el plan activo. */
+export const useCan = (action: PermissionAction): AccessCheckResult => {
   const rbac = useRBAC();
   const sub = useSubscription();
 
-  // 1. Role permission
   const roleCheck = rbac.checkPermission(action);
-  if (!roleCheck.allowed) {
-    return { allowed: false, reason: roleCheck.reason };
-  }
+  if (!roleCheck.allowed) return roleCheck;
 
-  // 2. Plan entitlements composition
   if (action === 'manage_billing' && sub.status === 'trial_expired' && rbac.role !== 'owner') {
-    return {
-      allowed: false,
-      reason: 'Solo el propietario de la cuenta puede gestionar el plan tras expirar la prueba.',
-    };
+    return { allowed: false, isRoleRestricted: true, requiredRole: 'owner', reasonKey: 'entitlements.reasons.trialExpiredOwner' };
   }
 
   return { allowed: true };
 };
+
+export interface PlanCatalogItem {
+  id: string;
+  name: string;
+  priceCopMonth: number;
+  limits: Record<string, number>;
+  features: Record<string, boolean>;
+}
+
+/** Planes y precios tal como los entrega el servidor (nada se define en el front). */
+export const usePlanCatalog = () =>
+  useQuery<PlanCatalogItem[], Error>({
+    queryKey: PLAN_CATALOG_QUERY_KEY,
+    queryFn: async () => {
+      const { data } = await apiClient.GET('/billing/plans');
+      if (!data) throw new Error(EMPTY_PLANS_ERROR);
+      return data.items.map(({ id, name, priceCopMonth, limits, features }) => ({ id, name, priceCopMonth, limits, features }));
+    },
+    staleTime: 5 * 60_000,
+  });

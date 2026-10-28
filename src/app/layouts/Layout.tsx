@@ -8,23 +8,13 @@ import {
   LayoutDashboard,
   MessageSquareText,
   ShoppingBag,
-  Users,
-  Bot,
-  Settings,
   CreditCard,
   HelpCircle,
-  Activity,
   Menu,
   LogOut,
-  Palette,
   Sun,
   Moon,
-  ChevronLeft,
-  ChevronRight,
   WifiOff,
-  UserCheck,
-  Store,
-  Package,
 } from 'lucide-react';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
@@ -33,34 +23,13 @@ import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-
-interface NavItem {
-  path: string;
-  labelKey: TranslationKey;
-  icon: React.ElementType;
-  roles?: string[]; // Allowed roles (if omitted, accessible by all)
-}
+import { DesktopSidebar } from './DesktopSidebar';
+import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
   { path: '/', labelKey: 'layout.nav.home', icon: LayoutDashboard },
   { path: '/conversations', labelKey: 'layout.nav.chats', icon: MessageSquareText },
   { path: '/orders', labelKey: 'layout.nav.orders', icon: ShoppingBag },
-];
-
-const ALL_SIDEBAR_NAV: NavItem[] = [
-  { path: '/', labelKey: 'layout.nav.home', icon: LayoutDashboard },
-  { path: '/conversations', labelKey: 'layout.nav.chats', icon: MessageSquareText },
-  { path: '/orders', labelKey: 'layout.nav.orders', icon: ShoppingBag },
-  { path: '/catalog', labelKey: 'layout.nav.catalog', icon: Package },
-  { path: '/contacts', labelKey: 'layout.nav.contacts', icon: Users },
-  { path: '/bot', labelKey: 'layout.nav.bot', icon: Bot, roles: ['owner', 'admin'] },
-  { path: '/channels', labelKey: 'layout.nav.channels', icon: Settings, roles: ['owner', 'admin'] },
-  { path: '/team', labelKey: 'layout.nav.team', icon: UserCheck, roles: ['owner', 'admin'] },
-  { path: '/store-settings', labelKey: 'layout.nav.store', icon: Store, roles: ['owner', 'admin', 'viewer'] },
-  { path: '/billing', labelKey: 'layout.nav.plan', icon: CreditCard, roles: ['owner', 'admin'] },
-  { path: '/help', labelKey: 'layout.nav.help', icon: HelpCircle },
-  { path: '/health', labelKey: 'layout.nav.status', icon: Activity, roles: ['owner', 'admin'] },
-  ...(import.meta.env.DEV ? [{ path: '/ui', labelKey: 'layout.nav.designSystem' as const, icon: Palette }] : []),
 ];
 
 const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -125,7 +94,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     return false;
   };
 
-  const filteredNavItems = ALL_SIDEBAR_NAV.filter((item) => isRoleAllowed(item.roles));
+  const filteredNavItems = ALL_NAV_ITEMS.filter((item) => isRoleAllowed(item.roles));
 
   const secondaryMobileItems = filteredNavItems.filter(
     (item) => !PRIMARY_MOBILE_NAV.some((p) => p.path === item.path)
@@ -139,12 +108,12 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   };
 
   const getPageTitle = (path: string) => {
-    const match = ALL_SIDEBAR_NAV.find((item) => item.path === path || (item.path !== '/' && path.startsWith(item.path)));
+    const match = ALL_NAV_ITEMS.find((item) => item.path === path || (item.path !== '/' && path.startsWith(item.path)));
     return t(match ? match.labelKey : 'layout.nav.home');
   };
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
       {/* Accessible Skip to Content Link */}
       <a
         href="#main-content"
@@ -168,87 +137,14 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         <TrialManagerBanner />
       </div>
 
-      <div className="flex flex-1 w-full min-h-0 relative">
+      <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
         {/* Desktop Sidebar (>= 1024px) */}
-        <aside
-          aria-label={t('layout.sidebarLabel')}
-          className={`hidden lg:flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] transition-all duration-300 z-20 shrink-0 ${
-            isSidebarOpen ? 'w-64' : 'w-20'
-          }`}
-        >
-          {/* Sidebar Header */}
-          <div className="h-16 px-4 border-b border-[var(--color-border)] flex items-center justify-between">
-            <SmartLink to="/" className="flex items-center gap-3 overflow-hidden">
-              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-black flex items-center justify-center shrink-0 shadow-md">
-                {t('layout.brandInitials')}
-              </div>
-              {isSidebarOpen && (
-                <div className="min-w-0">
-                  <span className="font-extrabold text-base tracking-tight text-[var(--color-text)] block truncate">
-                    {t('common.appName')}
-                  </span>
-                  <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block truncate">
-                    {t('layout.brandTagline')}
-                  </span>
-                </div>
-              )}
-            </SmartLink>
-
-            <button
-              onClick={toggleSidebar}
-              aria-label={isSidebarOpen ? t('layout.collapseSidebar') : t('layout.expandSidebar')}
-              className="p-2 rounded-xl hover:bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] transition-colors"
-            >
-              {isSidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
-            </button>
-          </div>
-
-          {/* User Role Badge in Sidebar */}
-          {isSidebarOpen && (
-            <div className="mx-3 mt-3 p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('layout.activeRole')}</span>
-              <span className="px-2 py-0.5 bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold text-[11px] rounded-full">
-                {roleLabel}
-              </span>
-            </div>
-          )}
-
-          {/* Sidebar Navigation Items */}
-          <nav aria-label={t('layout.desktopNavLabel')} className="flex-1 overflow-y-auto p-3 space-y-1">
-            {filteredNavItems.map((item) => {
-              const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
-              return (
-                <SmartLink
-                  key={item.path}
-                  to={item.path}
-                  title={!isSidebarOpen ? t(item.labelKey) : undefined}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all min-h-[44px] ${
-                    isActive
-                      ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-bold shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
-                  }`}
-                >
-                  <item.icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-[var(--color-text-muted)]'}`} />
-                  {isSidebarOpen && <span className="truncate">{t(item.labelKey)}</span>}
-                </SmartLink>
-              );
-            })}
-          </nav>
-
-          {/* Sidebar Footer Logout */}
-          <div className="p-3 border-t border-[var(--color-border)]">
-            <button
-              onClick={handleLogout}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors min-h-[44px] ${
-                !isSidebarOpen ? 'justify-center' : ''
-              }`}
-              title={t('layout.logout')}
-            >
-              <LogOut className="w-5 h-5 shrink-0" />
-              {isSidebarOpen && <span>{t('layout.logout')}</span>}
-            </button>
-          </div>
-        </aside>
+        <DesktopSidebar
+          isOpen={isSidebarOpen}
+          onToggle={toggleSidebar}
+          pathname={location.pathname}
+          isRoleAllowed={isRoleAllowed}
+        />
 
         {/* Main Section */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">

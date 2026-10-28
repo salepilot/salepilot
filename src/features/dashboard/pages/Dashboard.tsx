@@ -1,110 +1,106 @@
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { MessageSquare, Clock, ShoppingCart, DollarSign } from 'lucide-react';
+import { ErrorState, EmptyState, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { 
-  MessageSquare, 
-  Clock, 
-  ShoppingCart, 
-  DollarSign,
-} from 'lucide-react';
-import { 
-  ErrorState 
-} from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
-import { useDashboardMetrics } from '../api/useDashboard';
-import { 
-  KpiCard, 
-  RangeSelector, 
-  SalesChart, 
-  AttentionList, 
-  UsageSummary 
-} from '../components';
 import { OnboardingChecklist } from '@/features/onboarding';
+import { useDashboardMetrics } from '../api/useDashboard';
+import { CHANNELS_PATH, RANGE_PARAM, parseRange } from '../api/dashboard.constants';
+import { SUCCESS_ICON_CLASS } from '../components/dashboard.styles';
+import { KpiCard, RangeSelector, SalesChart, AttentionList, UsageSummary } from '../components';
 
 export const Dashboard = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const range = searchParams.get('range') || '7d';
+  const range = parseRange(searchParams.get(RANGE_PARAM));
   const { data, isLoading, error, refetch } = useDashboardMetrics(range);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
 
-  if (error) {
-    return (
-      <div className="p-8 h-full flex items-center justify-center">
-        <ErrorState 
-          error={error}
-          title="Error al cargar el dashboard" 
-          message={error.message}
-          onRetry={() => refetch()}
-        />
-      </div>
-    );
-  }
+  useEffect(() => {
+    h1Ref.current?.focus();
+  }, []);
 
   const kpis = data?.kpis;
+  const isEmpty = data !== undefined && !data.hasActivity;
 
   return (
     <div className="space-y-6 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-      {/* Header & Range Selector */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text)]">
+          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
             {t('dashboard.title')}
           </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">
-            {t('dashboard.subtitle')}
-          </p>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.subtitle')}</p>
         </div>
         <RangeSelector />
       </div>
 
-      {/* Onboarding Activation Checklist */}
-      <OnboardingChecklist compact={true} defaultExpanded={false} />
+      <OnboardingChecklist compact defaultExpanded={false} />
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
-        <KpiCard
-          title={t('dashboard.metrics.totalConversations')}
-          value={kpis?.totalConversations.formattedValue || '0'}
-          variation={kpis?.totalConversations.variation}
-          icon={<MessageSquare size={24} />}
-          isLoading={isLoading}
+      {error ? (
+        <ErrorState error={error} title={t('dashboard.loadError')} message={t('dashboard.loadErrorDesc')} onRetry={() => void refetch()} />
+      ) : isEmpty ? (
+        <EmptyState
+          title={t('dashboard.emptyTitle')}
+          description={t('dashboard.emptyDesc')}
+          icon={<MessageSquare aria-hidden="true" className="w-6 h-6" />}
         />
-        <KpiCard
-          title={t('dashboard.metrics.closedSales')}
-          value={kpis?.closedSales.formattedValue || '0'}
-          variation={kpis?.closedSales.variation}
-          icon={<ShoppingCart size={24} />}
-          iconColorClass="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
-          isLoading={isLoading}
-        />
-        <KpiCard
-          title={t('dashboard.metrics.totalRevenue')}
-          value={kpis?.totalRevenueCop.formattedValue || '$0'}
-          variation={kpis?.totalRevenueCop.variation}
-          icon={<DollarSign size={24} />}
-          iconColorClass="bg-success-bg text-success"
-          isLoading={isLoading}
-        />
-        <KpiCard
-          title={t('dashboard.metrics.avgResponseTime')}
-          value={kpis?.avgResponseTimeSeconds.formattedValue || '0s'}
-          variation={kpis?.avgResponseTimeSeconds.variation}
-          icon={<Clock size={24} />}
-          iconColorClass="bg-[var(--color-primary-light)] text-[var(--color-primary)] dark:bg-[var(--color-primary-hover)]/30 dark:text-[var(--color-primary)]"
-          isLoading={isLoading}
-        />
+      ) : null}
+
+      {isEmpty && (
+        <div className="flex justify-center -mt-2">
+          <Link to={CHANNELS_PATH}>
+            <Button variant="primary">{t('dashboard.emptyAction')}</Button>
+          </Link>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {!error && (
+          <>
+            <KpiCard
+              title={t('dashboard.metrics.totalConversations')}
+              value={kpis?.totalConversations.formattedValue ?? ''}
+              variation={kpis?.totalConversations.variation}
+              icon={<MessageSquare size={24} />}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.closedSales')}
+              value={kpis?.closedSales.formattedValue ?? ''}
+              variation={kpis?.closedSales.variation}
+              icon={<ShoppingCart size={24} />}
+              iconColorClass={SUCCESS_ICON_CLASS}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.totalRevenue')}
+              value={kpis?.totalRevenueCop.formattedValue ?? ''}
+              variation={kpis?.totalRevenueCop.variation}
+              icon={<DollarSign size={24} />}
+              iconColorClass={SUCCESS_ICON_CLASS}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.avgResponseTime')}
+              value={kpis?.avgResponseTimeSeconds.formattedValue ?? ''}
+              variation={kpis?.avgResponseTimeSeconds.variation}
+              lowerIsBetter
+              icon={<Clock size={24} />}
+              isLoading={isLoading}
+            />
+          </>
+        )}
         <UsageSummary />
       </div>
 
-      {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        {/* Chart Column */}
         <div className="lg:col-span-2">
           <ErrorBoundary>
-            <SalesChart data={data?.dailySeries || []} isLoading={isLoading} />
+            <SalesChart data={data?.dailySeries ?? []} isLoading={isLoading} />
           </ErrorBoundary>
         </div>
-
-        {/* Attention Column */}
         <div className="h-full">
           <ErrorBoundary>
             <AttentionList />

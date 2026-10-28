@@ -33,7 +33,7 @@ class MockDatabase {
   channels = [...channelsFixture];
   integrations = [...integrationsFixture];
   billingPlans = [...billingPlansFixture];
-  billingSubscription = { ...billingSubscriptionFixture };
+  billingSubscription: components['schemas']['Subscription'] = { ...billingSubscriptionFixture };
   billingEntitlements = { ...billingEntitlementsFixture };
   billingUsage = { ...billingUsageFixture };
   botConfig = { ...botConfigFixture };

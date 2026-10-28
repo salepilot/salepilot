@@ -155,3 +155,8 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-27 | 18 | Contrato 0.2.0 propone crear/editar/suprimir contactos y gestionar invitaciones del equipo | Los hooks fingian el exito sin llamar al servidor. Pendiente de aprobacion. |
 | 2026-10-27 | 18 | La pantalla de contacto no afirma autorizacion de datos si el servidor no la entrega | Mostrar "Autorizado (Habeas Data)" sin dato era una afirmacion legal inventada. |
 | 2026-10-27 | 18 | Rol ausente o desconocido = sin permiso en Equipo | Privilegio minimo; antes el valor por defecto dejaba gestionar el equipo. |
+| 2026-10-27 | 18 | La ventana de 24 h de WhatsApp la decide el servidor (`whatsappWindowEndsAt`) | El reloj del navegador no decide si se puede responder; el servidor sigue validando el envio. |
+| 2026-10-27 | 18 | Las respuestas rapidas del panel no incluyen precios, planes ni ofertas | Eran promesas comerciales inventadas; los textos comerciales los aporta el negocio. |
+| 2026-10-27 | 18 | Los planes, precios y límites se muestran solo como los entrega el servidor | El catálogo escrito en el front tenía precios sin decidir; sin respuesta no se asume plan ni funciones. |
+| 2026-10-27 | 18 | Rol ausente o desconocido no habilita ninguna acción; propietario y administrador gestionan equipo y plan | El valor por defecto "admin" daba permisos de más y el propietario quedaba fuera. |
+| 2026-10-27 | 18 | El front no inicia pruebas ni cambia el plan localmente | Solo el servidor crea la prueba, la extiende o cobra; el front pide y refleja. |

@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -220,7 +219,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await waitFor(() => expect(db.contacts.some((c) => c.fullName === 'Lucía Prado' && c.phone === '+573007771122')).toBe(true));
       expect(await screen.findByText(/contacto guardado/i)).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('+573007771122');
+      await waitFor(() => expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('+573007771122'));
     });
 
     it('explains a duplicated phone and keeps the dialog open', async () => {

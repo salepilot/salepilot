@@ -24,6 +24,7 @@ import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext'
 import { can } from '@/features/auth/model/permissions';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '@/shared/ui';
 import { AppProviders } from '@/app/providers';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
 import { SubscriptionPage } from '@/features/billing/pages/Subscription';
@@ -68,17 +69,22 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   const mockSubscription: SubscriptionViewModel = {
     plan: 'pro',
     status: 'active',
+    trialEndsAt: null,
+    currentPeriodEnd: new Date('2026-11-25T00:00:00Z'),
+    cancelAtPeriodEnd: false,
+    gracePeriodEndsAt: null,
+    dataRetentionEndsAt: null,
+    trialExtensionAvailable: false,
     serverTime: new Date(),
   };
 
   const mockPlan: PlanViewModel = {
     id: 'pro',
-    name: 'Plan Pro',
-    description: 'Pro description',
+    name: 'Pro',
     priceMonthly: createMoney(189000, 'COP'),
     priceAnnually: createMoney(1890000, 'COP'),
-    currency: 'COP',
-    features: ['Hasta 2.500 mensajes al mes', 'Hasta 4 canales'],
+    trialDays: 14,
+    features: { 'bot.simulator': true },
     limits: {
       messages_month: 2500,
       channels: 4,
@@ -353,8 +359,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(screen.getByText('Mensajes este Mes')).toBeInTheDocument();
     // Text percentage and count
     expect(screen.getAllByText(/1.250/)[0]).toBeInTheDocument();
-    expect(screen.getByText(/2.500/)).toBeInTheDocument();
-    expect(screen.getByText(/\(50%\)/)).toBeInTheDocument();
+    expect(screen.getByText(/1\.250 de 2\.500 mensajes consumidos/)).toBeInTheDocument();
+    expect(screen.getByText('50 %')).toBeInTheDocument();
 
     // Accessible progressbar attributes
     const progressbar = screen.getByRole('progressbar');
@@ -380,7 +386,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     );
 
     // 84% usage: 80% warning
-    expect(screen.getByText(/Has superado el 80% de tu límite mensual/i)).toBeInTheDocument();
+    expect(screen.getByText(/superaste el 80 % de tu límite mensual/i)).toBeInTheDocument();
 
     // 100% usage: limit exceeded & degradation alert
     rerender(
@@ -397,8 +403,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText(/Límite alcanzado \(100%\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Degradación controlada activa: tus mensajes no se pierden/i)).toBeInTheDocument();
+    expect(screen.getByText(/límite alcanzado \(100 %\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/tus mensajes no se pierden/i)).toBeInTheDocument();
   });
 
   // 9. Gráfica con alternativa en tabla
@@ -412,7 +418,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       />
     );
 
-    expect(screen.getByText(/Historial de Consumo Diario/i)).toBeInTheDocument();
+    expect(screen.getByText(/historial de consumo diario/i)).toBeInTheDocument();
     expect(screen.getByText('450')).toBeInTheDocument();
 
     // Switch to table view
@@ -420,7 +426,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     fireEvent.click(tableBtn);
 
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('2026-10-23')).toBeInTheDocument();
+    expect(screen.getByText('23/10/2026')).toBeInTheDocument();
     expect(screen.getByText('520')).toBeInTheDocument();
 
     // Switch back to chart view
@@ -439,8 +445,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     );
 
     expect(screen.getByText(/No hay invitaciones en este momento/i)).toBeInTheDocument();
-    expect(screen.getByText(/Consumo sin datos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sin registros de consumo para mostrar en este periodo/i)).toBeInTheDocument();
+    expect(screen.getByText(/sin datos de consumo/i)).toBeInTheDocument();
+    expect(screen.getByText(/todavía no hay registros de consumo/i)).toBeInTheDocument();
   });
 
   // 11. PlanSummary component renders correctly
@@ -450,18 +456,21 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <SubscriptionProvider>
-            <PlanSummary
-              subscription={mockSubscription}
-              plans={[mockPlan]}
-              canManageBilling={true}
-            />
+            <ToastProvider>
+              <PlanSummary
+                subscription={mockSubscription}
+                plans={[mockPlan, { ...mockPlan, id: 'business', name: 'Negocios' }]}
+                canManageBilling={true}
+              />
+            </ToastProvider>
           </SubscriptionProvider>
         </MemoryRouter>
       </QueryClientProvider>
     );
 
-    expect(screen.getByText(/Plan Actual: Plan Pro/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Cambiar \/ Actualizar Plan/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /plan pro/i })).toBeInTheDocument();
+    expect(screen.getByText(/próxima renovación/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pasar al plan negocios/i })).toBeInTheDocument();
   });
 
   it('12. Maps team members and invitations correctly', () => {

@@ -18,6 +18,8 @@ export interface MetricsSummaryViewModel {
     avgResponseTimeSeconds: KpiViewModel;
   };
   dailySeries: MetricsSummaryDto['dailySeries'];
+  /** false cuando el periodo no tiene conversaciones ni ventas: se muestra el estado vacío. */
+  hasActivity: boolean;
 }
 
 export const mapMetricsSummaryDtoToViewModel = (
@@ -46,4 +48,5 @@ export const mapMetricsSummaryDtoToViewModel = (
     },
   },
   dailySeries: dto.dailySeries,
+  hasActivity: dto.kpis.totalConversations.current > 0 || dto.kpis.closedSales.current > 0,
 });

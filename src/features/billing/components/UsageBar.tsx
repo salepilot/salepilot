@@ -9,20 +9,6 @@ interface UsageBarProps {
   unit: string;
 }
 
-export const UsageBar: React.FC<UsageBarProps> = ({
-  metricName,
-  label,
-  used,
-  limit,
-  unit,
-}) => {
-  return (
-    <LimitMeter
-      metricKey={metricName}
-      label={label}
-      used={used}
-      limit={limit}
-      unit={unit}
-    />
-  );
-};
+export const UsageBar: React.FC<UsageBarProps> = ({ metricName, label, used, limit, unit }) => (
+  <LimitMeter metricKey={metricName} label={label} used={used} limit={limit} unit={unit} />
+);

@@ -8,125 +8,74 @@ import {
   type PlanViewModel,
   type SubscriptionViewModel,
   type EntitlementsViewModel,
-  type UsageMetricViewModel,
+  type UsageItemViewModel,
 } from './mappers';
+import { EMPTY_BILLING_ERROR } from './billing.constants';
 
-export const usePlans = () => {
-  return useQuery<PlanViewModel[], Error>({
+const FIVE_MINUTES_MS = 5 * 60_000;
+const ONE_MINUTE_MS = 60_000;
+
+export const usePlans = () =>
+  useQuery<PlanViewModel[], Error>({
     queryKey: billingKeys.plans(),
     queryFn: async () => {
-      const response = await apiClient.GET('/billing/plans');
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar planes de suscripción');
-      }
-      return response.data.items.map(mapPlanDtoToViewModel);
+      const { data } = await apiClient.GET('/billing/plans');
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return data.items.map(mapPlanDtoToViewModel);
     },
-    staleTime: 5 * 60_000,
+    staleTime: FIVE_MINUTES_MS,
   });
-};
 
-export const useSubscription = () => {
-  return useQuery<SubscriptionViewModel, Error>({
+export const useSubscription = () =>
+  useQuery<SubscriptionViewModel, Error>({
     queryKey: billingKeys.subscription(),
     queryFn: async () => {
-      const response = await apiClient.GET('/billing/subscription');
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar suscripción');
-      }
-      return mapSubscriptionDtoToViewModel(response.data);
+      const { data } = await apiClient.GET('/billing/subscription');
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return mapSubscriptionDtoToViewModel(data);
     },
-    staleTime: 60_000,
+    staleTime: ONE_MINUTE_MS,
   });
-};
 
-export const useEntitlements = () => {
-  return useQuery<EntitlementsViewModel, Error>({
+export const useEntitlements = () =>
+  useQuery<EntitlementsViewModel, Error>({
     queryKey: billingKeys.entitlements(),
     queryFn: async () => {
-      const response = await apiClient.GET('/billing/entitlements');
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar entitlements');
-      }
-      return mapEntitlementsDtoToViewModel(response.data);
+      const { data } = await apiClient.GET('/billing/entitlements');
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return mapEntitlementsDtoToViewModel(data);
     },
-    staleTime: 60_000,
+    staleTime: ONE_MINUTE_MS,
   });
-};
 
-export const useUsage = () => {
-  return useQuery<Record<string, UsageMetricViewModel>, Error>({
+/** Consumo diario tal como lo entrega el servidor. */
+export const useUsage = () =>
+  useQuery<UsageItemViewModel[], Error>({
     queryKey: billingKeys.usage(),
     queryFn: async () => {
-      const response = await apiClient.GET('/billing/usage');
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar consumo de la cuenta');
-      }
-      
-      const metrics: Record<string, UsageMetricViewModel> = {};
-      response.data.items.forEach(item => {
-        metrics[item.metric] = {
-          used: item.count,
-          limit: 1000, // Fallback limit as it's not in usage API
-          percentage: Math.min(Math.round((item.count / 1000) * 100), 100),
-        };
-      });
-      
-      return metrics;
+      const { data } = await apiClient.GET('/billing/usage');
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return data.items.map(({ date, metric, count }) => ({ date, metric, count }));
     },
     staleTime: 30_000,
   });
-};
 
-export const useRequestTrialExtension = () => {
+const useBillingMutation = (call: () => Promise<unknown>) => {
   const queryClient = useQueryClient();
-
-  return useMutation({
+  return useMutation<void, Error, void>({
     mutationFn: async () => {
-      const response = await apiClient.POST('/billing/trial/extension-requests');
-      if (response.error || !response.data) {
-        throw new Error('Error al solicitar extensión del periodo de prueba');
-      }
-      return response.data;
+      await call();
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: billingKeys.subscription() });
-      queryClient.invalidateQueries({ queryKey: billingKeys.entitlements() });
+      void queryClient.invalidateQueries({ queryKey: billingKeys.all });
     },
   });
 };
 
-export const useCancelSubscription = () => {
-  const queryClient = useQueryClient();
+/** Solicita la extensión de la prueba (el servidor decide si corresponde). */
+export const useRequestTrialExtension = () => useBillingMutation(() => apiClient.POST('/billing/trial/extension-requests'));
 
-  return useMutation({
-    mutationFn: async () => {
-      const response = await apiClient.POST('/billing/subscription/cancel');
-      if (response.error || !response.data) {
-        throw new Error('Error al cancelar suscripción');
-      }
-      return response.data;
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: billingKeys.subscription() });
-      queryClient.invalidateQueries({ queryKey: billingKeys.entitlements() });
-    },
-  });
-};
+/** Programa la cancelación al final del periodo. */
+export const useCancelSubscription = () => useBillingMutation(() => apiClient.POST('/billing/subscription/cancel'));
 
-export const useReactivateSubscription = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async () => {
-      const response = await apiClient.POST('/billing/subscription/reactivate');
-      if (response.error || !response.data) {
-        throw new Error('Error al reactivar suscripción');
-      }
-      return response.data;
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: billingKeys.subscription() });
-      queryClient.invalidateQueries({ queryKey: billingKeys.entitlements() });
-    },
-  });
-};
+export const useReactivateSubscription = () => useBillingMutation(() => apiClient.POST('/billing/subscription/reactivate'));

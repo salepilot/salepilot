@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Lock, Check, X, CreditCard } from 'lucide-react';
-import { Button, Card, Badge } from '../atoms';
-import { PLAN_CONFIGS } from '@/shared/entitlements';
-import type { SubscriptionPlan } from '@/shared/api';
+import { Check, CreditCard } from 'lucide-react';
+import { Button, Badge, Skeleton } from '../atoms';
+import { Dialog } from './Dialog';
+import { usePlanCatalog, PLAN_ID_PREFIX, REQUIRED_PLAN, type PaidPlanKey } from '@/shared/entitlements';
+import { useTranslation, formatCurrencyCOP } from '@/shared/i18n';
 import { PaymentCheckoutModal } from './PaymentCheckoutModal';
+import { PLAN_LIMIT_KEYS, PLAN_FEATURE_KEYS } from './planLabels.constants';
 
 interface PlanGateModalProps {
   isOpen: boolean;
@@ -12,21 +14,19 @@ interface PlanGateModalProps {
   featureName?: string;
 }
 
-export const PlanGateModal: React.FC<PlanGateModalProps> = ({
-  isOpen,
-  onClose,
-  requiredPlanName = 'Pro',
-  featureName = 'Esta función'
-}) => {
+const planKeyFromName = (name: string): PaidPlanKey => {
+  const lower = name.toLowerCase();
+  return lower.includes('negocio') || lower.includes('business') ? 'business' : 'pro';
+};
+
+/** Invita a mejorar el plan. Nombre, precio y límites vienen del servidor. */
+export const PlanGateModal: React.FC<PlanGateModalProps> = ({ isOpen, onClose, requiredPlanName = REQUIRED_PLAN.pro, featureName }) => {
+  const { t } = useTranslation();
   const [showCheckout, setShowCheckout] = useState(false);
+  const { data: plans, isLoading } = usePlanCatalog();
 
-  if (!isOpen) return null;
-
-  const targetPlanKey: SubscriptionPlan = requiredPlanName.toLowerCase().includes('negocio') || requiredPlanName.toLowerCase().includes('business')
-    ? 'business'
-    : 'pro';
-
-  const targetPlan = PLAN_CONFIGS[targetPlanKey];
+  const targetKey = planKeyFromName(requiredPlanName);
+  const target = plans?.find((plan) => plan.id === `${PLAN_ID_PREFIX}${targetKey}`);
 
   return (
     <>
@@ -36,73 +36,65 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({
           setShowCheckout(false);
           onClose();
         }}
-        targetPlan={targetPlanKey}
+        targetPlan={targetKey}
       />
 
-      {!showCheckout && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-sm sm:max-w-md p-6 relative shadow-2xl">
-            <button
-              onClick={onClose}
-              className="absolute top-4 right-4 p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-full hover:bg-[var(--color-surface-hover)] cursor-pointer"
-            >
-              <X size={18} />
-            </button>
-
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] mx-auto flex items-center justify-center shadow-inner">
-                <Lock size={22} />
+      <Dialog
+        isOpen={isOpen && !showCheckout}
+        onClose={onClose}
+        maxWidth="md"
+        title={t('billing.gate.title', { feature: featureName ?? t('billing.gate.defaultFeature') })}
+        description={t('billing.gate.body')}
+      >
+        {isLoading ? (
+          <div role="status" aria-busy="true" className="space-y-2">
+            <span className="sr-only">{t('common.loading')}</span>
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </div>
+        ) : target ? (
+          <div className="space-y-4">
+            <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] space-y-2">
+              <div className="flex justify-between items-baseline gap-2">
+                <span className="font-bold text-sm text-[var(--color-text)]">{t('billing.planName', { name: target.name })}</span>
+                <span className="text-base font-bold text-[var(--color-text)]">
+                  {formatCurrencyCOP(target.priceCopMonth)}
+                  <span className="text-xs font-normal text-[var(--color-text-muted)]">{t('billing.gate.perMonth')}</span>
+                </span>
               </div>
-
-              <div>
-                <Badge variant="warning" className="mb-2">
-                  Plan {targetPlan.name} Requerido
-                </Badge>
-                <h2 className="text-xl font-extrabold text-[var(--color-text)]">
-                  Desbloquea {featureName}
-                </h2>
-                <p className="text-xs text-[var(--color-text-muted)] mt-1 leading-relaxed">
-                  Tu plan actual o periodo de prueba ha alcanzado el límite para esta función. Actualiza tu suscripción para continuar sin interrupciones.
-                </p>
-              </div>
-
-              <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] text-left space-y-2 mt-2">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-bold text-sm text-[var(--color-text)]">Plan {targetPlan.name}</span>
-                  <span className="text-base font-extrabold text-[var(--color-text)]">{targetPlan.price}<span className="text-xs font-normal text-[var(--color-text-muted)]">/mes</span></span>
-                </div>
-                <ul className="space-y-1.5 text-xs text-[var(--color-text-muted)] pt-1">
-                  {targetPlan.features.map(f => (
-                    <li key={f} className="flex items-center gap-2">
-                      <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-2 space-y-2">
-                <Button
-                  variant="primary"
-                  fullWidth
-                  onClick={() => setShowCheckout(true)}
-                  className="shadow-md"
-                >
-                  <CreditCard size={16} className="mr-1.5" /> Mejorar al Plan {targetPlan.name}
-                </Button>
-                <Button
-                  variant="ghost"
-                  fullWidth
-                  onClick={onClose}
-                  className="text-xs !py-2"
-                >
-                  Continuar con mi plan actual
-                </Button>
-              </div>
+              <Badge variant="warning">{t('billing.gate.required', { plan: target.name })}</Badge>
+              <ul className="space-y-1.5 text-xs text-[var(--color-text-muted)] pt-1">
+                {PLAN_LIMIT_KEYS.filter((key) => target.limits[key.metric] !== undefined).map((key) => (
+                  <li key={key.metric} className="flex items-center gap-2">
+                    <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
+                    <span>
+                      {t(key.label)}: {target.limits[key.metric]}
+                    </span>
+                  </li>
+                ))}
+                {PLAN_FEATURE_KEYS.filter((key) => target.features[key.feature]).map((key) => (
+                  <li key={key.feature} className="flex items-center gap-2">
+                    <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
+                    <span>{t(key.label)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </Card>
-        </div>
-      )}
+
+            <div className="space-y-2">
+              <Button variant="primary" fullWidth onClick={() => setShowCheckout(true)}>
+                <CreditCard size={16} aria-hidden="true" className="mr-1.5" /> {t('billing.gate.upgrade', { plan: target.name })}
+              </Button>
+              <Button variant="ghost" fullWidth onClick={onClose}>
+                {t('billing.gate.keep')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="ghost" fullWidth onClick={onClose}>
+            {t('billing.gate.close')}
+          </Button>
+        )}
+      </Dialog>
     </>
   );
 };

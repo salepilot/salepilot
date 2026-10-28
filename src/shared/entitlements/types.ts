@@ -1,14 +1,9 @@
 /**
- * Tipos de Suscripción y Entitlements de Sesión 12B
+ * Tipos de suscripción y entitlements. El servidor es la fuente de verdad: el front solo refleja.
  */
+import type { TranslationKey } from '@/shared/i18n/types';
 
-export type SubscriptionStatus =
-  | 'trialing'
-  | 'active'
-  | 'past_due'
-  | 'canceled'
-  | 'trial_expired'
-  | 'free';
+export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired' | 'free';
 
 export type PlanId = 'free' | 'pro' | 'business';
 
@@ -48,7 +43,7 @@ export interface SubscriptionData {
 }
 
 export interface EntitlementsData {
-  limits: PlanLimits;
+  limits: Record<string, number>;
   features: PlanFeatures;
   usage?: Record<string, number>;
 }
@@ -59,15 +54,18 @@ export interface LimitCheckResult {
   limit: number;
   percentage: number;
   remaining: number;
-  isWarning: boolean; // >= 80% and < 100%
-  isExceeded: boolean; // >= 100%
+  isWarning: boolean; // >= 80 % y < 100 %
+  isExceeded: boolean; // >= 100 %
 }
+
+export type GateCode = 'trial_expired' | 'feature_not_in_plan' | 'plan_limit_reached';
 
 export interface FeatureAccessResult {
   allowed: boolean;
   requiredPlan?: string;
-  reason?: string;
-  code?: 'trial_expired' | 'feature_not_in_plan' | 'plan_limit_reached';
+  /** Clave del catálogo i18n con la explicación; quien la muestra la traduce. */
+  reasonKey?: TranslationKey;
+  code?: GateCode;
 }
 
 export type PermissionAction =
@@ -91,8 +89,8 @@ export interface AccessCheckResult {
   isRoleRestricted?: boolean;
   requiredPlan?: string;
   requiredRole?: UserRole;
-  reason?: string;
-  code?: 'trial_expired' | 'feature_not_in_plan' | 'plan_limit_reached';
+  reasonKey?: TranslationKey;
+  code?: GateCode;
 }
 
 export interface User {
@@ -104,55 +102,16 @@ export interface User {
   companyName?: string | undefined;
 }
 
-export type PlanFeature = 
-  | keyof PlanFeatures 
-  | 'custom_rbac' 
-  | 'odoo_sync' 
-  | 'advanced_analytics' 
-  | 'ai_assistant';
-
-export interface FeatureUsageMetric {
-  id: string;
-  label: string;
-  unit: string;
-  current: number;
-  max: number;
-  remaining: number;
-  percentage: number;
-  isComplete: boolean;
-  canUpgrade: boolean;
-}
+export type PlanFeature = keyof PlanFeatures | 'custom_rbac' | 'odoo_sync' | 'advanced_analytics' | 'ai_assistant';
 
 export interface EntitlementsState {
   user: User | null;
-  role: UserRole;
+  /** null = sin rol confirmado: no se habilita ninguna acción (mínimo privilegio). */
+  role: UserRole | null;
   isAuthenticated: boolean;
   subscription: {
-    plan: PlanId | string;
+    plan: PlanId | string | null;
     isTrialActive: boolean;
-    trialTotalDays: number;
-    trialDaysRemaining: number;
-    currentPlanConfig: {
-      name: string;
-      price: string;
-      maxLeadsPerDay: number;
-      maxBots: number;
-      maxUsers: number;
-      maxOdooSyncs: number;
-      hasOdoo: boolean;
-      canManageTeam: boolean;
-    };
-    getUsageMetrics: () => {
-      leads: FeatureUsageMetric;
-      bots: FeatureUsageMetric;
-      users: FeatureUsageMetric;
-      odoo: FeatureUsageMetric;
-      trial: {
-        daysRemaining: number;
-        totalDays: number;
-        percentage: number;
-      };
-    };
     hasFeature: (feature: PlanFeature) => boolean;
   };
   checkPermission: (action: PermissionAction) => AccessCheckResult;

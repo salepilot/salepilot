@@ -314,19 +314,6 @@ export const enUS: TranslationDictionary = {
     starter: 'Starter',
     pro: 'Pro',
     enterprise: 'Enterprise',
-    trial: {
-      badge: '7-Day Free Trial',
-      titleActive: 'Your WhatsApp Trial Is Active',
-      titleInactive: 'Try SalePilot for Free',
-      description: 'Enjoy 7 days at no additional cost to automate your sales via WhatsApp.',
-      benefit_bot: 'Channel enabled: 1 WhatsApp Bot',
-      benefit_leads: 'Up to 5 customer leads per day',
-      benefit_user: '1 main administrator user',
-      benefit_card: 'No credit card or automatic charges',
-      cta_continue: 'Continue ({{count}} days remaining)',
-      cta_start: 'Start Free Trial',
-      close: 'Close',
-    },
   },
   contacts: {
     detail: {
