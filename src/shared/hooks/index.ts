@@ -18,3 +18,4 @@ export function useDebounce<T>(value: T, delayMs: number): T {
 export * from './useOnlineStatus';
 
 export * from './useMediaQuery';
+export * from './usePersistentSelection';

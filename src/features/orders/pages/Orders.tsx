@@ -9,6 +9,7 @@ import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
 import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES } from '../api/orders.constants';
 import { orderDetailPath } from './orders.paths';
+import { usePersistentSelection } from '@/shared/hooks';
 
 const firstMatch = <T extends string>(values: readonly T[], candidate: string | null): T | undefined =>
   values.find((value) => value === candidate);
@@ -17,7 +18,11 @@ export const Orders: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
+  const [viewMode, setViewMode] = usePersistentSelection(
+    'salepilot.ui.orders.view',
+    ['cards', 'table'],
+    'table',
+  );
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const filters: OrderListFilters = {

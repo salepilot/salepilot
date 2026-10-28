@@ -34,7 +34,6 @@ export const Settings: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
-  const [activeTab, setActiveTab] = useState<string>(CHANNEL_TABS.channels);
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   // Al volver del proveedor (carga completa de la página) el resultado viene en la URL.
   const [toast, setToast] = useState<SettingsToast | null>(() => toastFromReturn(searchParams, t));
@@ -305,7 +304,7 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      <Tabs items={tabsItems} activeTabId={activeTab} onChange={setActiveTab} />
+      <Tabs items={tabsItems} defaultTabId={CHANNEL_TABS.channels} storageKey="salepilot.ui.channels.active-tab" />
 
       <ConnectChannelDialog isOpen={isConnectOpen} onClose={() => setIsConnectOpen(false)} />
     </div>

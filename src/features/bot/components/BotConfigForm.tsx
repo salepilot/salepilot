@@ -9,6 +9,7 @@ import { toFormValues } from '../model/formValues';
 import { Button, Card, Tabs, Dialog, Toast, type TabItem } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
+import { usePersistentSelection } from '@/shared/hooks';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { IdentitySection } from './BotConfigSections/IdentitySection';
 import { BusinessRulesSection } from './BotConfigSections/BusinessRulesSection';
@@ -27,7 +28,11 @@ interface BotConfigFormProps {
 export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange }) => {
   const { t } = useTranslation();
   const isReadOnly = !userRole || !EDIT_ROLES.some((role) => role === userRole);
-  const [activeTab, setActiveTab] = useState<string>(BOT_TABS.identity);
+  const [activeTab, setActiveTab] = usePersistentSelection(
+    'salepilot.ui.bot-config.active-tab',
+    Object.values(BOT_TABS),
+    BOT_TABS.identity,
+  );
   const [conflictServerConfig, setConflictServerConfig] = useState<BotConfigViewModel | null>(null);
   const [toastMessage, setToastMessage] = useState<{ title: string; type: 'success' | 'error' } | null>(null);
   const updateMutation = useUpdateBotConfig();

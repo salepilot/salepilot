@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { usePersistentSelection } from '@/shared/hooks';
 
 export interface TabItem {
   id: string;
@@ -14,6 +15,7 @@ export interface TabsProps {
   defaultTabId?: string;
   activeTabId?: string;
   onChange?: (id: string) => void;
+  storageKey?: string;
   className?: string;
 }
 
@@ -22,10 +24,13 @@ export const Tabs: React.FC<TabsProps> = ({
   defaultTabId,
   activeTabId,
   onChange,
+  storageKey,
   className = '',
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(
-    activeTabId || defaultTabId || items[0]?.id || ''
+  const [selectedId, setSelectedId] = usePersistentSelection(
+    storageKey ?? null,
+    items.map((item) => item.id),
+    activeTabId || defaultTabId || items[0]?.id || '',
   );
 
   const currentId = activeTabId !== undefined ? activeTabId : selectedId;
@@ -43,7 +48,8 @@ export const Tabs: React.FC<TabsProps> = ({
       <div
         role="tablist"
         aria-label={t('ui.tabs')}
-        className="flex items-center gap-1 border-b border-[var(--color-border)] overflow-x-auto no-scrollbar scroll-smooth"
+        aria-orientation="horizontal"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
       >
         {items.map((tab) => {
           const isSelected = tab.id === currentId;
@@ -57,14 +63,14 @@ export const Tabs: React.FC<TabsProps> = ({
               tabIndex={isSelected ? 0 : -1}
               disabled={tab.disabled}
               onClick={() => handleSelect(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
-                  ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
-                  : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-strong)]'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)]'
               }`}
             >
-              {tab.icon && <span className="w-4 h-4 shrink-0">{tab.icon}</span>}
-              <span>{tab.label}</span>
+              {tab.icon && <span className="h-4 w-4 shrink-0">{tab.icon}</span>}
+              <span className="min-w-0 whitespace-normal break-words leading-snug">{tab.label}</span>
             </button>
           );
         })}

@@ -5,6 +5,7 @@ import { ChartBar, Table as TableIcon } from 'lucide-react';
 import { useTranslation, formatCurrencyCOP, formatDate } from '@/shared/i18n';
 import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS } from './chart.constants';
 import { ChartTooltip } from './ChartTooltip';
+import { usePersistentSelection } from '@/shared/hooks';
 
 interface DailyData {
   date: string;
@@ -22,7 +23,11 @@ const formatAxisDate = (value: string): string => value.split('-').slice(1).reve
 
 export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const { t } = useTranslation();
-  const [view, setView] = useState<'chart' | 'table'>('chart');
+  const [view, setView] = usePersistentSelection(
+    'salepilot.ui.dashboard.sales-chart.view',
+    ['chart', 'table'],
+    'chart',
+  );
 
   if (isLoading) {
     return (

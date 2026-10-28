@@ -6,11 +6,16 @@ import { useTranslation } from '@/shared/i18n';
 import { useContactsList } from '../api/useContacts';
 import { CONTACT_PARAMS } from '../api/contacts.constants';
 import { ContactFilters, ContactTable, ContactCard } from '../components';
+import { usePersistentSelection } from '@/shared/hooks';
 
 export const Contacts: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [viewMode, setViewMode] = usePersistentSelection(
+    'salepilot.ui.contacts.view',
+    ['table', 'cards'],
+    'table',
+  );
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const query = searchParams.get(CONTACT_PARAMS.query) || undefined;

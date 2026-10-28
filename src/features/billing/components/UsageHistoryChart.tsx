@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BarChart3, Table as TableIcon, Activity } from 'lucide-react';
 import { Card, Button, EmptyState, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui';
 import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
+import { usePersistentSelection } from '@/shared/hooks';
 
 interface DailyUsageItem {
   date: string;
@@ -19,7 +20,11 @@ const toLocalDate = (value: string): Date => new Date(`${value}T12:00:00`);
 
 export const UsageHistoryChart: React.FC<UsageHistoryChartProps> = ({ items }) => {
   const { t } = useTranslation();
-  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
+  const [viewMode, setViewMode] = usePersistentSelection(
+    'salepilot.ui.billing.usage-history.view',
+    ['chart', 'table'],
+    'chart',
+  );
   const maxCount = Math.max(...items.map((item) => item.count), 1);
 
   return (

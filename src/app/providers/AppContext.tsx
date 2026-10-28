@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext } from 'react';
+import { usePersistentSelection } from '@/shared/hooks';
 
 type AppContextType = {
   isSidebarOpen: boolean;
@@ -8,8 +9,13 @@ type AppContextType = {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+  const [sidebarState, setSidebarState] = usePersistentSelection(
+    'salepilot.ui.sidebar',
+    ['open', 'closed'],
+    'open',
+  );
+  const isSidebarOpen = sidebarState === 'open';
+  const toggleSidebar = () => setSidebarState(isSidebarOpen ? 'closed' : 'open');
   return (
     <AppContext.Provider value={{ isSidebarOpen, toggleSidebar }}>
       {children}

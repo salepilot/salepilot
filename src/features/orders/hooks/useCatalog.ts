@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useRBAC } from '@/shared/entitlements';
+import { usePersistentSelection } from '@/shared/hooks';
 import { CATALOG_PRODUCT_STATUS, CATALOG_URL_PARAMS } from '../api/catalog.constants';
 import { useCatalogProducts, useCatalogTaxonomy } from '../api/useCatalogApi';
 
@@ -22,6 +23,11 @@ const catalogUrlSchema = z.object({
 
 export const useCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [savedViewMode, setSavedViewMode] = usePersistentSelection(
+    'salepilot.ui.catalog.view',
+    ['cards', 'table'],
+    'cards',
+  );
   const rawFilters = {
     q: searchParams.get(CATALOG_URL_PARAMS.search) ?? undefined,
     status: searchParams.get(CATALOG_URL_PARAMS.status) ?? undefined,
@@ -61,8 +67,11 @@ export const useCatalog = () => {
     setStatusFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.status, value),
     setCategoryFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.categoryId, value),
     setCollectionFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.collectionId, value),
-    viewMode: values.view ?? 'cards',
-    setViewMode: (value: 'cards' | 'table') => updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value),
+    viewMode: values.view ?? savedViewMode,
+    setViewMode: (value: 'cards' | 'table') => {
+      setSavedViewMode(value);
+      updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value);
+    },
     products,
     total,
     categories: taxonomyQuery.data?.categories ?? [],
