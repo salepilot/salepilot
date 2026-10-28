@@ -21,6 +21,11 @@ const { googleEnabled, redirectToProvider, startSession } = vi.hoisted(() => ({
 vi.mock('@/features/auth/model/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1' }, startSession }),
 }));
+const { upcomingVisible } = vi.hoisted(() => ({ upcomingVisible: { value: true } }));
+vi.mock('@/features/auth/model/accessMethods', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth/model/accessMethods')>()),
+  isUpcomingMethodsVisible: () => upcomingVisible.value,
+}));
 vi.mock('@/features/auth/model/google', () => ({
   isGoogleAuthEnabled: () => googleEnabled.value,
   startGoogleAuth: vi.fn(),
@@ -86,6 +91,17 @@ describe('Métodos de acceso', { timeout: 30_000 }, () => {
     expect(screen.getByText(/verificación en dos pasos/i)).toBeInTheDocument();
     expect(screen.getAllByText(/^próximamente$/i).length).toBeGreaterThanOrEqual(3);
     expect(screen.queryByRole('button', { name: /passkey|llave|dos pasos/i })).toBeNull();
+  });
+
+  it('hides the «Próximamente» card when the flag is off', async () => {
+    upcomingVisible.value = false;
+    try {
+      render(wrap());
+      await screen.findByText(/sin conectar/i);
+      expect(screen.queryByRole('heading', { name: /^próximamente$/i })).toBeNull();
+    } finally {
+      upcomingVisible.value = true;
+    }
   });
 
   it('shows an error with a retry when the profile cannot be loaded', async () => {

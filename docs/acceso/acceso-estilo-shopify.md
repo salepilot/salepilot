@@ -185,7 +185,7 @@ PANTALLAS (respeta la convención de rutas y nombres del proyecto)
 7. Registro, paso 3 "Completar": nombre, nombre del negocio, contraseña opcional (con la política del contrato).
 8. Bienvenida: las tres preguntas (qué vende, si ya vende por WhatsApp o redes, país y moneda), cada una omitible, y un botón "Ir al panel". Muestra que la prueba no pide tarjeta.
 9. Retorno de Google (pantalla de carga) y errores del proveedor.
-10. Seguridad → "Métodos de acceso": lista de Contraseña y Google con conectar/desconectar y poner o cambiar contraseña. Passkeys y verificación en dos pasos aparecen como "Próximamente", desactivados.
+10. Seguridad → "Métodos de acceso": lista de Contraseña y Google, cada una con su ícono, con conectar/desconectar y poner o cambiar contraseña. Passkeys y verificación en dos pasos aparecen como "Próximamente", desactivados.
 
 REQUISITOS DE INTERFAZ
 - Campo de correo: type="email", autocomplete="username", sin corrección automática. Contraseña: autocomplete="current-password" en el acceso y "new-password" en el registro. Código: inputmode="numeric", autocomplete="one-time-code", acepta pegar los 6 dígitos y se envía solo al completarlos.
@@ -194,7 +194,7 @@ REQUISITOS DE INTERFAZ
 - Accesibilidad: cada campo con etiqueta, errores con aria-live, el foco se mueve al título o al primer campo al cambiar de paso, todo operable con teclado, contraste AA, respeta prefers-reduced-motion.
 - Responsive desde 360 px, con margen lateral de 16 px, y respeta el tema claro/oscuro del proyecto.
 - Textos en es-CO con el mismo tono del resto de la app; todos en el archivo de textos, ninguno incrustado en componentes.
-- Componentes reutilizables: AuthLayout, EmailField, PasswordField, OtpInput, ProviderButton, ResendTimer, BusinessPicker, StepProgress. Sin dependencias nuevas salvo que el proyecto ya las use.
+- Componentes reutilizables (nombres definitivos en `src/features/auth/components`, salvo `AuthLayout`): `AuthLayout` (`src/app/layouts`), `AccessEmailStep` (campo de correo), `AccessPasswordStep` (campo de contraseña con mostrar/ocultar), `OtpInput`, `ResendTimer`, `GoogleAuthSection` (botón de proveedor y separador «o»), `BusinessSwitcher` (selector de negocio), `MethodIcon` (ícono de cada método de acceso: Google, contraseña, código, passkey y verificación en dos pasos) y el indicador de pasos del registro (texto `auth.signup.stepProgress` en `Register`). Sin dependencias nuevas salvo que el proyecto ya las use.
 
 MOCKS Y PRUEBAS
 - Mocks de cada operación del contrato 0.2 para los caminos feliz y de error.

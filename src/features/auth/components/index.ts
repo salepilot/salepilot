@@ -13,3 +13,5 @@ export * from './BusinessSwitcher';
 export * from './PasswordMethodCard';
 export * from './GoogleMethodCard';
 export * from './UpcomingMethodsCard';
+export * from './MethodIcon';
+export * from './DevPreviewMethods';

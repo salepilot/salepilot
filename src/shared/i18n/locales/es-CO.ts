@@ -235,6 +235,8 @@ export const esCO = {
       change: 'Cambiar',
       submit: 'Iniciar sesión',
       sendCode: 'Enviarme un código por correo',
+      passkey: 'Iniciar sesión con passkey',
+      devPreview: 'Solo desarrollo · fase 2',
       returnTitle: 'Conectando tu cuenta',
       returnLoading: 'Estamos completando tu acceso con Google…',
       returnErrorTitle: 'No pudimos completar el acceso',

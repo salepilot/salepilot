@@ -1,12 +1,13 @@
 import { Badge, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { MethodIcon, type AccessMethod } from './MethodIcon';
 
 /** Passkeys y verificación en dos pasos: fase 2 (necesitan dominio propio). Se muestran desactivadas. */
 export const UpcomingMethodsCard = () => {
   const { t } = useTranslation();
-  const items = [
-    { title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') },
-    { title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') },
+  const items: { method: AccessMethod; title: string; description: string }[] = [
+    { method: 'passkey', title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') },
+    { method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') },
   ];
 
   return (
@@ -15,9 +16,12 @@ export const UpcomingMethodsCard = () => {
       <ul className="space-y-3">
         {items.map((item) => (
           <li key={item.title} className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-3">
+              <MethodIcon method={item.method} className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-muted)]" />
+              <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--color-text)]">{item.title}</p>
               <p className="text-xs text-[var(--color-text-muted)]">{item.description}</p>
+              </div>
             </div>
             <Badge variant="info" className="shrink-0">{t('auth.methods.upcoming.soon')}</Badge>
           </li>

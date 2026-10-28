@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, Dialog, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { MethodIcon } from './MethodIcon';
 import { useLinkGoogleMutation, useUnlinkIdentityMutation } from '../api/useAuthApi';
 import { describeAccessError } from '../model/accessErrors';
 import { redirectToProvider } from '../model/google';
@@ -44,7 +45,10 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
   return (
     <Card className="p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-base font-bold text-[var(--color-text)]">{t('auth.methods.google.title')}</h2>
+        <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+          <MethodIcon method="google" />
+          {t('auth.methods.google.title')}
+        </h2>
         <p className="text-sm text-[var(--color-text-muted)]">
           {identityId ? t('auth.methods.google.linked') : t('auth.methods.google.notLinked')}
         </p>

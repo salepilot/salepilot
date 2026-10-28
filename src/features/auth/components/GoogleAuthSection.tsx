@@ -1,5 +1,6 @@
 import { Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { MethodIcon } from './MethodIcon';
 import { isGoogleAuthEnabled, startGoogleAuth, type GoogleIntent } from '../model/google';
 
 interface GoogleAuthSectionProps {
@@ -15,7 +16,10 @@ export const GoogleAuthSection = ({ intent, disabled = false }: GoogleAuthSectio
   return (
     <div className="space-y-4">
       <Button type="button" variant="outline" fullWidth disabled={disabled} onClick={() => startGoogleAuth(intent)}>
-        {t('auth.access.google')}
+        <span className="inline-flex items-center gap-2">
+          <MethodIcon method="google" />
+          {t('auth.access.google')}
+        </span>
       </Button>
       <div className="flex items-center gap-3 text-xs text-[var(--color-text-muted)]" aria-hidden="true">
         <span className="h-px flex-1 bg-[var(--color-border)]" />

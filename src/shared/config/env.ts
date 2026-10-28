@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Modo de Vite en desarrollo local (en pruebas es 'test'). Solo ahí se muestran todas las funciones para controlarlas. */
+export const isDevelopmentMode: boolean = import.meta.env.MODE === 'development';
+
 const envSchema = z.object({
   VITE_API_BASE_URL: z.string().default('/api/v1'),
   VITE_API_MOCKING: z
@@ -9,14 +12,19 @@ const envSchema = z.object({
   VITE_APP_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
+  /** Muestra «Próximamente» para passkeys y verificación en dos pasos en Métodos de acceso (fase 2). */
+  VITE_AUTH_UPCOMING_METHODS_VISIBLE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((val) => val === 'true'),
   /** Clave pública de Cloudflare Turnstile (la secreta vive solo en el backend). */
   VITE_TURNSTILE_SITE_KEY: z.string().optional(),
   VITE_TRIAL_DAYS: z.string().optional().default('14'),
-  /** Muestra «Continuar con Google» solo si el backend ya tiene el proveedor configurado. */
+  /** Muestra «Continuar con Google». Sin valor: visible en desarrollo y oculto fuera de él (solo se enciende si el backend ya tiene el proveedor). */
   VITE_AUTH_GOOGLE_ENABLED: z
     .enum(['true', 'false'])
-    .default('false')
-    .transform((val) => val === 'true'),
+    .optional()
+    .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),
 });
 
 const parseEnv = () => {

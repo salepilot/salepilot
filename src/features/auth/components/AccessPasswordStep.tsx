@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
+import { MethodIcon } from './MethodIcon';
 import { Button, FormField, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTH_PATHS } from '@/app/router/paths';
@@ -66,7 +67,10 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
       <div className="flex flex-col items-center gap-1">
         {canRequestCode && (
           <Button type="button" variant="ghost" onClick={() => void onRequestCode()} isLoading={isRequestingCode} disabled={isSubmitting}>
-            {t('auth.access.sendCode')}
+            <span className="inline-flex items-center gap-2">
+              <MethodIcon method="code" className="h-4 w-4 shrink-0" />
+              {t('auth.access.sendCode')}
+            </span>
           </Button>
         )}
         <Link to={AUTH_PATHS.forgotPassword} className="text-xs text-[var(--color-primary)] hover:underline font-medium">

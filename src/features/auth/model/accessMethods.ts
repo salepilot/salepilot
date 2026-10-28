@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { env } from '@/shared/config/env';
+
+/** Bandera de entorno: oculta el aviso de passkeys y verificación en dos pasos (fase 2) si no se quiere anunciar. */
+export const isUpcomingMethodsVisible = (): boolean => env.VITE_AUTH_UPCOMING_METHODS_VISIBLE;
 
 /** Métodos de acceso de la persona (contrato 0.2, GET /auth/me → methods). */
 const accessMethodsSchema = z.object({

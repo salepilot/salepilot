@@ -6,6 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { createAccessEmailSchema, type AccessEmailValues } from '../model/validation';
 import { GoogleAuthSection } from './GoogleAuthSection';
+import { DevPreviewMethods } from './DevPreviewMethods';
 
 interface AccessEmailStepProps {
   initialEmail: string;
@@ -33,6 +34,7 @@ export const AccessEmailStep = ({ initialEmail, onSubmit }: AccessEmailStepProps
           {t('auth.access.continue')}
         </Button>
       </form>
+      <DevPreviewMethods />
     </div>
   );
 };

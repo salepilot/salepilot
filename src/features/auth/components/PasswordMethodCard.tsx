@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, FormField, Input, useToast } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { MethodIcon } from './MethodIcon';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { useForgotPasswordMutation, useSetPasswordMutation } from '../api/useAuthApi';
 import { describeAccessError } from '../model/accessErrors';
@@ -98,7 +99,10 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
   return (
     <Card className="p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-base font-bold text-[var(--color-text)]">{t('auth.methods.password.title')}</h2>
+        <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+          <MethodIcon method="password" />
+          {t('auth.methods.password.title')}
+        </h2>
         <p className="text-sm text-[var(--color-text-muted)]">
           {hasPassword ? t('auth.methods.password.statusOn') : t('auth.methods.password.statusOff')}
         </p>

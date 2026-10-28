@@ -7,7 +7,7 @@ import { GoogleMethodCard } from '../components/GoogleMethodCard';
 import { PasswordMethodCard } from '../components/PasswordMethodCard';
 import { UpcomingMethodsCard } from '../components/UpcomingMethodsCard';
 import { useAuth } from '../model/AuthContext';
-import { findGoogleIdentity } from '../model/accessMethods';
+import { findGoogleIdentity, isUpcomingMethodsVisible } from '../model/accessMethods';
 import { isGoogleAuthEnabled } from '../model/google';
 import { IDENTITY_LINKED_STATE } from '../model/auth.constants';
 
@@ -57,7 +57,7 @@ export const AccessMethods = () => {
         <>
           <PasswordMethodCard hasPassword={methods.password} email={user.email} />
           {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} />}
-          <UpcomingMethodsCard />
+          {isUpcomingMethodsVisible() && <UpcomingMethodsCard />}
         </>
       )}
     </div>
