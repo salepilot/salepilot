@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { isMockingEnabled } from '@/shared/config/env';
 import { OtpInput, OTP_LENGTH } from './OtpInput';
 import { ResendTimer } from './ResendTimer';
 
-interface SignupCodeStepProps {
+interface EmailCodeStepProps {
   email: string;
   isVerifying: boolean;
   hasError: boolean;
@@ -16,7 +17,7 @@ interface SignupCodeStepProps {
   onChangeEmail: () => void;
 }
 
-export const SignupCodeStep = ({ email, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: SignupCodeStepProps) => {
+export const EmailCodeStep = ({ email, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
 
@@ -38,6 +39,9 @@ export const SignupCodeStep = ({ email, isVerifying, hasError, errorId, resendCo
         invalid={hasError}
         describedBy={hasError ? errorId : undefined}
       />
+      {isMockingEnabled && (
+        <p className="text-xs text-center text-[var(--color-text-muted)]">{t('auth.signup.mockCodeHint')}</p>
+      )}
       {isVerifying && (
         <p role="status" className="text-xs text-center text-[var(--color-text-muted)]">
           {t('auth.signup.verifying')}

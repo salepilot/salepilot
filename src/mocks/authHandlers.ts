@@ -22,7 +22,24 @@ const readBody = async (request: Request): Promise<Record<string, unknown>> => {
 const authError = (code: string, message: string, status: number, headers?: Record<string, string>) =>
   HttpResponse.json({ code, message, requestId: `req_${code.toLowerCase()}` }, { status, ...(headers ? { headers } : {}) });
 
-export const authSignupHandlers = [
+export const authHandlers = [
+  // POST /auth/otp/request: respuesta neutra, exista o no la cuenta.
+  http.post('/api/v1/auth/otp/request', () =>
+    HttpResponse.json({ message: 'Si el correo puede recibir un código, lo enviaremos.' }, { status: 202 }),
+  ),
+
+  // POST /auth/otp/verify: inicia sesión con el código de los mocks.
+  http.post('/api/v1/auth/otp/verify', async ({ request }) => {
+    const body = await readBody(request);
+    if (body.code !== MOCK_SIGNUP_CODE || typeof body.email !== 'string') {
+      return authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+    }
+    return HttpResponse.json({
+      accessToken: 'mock_jwt_token_otp',
+      user: { id: 'usr_12345', email: body.email, fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' },
+    });
+  }),
+
   // POST /auth/signup: respuesta neutra, exista o no la cuenta.
   http.post('/api/v1/auth/signup', () =>
     HttpResponse.json({ message: 'Si el correo puede recibir un código, lo enviaremos.' }, { status: 202 }),

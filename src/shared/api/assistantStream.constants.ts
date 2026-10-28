@@ -4,7 +4,7 @@ export const ASSISTANT_STREAM = {
   path: '/store/assistant/messages',
   contentType: 'application/json',
   accept: 'text/event-stream',
-  requestedWith: 'XMLHttpRequest',
+  requestedWith: 'salepilot',
   defaultErrorCode: 'assistant_error',
   conversationHeader: 'x-conversation-id',
   requestIdHeader: 'x-request-id',

@@ -6,12 +6,19 @@ const CONFIRM_FIELD = ['confirmPassword'];
 
 type Translate = (key: TranslationKey) => string;
 
-export const createLoginSchema = (t: Translate) =>
+/** Acceso, paso 1: correo. */
+export const createAccessEmailSchema = (t: Translate) =>
   z.object({
     email: z.string().min(1, t('auth.validation.emailInvalid')).email(t('auth.validation.emailInvalid')),
+  });
+export type AccessEmailValues = z.infer<ReturnType<typeof createAccessEmailSchema>>;
+
+/** Acceso, paso 2: contraseña (solo obligatoria; la política se aplica al crearla, no al entrar). */
+export const createAccessPasswordSchema = (t: Translate) =>
+  z.object({
     password: z.string().min(1, t('auth.validation.passwordRequired')),
   });
-export type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
+export type AccessPasswordValues = z.infer<ReturnType<typeof createAccessPasswordSchema>>;
 
 export const createForgotPasswordSchema = (t: Translate) => z.object({ email: z.string().email(t('auth.validation.emailInvalid')) });
 export type ForgotPasswordFormValues = z.infer<ReturnType<typeof createForgotPasswordSchema>>;

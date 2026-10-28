@@ -3,6 +3,10 @@ import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
 import { apiEvents } from './events';
 
+/** Cabecera anti-CSRF que exige el contrato 0.2 en toda mutación basada en cookie. */
+export const CSRF_HEADER_NAME = 'X-Requested-With';
+export const CSRF_HEADER_VALUE = 'salepilot';
+
 let accessTokenInMemory: string | null = null;
 
 export const getAccessToken = (): string | null => accessTokenInMemory;
@@ -127,7 +131,7 @@ export async function attemptTokenRefresh(): Promise<string | null> {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
         },
         credentials: 'include',
       });
@@ -138,7 +142,7 @@ export async function attemptTokenRefresh(): Promise<string | null> {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
+            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
           },
           credentials: 'include',
         });
@@ -176,7 +180,7 @@ export async function attemptTokenRefresh(): Promise<string | null> {
 
 const apiMiddleware: Middleware = {
   onRequest({ request, schemaPath }) {
-    request.headers.set('X-Requested-With', 'XMLHttpRequest');
+    request.headers.set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE);
 
     if (accessTokenInMemory) {
       request.headers.set('Authorization', `Bearer ${accessTokenInMemory}`);

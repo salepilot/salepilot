@@ -14,3 +14,19 @@ export const SIGNUP_STEP_TEXT = {
 /** Formato MIME del portapapeles y valor de autocorrección apagada. */
 export const CLIPBOARD_TEXT_FORMAT = 'text';
 export const AUTOCORRECT_OFF = 'off';
+
+/** Acción del captcha al pedir un código de acceso. */
+export const LOGIN_ACTION = 'login';
+
+/** Claves de texto de cada paso del acceso. */
+export const LOGIN_STEP_TEXT = {
+  email: { title: 'auth.loginTitle', subtitle: 'auth.access.emailSubtitle' },
+  password: { title: 'auth.access.passwordTitle', subtitle: 'auth.access.passwordSubtitle' },
+  code: { title: 'auth.signup.codeTitle', subtitle: 'auth.access.codeSubtitle' },
+} as const;
+
+/** Marca de navegación para retomar el registro en el paso 3 tras Google. */
+export const SIGNUP_RESUME_STATE = { key: 'signupResume', googleDetails: 'google_details' } as const;
+
+/** Parámetros de la URL de retorno de Google (catálogo cerrado del contrato, sección 6). */
+export const RETURN_PARAMS = { status: 'status', reason: 'reason' } as const;

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, FormField, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
+import { GoogleAuthSection } from './GoogleAuthSection';
 import { createSignupEmailSchema, type SignupEmailValues } from '../model/signupValidation';
 
 interface SignupEmailStepProps {
@@ -22,13 +23,16 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, onSubmit }: S
   } = useForm<SignupEmailValues>({ resolver: zodResolver(schema), defaultValues: { email: initialEmail } });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      <FormField label={t('auth.email')} error={errors.email?.message} required>
-        <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} />
-      </FormField>
-      <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit">
-        {t('auth.signup.sendCode')}
-      </Button>
-    </form>
+    <div className="space-y-4">
+      <GoogleAuthSection intent="signup" disabled={isSubmitting} />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <FormField label={t('auth.email')} error={errors.email?.message} required>
+          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} />
+        </FormField>
+        <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit">
+          {t('auth.signup.sendCode')}
+        </Button>
+      </form>
+    </div>
   );
 };

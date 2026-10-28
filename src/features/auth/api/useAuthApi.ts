@@ -43,6 +43,28 @@ export const useLoginMutation = () => {
   });
 };
 
+/** Acceso con código, paso 1: respuesta neutra (no revela si el correo tiene cuenta). */
+export const useRequestLoginCodeMutation = () => {
+  return useMutation({
+    mutationFn: async (body: { email: string; captchaToken: string }) => {
+      await apiClient.POST('/auth/otp/request', { body: { ...body, purpose: 'login' } });
+      return true;
+    },
+  });
+};
+
+/** Acceso con código, paso 2: devuelve la sesión (el refresh queda en cookie HttpOnly). */
+export const useVerifyLoginCodeMutation = () => {
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => {
+      const response = await apiClient.POST('/auth/otp/verify', { body: { ...body, purpose: 'login' } });
+
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data;
+    },
+  });
+};
+
 /** Registro paso 1: pide el código. La respuesta es neutra (no revela si el correo ya tiene cuenta). */
 export const useRequestSignupCodeMutation = () => {
   return useMutation({

@@ -10,6 +10,11 @@ const envSchema = z.object({
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
   VITE_TRIAL_DAYS: z.string().optional().default('14'),
+  /** Muestra «Continuar con Google» solo si el backend ya tiene el proveedor configurado. */
+  VITE_AUTH_GOOGLE_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((val) => val === 'true'),
 });
 
 const parseEnv = () => {

@@ -41,6 +41,7 @@ const Settings = lazy(() => import('@/features/channels').then((m) => ({ default
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
 export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
 const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
@@ -108,6 +109,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={AUTH_PATHS.login} element={<GuestOnly><Login /></GuestOnly>} />
       <Route path={AUTH_PATHS.signup} element={<GuestOnly><RegisterRoute /></GuestOnly>} />
       <Route path={AUTH_PATHS.forgotPassword} element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+      <Route path={AUTH_PATHS.accessReturn} element={<AccessReturn />} />
       <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
       <Route path={AUTH_PATHS.resetPassword} element={<ResetPassword />} />
       <Route path={AUTH_PATHS.acceptInvitation} element={<AcceptInvitation />} />

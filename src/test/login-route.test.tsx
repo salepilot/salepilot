@@ -37,14 +37,15 @@ describe('mock login navigation', () => {
       </Routes>
     );
 
-    await screen.findByRole('button', { name: 'Entrar a SalePilot' });
+    await screen.findByRole('button', { name: 'Continuar' });
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
       target: { value: 'random@example.co' },
     });
-    fireEvent.change(screen.getByLabelText(/^contraseña/i), {
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.change(await screen.findByLabelText(/^contraseña/i), {
       target: { value: 'random-password' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar a SalePilot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
     expect(await screen.findByRole('heading', { name: 'Protected panel' })).toBeInTheDocument();
     await waitFor(() => {

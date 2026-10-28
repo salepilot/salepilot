@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -7,10 +7,12 @@ import { analytics } from '@/shared/analytics';
 import { AlertCircle } from 'lucide-react';
 import { AUTH_PATHS, PANEL_PATHS } from '@/app/router/paths';
 import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
-import { SignupEmailStep, SignupCodeStep, SignupDetailsStep } from '../components';
+import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
 import { useAuth } from '../model/AuthContext';
 import { AUTH_EVENTS, SIGNUP_STEP_TEXT } from '../model/auth.constants';
-import { describeSignupError } from '../model/signupErrors';
+import { toSessionUser } from '../model/sessionUser';
+import { isGoogleSignupResume } from '../model/signupResume';
+import { describeAccessError } from '../model/accessErrors';
 import type { SignupDetailsValues, SignupEmailValues } from '../model/signupValidation';
 
 const SIGNUP_ACTION = 'signup';
@@ -26,7 +28,9 @@ export const Register = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { startSession } = useAuth();
-  const [state, setState] = useState<SignupState>({ step: 'email', email: '' });
+  const location = useLocation();
+  // Tras «Continuar con Google» con una cuenta nueva, el servidor ya verificó la identidad: se salta al paso 3.
+  const [state, setState] = useState<SignupState>(() => ({ step: isGoogleSignupResume(location.state) ? 'details' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const h1Ref = useRef<HTMLHeadingElement>(null);
@@ -45,7 +49,7 @@ export const Register = () => {
   }, [state.step]);
 
   const fail = (err: unknown) => {
-    const view = describeSignupError(err, t);
+    const view = describeAccessError(err, t);
     setError(view.message);
     setCooldown(view.retryAfterSeconds);
     if (view.restart) setState({ step: 'email', email: state.email });
@@ -56,7 +60,7 @@ export const Register = () => {
     // Captcha invisible (WCAG 2.2 · 3.3.8): sin token válido no se pide el código.
     const captcha = await executeInvisibleCaptcha(SIGNUP_ACTION);
     if (!captcha.success || !captcha.token) {
-      setError(t('auth.signup.errorCaptcha'));
+      setError(t('auth.accessError.captcha'));
       return false;
     }
     try {
@@ -93,15 +97,9 @@ export const Register = () => {
         acceptTerms: true,
         ...(values.password !== '' ? { password: values.password } : {}),
       });
-      startSession(session.accessToken, {
-        id: session.user.id,
-        email: session.user.email,
-        fullName: session.user.fullName,
-        role: session.user.role,
-        tenantId: session.user.tenantId,
-      });
+      startSession(session.accessToken, toSessionUser(session.user));
       analytics.track(AUTH_EVENTS.signupCompleted);
-      navigate(PANEL_PATHS.onboarding, { replace: true });
+      navigate(`${PANEL_PATHS.root}${PANEL_PATHS.onboarding}`, { replace: true });
     } catch (err: unknown) {
       fail(err);
     }
@@ -135,7 +133,7 @@ export const Register = () => {
         {state.step === 'email' && <SignupEmailStep initialEmail={state.email} isSubmitting={requestCode.isPending} onSubmit={handleEmail} />}
 
         {state.step === 'code' && (
-          <SignupCodeStep
+          <EmailCodeStep
             email={state.email}
             isVerifying={verifyCode.isPending}
             hasError={error !== null}

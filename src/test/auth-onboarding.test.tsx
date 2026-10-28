@@ -9,7 +9,7 @@ import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
 import { setCaptchaAdapter, initCaptcha } from '@/shared/captcha';
 import { Register } from '@/features/auth/pages/Register';
-import { MOCK_SIGNUP_CODE, resetSignupMock } from '@/mocks/authSignupHandlers';
+import { MOCK_SIGNUP_CODE, resetSignupMock } from '@/mocks/authHandlers';
 import { OnboardingChecklist } from '@/features/onboarding/components/OnboardingChecklist';
 
 const { startSession } = vi.hoisted(() => ({ startSession: vi.fn() }));

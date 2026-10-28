@@ -103,10 +103,12 @@ describe('Sesión 8: Login y Dashboard', () => {
         </TestWrapper>
       );
 
-      const submitButton = await screen.findByRole('button', { name: /entrar a salepilot/i });
-      fireEvent.click(submitButton);
-
+      fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }));
       expect(await screen.findByText(/correo electrónico inválido/i)).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'test@ejemplo.com' } });
+      fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+      fireEvent.click(await screen.findByRole('button', { name: /iniciar sesión/i }));
       expect(await screen.findByText(/la contraseña es requerida/i)).toBeInTheDocument();
     });
 
@@ -121,8 +123,9 @@ describe('Sesión 8: Login y Dashboard', () => {
       );
 
       fireEvent.change(await screen.findByLabelText(/correo electrónico/i), { target: { value: 'test@ejemplo.com' } });
-      fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'ClaveSegura123!' } });
-      fireEvent.click(screen.getByRole('button', { name: /entrar a salepilot/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+      fireEvent.change(await screen.findByLabelText(/^contraseña/i), { target: { value: 'ClaveSegura123!' } });
+      fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }));
 
       // Una ruta externa no es válida: se vuelve a la raíz del propio panel
       expect(await screen.findByRole('heading', { name: 'Inicio del panel' })).toBeInTheDocument();

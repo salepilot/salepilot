@@ -8,7 +8,7 @@ import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
-import { authSignupHandlers } from './authSignupHandlers';
+import { authHandlers } from './authHandlers';
 
 export const handlers = [
   ...storeHandlers,
@@ -18,7 +18,7 @@ export const handlers = [
   ...channelsHandlers,
   ...contactsTeamHandlers,
   ...conversationsHandlers,
-  ...authSignupHandlers,
+  ...authHandlers,
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {

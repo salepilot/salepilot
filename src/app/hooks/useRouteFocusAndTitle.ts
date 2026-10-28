@@ -27,6 +27,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/login': 'Iniciar Sesión | SalePilot',
   '/register': 'Registro de Cuenta | SalePilot',
   '/signup': 'Registro de Cuenta | SalePilot',
+  '/acceso/retorno': 'Acceso con Google | SalePilot',
   '/forgot-password': 'Recuperar Contraseña | SalePilot',
   '/terminos': 'Términos y Condiciones | SalePilot',
   '/privacidad': 'Política de Tratamiento de Datos | SalePilot',

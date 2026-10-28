@@ -7,6 +7,7 @@
 export const AUTH_PATHS = {
   login: '/login',
   signup: '/signup',
+  accessReturn: '/acceso/retorno',
   register: '/register',
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',

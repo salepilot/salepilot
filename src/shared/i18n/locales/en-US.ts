@@ -106,7 +106,6 @@ export const enUS: TranslationDictionary = {
     name: 'Full Name',
     companyName: 'Company Name',
     phone: 'Phone',
-    submitLogin: 'Enter SalePilot',
     submitRegister: 'Start Free Trial',
     noAccount: 'Don\'t have an account? Register',
     hasAccount: 'Already have an account? Login',
@@ -122,7 +121,6 @@ export const enUS: TranslationDictionary = {
     passwordResetSuccess: 'Password updated successfully.',
     errorInvalidCredentials: 'Invalid credentials. For security, we do not indicate if the email exists.',
     errorTooManyAttempts: 'Too many attempts. Please wait a few minutes.',
-    loginSubtitle: 'Log in with your store credentials',
     registerButton: 'Register for free',
   },
   dashboard: {
