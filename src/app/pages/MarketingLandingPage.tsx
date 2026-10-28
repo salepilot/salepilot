@@ -197,29 +197,29 @@ const PlatformPreview = () => {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-[9rem_1fr]">
-          <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4 sm:block">
-            <div className="mb-7 flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
+        <div className="grid sm:grid-cols-[10rem_1fr]">
+          <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 sm:block">
+            <div className="mb-6 flex items-center gap-2 px-1.5 text-sm font-bold text-[var(--color-text)]">
               <BrandLogo variant="full" className="h-6 w-[104px]" />
             </div>
-            <div className="space-y-2 text-xs font-medium text-[var(--color-text-muted)]">
-              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 0 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
+            <nav className="space-y-1 text-xs font-medium text-[var(--color-text-muted)]">
+              <div className="flex w-full items-center gap-2 rounded-lg bg-[var(--color-primary-light)] px-2.5 py-2 font-bold text-[var(--color-primary)] shadow-sm">
                 <MessageSquare aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span>{t('marketing.previewConversations')}</span>
+                <span className="truncate">{t('marketing.previewConversations')}</span>
               </div>
-              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 1 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
+              <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
                 <Package aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span>{t('marketing.previewCatalog')}</span>
+                <span className="truncate">{t('marketing.previewCatalog')}</span>
               </div>
-              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 2 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
+              <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
                 <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span>{t('marketing.previewOrders')}</span>
+                <span className="truncate">{t('marketing.previewOrders')}</span>
               </div>
-              <div className="flex items-center gap-2 px-2.5 py-2">
+              <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
                 <Users aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span>{t('marketing.previewTeam')}</span>
+                <span className="truncate">{t('marketing.previewTeam')}</span>
               </div>
-            </div>
+            </nav>
           </aside>
 
           <div className="flex min-w-0 flex-col gap-3.5 bg-[var(--color-surface-subtle)] p-4 sm:p-5">
