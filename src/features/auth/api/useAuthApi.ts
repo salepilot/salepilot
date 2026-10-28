@@ -43,6 +43,26 @@ export const useLoginMutation = () => {
   });
 };
 
+/** Credencial para restablecer la contraseña: enlace del correo o correo + código de 6 dígitos. */
+export type ResetCredential = { token: string } | { email: string; code: string };
+
+/** No inicia sesión: la persona entra después con contraseña o código. */
+export const useResetPasswordMutation = () => {
+  return useMutation({
+    mutationFn: async ({ credential, password }: { credential: ResetCredential; password: string }) => {
+      const response = await apiClient.POST('/auth/reset-password', {
+        body: { ...credential, newPassword: password },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error(EMPTY_AUTH_ERROR);
+      }
+
+      return response.data;
+    },
+  });
+};
+
 /** Acceso con código, paso 1: respuesta neutra (no revela si el correo tiene cuenta). */
 export const useRequestLoginCodeMutation = () => {
   return useMutation({
@@ -129,18 +149,3 @@ export const useForgotPasswordMutation = () => {
   });
 };
 
-export const useResetPasswordMutation = () => {
-  return useMutation({
-    mutationFn: async ({ token, password }: { token: string; password: string }) => {
-      const response = await apiClient.POST('/auth/reset-password', {
-        body: { token, newPassword: password },
-      });
-
-      if (response.error || !response.data) {
-        throw new Error(EMPTY_AUTH_ERROR);
-      }
-
-      return response.data;
-    },
-  });
-};

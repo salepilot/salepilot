@@ -30,3 +30,13 @@ export const SIGNUP_RESUME_STATE = { key: 'signupResume', googleDetails: 'google
 
 /** Parámetros de la URL de retorno de Google (catálogo cerrado del contrato, sección 6). */
 export const RETURN_PARAMS = { status: 'status', reason: 'reason' } as const;
+
+/** Acción del captcha al pedir la recuperación de contraseña. */
+export const FORGOT_PASSWORD_ACTION = 'forgot_password';
+
+/** Claves de texto de cada paso de la recuperación. */
+export const RECOVER_STEP_TEXT = {
+  email: { title: 'auth.forgotPasswordTitle', subtitle: 'auth.forgotPasswordInstructions' },
+  code: { title: 'auth.recover.codeTitle', subtitle: 'auth.forgotPasswordInstructions' },
+  password: { title: 'auth.resetPasswordTitle', subtitle: 'auth.resetPasswordInstructions' },
+} as const;

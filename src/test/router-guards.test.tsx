@@ -6,9 +6,13 @@ import { fireEvent, render, screen, cleanup, waitFor } from '@testing-library/re
 import { MemoryRouter, Routes, Route, matchRoutes, Navigate } from 'react-router-dom';
 import { GuestOnly, RequireAuth, RequireRole } from '@/app/router';
 import { ErrorBoundary } from '@/app/errors';
-import { panelRoutes, PanelNotFound, RegisterRoute } from '@/app/App';
+import { panelRoutes, PanelEntryRoute, PanelNotFound, RegisterRoute } from '@/app/App';
 import { AppLayout, AuthLayout } from '@/app/layouts';
 import * as authModule from '@/features/auth';
+
+vi.mock('@/app/pages/MarketingLandingPage', () => ({
+  MarketingLandingPage: () => <div>Landing pública</div>,
+}));
 
 // Mock Auth hook
 vi.mock('@/features/auth', async () => {
@@ -178,6 +182,63 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     expect(screen.getByText('Inicio del panel')).toBeDefined();
   });
 
+  it('shows the landing page to anonymous visitors at the panel root and /landing', () => {
+    vi.mocked(authModule.useAuth).mockReturnValue({
+      isAuthenticated: false,
+      user: null,
+      isLoadingSession: false,
+      inactivityWarning: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      can: () => false,
+      dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
+    });
+
+    const renderEntry = (path: string) => render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/" element={<PanelEntryRoute />} />
+          <Route path="/landing" element={<PanelEntryRoute />} />
+          <Route path="/dashboard" element={<div>Dashboard privado</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const { unmount } = renderEntry('/');
+    expect(screen.getByText('Landing pública')).toBeDefined();
+    unmount();
+
+    renderEntry('/landing');
+    expect(screen.getByText('Landing pública')).toBeDefined();
+  });
+
+  it.each(['/', '/landing'])('%s redirects authenticated visitors to /dashboard', (path) => {
+    vi.mocked(authModule.useAuth).mockReturnValue({
+      isAuthenticated: true,
+      user: null,
+      isLoadingSession: false,
+      inactivityWarning: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      can: () => false,
+      dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/" element={<PanelEntryRoute />} />
+          <Route path="/landing" element={<PanelEntryRoute />} />
+          <Route path="/dashboard" element={<div>Dashboard privado</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Dashboard privado')).toBeDefined();
+  });
+
   it.each([
     ['/login', 'Iniciar Sesión | SalePilot'],
     ['/signup', 'Registro de Cuenta | SalePilot'],
@@ -256,7 +317,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   });
 
   it.each([
-    '/',
+    '/dashboard',
     '/onboarding',
     '/conversations',
     '/conversations/conversation-1',
@@ -333,7 +394,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       '/forgot-password',
       '/reset-password',
       '/accept-invitation',
-      '/',
+      '/dashboard',
       '/onboarding',
       '/conversations',
       '/orders',

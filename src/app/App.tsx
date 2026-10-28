@@ -102,6 +102,16 @@ export const PanelNotFound = () => {
   );
 };
 
+export const PanelEntryRoute = () => {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated ? (
+    <Navigate to={`/${PANEL_PATHS.dashboard}`} replace />
+  ) : (
+    <MarketingLandingPage />
+  );
+};
+
 // 1. PANEL ROUTER: public authentication and private administration routes
 export const panelRoutes = createRoutesFromElements(
   <Route element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Outlet /></Suspense></ErrorBoundary>}>
@@ -117,8 +127,11 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={AUTH_PATHS.privacy} element={<PrivacyPage />} />
     </Route>
 
-    <Route path={PANEL_PATHS.root} element={<RequireAuth><AppLayout /></RequireAuth>}>
-      <Route index element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
+    <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
+    <Route path="/landing" element={<PanelEntryRoute />} />
+
+    <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+      <Route path={PANEL_PATHS.dashboard} element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
       <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />

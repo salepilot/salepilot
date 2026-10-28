@@ -117,7 +117,6 @@ export const enUS: TranslationDictionary = {
     resetPasswordInstructions: 'Enter your new password to regain access.',
     backToLogin: 'Back to login',
     checkEmailTitle: 'Check your email',
-    checkEmailInstructions: 'If the email is registered, you will receive a link in a few minutes.',
     passwordResetSuccess: 'Password updated successfully.',
     errorInvalidCredentials: 'Invalid credentials. For security, we do not indicate if the email exists.',
     errorTooManyAttempts: 'Too many attempts. Please wait a few minutes.',

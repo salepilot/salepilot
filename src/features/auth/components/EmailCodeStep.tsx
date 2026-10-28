@@ -12,12 +12,14 @@ interface EmailCodeStepProps {
   errorId: string;
   /** Segundos de espera para reenviar; si el servidor pidió más con Retry-After, llegan aquí. */
   resendCooldownSeconds?: number | undefined;
+  /** Texto propio del paso; por defecto, el del registro y el acceso. */
+  message?: string;
   onVerify: (code: string) => void | Promise<void>;
   onResend: () => void | Promise<void>;
   onChangeEmail: () => void;
 }
 
-export const EmailCodeStep = ({ email, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
+export const EmailCodeStep = ({ email, message, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
 
@@ -28,7 +30,7 @@ export const EmailCodeStep = ({ email, isVerifying, hasError, errorId, resendCoo
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[var(--color-text-muted)] text-center break-words">{t('auth.signup.codeSent', { email })}</p>
+      <p className="text-sm text-[var(--color-text-muted)] text-center break-words">{message ?? t('auth.signup.codeSent', { email })}</p>
       <OtpInput
         value={code}
         onChange={setCode}

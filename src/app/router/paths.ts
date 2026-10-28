@@ -18,6 +18,7 @@ export const AUTH_PATHS = {
 
 export const PANEL_PATHS = {
   root: '/',
+  dashboard: 'dashboard',
   onboarding: 'onboarding',
   conversations: 'conversations',
   conversation: 'conversations/:id',
@@ -45,7 +46,6 @@ export const LEGACY_REDIRECTS = [
   { from: 'bots', to: '/bot' },
   { from: 'settings', to: '/channels' },
   { from: 'subscription', to: '/billing' },
-  { from: 'dashboard', to: '/' },
   { from: 'checkout/result', to: '/billing/checkout-result' },
 ] as const;
 

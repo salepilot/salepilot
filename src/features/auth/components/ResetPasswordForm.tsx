@@ -25,7 +25,7 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <FormField 
         label={t('auth.password')} 
         error={errors.password?.message}

@@ -26,7 +26,11 @@ export type ForgotPasswordFormValues = z.infer<ReturnType<typeof createForgotPas
 export const createResetPasswordSchema = (t: Translate) =>
   z
     .object({
-      password: z.string().min(PASSWORD_MIN, t('auth.validation.passwordMin')),
+      password: z
+        .string()
+        .min(PASSWORD_MIN, t('auth.validation.passwordMin'))
+        .regex(/[A-Za-z]/, t('auth.validation.passwordLetter'))
+        .regex(/[0-9]/, t('auth.validation.passwordNumber')),
       confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')),
     })
     .refine((data) => data.password === data.confirmPassword, {

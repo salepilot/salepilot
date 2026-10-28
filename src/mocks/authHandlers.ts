@@ -22,7 +22,29 @@ const readBody = async (request: Request): Promise<Record<string, unknown>> => {
 const authError = (code: string, message: string, status: number, headers?: Record<string, string>) =>
   HttpResponse.json({ code, message, requestId: `req_${code.toLowerCase()}` }, { status, ...(headers ? { headers } : {}) });
 
+/** Token de enlace que los mocks tratan como válido. */
+export const MOCK_RESET_TOKEN = 'rtok_valido';
+
 export const authHandlers = [
+  // POST /auth/forgot-password: respuesta neutra, exista o no la cuenta.
+  http.post('/api/v1/auth/forgot-password', () =>
+    HttpResponse.json({ message: 'Si el correo puede recibir instrucciones, las enviaremos.' }, { status: 202 }),
+  ),
+
+  // POST /auth/reset-password: enlace (token) o correo + código. No inicia sesión.
+  http.post('/api/v1/auth/reset-password', async ({ request }) => {
+    const body = await readBody(request);
+    if (typeof body.newPassword !== 'string') {
+      return authError('validation_failed', 'Datos inválidos.', 422);
+    }
+    const byLink = typeof body.token === 'string' && body.token === MOCK_RESET_TOKEN;
+    const byCode = typeof body.email === 'string' && body.code === MOCK_SIGNUP_CODE;
+    if (!byLink && !byCode) {
+      return authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+    }
+    return HttpResponse.json({ message: 'Contraseña actualizada correctamente.' });
+  }),
+
   // POST /auth/otp/request: respuesta neutra, exista o no la cuenta.
   http.post('/api/v1/auth/otp/request', () =>
     HttpResponse.json({ message: 'Si el correo puede recibir un código, lo enviaremos.' }, { status: 202 }),

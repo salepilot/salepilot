@@ -1,71 +1,131 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Card, Badge, Button } from '@/shared/ui';
-import { Mail, ArrowLeft } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Card, Badge } from '@/shared/ui';
+import { ArrowLeft } from 'lucide-react';
+import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { AUTH_PATHS } from '@/app/router/paths';
 import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
-import { useForgotPasswordMutation } from '../api/useAuthApi';
-import { type ForgotPasswordFormValues } from '../model/validation';
+import { ResetPasswordForm } from '../components/ResetPasswordForm';
+import { ResetPasswordDone } from '../components/ResetPasswordDone';
+import { EmailCodeStep } from '../components/EmailCodeStep';
+import { useForgotPasswordMutation, useResetPasswordMutation } from '../api/useAuthApi';
+import { describeAccessError } from '../model/accessErrors';
+import { FORGOT_PASSWORD_ACTION, RECOVER_STEP_TEXT } from '../model/auth.constants';
+import { type ForgotPasswordFormValues, type ResetPasswordFormValues } from '../model/validation';
 
-const FORGOT_PASSWORD_ACTION = 'forgot_password';
+const ERROR_ID = 'recover-error';
+const CODE_INVALID = 'AUTH_CODE_INVALID';
+
+/** Pasos de la recuperación. Correo y código viven solo en memoria; nunca se guardan en el navegador. */
+type RecoverState =
+  | { step: 'email'; email: string }
+  | { step: 'code'; email: string }
+  | { step: 'password'; email: string; code: string }
+  | { step: 'done' };
 
 export const ForgotPassword = () => {
   const { t } = useTranslation();
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [state, setState] = useState<RecoverState>({ step: 'email', email: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState<number | undefined>(undefined);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
   const forgotPasswordMutation = useForgotPasswordMutation();
-  const navigate = useNavigate();
+  const resetPasswordMutation = useResetPasswordMutation();
 
-  const handleForgotPassword = async (data: ForgotPasswordFormValues) => {
+  // Foco al <h1> al cambiar de paso (WCAG 2.2).
+  useEffect(() => {
+    h1Ref.current?.focus();
+  }, [state.step]);
+
+  const fail = (err: unknown) => {
+    const view = describeAccessError(err, t, 'auth.signupError');
+    setError(view.message);
+    setCooldown(view.retryAfterSeconds);
+  };
+
+  const sendInstructions = async (email: string): Promise<boolean> => {
+    setError(null);
+    // Captcha invisible (WCAG 2.2 · 3.3.8): sin token válido no se pide el correo.
+    const captcha = await executeInvisibleCaptcha(FORGOT_PASSWORD_ACTION);
+    if (!captcha.success || !captcha.token) {
+      setError(t('auth.accessError.captcha'));
+      return false;
+    }
     try {
-      const captcha = await executeInvisibleCaptcha(FORGOT_PASSWORD_ACTION);
-      if (!captcha.success || !captcha.token) return;
-      await forgotPasswordMutation.mutateAsync({ email: data.email, captchaToken: captcha.token });
-    } catch {
-      // La respuesta es siempre neutra para no revelar si el correo existe.
-    } finally {
-      setIsSubmitted(true);
+      await forgotPasswordMutation.mutateAsync({ email, captchaToken: captcha.token });
+      setCooldown(undefined);
+      return true;
+    } catch (err: unknown) {
+      fail(err);
+      return false;
     }
   };
 
-  if (isSubmitted) {
-    return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
-        <Card className="w-full max-w-sm p-6 sm:p-8 text-center space-y-5 shadow-xl">
-          <div className="mx-auto w-16 h-16 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-2xl flex items-center justify-center">
-            <Mail className="w-8 h-8" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.checkEmailTitle')}</h1>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {t('auth.checkEmailInstructions')}
-            </p>
-          </div>
-          <Button variant="outline" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
-            <ArrowLeft className="w-4 h-4 mr-2" aria-hidden="true" />
-            {t('auth.backToLogin')}
-          </Button>
-        </Card>
-      </div>
-    );
-  }
+  const handleEmail = async ({ email }: ForgotPasswordFormValues) => {
+    // Respuesta neutra: se avanza igual exista o no la cuenta.
+    if (await sendInstructions(email)) setState({ step: 'code', email });
+  };
+
+  const handleReset = async ({ password }: ResetPasswordFormValues) => {
+    if (state.step !== 'password') return;
+    setError(null);
+    try {
+      await resetPasswordMutation.mutateAsync({ credential: { email: state.email, code: state.code }, password });
+      setState({ step: 'done' });
+    } catch (err: unknown) {
+      fail(err);
+      // Código incorrecto o vencido: se vuelve a pedir el código, no la contraseña.
+      if (err instanceof ApiError && err.code === CODE_INVALID) setState({ step: 'code', email: state.email });
+    }
+  };
+
+  if (state.step === 'done') return <ResetPasswordDone />;
+
+  const stepText = RECOVER_STEP_TEXT[state.step];
 
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
           <Badge variant="info" className="mb-1">{t('auth.forgotPasswordBadge')}</Badge>
-          <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.forgotPasswordTitle')}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t('auth.forgotPasswordInstructions')}
-          </p>
+          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
+          <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>
         </div>
 
-        <ForgotPasswordForm 
-          onSubmit={handleForgotPassword} 
-          isLoading={forgotPasswordMutation.isPending} 
-        />
+        {error && (
+          <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
+            {error}
+          </div>
+        )}
+
+        {state.step === 'email' && <ForgotPasswordForm onSubmit={handleEmail} isLoading={forgotPasswordMutation.isPending} />}
+
+        {state.step === 'code' && (
+          <EmailCodeStep
+            email={state.email}
+            message={t('auth.recover.codeMessage', { email: state.email })}
+            isVerifying={false}
+            hasError={error !== null}
+            errorId={ERROR_ID}
+            resendCooldownSeconds={cooldown}
+            // El código solo lo valida el servidor al restablecer: aquí se guarda en memoria y se pide la contraseña.
+            onVerify={(code) => {
+              setError(null);
+              setState({ step: 'password', email: state.email, code });
+            }}
+            onResend={async () => {
+              await sendInstructions(state.email);
+            }}
+            onChangeEmail={() => {
+              setError(null);
+              setState({ step: 'email', email: state.email });
+            }}
+          />
+        )}
+
+        {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} />}
 
         <div className="text-center">
           <Link

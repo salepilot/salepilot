@@ -8,3 +8,4 @@ export * from './SignupDetailsStep';
 export * from './GoogleAuthSection';
 export * from './AccessEmailStep';
 export * from './AccessPasswordStep';
+export * from './ResetPasswordDone';

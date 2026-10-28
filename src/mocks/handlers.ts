@@ -45,17 +45,6 @@ export const handlers = [
     });
   }),
 
-
-  // 5. POST /auth/forgot-password
-  http.post('/api/v1/auth/forgot-password', () => {
-    return HttpResponse.json({ message: 'Si el correo está registrado, se enviarán las instrucciones.' });
-  }),
-
-  // 6. POST /auth/reset-password
-  http.post('/api/v1/auth/reset-password', () => {
-    return HttpResponse.json({ message: 'Contraseña actualizada correctamente.' });
-  }),
-
   // 7. POST /auth/refresh
   http.post('/api/v1/auth/refresh', () => {
     return HttpResponse.json({ accessToken: 'mock_jwt_token_refreshed_789' });
