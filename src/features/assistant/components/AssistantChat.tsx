@@ -1,49 +1,91 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useAssistantContext } from '../model/AssistantContext';
-import { useAssistantMessages } from '../api/useAssistant';
-import { Button, Input } from '@/shared/ui/atoms';
-import { streamAssistantMessage } from '@/shared/api';
+import React, { useEffect, useRef, useState } from 'react';
+import { Button, ErrorState, Input } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { useAssistantChat } from '../hooks/useAssistantChat';
+import { AssistantBlocks } from './AssistantBlocks';
 
-export const AssistantChat = () => {
-  const { close } = useAssistantContext();
-  const [messages, setMessages] = useState<any[]>([]);
+interface AssistantChatProps {
+  /** Producto o carrito que la persona está viendo; se envía como contexto. */
+  context?: { productId?: string | null; cartId?: string | null };
+}
+
+export const AssistantChat: React.FC<AssistantChatProps> = ({ context }) => {
+  const { t } = useTranslation();
+  const { messages, isStreaming, error, send } = useAssistantChat(context);
   const [input, setInput] = useState('');
-  const [conversationId, setConversationId] = useState<string | null>(
-    sessionStorage.getItem('conv_id')
-  );
-  
-  const sendMessageMutation = useAssistantMessages(conversationId);
+  const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (conversationId) {
-      sessionStorage.setItem('conv_id', conversationId);
-      // Initialize SSE listener here
-    }
-  }, [conversationId]);
+    endRef.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages, isStreaming]);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
-    
-    await streamAssistantMessage(conversationId, input, (chunk) => {
-      // Process SSE chunks
-    });
-    
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!input.trim() || isStreaming) return;
+    void send(input);
     setInput('');
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((m, i) => (
-          <div key={i} className={`p-2 rounded ${m.author === 'bot' ? 'bg-blue-100' : 'bg-gray-100'}`}>
-            {m.content}
+    <div className="flex flex-col h-full min-h-0">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-label={t('storefront.assistant.messagesLabel')}
+        className="flex-1 overflow-y-auto p-4 space-y-4"
+      >
+        {messages.length === 0 && (
+          <p className="text-center text-sm text-[var(--color-text-muted)]">{t('storefront.assistant.welcome')}</p>
+        )}
+
+        {messages.map((message) => (
+          <div
+            key={message.id}
+            className={
+              message.author === 'customer'
+                ? 'ml-auto max-w-[85%] rounded-xl p-2.5 bg-[var(--color-primary)] text-white'
+                : 'mr-auto max-w-[95%] rounded-xl p-2.5 bg-[var(--color-surface)] border border-[var(--color-border)]'
+            }
+          >
+            <AssistantBlocks blocks={message.blocks} onQuickReply={(text) => void send(text)} disabled={isStreaming} />
           </div>
         ))}
+
+        {isStreaming && (
+          <p role="status" className="text-xs text-[var(--color-text-muted)]">
+            {t('storefront.assistant.typing')}
+          </p>
+        )}
+
+        {error !== null && error !== undefined && (
+          <ErrorState title={t('storefront.assistant.errorTitle')} message={t('storefront.assistant.errorMessage')} error={error} />
+        )}
+        <div ref={endRef} />
       </div>
-      <div className="p-4 border-t flex gap-2">
-        <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Escribe un mensaje..." />
-        <Button onClick={handleSend} disabled={sendMessageMutation.isPending}>Enviar</Button>
+
+      <div className="px-4 pt-2">
+        <button
+          type="button"
+          disabled={isStreaming}
+          onClick={() => void send(t('storefront.assistant.handoffRequest'))}
+          className="min-h-[44px] text-xs underline text-[var(--color-primary)] disabled:opacity-50"
+        >
+          {t('storefront.assistant.talkToHuman')}
+        </button>
       </div>
+
+      <form onSubmit={submit} className="p-4 pt-1 border-t border-[var(--color-border)] flex gap-2">
+        <Input
+          aria-label={t('storefront.assistant.inputLabel')}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t('storefront.assistant.inputPlaceholder')}
+          autoComplete="off"
+        />
+        <Button type="submit" disabled={isStreaming || !input.trim()}>
+          {t('storefront.assistant.send')}
+        </Button>
+      </form>
     </div>
   );
 };

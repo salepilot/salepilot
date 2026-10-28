@@ -33,6 +33,7 @@ export const Dashboard = () => {
     return (
       <div className="p-8 h-full flex items-center justify-center">
         <ErrorState 
+          error={error}
           title="Error al cargar el dashboard" 
           message={error.message}
           onRetry={() => refetch()}

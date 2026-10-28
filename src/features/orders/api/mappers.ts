@@ -1,10 +1,10 @@
 import type { Order } from '@/shared/api';
 import { createMoney, type Money } from '@/shared/api/money';
+import { ORDER_CURRENCY, type OrderStatus, type PaymentMethod, type PaymentStatus } from './orders.constants';
 
 export interface OrderItemViewModel {
-  productId: string;
-  productName: string;
-  sku: string;
+  id: string;
+  name: string;
   quantity: number;
   unitPrice: Money;
   subtotal: Money;
@@ -14,82 +14,55 @@ export interface OrderViewModel {
   id: string;
   orderNumber: string;
   customerName: string;
-  customerEmail?: string | undefined;
-  customerPhone?: string | undefined;
-  shippingAddress?: {
+  customerPhone: string;
+  shippingAddress: {
     address: string;
     city: string;
-    department?: string | undefined;
-    country: string;
-    postalCode?: string | undefined;
-  } | undefined;
+    department: string;
+    notes?: string | undefined;
+  };
   items: OrderItemViewModel[];
   subtotal: Money;
+  shipping: Money;
   tax: Money;
   total: Money;
-  currency: string;
-  orderStatus: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
-  paymentMethod: 'hosted_redirect' | 'cash_on_delivery' | 'bank_transfer' | 'cash_voucher';
-  channel?: 'whatsapp' | 'instagram' | 'web_chat' | 'messenger' | undefined;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  trackingNumber?: string | undefined;
+  carrier?: string | undefined;
   createdAt: Date;
-  updatedAt: Date;
+  paidAt?: Date | undefined;
 }
 
-export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => {
-  const d = dto as any;
-  const currency = 'COP';
-
-  const orderStatusMap: Record<string, OrderViewModel['orderStatus']> = {
-    pending_confirmation: 'pending',
-    confirmed: 'confirmed',
-    preparing: 'pending',
-    shipped: 'shipped',
-    delivered: 'delivered',
-    cancelled: 'cancelled',
-    returned: 'cancelled',
-  };
-
-  const paymentStatusMap: Record<string, OrderViewModel['paymentStatus']> = {
-    pending: 'pending',
-    authorized: 'pending',
-    paid: 'paid',
-    failed: 'failed',
-    expired: 'failed',
-    pay_on_delivery: 'pending',
-    refunded: 'refunded',
-    partially_refunded: 'refunded',
-  };
-
-  const totalCop = dto.totalCop || 0;
-
-  return {
-    id: dto.id,
-    orderNumber: dto.orderNumber,
-    customerName: dto.contactName || d.customerName || 'Cliente',
-    customerPhone: dto.contactPhone || d.customerPhone,
-    shippingAddress: dto.shippingAddress ? {
-      address: dto.shippingAddress.addressLine || 'Dirección',
-      city: dto.shippingAddress.city || 'Ciudad',
-      department: dto.shippingAddress.department || undefined,
-      country: 'Colombia',
-    } : undefined,
-    items: (d.items || []).map((it: any) => ({
-      productId: it.productId || 'unknown',
-      productName: it.productName || 'Producto',
-      sku: it.sku || 'SKU',
-      quantity: it.quantity || 1,
-      unitPrice: createMoney(it.unitPriceCop || 0, currency),
-      subtotal: createMoney(it.totalPriceCop || 0, currency),
-    })),
-    subtotal: createMoney(dto.subtotalCop || 0, currency),
-    tax: createMoney(dto.taxAmountCop || 0, currency),
-    total: createMoney(totalCop, currency),
-    currency,
-    orderStatus: orderStatusMap[dto.orderStatus] || 'pending',
-    paymentStatus: paymentStatusMap[dto.paymentStatus] || 'pending',
-    paymentMethod: dto.paymentMethodKind || 'cash_on_delivery',
-    createdAt: new Date(dto.createdAt || Date.now()),
-    updatedAt: new Date(d.updatedAt || Date.now()),
-  };
-};
+/** Refleja el contrato tal cual: no se rellenan datos que el servidor no envió. */
+export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
+  id: dto.id,
+  orderNumber: dto.orderNumber,
+  customerName: dto.contactName,
+  customerPhone: dto.contactPhone,
+  shippingAddress: {
+    address: dto.shippingAddress.addressLine,
+    city: dto.shippingAddress.city,
+    department: dto.shippingAddress.department,
+    notes: dto.shippingAddress.notes ?? undefined,
+  },
+  items: dto.items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    quantity: item.quantity,
+    unitPrice: createMoney(item.unitPriceCop, ORDER_CURRENCY),
+    subtotal: createMoney(item.totalPriceCop, ORDER_CURRENCY),
+  })),
+  subtotal: createMoney(dto.subtotalCop, ORDER_CURRENCY),
+  shipping: createMoney(dto.shippingCostCop, ORDER_CURRENCY),
+  tax: createMoney(dto.taxAmountCop, ORDER_CURRENCY),
+  total: createMoney(dto.totalCop, ORDER_CURRENCY),
+  orderStatus: dto.orderStatus,
+  paymentStatus: dto.paymentStatus,
+  paymentMethod: dto.paymentMethodKind,
+  trackingNumber: dto.trackingNumber ?? undefined,
+  carrier: dto.carrier ?? undefined,
+  createdAt: new Date(dto.createdAt),
+  paidAt: dto.paidAt ? new Date(dto.paidAt) : undefined,
+});

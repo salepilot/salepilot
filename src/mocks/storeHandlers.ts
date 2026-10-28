@@ -1,0 +1,437 @@
+import { http, HttpResponse } from 'msw';
+import type { components } from '@/shared/api';
+import { db } from './db';
+import { getDevState } from './devState';
+
+/**
+ * Mocks de la tienda pública (/store/*). Las respuestas siguen api/openapi.yaml
+ * y se tipan con los esquemas generados para que un cambio de contrato rompa el typecheck.
+ * Los importes están en pesos COP (sin decimales), igual que el resto del front.
+ */
+type Schemas = components['schemas'];
+type Cart = Schemas['Cart'];
+type CheckoutDraft = Schemas['CheckoutDraft'];
+type Order = Schemas['Order'];
+type StoreConfig = Schemas['StoreConfig'];
+type PaymentKind = Order['paymentMethodKind'];
+type ProductFixtureLike = (typeof db.products)[number];
+type StoreProductSummary = Schemas['StoreProductSummary'];
+type StoreProductDetail = Schemas['StoreProductDetail'];
+
+const PAGE_SIZE = 12;
+const LOW_STOCK_LIMIT = 10;
+
+const IVA_RATE = 1.19;
+
+const DELIVERY_OPTIONS = [
+  { id: 'del_standard', name: 'Envío nacional por transportadora', costCop: 12000, estimatedDays: '3 a 5 días hábiles' },
+  { id: 'del_express', name: 'Envío express (solo Medellín)', costCop: 18000, estimatedDays: 'Mismo día si pagas antes de las 2:00 p. m.' },
+];
+
+const PAYMENT_METHODS: { id: string; name: string; kind: PaymentKind; instructions: string | null }[] = [
+  { id: 'pay_gateway', name: 'Tarjeta, PSE o Nequi (pasarela de pagos)', kind: 'hosted_redirect', instructions: null },
+  { id: 'pay_cod', name: 'Pago contra entrega', kind: 'cash_on_delivery', instructions: 'Pagas en efectivo cuando recibes el pedido.' },
+];
+
+const toSummary = (p: ProductFixtureLike): StoreProductSummary => ({
+  id: p.id,
+  name: p.name,
+  slug: p.slug,
+  priceCop: p.priceCop,
+  previousPriceCop: p.compareAtPriceCop ?? null,
+  isAvailable: p.inStock,
+  imageUrl: p.images[0] ?? '',
+});
+
+const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
+  id: p.id,
+  name: p.name,
+  slug: p.slug,
+  descriptionHtml: p.description,
+  priceCop: p.priceCop,
+  previousPriceCop: p.compareAtPriceCop ?? null,
+  taxBreakdown: { includedTaxCop: Math.round(p.priceCop - p.priceCop / IVA_RATE), taxRatePercentage: 19 },
+  availabilityStatus: p.stock <= 0 ? 'out_of_stock' : p.stock < LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock',
+  estimatedDelivery: '3 a 5 días hábiles',
+  images: p.images.map((url) => ({ url, altText: p.name })),
+  variants: p.variants.map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    attributes: v.attributes,
+    priceCop: v.priceCop,
+    isAvailable: v.stock > 0,
+  })),
+  relatedProducts: db.products.filter((other) => other.category === p.category && other.id !== p.id).slice(0, 4).map(toSummary),
+});
+
+const sortProducts = (items: ProductFixtureLike[], sort: string): ProductFixtureLike[] => {
+  const copy = [...items];
+  if (sort === 'price_asc') return copy.sort((a, b) => a.priceCop - b.priceCop);
+  if (sort === 'price_desc') return copy.sort((a, b) => b.priceCop - a.priceCop);
+  if (sort === 'newest') return copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return copy;
+};
+
+const notFound = (message: string) =>
+  HttpResponse.json({ code: 'not_found', message, requestId: 'req_404' }, { status: 404 });
+
+const buildStoreConfig = (businessName: string): StoreConfig => {
+  const settings = db.storeSettings;
+  return {
+    businessName,
+    logoUrl: '',
+    currency: 'COP',
+    allowedThemeTokens: {},
+    policies: settings.policies,
+    legalData: settings.legalData,
+    pqrChannelUrl: settings.pqrChannelUrl,
+    termsUrl: settings.termsUrl,
+    privacyUrl: settings.privacyUrl,
+    assistant: { enabled: settings.assistantEnabled },
+  };
+};
+
+const recalculateCart = (cart: Cart): Cart => {
+  const total = cart.lines.reduce((acc, line) => acc + line.totalPriceCop, 0);
+  const tax = Math.round(total - total / IVA_RATE);
+  return { ...cart, totalCop: total, taxAmountCop: tax, subtotalCop: total - tax };
+};
+
+const emptyCart = (id: string): Cart => ({
+  id,
+  lines: [],
+  subtotalCop: 0,
+  taxAmountCop: 0,
+  totalCop: 0,
+  warnings: [],
+});
+
+const checkoutTotal = (checkout: CheckoutDraft): number => {
+  const cart = db.carts.get(checkout.cartId);
+  const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
+  return (cart?.totalCop ?? 0) + (option?.costCop ?? 0);
+};
+
+const sseEvent = (block: unknown): string => `data: ${JSON.stringify(block)}\n\n`;
+
+const assistantReply = (text: string): unknown[] => {
+  const lower = text.toLowerCase();
+  if (lower.includes('asesor') || lower.includes('humano')) {
+    return [
+      { type: 'AssistantTextBlock', text: 'Claro, te comunico con una persona de nuestro equipo.' },
+      { type: 'AssistantHandoffNoticeBlock', reason: 'Te estamos comunicando con un asesor humano.' },
+    ];
+  }
+  const words = lower.split(/\s+/).filter((w) => w.length > 3);
+  const matches = db.products.filter((p) => words.some((w) => p.name.toLowerCase().includes(w))).slice(0, 2);
+  if (matches.length > 0) {
+    return [
+      { type: 'AssistantTextBlock', text: 'Encontré estas opciones en el catálogo:' },
+      { type: 'AssistantProductRefsBlock', productIds: matches.map((p) => p.id) },
+      { type: 'AssistantQuickRepliesBlock', options: ['Ver más opciones', 'Hablar con un asesor'] },
+    ];
+  }
+  return [
+    { type: 'AssistantTextBlock', text: '¿Qué estás buscando? Puedo recomendarte productos del catálogo.' },
+    { type: 'AssistantQuickRepliesBlock', options: ['Ver ofertas', 'Hablar con un asesor'] },
+  ];
+};
+
+export const storeHandlers = [
+  // GET /store/config
+  http.get('/api/v1/store/config', ({ request }) => {
+    const xForwardedHost = request.headers.get('x-forwarded-host');
+    const xTenantSlug = request.headers.get('x-tenant-slug');
+    const hostHeader = request.headers.get('host');
+    const url = new URL(request.url);
+    const queryTenant = url.searchParams.get('tenant') || url.searchParams.get('slug');
+    const host = xForwardedHost || xTenantSlug || queryTenant || hostHeader || url.hostname || '';
+
+    const tenant = db.tenants.find(
+      (t) =>
+        host.includes(t.slug) || host.includes(`${t.slug}.localhost`) || t.slug === host || t.slug === queryTenant || t.slug === xTenantSlug,
+    );
+
+    if (!tenant) {
+      return HttpResponse.json(
+        { code: 'store_not_found', message: 'Tienda no encontrada para este host', requestId: 'req_404' },
+        { status: 404 },
+      );
+    }
+
+    // `slug`, `id` y `status` son extras para el panel y las pruebas; el contrato los admite como campos adicionales.
+    return HttpResponse.json({ ...buildStoreConfig(tenant.name), id: tenant.id, slug: tenant.slug, status: db.storeSettings.status });
+  }),
+
+  // GET /store/categories
+  http.get('/api/v1/store/categories', () =>
+    HttpResponse.json({
+      items: db.categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, count: c.productCount })),
+      nextCursor: null,
+    }),
+  ),
+
+  // GET /store/products (búsqueda, filtros por facet, orden y cursor)
+  http.get('/api/v1/store/products', ({ request }) => {
+    const url = new URL(request.url);
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+    const categorySlug = url.searchParams.get('category');
+    const availability = url.searchParams.getAll('availability');
+    const sort = url.searchParams.get('sort') ?? 'popular';
+    const offset = Number(url.searchParams.get('cursor')?.replace('cur_', '') ?? '0') || 0;
+
+    const categoryName = db.categories.find((c) => c.slug === categorySlug)?.name;
+    let items = db.products.filter((p) => p.tenantId === 'tenant_1' || true);
+    if (categoryName) items = items.filter((p) => p.category === categoryName);
+    if (q) items = items.filter((p) => p.name.toLowerCase().includes(q));
+    if (availability.includes('in_stock')) items = items.filter((p) => p.inStock);
+
+    const sorted = sortProducts(items, sort);
+    const page = sorted.slice(offset, offset + PAGE_SIZE);
+    const prices = sorted.map((p) => p.priceCop);
+
+    return HttpResponse.json({
+      items: page.map(toSummary),
+      nextCursor: offset + PAGE_SIZE < sorted.length ? `cur_${offset + PAGE_SIZE}` : null,
+      facets: [
+        {
+          name: 'Disponibilidad',
+          key: 'availability',
+          options: [{ value: 'in_stock', label: 'Solo disponibles', count: items.filter((p) => p.inStock).length }],
+        },
+      ],
+      priceRange: { minCop: prices.length ? Math.min(...prices) : 0, maxCop: prices.length ? Math.max(...prices) : 0 },
+    });
+  }),
+
+  // GET /store/products/{slug} (también resuelve por id)
+  http.get('/api/v1/store/products/:slug', ({ params }) => {
+    const product = db.products.find((p) => p.slug === params.slug || p.id === params.slug);
+    return product ? HttpResponse.json(toDetail(product)) : notFound('Producto no encontrado');
+  }),
+
+  // GET /store/search/suggestions
+  http.get('/api/v1/store/search/suggestions', ({ request }) => {
+    const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
+    return HttpResponse.json({
+      products: db.products
+        .filter((p) => p.name.toLowerCase().includes(q))
+        .slice(0, 5)
+        .map((p) => ({ id: p.id, name: p.name, slug: p.slug, priceCop: p.priceCop, imageUrl: p.images[0] ?? '' })),
+      categories: db.categories
+        .filter((c) => c.name.toLowerCase().includes(q))
+        .map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+    });
+  }),
+
+  // POST /store/carts
+  http.post('/api/v1/store/carts', () => {
+    const cart = emptyCart(`cart_${Date.now()}`);
+    db.carts.set(cart.id, cart);
+    return HttpResponse.json(cart, { status: 201 });
+  }),
+
+  // GET /store/carts/{id}
+  http.get('/api/v1/store/carts/:id', ({ params }) => {
+    const id = String(params.id);
+    return HttpResponse.json(db.carts.get(id) ?? emptyCart(id));
+  }),
+
+  // POST /store/carts/{id}/items
+  http.post('/api/v1/store/carts/:id/items', async ({ params, request }) => {
+    const body = (await request.json().catch(() => ({}))) as { productId?: string; quantity?: number; variantId?: string | null };
+    const id = String(params.id);
+    const cart = db.carts.get(id) ?? emptyCart(id);
+    const product = db.products.find((p) => p.id === body.productId);
+    if (!product) {
+      return HttpResponse.json({ code: 'product_not_found', message: 'Producto no encontrado', requestId: 'req_404' }, { status: 404 });
+    }
+    const quantity = Math.max(1, body.quantity ?? 1);
+    const variantId = body.variantId ?? null;
+    const existing = cart.lines.find((l) => l.productId === product.id && (l.variantId ?? null) === variantId);
+    const lines = existing
+      ? cart.lines.map((l) =>
+          l === existing ? { ...l, quantity: l.quantity + quantity, totalPriceCop: (l.quantity + quantity) * l.unitPriceCop } : l,
+        )
+      : [
+          ...cart.lines,
+          {
+            itemId: `item_${Date.now()}`,
+            productId: product.id,
+            variantId,
+            productName: product.name,
+            quantity,
+            unitPriceCop: product.priceCop,
+            totalPriceCop: product.priceCop * quantity,
+          },
+        ];
+    const next = recalculateCart({ ...cart, lines });
+    db.carts.set(id, next);
+    return HttpResponse.json(next);
+  }),
+
+  // PATCH /store/carts/{id}/items/{itemId}
+  http.patch('/api/v1/store/carts/:id/items/:itemId', async ({ params, request }) => {
+    const cart = db.carts.get(String(params.id));
+    if (!cart) return notFound('Carrito no encontrado');
+    const body = (await request.json().catch(() => ({}))) as { quantity?: number };
+    const quantity = body.quantity;
+    const lines = cart.lines.map((l) =>
+      l.itemId === params.itemId && typeof quantity === 'number'
+        ? { ...l, quantity, totalPriceCop: quantity * l.unitPriceCop }
+        : l,
+    );
+    const next = recalculateCart({ ...cart, lines });
+    db.carts.set(next.id, next);
+    return HttpResponse.json(next);
+  }),
+
+  // DELETE /store/carts/{id}/items/{itemId}
+  http.delete('/api/v1/store/carts/:id/items/:itemId', ({ params }) => {
+    const cart = db.carts.get(String(params.id));
+    if (!cart) return notFound('Carrito no encontrado');
+    const next = recalculateCart({ ...cart, lines: cart.lines.filter((l) => l.itemId !== params.itemId) });
+    db.carts.set(next.id, next);
+    return HttpResponse.json(next);
+  }),
+
+  // POST /store/checkouts
+  http.post('/api/v1/store/checkouts', async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as { cartId?: string };
+    const cart = body.cartId ? db.carts.get(body.cartId) : undefined;
+    if (!cart || cart.lines.length === 0) {
+      return HttpResponse.json({ code: 'empty_cart', message: 'El carrito está vacío', requestId: 'req_422' }, { status: 422 });
+    }
+    const draft: CheckoutDraft = { id: `chk_${Date.now()}`, cartId: cart.id, totalCop: cart.totalCop, status: 'open' };
+    db.checkouts.set(draft.id, draft);
+    return HttpResponse.json(draft, { status: 201 });
+  }),
+
+  // PATCH /store/checkouts/{id}
+  http.patch('/api/v1/store/checkouts/:id', async ({ params, request }) => {
+    const current = db.checkouts.get(String(params.id));
+    if (!current) return notFound('Checkout no encontrado');
+    const body = (await request.json().catch(() => ({}))) as Partial<CheckoutDraft>;
+    const merged: CheckoutDraft = { ...current, ...body, id: current.id, cartId: current.cartId, status: current.status };
+    const next: CheckoutDraft = { ...merged, totalCop: checkoutTotal(merged) };
+    db.checkouts.set(next.id, next);
+    return HttpResponse.json(next);
+  }),
+
+  // GET /store/checkouts/{id}/delivery-options
+  http.get('/api/v1/store/checkouts/:id/delivery-options', () =>
+    HttpResponse.json({ items: DELIVERY_OPTIONS, nextCursor: null }),
+  ),
+
+  // GET /store/checkouts/{id}/payment-methods
+  http.get('/api/v1/store/checkouts/:id/payment-methods', () =>
+    HttpResponse.json({ items: PAYMENT_METHODS, nextCursor: null }),
+  ),
+
+  // POST /store/checkouts/{id}/complete
+  http.post('/api/v1/store/checkouts/:id/complete', ({ request, params }) => {
+    const dev = getDevState();
+    const idempotencyKey = request.headers.get('Idempotency-Key');
+
+    if (dev.scenarios.outOfStockCheckout) {
+      return HttpResponse.json({ code: 'stock_exhausted', message: 'Producto agotado durante el checkout', requestId: 'req_stock' }, { status: 409 });
+    }
+    if (dev.scenarios.priceChangedCheckout) {
+      return HttpResponse.json({ code: 'price_changed', message: 'El precio ha cambiado durante el proceso', requestId: 'req_price' }, { status: 409 });
+    }
+    if (dev.scenarios.noCoverageAddress) {
+      return HttpResponse.json({ code: 'no_coverage', message: 'Dirección sin cobertura de entrega', requestId: 'req_coverage' }, { status: 422 });
+    }
+    if (dev.scenarios.paymentRejected) {
+      return HttpResponse.json({ code: 'payment_rejected', message: 'El pago ha sido rechazado por la pasarela', requestId: 'req_rejected' }, { status: 400 });
+    }
+    if (dev.scenarios.timeoutCheckout) {
+      return HttpResponse.json({ code: 'gateway_timeout', message: 'Tiempo de espera agotado al conectar con el banco', requestId: 'req_timeout' }, { status: 504 });
+    }
+
+    if (idempotencyKey && db.idempotentOrders.has(idempotencyKey)) {
+      return HttpResponse.json(db.idempotentOrders.get(idempotencyKey));
+    }
+
+    const checkout = db.checkouts.get(String(params.id));
+    const cart = checkout ? db.carts.get(checkout.cartId) : undefined;
+    if (!checkout || !cart) return notFound('Checkout no encontrado');
+
+    const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
+    const kind = PAYMENT_METHODS.find((m) => m.kind === checkout.paymentMethodKind)?.kind;
+    if (!option || !kind || !checkout.contact?.fullName || !checkout.shippingAddress?.addressLine) {
+      return HttpResponse.json(
+        { code: 'checkout_incomplete', message: 'Faltan datos de contacto, dirección, envío o pago', requestId: 'req_422' },
+        { status: 422 },
+      );
+    }
+
+    const isCod = kind === 'cash_on_delivery' || dev.scenarios.payOnDelivery;
+    const paymentStatus: Order['paymentStatus'] = isCod ? 'pay_on_delivery' : dev.scenarios.paymentPending ? 'pending' : 'paid';
+    const now = new Date().toISOString();
+    const order: Order = {
+      id: `ord_${Date.now()}`,
+      orderNumber: `PED-${String(Math.floor(Math.random() * 900000) + 100000)}`,
+      contactId: 'con_store_guest',
+      contactName: checkout.contact.fullName,
+      contactPhone: checkout.contact.phone ?? '',
+      orderStatus: paymentStatus === 'pending' ? 'pending_confirmation' : 'confirmed',
+      paymentStatus,
+      items: cart.lines.map((l) => ({
+        id: l.productId,
+        name: l.productName,
+        quantity: l.quantity,
+        unitPriceCop: l.unitPriceCop,
+        totalPriceCop: l.totalPriceCop,
+      })),
+      subtotalCop: cart.subtotalCop,
+      taxAmountCop: cart.taxAmountCop,
+      shippingCostCop: option.costCop,
+      totalCop: cart.totalCop + option.costCop,
+      shippingAddress: {
+        addressLine: checkout.shippingAddress.addressLine,
+        city: checkout.shippingAddress.city ?? '',
+        department: checkout.shippingAddress.department ?? '',
+        notes: checkout.shippingAddress.notes ?? null,
+      },
+      paymentMethodKind: kind,
+      createdAt: now,
+    };
+    db.storeOrders.set(order.id, order);
+    db.checkouts.set(checkout.id, { ...checkout, status: 'completed' });
+
+    const result = {
+      order,
+      paymentUrl: null,
+      paymentInstructions: PAYMENT_METHODS.find((m) => m.kind === kind)?.instructions ?? null,
+    };
+    if (idempotencyKey) db.idempotentOrders.set(idempotencyKey, result);
+    return HttpResponse.json(result);
+  }),
+
+  // POST /store/assistant/messages (SSE con bloques tipados)
+  http.post('/api/v1/store/assistant/messages', async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as { text?: string; conversationId?: string | null };
+    const encoder = new TextEncoder();
+    const blocks = assistantReply(body.text ?? '');
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const block of blocks) controller.enqueue(encoder.encode(sseEvent(block)));
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        controller.close();
+      },
+    });
+    return new HttpResponse(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'X-Conversation-Id': body.conversationId ?? `conv_store_${Date.now()}`,
+      },
+    });
+  }),
+
+  // GET /store/orders/{id}
+  http.get('/api/v1/store/orders/:id', ({ params }) => {
+    const order = db.storeOrders.get(String(params.id));
+    return order ? HttpResponse.json(order) : notFound('Pedido no encontrado');
+  }),
+];

@@ -22,6 +22,7 @@ export const Contacts: React.FC = () => {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     hasNextPage,
     fetchNextPage,
@@ -102,8 +103,9 @@ export const Contacts: React.FC = () => {
         </div>
       ) : isError ? (
         <ErrorState
+          error={error}
           title={t('contacts.loadError')}
-          description={t('contacts.loadErrorDesc')}
+          message={t('contacts.loadErrorDesc')}
           onRetry={() => void refetch()}
         />
       ) : allContacts.length === 0 ? (

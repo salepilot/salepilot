@@ -1,22 +1,25 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/client';
-import { useIdempotencyKey } from '@/features/storefront/hooks/useIdempotencyKey';
+
+interface AssistantMessageInput {
+  text: string;
+  context?: { productId?: string | null; cartId?: string | null };
+}
 
 export function useAssistantMessages(conversationId: string | null) {
   return useMutation({
-    mutationFn: (data: { text: string, context?: { productId?: string, cartId?: string } }) => 
+    mutationFn: (data: AssistantMessageInput) =>
       apiClient.POST('/store/assistant/messages', {
-        body: {
-          conversationId,
-          ...data
-        } as any // Temporary fix for type mismatch
+        body: { conversationId, text: data.text, context: data.context },
       }),
   });
 }
 
 export function useAssistantHandoff(conversationId: string) {
   return useMutation({
-    mutationFn: (data: { message?: string }) => 
-      apiClient.POST('/store/assistant/handoff', { params: { path: { id: conversationId } }, body: data as any }),
+    mutationFn: (data: { message?: string }) =>
+      apiClient.POST('/store/assistant/handoff', {
+        body: { conversationId, reason: data.message ?? null },
+      }),
   });
 }

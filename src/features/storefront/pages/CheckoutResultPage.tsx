@@ -1,22 +1,28 @@
 import React, { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Spinner } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { ORDER_ID_PARAM } from '../hooks/checkout.constants';
 
+/** Regreso desde la pasarela de pagos: redirige al pedido en cuanto llega su id. */
 export const CheckoutResultPage: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const orderId = searchParams.get('orderId');
+  const orderId = searchParams.get(ORDER_ID_PARAM);
 
   useEffect(() => {
     if (orderId) {
-      navigate(`/order/${orderId}`);
+      navigate(`/order/${encodeURIComponent(orderId)}`, { replace: true });
     }
   }, [orderId, navigate]);
 
   return (
     <CheckoutLayout>
-      <div className="max-w-2xl mx-auto text-center py-12">
-        <p className="text-lg text-gray-600">Procesando tu pago, por favor espera...</p>
+      <div role="status" className="max-w-2xl mx-auto text-center py-12 flex flex-col items-center gap-3">
+        <Spinner />
+        <p className="text-lg text-[var(--color-text-muted)]">{t('storefront.checkout.resultProcessing')}</p>
       </div>
     </CheckoutLayout>
   );

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isValidElement, useState } from 'react';
+import { isValidElement, useState, type ReactNode } from 'react';
 import { fireEvent, render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, matchRoutes, Navigate } from 'react-router-dom';
 import { GuestOnly, RequireAuth, RequireRole } from '@/app/router';
@@ -229,8 +229,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     const signupMatches = matchRoutes(panelRoutes, '/signup');
     const signupRoute = signupMatches?.find(({ route }) => route.path === '/signup');
     const signupElement = signupRoute?.route.element;
-    expect(isValidElement(signupElement)).toBe(true);
-    if (isValidElement(signupElement)) {
+    expect(isValidElement<{ children?: ReactNode }>(signupElement)).toBe(true);
+    if (isValidElement<{ children?: ReactNode }>(signupElement)) {
       const signupPage = signupElement.props.children;
       expect(isValidElement(signupPage)).toBe(true);
       if (isValidElement(signupPage)) {
@@ -241,11 +241,11 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     const registerMatches = matchRoutes(panelRoutes, '/register');
     const registerRoute = registerMatches?.find(({ route }) => route.path === '/register');
     const registerElement = registerRoute?.route.element;
-    expect(isValidElement(registerElement)).toBe(true);
-    if (isValidElement(registerElement)) {
+    expect(isValidElement<{ children?: ReactNode }>(registerElement)).toBe(true);
+    if (isValidElement<{ children?: ReactNode }>(registerElement)) {
       const alias = registerElement.props.children;
-      expect(isValidElement(alias)).toBe(true);
-      if (isValidElement(alias)) {
+      expect(isValidElement<{ to?: string }>(alias)).toBe(true);
+      if (isValidElement<{ to?: string }>(alias)) {
         expect(alias.type).toBe(Navigate);
         expect(alias.props.to).toBe('/signup');
       }

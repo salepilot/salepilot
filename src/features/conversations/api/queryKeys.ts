@@ -1,9 +1,14 @@
-export type ConversationStatusFilter = 'closed' | 'bot_active' | 'waiting_agent' | 'agent_active';
+export const CONVERSATION_STATUSES = ['closed', 'bot_active', 'waiting_agent', 'agent_active'] as const;
+export type ConversationStatusFilter = (typeof CONVERSATION_STATUSES)[number];
+
+export const parseStatusFilter = (value: string | null | undefined): ConversationStatusFilter | 'all' =>
+  CONVERSATION_STATUSES.find((status) => status === value) ?? 'all';
 export type ConversationChannelFilter = 'whatsapp' | 'instagram' | 'messenger' | 'web_chat';
 
 export interface ConversationListFilters {
   status?: ConversationStatusFilter | undefined;
   channel?: ConversationChannelFilter | undefined;
+  q?: string | undefined;
 }
 
 export const conversationKeys = {

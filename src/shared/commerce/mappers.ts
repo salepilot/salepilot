@@ -2,10 +2,11 @@ import { components } from '../api/schema';
 import { Money, Product, ProductSummary, StoreProductDetail, StoreProductSummary, Variant, Cart } from './types';
 
 import { formatCurrencyCOP } from '@/shared/i18n';
+import { COP, VARIANT_STOCK_UNKNOWN } from './commerce.constants';
 
 export const mapToMoney = (amount: number): Money => ({
   amount,
-  currency: 'COP',
+  currency: COP,
   formatted: formatCurrencyCOP(amount),
 });
 
@@ -21,25 +22,33 @@ export const mapProductSummary = (dto: StoreProductSummary): ProductSummary => (
   imageUrl: dto.imageUrl,
 });
 
-export const mapProductDetail = (dto: StoreProductDetail): Product => {
-  const images = (dto.images || []).map(img => ({
-    url: typeof img === 'string' ? img : img?.url || '',
-    alt: typeof img === 'string' ? dto.name : (img as any)?.altText || (img as any)?.alt || dto.name,
-  }));
+type ContractImage = StoreProductDetail['images'][number];
+type ContractVariant = StoreProductDetail['variants'][number] & { stock?: number; name?: string };
 
-  const variants: Variant[] = (dto.variants || []).map(v => {
-    const stock = typeof (v as any).stock === 'number' ? (v as any).stock : (v.isAvailable !== false ? 10 : 0);
-    const isAvailable = (typeof (v as any).stock === 'number' ? (v as any).stock > 0 : true) && (v.isAvailable ?? true);
-    return {
-      id: v.id,
-      sku: v.sku || '',
-      attributes: v.attributes || {},
-      price: mapToMoney(v.priceCop ?? (v as any).price ?? dto.priceCop ?? 0),
-      isAvailable,
-      stock,
-      name: v.attributes && Object.keys(v.attributes).length > 0 ? Object.values(v.attributes).join(' / ') : (v as any).name || 'Variante',
-    };
-  });
+/** Imágenes: el contrato envía { url, altText }; se tolera una lista de URLs simples. */
+const mapImage = (img: ContractImage | string, fallbackAlt: string) =>
+  typeof img === 'string'
+    ? { url: img, alt: fallbackAlt }
+    : { url: img.url, alt: img.altText || fallbackAlt };
+
+const mapVariant = (v: ContractVariant): Variant => {
+  // El contrato no informa existencias por variante; si el backend las envía se respetan.
+  const hasStockCount = typeof v.stock === 'number';
+  const isAvailable = (hasStockCount ? (v.stock ?? 0) > 0 : true) && v.isAvailable;
+  const attributeValues = Object.values(v.attributes ?? {});
+  return {
+    id: v.id,
+    sku: v.sku,
+    attributes: v.attributes ?? {},
+    price: mapToMoney(v.priceCop),
+    isAvailable,
+    stock: hasStockCount ? (v.stock ?? 0) : v.isAvailable ? VARIANT_STOCK_UNKNOWN : 0,
+    name: attributeValues.length > 0 ? attributeValues.join(' / ') : (v.name ?? v.sku),
+  };
+};
+
+export const mapProductDetail = (dto: StoreProductDetail): Product => {
+  const images = (dto.images ?? []).map((img) => mapImage(img, dto.name));
 
   return {
     id: dto.id,
@@ -52,11 +61,11 @@ export const mapProductDetail = (dto: StoreProductDetail): Product => {
     previousPrice: dto.previousPriceCop ? mapToMoney(dto.previousPriceCop) : undefined,
     images,
     imageUrl: images[0]?.url,
-    variants,
+    variants: (dto.variants ?? []).map(mapVariant),
     isAvailable: dto.availabilityStatus !== 'out_of_stock',
     stock: dto.availabilityStatus === 'in_stock' ? 50 : dto.availabilityStatus === 'low_stock' ? 5 : 0,
     specifications: [],
-    relatedProducts: (dto.relatedProducts || []).map(mapProductSummary),
+    relatedProducts: (dto.relatedProducts ?? []).map(mapProductSummary),
     estimatedDelivery: dto.estimatedDelivery,
   };
 };
@@ -70,13 +79,10 @@ export const mapCart = (dto: components['schemas']['Cart']): Cart => ({
     id: line.itemId,
     productId: line.productId,
     productName: line.productName,
-    productSlug: line.productId.replace('prd_', 'product-'), // Mock slug
-    imageUrl: 'https://placehold.co/100x100?text=Product', // Mock image
+    productSlug: line.productId, // el contrato no trae slug: la ficha también resuelve por id
     variantId: line.variantId,
-    variantName: (line as any).variantName || (line.variantId ? 'Talla M' : undefined),
     quantity: line.quantity,
     unitPriceCop: line.unitPriceCop,
     totalPriceCop: line.totalPriceCop,
-    stock: 10, // Mock stock
   })),
 });

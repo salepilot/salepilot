@@ -3,11 +3,15 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '../atoms/Button';
 
 import { useTranslation } from '@/shared/i18n';
+import { getRequestId } from '@/shared/api/errors';
+import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
 
 export interface ErrorStateProps {
   title?: string;
   message?: string;
   requestId?: string;
+  /** Error de la consulta: de aquí se toma el requestId si no se pasa uno explícito. */
+  error?: unknown;
   onRetry?: () => void;
   className?: string;
 }
@@ -16,12 +20,15 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   title,
   message,
   requestId,
+  error,
   onRetry,
   className = '',
 }) => {
   const { t } = useTranslation();
-  const displayTitle = title || t('errors.generic');
-  const displayMessage = message || t('errors.network');
+  const isOnline = useOnlineStatus();
+  const displayTitle = title || (isOnline ? t('errors.generic') : t('errors.offlineTitle'));
+  const displayMessage = !isOnline ? t('errors.offline') : message || t('errors.network');
+  const displayRequestId = requestId ?? getRequestId(error);
 
   return (
     <div
@@ -34,9 +41,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       <h3 className="text-base font-semibold text-[var(--color-text)] mb-1">{displayTitle}</h3>
       <p className="text-sm text-[var(--color-text-muted)] max-w-md mb-3">{displayMessage}</p>
 
-      {requestId && (
+      {displayRequestId && (
         <p className="text-xs font-mono text-[var(--color-text-subtle)] bg-[var(--color-surface)] px-2.5 py-1 rounded-md border border-[var(--color-border)] mb-4">
-          {t('errors.requestId')}: {requestId}
+          {t('errors.requestId')}: {displayRequestId}
         </p>
       )}
 

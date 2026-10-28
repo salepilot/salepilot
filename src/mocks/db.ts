@@ -1,3 +1,5 @@
+import type { components } from '@/shared/api';
+import { createStoreSettingsFixture, type StoreSettingsState } from './fixtures/storeSettings';
 import {
   tenantsFixture,
   productsFixture,
@@ -38,9 +40,11 @@ class MockDatabase {
     percentage: onboardingProgressFixture.percentage,
     isCompleted: onboardingProgressFixture.isCompleted,
   };
-  carts = new Map<string, any>();
-  checkouts = new Map<string, any>();
-  idempotentOrders = new Map<string, any>();
+  storeSettings: StoreSettingsState = createStoreSettingsFixture();
+  carts = new Map<string, components['schemas']['Cart']>();
+  checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
+  storeOrders = new Map<string, components['schemas']['Order']>();
+  idempotentOrders = new Map<string, Record<string, unknown>>();
 
   reset() {
     this.tenants = [...tenantsFixture];
@@ -65,6 +69,8 @@ class MockDatabase {
     };
     this.carts.clear();
     this.checkouts.clear();
+    this.storeSettings = createStoreSettingsFixture();
+    this.storeOrders.clear();
     this.idempotentOrders.clear();
   }
 }

@@ -3,13 +3,18 @@ import { z } from 'zod';
 export const botConfigValidationSchema = z.object({
   botName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(50, 'El nombre no debe superar 50 caracteres'),
   tone: z.enum(['formal', 'cercano', 'neutro'], {
-    errorMap: () => ({ message: 'Selecciona un tono para el bot' }),
+    message: 'Selecciona un tono para el bot',
   }),
   language: z.string().min(2, 'Selecciona un idioma válido'),
   welcomeMessage: z.string().min(5, 'El mensaje de bienvenida debe tener al menos 5 caracteres').max(300, 'El mensaje no debe superar 300 caracteres'),
   
   shippingPolicy: z.string().max(500, 'La política de envío no debe superar 500 caracteres'),
   returnPolicy: z.string().max(500, 'La política de devoluciones no debe superar 500 caracteres'),
+  businessHours: z.object({
+    enabled: z.boolean(),
+    timezone: z.string().min(1, 'Selecciona una zona horaria'),
+    schedule: z.array(z.object({ dayOfWeek: z.number().int().min(0).max(6), startTime: z.string(), endTime: z.string() })),
+  }),
   outsideHoursMessage: z.string().max(300, 'El mensaje fuera de horario no debe superar 300 caracteres'),
   
   autoHandoffEnabled: z.boolean(),

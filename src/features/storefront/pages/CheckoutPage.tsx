@@ -1,219 +1,368 @@
-import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Input, FormField, Select } from '@/shared/ui';
-import { useCheckout } from '../hooks/useCheckout';
-import { useIdempotencyKey } from '../hooks/useIdempotencyKey';
-import { useNavigate } from 'react-router-dom';
+import { Button, EmptyState, ErrorState, FormField, Input, Skeleton } from '@/shared/ui';
+import { useCart, useStoreConfig } from '@/shared/commerce';
+import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
+import { formatCurrencyCOP } from '@/shared/i18n/formatters';
+import type { TranslationKey } from '@/shared/i18n/types';
+import { useCheckout } from '../hooks/useCheckout';
+import { checkoutErrorKey, isCartConflict } from '../hooks/checkoutErrors';
+import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
+import { CheckoutSummary } from '../components/CheckoutSummary';
+import { OptionCardGroup, type OptionCard } from '../components/OptionCardGroup';
 
-const checkoutSchema = z.object({
-  fullName: z.string().min(3),
-  email: z.string().email(),
-  phone: z.string().min(10),
-  addressLine: z.string().min(5),
-  city: z.string().min(2),
-  department: z.string().min(2),
-  deliveryOptionId: z.string().min(1),
-  paymentMethodKind: z.enum(['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher']),
-});
+const PAYMENT_KINDS = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
+const COLOMBIAN_MOBILE = /^(\+?57)?\s?3\d{9}$/;
+
+type Translate = (key: TranslationKey) => string;
+
+const createCheckoutSchema = (t: Translate) =>
+  z.object({
+    fullName: z.string().trim().min(3, t('storefront.checkout.errFullName')),
+    email: z.string().trim().email(t('storefront.checkout.errEmail')),
+    phone: z.string().trim().regex(COLOMBIAN_MOBILE, t('storefront.checkout.errPhone')),
+    addressLine: z.string().trim().min(5, t('storefront.checkout.errAddress')),
+    department: z.string().trim().min(2, t('storefront.checkout.errDepartment')),
+    city: z.string().trim().min(2, t('storefront.checkout.errCity')),
+    deliveryOptionId: z.string({ message: t('storefront.checkout.errDelivery') }).min(1, t('storefront.checkout.errDelivery')),
+    paymentMethodKind: z.enum(PAYMENT_KINDS, { message: t('storefront.checkout.errPayment') }),
+    acceptTerms: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errTerms') }),
+  });
+
+type CheckoutFormValues = z.infer<ReturnType<typeof createCheckoutSchema>>;
+type FieldName = keyof CheckoutFormValues;
+
+const FIELD_ORDER: { name: FieldName; label: TranslationKey }[] = [
+  { name: 'fullName', label: 'storefront.checkout.fullName' },
+  { name: 'email', label: 'storefront.checkout.email' },
+  { name: 'phone', label: 'storefront.checkout.phone' },
+  { name: 'addressLine', label: 'storefront.checkout.addressLine' },
+  { name: 'department', label: 'storefront.checkout.departmentLabel' },
+  { name: 'city', label: 'storefront.checkout.cityLabel' },
+  { name: 'deliveryOptionId', label: 'storefront.checkout.deliverySection' },
+  { name: 'paymentMethodKind', label: 'storefront.checkout.paymentSection' },
+  { name: 'acceptTerms', label: 'storefront.checkout.acceptPrefix' },
+];
+
+const CheckoutSkeleton: React.FC = () => (
+  <div role="status" aria-busy="true" className="grid lg:grid-cols-[1fr_380px] gap-8">
+    <div className="space-y-4">
+      <Skeleton className="h-8 w-48 max-w-full rounded-lg" />
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <Skeleton className="h-32 w-full rounded-xl" />
+    </div>
+    <Skeleton className="h-96 w-full rounded-2xl" />
+  </div>
+);
 
 export const CheckoutPage: React.FC = () => {
   const { t } = useTranslation();
-  const checkoutId = 'chk_123'; 
-  const { deliveryOptions, paymentMethods, updateCheckout, completeCheckout } = useCheckout(checkoutId);
-  const idempotencyKey = useIdempotencyKey(checkoutId);
   const navigate = useNavigate();
-  const errorSummaryRef = React.useRef<HTMLDivElement>(null);
+  const { id: checkoutId = '' } = useParams<{ id: string }>();
 
+  const { cart, isLoading: isCartLoading, error: cartError, refetch: refetchCart } = useCart();
+  const { data: config } = useStoreConfig();
+  const {
+    deliveryOptions = [],
+    isLoadingDelivery,
+    deliveryError,
+    refetchDelivery,
+    paymentMethods = [],
+    isLoadingPayment,
+    paymentError,
+    refetchPayment,
+    updateCheckout,
+    selectDelivery,
+    completeCheckout,
+  } = useCheckout(checkoutId);
+  const idempotencyKey = useIdempotencyKey(checkoutId);
+
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const [submitError, setSubmitError] = useState<unknown>(null);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
+
+  const schema = useMemo(() => createCheckoutSchema(t), [t]);
   const {
     register,
     handleSubmit,
+    control,
+    setFocus,
     formState: { errors, submitCount },
-  } = useForm({
-    resolver: zodResolver(checkoutSchema),
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { acceptTerms: false },
   });
 
-  const errorKeys = Object.keys(errors);
+  const selectedDeliveryId = useWatch({ control, name: 'deliveryOptionId' });
+  const selectedDelivery = deliveryOptions.find((option) => option.id === selectedDeliveryId);
+
+  // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
+  const { mutate: syncDelivery } = selectDelivery;
+  useEffect(() => {
+    if (!selectedDeliveryId) return;
+    syncDelivery(selectedDeliveryId, { onSuccess: (draft) => setServerTotal(draft?.totalCop ?? null) });
+  }, [selectedDeliveryId, syncDelivery]);
+
+  const errorFields = FIELD_ORDER.filter(({ name }) => errors[name]);
+  useEffect(() => {
+    if (errorFields.length > 0 && submitCount > 0) errorSummaryRef.current?.focus();
+  }, [errorFields.length, submitCount]);
 
   useEffect(() => {
-    if (errorKeys.length > 0 && submitCount > 0) {
-      errorSummaryRef.current?.focus();
-    }
-  }, [errorKeys.length, submitCount]);
+    h1Ref.current?.focus();
+  }, [isCartLoading]);
 
-  const onSubmit = async (data: any) => {
-    await updateCheckout.mutateAsync(data);
-    const result = await completeCheckout.mutateAsync({ idempotencyKey });
-    if (result && (result as any).order) {
-      navigate(`/order/${(result as any).order.id}`);
+  const onSubmit = async (values: CheckoutFormValues) => {
+    setSubmitError(null);
+    try {
+      await updateCheckout.mutateAsync({
+        contact: { fullName: values.fullName, email: values.email, phone: values.phone },
+        shippingAddress: { addressLine: values.addressLine, city: values.city, department: values.department },
+        deliveryOptionId: values.deliveryOptionId,
+        paymentMethodKind: values.paymentMethodKind,
+      });
+      const result = await completeCheckout.mutateAsync({ idempotencyKey });
+      if (!result) return;
+      clearIdempotencyKey(checkoutId);
+      const gatewayUrl = safeExternalUrl(result.paymentUrl);
+      if (gatewayUrl) {
+        window.location.assign(gatewayUrl);
+        return;
+      }
+      navigate(`/order/${result.order.id}`);
+    } catch (error: unknown) {
+      setSubmitError(error);
     }
   };
 
-  const onError = () => {
-    setTimeout(() => {
-      errorSummaryRef.current?.focus();
-    }, 50);
-  };
+  const deliveryCards: OptionCard[] = deliveryOptions.map((option) => ({
+    id: option.id,
+    value: option.id,
+    title: option.name,
+    description: t('storefront.checkout.deliveryEta', { eta: option.estimatedDays }),
+    trailing: formatCurrencyCOP(option.costCop),
+  }));
+  const paymentCards: OptionCard[] = paymentMethods.map((method) => ({
+    id: method.id,
+    value: method.kind,
+    title: method.name,
+    description: method.instructions ?? undefined,
+  }));
+
+  const termsUrl = safeExternalUrl(config?.termsUrl);
+  const privacyUrl = safeExternalUrl(config?.privacyUrl);
+  const hasWithdrawalPolicy = Boolean(config?.policies.rightOfWithdrawal);
+
+  const heading = (
+    <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] mb-6 outline-none">
+      {t('storefront.checkout.title')}
+    </h1>
+  );
+
+  if (isCartLoading || !checkoutId) {
+    return (
+      <CheckoutLayout>
+        {heading}
+        <CheckoutSkeleton />
+      </CheckoutLayout>
+    );
+  }
+
+  if (cartError) {
+    return (
+      <CheckoutLayout>
+        {heading}
+        <ErrorState title={t('storefront.checkout.loadError')} error={cartError} onRetry={() => void refetchCart()} />
+      </CheckoutLayout>
+    );
+  }
+
+  if (!cart || cart.lines.length === 0) {
+    return (
+      <CheckoutLayout>
+        {heading}
+        <EmptyState
+          title={t('storefront.checkout.cartEmpty')}
+          description={t('storefront.checkout.cartEmptyDesc')}
+          actionLabel={t('storefront.checkout.backToStore')}
+          onAction={() => navigate('/')}
+        />
+      </CheckoutLayout>
+    );
+  }
 
   return (
     <CheckoutLayout>
-      <form
-        onSubmit={handleSubmit(onSubmit, onError)}
-        className="max-w-2xl mx-auto space-y-6"
-        noValidate
-      >
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('storefront.checkout.title')}</h1>
+      {heading}
 
-        {errorKeys.length > 0 && (
-          <div
-            ref={errorSummaryRef}
-            tabIndex={-1}
-            role="alert"
-            aria-labelledby="error-summary-title"
-            className="p-4 bg-red-50 border border-red-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600"
-          >
-            <h2 id="error-summary-title" className="font-bold text-red-800 text-sm mb-2">
-              Por favor corrige los siguientes errores antes de continuar:
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid lg:grid-cols-[1fr_380px] gap-8 items-start">
+        <div className="space-y-8 min-w-0">
+          {errorFields.length > 0 && (
+            <div
+              ref={errorSummaryRef}
+              tabIndex={-1}
+              role="alert"
+              className="p-4 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
+            >
+              <h2 className="font-bold text-[var(--color-danger-text)] text-sm mb-2">
+                {t('storefront.checkout.errorSummaryTitle')}
+              </h2>
+              <ul className="list-disc list-inside text-sm text-[var(--color-danger-text)] space-y-1">
+                {errorFields.map(({ name, label }) => (
+                  <li key={name}>
+                    <a
+                      href={`#${name}`}
+                      className="underline"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setFocus(name);
+                      }}
+                    >
+                      {t(label)}: {errors[name]?.message}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <section aria-labelledby="checkout-contact" className="space-y-4">
+            <h2 id="checkout-contact" className="text-base font-bold text-[var(--color-text)]">
+              {t('storefront.checkout.contactSection')}
             </h2>
-            <ul className="list-disc list-inside text-xs text-red-700 space-y-1">
-              {errors.fullName && (
-                <li>
-                  <a href="#fullName" className="underline hover:text-red-900">
-                    Nombre completo: {errors.fullName.message as string}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={t('storefront.checkout.fullName')} error={errors.fullName?.message} required>
+                <Input id="fullName" {...register('fullName')} placeholder={t('storefront.checkout.fullNamePlaceholder')} autoComplete="name" />
+              </FormField>
+              <FormField label={t('storefront.checkout.email')} error={errors.email?.message} required>
+                <Input id="email" type="email" {...register('email')} placeholder={t('storefront.checkout.emailPlaceholder')} autoComplete="email" />
+              </FormField>
+            </div>
+            <FormField label={t('storefront.checkout.phone')} error={errors.phone?.message} required>
+              <Input id="phone" type="tel" inputMode="tel" {...register('phone')} placeholder={t('storefront.checkout.phonePlaceholder')} autoComplete="tel" />
+            </FormField>
+          </section>
+
+          <section aria-labelledby="checkout-address" className="space-y-4">
+            <h2 id="checkout-address" className="text-base font-bold text-[var(--color-text)]">
+              {t('storefront.checkout.addressSection')}
+            </h2>
+            <FormField label={t('storefront.checkout.addressLine')} error={errors.addressLine?.message} required>
+              <Input id="addressLine" {...register('addressLine')} placeholder={t('storefront.checkout.addressPlaceholder')} autoComplete="address-line1" />
+            </FormField>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={t('storefront.checkout.departmentLabel')} error={errors.department?.message} required>
+                <Input id="department" {...register('department')} placeholder={t('storefront.checkout.departmentPlaceholder')} autoComplete="address-level1" />
+              </FormField>
+              <FormField label={t('storefront.checkout.cityLabel')} error={errors.city?.message} required>
+                <Input id="city" {...register('city')} placeholder={t('storefront.checkout.cityPlaceholder')} autoComplete="address-level2" />
+              </FormField>
+            </div>
+          </section>
+
+          {deliveryError ? (
+            <ErrorState error={deliveryError} onRetry={() => void refetchDelivery()} />
+          ) : (
+            <OptionCardGroup
+              legend={t('storefront.checkout.deliverySection')}
+              register={register('deliveryOptionId')}
+              options={deliveryCards}
+              isLoading={isLoadingDelivery}
+              emptyMessage={t('storefront.checkout.deliveryNone')}
+              loadingMessage={t('storefront.checkout.optionsLoading')}
+              error={errors.deliveryOptionId?.message}
+            />
+          )}
+
+          {paymentError ? (
+            <ErrorState error={paymentError} onRetry={() => void refetchPayment()} />
+          ) : (
+            <OptionCardGroup
+              legend={t('storefront.checkout.paymentSection')}
+              register={register('paymentMethodKind')}
+              options={paymentCards}
+              isLoading={isLoadingPayment}
+              emptyMessage={t('storefront.checkout.paymentNone')}
+              loadingMessage={t('storefront.checkout.optionsLoading')}
+              error={errors.paymentMethodKind?.message}
+            />
+          )}
+        </div>
+
+        <div className="space-y-4 lg:sticky lg:top-24">
+          <CheckoutSummary
+            cart={cart}
+            shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
+            totalCop={selectedDelivery ? serverTotal : null}
+            deliveryEta={selectedDelivery?.estimatedDays}
+            withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
+          />
+
+          <div className="space-y-1">
+            <label className="flex items-start gap-3 text-sm text-[var(--color-text)] min-h-[44px] cursor-pointer">
+              <input
+                id="acceptTerms"
+                type="checkbox"
+                className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                aria-invalid={errors.acceptTerms ? true : undefined}
+                {...register('acceptTerms')}
+              />
+              <span>
+                {t('storefront.checkout.acceptPrefix')}
+                {termsUrl ? (
+                  <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                    {t('storefront.checkout.termsLink')}
+                    <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                   </a>
-                </li>
-              )}
-              {errors.email && (
-                <li>
-                  <a href="#email" className="underline hover:text-red-900">
-                    Correo electrónico: {errors.email.message as string}
+                ) : (
+                  t('storefront.checkout.termsLink')
+                )}
+                {t('storefront.checkout.acceptAnd')}
+                {privacyUrl ? (
+                  <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                    {t('storefront.checkout.privacyLink')}
+                    <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                   </a>
-                </li>
-              )}
-              {errors.phone && (
-                <li>
-                  <a href="#phone" className="underline hover:text-red-900">
-                    Teléfono: {errors.phone.message as string}
-                  </a>
-                </li>
-              )}
-              {errors.addressLine && (
-                <li>
-                  <a href="#addressLine" className="underline hover:text-red-900">
-                    Dirección de envío: {errors.addressLine.message as string}
-                  </a>
-                </li>
-              )}
-              {errors.department && (
-                <li>
-                  <a href="#department" className="underline hover:text-red-900">
-                    Departamento: {errors.department.message as string}
-                  </a>
-                </li>
-              )}
-              {errors.city && (
-                <li>
-                  <a href="#city" className="underline hover:text-red-900">
-                    Municipio / Ciudad: {errors.city.message as string}
-                  </a>
-                </li>
-              )}
-            </ul>
+                ) : (
+                  t('storefront.checkout.privacyLink')
+                )}
+                .
+              </span>
+            </label>
+            {errors.acceptTerms && (
+              <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
+                {errors.acceptTerms.message}
+              </p>
+            )}
           </div>
-        )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField label={t('auth.name')} error={errors.fullName?.message as string} required>
-            <Input
-              id="fullName"
-              {...register('fullName')}
-              placeholder={t('auth.name')}
-              autoComplete="name"
-            />
-          </FormField>
-          <FormField label={t('auth.email')} error={errors.email?.message as string} required>
-            <Input
-              id="email"
-              {...register('email')}
-              type="email"
-              placeholder="correo@ejemplo.com"
-              autoComplete="email"
-            />
-          </FormField>
+          {submitError !== null && submitError !== undefined && (
+            <div>
+              <ErrorState
+                title={t('storefront.checkout.completeError')}
+                message={t(checkoutErrorKey(submitError))}
+                error={submitError}
+              />
+              {isCartConflict(submitError) && (
+                <Link to="/cart" className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
+                  {t('storefront.checkout.backToCart')}
+                </Link>
+              )}
+            </div>
+          )}
+
+          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={completeCheckout.isPending || updateCheckout.isPending}>
+            {completeCheckout.isPending ? t('storefront.checkout.placing') : t('storefront.checkout.placeOrder')}
+          </Button>
         </div>
-
-        <FormField label={t('auth.phone')} error={errors.phone?.message as string} required>
-          <Input
-            id="phone"
-            {...register('phone')}
-            type="tel"
-            placeholder="3001234567"
-            autoComplete="tel"
-          />
-        </FormField>
-
-        <FormField label={t('storefront.checkout.shippingAddress')} error={errors.addressLine?.message as string} required>
-          <Input
-            id="addressLine"
-            {...register('addressLine')}
-            placeholder="Calle 100 # 15-20"
-            autoComplete="street-address"
-          />
-        </FormField>
-
-        <div className="grid grid-cols-2 gap-4">
-          <FormField label="Departamento" error={errors.department?.message as string} required>
-            <Input
-              id="department"
-              {...register('department')}
-              placeholder="Cundinamarca"
-              autoComplete="address-level1"
-            />
-          </FormField>
-          <FormField label="Municipio / Ciudad" error={errors.city?.message as string} required>
-            <Input
-              id="city"
-              {...register('city')}
-              placeholder="Bogotá"
-              autoComplete="address-level2"
-            />
-          </FormField>
-        </div>
-
-        {deliveryOptions && (
-          <FormField label="Método de envío">
-            <Select id="deliveryOptionId" {...register('deliveryOptionId')}>
-              {(deliveryOptions as any).items.map((opt: any) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.name} - ${opt.costCop}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-        )}
-
-        {paymentMethods && (
-          <FormField label={t('storefront.checkout.paymentMethod')}>
-            <Select id="paymentMethodKind" {...register('paymentMethodKind')}>
-              {(paymentMethods as any).items.map((meth: any) => (
-                <option key={meth.id} value={meth.kind}>
-                  {meth.name}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-        )}
-
-        <button 
-          type="submit" 
-          disabled={completeCheckout.isPending}
-          className="w-full bg-blue-600 text-white py-4 min-h-[48px] rounded-xl font-bold text-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-colors disabled:opacity-50 touch-target"
-        >
-          {completeCheckout.isPending ? t('common.loading') : t('storefront.checkout.placeOrder')}
-        </button>
       </form>
     </CheckoutLayout>
   );

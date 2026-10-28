@@ -8,7 +8,7 @@ export const useDashboardMetrics = () => {
   const [showUsageModal, setShowUsageModal] = useState(false);
   const [checkoutPlan, setCheckoutPlan] = useState<SubscriptionPlan | null>(null);
 
-  const { getUsageMetrics, isTrialActive, currentPlanConfig, incrementLeads, resetDailyUsage } = useSubscription();
+  const { getUsageMetrics, isTrialActive, currentPlanConfig } = useSubscription();
   const metrics = getUsageMetrics();
 
   const funnelData = [
@@ -44,8 +44,6 @@ export const useDashboardMetrics = () => {
     isTrialActive,
     currentPlanConfig,
     funnelData,
-    incrementLeads,
-    resetDailyUsage,
     exportCSV,
     exportPDF,
   };

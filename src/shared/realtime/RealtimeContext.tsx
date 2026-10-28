@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import type { RealtimeClient, ConnectionStatus } from './types';
 import { SseRealtimeClient } from './sseClient';
 import { MockRealtimeClient } from './mockClient';
+import { isMockingEnabled } from '@/shared/config/env';
 
 type RealtimeContextType = {
   client: RealtimeClient;
@@ -12,8 +13,7 @@ const RealtimeContext = createContext<RealtimeContextType | undefined>(undefined
 
 export const RealtimeProvider = ({ children }: { children: React.ReactNode }) => {
   const client = useMemo(() => {
-    const useMock = import.meta.env.VITE_API_MOCKING === 'true' || typeof window !== 'undefined' && window.location.hostname === 'localhost';
-    return useMock ? new MockRealtimeClient() : new SseRealtimeClient();
+    return isMockingEnabled ? new MockRealtimeClient() : new SseRealtimeClient();
   }, []);
 
   const [status, setStatus] = useState<ConnectionStatus>(client.status);

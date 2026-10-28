@@ -204,32 +204,3 @@ export async function loadSurfaceConfig(): Promise<any | null> {
   }
   return null;
 }
-
-export async function streamAssistantMessage(
-  conversationId: string | null,
-  text: string,
-  onChunk: (chunk: string) => void
-): Promise<void> {
-  const token = getAccessToken();
-  const response = await fetch(`${getBaseUrl()}/store/assistant/messages`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-    body: JSON.stringify({ conversationId, text }),
-  });
-
-  if (!response.body) return;
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = decoder.decode(value);
-    onChunk(chunk);
-  }
-}

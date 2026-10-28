@@ -52,7 +52,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
         <div className="flex items-center gap-1.5 mb-1.5">
           {getStatusIcon()}
           <p className={`text-xs truncate ${conversation.unreadCount ? 'font-bold text-gray-900' : 'text-gray-500'}`}>
-            {conversation.lastMessage?.text || t('conversations.no_messages', 'Sin mensajes')}
+            {conversation.lastMessage?.text || t('conversations.no_messages')}
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({
             </span>
             {conversation.status === 'pending' && (
               <Badge variant="warning" className="text-[9px] px-1.5 py-0">
-                {t('conversations.status.waiting', 'Esperando')}
+                {t('conversations.status.waiting')}
               </Badge>
             )}
           </div>

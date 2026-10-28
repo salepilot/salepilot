@@ -31,8 +31,9 @@ export const BotConfigDetail: React.FC = () => {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <ErrorState
+          error={error}
           title={t('bot.loadError')}
-          description={error?.message || t('bot.loadErrorDesc')}
+          message={error?.message || t('bot.loadErrorDesc')}
           onRetry={() => refetch()}
         />
       </div>
@@ -109,6 +110,7 @@ export const BotConfigDetail: React.FC = () => {
                 shippingPolicy: config.shippingPolicy,
                 returnPolicy: config.returnPolicy,
                 outsideHoursMessage: config.outsideHoursMessage,
+                businessHours: config.businessHours,
                 autoHandoffEnabled: config.autoHandoffEnabled,
                 maxUnansweredMessages: config.maxUnansweredMessages,
                 handoffTriggers: config.handoffTriggers,
@@ -139,6 +141,7 @@ export const BotConfigDetail: React.FC = () => {
               shippingPolicy: config.shippingPolicy,
               returnPolicy: config.returnPolicy,
               outsideHoursMessage: config.outsideHoursMessage,
+                businessHours: config.businessHours,
               autoHandoffEnabled: config.autoHandoffEnabled,
               maxUnansweredMessages: config.maxUnansweredMessages,
               handoffTriggers: config.handoffTriggers,

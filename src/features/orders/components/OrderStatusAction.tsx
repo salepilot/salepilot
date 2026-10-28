@@ -1,149 +1,129 @@
 import React, { useState } from 'react';
 import { Button, Dialog } from '@/shared/ui';
-import { useAuth } from '@/features/auth/model/AuthContext';
-import { useUpdateOrderStatus } from '../api/useOrderMutations';
-import { OrderViewModel } from '../api/mappers';
+import { ApiError } from '@/shared/api';
+import { useAuth } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
 import { RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { useUpdateOrderStatus } from '../api/useOrderMutations';
+import type { OrderViewModel } from '../api/mappers';
+import { ORDER_ERROR_CODES, ORDER_TRANSITIONS, OWNER_ADMIN_ONLY_STATUSES, type OrderStatus } from '../api/orders.constants';
+import { ORDER_ACTION_LABEL, ORDER_STATUS_LABEL } from '../api/orderLabels.constants';
 
 interface OrderStatusActionProps {
   order: OrderViewModel;
   onRefreshNeeded?: () => void;
 }
 
-const NEXT_STATUS_OPTIONS: Record<string, { label: string; status: OrderViewModel['orderStatus'] }[]> = {
-  pending: [
-    { label: 'Confirmar pedido', status: 'confirmed' },
-    { label: 'Cancelar pedido', status: 'cancelled' },
-  ],
-  confirmed: [
-    { label: 'Marcar en preparación', status: 'pending' }, // mapped preparing -> pending or confirmed
-    { label: 'Marcar enviado', status: 'shipped' },
-    { label: 'Cancelar pedido', status: 'cancelled' },
-  ],
-  shipped: [
-    { label: 'Marcar entregado', status: 'delivered' },
-    { label: 'Cancelar / Devolver', status: 'cancelled' },
-  ],
-  delivered: [],
-  cancelled: [],
+const errorMessageKey = (error: unknown): TranslationKey => {
+  if (error instanceof ApiError) {
+    if (error.code === ORDER_ERROR_CODES.conflict) return 'ordersUi.action.conflict';
+    if (error.code === ORDER_ERROR_CODES.invalidTransition) return 'ordersUi.action.invalidTransition';
+    if (error.status === 403) return 'ordersUi.action.forbidden';
+  }
+  return 'ordersUi.action.genericError';
 };
 
 export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onRefreshNeeded }) => {
-  const { can } = useAuth();
-  const updateStatusMutation = useUpdateOrderStatus();
+  const { t } = useTranslation();
+  const { can, user } = useAuth();
+  const updateStatus = useUpdateOrderStatus();
 
-  const [selectedNextStatus, setSelectedNextStatus] = useState<OrderViewModel['orderStatus'] | null>(null);
-  const [conflictError, setConflictError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [selected, setSelected] = useState<OrderStatus | null>(null);
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const [succeeded, setSucceeded] = useState(false);
 
-  const canEditOrder = can('orders:write');
-
-  if (!canEditOrder) {
-    return (
-      <span className="text-xs text-gray-400 italic">
-        (Modificación de estado restringida a roles autorizados)
-      </span>
-    );
+  if (!can('orders:write')) {
+    return <span className="text-xs text-[var(--color-text-muted)] italic">{t('ordersUi.action.restricted')}</span>;
   }
 
-  const options = NEXT_STATUS_OPTIONS[order.orderStatus] || [];
+  const isOwnerOrAdmin = user?.role === 'owner' || user?.role === 'admin';
+  const options = ORDER_TRANSITIONS[order.orderStatus].filter(
+    (status) => isOwnerOrAdmin || !OWNER_ADMIN_ONLY_STATUSES.includes(status),
+  );
 
-  const handleConfirmChange = async () => {
-    if (!selectedNextStatus) return;
-    setConflictError(null);
-    setSuccessMsg(null);
-
+  const confirmChange = async () => {
+    if (!selected) return;
+    setErrorKey(null);
+    setSucceeded(false);
     try {
-      await updateStatusMutation.mutateAsync({
-        id: order.id,
-        orderStatus: selectedNextStatus,
-      });
-      setSuccessMsg('Estado actualizado correctamente.');
-      setSelectedNextStatus(null);
-    } catch (err: unknown) {
-      const errorObj = err as { status?: number; message?: string };
-      if (errorObj?.status === 409 || errorObj?.message?.includes('409')) {
-        setConflictError(
-          'Conflicto de estado (409): Este pedido fue modificado recientemente por otro asesor. Por favor recarga el detalle.'
-        );
-      } else {
-        setConflictError(
-          'Error al actualizar el estado del pedido. Intenta nuevamente.'
-        );
-      }
+      await updateStatus.mutateAsync({ id: order.id, orderStatus: selected, fromStatus: order.orderStatus });
+      setSucceeded(true);
+    } catch (error: unknown) {
+      setErrorKey(errorMessageKey(error));
+    } finally {
+      setSelected(null);
     }
   };
 
+  const isConflict = errorKey === 'ordersUi.action.conflict';
+
   return (
     <div className="space-y-3">
-      {successMsg && (
-        <div className="p-3 bg-green-50 text-green-800 text-xs rounded-xl flex items-center gap-2">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
+      {succeeded && (
+        <div role="status" className="p-3 bg-[var(--color-success-bg)] text-[var(--color-success-text)] text-xs rounded-xl flex items-center gap-2">
+          <CheckCircle2 aria-hidden="true" size={16} />
+          <span>{t('ordersUi.action.success')}</span>
         </div>
       )}
 
-      {conflictError && (
-        <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex flex-col gap-2">
+      {errorKey && (
+        <div role="alert" className="p-3 bg-[var(--color-warning-bg)] border border-[var(--color-warning)] text-[var(--color-warning-text)] text-xs rounded-xl flex flex-col gap-2">
           <div className="flex items-start gap-2">
-            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-            <span>{conflictError}</span>
+            <AlertTriangle aria-hidden="true" size={16} className="shrink-0 mt-0.5" />
+            <span>{t(errorKey)}</span>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setConflictError(null);
-              onRefreshNeeded?.();
-            }}
-            className="self-end text-xs flex items-center gap-1"
-          >
-            <RefreshCw size={14} />
-            <span>Recargar pedido</span>
-          </Button>
+          {isConflict && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setErrorKey(null);
+                onRefreshNeeded?.();
+              }}
+              className="self-end text-xs flex items-center gap-1"
+            >
+              <RefreshCw aria-hidden="true" size={14} />
+              <span>{t('ordersUi.action.reload')}</span>
+            </Button>
+          )}
         </div>
       )}
 
-      {options.length > 0 && !conflictError && (
+      {options.length > 0 && !isConflict && (
         <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs font-medium text-gray-600">Cambiar estado:</span>
-          {options.map((opt) => (
+          <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('ordersUi.action.changeState')}</span>
+          {options.map((status) => (
             <Button
-              key={opt.status}
-              variant={opt.status === 'cancelled' ? 'danger' : 'outline'}
+              key={status}
+              variant={status === 'cancelled' ? 'danger' : 'outline'}
               size="sm"
-              onClick={() => setSelectedNextStatus(opt.status)}
+              onClick={() => {
+                setSucceeded(false);
+                setSelected(status);
+              }}
               className="text-xs"
-              aria-label={opt.label}
             >
-              {opt.label}
+              {t(ORDER_ACTION_LABEL[status])}
             </Button>
           ))}
         </div>
       )}
 
-      {/* Confirmation Modal */}
-      <Dialog
-        isOpen={Boolean(selectedNextStatus)}
-        onClose={() => setSelectedNextStatus(null)}
-        title="Confirmar cambio de estado"
-      >
-        <div className="space-y-4 text-sm text-gray-700">
+      <Dialog isOpen={selected !== null} onClose={() => setSelected(null)} title={t('ordersUi.action.confirmTitle')} maxWidth="sm">
+        <div className="space-y-4 text-sm text-[var(--color-text)]">
           <p>
-            ¿Estás seguro de que deseas cambiar el estado del pedido{' '}
-            <strong>{order.orderNumber}</strong>?
+            {t('ordersUi.action.confirmQuestion', {
+              number: order.orderNumber,
+              status: selected ? t(ORDER_STATUS_LABEL[selected]) : '',
+            })}
           </p>
-          <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" size="sm" onClick={() => setSelectedNextStatus(null)}>
-              Cancelar
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" size="sm" onClick={() => setSelected(null)}>
+              {t('ordersUi.action.cancel')}
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              isLoading={updateStatusMutation.isPending}
-              onClick={() => void handleConfirmChange()}
-            >
-              Confirmar cambio
+            <Button variant={selected === 'cancelled' ? 'danger' : 'primary'} size="sm" isLoading={updateStatus.isPending} onClick={() => void confirmChange()}>
+              {t('ordersUi.action.confirm')}
             </Button>
           </div>
         </div>

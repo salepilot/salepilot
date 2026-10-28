@@ -1,6 +1,7 @@
 import React from 'react';
 import { MessageSquare } from 'lucide-react';
 import { IconButton } from '../../atoms/IconButton';
+import { useTranslation } from '@/shared/i18n';
 
 interface AssistantLauncherProps {
   onClick: () => void;
@@ -8,16 +9,17 @@ interface AssistantLauncherProps {
 }
 
 export const AssistantLauncher: React.FC<AssistantLauncherProps> = ({ onClick, isOpen }) => {
+  const { t } = useTranslation();
   return (
-    <div className="fixed bottom-6 right-6 z-50 animate-bounce-in">
+    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-50 animate-bounce-in">
       <IconButton
         variant="primary"
         size="lg"
         onClick={onClick}
-        aria-label={isOpen ? "Cerrar asistente" : "Abrir asistente de compras"}
+        aria-label={isOpen ? t('storefront.assistant.close') : t('storefront.assistant.open')}
         className="w-14 h-14 shadow-2xl ring-4 ring-white"
       >
-        <MessageSquare className={`w-7 h-7 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+        <MessageSquare aria-hidden="true" className={`w-7 h-7 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
       </IconButton>
     </div>
   );

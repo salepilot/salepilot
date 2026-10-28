@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { orderKeys, type OrderListFilters } from './queryKeys';
 import { mapOrderDtoToViewModel, type OrderViewModel } from './mappers';
+import { EMPTY_ORDER_ERROR } from './orders.constants';
 
 export interface OrdersPage {
   items: OrderViewModel[];
@@ -13,24 +14,22 @@ export const useOrdersList = (filters: OrderListFilters = {}) => {
     queryKey: orderKeys.list(filters),
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      const response = await apiClient.GET('/orders', {
+      const { data } = await apiClient.GET('/orders', {
         params: {
           query: {
-            status: filters.orderStatus as any,
-            paymentStatus: filters.paymentStatus as any,
-            cursor: (pageParam as string | null) || undefined,
+            ...(filters.orderStatus ? { status: filters.orderStatus } : {}),
+            ...(filters.paymentStatus ? { paymentStatus: filters.paymentStatus } : {}),
+            ...(filters.q ? { q: filters.q } : {}),
+            ...(typeof pageParam === 'string' ? { cursor: pageParam } : {}),
             limit: 20,
           },
         },
       });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar pedidos');
-      }
+      if (!data) throw new Error(EMPTY_ORDER_ERROR);
 
       return {
-        items: response.data.items.map(mapOrderDtoToViewModel),
-        nextCursor: response.data.nextCursor ?? null,
+        items: data.items.map(mapOrderDtoToViewModel),
+        nextCursor: data.nextCursor ?? null,
       };
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
@@ -40,18 +39,12 @@ export const useOrdersList = (filters: OrderListFilters = {}) => {
 
 export const useOrder = (id: string | undefined) => {
   return useQuery<OrderViewModel | null, Error>({
-    queryKey: orderKeys.detail(id || ''),
+    queryKey: orderKeys.detail(id ?? ''),
     queryFn: async () => {
       if (!id) return null;
-      const response = await apiClient.GET('/orders/{id}', {
-        params: { path: { id } },
-      });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar pedido');
-      }
-
-      return mapOrderDtoToViewModel(response.data);
+      const { data } = await apiClient.GET('/orders/{id}', { params: { path: { id } } });
+      if (!data) throw new Error(EMPTY_ORDER_ERROR);
+      return mapOrderDtoToViewModel(data);
     },
     enabled: Boolean(id),
     staleTime: 60_000,

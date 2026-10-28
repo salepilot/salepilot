@@ -31,7 +31,7 @@ export const Register = () => {
     staleTime: 5 * 60_000,
   });
 
-  const proPlan = plansData?.find((p) => p.id === 'plan_pro' || p.id === 'pro');
+  const proPlan = plansData?.find((p) => p.id === 'plan_pro');
   const trialDays = proPlan?.trialDays || 14;
 
   const {
@@ -196,6 +196,12 @@ export const Register = () => {
             error={errors.password?.message}
             required
             htmlFor="password"
+            hint={
+              <span className="flex items-center gap-1 text-[11px] text-[var(--color-text-subtle)]">
+                <Check className="w-3 h-3 text-emerald-600" />
+                <span>{t('auth.passwordRule')}</span>
+              </span>
+            }
           >
             <Input
               id="password"
@@ -205,11 +211,6 @@ export const Register = () => {
               autoComplete="new-password"
               aria-required="true"
             />
-            {/* Visible password rules helper */}
-            <p className="text-[11px] text-[var(--color-text-subtle)] mt-1 flex items-center gap-1">
-              <Check className="w-3 h-3 text-emerald-600" />
-              <span>{t('auth.passwordRule')}</span>
-            </p>
           </FormField>
 
           {/* Terms & Privacy Checkbox: NOT prechecked by default */}
@@ -221,11 +222,11 @@ export const Register = () => {
                   <Trans
                     i18nKey="auth.acceptedTermsAndPrivacy"
                     components={[
-                      <Link key="0" to="/help" className="text-[var(--color-primary)] font-semibold hover:underline">
+                      <Link key="0" to="/terminos" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
                         Términos y Condiciones
                       </Link>,
                       <span key="1" />,
-                      <Link key="2" to="/help" className="text-[var(--color-primary)] font-semibold hover:underline">
+                      <Link key="2" to="/privacidad" target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-semibold hover:underline">
                         Política de Tratamiento de Datos Personales
                       </Link>
                     ]}

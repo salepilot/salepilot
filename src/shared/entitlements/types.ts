@@ -101,7 +101,7 @@ export interface User {
   fullName: string;
   role: UserRole;
   tenantId: string;
-  companyName: string;
+  companyName?: string | undefined;
 }
 
 export type PlanFeature = 

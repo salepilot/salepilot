@@ -1,53 +1,84 @@
-import { useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import type { Product } from '@/shared/api';
-import { Button } from '@/shared/ui';
+import { Button, Dialog, FormField, Input } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
 
-export const ProductModal = ({ isOpen, onClose, onSave, product }: { 
-    isOpen: boolean; 
-    onClose: () => void; 
-    onSave: (p: Product) => void;
-    product?: Product | undefined;
-}) => {
-  const [formData, setFormData] = useState<Product>(product || { id: '', name: '', sku: '', price: 0, stock: 0 });
-  const [isSaving, setIsSaving] = useState(false);
-  if (!isOpen) return null;
+interface ProductModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (product: Product) => void;
+  product?: Product | undefined;
+}
 
-  const handleSubmit = () => {
-    setIsSaving(true);
-    setTimeout(() => {
-      onSave(formData);
-      setIsSaving(false);
-      onClose();
-    }, 400);
-  };
+const EMPTY_PRODUCT: Product = { id: '', name: '', sku: '', price: 0, stock: 0 };
+
+export const ProductModal = ({ isOpen, onClose, onSave, product }: ProductModalProps) => {
+  const { t } = useTranslation();
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        id: z.string(),
+        name: z.string().trim().min(2, t('catalog.errNameRequired')),
+        sku: z.string().trim().min(1, t('catalog.errSkuRequired')),
+        price: z.number(t('catalog.errPriceInvalid')).int(t('catalog.errPriceInvalid')).min(0, t('catalog.errPriceInvalid')),
+        stock: z.number(t('catalog.errStockInvalid')).int(t('catalog.errStockInvalid')).min(0, t('catalog.errStockInvalid')),
+      }),
+    [t],
+  );
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<Product>({
+    resolver: zodResolver(schema),
+    defaultValues: product ?? EMPTY_PRODUCT,
+  });
+
+  // Cada vez que se abre, el formulario parte del producto elegido (o vacío).
+  useEffect(() => {
+    if (isOpen) reset(product ?? EMPTY_PRODUCT);
+  }, [isOpen, product, reset]);
+
+  const submit = handleSubmit((values) => {
+    onSave(values);
+    onClose();
+  });
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-xl">
-        <h2 className="text-xl font-bold">{product ? 'Editar Producto' : 'Agregar Producto'}</h2>
-        <input type="text" placeholder="Nombre" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-primary text-sm" />
-        <input type="text" placeholder="SKU" value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})} className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-primary text-sm" />
-        <input type="number" placeholder="Precio" value={formData.price} onChange={e => setFormData({...formData, price: Number(e.target.value)})} className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-primary text-sm" />
-        <input type="number" placeholder="Stock" value={formData.stock} onChange={e => setFormData({...formData, stock: Number(e.target.value)})} className="w-full p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-primary text-sm" />
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={product ? t('catalog.modalEditTitle') : t('catalog.modalAddTitle')}
+      maxWidth="sm"
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <FormField label={t('catalog.name')} error={errors.name?.message} required>
+          <Input type="text" autoComplete="off" {...register('name')} />
+        </FormField>
+        <FormField label={t('catalog.sku')} error={errors.sku?.message} required>
+          <Input type="text" autoComplete="off" {...register('sku')} />
+        </FormField>
+        <FormField label={t('catalog.price')} error={errors.price?.message} required>
+          <Input type="number" inputMode="numeric" min={0} step={1} {...register('price', { valueAsNumber: true })} />
+        </FormField>
+        <FormField label={t('catalog.stock')} error={errors.stock?.message} required>
+          <Input type="number" inputMode="numeric" min={0} step={1} {...register('stock', { valueAsNumber: true })} />
+        </FormField>
         <div className="flex gap-2 pt-2">
-            <Button 
-              variant="primary" 
-              isLoading={isSaving} 
-              onClick={handleSubmit} 
-              className="flex-1"
-            >
-              Guardar
-            </Button>
-            <Button 
-              variant="secondary" 
-              onClick={onClose} 
-              disabled={isSaving}
-              className="flex-1"
-            >
-              Cancelar
-            </Button>
+          <Button type="submit" variant="primary" isLoading={isSubmitting} className="flex-1">
+            {t('catalog.save')}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting} className="flex-1">
+            {t('catalog.cancel')}
+          </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 };

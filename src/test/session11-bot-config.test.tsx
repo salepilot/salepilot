@@ -138,6 +138,7 @@ describe('Sesión 11 - Configuración del Bot', () => {
           shippingPolicy: 'Envíos gratis.',
           returnPolicy: '30 días.',
           outsideHoursMessage: 'Fuera de horario.',
+          businessHours: { enabled: true, timezone: 'America/Bogota', schedule: [] },
           autoHandoffEnabled: true,
           maxUnansweredMessages: 2,
           handoffTriggers: ['asesor', 'reclamo'],

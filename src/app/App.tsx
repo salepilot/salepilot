@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
 import { GuestOnly, RequireAuth, RequireRole } from './router';
+import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
 import { AppLayout, AuthLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { Skeleton } from '@/shared/ui';
@@ -19,6 +20,7 @@ const ProductDetailPage = lazy(() => import('@/features/storefront/pages/Product
 const CartPage = lazy(() => import('@/features/storefront/pages/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import('@/features/storefront/pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
 const CheckoutResultPage = lazy(() => import('@/features/storefront/pages/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })));
+const LegalPolicyPage = lazy(() => import('@/features/storefront/pages/LegalPolicyPage').then((m) => ({ default: m.LegalPolicyPage })));
 const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
 
 // Panel Feature pages
@@ -27,7 +29,10 @@ const Conversations = lazy(() => import('@/features/conversations').then((m) => 
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
 const BotConfigDetail = lazy(() => import('@/features/bot').then((m) => ({ default: m.BotConfigDetail })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
-const Leads = lazy(() => import('@/features/contacts').then((m) => ({ default: m.Leads })));
+const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
+const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));
+const Contacts = lazy(() => import('@/features/contacts').then((m) => ({ default: m.Contacts })));
+const ContactDetail = lazy(() => import('@/features/contacts').then((m) => ({ default: m.ContactDetail })));
 const SubscriptionPage = lazy(() => import('@/features/billing').then((m) => ({ default: m.SubscriptionPage })));
 const Settings = lazy(() => import('@/features/channels').then((m) => ({ default: m.Settings })));
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
@@ -40,11 +45,13 @@ const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ def
 
 // Panel App pages
 const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage })));
-const AppHealth = lazy(() => import('./pages').then((m) => ({ default: m.AppHealth })));
+const TermsPage = lazy(() => import('./pages').then((m) => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import('./pages').then((m) => ({ default: m.PrivacyPage })));
+const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default: m.AppHealth })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
-const StoreSettingsPage = lazy(() => import('./pages').then((m) => ({ default: m.StoreSettingsPage })));
+const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m) => ({ default: m.StoreSettingsPage })));
 
 const PageSkeletonLoader = () => (
   <div className="p-4 sm:p-8 space-y-6 max-w-5xl mx-auto w-full animate-pulse" aria-busy="true" aria-label="Cargando contenido">
@@ -63,6 +70,7 @@ const PageSkeletonLoader = () => (
 
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
+const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
 
 const ProtectedPage = ({
   children,
@@ -90,46 +98,46 @@ export const PanelNotFound = () => {
 export const panelRoutes = createRoutesFromElements(
   <Route element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Outlet /></Suspense></ErrorBoundary>}>
     <Route element={<AuthLayout />}>
-      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path="/signup" element={<GuestOnly><RegisterRoute /></GuestOnly>} />
-      <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
-      <Route path="/register" element={<GuestOnly><Navigate to="/signup" replace /></GuestOnly>} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/accept-invitation" element={<AcceptInvitation />} />
+      <Route path={AUTH_PATHS.login} element={<GuestOnly><Login /></GuestOnly>} />
+      <Route path={AUTH_PATHS.signup} element={<GuestOnly><RegisterRoute /></GuestOnly>} />
+      <Route path={AUTH_PATHS.forgotPassword} element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+      <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
+      <Route path={AUTH_PATHS.verifyEmail} element={<VerifyEmail />} />
+      <Route path={AUTH_PATHS.resetPassword} element={<ResetPassword />} />
+      <Route path={AUTH_PATHS.acceptInvitation} element={<AcceptInvitation />} />
+      <Route path={AUTH_PATHS.terms} element={<TermsPage />} />
+      <Route path={AUTH_PATHS.privacy} element={<PrivacyPage />} />
     </Route>
 
-    <Route path="/" element={<RequireAuth><AppLayout /></RequireAuth>}>
+    <Route path={PANEL_PATHS.root} element={<RequireAuth><AppLayout /></RequireAuth>}>
       <Route index element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
-      <Route path="onboarding" element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
-      <Route path="conversations" element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
-      <Route path="conversations/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
-      <Route path="orders" element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
-      <Route path="orders/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
-      <Route path="contacts" element={<ProtectedPage allowedRoles={ALL_ROLES}><Leads /></ProtectedPage>} />
-      <Route path="contacts/:id" element={<ProtectedPage allowedRoles={ALL_ROLES}><Leads /></ProtectedPage>} />
-      <Route path="bot" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Bots /></ProtectedPage>} />
-      <Route path="channels" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
-      <Route path="store-settings" element={<ProtectedPage allowedRoles={['owner', 'admin', 'viewer']}><StoreSettingsPage /></ProtectedPage>} />
-      <Route path="team" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamManagement /></ProtectedPage>} />
-      <Route path="billing" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
-      <Route path="billing/checkout-result" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalog} element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contacts} element={<ProtectedPage allowedRoles={ALL_ROLES}><Contacts /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contact} element={<ProtectedPage allowedRoles={ALL_ROLES}><ContactDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Bots /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.botConfig} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><BotConfigDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.channels} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage allowedRoles={STORE_VIEW_ROLES}><StoreSettingsPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.team} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamManagement /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.billing} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.health} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
+      {import.meta.env.DEV && (
+        <Route path={PANEL_PATHS.designSystem} element={<ProtectedPage allowedRoles={ALL_ROLES}><DesignSystemShowcase /></ProtectedPage>} />
+      )}
 
-      <Route path="help" element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
-      <Route path="health" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
-      <Route path="ui" element={<ProtectedPage allowedRoles={ALL_ROLES}><DesignSystemShowcase /></ProtectedPage>} />
-
-      <Route path="catalog" element={<Navigate to="/orders" replace />} />
-      <Route path="leads" element={<Navigate to="/contacts" replace />} />
-      <Route path="bots" element={<Navigate to="/bot" replace />} />
-      <Route path="bots/config" element={<ProtectedPage allowedRoles={ADMIN_ROLES}><BotConfigDetail /></ProtectedPage>} />
-      <Route path="settings" element={<Navigate to="/channels" replace />} />
-      <Route path="subscription" element={<Navigate to="/billing" replace />} />
-      <Route path="dashboard" element={<Navigate to="/" replace />} />
-      <Route path="checkout/result" element={<Navigate to="/billing/checkout-result" replace />} />
+      {LEGACY_REDIRECTS.map(({ from, to }) => (
+        <Route key={from} path={from} element={<Navigate to={to} replace />} />
+      ))}
     </Route>
 
-    <Route path="*" element={<PanelNotFound />} />
+    <Route path={PANEL_PATHS.notFound} element={<PanelNotFound />} />
   </Route>
 );
 
@@ -138,16 +146,17 @@ const panelRouter = createBrowserRouter(panelRoutes);
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route path="/" element={<Suspense fallback={<PageSkeletonLoader />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
+    <Route path={STORE_PATHS.home} element={<Suspense fallback={<PageSkeletonLoader />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
       <Route index element={<StorefrontHome />} />
-      <Route path="c/:slug" element={<CategoryPage />} />
-      <Route path="search" element={<SearchPage />} />
-      <Route path="p/:slug" element={<ProductDetailPage />} />
-      <Route path="cart" element={<CartPage />} />
-      <Route path="checkout" element={<CheckoutPage />} />
-      <Route path="checkout/result" element={<CheckoutResultPage />} />
-      <Route path="order/:id" element={<OrderConfirmationPage />} />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path={STORE_PATHS.category} element={<CategoryPage />} />
+      <Route path={STORE_PATHS.search} element={<SearchPage />} />
+      <Route path={STORE_PATHS.product} element={<ProductDetailPage />} />
+      <Route path={STORE_PATHS.cart} element={<CartPage />} />
+      <Route path={STORE_PATHS.checkout} element={<CheckoutPage />} />
+      <Route path={STORE_PATHS.checkoutResult} element={<CheckoutResultPage />} />
+      <Route path={STORE_PATHS.order} element={<OrderConfirmationPage />} />
+      <Route path={STORE_PATHS.policy} element={<LegalPolicyPage />} />
+      <Route path={STORE_PATHS.notFound} element={<NotFoundPage />} />
     </Route>
   )
 );

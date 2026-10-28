@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Panel de Bots de Ventas y Tienda API
-  version: 0.1.0
+  version: 0.2.0
   description: Contrato de API como fuente de verdad para el panel de gestión de bots de ventas, suscripciones y superficie pública de comercio.
 servers:
   - url: /api/v1
@@ -504,6 +504,57 @@ paths:
   # ---------------------------------------------------------------------------
   # CONTACTOS
   # ---------------------------------------------------------------------------
+  /orders/{id}/status:
+    patch:
+      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+      description: >
+        Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled;
+        preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra
+        transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
+      operationId: updateOrderStatus
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderStatus, fromStatus]
+              properties:
+                orderStatus:
+                  type: string
+                  enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+                fromStatus:
+                  type: string
+                  enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+                  description: Estado que la persona vio al abrir el pedido; si ya cambió, el servidor responde 409 order_conflict.
+                cancelReason:
+                  type: [string, "null"]
+                trackingNumber:
+                  type: [string, "null"]
+                carrier:
+                  type: [string, "null"]
+      responses:
+        '200':
+          description: Pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /contacts:
     get:
       summary: Listar contactos
@@ -674,6 +725,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BotConfig'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  # ---------------------------------------------------------------------------
+  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # ---------------------------------------------------------------------------
+  /store-settings:
+    get:
+      summary: Obtener la configuración de la tienda pública y su estado de publicación
+      operationId: getStoreSettings
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Configuración actual de la tienda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    put:
+      summary: Actualizar datos legales, políticas y enlaces de la tienda
+      operationId: updateStoreSettings
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreSettingsUpdate'
+      responses:
+        '200':
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/publish:
+    post:
+      summary: Publicar la tienda (solo si cumple todos los requisitos)
+      operationId: publishStore
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Tienda publicada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          description: La tienda no cumple los requisitos (code store_not_ready, details.missing con las claves pendientes)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /store-settings/unpublish:
+    post:
+      summary: Despublicar la tienda (vuelve a borrador)
+      operationId: unpublishStore
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Tienda en borrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
         '403':
           $ref: '#/components/responses/403Error'
 
@@ -1942,6 +2071,129 @@ components:
       bearerFormat: JWT
 
   schemas:
+    StoreSettings:
+      type: object
+      required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness]
+      properties:
+        status:
+          type: string
+          enum: [draft, published, suspended]
+          example: draft
+        suspendedReason:
+          type: [string, "null"]
+        slug:
+          type: string
+          example: modas-medellin
+        publicUrl:
+          type: string
+          example: https://modas-medellin.salepilot.co
+        version:
+          type: integer
+          description: Versión para control de concurrencia; se envía de vuelta al guardar.
+          example: 3
+        legalData:
+          $ref: '#/components/schemas/StoreLegalData'
+        policies:
+          $ref: '#/components/schemas/StorePolicies'
+        pqrChannelUrl:
+          type: string
+          example: https://modaestilo.co/pqr
+        termsUrl:
+          type: string
+          example: https://modaestilo.co/terminos
+        privacyUrl:
+          type: string
+          example: https://modaestilo.co/privacidad
+        assistantEnabled:
+          type: boolean
+          example: true
+        legalReviewedDate:
+          type: [string, "null"]
+          format: date
+          description: Fecha en que un asesor legal validó los textos (YYYY-MM-DD). Sin fecha no se puede publicar.
+          example: 2026-10-20
+        readiness:
+          $ref: '#/components/schemas/StoreReadiness'
+
+    StoreLegalData:
+      type: object
+      required: [companyName, nit, address, phone, supportEmail]
+      properties:
+        companyName:
+          type: string
+          example: Moda & Estilo Colombia S.A.S.
+        nit:
+          type: string
+          example: 900.123.456-7
+        address:
+          type: string
+          example: Carrera 7 # 71-21, Bogotá D.C.
+        phone:
+          type: string
+          example: "+576013000000"
+        supportEmail:
+          type: string
+          format: email
+          example: atencion@modaestilo.co
+
+    StorePolicies:
+      type: object
+      required: [shipping, returns, warranty, rightOfWithdrawal]
+      properties:
+        shipping:
+          type: string
+          maxLength: 8000
+        returns:
+          type: string
+          maxLength: 8000
+        warranty:
+          type: string
+          maxLength: 8000
+        rightOfWithdrawal:
+          type: string
+          maxLength: 8000
+
+    StoreReadiness:
+      type: object
+      required: [isReady, items]
+      properties:
+        isReady:
+          type: boolean
+        items:
+          type: array
+          items:
+            type: object
+            required: [key, isMet]
+            properties:
+              key:
+                type: string
+                enum: [legal_data, legal_review, policies, delivery_method, payment_method, visible_product]
+              isMet:
+                type: boolean
+
+    StoreSettingsUpdate:
+      type: object
+      required: [version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate]
+      properties:
+        version:
+          type: integer
+          example: 3
+        legalData:
+          $ref: '#/components/schemas/StoreLegalData'
+        policies:
+          $ref: '#/components/schemas/StorePolicies'
+        pqrChannelUrl:
+          type: string
+        termsUrl:
+          type: string
+        privacyUrl:
+          type: string
+        assistantEnabled:
+          type: boolean
+        legalReviewedDate:
+          type: [string, "null"]
+          format: date
+
     ApiError:
       type: object
       required: [code, message, requestId]

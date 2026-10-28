@@ -118,6 +118,7 @@ export const TeamManagement = () => {
     return (
       <div className="max-w-5xl mx-auto p-4">
         <ErrorState
+          error={membersError}
           title="Error al cargar el equipo"
           message="No pudimos obtener la lista de colaboradores. Por favor intenta de nuevo."
           onRetry={() => refetchMembers()}
@@ -126,7 +127,7 @@ export const TeamManagement = () => {
     );
   }
 
-  const canManageTeam = user?.role ? can(user.role, 'team:manage') : true;
+  const canManageTeam = user?.role ? can(user.role, 'team:manage') : false;
 
   return (
     <div className="space-y-8 pb-20 max-w-5xl mx-auto">

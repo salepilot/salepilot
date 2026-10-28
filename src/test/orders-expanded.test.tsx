@@ -22,33 +22,25 @@ const mockSampleOrder: OrderViewModel = {
   id: 'ord-100',
   orderNumber: 'PED-999',
   customerName: 'Santiago Vélez',
-  customerEmail: 'santiago@ejemplo.com',
   customerPhone: '+57 300 111 2233',
-  shippingAddress: {
-    address: 'Carrera 43A # 1-50',
-    city: 'Medellín',
-    country: 'Colombia',
-  },
+  shippingAddress: { address: 'Carrera 43A # 1-50', city: 'Medellín', department: 'Antioquia' },
   items: [
     {
-      productId: 'p-1',
-      productName: 'Chaqueta de Cuero',
-      sku: 'CHQ-001',
+      id: 'p-1',
+      name: 'Chaqueta de Cuero',
       quantity: 1,
       unitPrice: createMoney(250000, 'COP'),
       subtotal: createMoney(250000, 'COP'),
     },
   ],
-  subtotal: createMoney(250000, 'COP'),
-  tax: createMoney(0, 'COP'),
+  subtotal: createMoney(210084, 'COP'),
+  shipping: createMoney(0, 'COP'),
+  tax: createMoney(39916, 'COP'),
   total: createMoney(250000, 'COP'),
-  currency: 'COP',
   orderStatus: 'confirmed',
   paymentStatus: 'paid',
   paymentMethod: 'hosted_redirect',
-  channel: 'whatsapp',
   createdAt: new Date('2026-10-25T10:00:00Z'),
-  updatedAt: new Date('2026-10-25T12:00:00Z'),
 };
 
 describe('Feature: Orders Expanded Tests', () => {
@@ -57,41 +49,35 @@ describe('Feature: Orders Expanded Tests', () => {
   });
 
   describe('Mappers', () => {
-    it('maps Order DTO correctly with status translations', () => {
-      const dto = {
+    it('maps the contract Order as is, without inventing data', () => {
+      const vm = mapOrderDtoToViewModel({
         id: 'ord-1',
         orderNumber: 'PED-001',
-        customerName: 'Ana Gómez',
-        customerEmail: 'ana@ejemplo.com',
-        customerPhone: '+573001234567',
-        orderStatus: 'shipped',
-        paymentStatus: 'paid',
-        paymentMethod: 'cash_on_delivery',
-        totalCop: 150000,
-        subtotalCop: 150000,
-        taxAmountCop: 0,
-        currency: 'COP',
-        items: [
-          {
-            productId: 'prod-1',
-            productName: 'Vestido',
-            sku: 'VEST-01',
-            quantity: 2,
-            unitPriceCop: 75000,
-            totalPriceCop: 150000,
-          },
-        ],
+        contactId: 'con_1',
+        contactName: 'Ana Gómez',
+        contactPhone: '+573001234567',
+        orderStatus: 'preparing',
+        paymentStatus: 'pay_on_delivery',
+        items: [{ id: 'prod-1', name: 'Vestido', quantity: 2, unitPriceCop: 75000, totalPriceCop: 150000 }],
+        subtotalCop: 126050,
+        taxAmountCop: 23950,
+        shippingCostCop: 12000,
+        totalCop: 162000,
+        shippingAddress: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá D.C.', department: 'Cundinamarca', notes: null },
+        paymentMethodKind: 'cash_on_delivery',
+        trackingNumber: null,
+        carrier: null,
         createdAt: '2026-10-24T10:00:00Z',
-        updatedAt: '2026-10-24T12:00:00Z',
-      };
-
-      const vm = mapOrderDtoToViewModel(dto as any);
-      expect(vm.id).toBe('ord-1');
-      expect(vm.orderNumber).toBe('PED-001');
-      expect(vm.orderStatus).toBe('shipped');
-      expect(vm.paymentStatus).toBe('paid');
-      expect(vm.items).toHaveLength(1);
+        paidAt: null,
+      });
+      // El estado "en preparación" ya no se mezcla con "pendiente"
+      expect(vm.orderStatus).toBe('preparing');
+      expect(vm.paymentStatus).toBe('pay_on_delivery');
+      expect(vm.customerName).toBe('Ana Gómez');
+      expect(vm.shipping.amount).toBe(12000);
       expect(vm.items[0]?.subtotal.amount).toBe(150000);
+      expect(vm.trackingNumber).toBeUndefined();
+      expect(vm.paidAt).toBeUndefined();
     });
   });
 
@@ -112,10 +98,10 @@ describe('Feature: Orders Expanded Tests', () => {
 
     it('renders OrderTimeline with all event steps', () => {
       render(<OrderTimeline order={mockSampleOrder} />);
-      expect(screen.getByText('Línea de Tiempo del Pedido')).toBeInTheDocument();
-      expect(screen.getByText('Pedido Creado')).toBeInTheDocument();
+      expect(screen.getByText('Línea de tiempo del pedido')).toBeInTheDocument();
+      expect(screen.getByText('Pedido creado')).toBeInTheDocument();
       expect(screen.getByText('Envío')).toBeInTheDocument();
-      expect(screen.getByText('Entrega Final')).toBeInTheDocument();
+      expect(screen.getByText('Entrega final')).toBeInTheDocument();
     });
 
     it('renders OrderCard with order information and select button', () => {
@@ -130,7 +116,7 @@ describe('Feature: Orders Expanded Tests', () => {
       expect(screen.getByText('Santiago Vélez')).toBeInTheDocument();
       expect(screen.getByText(/250\.000/)).toBeInTheDocument();
 
-      const viewBtn = screen.getByRole('button', { name: /ver detalle de pedido ped-999/i });
+      const viewBtn = screen.getByRole('button', { name: /ver detalle del pedido ped-999/i });
       fireEvent.click(viewBtn);
       expect(onSelect).toHaveBeenCalledWith(mockSampleOrder);
     });
@@ -176,9 +162,28 @@ describe('Feature: Orders Expanded Tests', () => {
         />
       );
 
-      expect(screen.getByText('Editar Producto')).toBeInTheDocument();
+      expect(screen.getByText('Editar producto')).toBeInTheDocument();
       expect(screen.getByDisplayValue('Zapatos')).toBeInTheDocument();
       expect(screen.getByDisplayValue('ZAP-01')).toBeInTheDocument();
+    });
+
+    it('ProductModal validates required fields and saves a valid product', async () => {
+      const onClose = vi.fn();
+      const onSave = vi.fn();
+      render(<ProductModal isOpen={true} onClose={onClose} onSave={onSave} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+      expect(await screen.findByText(/Escribe el nombre del producto/)).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Bufanda' } });
+      fireEvent.change(screen.getByLabelText(/SKU/), { target: { value: 'BUF-01' } });
+      fireEvent.change(screen.getByLabelText(/Precio/), { target: { value: '35000' } });
+      fireEvent.change(screen.getByLabelText(/Stock/), { target: { value: '3' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith({ id: '', name: 'Bufanda', sku: 'BUF-01', price: 35000, stock: 3 }));
+      expect(onClose).toHaveBeenCalled();
     });
 
     it('renders CsvExportButton and handles empty state notification', () => {

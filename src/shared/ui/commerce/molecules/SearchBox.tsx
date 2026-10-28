@@ -1,3 +1,5 @@
+import { Folder, Package } from 'lucide-react';
+import { RESULTS_ID, SUGGESTION_TYPE } from './searchBox.constants';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchSuggestions } from '../../../commerce/hooks';
 import { Input } from '../../atoms/Input';
@@ -19,8 +21,8 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
   const { data: suggestions } = useSearchSuggestions(query);
 
   const allSuggestions = [
-    ...(suggestions?.categories.map(c => ({ type: 'category', ...c })) || []),
-    ...(suggestions?.products.map(p => ({ type: 'product', ...p })) || [])
+    ...(suggestions?.categories.map(c => ({ type: SUGGESTION_TYPE.category, ...c })) || []),
+    ...(suggestions?.products.map(p => ({ type: SUGGESTION_TYPE.product, ...p })) || [])
   ];
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
         aria-autocomplete="list"
         aria-expanded={showSuggestions && allSuggestions.length > 0}
         aria-haspopup="listbox"
-        aria-controls="search-results"
+        aria-controls={RESULTS_ID}
         aria-activedescendant={selectedIndex >= 0 ? `suggestion-${selectedIndex}` : undefined}
       />
       
@@ -77,7 +79,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
         <ul
           id="search-results"
           role="listbox"
-          className="absolute z-50 w-full bg-white border mt-1 rounded-lg shadow-lg max-h-80 overflow-y-auto"
+          className="absolute z-50 w-full bg-[var(--color-surface)] border mt-1 rounded-lg shadow-lg max-h-80 overflow-y-auto"
         >
           {allSuggestions.map((item, index) => (
             <li
@@ -90,14 +92,14 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
                 setShowSuggestions(false);
               }}
               className={`p-3 cursor-pointer flex items-center justify-between transition-colors ${
-                selectedIndex === index ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-50'
+                selectedIndex === index ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]' : 'hover:bg-[var(--color-surface-subtle)]'
               }`}
             >
               <div className="flex items-center gap-3">
-                <span className="text-lg">{item.type === 'category' ? '📁' : '📦'}</span>
+                {item.type === SUGGESTION_TYPE.category ? <Folder aria-hidden="true" className="w-5 h-5" /> : <Package aria-hidden="true" className="w-5 h-5" />}
                 <div>
                   <span className="block font-medium text-sm">{item.name}</span>
-                  {item.type === 'category' && <span className="text-xs text-gray-400">{t('catalog.category')}</span>}
+                  {item.type === SUGGESTION_TYPE.category && <span className="text-xs text-[var(--color-text-subtle)]">{t('catalog.category')}</span>}
                 </div>
               </div>
             </li>

@@ -349,8 +349,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     expect(screen.getByText('Mensajes este Mes')).toBeInTheDocument();
     // Text percentage and count
-    expect(screen.getAllByText(/1,250/)[0]).toBeInTheDocument();
-    expect(screen.getByText(/2,500/)).toBeInTheDocument();
+    expect(screen.getAllByText(/1.250/)[0]).toBeInTheDocument();
+    expect(screen.getByText(/2.500/)).toBeInTheDocument();
     expect(screen.getByText(/\(50%\)/)).toBeInTheDocument();
 
     // Accessible progressbar attributes

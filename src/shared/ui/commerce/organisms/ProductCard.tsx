@@ -9,8 +9,11 @@ import { useCart, useProduct } from '../../../commerce/hooks';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 
+/** El catálogo puede indicar que el producto exige elegir variante (talla, color…) antes de agregarlo. */
+type ProductWithVariantInfo = ProductSummary & { hasVariants?: boolean; requiresVariantSelection?: boolean };
+
 interface ProductCardProps {
-  product: ProductSummary;
+  product: ProductWithVariantInfo;
   compact?: boolean;
   priority?: boolean;
 }
@@ -27,7 +30,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
   const hasRealDiscount =
     typeof product.previousPriceCop === 'number' && product.previousPriceCop > product.priceCop;
 
-  const requiresVariants = (product as any).hasVariants || (product as any).requiresVariantSelection;
+  const requiresVariants = product.hasVariants || product.requiresVariantSelection;
 
   const handleQuickAdd = () => {
     if (requiresVariants) {
@@ -51,13 +54,13 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
       onClick={() => navigate(`/p/${product.slug}`)}
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
-      className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-white hover:shadow-md transition-all ${
+      className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:shadow-md transition-all ${
         compact ? 'gap-2' : 'gap-4'
       }`}
     >
       <div className="flex flex-col gap-3">
         {/* Image */}
-        <div className="relative overflow-hidden rounded-xl bg-gray-100 aspect-square w-full">
+        <div className="relative overflow-hidden rounded-xl bg-[var(--color-surface-subtle)] aspect-square w-full">
           <ProductImage
             src={product.imageUrl}
             alt={product.name}
@@ -73,7 +76,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
         {/* Content */}
         <div className="flex flex-col gap-1">
-          <h3 className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2 text-base">
+          <h3 className="font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors line-clamp-2 text-base">
             {product.name}
           </h3>
           <Price
@@ -91,7 +94,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
               e.stopPropagation();
               navigate(`/p/${product.slug}`);
             }}
-            className="w-full py-2.5 px-4 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-200"
+            className="w-full py-2.5 px-4 text-sm font-semibold text-[var(--color-primary)] bg-[var(--color-primary-light)] hover:bg-[var(--color-primary-light)] rounded-xl transition-colors border border-[var(--color-primary)]"
           >
             {t('storefront.product.viewOptions')}
           </button>

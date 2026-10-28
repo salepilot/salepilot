@@ -228,7 +228,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
     );
 
     expect(await screen.findByText(/No encontramos resultados para/i)).toBeDefined();
-    expect(screen.getByText('Limpiar filtros y búsqueda')).toBeDefined();
+    expect(screen.getAllByText('Limpiar filtros').length).toBeGreaterThan(0);
     expect(screen.getByText('Ver inicio')).toBeDefined();
   });
 

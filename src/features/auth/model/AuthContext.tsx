@@ -65,7 +65,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             const userData: User = {
               id: meRes.data.id,
               email: meRes.data.email,
-              name: meRes.data.fullName,
+              fullName: meRes.data.fullName,
               role: meRes.data.role as UserRole,
               tenantId: meRes.data.tenantId,
             };
@@ -160,7 +160,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const userData: User = {
             id: apiUser.id,
             email: apiUser.email,
-            name: apiUser.fullName,
+            fullName: apiUser.fullName,
             role: apiUser.role as UserRole,
             tenantId: apiUser.tenantId,
           };

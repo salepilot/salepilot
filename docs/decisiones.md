@@ -146,4 +146,8 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 |---|---|---|---|
 | 2026-10-27 | 4 | Aislamiento por host mediante `resolveSurface` (PANEL vs TIENDA) | Garantizar la separación de superficies en local y producción sin acoplar estado de URL. |
 | 2026-10-27 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad y cliente tipado con openapi-fetch | Garantizar tipado estricto extremo a extremo, contrato validado por linter y erradicación de fetch/axios manuales. |
-
+| 2026-10-27 | 18 | Los textos legales de la tienda salen solo de `GET /store/config` | La IA no inventa texto legal; si falta un dato no se muestra uno por defecto. |
+| 2026-10-27 | 18 | Los totales del checkout los calcula el servidor | El front solo muestra; evita diferencias de impuestos o envío. |
+| 2026-10-27 | 18 | Contrato 0.2.0 propone `/store-settings` (leer, guardar, publicar, despublicar) con requisitos calculados por el servidor | Mi tienda no tenía contrato y su lista de requisitos estaba fija en "cumplido". Pendiente de aprobación de negocio y técnica. |
+| 2026-10-27 | 18 | Contrato 0.2.0 propone `PATCH /orders/{id}/status` con `fromStatus` | El cambio de estado de pedidos no tenía endpoint y el front fingía guardarlo. Pendiente de aprobación. |
+| 2026-10-27 | 18 | Valores por defecto del bot son neutros (vacío, 0, desactivado) | Nunca se inventan políticas, plantillas ni descuentos que el bot pueda prometer a clientes. |

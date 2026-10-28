@@ -1,3 +1,6 @@
+import { commerceKeys } from './queryKeys';
+import { STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { t } from '@/shared/i18n';
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
@@ -9,7 +12,7 @@ const CART_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 export const useProducts = (params?: { q?: string; category?: string; sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' }) => {
   return useQuery({
-    queryKey: ['products', params],
+    queryKey: commerceKeys.products(params),
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/products', { params: { query: params } });
       return {
@@ -26,7 +29,7 @@ export const useProduct = (slug: string) => {
   const queryClient = useQueryClient();
 
   const query = useQuery({
-    queryKey: ['product', slug],
+    queryKey: commerceKeys.product(slug),
     queryFn: async () => {
       const { data, error } = await apiClient.GET('/store/products/{slug}', { params: { path: { slug } } });
       if (error || !data) return null;
@@ -38,7 +41,7 @@ export const useProduct = (slug: string) => {
   const prefetchProduct = useCallback(async () => {
     if (!slug) return;
     await queryClient.prefetchQuery({
-      queryKey: ['product', slug],
+      queryKey: commerceKeys.product(slug),
       queryFn: async () => {
         const { data, error } = await apiClient.GET('/store/products/{slug}', { params: { path: { slug } } });
         if (error || !data) return null;
@@ -53,7 +56,7 @@ export const useProduct = (slug: string) => {
 
 export const useCategories = () => {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: commerceKeys.categories,
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/categories');
       return data?.items || [];
@@ -63,7 +66,7 @@ export const useCategories = () => {
 
 export const useSearchSuggestions = (q: string) => {
   return useQuery({
-    queryKey: ['search-suggestions', q],
+    queryKey: commerceKeys.searchSuggestions(q),
     queryFn: async () => {
       if (q.length < 2) return { products: [], categories: [] };
       const { data } = await apiClient.GET('/store/search/suggestions', {
@@ -77,7 +80,7 @@ export const useSearchSuggestions = (q: string) => {
 
 export const useStoreConfig = () => {
   return useQuery({
-    queryKey: ['store-config'],
+    queryKey: commerceKeys.storeConfig,
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/config');
       return data;
@@ -94,14 +97,21 @@ export const useCart = () => {
     if (!stored) return null;
 
     try {
-      const { id, expiresAt } = JSON.parse(stored);
-      if (Date.now() > expiresAt) {
+      const parsed: unknown = JSON.parse(stored);
+      if (
+        typeof parsed !== 'object' || parsed === null ||
+        !('id' in parsed) || typeof parsed.id !== 'string' ||
+        !('expiresAt' in parsed) || typeof parsed.expiresAt !== 'number' ||
+        Date.now() > parsed.expiresAt
+      ) {
         localStorage.removeItem(CART_STORAGE_KEY);
         return null;
       }
-      return id;
+      return parsed.id;
     } catch {
-      return stored; // Fallback for old string IDs
+      // Valor antiguo sin caducidad: se descarta.
+      localStorage.removeItem(CART_STORAGE_KEY);
+      return null;
     }
   }, []);
 
@@ -113,7 +123,7 @@ export const useCart = () => {
       if (e.key === CART_STORAGE_KEY) {
         const newValidId = getValidCartId();
         setCartId(newValidId);
-        queryClient.invalidateQueries({ queryKey: ['cart'] });
+        queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
       }
     };
     window.addEventListener('storage', handleStorageChange);
@@ -121,7 +131,7 @@ export const useCart = () => {
   }, [getValidCartId, queryClient]);
 
   const { data: cart, isLoading, error, refetch } = useQuery({
-    queryKey: ['cart', cartId],
+    queryKey: commerceKeys.cart(cartId),
     queryFn: async () => {
       if (!cartId) return null;
       const { data, error: apiErr, response } = await apiClient.GET('/store/carts/{id}', {
@@ -150,7 +160,7 @@ export const useCart = () => {
     const { data } = await apiClient.POST('/store/carts', {});
     if (data && 'id' in data && data.id) {
       saveCartIdToStorage(data.id);
-      queryClient.setQueryData(['cart', data.id], data);
+      queryClient.setQueryData(commerceKeys.cart(data.id), data);
       return data.id;
     }
     return null;
@@ -170,7 +180,7 @@ export const useCart = () => {
       if (!activeId) {
         activeId = await createCart();
       }
-      if (!activeId) throw new Error('No se pudo crear el carrito');
+      if (!activeId) throw new Error(t('storefront.cart.createError'));
 
       const { data, error: apiErr } = await apiClient.POST('/store/carts/{id}/items', {
         params: { path: { id: activeId } },
@@ -182,7 +192,7 @@ export const useCart = () => {
       }
 
       // Track analytics
-      analytics.track('add_to_cart', {
+      analytics.track(STORE_EVENTS.addToCart, {
         product_id: productId,
         variant_id: variantId || undefined,
         quantity,
@@ -192,15 +202,15 @@ export const useCart = () => {
     },
     onSuccess: (updatedCart) => {
       if (updatedCart && 'id' in updatedCart) {
-        queryClient.setQueryData(['cart', updatedCart.id], updatedCart);
+        queryClient.setQueryData(commerceKeys.cart(updatedCart.id), updatedCart);
       }
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
     },
   });
 
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: string; quantity: number }) => {
-      if (!cartId) throw new Error('No hay carrito activo');
+      if (!cartId) throw new Error(t('storefront.cart.noActiveCart'));
       const { data, error: apiErr } = await apiClient.PATCH('/store/carts/{id}/items/{itemId}', {
         params: { path: { id: cartId, itemId } },
         body: { quantity },
@@ -211,15 +221,15 @@ export const useCart = () => {
     },
     onSuccess: (updatedCart) => {
       if (updatedCart && 'id' in updatedCart) {
-        queryClient.setQueryData(['cart', updatedCart.id], updatedCart);
+        queryClient.setQueryData(commerceKeys.cart(updatedCart.id), updatedCart);
       }
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
     },
   });
 
   const removeItemMutation = useMutation({
     mutationFn: async ({ itemId, productId }: { itemId: string; productId?: string }) => {
-      if (!cartId) throw new Error('No hay carrito activo');
+      if (!cartId) throw new Error(t('storefront.cart.noActiveCart'));
       const { data, error: apiErr } = await apiClient.DELETE('/store/carts/{id}/items/{itemId}', {
         params: { path: { id: cartId, itemId } },
       });
@@ -227,7 +237,7 @@ export const useCart = () => {
       if (apiErr) throw apiErr;
 
       if (productId) {
-        analytics.track('remove_from_cart', {
+        analytics.track(STORE_EVENTS.removeFromCart, {
           product_id: productId,
         });
       }
@@ -236,9 +246,9 @@ export const useCart = () => {
     },
     onSuccess: (updatedCart) => {
       if (updatedCart && 'id' in updatedCart) {
-        queryClient.setQueryData(['cart', updatedCart.id], updatedCart);
+        queryClient.setQueryData(commerceKeys.cart(updatedCart.id), updatedCart);
       }
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
     },
   });
 

@@ -30,7 +30,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
         {/* Contact Info */}
         <div className="space-y-4">
           <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-1">
-            {t('contacts.detail.info_title', 'Información de contacto')}
+            {t('contacts.detail.info_title')}
           </h3>
           <div className="space-y-3 px-1">
             <div className="flex items-center gap-3 text-sm">
@@ -38,7 +38,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
                 <Phone size={14} />
               </div>
               <div className="flex-1">
-                <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">{t('common.phone', 'Teléfono')}</p>
+                <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">{t('common.phone')}</p>
                 <MaskedValue 
                   value={conversation.contactPhone} 
                   type="phone" 
@@ -51,7 +51,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
                 <Tag size={14} />
               </div>
               <div className="flex-1">
-                <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">{t('contacts.detail.labels', 'Etiquetas')}</p>
+                <p className="text-[10px] text-gray-400 font-medium leading-none mb-1">{t('contacts.detail.labels')}</p>
                 <div className="flex flex-wrap gap-1 mt-1">
                   <Badge variant="info" className="text-[9px] px-1.5 py-0">Interesado</Badge>
                   <Badge variant="neutral" className="text-[9px] px-1.5 py-0">Vip</Badge>
@@ -65,7 +65,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
         <div className="space-y-4 pt-2 border-t border-gray-50">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              {t('contacts.detail.orders_title', 'Pedidos recientes')}
+              {t('contacts.detail.orders_title')}
             </h3>
             <ExternalLink size={12} className="text-primary cursor-pointer hover:scale-110 transition-transform" />
           </div>
@@ -86,11 +86,11 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
         {/* Internal Notes */}
         <div className="space-y-4 pt-2 border-t border-gray-50">
           <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-1">
-            {t('contacts.detail.notes_title', 'Notas internas')}
+            {t('contacts.detail.notes_title')}
           </h3>
           <div className="relative">
             <textarea 
-              placeholder={t('contacts.detail.notes_placeholder', 'Escribe una nota...')}
+              placeholder={t('contacts.detail.notes_placeholder')}
               className="w-full p-3 text-xs bg-amber-50/30 border border-amber-100 rounded-xl min-h-[80px] focus:outline-hidden focus:ring-1 focus:ring-amber-200 resize-none italic text-amber-900"
             />
             <StickyNote size={14} className="absolute bottom-3 right-3 text-amber-200" />

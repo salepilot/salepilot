@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+         * @description Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled; preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
+         */
+        patch: operations["updateOrderStatus"];
+        trace?: never;
+    };
     "/contacts": {
         parameters: {
             query?: never;
@@ -340,6 +360,58 @@ export interface paths {
         /** Actualizar configuración del bot */
         put: operations["updateBotConfig"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener la configuración de la tienda pública y su estado de publicación */
+        get: operations["getStoreSettings"];
+        /** Actualizar datos legales, políticas y enlaces de la tienda */
+        put: operations["updateStoreSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publicar la tienda (solo si cumple todos los requisitos) */
+        post: operations["publishStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Despublicar la tienda (vuelve a borrador) */
+        post: operations["unpublishStore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -560,7 +632,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Solicitar extensión de prueba de 7 días (máximo una vez) */
+        /** Solicitar extensión de prueba de 2 días (máximo una vez) */
         post: operations["requestTrialExtension"];
         delete?: never;
         options?: never;
@@ -1015,6 +1087,81 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StoreSettings: {
+            /**
+             * @example draft
+             * @enum {string}
+             */
+            status: "draft" | "published" | "suspended";
+            suspendedReason?: string | null;
+            /** @example modas-medellin */
+            slug: string;
+            /** @example https://modas-medellin.salepilot.co */
+            publicUrl: string;
+            /**
+             * @description Versión para control de concurrencia; se envía de vuelta al guardar.
+             * @example 3
+             */
+            version: number;
+            legalData: components["schemas"]["StoreLegalData"];
+            policies: components["schemas"]["StorePolicies"];
+            /** @example https://modaestilo.co/pqr */
+            pqrChannelUrl: string;
+            /** @example https://modaestilo.co/terminos */
+            termsUrl: string;
+            /** @example https://modaestilo.co/privacidad */
+            privacyUrl: string;
+            /** @example true */
+            assistantEnabled: boolean;
+            /**
+             * Format: date
+             * @description Fecha en que un asesor legal validó los textos (YYYY-MM-DD). Sin fecha no se puede publicar.
+             * @example 2026-10-20
+             */
+            legalReviewedDate: string | null;
+            readiness: components["schemas"]["StoreReadiness"];
+        };
+        StoreLegalData: {
+            /** @example Moda & Estilo Colombia S.A.S. */
+            companyName: string;
+            /** @example 900.123.456-7 */
+            nit: string;
+            /** @example Carrera 7 */
+            address: string;
+            /** @example +576013000000 */
+            phone: string;
+            /**
+             * Format: email
+             * @example atencion@modaestilo.co
+             */
+            supportEmail: string;
+        };
+        StorePolicies: {
+            shipping: string;
+            returns: string;
+            warranty: string;
+            rightOfWithdrawal: string;
+        };
+        StoreReadiness: {
+            isReady: boolean;
+            items: {
+                /** @enum {string} */
+                key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
+                isMet: boolean;
+            }[];
+        };
+        StoreSettingsUpdate: {
+            /** @example 3 */
+            version: number;
+            legalData: components["schemas"]["StoreLegalData"];
+            policies: components["schemas"]["StorePolicies"];
+            pqrChannelUrl: string;
+            termsUrl: string;
+            privacyUrl: string;
+            assistantEnabled: boolean;
+            /** Format: date */
+            legalReviewedDate: string | null;
+        };
         ApiError: {
             /** @example plan_limit_reached */
             code: string;
@@ -1038,10 +1185,10 @@ export interface components {
             id: string;
             /**
              * Format: email
-             * @example carlos.mendoza@ejemplo.co
+             * @example invitado@ejemplo.co
              */
             email: string;
-            /** @example Carlos Mendoza */
+            /** @example Invitado */
             fullName: string;
             /**
              * @example owner
@@ -1835,7 +1982,7 @@ export interface operations {
                 "application/json": {
                     /**
                      * Format: email
-                     * @example carlos.mendoza@ejemplo.co
+                     * @example invitado@ejemplo.co
                      */
                     email: string;
                     /**
@@ -1876,11 +2023,11 @@ export interface operations {
                 "application/json": {
                     /** @example Modas Medellín S.A.S. */
                     companyName: string;
-                    /** @example Carlos Mendoza */
+                    /** @example Invitado */
                     fullName: string;
                     /**
                      * Format: email
-                     * @example carlos.mendoza@ejemplo.co
+                     * @example invitado@ejemplo.co
                      */
                     email: string;
                     /**
@@ -2298,6 +2445,46 @@ export interface operations {
             };
         };
     };
+    updateOrderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    orderStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
+                    /**
+                     * @description Estado que la persona vio al abrir el pedido; si ya cambió, el servidor responde 409 order_conflict.
+                     * @enum {string}
+                     */
+                    fromStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
+                    cancelReason?: string | null;
+                    trackingNumber?: string | null;
+                    carrier?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Pedido actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     listContacts: {
         parameters: {
             query?: {
@@ -2440,6 +2627,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BotConfig"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    getStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuración actual de la tienda */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Configuración guardada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    publishStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tienda publicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            /** @description La tienda no cumple los requisitos (code store_not_ready, details.missing con las claves pendientes) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    unpublishStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tienda en borrador */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
                 };
             };
             403: components["responses"]["403Error"];
@@ -2819,9 +3105,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @example Extensión de prueba concedida por 7 días. */
+                        /** @example Extensión de prueba concedida por 2 días. */
                         message: string;
-                        /** @example 2026-11-05T23:59:59Z */
+                        /** @example 2026-10-31T23:59:59Z */
                         newTrialEndsAt: string;
                     };
                 };

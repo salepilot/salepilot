@@ -28,6 +28,7 @@ export const useConversationsList = (filters: ConversationListFilters = {}) => {
           query: {
             status: filters.status,
             channel: filters.channel,
+            q: filters.q || undefined,
             cursor: (pageParam as string | null) || undefined,
             limit: 20,
           },

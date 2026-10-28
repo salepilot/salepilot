@@ -79,7 +79,7 @@ export type CartLine = {
   productId: string;
   productSlug: string;
   productName: string;
-  imageUrl: string;
+  imageUrl?: string;
   variantId?: string | null;
   variantName?: string | null;
   quantity: number;

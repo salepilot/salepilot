@@ -30,6 +30,7 @@ export const Settings: React.FC = () => {
     data: channels = [],
     isLoading: isLoadingChannels,
     isError: isErrorChannels,
+    error: channelsError,
     refetch: refetchChannels,
   } = useChannelsList();
 
@@ -37,6 +38,7 @@ export const Settings: React.FC = () => {
     data: integrations = [],
     isLoading: isLoadingIntegrations,
     isError: isErrorIntegrations,
+    error: integrationsError,
     refetch: refetchIntegrations,
   } = useIntegrationsList();
 
@@ -131,8 +133,9 @@ export const Settings: React.FC = () => {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <ErrorState
+          error={channelsError ?? integrationsError}
           title={t('settings.loadError')}
-          description={t('settings.loadErrorDesc')}
+          message={t('settings.loadErrorDesc')}
           onRetry={() => {
             refetchChannels();
             refetchIntegrations();

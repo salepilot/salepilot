@@ -4,24 +4,33 @@ import { mapOrderDtoToViewModel } from '@/features/orders/api/mappers';
 import { mapConversationDtoToViewModel, mapMessageDtoToViewModel } from '@/features/conversations/api/mappers';
 import { mapContactDtoToViewModel } from '@/features/contacts/api/mappers';
 import { mapPlanDtoToViewModel, mapSubscriptionDtoToViewModel } from '@/features/billing/api/mappers';
-import { mapProductDtoToViewModel } from '@/features/storefront/api/mappers';
+import { mapProductSummary } from '@/shared/commerce/mappers';
 import { isMoney } from '@/shared/api/money';
 
 describe('DTO to ViewModel Mappers', () => {
   it('mapOrderDtoToViewModel converts dates to Date and amounts to Money', () => {
-    const dto = {
+    const vm = mapOrderDtoToViewModel({
       id: 'ord_123',
       orderNumber: 'PED-123456',
+      contactId: 'con_1',
+      contactName: 'Juan Pérez',
+      contactPhone: '+573001112233',
+      orderStatus: 'confirmed',
+      paymentStatus: 'paid',
+      items: [],
+      subtotalCop: 126050,
+      taxAmountCop: 23950,
+      shippingCostCop: 0,
       totalCop: 150000,
-      orderStatus: 'confirmed' as const,
-      paymentStatus: 'paid' as const,
-      customerName: 'Juan Pérez',
+      shippingAddress: { addressLine: 'Calle 1', city: 'Bogotá D.C.', department: 'Cundinamarca' },
+      paymentMethodKind: 'hosted_redirect',
       createdAt: '2026-10-25T14:30:00.000Z',
-    };
-    const vm = mapOrderDtoToViewModel(dto as any);
+      paidAt: '2026-10-25T14:35:00.000Z',
+    });
     expect(vm.id).toBe('ord_123');
     expect(vm.createdAt).toBeInstanceOf(Date);
     expect(vm.createdAt.toISOString()).toBe('2026-10-25T14:30:00.000Z');
+    expect(vm.paidAt?.toISOString()).toBe('2026-10-25T14:35:00.000Z');
     expect(isMoney(vm.total)).toBe(true);
     expect(vm.total.amount).toBe(150000);
     expect(vm.total.currency).toBe('COP');
@@ -91,24 +100,20 @@ describe('DTO to ViewModel Mappers', () => {
     expect(subVm.trialEndsAt).toBeInstanceOf(Date);
   });
 
-  it('mapProductDtoToViewModel converts prices to Money and createdAt to Date', () => {
-    const prodDto = {
-      id: 'prod_100',
-      title: 'Camiseta de Algodón',
+  it('mapProductSummary keeps the contract fields and formats the price as COP', () => {
+    const summary = mapProductSummary({
+      id: 'prd_100',
+      name: 'Camiseta de Algodón',
       slug: 'camiseta-algodon',
-      description: 'Camiseta cómoda',
-      category: 'Ropa',
-      price: 50000,
-      compareAtPrice: 70000,
-      inStock: true,
-      stock: 10,
-      createdAt: '2026-10-22T10:00:00.000Z',
-    };
-    const prodVm = mapProductDtoToViewModel(prodDto);
-    expect(prodVm.createdAt).toBeInstanceOf(Date);
-    expect(isMoney(prodVm.price)).toBe(true);
-    expect(prodVm.price.amount).toBe(50000);
-    expect(isMoney(prodVm.compareAtPrice!)).toBe(true);
-    expect(prodVm.compareAtPrice!.amount).toBe(70000);
+      priceCop: 50000,
+      previousPriceCop: 70000,
+      isAvailable: true,
+      imageUrl: 'https://cdn.ejemplo.co/camiseta.jpg',
+    });
+    expect(isMoney(summary.price)).toBe(true);
+    expect(summary.price.amount).toBe(50000);
+    expect(summary.price.currency).toBe('COP');
+    expect(summary.previousPrice?.amount).toBe(70000);
+    expect(summary.slug).toBe('camiseta-algodon');
   });
 });

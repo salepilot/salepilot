@@ -208,7 +208,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <Composer 
               onSend={onSendMessage} 
               disabled={!isAssignedToMe || isMutating.sending}
-              placeholder={!isAssignedToMe ? t('conversations.take_to_reply', 'Toma la conversación para responder') : undefined}
+              placeholder={!isAssignedToMe ? t('conversations.take_to_reply') : undefined}
             />
           )}
         </>

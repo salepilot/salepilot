@@ -4,11 +4,16 @@ import { useLocation } from 'react-router-dom';
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Inicio | SalePilot',
   '/conversations': 'Chats y Conversaciones | SalePilot',
-  '/catalog': 'Catálogo y Pedidos | SalePilot',
-  '/orders': 'Catálogo y Pedidos | SalePilot',
+  '/orders': 'Pedidos | SalePilot',
+  '/catalog': 'Catálogo | SalePilot',
   '/leads': 'Contactos y Prospectos | SalePilot',
   '/contacts': 'Contactos y Prospectos | SalePilot',
   '/bots': 'Configuración de Bots | SalePilot',
+  '/bot': 'Configuración del Bot | SalePilot',
+  '/billing': 'Plan y Consumo | SalePilot',
+  '/store-settings': 'Mi Tienda | SalePilot',
+  '/reset-password': 'Restablecer Contraseña | SalePilot',
+  '/accept-invitation': 'Aceptar Invitación | SalePilot',
   '/bots/config': 'Detalle del Bot | SalePilot',
   '/settings': 'Canales e Integraciones | SalePilot',
   '/channels': 'Canales e Integraciones | SalePilot',
@@ -22,6 +27,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/signup': 'Registro de Cuenta | SalePilot',
   '/verify-email': 'Verificación de Correo | SalePilot',
   '/forgot-password': 'Recuperar Contraseña | SalePilot',
+  '/terminos': 'Términos y Condiciones | SalePilot',
+  '/privacidad': 'Política de Tratamiento de Datos | SalePilot',
   '/onboarding': 'Bienvenido a SalePilot | SalePilot',
 };
 

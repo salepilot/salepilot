@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormValues } from '../model/validation';
-import { FormField, Input, Button, Checkbox } from '@/shared/ui';
+import { FormField, Input, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
@@ -21,10 +21,6 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: localStorage.getItem('salepilot_remembered_username') || '',
-      remember: localStorage.getItem('salepilot_remember_user') === 'true',
-    },
   });
 
   return (
@@ -66,13 +62,6 @@ export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
           }
         />
       </FormField>
-
-      <div className="flex items-center justify-between">
-        <Checkbox
-          {...register('remember')}
-          label={t('auth.rememberUser')}
-        />
-      </div>
 
       <Button
         type="submit"

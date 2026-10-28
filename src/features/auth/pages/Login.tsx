@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import { LoginForm } from '../components/LoginForm';
 import { useLoginMutation } from '../api/useAuthApi';
 import { type LoginFormValues } from '../model/validation';
+import { getInternalReturnPath } from '../model/returnPath';
 import { useState } from 'react';
 
 export const Login = () => {
@@ -14,34 +15,19 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
 
-  const from = (location.state as any)?.from?.pathname || '/';
 
   const handleLogin = async (data: LoginFormValues) => {
     setError(null);
     
-    // Manage remember me
-    if (data.remember) {
-      localStorage.setItem('salepilot_remember_user', 'true');
-      localStorage.setItem('salepilot_remembered_username', data.email);
-    } else {
-      localStorage.removeItem('salepilot_remember_user');
-      localStorage.removeItem('salepilot_remembered_username');
-    }
-
     try {
       await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
       });
       
-      // Redirect to original destination, ensuring it's an internal path
-      if (from.startsWith('/') && !from.startsWith('//')) {
-        navigate(from, { replace: true });
-      } else {
-        navigate('/', { replace: true });
-      }
-    } catch (err: any) {
-      if (err.status === 429) {
+      navigate(getInternalReturnPath(location.state, ''), { replace: true });
+    } catch (err: unknown) {
+      if (typeof err === 'object' && err !== null && 'status' in err && err.status === 429) {
         setError(t('auth.errorTooManyAttempts'));
       } else {
         setError(t('auth.errorInvalidCredentials'));

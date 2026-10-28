@@ -10,9 +10,9 @@ interface PriceProps {
 export const Price: React.FC<PriceProps> = ({ currentPrice, previousPrice, className = '' }) => {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <span className="font-bold text-lg text-gray-900">{currentPrice.formatted}</span>
+      <span className="font-bold text-lg text-[var(--color-text)]">{currentPrice.formatted}</span>
       {previousPrice && (
-        <span className="text-sm text-gray-500 line-through">{previousPrice.formatted}</span>
+        <span className="text-sm text-[var(--color-text-muted)] line-through">{previousPrice.formatted}</span>
       )}
     </div>
   );

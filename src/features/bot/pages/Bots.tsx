@@ -1,189 +1,180 @@
-import { useState } from 'react';
-import { Button, Card, Badge, PlanGateModal, PlanUsageCounter } from '@/shared/ui';
-import { Bot as BotIcon, ExternalLink, BarChart3, Plus, Lock, MessageSquare } from 'lucide-react';
-import { useRBAC } from '@/shared/entitlements';
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bot as BotIcon, Clock, Headset, MessageSquareQuote, Settings2 } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
+import { useBotConfig } from '../api/useBotConfig';
+import { useBotChannels, type BotChannel } from '../api/useBotChannels';
+import type { BotConfigViewModel } from '../api/mappers';
+import { BOT_CONFIG_PATH, CHANNELS_PATH } from './bots.constants';
 
-export const Bots = () => {
-  const { role, subscription, checkPermission } = useRBAC();
-  const [connecting, setConnecting] = useState(false);
-  const [gateModal, setGateModal] = useState<{ open: boolean; requiredPlan: string; feature: string }>({
-    open: false,
-    requiredPlan: 'Pro',
-    feature: 'Múltiples Bots y Canales'
-  });
+const TONE_KEYS: Record<BotConfigViewModel['tone'], TranslationKey> = {
+  formal: 'botOverview.toneFormal',
+  cercano: 'botOverview.toneCloseBy',
+  neutro: 'botOverview.toneNeutral',
+};
 
-  const channels = [
-    { id: '1', name: 'WhatsApp Ventas', channel: 'WhatsApp', status: 'connected', messages: 1240, conversions: 85 },
-    { id: '2', name: 'Instagram Store', channel: 'Instagram', status: 'disconnected', messages: 0, conversions: 0 },
-  ];
+const CHANNEL_TYPE_KEYS: Record<BotChannel['type'], TranslationKey> = {
+  whatsapp: 'botOverview.channelWhatsapp',
+  instagram: 'botOverview.channelInstagram',
+  messenger: 'botOverview.channelMessenger',
+  webchat: 'botOverview.channelWebChat',
+};
 
-  const handleConnect = () => {
-    const perm = checkPermission('manage_bots');
-    if (!perm.allowed) {
-      alert(perm.reason || 'El rol actual no puede conectar nuevos canales.');
-      return;
-    }
+const CHANNEL_STATUS: Record<BotChannel['status'], { label: TranslationKey; variant: 'success' | 'warning' | 'danger' }> = {
+  connected: { label: 'botOverview.connected', variant: 'success' },
+  needs_attention: { label: 'botOverview.needsAttention', variant: 'warning' },
+  disconnected: { label: 'botOverview.disconnected', variant: 'danger' },
+};
 
-    // In free trial: only 1 bot of WhatsApp is allowed
-    if (subscription.isTrialActive && channels.filter(c => c.status === 'connected').length >= 1) {
-      setGateModal({
-        open: true,
-        requiredPlan: 'Pro',
-        feature: 'la Conexión de más de 1 Bot de WhatsApp'
-      });
-      return;
-    }
+/** Resumen del bot de ventas con datos reales: configuración y canales donde atiende. */
+export const Bots: React.FC = () => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const config = useBotConfig();
+  const channels = useBotChannels();
 
-    if (!subscription.isTrialActive && subscription.plan === 'starter' && channels.length >= 1) {
-      setGateModal({
-        open: true,
-        requiredPlan: 'Pro',
-        feature: 'la Conexión de Múltiples Bots'
-      });
-      return;
-    }
+  const heading = (
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('botOverview.title')}</h1>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.subtitle')}</p>
+      </div>
+      <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
+        <Settings2 aria-hidden="true" size={16} /> <span>{t('botOverview.configure')}</span>
+      </Button>
+    </div>
+  );
 
-    setConnecting(true);
-    setTimeout(() => {
-      setConnecting(false);
-      alert('Canal conectado exitosamente');
-    }, 1000);
-  };
+  if (config.isLoading || channels.isLoading) {
+    return (
+      <div className="space-y-6 pb-20" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        {heading}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
 
-  const handleConfigureChannel = (channelName: string) => {
-    if (subscription.isTrialActive && channelName !== 'WhatsApp') {
-      setGateModal({
-        open: true,
-        requiredPlan: 'Pro',
-        feature: `el Canal de ${channelName} (La prueba gratuita incluye únicamente WhatsApp)`
-      });
-      return;
-    }
-  };
+  const loadError = config.error ?? channels.error;
+  if (loadError || !config.data) {
+    return (
+      <div className="space-y-6 pb-20">
+        {heading}
+        <ErrorState
+          title={t('botOverview.loadError')}
+          message={t('botOverview.loadErrorMessage')}
+          error={loadError}
+          onRetry={() => {
+            void config.refetch();
+            void channels.refetch();
+          }}
+        />
+      </div>
+    );
+  }
 
-  const canManage = checkPermission('manage_bots').allowed;
-  const metrics = subscription.getUsageMetrics();
+  const bot = config.data;
+  const channelList = channels.data ?? [];
+  const hasConnectedChannel = channelList.some((channel) => channel.status === 'connected');
 
   return (
     <div className="space-y-6 pb-20">
-      <PlanGateModal
-        isOpen={gateModal.open}
-        onClose={() => setGateModal({ ...gateModal, open: false })}
-        requiredPlanName={gateModal.requiredPlan}
-        featureName={gateModal.feature}
-      />
+      {heading}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold">Gestión de Canales</h1>
-            {subscription.isTrialActive && (
-              <Badge variant="success" className="flex items-center gap-1 text-[11px]">
-                <MessageSquare size={12} /> WhatsApp Habilitado (1 Bot)
-              </Badge>
-            )}
-            {role === 'viewer' && (
-              <Badge variant="warning" className="flex items-center gap-1 text-[11px]">
-                <Lock size={12} /> Solo Lectura
-              </Badge>
-            )}
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
+              <BotIcon size={20} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {t('botOverview.toneLabel', { tone: t(TONE_KEYS[bot.tone]) })} · {bot.language}
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-gray-500">
-            {subscription.isTrialActive
-              ? 'Prueba Gratuita: 1 Bot de WhatsApp incluido (sin costo adicional)'
-              : `Capacidad de tu plan: ${subscription.currentPlanConfig.maxBots} bot(s)`}
-          </p>
+          <Badge variant={hasConnectedChannel ? 'success' : 'warning'}>
+            {hasConnectedChannel ? t('botOverview.statusActive') : t('botOverview.statusNoChannels')}
+          </Badge>
+        </div>
+        <blockquote className="flex gap-2 text-sm text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
+          <MessageSquareQuote aria-hidden="true" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
+          <span>{bot.welcomeMessage}</span>
+        </blockquote>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-5 space-y-2">
+          <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
+            <Headset aria-hidden="true" size={16} /> {t('botOverview.handoffTitle')}
+          </h2>
+          <Badge variant={bot.autoHandoffEnabled ? 'success' : 'neutral'}>
+            {bot.autoHandoffEnabled ? t('botOverview.enabled') : t('botOverview.disabled')}
+          </Badge>
+          {bot.autoHandoffEnabled && (
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {t('botOverview.handoffDetail', { attempts: bot.maxUnansweredMessages, triggers: bot.handoffTriggers.length })}
+            </p>
+          )}
+        </Card>
+
+        <Card className="p-5 space-y-2">
+          <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
+            <Clock aria-hidden="true" size={16} /> {t('botOverview.hoursTitle')}
+          </h2>
+          <Badge variant={bot.businessHours.enabled ? 'success' : 'neutral'}>
+            {bot.businessHours.enabled ? t('botOverview.enabled') : t('botOverview.disabled')}
+          </Badge>
+          {bot.businessHours.enabled && (
+            <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.timezone', { zone: bot.businessHours.timezone })}</p>
+          )}
+        </Card>
+      </div>
+
+      <section aria-labelledby="bot-channels" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="bot-channels" className="font-bold text-base text-[var(--color-text)]">
+            {t('botOverview.channelsTitle')}
+          </h2>
+          <Link to={CHANNELS_PATH} className="inline-flex min-h-[44px] items-center text-sm underline text-[var(--color-primary)]">
+            {t('botOverview.manageChannels')}
+          </Link>
         </div>
 
-        {canManage && (
-          <Button 
-            variant="primary" 
-            isLoading={connecting} 
-            onClick={handleConnect}
-            className="w-full sm:w-auto"
-          >
-            <Plus size={16} /> <span>Conectar Canal</span>
-          </Button>
+        {channelList.length === 0 ? (
+          <EmptyState
+            title={t('botOverview.noChannelsTitle')}
+            description={t('botOverview.noChannelsDescription')}
+            actionLabel={t('botOverview.connectChannel')}
+            onAction={() => navigate(CHANNELS_PATH)}
+          />
+        ) : (
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {channelList.map((channel) => {
+              const status = CHANNEL_STATUS[channel.status];
+              return (
+                <li key={channel.id}>
+                  <Card className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-[var(--color-text)] truncate">{channel.name}</p>
+                      <p className="text-xs text-[var(--color-text-muted)]">{t(CHANNEL_TYPE_KEYS[channel.type])}</p>
+                    </div>
+                    <Badge variant={status.variant}>{t(status.label)}</Badge>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
-
-      {/* Plan Resource Counter for Bots */}
-      <PlanUsageCounter
-        metric={metrics.bots}
-        icon={<BotIcon size={18} />}
-        onUpgrade={() => setGateModal({
-          open: true,
-          requiredPlan: 'Pro',
-          feature: 'la Conexión de Bots y Canales Adicionales'
-        })}
-      />
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {channels.map(bot => {
-          const isTrialLocked = subscription.isTrialActive && bot.channel !== 'WhatsApp';
-
-          return (
-            <Card key={bot.id} className={`space-y-4 ${isTrialLocked ? 'opacity-85 bg-gray-50/50' : ''}`}>
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-primary flex items-center justify-center font-bold">
-                    <BotIcon size={20} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-base text-gray-900">{bot.name}</h3>
-                    <p className="text-xs text-gray-500">Canal: {bot.channel}</p>
-                  </div>
-                </div>
-                {isTrialLocked ? (
-                  <Badge variant="neutral" className="text-[10px]">Plan Pro</Badge>
-                ) : (
-                  <Badge variant={bot.status === 'connected' ? 'success' : 'danger'}>
-                    {bot.status === 'connected' ? 'Conectado' : 'Desconectado'}
-                  </Badge>
-                )}
-              </div>
-              
-              <div className="flex gap-6 text-sm text-gray-600 bg-gray-50 p-3 rounded-xl">
-                  <div>
-                    <p className="text-xs text-gray-400 font-semibold uppercase">Mensajes</p>
-                    <p className="font-bold text-gray-900 text-base">{bot.messages.toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 font-semibold uppercase">Conversiones</p>
-                    <p className="font-bold text-gray-900 text-base">{bot.conversions}</p>
-                  </div>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                  {role === 'admin' ? (
-                    isTrialLocked ? (
-                      <Button 
-                        variant="secondary" 
-                        onClick={() => handleConfigureChannel(bot.channel)}
-                        className="flex-1 !py-2.5 text-xs text-gray-600"
-                      >
-                        <Lock size={13} className="mr-1" /> Desbloquear
-                      </Button>
-                    ) : (
-                      <a href="/bots/config" className="flex-1">
-                        <Button variant="secondary" className="w-full !py-2.5 text-xs">
-                          <ExternalLink size={14} /> <span>Configurar</span>
-                        </Button>
-                      </a>
-                    )
-                  ) : (
-                    <Button variant="secondary" disabled className="flex-1 !py-2.5 text-xs">
-                      Solo Admin
-                    </Button>
-                  )}
-                  <Button variant="secondary" className="flex-1 !py-2.5 text-xs">
-                    <BarChart3 size={14} /> <span>Ver Reporte</span>
-                  </Button>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      </section>
     </div>
   );
 };

@@ -1,3 +1,6 @@
+import { STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { CART_ERROR_CODES } from '../hooks/store.constants';
+import { readErrorInfo } from '../hooks/errorInfo';
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, ArrowLeft, AlertTriangle, ArrowRight, RefreshCw } from 'lucide-react';
@@ -50,7 +53,7 @@ export const CartPage: React.FC = () => {
   // Track view_cart analytics
   useEffect(() => {
     if (cart) {
-      analytics.track('view_cart', {
+      analytics.track(STORE_EVENTS.viewCart, {
         cart_id: cart.id,
         items_count: cart.lines?.length || 0,
         total_cop: cart.totalCop,
@@ -71,13 +74,10 @@ export const CartPage: React.FC = () => {
     try {
       setConflictNotice(null);
       await updateQuantity({ itemId: lineId, quantity: newQuantity });
-    } catch (err: any) {
-      const isOutOfStock =
-        err?.status === 409 ||
-        err?.code === 'out_of_stock' ||
-        err?.error?.code === 'out_of_stock';
-      const isPriceChanged =
-        err?.code === 'price_changed' || err?.error?.code === 'price_changed';
+    } catch (err: unknown) {
+      const { status, code } = readErrorInfo(err);
+      const isOutOfStock = status === 409 || code === CART_ERROR_CODES.outOfStock;
+      const isPriceChanged = code === CART_ERROR_CODES.priceChanged;
 
       if (isOutOfStock) {
         setConflictNotice({
@@ -132,7 +132,7 @@ export const CartPage: React.FC = () => {
           quantity: targetLine.quantity,
           unitPriceCop: targetLine.unitPriceCop,
           totalPriceCop: targetLine.totalPriceCop,
-          stock: (targetLine as any).stock,
+          stock: targetLine.stock,
         },
         timerId: timer,
       });
@@ -207,13 +207,13 @@ export const CartPage: React.FC = () => {
   if (lines.length === 0 && !removedUndoItem) {
     return (
       <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
-        <div className="w-24 h-24 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto border-2 border-blue-100">
+        <div className="w-24 h-24 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-full flex items-center justify-center mx-auto border-2 border-[var(--color-primary)]">
           <ShoppingCart className="w-12 h-12" />
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold text-gray-900 focus:outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold text-[var(--color-text)] focus:outline-none">
           {t('storefront.cart.empty')}
         </h1>
-        <p className="text-gray-600 max-w-md mx-auto text-base">
+        <p className="text-[var(--color-text-muted)] max-w-md mx-auto text-base">
           {t('storefront.cart.emptyDescription')}
         </p>
         <div className="pt-2">
@@ -239,11 +239,11 @@ export const CartPage: React.FC = () => {
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight focus:outline-none"
+            className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text)] tracking-tight focus:outline-none"
           >
             {t('storefront.cart.title')}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             {t('storefront.cart.items_hint', { count: lines.reduce((a, b) => a + b.quantity, 0) })}
           </p>
         </div>
@@ -251,7 +251,7 @@ export const CartPage: React.FC = () => {
         <Button
           variant="ghost"
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-gray-600 hover:text-blue-600 w-fit"
+          className="flex items-center gap-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] w-fit"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{t('storefront.cart.keepShopping')}</span>
@@ -262,19 +262,19 @@ export const CartPage: React.FC = () => {
       {conflictNotice && (
         <div
           role="alert"
-          className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl text-amber-900 space-y-2 animate-slide-down"
+          className="bg-[var(--color-warning-bg)] border-l-4 border-[var(--color-warning)] p-4 rounded-xl text-[var(--color-warning-text)] space-y-2 animate-slide-down"
         >
           <div className="flex items-center gap-2 font-bold text-base">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-[var(--color-warning-text)] shrink-0" />
             <span>{conflictNotice.message}</span>
           </div>
-          {conflictNotice.details && <p className="text-xs text-amber-800">{conflictNotice.details}</p>}
+          {conflictNotice.details && <p className="text-xs text-[var(--color-warning-text)]">{conflictNotice.details}</p>}
           <div className="flex gap-3 pt-1">
             <Button size="sm" variant="outline" onClick={() => refetch()} className="flex items-center gap-1.5 text-xs">
               <RefreshCw className="w-3.5 h-3.5" />
               <span>{t('storefront.cart.refresh')}</span>
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-amber-900">
+            <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">
               {t('common.gotIt')}
             </Button>
           </div>
@@ -297,7 +297,7 @@ export const CartPage: React.FC = () => {
               quantity: line.quantity,
               unitPriceCop: line.unitPriceCop,
               totalPriceCop: line.totalPriceCop,
-              stock: (line as any).stock,
+              stock: line.stock,
             }))}
             onQuantityChange={handleQuantityChange}
             onRemove={handleRemoveItem}
@@ -327,10 +327,10 @@ export const CartPage: React.FC = () => {
       </div>
 
       {/* Mobile Sticky Bottom Bar for Checkout */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--color-surface)] border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4">
         <div className="flex flex-col">
-          <span className="text-xs text-gray-500 font-medium">{t('storefront.cart.total_count', { count: lines.length })}</span>
-          <span className="text-xl font-extrabold text-blue-600 tracking-tight">
+          <span className="text-xs text-[var(--color-text-muted)] font-medium">{t('storefront.cart.total_count', { count: lines.length })}</span>
+          <span className="text-xl font-extrabold text-[var(--color-primary)] tracking-tight">
             {totalMoney.formatted}
           </span>
         </div>

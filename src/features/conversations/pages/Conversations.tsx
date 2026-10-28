@@ -21,7 +21,7 @@ import {
   useReleaseConversation,
   useCloseConversation,
 } from '../api/useConversationMutations';
-import { type ConversationStatusFilter } from '../api/queryKeys';
+import { parseStatusFilter } from '../api/queryKeys';
 
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +33,7 @@ export const Conversations = () => {
 
   // URL Filters for search and status
   const { getParam, setParam, query, setQuery } = useUrlFilters();
-  const statusFilter = (getParam('status') as ConversationStatusFilter) || 'all';
+  const statusFilter = parseStatusFilter(getParam('status'));
 
   // State for secondary UI elements
   const [showContactPanel, setShowContactPanel] = useState(true);

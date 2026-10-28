@@ -60,6 +60,7 @@ export const SubscriptionPage = () => {
     return (
       <div className="max-w-6xl mx-auto p-4">
         <ErrorState
+          error={subError}
           title={t('billing.loadError')}
           message={t('billing.loadErrorDesc')}
           onRetry={() => refetchSub()}

@@ -6,6 +6,7 @@ import type {
   SubscriptionData,
   EntitlementsData,
   PlanFeatures,
+  PlanFeature,
   PlanLimits,
   LimitCheckResult,
   TrialUrgency,
@@ -38,7 +39,7 @@ export interface SubscriptionContextValue {
   error: Error | null;
   refetch: () => void;
 
-  hasFeature: (featureKey: string) => boolean;
+  hasFeature: (featureKey: PlanFeature) => boolean;
   getLimit: (metricKey: string) => LimitCheckResult;
   isFeatureGated: (featureKey: string) => FeatureAccessResult;
 
@@ -136,9 +137,9 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [status]);
 
   const hasFeature = React.useCallback(
-    (featureKey: string): boolean => {
+    (featureKey: PlanFeature): boolean => {
       if (!entitlementsData?.features) return true; // optimistic during load
-      return isFeatureGranted(entitlementsData.features as PlanFeatures, featureKey);
+      return isFeatureGranted(entitlementsData.features as PlanFeatures, String(featureKey));
     },
     [entitlementsData?.features]
   );

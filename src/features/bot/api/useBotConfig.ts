@@ -1,13 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '@/shared/api';
+import { ApiError, apiClient } from '@/shared/api';
 import { botKeys } from './queryKeys';
-import { mapBotConfigDtoToViewModel, type BotConfigViewModel } from './mappers';
+import { mapBotConfigDtoToViewModel, type BotConfigViewModel, type ServerBotConfig } from './mappers';
+import {
+  CONFLICT_ERROR_NAME,
+  DEFAULT_MAX_UNANSWERED,
+  DEFAULT_TIMEZONE,
+  EMPTY_CONFIG_ERROR,
+  HTTP_CONFLICT,
+  IF_MATCH_PREFIX,
+} from './bot.constants';
 
 export class BotConfigConflictError extends Error {
   serverConfig: BotConfigViewModel;
   constructor(message: string, serverConfig: BotConfigViewModel) {
     super(message);
-    this.name = 'BotConfigConflictError';
+    this.name = CONFLICT_ERROR_NAME;
     this.serverConfig = serverConfig;
   }
 }
@@ -16,15 +24,38 @@ export const useBotConfig = () => {
   return useQuery<BotConfigViewModel, Error>({
     queryKey: botKeys.config(),
     queryFn: async () => {
-      const response = await apiClient.GET('/bot-config');
-      if (response.error || !response.data) {
-        throw new Error('Error al cargar la configuración del bot');
-      }
-      return mapBotConfigDtoToViewModel(response.data);
+      const { data } = await apiClient.GET('/bot-config');
+      if (!data) throw new Error(EMPTY_CONFIG_ERROR);
+      return mapBotConfigDtoToViewModel(data);
     },
     staleTime: 5 * 60_000,
   });
 };
+
+/** Cuerpo del PUT: lo que el contrato exige más los campos extra que el backend ya acepta. */
+const buildBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
+  id: input.id ?? '',
+  welcomeMessage: input.welcomeMessage ?? '',
+  defaultFallbackMessage: input.handoffMessage ?? '',
+  autoHandoffEnabled: input.autoHandoffEnabled ?? false,
+  maxUnansweredMessages: input.maxUnansweredMessages ?? DEFAULT_MAX_UNANSWERED,
+  // Las instrucciones del prompt se conservan tal como las tiene el servidor.
+  promptInstructions: input.promptInstructions ?? '',
+  businessHours: input.businessHours ?? { enabled: false, timezone: DEFAULT_TIMEZONE, schedule: [] },
+  botName: input.botName,
+  tone: input.tone,
+  language: input.language,
+  shippingPolicy: input.shippingPolicy,
+  returnPolicy: input.returnPolicy,
+  outsideHoursMessage: input.outsideHoursMessage,
+  handoffTriggers: input.handoffTriggers,
+  handoffMessage: input.handoffMessage,
+  quickReplies: input.quickReplies,
+  whatsappTemplates: input.whatsappTemplates,
+  forbiddenTopics: input.forbiddenTopics,
+  maxDiscountPercentage: input.maxDiscountPercentage,
+  version: (input.version ?? 1) + 1,
+});
 
 export const useUpdateBotConfig = () => {
   const queryClient = useQueryClient();
@@ -37,49 +68,24 @@ export const useUpdateBotConfig = () => {
       input: Partial<BotConfigViewModel>;
       currentVersion?: number;
     }) => {
-      const response = await apiClient.PUT('/bot-config', {
-        headers: currentVersion ? { 'If-Match': `v${currentVersion}` } : undefined,
-        body: {
-          id: input.id || 'bot_cfg_01',
-          welcomeMessage: input.welcomeMessage || '¡Hola! Bienvenid@.',
-          defaultFallbackMessage: input.handoffMessage || 'Un asesor continuará tu atención.',
-          autoHandoffEnabled: input.autoHandoffEnabled ?? true,
-          maxUnansweredMessages: input.maxUnansweredMessages ?? 3,
-          promptInstructions: input.shippingPolicy || '',
-          businessHours: input.businessHours || { enabled: true, timezone: 'America/Bogota', schedule: [] },
-          botName: input.botName,
-          tone: input.tone,
-          language: input.language,
-          shippingPolicy: input.shippingPolicy,
-          returnPolicy: input.returnPolicy,
-          outsideHoursMessage: input.outsideHoursMessage,
-          handoffTriggers: input.handoffTriggers,
-          quickReplies: input.quickReplies,
-          whatsappTemplates: input.whatsappTemplates,
-          forbiddenTopics: input.forbiddenTopics,
-          maxDiscountPercentage: input.maxDiscountPercentage,
-          version: (input.version ?? 1) + 1,
-        } as any,
-      });
-
-      if (response.response?.status === 409) {
-        // Fetch current server version
-        const currentServerRes = await apiClient.GET('/bot-config');
-        const serverVm = mapBotConfigDtoToViewModel(currentServerRes.data || {});
-        throw new BotConfigConflictError(
-          'La configuración fue modificada por otro usuario. Por favor recarga la nueva versión.',
-          serverVm
-        );
+      try {
+        const { data } = await apiClient.PUT('/bot-config', {
+          ...(currentVersion ? { headers: { 'If-Match': `${IF_MATCH_PREFIX}${currentVersion}` } } : {}),
+          body: buildBody(input),
+        });
+        if (!data) throw new Error(EMPTY_CONFIG_ERROR);
+        return mapBotConfigDtoToViewModel(data);
+      } catch (error: unknown) {
+        // Otra persona guardó antes: se trae la versión vigente para mostrar las diferencias.
+        if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
+          const { data: latest } = await apiClient.GET('/bot-config');
+          throw new BotConfigConflictError(error.message, mapBotConfigDtoToViewModel(latest));
+        }
+        throw error;
       }
-
-      if (response.error || !response.data) {
-        throw new Error('Error al actualizar la configuración del bot');
-      }
-
-      return mapBotConfigDtoToViewModel(response.data);
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: botKeys.config() });
+      void queryClient.invalidateQueries({ queryKey: botKeys.config() });
     },
   });
 };

@@ -1,7 +1,7 @@
 import { getDevState } from './devState';
 
 export async function initMocks() {
-  if (import.meta.env.VITE_API_MOCKING === 'true' || process.env.NODE_ENV === 'test') {
+  if (import.meta.env.VITE_API_MOCKING === 'true' || import.meta.env.MODE === 'test') {
     if (typeof window !== 'undefined') {
       const { worker } = await import('./browser');
       await worker.start({ onUnhandledRequest: 'bypass' });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { ApiError } from '@/shared/api';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, waitFor } from './test-utils';
 import { AppProviders } from '@/app/providers';
@@ -75,17 +76,16 @@ const mockOrder: OrderViewModel = {
   orderNumber: 'PED-1001',
   customerName: 'María Rodríguez',
   customerPhone: '+573001234567',
-  customerEmail: 'maria@ejemplo.com',
-  orderStatus: 'pending',
+  shippingAddress: { address: 'Calle 1 # 2-3', city: 'Bogotá D.C.', department: 'Cundinamarca' },
+  orderStatus: 'pending_confirmation',
   paymentStatus: 'pending',
   paymentMethod: 'cash_on_delivery',
   total: createMoney(150000, 'COP'),
-  subtotal: createMoney(150000, 'COP'),
-  tax: createMoney(0, 'COP'),
-  currency: 'COP',
+  subtotal: createMoney(126050, 'COP'),
+  shipping: createMoney(0, 'COP'),
+  tax: createMoney(23950, 'COP'),
   items: [],
   createdAt: new Date(),
-  updatedAt: new Date(),
 };
 
 const mockContact: ContactViewModel = {
@@ -171,7 +171,7 @@ describe('Sesión 10: Pedidos y Contactos - Integration Test Suite', () => {
   describe('4. Manejo del Escenario de Conflicto 409 al cambiar estado de pedido', () => {
     it('debe mostrar mensaje de conflicto y opción de recargar cuando ocurre un error 409', async () => {
       // Setup mutation mock to reject with a 409 status error
-      mockMutateAsync.mockRejectedValueOnce({ status: 409, message: 'Conflict status' });
+      mockMutateAsync.mockRejectedValueOnce(new ApiError(409, 'order_conflict', 'Conflict status', 'req_conf'));
       const onRefreshNeeded = vi.fn();
 
       render(<OrderStatusAction order={mockOrder} onRefreshNeeded={onRefreshNeeded} />);
@@ -187,7 +187,7 @@ describe('Sesión 10: Pedidos y Contactos - Integration Test Suite', () => {
       // Wait for error 409 message to be rendered
       await waitFor(() => {
         expect(
-          screen.getByText(/Conflicto de estado \(409\): Este pedido fue modificado recientemente/i)
+          screen.getByText(/Otra persona cambió este pedido mientras lo veías/i)
         ).toBeInTheDocument();
       });
 
