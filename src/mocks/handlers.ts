@@ -8,6 +8,7 @@ import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
+import { authSignupHandlers } from './authSignupHandlers';
 
 export const handlers = [
   ...storeHandlers,
@@ -17,6 +18,7 @@ export const handlers = [
   ...channelsHandlers,
   ...contactsTeamHandlers,
   ...conversationsHandlers,
+  ...authSignupHandlers,
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {
@@ -43,22 +45,6 @@ export const handlers = [
     });
   }),
 
-  // 2. POST /auth/signup
-  http.post('/api/v1/auth/signup', async () => {
-    return HttpResponse.json({
-      message: 'Si el correo es válido y no está registrado, recibirás un enlace de verificación.',
-    });
-  }),
-
-  // 3. POST /auth/verify-email
-  http.post('/api/v1/auth/verify-email', () => {
-    return HttpResponse.json({ message: 'Correo verificado exitosamente.' });
-  }),
-
-  // 4. POST /auth/resend-verification
-  http.post('/api/v1/auth/resend-verification', () => {
-    return HttpResponse.json({ message: 'Si la cuenta requiere verificación, se ha reenviado el mensaje.' });
-  }),
 
   // 5. POST /auth/forgot-password
   http.post('/api/v1/auth/forgot-password', () => {

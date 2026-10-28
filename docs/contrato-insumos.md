@@ -127,6 +127,19 @@ Quién puede cambiar cada estado del pedido (a mano):
 | Tienda (`store status`) | `draft` (en preparación) · `published` · `suspended` (por la plataforma, con motivo) |
 | Dominio propio | `pending_dns` · `verified` · `failed` |
 
+### 3.5 Acceso y onboarding (propuesta 0.2)
+
+| Entidad / campo | Estados o regla propuesta | ✅ / cambio |
+|---|---|---|
+| Códigos de acceso, registro y recuperación | 6 dígitos; vencen a los 10 minutos; máximo 5 intentos; reenvío cada 30 segundos; máximo 5 envíos por correo por hora. La cuota se aplica igual a correos existentes e inexistentes | |
+| Sesión de registro | Cookie `__Host-signup_session` de 15 minutos: `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, sin `Domain`; se consume al completar el alta correctamente. El negocio y el owner se crean al final del registro | |
+| Métodos de acceso | `password` y `google` son booleanos en `/auth/me`, con `methods.identities[]` de ids opacos internos; no se puede eliminar el último método disponible | |
+| Membresía y negocio activo | `/auth/me` devuelve `memberships[]` y `activeTenantId`; cambiar de negocio emite un access token nuevo | |
+| Alta Google | La cuenta nueva no se crea ni inicia sesión sin consentimiento; el callback emite sesión temporal de alta. `/auth/signup/complete` exige aceptación explícita de términos | |
+| Onboarding | `not_started` · `in_progress` · `completed`; `/onboarding/profile` guarda las preferencias iniciales del negocio. En v1: `country=CO`, `currency=COP`; `sells` es texto opcional de máximo 120 caracteres | |
+| Cookies entre superficies | Panel y API se despliegan bajo el mismo dominio registrable; cookies `Secure`, `HttpOnly`, `SameSite=Lax`. Verificar flujo y CORS con credenciales en staging; mutaciones autenticadas por cookie requieren protección CSRF | |
+| Respuestas neutrales | `/auth/otp/request`, `/auth/signup` y `/auth/forgot-password` responden igual para correos existentes e inexistentes | |
+
 ## 4. Roles y permisos por operación (`x-roles`)
 
 Roles: **owner** (dueño, uno o más), **admin**, **agent** (asesor), **viewer** (solo lectura). La tienda es `public`.
@@ -157,6 +170,28 @@ Roles: **owner** (dueño, uno o más), **admin**, **agent** (asesor), **viewer**
 | Operaciones `/store/*` | público (el negocio se resuelve por el host; host sin negocio = 404 `store_not_found`; tienda en `draft` = solo `/store/config` con su estado) | | | |
 
 Reglas fijas: no se puede quitar al último owner; nadie cambia su propio rol; el tenant sale del token, nunca de un parámetro.
+
+Operaciones de acceso propuestas en `api/openapi.yaml`:
+
+| Operación | `x-roles` |
+|---|---|
+| `/auth/login`, `/auth/otp/request`, `/auth/otp/verify`, `/auth/signup`, `/auth/signup/verify`, `/auth/signup/complete`, `/auth/google/start`, `/auth/google/callback`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/refresh` | `public` (el registro completo además exige la cookie de sesión de registro) |
+| `/auth/logout`, `/auth/me`, `/auth/switch-tenant`, `/auth/password`, `/auth/google/link`, `/auth/identities/{id}` | `owner`, `admin`, `agent`, `viewer` |
+| `/onboarding/profile` | `owner`, `admin` |
+
+### Errores de acceso (propuesta 0.2)
+
+Todos usan `{ code, message, details?, requestId }`; `requestId` debe mostrarse en el estado de error. Ningún mensaje de los flujos públicos revela si el correo tiene una cuenta.
+
+| Código | HTTP propuesto | Significado y regla |
+|---|---:|---|
+| `AUTH_CODE_INVALID` | 400 | Código incorrecto o vencido; el mismo mensaje para ambos casos. |
+| `AUTH_RATE_LIMITED` | 429 | Límite alcanzado; incluye `Retry-After` en segundos. |
+| `CAPTCHA_FAILED` | 400 | No fue posible validar captcha. |
+| `AUTH_SIGNUP_SESSION_EXPIRED` | 401 | Sesión de registro vencida o consumida. |
+| `AUTH_PROVIDER_ERROR` | 502 | Error al iniciar o completar autenticación con proveedor. |
+| `AUTH_LAST_METHOD` | 409 | No se puede quitar el último método de acceso. |
+| `AUTH_CODE_UNAVAILABLE` | 503 (propuesto) | Presupuesto de correos agotado; incluye `Retry-After` (30 segundos propuestos) y el front ofrece contraseña o Google. |
 
 ## 5. Prueba gratuita y planes
 

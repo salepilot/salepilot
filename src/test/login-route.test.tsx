@@ -1,4 +1,4 @@
-/* eslint-disable i18next/no-literal-string */
+ 
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from './test-utils';
 import { Route, Routes } from 'react-router-dom';

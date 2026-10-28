@@ -152,8 +152,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+const MISSING_PROVIDER = 'useTheme requiere ThemeProvider';
+
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme requiere ThemeProvider');
+  if (!context) throw new Error(MISSING_PROVIDER);
   return context;
 };

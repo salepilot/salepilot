@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { Button } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { OtpInput, OTP_LENGTH } from './OtpInput';
+import { ResendTimer } from './ResendTimer';
+
+interface SignupCodeStepProps {
+  email: string;
+  isVerifying: boolean;
+  hasError: boolean;
+  errorId: string;
+  /** Segundos de espera para reenviar; si el servidor pidió más con Retry-After, llegan aquí. */
+  resendCooldownSeconds?: number | undefined;
+  onVerify: (code: string) => void | Promise<void>;
+  onResend: () => void | Promise<void>;
+  onChangeEmail: () => void;
+}
+
+export const SignupCodeStep = ({ email, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: SignupCodeStepProps) => {
+  const { t } = useTranslation();
+  const [code, setCode] = useState('');
+
+  const handleResend = async () => {
+    setCode('');
+    await onResend();
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-[var(--color-text-muted)] text-center break-words">{t('auth.signup.codeSent', { email })}</p>
+      <OtpInput
+        value={code}
+        onChange={setCode}
+        onComplete={(complete) => void onVerify(complete)}
+        groupLabel={t('auth.signup.codeLabel')}
+        digitLabel={(n) => t('auth.signup.digitLabel', { n, total: OTP_LENGTH })}
+        disabled={isVerifying}
+        invalid={hasError}
+        describedBy={hasError ? errorId : undefined}
+      />
+      {isVerifying && (
+        <p role="status" className="text-xs text-center text-[var(--color-text-muted)]">
+          {t('auth.signup.verifying')}
+        </p>
+      )}
+      <div className="flex flex-col items-center gap-1">
+        <ResendTimer onResend={handleResend} disabled={isVerifying} {...(resendCooldownSeconds !== undefined ? { cooldownSeconds: resendCooldownSeconds } : {})} />
+        <Button type="button" variant="ghost" onClick={onChangeEmail} disabled={isVerifying}>
+          {t('auth.signup.changeEmail')}
+        </Button>
+      </div>
+    </div>
+  );
+};

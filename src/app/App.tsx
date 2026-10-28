@@ -43,7 +43,6 @@ const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Log
 export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
-const VerifyEmail = lazy(() => import('@/features/auth').then((m) => ({ default: m.VerifyEmail })));
 const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 
 // Panel App pages
@@ -110,7 +109,6 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={AUTH_PATHS.signup} element={<GuestOnly><RegisterRoute /></GuestOnly>} />
       <Route path={AUTH_PATHS.forgotPassword} element={<GuestOnly><ForgotPassword /></GuestOnly>} />
       <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
-      <Route path={AUTH_PATHS.verifyEmail} element={<VerifyEmail />} />
       <Route path={AUTH_PATHS.resetPassword} element={<ResetPassword />} />
       <Route path={AUTH_PATHS.acceptInvitation} element={<AcceptInvitation />} />
       <Route path={AUTH_PATHS.terms} element={<TermsPage />} />

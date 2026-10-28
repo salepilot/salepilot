@@ -21,9 +21,7 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
   useEffect(() => {
     client.connect();
     const interval = window.setInterval(() => {
-      if (client.status !== status) {
-        setStatus(client.status);
-      }
+      setStatus((current) => (client.status !== current ? client.status : current));
     }, 1000);
 
     // Pause connection when tab hidden for a while, reconcile on return
@@ -59,8 +57,10 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
   );
 };
 
+const MISSING_PROVIDER = 'useRealtime requiere RealtimeProvider';
+
 export const useRealtime = () => {
   const context = useContext(RealtimeContext);
-  if (!context) throw new Error('useRealtime requiere RealtimeProvider');
+  if (!context) throw new Error(MISSING_PROVIDER);
   return context;
 };

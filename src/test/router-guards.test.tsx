@@ -38,6 +38,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => false,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -71,6 +72,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => false,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     }));
 
     const LoginRoute = () => {
@@ -121,6 +123,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => false,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     });
 
     render(
@@ -153,6 +156,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => false,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     });
 
     render(
@@ -203,7 +207,6 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     ['/login', true],
     ['/signup', true],
     ['/forgot-password', true],
-    ['/verify-email', false],
     ['/reset-password', false],
     ['/accept-invitation', false],
   ])('%s is nested in AuthLayout with GuestOnly=%s', (path, guestOnly) => {
@@ -328,7 +331,6 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       '/login',
       '/signup',
       '/forgot-password',
-      '/verify-email',
       '/reset-password',
       '/accept-invitation',
       '/',
@@ -363,6 +365,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => true,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -393,6 +396,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       logout: vi.fn(),
       can: () => false,
       dismissInactivityWarning: vi.fn(),
+      startSession: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(

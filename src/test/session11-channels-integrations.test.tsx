@@ -65,7 +65,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       expect(screen.getByText('•••• •••• 5678')).toBeInTheDocument();
       expect(screen.getByText('Conectado')).toBeInTheDocument();
 
-      const { phoneNumber: _omitted, ...withoutPhone } = mockChannel;
+      const withoutPhone = { ...mockChannel, phoneNumber: undefined };
       render(<ChannelCard channel={withoutPhone} onToggleStatus={vi.fn()} />);
       expect(screen.queryByText(/_oficial/)).toBeNull();
       expect(screen.getByText(/cuenta no informada/i)).toBeInTheDocument();

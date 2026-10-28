@@ -29,7 +29,6 @@ import { AppProviders } from '@/app/providers';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
 import { SubscriptionPage } from '@/features/billing/pages/Subscription';
 import { mapTeamMemberDtoToViewModel, mapTeamInvitationDtoToViewModel } from '@/features/team/api/mappers';
-import { mapSubscriptionDtoToViewModel, mapPlanDtoToViewModel } from '@/features/billing/api/mappers';
 
 describe('Session 12: Team & Roles, Plan & Consumption', () => {
   afterEach(() => {

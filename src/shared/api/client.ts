@@ -15,13 +15,15 @@ export class ApiError extends Error {
   readonly status: number;
   readonly requestId: string;
   readonly details?: Record<string, unknown> | undefined;
+  readonly retryAfterSeconds?: number | undefined;
 
   constructor(
     status: number,
     code: string,
     message: string,
     requestId: string,
-    details?: Record<string, unknown> | undefined
+    details?: Record<string, unknown> | undefined,
+    retryAfterSeconds?: number | undefined
   ) {
     super(message);
     this.name = 'ApiError';
@@ -30,6 +32,9 @@ export class ApiError extends Error {
     this.requestId = requestId;
     if (details !== undefined) {
       this.details = details;
+    }
+    if (retryAfterSeconds !== undefined) {
+      this.retryAfterSeconds = retryAfterSeconds;
     }
   }
 }
@@ -245,7 +250,15 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
-      throw new ApiError(response.status, code, message, requestId, details);
+      const retryAfterValue = parseInt(response.headers.get('Retry-After') ?? '', 10);
+      throw new ApiError(
+        response.status,
+        code,
+        message,
+        requestId,
+        details,
+        Number.isNaN(retryAfterValue) ? undefined : retryAfterValue
+      );
     }
   },
 };

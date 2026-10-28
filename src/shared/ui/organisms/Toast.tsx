@@ -120,9 +120,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+const MISSING_PROVIDER = 'useToast requiere ToastProvider';
+
 export const useToast = () => {
   const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast must be used within a ToastProvider');
+  if (!context) throw new Error(MISSING_PROVIDER);
   return context;
 };
 

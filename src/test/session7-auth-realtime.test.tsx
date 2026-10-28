@@ -1,4 +1,4 @@
-/* eslint-disable i18next/no-literal-string, @typescript-eslint/consistent-type-assertions, @typescript-eslint/unbound-method */
+ 
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
@@ -169,7 +169,7 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
 
     let warningTriggered = false;
     let logoutTriggered = false;
-    let lastActivity = Date.now();
+    const lastActivity = Date.now();
 
     const checkInactivity = () => {
       const elapsed = Date.now() - lastActivity;

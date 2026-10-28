@@ -21,6 +21,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Solicitar un código de acceso por correo
+         * @description Responde 202 con el mismo cuerpo para correos existentes e inexistentes. El código tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos, admite reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora.
+         */
+        post: operations["authRequestOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verificar código e iniciar sesión */
+        post: operations["authVerifyOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -30,7 +67,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registro de nueva empresa / usuario */
+        /**
+         * Solicitar código para registro
+         * @description Respuesta 202 neutral; no revela si el correo ya tiene una cuenta. Los códigos de acceso, registro y recuperación tienen 6 dígitos, vencen a los 10 minutos, permiten 5 intentos, admiten reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora. La cuota se aplica igual a correos existentes e inexistentes.
+         */
         post: operations["authSignup"];
         delete?: never;
         options?: never;
@@ -38,7 +78,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/verify-email": {
+    "/auth/signup/verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,15 +87,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Verificación de correo electrónico con token */
-        post: operations["authVerifyEmail"];
+        /**
+         * Verificar el código de registro
+         * @description Código de 6 dígitos, con 10 minutos de vigencia y hasta 5 intentos; un error de código conserva el mismo mensaje para valores incorrectos o vencidos. Emite __Host-signup_session (Max-Age=900, Path=/, Secure, HttpOnly, SameSite=Lax, sin Domain), que se consume al completar el alta.
+         */
+        post: operations["authVerifySignupCode"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/resend-verification": {
+    "/auth/signup/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,8 +107,45 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reenviar correo de verificación */
-        post: operations["authResendVerification"];
+        /**
+         * Completar registro y crear el primer negocio
+         * @description El negocio y el owner se crean solo después de verificar el correo o validar una identidad Google nueva. En ambos casos se requiere aceptación explícita de términos. La cookie de registro se consume únicamente al completar el alta correctamente; la API debe evitar crear registros duplicados si se repite una solicitud con la misma sesión de alta.
+         */
+        post: operations["authCompleteSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Iniciar autenticación con Google */
+        get: operations["authGoogleStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recibir el retorno de autenticación de Google */
+        get: operations["authGoogleCallback"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -81,7 +161,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Solicitar enlace de recuperación de contraseña */
+        /**
+         * Solicitar recuperación de contraseña por correo
+         * @description Respuesta 202 neutral para cuentas existentes e inexistentes. Envía en el mismo correo un enlace y un código alternativo de 6 dígitos; el mismo mensaje se devuelve en ambos casos. El código tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos, admite reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora. La cuota se aplica igual a correos existentes e inexistentes.
+         */
         post: operations["authForgotPassword"];
         delete?: never;
         options?: never;
@@ -98,7 +181,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Establecer nueva contraseña con token */
+        /** Establecer nueva contraseña con enlace o código */
         post: operations["authResetPassword"];
         delete?: never;
         options?: never;
@@ -152,6 +235,77 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/switch-tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar de negocio activo */
+        post: operations["authSwitchTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Establecer o cambiar contraseña
+         * @description Para una cuenta autenticada sin contraseña, reauthCode es el código de 6 dígitos solicitado por /auth/forgot-password para el correo de la sesión.
+         */
+        put: operations["authSetPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Iniciar vinculación de Google */
+        post: operations["authGoogleLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/identities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desvincular método de acceso */
+        delete: operations["authDeleteIdentity"];
         options?: never;
         head?: never;
         patch?: never;
@@ -779,6 +933,23 @@ export interface paths {
         put?: never;
         /** Reactivar una suscripción pendiente de cancelación */
         post: operations["reactivateSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Guardar el perfil inicial del negocio */
+        put: operations["updateOnboardingProfile"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1442,6 +1613,67 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        SignupRequest: {
+            /**
+             * Format: email
+             * @example invitado@ejemplo.co
+             */
+            email: string;
+            /** @example captcha_token_abc123 */
+            captchaToken: string;
+        };
+        NeutralAuthResponse: {
+            /** @example Si el correo puede recibir un código, lo enviaremos. */
+            message: string;
+        };
+        AuthSession: {
+            /** @example <access-token> */
+            accessToken: string;
+            /**
+             * @description Segundos de vigencia del access token desde que se emite.
+             * @example 900
+             */
+            expiresIn: number;
+            user: components["schemas"]["User"];
+        };
+        AuthProfile: components["schemas"]["User"] & {
+            memberships: {
+                /** @example ten_8811 */
+                tenantId: string;
+                /** @example Modas Medellín */
+                name: string;
+                /**
+                 * @example owner
+                 * @enum {string}
+                 */
+                role: "owner" | "admin" | "agent" | "viewer";
+            }[];
+            /** @example ten_8811 */
+            activeTenantId: string;
+            methods: {
+                /** @example true */
+                password: boolean;
+                /** @example false */
+                google: boolean;
+                /** @description Identidades vinculadas; id es opaco e interno, nunca el subject del proveedor. */
+                identities: {
+                    /** @example idn_1001 */
+                    id: string;
+                    /**
+                     * @example google
+                     * @enum {string}
+                     */
+                    provider: "google";
+                }[];
+            };
+            onboarding: {
+                /**
+                 * @example in_progress
+                 * @enum {string}
+                 */
+                status: "not_started" | "in_progress" | "completed";
+            };
         };
         ApiError: {
             /** @example plan_limit_reached */
@@ -2111,6 +2343,122 @@ export interface components {
         };
     };
     responses: {
+        /** @description Código incorrecto o vencido. El mensaje es idéntico en ambos casos. */
+        AuthCodeInvalidError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_CODE_INVALID",
+                 *       "message": "El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.",
+                 *       "requestId": "req_auth_code_invalid"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Límite de solicitudes alcanzado. Retry-After indica segundos hasta poder reintentar. */
+        AuthRateLimitedError: {
+            headers: {
+                /** @description Segundos antes de que se permita un nuevo intento. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_RATE_LIMITED",
+                 *       "message": "Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.",
+                 *       "requestId": "req_auth_rate_limited"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description El captcha no pudo validarse. */
+        CaptchaFailedError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "CAPTCHA_FAILED",
+                 *       "message": "No fue posible validar la solicitud. Inténtalo otra vez.",
+                 *       "requestId": "req_captcha_failed"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description La cookie de registro venció o ya fue utilizada. */
+        AuthSignupSessionExpiredError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_SIGNUP_SESSION_EXPIRED",
+                 *       "message": "La sesión de registro venció. Vuelve a verificar tu correo.",
+                 *       "requestId": "req_signup_session_expired"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description El proveedor de autenticación no pudo completar la operación. */
+        AuthProviderError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_PROVIDER_ERROR",
+                 *       "message": "No fue posible completar el acceso con el proveedor. Inténtalo otra vez.",
+                 *       "requestId": "req_auth_provider_error"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description No se puede eliminar el último método de acceso disponible. */
+        AuthLastMethodError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_LAST_METHOD",
+                 *       "message": "Agrega otro método de acceso antes de quitar este.",
+                 *       "requestId": "req_auth_last_method"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description El presupuesto disponible para enviar códigos se agotó temporalmente. */
+        AuthCodeUnavailableError: {
+            headers: {
+                /** @description Segundos antes de volver a intentar; propuesta inicial de 30 segundos. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_CODE_UNAVAILABLE",
+                 *       "message": "Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.",
+                 *       "requestId": "req_auth_code_unavailable"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description Solicitud incorrecta o malformada */
         "400Error": {
             headers: {
@@ -2290,8 +2638,138 @@ export interface operations {
                     };
                 };
             };
-            401: components["responses"]["401Error"];
+            /** @description Credenciales inválidas; el mismo error se usa para correo inexistente y contraseña incorrecta. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "unauthenticated",
+                     *       "message": "No fue posible iniciar sesión con esos datos.",
+                     *       "requestId": "req_auth_401_example"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: components["responses"]["422Error"];
+        };
+    };
+    authRequestOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "invitado@ejemplo.co",
+                 *       "purpose": "login",
+                 *       "captchaToken": "captcha_token_abc123"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @example invitado@ejemplo.co
+                     */
+                    email: string;
+                    /**
+                     * @example login
+                     * @constant
+                     */
+                    purpose: "login";
+                    /** @example captcha_token_abc123 */
+                    captchaToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Respuesta neutral; no indica si existe una cuenta. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Si el correo puede recibir un código, lo enviaremos."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NeutralAuthResponse"];
+                };
+            };
+            400: components["responses"]["CaptchaFailedError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["AuthCodeUnavailableError"];
+        };
+    };
+    authVerifyOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "invitado@ejemplo.co",
+                 *       "code": "123456",
+                 *       "purpose": "login"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @example invitado@ejemplo.co
+                     */
+                    email: string;
+                    /** @example 123456 */
+                    code: string;
+                    /**
+                     * @example login
+                     * @constant
+                     */
+                    purpose: "login";
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly). */
+            200: {
+                headers: {
+                    /** @description Cookie __Secure-refresh (HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth, sin Domain). */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "accessToken": "<access-token>",
+                     *       "user": {
+                     *         "id": "usr_1001",
+                     *         "email": "invitado@ejemplo.co",
+                     *         "fullName": "Invitado",
+                     *         "role": "owner",
+                     *         "tenantId": "ten_8811",
+                     *         "companyName": "Modas Medellín"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuthSession"];
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
         };
     };
     authSignup: {
@@ -2303,106 +2781,193 @@ export interface operations {
         };
         requestBody: {
             content: {
+                /**
+                 * @example {
+                 *       "email": "invitado@ejemplo.co",
+                 *       "captchaToken": "captcha_token_abc123"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Respuesta neutral; no indica si existe una cuenta. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "message": "Si el correo puede recibir un código, lo enviaremos."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NeutralAuthResponse"];
+                };
+            };
+            400: components["responses"]["CaptchaFailedError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["AuthCodeUnavailableError"];
+        };
+    };
+    authVerifySignupCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "invitado@ejemplo.co",
+                 *       "code": "123456"
+                 *     }
+                 */
                 "application/json": {
-                    /** @example Modas Medellín S.A.S. */
-                    companyName: string;
-                    /** @example Invitado */
-                    fullName: string;
                     /**
                      * Format: email
                      * @example invitado@ejemplo.co
                      */
                     email: string;
-                    /**
-                     * Format: password
-                     * @example ClaveSegura123!
-                     */
-                    password: string;
-                    /** @example true */
-                    acceptedTerms: boolean;
-                    /** @example captcha_token_abc123 */
-                    captchaToken: string;
+                    /** @example 123456 */
+                    code: string;
                 };
             };
         };
         responses: {
-            /** @description Respuesta neutral para prevenir enumeración de correos */
-            200: {
+            /** @description Código válido; emite cookie HttpOnly de registro, corta y de un solo uso. */
+            204: {
                 headers: {
+                    /** @description Cookie de registro de 15 minutos. El prefijo __Host- requiere Secure, Path=/ y ausencia de Domain. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
+    authCompleteSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "fullName": "Invitado",
+                 *       "businessName": "Modas Medellín",
+                 *       "acceptTerms": true,
+                 *       "password": "ClaveSegura123!"
+                 *     }
+                 */
+                "application/json": {
+                    /** @example Invitado */
+                    fullName: string;
+                    /** @example Modas Medellín */
+                    businessName: string;
+                    /**
+                     * @description Consentimiento explícito; la API registra la versión aceptada y su fecha.
+                     * @example true
+                     * @constant
+                     */
+                    acceptTerms: true;
+                    /**
+                     * Format: password
+                     * @description Opcional; puede configurarse luego desde Métodos de acceso.
+                     * @example ClaveSegura123!
+                     */
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Registro completado y sesión iniciada. */
+            201: {
+                headers: {
+                    /** @description Cookie refresh HttpOnly para la sesión creada. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @example Si el correo es válido y no está registrado, recibirás un enlace de verificación. */
-                        message: string;
-                    };
+                    /**
+                     * @example {
+                     *       "accessToken": "<access-token>",
+                     *       "user": {
+                     *         "id": "usr_1001",
+                     *         "email": "invitado@ejemplo.co",
+                     *         "fullName": "Invitado",
+                     *         "role": "owner",
+                     *         "tenantId": "ten_8811",
+                     *         "companyName": "Modas Medellín"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuthSession"];
                 };
             };
+            401: components["responses"]["AuthSignupSessionExpiredError"];
             422: components["responses"]["422Error"];
         };
     };
-    authVerifyEmail: {
+    authGoogleStart: {
         parameters: {
-            query?: never;
+            query: {
+                /** @example login */
+                intent: "login" | "signup";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example vtok_9876543210 */
-                    token: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Correo verificado correctamente */
-            200: {
+            /** @description Redirección a Google; no incluye tokens de SalePilot. */
+            302: {
                 headers: {
+                    Location?: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        /** @example Correo verificado exitosamente. */
-                        message: string;
-                    };
-                };
+                content?: never;
             };
-            400: components["responses"]["400Error"];
+            502: components["responses"]["AuthProviderError"];
         };
     };
-    authResendVerification: {
+    authGoogleCallback: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Código OAuth de Google, validado únicamente por la API. */
+                code?: string;
+                /** @description State aleatorio, opaco, de corta duración y un solo uso, vinculado a la intención y al retorno permitido. La API valida state antes de aceptar el callback. */
+                state?: string;
+                /** @description Error devuelto por el proveedor. */
+                error?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * Format: email
-                     * @example carlos.mendoza@ejemplo.co
-                     */
-                    email: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Respuesta neutral */
-            200: {
+            /** @description Redirige al front con el catálogo cerrado: ok/login, ok/welcome, ok/identity_linked, new/google_signup_required, error/oauth_failed o error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL. */
+            302: {
                 headers: {
+                    Location?: string;
+                    /** @description En login existente establece cookie refresh HttpOnly; para link conserva la sesión activa. Para identidad Google nueva emite __Host-signup_session de 15 minutos, HttpOnly, Secure, SameSite=Lax, Path=/ y sin Domain; la creación de la cuenta requiere luego aceptación de términos en /auth/signup/complete. El front obtiene el access token tras login por /auth/refresh. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        /** @example Si la cuenta requiere verificación, se ha reenviado el mensaje. */
-                        message: string;
-                    };
-                };
+                content?: never;
             };
+            502: components["responses"]["AuthProviderError"];
         };
     };
     authForgotPassword: {
@@ -2414,28 +2979,41 @@ export interface operations {
         };
         requestBody: {
             content: {
+                /**
+                 * @example {
+                 *       "email": "carlos.mendoza@ejemplo.co",
+                 *       "captchaToken": "captcha_token_abc123"
+                 *     }
+                 */
                 "application/json": {
                     /**
                      * Format: email
                      * @example carlos.mendoza@ejemplo.co
                      */
                     email: string;
+                    /** @example captcha_token_abc123 */
+                    captchaToken: string;
                 };
             };
         };
         responses: {
-            /** @description Respuesta neutral */
-            200: {
+            /** @description Respuesta neutral; no indica si existe una cuenta. */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @example Si el correo está registrado, se enviarán las instrucciones. */
-                        message: string;
-                    };
+                    /**
+                     * @example {
+                     *       "message": "Si el correo puede recibir instrucciones, las enviaremos."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NeutralAuthResponse"];
                 };
             };
+            400: components["responses"]["CaptchaFailedError"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["AuthCodeUnavailableError"];
         };
     };
     authResetPassword: {
@@ -2450,6 +3028,19 @@ export interface operations {
                 "application/json": {
                     /** @example rtok_1234567890 */
                     token: string;
+                    /**
+                     * Format: password
+                     * @example NuevaClave2026!
+                     */
+                    newPassword: string;
+                } | {
+                    /**
+                     * Format: email
+                     * @example carlos.mendoza@ejemplo.co
+                     */
+                    email: string;
+                    /** @example 123456 */
+                    code: string;
                     /**
                      * Format: password
                      * @example NuevaClave2026!
@@ -2471,6 +3062,8 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["AuthCodeInvalidError"];
+            422: components["responses"]["422Error"];
         };
     };
     authRefresh: {
@@ -2491,6 +3084,11 @@ export interface operations {
                     "application/json": {
                         /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
                         accessToken: string;
+                        /**
+                         * @description Segundos de vigencia del access token desde que se emite.
+                         * @example 900
+                         */
+                        expiresIn: number;
                     };
                 };
             };
@@ -2529,16 +3127,198 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Perfil de usuario actual */
+            /** @description Perfil actual con pertenencias, métodos de acceso y estado de onboarding. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["User"];
+                    /**
+                     * @example {
+                     *       "id": "usr_1001",
+                     *       "email": "invitado@ejemplo.co",
+                     *       "fullName": "Invitado",
+                     *       "role": "owner",
+                     *       "tenantId": "ten_8811",
+                     *       "companyName": "Modas Medellín",
+                     *       "memberships": [
+                     *         {
+                     *           "tenantId": "ten_8811",
+                     *           "name": "Modas Medellín",
+                     *           "role": "owner"
+                     *         }
+                     *       ],
+                     *       "activeTenantId": "ten_8811",
+                     *       "methods": {
+                     *         "password": true,
+                     *         "google": false,
+                     *         "identities": []
+                     *       },
+                     *       "onboarding": {
+                     *         "status": "in_progress"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuthProfile"];
                 };
             };
             401: components["responses"]["401Error"];
+        };
+    };
+    authSwitchTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "tenantId": "ten_8811"
+                 *     }
+                 */
+                "application/json": {
+                    /** @example ten_8811 */
+                    tenantId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Nuevo access token para el negocio activo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "accessToken": "<access-token>",
+                     *       "activeTenantId": "ten_8811"
+                     *     }
+                     */
+                    "application/json": {
+                        /** @example <access-token> */
+                        accessToken: string;
+                        /**
+                         * @description Segundos de vigencia del access token desde que se emite.
+                         * @example 900
+                         */
+                        expiresIn: number;
+                        /** @example ten_8811 */
+                        activeTenantId: string;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    authSetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    newPassword: string;
+                    /** Format: password */
+                    currentPassword: string;
+                } | {
+                    /** Format: password */
+                    newPassword: string;
+                    /** @example 123456 */
+                    reauthCode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Contraseña establecida o actualizada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    authGoogleLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "returnTo": "/acceso/metodos"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @example /acceso/metodos
+                     * @enum {string}
+                     */
+                    returnTo: "/acceso/metodos";
+                };
+            };
+        };
+        responses: {
+            /** @description URL de autorización para navegar al proveedor; no es un token de SalePilot. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth?client_id=example"
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @example https://accounts.google.com/o/oauth2/v2/auth?client_id=example
+                         */
+                        authorizationUrl: string;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            502: components["responses"]["AuthProviderError"];
+        };
+    };
+    authDeleteIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identidad desvinculada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["AuthLastMethodError"];
         };
     };
     listConversations: {
@@ -3709,6 +4489,61 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    updateOnboardingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "sells": "ropa",
+                 *       "alreadySelling": true,
+                 *       "country": "CO",
+                 *       "currency": "COP"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description Descripción opcional de lo que vende el negocio; no se define taxonomía cerrada en esta versión.
+                     * @example ropa
+                     */
+                    sells?: string;
+                    /** @example true */
+                    alreadySelling?: boolean;
+                    /**
+                     * @description País disponible en v1. Código ISO 3166-1 alpha-2.
+                     * @default CO
+                     * @example CO
+                     * @enum {string}
+                     */
+                    country?: "CO";
+                    /**
+                     * @description Única moneda disponible en v1. Código ISO 4217.
+                     * @default COP
+                     * @example COP
+                     * @enum {string}
+                     */
+                    currency?: "COP";
+                };
+            };
+        };
+        responses: {
+            /** @description Perfil de onboarding guardado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getOnboardingProgress: {

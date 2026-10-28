@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,8 +9,12 @@ import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
 import { setCaptchaAdapter, initCaptcha } from '@/shared/captcha';
 import { Register } from '@/features/auth/pages/Register';
-import { VerifyEmail } from '@/features/auth/pages/VerifyEmail';
+import { MOCK_SIGNUP_CODE, resetSignupMock } from '@/mocks/authSignupHandlers';
 import { OnboardingChecklist } from '@/features/onboarding/components/OnboardingChecklist';
+
+const { startSession } = vi.hoisted(() => ({ startSession: vi.fn() }));
+
+vi.mock('@/features/auth/model/AuthContext', () => ({ useAuth: () => ({ startSession }) }));
 
 const wrap = (ui: React.ReactNode, path = '/') => (
   <StrictMode>
@@ -28,98 +32,163 @@ const wrap = (ui: React.ReactNode, path = '/') => (
   </StrictMode>
 );
 
-const fill = () => {
-  fireEvent.change(screen.getByLabelText(/nombre de la empresa/i), { target: { value: 'Modas Medellín' } });
-  fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Carlos Mendoza' } });
+const goToCodeStep = async () => {
   fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
-  fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'clave1234' } });
+  fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+  await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+};
+
+const pasteCode = (code: string) => {
+  fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => code } });
+};
+
+const goToDetailsStep = async () => {
+  await goToCodeStep();
+  pasteCode(MOCK_SIGNUP_CODE);
+  await screen.findByRole('heading', { level: 1, name: /datos de tu negocio/i });
+};
+
+const fillDetails = () => {
+  fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Carlos Mendoza' } });
+  fireEvent.change(screen.getByLabelText(/nombre del negocio/i), { target: { value: 'Modas Medellín' } });
 };
 
 describe('Registro', { timeout: 30_000 }, () => {
+  beforeEach(() => {
+    resetSignupMock();
+    startSession.mockClear();
+  });
   afterEach(() => initCaptcha());
 
-  it('starts with the terms unchecked and shows Spanish validation messages', async () => {
+  it('starts at the email step without promising trial days or a card-free trial', () => {
     render(wrap(<Register />));
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: /crear cuenta y comenzar gratis/i }));
-    expect(await screen.findByText(/el nombre de la empresa debe tener al menos 2 caracteres/i)).toBeInTheDocument();
-    expect(screen.getByText(/debes aceptar los términos/i)).toBeInTheDocument();
-  });
-
-  it('does not promise trial days or a Pro plan that the server has not confirmed', () => {
-    render(wrap(<Register />));
+    expect(screen.getByRole('heading', { level: 1, name: /crea tu cuenta/i })).toHaveFocus();
+    expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
     expect(screen.queryByText(/14 días/)).toBeNull();
     expect(screen.queryByText(/sin tarjeta/i)).toBeNull();
+  });
+
+  it('shows a Spanish validation message for an invalid email and does not call the server', async () => {
+    let called = false;
+    server.use(http.post('/api/v1/auth/signup', () => { called = true; return new HttpResponse(null, { status: 202 }); }));
+    render(wrap(<Register />));
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'no-es-correo' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    expect(await screen.findByText(/correo electrónico inválido/i)).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 
   it('never sends a made-up captcha token', async () => {
     setCaptchaAdapter({ execute: async () => ({ success: true }) });
     let called = false;
-    server.use(http.post('/api/v1/auth/signup', () => { called = true; return HttpResponse.json({ message: 'x' }); }));
+    server.use(http.post('/api/v1/auth/signup', () => { called = true; return new HttpResponse(null, { status: 202 }); }));
     render(wrap(<Register />));
-    fill();
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /crear cuenta y comenzar gratis/i }));
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/verificación de seguridad/i);
     expect(called).toBe(false);
   });
 
-  it('shows the neutral confirmation using the trial days that the server defines', async () => {
+  it('requests the code with the captcha token and moves to the neutral code step', async () => {
     let body: Record<string, unknown> = {};
-    server.use(http.post('/api/v1/auth/signup', async ({ request }) => { body = (await request.json()) as Record<string, unknown>; return HttpResponse.json({ message: 'ok' }); }));
+    server.use(http.post('/api/v1/auth/signup', async ({ request }) => { body = (await request.json()) as Record<string, unknown>; return HttpResponse.json({ message: 'ok' }, { status: 202 }); }));
     render(wrap(<Register />));
-    fill();
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /crear cuenta y comenzar gratis/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /revisa tu correo/i })).toBeInTheDocument();
-    const proTrialDays = db.billingPlans.find((plan) => plan.id === 'plan_pro')?.trialDays;
-    expect(screen.getByText(new RegExp(`prueba de ${proTrialDays} días`))).toBeInTheDocument();
+    await goToCodeStep();
+    expect(body.email).toBe('carlos@ejemplo.co');
     expect(String(body.captchaToken)).toMatch(/^mock_captcha_token_signup_/);
-    expect(body.acceptedTerms).toBe(true);
+    expect(body).not.toHaveProperty('acceptedTerms');
+    expect(screen.getByText(/si el correo puede recibir un código, enviamos uno a carlos@ejemplo\.co/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /escribe el código/i })).toHaveFocus();
+    expect(screen.getByText(/puedes pedir otro código en \d+ s/i)).toBeInTheDocument();
   });
 
-  it('explains rate limiting and shows the request id', async () => {
-    server.use(http.post('/api/v1/auth/signup', () => HttpResponse.json({ code: 'rate_limited', message: 'x', requestId: 'req_reg_1' }, { status: 429 })));
+  it('shows one message for a wrong or expired code and stays on the code step', async () => {
     render(wrap(<Register />));
-    fill();
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /crear cuenta y comenzar gratis/i }));
+    await goToCodeStep();
+    pasteCode('000000');
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/demasiados intentos de registro/i);
-    expect(alert).toHaveTextContent(/req_reg_1/);
+    expect(alert).toHaveTextContent(/código incorrecto o vencido/i);
+    expect(alert).toHaveTextContent(/req_auth_code_invalid/);
+    expect(screen.getByRole('heading', { level: 1, name: /escribe el código/i })).toBeInTheDocument();
   });
-});
 
-describe('Verificación de correo', { timeout: 30_000 }, () => {
-  it('consumes the one-time token only once even when React mounts twice', async () => {
-    let calls = 0;
-    server.use(http.post('/api/v1/auth/verify-email', () => { calls += 1; return HttpResponse.json({ message: 'ok' }); }));
-    render(wrap(<VerifyEmail />, '/verify-email?token=abc'));
-    expect(await screen.findByRole('heading', { level: 1, name: /correo verificado/i })).toBeInTheDocument();
-    expect(calls).toBe(1);
-    expect(screen.queryByText(/14 días/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /configurar mi negocio/i }));
+  it('accepts typing digits one by one and verifies when the sixth is entered', async () => {
+    render(wrap(<Register />));
+    await goToCodeStep();
+    [...MOCK_SIGNUP_CODE].forEach((digit, index) => {
+      fireEvent.change(screen.getByLabelText(`Dígito ${index + 1} de 6`), { target: { value: digit } });
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: /datos de tu negocio/i })).toBeInTheDocument();
+  });
+
+  it('explains rate limiting with the Retry-After seconds and the request id', async () => {
+    server.use(http.post('/api/v1/auth/signup', () => HttpResponse.json({ code: 'AUTH_RATE_LIMITED', message: 'x', requestId: 'req_rl_1' }, { status: 429, headers: { 'Retry-After': '45' } })));
+    render(wrap(<Register />));
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/espera 45 s/i);
+    expect(alert).toHaveTextContent(/req_rl_1/);
+  });
+
+  it('keeps the terms unchecked, shows the pending legal notice and validates in Spanish', async () => {
+    render(wrap(<Register />));
+    await goToDetailsStep();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByText(/términos y privacidad: pendiente/i)).toBeInTheDocument();
+    expect(screen.getByText(/instrucción: no uses un texto inventado/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
+    expect(await screen.findByText(/el nombre completo debe tener al menos 2 caracteres/i)).toBeInTheDocument();
+    expect(screen.getByText(/debes aceptar los términos/i)).toBeInTheDocument();
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
+  it('rejects a weak optional password but allows leaving it empty', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(http.post('/api/v1/auth/signup/complete', async ({ request }) => {
+      body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ accessToken: 't', user: { id: 'u', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'ten', companyName: 'Modas Medellín' } }, { status: 201 });
+    }));
+    render(wrap(<Register />));
+    await goToDetailsStep();
+    fillDetails();
+    fireEvent.change(screen.getByLabelText(/contraseña \(opcional\)/i), { target: { value: 'corta' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
+    expect(await screen.findByText(/al menos 8 caracteres/i)).toBeInTheDocument();
+    expect(startSession).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/contraseña \(opcional\)/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
+    await waitFor(() => expect(startSession).toHaveBeenCalledTimes(1));
+    expect(body).toEqual({ fullName: 'Carlos Mendoza', businessName: 'Modas Medellín', acceptTerms: true });
+  });
+
+  it('completes the signup, starts the session in memory and goes to the activation guide', async () => {
+    render(wrap(<Register />));
+    await goToDetailsStep();
+    fillDetails();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
     expect(await screen.findByText('Pantalla de activación')).toBeInTheDocument();
+    expect(startSession).toHaveBeenCalledWith('mock_jwt_token_signup', expect.objectContaining({ email: 'carlos@ejemplo.co', role: 'owner' }));
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 
-  it('offers a new link when the token expired', async () => {
-    server.use(http.post('/api/v1/auth/verify-email', () => HttpResponse.json({ code: 'token_expired', message: 'x', requestId: 'r' }, { status: 410 })));
-    render(wrap(<VerifyEmail />, '/verify-email?token=viejo'));
-    expect(await screen.findByRole('heading', { level: 1, name: /el enlace venció/i })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/correo registrado/i), { target: { value: 'carlos@ejemplo.co' } });
-    fireEvent.click(screen.getByRole('button', { name: /reenviar correo de verificación/i }));
-    expect(await screen.findByText(/se ha reenviado el mensaje/i)).toBeInTheDocument();
-    expect(screen.getByText(/puedes pedir un nuevo enlace en 60 segundos/i)).toBeInTheDocument();
-  });
-
-  it('shows an invalid link without calling the server when there is no token', async () => {
-    let calls = 0;
-    server.use(http.post('/api/v1/auth/verify-email', () => { calls += 1; return HttpResponse.json({ message: 'ok' }); }));
-    render(wrap(<VerifyEmail />, '/verify-email'));
-    expect(await screen.findByRole('heading', { level: 1, name: /enlace no válido/i })).toBeInTheDocument();
-    expect(calls).toBe(0);
+  it('goes back to the email step when the signup session expired', async () => {
+    server.use(http.post('/api/v1/auth/signup/complete', () => HttpResponse.json({ code: 'AUTH_SIGNUP_SESSION_EXPIRED', message: 'x', requestId: 'req_exp' }, { status: 401 })));
+    render(wrap(<Register />));
+    await goToDetailsStep();
+    fillDetails();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tu verificación venció/i);
+    expect(await screen.findByRole('heading', { level: 1, name: /crea tu cuenta/i })).toBeInTheDocument();
   });
 });
+
+
 
 describe('Guía de activación', { timeout: 30_000 }, () => {
   beforeEach(() => db.reset());

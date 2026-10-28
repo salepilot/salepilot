@@ -1,5 +1,11 @@
 import React from 'react';
 
+/** Nombres de atributos y de la política de tipos de confianza (no son texto visible). */
+const ATTR = { rel: 'rel', target: 'target', src: 'src' } as const;
+const LINK_REL = 'noopener noreferrer';
+const LINK_TARGET = '_blank';
+const POLICY_NAME = 'salepilot-safe-html';
+
 interface SafeHtmlProps {
   html: string;
   className?: string;
@@ -73,10 +79,10 @@ function sanitizeChildren(source: Node, target: Node, doc: Document): void {
       return;
     }
     if (tag === 'a') {
-      clean.setAttribute('rel', 'noopener noreferrer');
-      clean.setAttribute('target', '_blank');
+      clean.setAttribute(ATTR.rel, LINK_REL);
+      clean.setAttribute(ATTR.target, LINK_TARGET);
     }
-    if (tag === 'img' && !clean.hasAttribute('src')) return;
+    if (tag === 'img' && !clean.hasAttribute(ATTR.src)) return;
     if (tag !== 'img' && tag !== 'br') sanitizeChildren(child, clean, doc);
     target.appendChild(clean);
   });
@@ -109,7 +115,7 @@ function createPolicy(): HtmlPolicy {
   const factory: unknown = window.trustedTypes;
   if (!isTrustedTypesFactory(factory)) return fallback;
   try {
-    const created = factory.createPolicy('salepilot-safe-html', { createHTML: sanitizeHtml });
+    const created = factory.createPolicy(POLICY_NAME, { createHTML: sanitizeHtml });
     return { createHTML: (input) => String(created.createHTML(input)) };
   } catch {
     return fallback;

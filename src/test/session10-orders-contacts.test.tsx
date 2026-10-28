@@ -4,8 +4,6 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { ApiError } from '@/shared/api';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, waitFor } from './test-utils';
-import { AppProviders } from '@/app/providers';
-import { MemoryRouter } from 'react-router-dom';
 import { sanitizeCsvField, generateCsv } from '@/features/orders/components/csvUtils';
 import { can } from '@/shared/permissions';
 import { MaskedValue } from '@/shared/ui/molecules';

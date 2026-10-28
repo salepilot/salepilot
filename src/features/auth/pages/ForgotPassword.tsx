@@ -3,10 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Card, Badge, Button } from '@/shared/ui';
 import { Mail, ArrowLeft } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { AUTH_PATHS } from '@/app/router/paths';
 import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
 import { useForgotPasswordMutation } from '../api/useAuthApi';
 import { type ForgotPasswordFormValues } from '../model/validation';
+
+const FORGOT_PASSWORD_ACTION = 'forgot_password';
 
 export const ForgotPassword = () => {
   const { t } = useTranslation();
@@ -16,7 +19,9 @@ export const ForgotPassword = () => {
 
   const handleForgotPassword = async (data: ForgotPasswordFormValues) => {
     try {
-      await forgotPasswordMutation.mutateAsync(data.email);
+      const captcha = await executeInvisibleCaptcha(FORGOT_PASSWORD_ACTION);
+      if (!captcha.success || !captcha.token) return;
+      await forgotPasswordMutation.mutateAsync({ email: data.email, captchaToken: captcha.token });
     } catch {
       // La respuesta es siempre neutra para no revelar si el correo existe.
     } finally {

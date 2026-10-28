@@ -20,7 +20,7 @@ describe('Arquitectura: app → features → shared', () => {
       for (const file of listFiles(join(FEATURES, feature))) {
         const source = readFileSync(file, 'utf8');
         for (const other of featureNames.filter((name) => name !== feature)) {
-          if (new RegExp(`from '@/features/${other}[/']`).test(source) || new RegExp(`from '(\.\./)+${other}/`).test(source)) {
+          if (new RegExp(`from '@/features/${other}[/']`).test(source) || new RegExp(`from '([.][.]/)+${other}/`).test(source)) {
             offenders.push(`${relative(SRC, file)} → ${other}`);
           }
         }

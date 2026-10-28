@@ -7,7 +7,6 @@ import { db } from './db';
 
 type CatalogProduct = components['schemas']['CatalogProduct'];
 type CatalogProductInput = components['schemas']['CatalogProductInput'];
-type CatalogVariantInput = components['schemas']['CatalogProductVariantInput'];
 type ProductFixture = (typeof db.products)[number];
 
 const filtersSchema = z.object({

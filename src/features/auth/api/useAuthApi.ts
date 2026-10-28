@@ -43,19 +43,31 @@ export const useLoginMutation = () => {
   });
 };
 
-export const useSignupMutation = () => {
+/** Registro paso 1: pide el código. La respuesta es neutra (no revela si el correo ya tiene cuenta). */
+export const useRequestSignupCodeMutation = () => {
   return useMutation({
-    mutationFn: async (body: {
-      companyName: string;
-      fullName: string;
-      email: string;
-      password: string;
-      acceptedTerms: boolean;
-      captchaToken: string;
-    }) => {
-      const response = await apiClient.POST('/auth/signup', {
-        body,
-      });
+    mutationFn: async (body: { email: string; captchaToken: string }) => {
+      await apiClient.POST('/auth/signup', { body });
+      return true;
+    },
+  });
+};
+
+/** Registro paso 2: valida el código; el servidor deja la cookie de registro (HttpOnly). */
+export const useVerifySignupCodeMutation = () => {
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => {
+      await apiClient.POST('/auth/signup/verify', { body });
+      return true;
+    },
+  });
+};
+
+/** Registro paso 3: crea el negocio y la sesión. */
+export const useCompleteSignupMutation = () => {
+  return useMutation({
+    mutationFn: async (body: { fullName: string; businessName: string; acceptTerms: true; password?: string }) => {
+      const response = await apiClient.POST('/auth/signup/complete', { body });
 
       if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;
@@ -81,9 +93,9 @@ export const useLogoutMutation = () => {
 
 export const useForgotPasswordMutation = () => {
   return useMutation({
-    mutationFn: async (email: string) => {
+    mutationFn: async ({ email, captchaToken }: { email: string; captchaToken: string }) => {
       const response = await apiClient.POST('/auth/forgot-password', {
-        body: { email },
+        body: { email, captchaToken },
       });
 
       if (response.error || !response.data) {
@@ -106,19 +118,6 @@ export const useResetPasswordMutation = () => {
         throw new Error(EMPTY_AUTH_ERROR);
       }
 
-      return response.data;
-    },
-  });
-};
-
-export const useVerifyEmailMutation = () => {
-  return useMutation({
-    mutationFn: async (token: string) => {
-      const response = await apiClient.POST('/auth/verify-email', {
-        body: { token },
-      });
-
-      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;
     },
   });

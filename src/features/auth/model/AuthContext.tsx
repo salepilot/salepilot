@@ -4,13 +4,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
 import { can, type PermissionAction } from '@/shared/permissions';
 import type { User } from '@/shared/entitlements';
+import { Dialog, Button } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { ACTIVITY_EVENTS, AUTH_CHANNEL, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER } from './auth.session.constants';
 
 type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
   isLoadingSession: boolean;
   inactivityWarning: boolean;
-  login: (email: string, password?: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<boolean>;
+  /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
+  startSession: (accessToken: string, user: User) => void;
   logout: () => Promise<void>;
   can: (action: PermissionAction) => boolean;
   dismissInactivityWarning: () => void;
@@ -25,10 +30,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [inactivityWarning, setInactivityWarning] = useState(false);
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { client: realtimeClient } = useRealtime();
 
-  const lastActivityRef = useRef<number>(Date.now());
+  const lastActivityRef = useRef<number>(0);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
 
   const performLogoutLocal = useCallback(async () => {
@@ -91,11 +97,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // BroadcastChannel for cross-tab logout synchronization
   useEffect(() => {
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
-      const channel = new BroadcastChannel('auth_sync');
+      const channel = new BroadcastChannel(AUTH_CHANNEL);
       broadcastChannelRef.current = channel;
 
       channel.onmessage = (event) => {
-        if (event.data && event.data.type === 'LOGOUT') {
+        if (event.data && event.data.type === LOGOUT_MESSAGE) {
           void performLogoutLocal();
         }
       };
@@ -117,8 +123,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
-    events.forEach((ev) => window.addEventListener(ev, resetTimer));
+    lastActivityRef.current = Date.now();
+    ACTIVITY_EVENTS.forEach((ev) => window.addEventListener(ev, resetTimer));
 
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - lastActivityRef.current;
@@ -130,7 +136,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }, 10000);
 
     return () => {
-      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      ACTIVITY_EVENTS.forEach((ev) => window.removeEventListener(ev, resetTimer));
       window.clearInterval(interval);
     };
   }, [user, inactivityWarning, logout]);
@@ -144,11 +150,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     previousTenantIdRef.current = user?.tenantId;
   }, [user?.tenantId, queryClient]);
 
-  const login = async (emailOrUsername: string, password?: string): Promise<boolean> => {
+  const startSession = (accessToken: string, sessionUser: User): void => {
+    setAccessToken(accessToken);
+    setUser(sessionUser);
+    realtimeClient.connect();
+  };
+
+  const login = async (email: string, password: string): Promise<boolean> => {
     const res = await apiClient.POST('/auth/login', {
       body: {
-        email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@ejemplo.co`,
-        password: password || 'ClaveSegura123!',
+        email,
+        password,
       },
     });
 
@@ -182,10 +194,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   if (isLoadingSession) {
     return (
-      <div className="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center text-white z-50">
-        <div className="w-12 h-12 border-4 border-[var(--color-warning)] border-t-transparent rounded-full animate-spin mb-4" />
-        <h1 className="text-lg font-semibold tracking-wide">Iniciando sesión segura…</h1>
-        <p className="text-xs text-slate-400 mt-1">Restaurando credenciales y canal en tiempo real</p>
+      <div role="status" className="fixed inset-0 bg-[var(--color-surface-subtle)] flex flex-col items-center justify-center text-[var(--color-text)] z-50">
+        <div aria-hidden="true" className="w-12 h-12 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mb-4" />
+        <h1 className="text-lg font-semibold">{t('session.restoringTitle')}</h1>
+        <p className="text-xs text-[var(--color-text-muted)] mt-1">{t('session.restoringDesc')}</p>
       </div>
     );
   }
@@ -198,42 +210,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         isLoadingSession,
         inactivityWarning,
         login,
+        startSession,
         logout,
         can: hasPermission,
         dismissInactivityWarning,
       }}
     >
       {children}
-      {inactivityWarning && (
-        <div role="alertdialog" aria-modal="true" className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-[var(--color-surface)] dark:bg-slate-900 rounded-lg p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Aviso de inactividad</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
-              Tu sesión está a punto de expirar por inactividad. ¿Deseas continuar trabajando?
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => void logout()}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
-              >
-                Cerrar sesión
-              </button>
-              <button
-                onClick={dismissInactivityWarning}
-                className="px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors shadow-sm"
-              >
-                Continuar sesión
-              </button>
-            </div>
-          </div>
+      <Dialog isOpen={inactivityWarning} onClose={dismissInactivityWarning} maxWidth="sm" title={t('session.inactivityTitle')} description={t('session.inactivityBody')} showCloseButton={false}>
+        <div className="flex justify-end gap-3 pt-2">
+          <Button variant="outline" onClick={() => void logout()}>
+            {t('session.logout')}
+          </Button>
+          <Button variant="primary" onClick={dismissInactivityWarning}>
+            {t('session.keepWorking')}
+          </Button>
         </div>
-      )}
+      </Dialog>
     </AuthContext.Provider>
   );
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  if (!context) throw new Error(MISSING_AUTH_PROVIDER);
   return context;
 };

@@ -9,7 +9,6 @@ export const AUTH_PATHS = {
   signup: '/signup',
   register: '/register',
   forgotPassword: '/forgot-password',
-  verifyEmail: '/verify-email',
   resetPassword: '/reset-password',
   acceptInvitation: '/accept-invitation',
   terms: '/terminos',
