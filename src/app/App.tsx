@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import { useTranslation } from '@/shared/i18n';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
@@ -7,10 +6,17 @@ import { GuestOnly, RequireAuth, RequireRole } from './router';
 import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
 import { AppLayout, AuthLayout } from './layouts';
 import { useAuth } from '@/features/auth';
-import { Skeleton } from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
+import {
+  AuthPageSkeleton,
+  InternalPageSkeleton,
+  LegalDocumentSkeleton,
+  MarketingLandingSkeleton,
+  StorefrontLegalPolicySkeleton,
+  StorefrontPageSkeleton,
+} from './components/PageSkeletons';
 
 const MarketingLandingPage = lazy(() => import('./pages/MarketingLandingPage').then((m) => ({ default: m.MarketingLandingPage })));
 
@@ -58,24 +64,6 @@ const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m
 
 const FALLBACK_HOST = 'localhost';
 
-const PageSkeletonLoader = () => {
-  const { t } = useTranslation();
-  return (
-  <div className="p-4 sm:p-8 space-y-6 max-w-5xl mx-auto w-full animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
-    <div className="flex items-center justify-between gap-4">
-      <Skeleton className="h-8 w-48 rounded-xl" />
-      <Skeleton className="h-8 w-24 rounded-xl" />
-    </div>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <Skeleton className="h-28 w-full rounded-2xl" />
-      <Skeleton className="h-28 w-full rounded-2xl" />
-      <Skeleton className="h-28 w-full rounded-2xl" />
-    </div>
-    <Skeleton className="h-72 w-full rounded-2xl" />
-  </div>
-  );
-};
-
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
@@ -108,23 +96,25 @@ export const PanelEntryRoute = () => {
   return isAuthenticated ? (
     <Navigate to={`/${PANEL_PATHS.dashboard}`} replace />
   ) : (
-    <MarketingLandingPage />
+    <Suspense fallback={<MarketingLandingSkeleton />}>
+      <MarketingLandingPage />
+    </Suspense>
   );
 };
 
 // 1. PANEL ROUTER: public authentication and private administration routes
 export const panelRoutes = createRoutesFromElements(
-  <Route element={<ErrorBoundary><Suspense fallback={<PageSkeletonLoader />}><Outlet /></Suspense></ErrorBoundary>}>
+  <Route element={<ErrorBoundary><Suspense fallback={<InternalPageSkeleton />}><Outlet /></Suspense></ErrorBoundary>}>
     <Route element={<AuthLayout />}>
-      <Route path={AUTH_PATHS.login} element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path={AUTH_PATHS.signup} element={<GuestOnly><RegisterRoute /></GuestOnly>} />
-      <Route path={AUTH_PATHS.forgotPassword} element={<GuestOnly><ForgotPassword /></GuestOnly>} />
-      <Route path={AUTH_PATHS.accessReturn} element={<AccessReturn />} />
+      <Route path={AUTH_PATHS.login} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><Login /></GuestOnly></Suspense>} />
+      <Route path={AUTH_PATHS.signup} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><RegisterRoute /></GuestOnly></Suspense>} />
+      <Route path={AUTH_PATHS.forgotPassword} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><ForgotPassword /></GuestOnly></Suspense>} />
+      <Route path={AUTH_PATHS.accessReturn} element={<Suspense fallback={<AuthPageSkeleton />}><AccessReturn /></Suspense>} />
       <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
-      <Route path={AUTH_PATHS.resetPassword} element={<ResetPassword />} />
-      <Route path={AUTH_PATHS.acceptInvitation} element={<AcceptInvitation />} />
-      <Route path={AUTH_PATHS.terms} element={<TermsPage />} />
-      <Route path={AUTH_PATHS.privacy} element={<PrivacyPage />} />
+      <Route path={AUTH_PATHS.resetPassword} element={<Suspense fallback={<AuthPageSkeleton />}><ResetPassword /></Suspense>} />
+      <Route path={AUTH_PATHS.acceptInvitation} element={<Suspense fallback={<AuthPageSkeleton />}><AcceptInvitation /></Suspense>} />
+      <Route path={AUTH_PATHS.terms} element={<Suspense fallback={<LegalDocumentSkeleton />}><TermsPage /></Suspense>} />
+      <Route path={AUTH_PATHS.privacy} element={<Suspense fallback={<LegalDocumentSkeleton />}><PrivacyPage /></Suspense>} />
     </Route>
 
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
@@ -170,7 +160,7 @@ const marketingRouter = createBrowserRouter(
       <Route
         path="/"
         element={
-          <Suspense fallback={<PageSkeletonLoader />}>
+          <Suspense fallback={<MarketingLandingSkeleton />}>
             <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
           </Suspense>
         }
@@ -178,7 +168,7 @@ const marketingRouter = createBrowserRouter(
       <Route
         path="/landing"
         element={
-          <Suspense fallback={<PageSkeletonLoader />}>
+          <Suspense fallback={<MarketingLandingSkeleton />}>
             <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
           </Suspense>
         }
@@ -190,7 +180,7 @@ const marketingRouter = createBrowserRouter(
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route path={STORE_PATHS.home} element={<Suspense fallback={<PageSkeletonLoader />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
+    <Route path={STORE_PATHS.home} element={<Suspense fallback={<StorefrontPageSkeleton />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
       <Route index element={<StorefrontHome />} />
       <Route path={STORE_PATHS.category} element={<CategoryPage />} />
       <Route path={STORE_PATHS.search} element={<SearchPage />} />
@@ -199,7 +189,7 @@ const storeRouter = createBrowserRouter(
       <Route path={STORE_PATHS.checkout} element={<CheckoutPage />} />
       <Route path={STORE_PATHS.checkoutResult} element={<CheckoutResultPage />} />
       <Route path={STORE_PATHS.order} element={<OrderConfirmationPage />} />
-      <Route path={STORE_PATHS.policy} element={<LegalPolicyPage />} />
+      <Route path={STORE_PATHS.policy} element={<Suspense fallback={<StorefrontLegalPolicySkeleton />}><LegalPolicyPage /></Suspense>} />
       <Route path={STORE_PATHS.notFound} element={<NotFoundPage />} />
     </Route>
   )

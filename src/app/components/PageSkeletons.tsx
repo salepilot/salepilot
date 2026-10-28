@@ -1,0 +1,244 @@
+import { useTranslation } from '@/shared/i18n';
+import { Skeleton } from '@/shared/ui';
+
+export const InternalPageSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-8" aria-busy="true" aria-label={t('common.loading')}>
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-8 w-48 rounded-xl" />
+        <Skeleton className="h-8 w-24 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      </div>
+      <Skeleton className="h-72 w-full rounded-2xl" />
+    </div>
+  );
+};
+
+export const AuthPageSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom"
+      aria-busy="true"
+      aria-label={t('common.loading')}
+    >
+      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
+        <div className="space-y-2 text-center">
+          <Skeleton className="mx-auto h-6 w-28 rounded-full" />
+          <Skeleton className="mx-auto h-8 w-3/4 rounded-lg" />
+          <Skeleton className="mx-auto h-4 w-full max-w-xs rounded" />
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-24 rounded" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-28 rounded" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-11 w-full rounded-xl" />
+        </div>
+        <div className="space-y-2 text-center">
+          <Skeleton className="mx-auto h-4 w-40 rounded" />
+          <Skeleton className="mx-auto h-4 w-32 rounded" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const MarketingLandingSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="min-h-screen animate-pulse bg-[var(--color-surface)] text-[var(--color-text)]" aria-busy="true" aria-label={t('common.loading')}>
+      <Skeleton className="h-10 w-full rounded-none" />
+      <header className="border-b border-[var(--color-border)]">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Skeleton className="h-10 w-[168px] rounded-lg" />
+          <div className="hidden items-center gap-7 md:flex">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Skeleton className="hidden h-11 w-16 sm:block" />
+            <Skeleton className="h-11 w-32 rounded-xl" />
+          </div>
+        </div>
+      </header>
+
+      <main className="overflow-hidden">
+        <section>
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:px-8 lg:py-24">
+            <div className="space-y-5">
+              <Skeleton className="h-7 w-40 rounded-full" />
+              <div className="space-y-3">
+                <Skeleton className="h-10 w-full max-w-xl sm:h-12" />
+                <Skeleton className="h-10 w-11/12 max-w-lg sm:h-12" />
+                <Skeleton className="h-10 w-3/4 max-w-md sm:h-12" />
+              </div>
+              <div className="space-y-2 pt-2">
+                <Skeleton className="h-5 w-full max-w-xl" />
+                <Skeleton className="h-5 w-10/12 max-w-lg" />
+              </div>
+              <div className="flex flex-col gap-3 pt-3 sm:flex-row">
+                <Skeleton className="h-12 w-full rounded-xl sm:w-44" />
+                <Skeleton className="h-12 w-full rounded-xl sm:w-40" />
+              </div>
+            </div>
+
+            <div className="min-h-80 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:min-h-96 sm:rounded-3xl">
+              <div className="flex h-12 items-center gap-2 border-b border-[var(--color-border)] px-4">
+                <Skeleton className="h-2.5 w-2.5 rounded-full" />
+                <Skeleton className="h-2.5 w-2.5 rounded-full" />
+                <Skeleton className="h-2.5 w-2.5 rounded-full" />
+                <Skeleton className="ml-3 h-3 w-16" />
+              </div>
+              <div className="grid min-h-72 sm:min-h-84 sm:grid-cols-[9rem_1fr]">
+                <div className="hidden border-r border-[var(--color-border)] p-4 sm:block">
+                  <Skeleton className="mb-7 h-6 w-24" />
+                  <div className="space-y-3">
+                    <Skeleton className="h-8 w-full rounded-lg" />
+                    <Skeleton className="h-8 w-full rounded-lg" />
+                    <Skeleton className="h-8 w-full rounded-lg" />
+                    <Skeleton className="h-8 w-full rounded-lg" />
+                  </div>
+                </div>
+                <div className="space-y-5 bg-[var(--color-surface-subtle)] p-4 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <Skeleton className="h-5 w-36" />
+                    <Skeleton className="h-6 w-24 rounded-full" />
+                  </div>
+                  <div className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-3 w-1/2" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-16 w-full rounded-xl" />
+                    <div className="flex gap-2">
+                      <Skeleton className="h-7 w-20 rounded-full" />
+                      <Skeleton className="h-7 w-24 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[var(--color-surface-subtle)] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-10 max-w-3xl space-y-4 sm:mb-14">
+              <Skeleton className="mx-auto h-4 w-32" />
+              <Skeleton className="mx-auto h-9 w-full max-w-lg" />
+              <Skeleton className="mx-auto h-5 w-full max-w-2xl" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+};
+
+export const LegalDocumentSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <article className="animate-pulse space-y-4 pb-8" aria-busy="true" aria-label={t('common.loading')}>
+      <header className="space-y-2">
+        <Skeleton className="h-8 w-3/4 rounded-lg" />
+        <Skeleton className="h-4 w-full rounded" />
+        <Skeleton className="h-3 w-28 rounded" />
+      </header>
+
+      <div className="space-y-2 rounded-xl border border-amber-300 bg-[var(--color-warning-bg)] p-3">
+        <Skeleton className="h-4 w-40 rounded" />
+        <Skeleton className="h-3 w-full rounded" />
+      </div>
+
+      <div className="space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6">
+        {Array.from({ length: 5 }, (_, index) => (
+          <section key={index} className="space-y-2">
+            <Skeleton className="h-5 w-2/3 rounded" />
+            <Skeleton className="h-3 w-full rounded" />
+            <Skeleton className="h-3 w-11/12 rounded" />
+          </section>
+        ))}
+      </div>
+
+      <Skeleton className="h-5 w-36 rounded" />
+    </article>
+  );
+};
+
+export const StorefrontPageSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="min-h-screen animate-pulse bg-[var(--color-surface)]" aria-busy="true" aria-label={t('common.loading')}>
+      <header className="border-b border-[var(--color-border)]">
+        <div className="mx-auto max-w-7xl space-y-4 px-4 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-11 w-11 rounded-lg md:hidden" />
+            <Skeleton className="hidden h-11 w-36 rounded-full md:block" />
+          </div>
+          <Skeleton className="h-11 w-full rounded-xl md:hidden" />
+          <Skeleton className="hidden h-11 w-full max-w-lg rounded-xl md:block" />
+          <div className="flex gap-3 overflow-hidden">
+            <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
+            <Skeleton className="h-8 w-24 shrink-0 rounded-full" />
+            <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8">
+        <Skeleton className="h-64 w-full rounded-2xl sm:h-80" />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <Skeleton className="h-56 rounded-xl" />
+          <Skeleton className="h-56 rounded-xl" />
+          <Skeleton className="h-56 rounded-xl" />
+          <Skeleton className="hidden h-56 rounded-xl sm:block" />
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export const StorefrontLegalPolicySkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="mx-auto w-full max-w-3xl animate-pulse space-y-6 px-4 py-8" aria-busy="true" aria-label={t('common.loading')}>
+      <Skeleton className="h-8 w-2/3 rounded-lg" />
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-full rounded" />
+        <Skeleton className="h-4 w-11/12 rounded" />
+        <Skeleton className="h-4 w-10/12 rounded" />
+      </div>
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-full rounded" />
+        <Skeleton className="h-4 w-11/12 rounded" />
+        <Skeleton className="h-4 w-9/12 rounded" />
+      </div>
+      <Skeleton className="h-5 w-32 rounded" />
+    </div>
+  );
+};
