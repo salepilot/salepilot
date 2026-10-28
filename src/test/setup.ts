@@ -4,6 +4,7 @@ import { configure } from '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { resetAuthMock, resetTenantMock } from '@/mocks/authHandlers';
 
 expect.extend(toHaveNoViolations);
 
@@ -37,9 +38,10 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   db.reset();
+  resetAuthMock();
+  resetTenantMock();
 });
 
 afterAll(() => {
   server.close();
 });
-

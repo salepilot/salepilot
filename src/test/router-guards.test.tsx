@@ -43,6 +43,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -77,6 +79,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     }));
 
     const LoginRoute = () => {
@@ -128,6 +132,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     });
 
     render(
@@ -161,6 +167,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     });
 
     render(
@@ -182,7 +190,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     expect(screen.getByText('Inicio del panel')).toBeDefined();
   });
 
-  it('shows the landing page to anonymous visitors at the panel root and /landing', () => {
+  it('shows the landing page to anonymous visitors at the panel root and /landing', async () => {
     vi.mocked(authModule.useAuth).mockReturnValue({
       isAuthenticated: false,
       user: null,
@@ -193,6 +201,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     });
 
     const renderEntry = (path: string) => render(
@@ -206,11 +216,11 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     );
 
     const { unmount } = renderEntry('/');
-    expect(screen.getByText('Landing pública')).toBeDefined();
+    expect(await screen.findByText('Landing pública')).toBeDefined();
     unmount();
 
     renderEntry('/landing');
-    expect(screen.getByText('Landing pública')).toBeDefined();
+    expect(await screen.findByText('Landing pública')).toBeDefined();
   });
 
   it.each(['/', '/landing'])('%s redirects authenticated visitors to /dashboard', (path) => {
@@ -224,6 +234,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     });
 
     render(
@@ -427,6 +439,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => true,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(
@@ -458,6 +472,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      memberships: [],
+      switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
 
     render(

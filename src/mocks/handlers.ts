@@ -8,7 +8,7 @@ import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
-import { authHandlers } from './authHandlers';
+import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 export const handlers = [
   ...storeHandlers,
@@ -33,37 +33,37 @@ export const handlers = [
     if (!body?.email || !body?.password) {
       return HttpResponse.json({ code: 'validation_error', message: 'Credenciales incompletas', requestId: 'req_422' }, { status: 422 });
     }
+    const user = {
+      id: 'usr_12345',
+      email: body.email,
+      fullName: 'Carlos Mendoza',
+      role: 'owner' as const,
+      tenantId: 'tenant_1',
+      companyName: 'Modas Medellín',
+    };
+    setMockAuthUser(user);
     return HttpResponse.json({
       accessToken: 'mock_jwt_token_abc123',
-      user: {
-        id: 'usr_12345',
-        email: body.email,
-        fullName: 'Carlos Mendoza',
-        role: 'owner',
-        tenantId: 'tenant_1',
-      },
+      user,
     });
   }),
 
   // 7. POST /auth/refresh
   http.post('/api/v1/auth/refresh', () => {
+    if (!getMockAuthUser()) {
+      return HttpResponse.json(
+        { code: 'unauthenticated', message: 'No hay una sesión activa.', requestId: 'req_unauthenticated' },
+        { status: 401 },
+      );
+    }
     return HttpResponse.json({ accessToken: 'mock_jwt_token_refreshed_789' });
   }),
 
   // 8. POST /auth/logout
   http.post('/api/v1/auth/logout', () => {
+    setMockAuthUser(null);
+    resetTenantMock();
     return HttpResponse.json({ message: 'Sesión cerrada correctamente.' });
-  }),
-
-  // 9. GET /auth/me
-  http.get('/api/v1/auth/me', () => {
-    return HttpResponse.json({
-      id: 'usr_12345',
-      email: 'carlos.mendoza@ejemplo.co',
-      fullName: 'Carlos Mendoza',
-      role: 'owner',
-      tenantId: 'tenant_1',
-    });
   }),
 
   // 21. GET /bot-config

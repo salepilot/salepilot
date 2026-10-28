@@ -596,6 +596,10 @@ export const esCO = {
     brandInitials: 'SP',
     brandTagline: 'Panel de Ventas',
     skipToContent: 'Saltar al contenido principal',
+    businessSwitcher: {
+      label: 'Cambiar de negocio',
+      error: 'No pudimos cambiar de negocio. Inténtalo de nuevo.',
+    },
     offlineBanner: 'Sin conexión a Internet. Operando en modo fuera de línea.',
     sidebarLabel: 'Navegación lateral',
     desktopNavLabel: 'Navegación principal de escritorio',

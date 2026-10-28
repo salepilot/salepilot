@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { Fragment, useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
-import { useAuth } from '@/features/auth';
+import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
@@ -165,6 +165,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
             {/* Header Right Actions: Theme Selector & User Menu */}
             <div className="flex items-center gap-2 sm:gap-3">
+              <BusinessSwitcher />
+
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
@@ -242,7 +244,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             tabIndex={-1}
             className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
           >
-            {children ?? <Outlet />}
+            {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
+            <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
           </main>
         </div>
       </div>

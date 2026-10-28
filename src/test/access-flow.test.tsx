@@ -6,9 +6,9 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { MOCK_SIGNUP_CODE } from '@/mocks/authHandlers';
+import { MOCK_SIGNUP_CODE, setMockAuthUser } from '@/mocks/authHandlers';
 import { setCaptchaAdapter, initCaptcha } from '@/shared/captcha';
-import { setAccessToken } from '@/shared/api';
+import { apiClient, setAccessToken } from '@/shared/api';
 import { Login } from '@/features/auth/pages/Login';
 import { AccessReturn } from '@/features/auth/pages/AccessReturn';
 import { parseAccessReturn } from '@/features/auth/model/accessReturn';
@@ -198,6 +198,14 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
   });
 
   it('gets the access token from /auth/refresh once and enters the panel', async () => {
+    setMockAuthUser({
+      id: 'usr_12345',
+      email: 'carlos@ejemplo.co',
+      fullName: 'Carlos Mendoza',
+      role: 'owner',
+      tenantId: 'tenant_1',
+      companyName: 'Modas Medellín',
+    });
     let refreshCalls = 0;
     server.use(http.post('/api/v1/auth/refresh', () => { refreshCalls += 1; return HttpResponse.json({ accessToken: 'mock_jwt_token_refreshed_789' }); }));
     render(wrap(<AccessReturn />, '/acceso/retorno?status=ok&reason=login'));
@@ -214,6 +222,14 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
   });
 
   it('goes to the activation guide after a new Google signup', async () => {
+    setMockAuthUser({
+      id: 'usr_12345',
+      email: 'carlos@ejemplo.co',
+      fullName: 'Carlos Mendoza',
+      role: 'owner',
+      tenantId: 'tenant_1',
+      companyName: 'Modas Medellín',
+    });
     render(wrap(<AccessReturn />, '/acceso/retorno?status=ok&reason=welcome'));
     expect(await screen.findByRole('heading', { name: 'Pantalla de activación' })).toBeInTheDocument();
   });
@@ -236,4 +252,28 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(startSession).not.toHaveBeenCalled();
   });
+});
+
+describe('Mock de sesión', () => {
+  it('starts anonymous and only refreshes a session after a successful login', async () => {
+    const anonymousRefresh = await apiClient.POST('/auth/refresh');
+    expect(anonymousRefresh.response.status).toBe(401);
+
+    const loginResponse = await apiClient.POST('/auth/login', {
+      body: { email: 'carlos@ejemplo.co', password: 'clave-de-prueba' },
+    });
+    expect(loginResponse.response.status).toBe(200);
+
+    const activeRefresh = await apiClient.POST('/auth/refresh');
+    expect(activeRefresh.response.status).toBe(200);
+    expect(activeRefresh.data?.accessToken).toBe('mock_jwt_token_refreshed_789');
+
+    const currentUser = await apiClient.GET('/auth/me');
+    expect(currentUser.data?.email).toBe('carlos@ejemplo.co');
+
+    await apiClient.POST('/auth/logout');
+    const loggedOutRefresh = await apiClient.POST('/auth/refresh');
+    expect(loggedOutRefresh.response.status).toBe(401);
+  });
+
 });

@@ -6,7 +6,8 @@ import { can, type PermissionAction } from '@/shared/permissions';
 import type { User } from '@/shared/entitlements';
 import { Dialog, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { ACTIVITY_EVENTS, AUTH_CHANNEL, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER } from './auth.session.constants';
+import { ACTIVITY_EVENTS, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
+import { parseMemberships, type Membership } from './membership';
 
 type AuthContextType = {
   user: User | null;
@@ -16,6 +17,10 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<boolean>;
   /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
   startSession: (accessToken: string, user: User) => void;
+  /** Negocios de la persona (de GET /auth/me). */
+  memberships: Membership[];
+  /** Cambia de negocio: pide un token nuevo, vacía la caché y reconecta el tiempo real. */
+  switchTenant: (tenantId: string) => Promise<void>;
   logout: () => Promise<void>;
   can: (action: PermissionAction) => boolean;
   dismissInactivityWarning: () => void;
@@ -30,6 +35,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [inactivityWarning, setInactivityWarning] = useState(false);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const profileUserIdRef = useRef<string | null>(null);
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { client: realtimeClient } = useRealtime();
@@ -40,6 +47,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const performLogoutLocal = useCallback(async () => {
     setAccessToken(null);
     setUser(null);
+    setMemberships([]);
+    profileUserIdRef.current = null;
     queryClient.clear();
     realtimeClient.disconnect();
   }, [queryClient, realtimeClient]);
@@ -76,6 +85,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               tenantId: meRes.data.tenantId,
             };
             setUser(userData);
+            profileUserIdRef.current = meRes.data.id;
+            setMemberships(parseMemberships(meRes.data.memberships));
           }
         }
       } catch {
@@ -150,6 +161,37 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     previousTenantIdRef.current = user?.tenantId;
   }, [user?.tenantId, queryClient]);
 
+  // Tras iniciar sesión por contraseña, código o registro, la respuesta no trae los negocios: se piden a /auth/me.
+  useEffect(() => {
+    if (!user || profileUserIdRef.current === user.id) return;
+    profileUserIdRef.current = user.id;
+    let isActive = true;
+    void apiClient
+      .GET('/auth/me')
+      .then((res) => {
+        if (isActive && res.data) setMemberships(parseMemberships(res.data.memberships));
+      })
+      .catch(() => undefined);
+    return () => {
+      isActive = false;
+    };
+  }, [user]);
+
+  const switchTenant = async (tenantId: string): Promise<void> => {
+    const target = memberships.find((membership) => membership.tenantId === tenantId);
+    if (!user || !target) throw new Error(UNKNOWN_MEMBERSHIP);
+
+    const res = await apiClient.POST('/auth/switch-tenant', { body: { tenantId } });
+    if (!res.data) throw new Error(EMPTY_SWITCH_RESPONSE);
+
+    // Contrato 4.9: reemplazar el token, vaciar la caché del negocio anterior y reconectar el tiempo real.
+    setAccessToken(res.data.accessToken);
+    queryClient.clear();
+    realtimeClient.disconnect();
+    setUser({ ...user, tenantId: res.data.activeTenantId, role: target.role, companyName: target.name });
+    realtimeClient.connect();
+  };
+
   const startSession = (accessToken: string, sessionUser: User): void => {
     setAccessToken(accessToken);
     setUser(sessionUser);
@@ -211,6 +253,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         inactivityWarning,
         login,
         startSession,
+        memberships,
+        switchTenant,
         logout,
         can: hasPermission,
         dismissInactivityWarning,
