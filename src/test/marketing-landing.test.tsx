@@ -13,6 +13,11 @@ describe('MarketingLandingPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: t('marketing.heroTitle') })).toBeDefined();
     expect(screen.getByRole('heading', { level: 2, name: t('marketing.platformTitle') })).toBeDefined();
     expect(screen.getByRole('heading', { level: 2, name: t('marketing.workflowTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 2, name: t('marketing.finalTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 3, name: t('marketing.conversationsTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 3, name: t('marketing.catalogTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 3, name: t('marketing.ordersTitle') })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 3, name: t('marketing.assistantTitle') })).toBeDefined();
 
     const accountLinks = screen.getAllByRole('link', { name: t('marketing.createAccount') });
     expect(accountLinks).toHaveLength(2);
