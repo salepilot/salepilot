@@ -594,6 +594,42 @@ paths:
                   nextCursor:
                     type: [string, "null"]
 
+    post:
+      summary: Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      operationId: createContact
+      x-roles: [owner, admin, agent]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, phone]
+              properties:
+                fullName:
+                  type: string
+                  maxLength: 120
+                phone:
+                  type: string
+                  example: "+573001234567"
+                email:
+                  type: [string, "null"]
+                  format: email
+                channel:
+                  type: string
+                  enum: [whatsapp, instagram, messenger, webchat]
+      responses:
+        '201':
+          description: Contacto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /contacts/{id}:
     get:
       summary: Obtener información detallada del contacto
@@ -613,6 +649,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contact'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+    patch:
+      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      operationId: updateContact
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: con_5001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tags:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+                    maxLength: 30
+                notes:
+                  type: [string, "null"]
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Contacto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /contacts/{id}/erasure:
+    post:
+      summary: Suprimir los datos personales de un contacto (Ley 1581 de 2012) (PROPUESTA 0.2.0)
+      description: >
+        Anonimiza el contacto: borra nombre, teléfono, correo, notas y etiquetas. Los pedidos y mensajes
+        conservan solo lo exigido por ley. No se puede deshacer. Solo owner y admin.
+      operationId: eraseContactData
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: con_5001
+      responses:
+        '204':
+          description: Datos suprimidos
+        '403':
+          $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
 
@@ -984,6 +1084,26 @@ paths:
                     type: [string, "null"]
 
   /team/invitations:
+    get:
+      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación)
+      operationId: listTeamInvitations
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Invitaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TeamInvitation'
+                  nextCursor:
+                    type: [string, "null"]
+
     post:
       summary: Invitar a un nuevo colaborador
       operationId: createTeamInvitation
@@ -1022,6 +1142,48 @@ paths:
                     type: string
                   createdAt:
                     type: string
+
+  /team/invitations/{id}:
+    delete:
+      summary: Revocar una invitación pendiente (PROPUESTA 0.2.0)
+      operationId: revokeTeamInvitation
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: inv_9001
+      responses:
+        '204':
+          description: Invitación revocada
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /team/invitations/{id}/resend:
+    post:
+      summary: Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
+      operationId: resendTeamInvitation
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: inv_9001
+      responses:
+        '200':
+          description: Invitación reenviada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamInvitation'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
 
   /team/members/{id}:
     patch:
@@ -2241,6 +2403,31 @@ components:
         legalReviewedDate:
           type: [string, "null"]
           format: date
+
+    TeamInvitation:
+      type: object
+      required: [id, email, role, status, invitedByName, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+          example: inv_9001
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, agent, viewer]
+        status:
+          type: string
+          enum: [pending, accepted, expired, revoked]
+        invitedByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
 
     ApiError:
       type: object

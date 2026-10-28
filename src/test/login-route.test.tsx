@@ -38,10 +38,10 @@ describe('mock login navigation', () => {
     );
 
     await screen.findByRole('button', { name: 'Entrar a SalePilot' });
-    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
       target: { value: 'random@example.co' },
     });
-    fireEvent.change(screen.getByLabelText('Contraseña'), {
+    fireEvent.change(screen.getByLabelText(/^contraseña/i), {
       target: { value: 'random-password' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar a SalePilot' }));

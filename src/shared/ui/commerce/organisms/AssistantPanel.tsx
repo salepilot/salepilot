@@ -48,7 +48,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
       aria-label={t('storefront.assistant.panelLabel')}
       className="fixed inset-x-2 top-16 bottom-2 md:inset-auto md:bottom-24 md:right-6 md:w-96 md:h-[500px] md:max-h-[70vh] bg-[var(--color-surface)] rounded-2xl shadow-2xl border z-50 flex flex-col focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] animate-slide-up-fade"
     >
-      <div className="p-4 border-b flex items-center justify-between bg-[var(--color-primary)] text-white rounded-t-2xl">
+      <div className="p-4 border-b flex items-center justify-between bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-t-2xl">
         <div className="flex items-center gap-3">
           <div aria-hidden="true" className="w-8 h-8 bg-[var(--color-surface)]/20 rounded-full flex items-center justify-center"><Bot className="w-5 h-5" /></div>
           <div>

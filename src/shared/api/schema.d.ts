@@ -290,7 +290,8 @@ export interface paths {
         /** Listar contactos */
         get: operations["listContacts"];
         put?: never;
-        post?: never;
+        /** Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        post: operations["createContact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,6 +309,27 @@ export interface paths {
         get: operations["getContact"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        patch: operations["updateContact"];
+        trace?: never;
+    };
+    "/contacts/{id}/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suprimir los datos personales de un contacto (Ley 1581 de 2012) (PROPUESTA 0.2.0)
+         * @description Anonimiza el contacto: borra nombre, teléfono, correo, notas y etiquetas. Los pedidos y mensajes conservan solo lo exigido por ley. No se puede deshacer. Solo owner y admin.
+         */
+        post: operations["eraseContactData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -530,10 +552,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación) */
+        get: operations["listTeamInvitations"];
         put?: never;
         /** Invitar a un nuevo colaborador */
         post: operations["createTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revocar una invitación pendiente (PROPUESTA 0.2.0) */
+        delete: operations["revokeTeamInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team/invitations/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0) */
+        post: operations["resendTeamInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1181,6 +1238,21 @@ export interface components {
             assistantEnabled: boolean;
             /** Format: date */
             legalReviewedDate: string | null;
+        };
+        TeamInvitation: {
+            /** @example inv_9001 */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            role: "admin" | "agent" | "viewer";
+            /** @enum {string} */
+            status: "pending" | "accepted" | "expired" | "revoked";
+            invitedByName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         ApiError: {
             /** @example plan_limit_reached */
@@ -2532,6 +2604,40 @@ export interface operations {
             };
         };
     };
+    createContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fullName: string;
+                    /** @example +573001234567 */
+                    phone: string;
+                    /** Format: email */
+                    email?: string | null;
+                    /** @enum {string} */
+                    channel?: "whatsapp" | "instagram" | "messenger" | "webchat";
+                };
+            };
+        };
+        responses: {
+            /** @description Contacto creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     getContact: {
         parameters: {
             query?: never;
@@ -2552,6 +2658,60 @@ export interface operations {
                     "application/json": components["schemas"]["Contact"];
                 };
             };
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tags?: string[];
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Contacto actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    eraseContactData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Datos suprimidos */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
         };
     };
@@ -2924,6 +3084,29 @@ export interface operations {
             };
         };
     };
+    listTeamInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitaciones */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["TeamInvitation"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
     createTeamInvitation: {
         parameters: {
             query?: never;
@@ -2963,6 +3146,51 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    revokeTeamInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitación revocada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+        };
+    };
+    resendTeamInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitación reenviada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInvitation"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
         };
     };
     deleteTeamMember: {

@@ -43,7 +43,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({ context }) => {
             key={message.id}
             className={
               message.author === 'customer'
-                ? 'ml-auto max-w-[85%] rounded-xl p-2.5 bg-[var(--color-primary)] text-white'
+                ? 'ml-auto max-w-[85%] rounded-xl p-2.5 bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
                 : 'mr-auto max-w-[95%] rounded-xl p-2.5 bg-[var(--color-surface)] border border-[var(--color-border)]'
             }
           >

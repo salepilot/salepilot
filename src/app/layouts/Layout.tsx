@@ -79,7 +79,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { themeMode, setThemeMode } = useTheme();
+  const { themeMode, resolvedTheme, setThemeMode } = useTheme();
   const { logout, user } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const { isOffline } = useRouteFocusAndTitle();
@@ -96,7 +96,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const userName = user?.fullName || t('layout.userFallback');
 
   const toggleTheme = () => {
-    setThemeMode(themeMode === 'light' ? 'dark' : 'light');
+    setThemeMode(resolvedTheme === 'light' ? 'dark' : 'light');
   };
 
   // Close user dropdown on outside click
@@ -148,7 +148,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Accessible Skip to Content Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[var(--color-primary)] focus:text-white focus:rounded-xl focus:font-bold focus:shadow-2xl focus:outline-none"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[var(--color-primary)] focus:text-[var(--color-primary-contrast)] focus:rounded-xl focus:font-bold focus:shadow-2xl focus:outline-none"
       >
         {t('layout.skipToContent')}
       </a>
@@ -179,7 +179,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           {/* Sidebar Header */}
           <div className="h-16 px-4 border-b border-[var(--color-border)] flex items-center justify-between">
             <SmartLink to="/" className="flex items-center gap-3 overflow-hidden">
-              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-white font-black flex items-center justify-center shrink-0 shadow-md">
+              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-black flex items-center justify-center shrink-0 shadow-md">
                 {t('layout.brandInitials')}
               </div>
               {isSidebarOpen && (
@@ -224,7 +224,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   title={!isSidebarOpen ? t(item.labelKey) : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all min-h-[44px] ${
                     isActive
-                      ? 'bg-[var(--color-primary)] text-white font-bold shadow-sm'
+                      ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-bold shadow-sm'
                       : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
                   }`}
                 >
@@ -257,7 +257,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[var(--color-primary)] text-white font-black flex items-center justify-center text-sm shadow-xs">
+                <div className="w-8 h-8 rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-black flex items-center justify-center text-sm shadow-xs">
                   {t('layout.brandInitials')}
                 </div>
                 <span className="font-extrabold text-sm text-[var(--color-text)] truncate">
@@ -277,10 +277,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
-                aria-label={themeMode === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
+                aria-label={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
+                aria-pressed={resolvedTheme === 'dark'}
                 className="p-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
-                {themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+                {resolvedTheme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
               </button>
 
               {/* Desktop User Dropdown Menu */}
@@ -459,7 +460,7 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
     <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
       <header className="flex justify-center px-4 py-8">
         <SmartLink to="/" className="flex items-center gap-3" aria-label={t('common.appName')}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] font-black text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] font-black text-[var(--color-primary-contrast)]">
             {t('layout.brandInitials')}
           </span>
           <span className="text-xl font-extrabold tracking-tight">{t('common.appName')}</span>

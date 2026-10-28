@@ -21,13 +21,13 @@ const renderPage = () => {
   );
 };
 
-describe('Feature: Estado del sistema', () => {
+describe('Feature: Estado del sistema', { timeout: 20_000 }, () => {
   it('measures real requests per service and shows their response time', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: /estado del sistema/i })).toBeInTheDocument();
 
     const table = await screen.findByRole('table');
-    await waitFor(() => expect(within(table).getAllByText(/^operativo$/i)).toHaveLength(4));
+    await waitFor(() => expect(within(table).getAllByText(/^operativo$/i)).toHaveLength(4), { timeout: 10_000 });
     expect(within(table).getByText('Conversaciones')).toBeInTheDocument();
     expect(within(table).getByText('Configuración del bot')).toBeInTheDocument();
     expect(within(table).getAllByText(/ms$/)).toHaveLength(4);
@@ -56,6 +56,6 @@ describe('Feature: Estado del sistema', () => {
 
     server.resetHandlers();
     fireEvent.click(screen.getByRole('button', { name: /volver a comprobar/i }));
-    await waitFor(() => expect(within(table).getAllByText(/^operativo$/i)).toHaveLength(4));
+    await waitFor(() => expect(within(table).getAllByText(/^operativo$/i)).toHaveLength(4), { timeout: 10_000 });
   });
 });

@@ -5,12 +5,14 @@ import { storeHandlers } from './storeHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
+import { contactsTeamHandlers } from './contactsTeamHandlers';
 
 export const handlers = [
   ...storeHandlers,
   ...storeSettingsHandlers,
   ...ordersHandlers,
   ...channelsHandlers,
+  ...contactsTeamHandlers,
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {
@@ -175,20 +177,6 @@ export const handlers = [
     return HttpResponse.json(conv);
   }),
 
-  // 17. GET /contacts
-  http.get('/api/v1/contacts', () => {
-    return HttpResponse.json({ items: db.contacts.slice(0, 20), nextCursor: 'cur_contacts_2' });
-  }),
-
-  // 18. GET /contacts/{id}
-  http.get('/api/v1/contacts/:id', ({ params }) => {
-    const contact = db.contacts.find((c) => c.id === params.id);
-    if (!contact) {
-      return HttpResponse.json({ code: 'not_found', message: 'Contacto no encontrado', requestId: 'req_404' }, { status: 404 });
-    }
-    return HttpResponse.json(contact);
-  }),
-
   // 21. GET /bot-config
   http.get('/api/v1/bot-config', () => {
     return HttpResponse.json(db.botConfig);
@@ -199,44 +187,6 @@ export const handlers = [
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     db.botConfig = { ...db.botConfig, ...body };
     return HttpResponse.json(db.botConfig);
-  }),
-
-  // 27. GET /team/members
-  http.get('/api/v1/team/members', () => {
-    return HttpResponse.json({ items: db.team, nextCursor: null });
-  }),
-
-  // 28. POST /team/invitations
-  http.post('/api/v1/team/invitations', async ({ request }) => {
-    const body = (await request.json().catch(() => ({}))) as { email?: string; role?: 'admin' | 'agent' | 'viewer' };
-    const newInv = {
-      id: `inv_${Date.now()}`,
-      email: body?.email || 'nuevo@ejemplo.co',
-      role: body?.role || 'agent',
-      invitedBy: 'Carlos Mendoza',
-      invitedAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 86400000 * 7).toISOString(),
-      status: 'pending' as const,
-    };
-    db.teamInvitations.push(newInv);
-    return HttpResponse.json(newInv, { status: 201 });
-  }),
-
-  // 29. PATCH /team/members/{id}
-  http.patch('/api/v1/team/members/:id', async ({ params, request }) => {
-    const member = db.team.find((m) => m.id === params.id);
-    if (!member) {
-      return HttpResponse.json({ code: 'not_found', message: 'Miembro no encontrado', requestId: 'req_404' }, { status: 404 });
-    }
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    Object.assign(member, body);
-    return HttpResponse.json(member);
-  }),
-
-  // 30. DELETE /team/members/{id}
-  http.delete('/api/v1/team/members/:id', ({ params }) => {
-    db.team = db.team.filter((m) => m.id !== params.id);
-    return HttpResponse.json({ message: 'Miembro eliminado del equipo.' });
   }),
 
   // 31. GET /metrics/summary

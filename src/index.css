@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -15,11 +16,11 @@
 
     --color-text: #111827;
     --color-text-muted: #4b5563;
-    --color-text-subtle: #9ca3af;
+    --color-text-subtle: #6b7280;
     --color-text-inverse: #ffffff;
 
-    --color-border: #e5e7eb;
-    --color-border-strong: #d1d5db;
+    --color-border: #8b95a1;
+    --color-border-strong: #6b7280;
     --color-border-subtle: #f3f4f6;
 
     --color-success: #16a34a;
@@ -96,10 +97,10 @@
 
   /* Dark Theme Override */
   [data-theme="dark"] {
-    --color-primary: #6366f1;
-    --color-primary-hover: #818cf8;
+    --color-primary: #a5b4fc;
+    --color-primary-hover: #c7d2fe;
     --color-primary-light: #312e81;
-    --color-primary-contrast: #ffffff;
+    --color-primary-contrast: #111827;
 
     --color-surface: #111827;
     --color-surface-subtle: #1f2937;
@@ -108,11 +109,11 @@
 
     --color-text: #f9fafb;
     --color-text-muted: #9ca3af;
-    --color-text-subtle: #6b7280;
+    --color-text-subtle: #9ca3af;
     --color-text-inverse: #111827;
 
-    --color-border: #374151;
-    --color-border-strong: #4b5563;
+    --color-border: #6b7280;
+    --color-border-strong: #9ca3af;
     --color-border-subtle: #1f2937;
 
     --color-success: #22c55e;
@@ -139,10 +140,10 @@
   /* Auto Theme support via system media query when attribute is auto */
   @media (prefers-color-scheme: dark) {
     [data-theme="auto"] {
-      --color-primary: #6366f1;
-      --color-primary-hover: #818cf8;
+      --color-primary: #a5b4fc;
+      --color-primary-hover: #c7d2fe;
       --color-primary-light: #312e81;
-      --color-primary-contrast: #ffffff;
+      --color-primary-contrast: #111827;
 
       --color-surface: #111827;
       --color-surface-subtle: #1f2937;
@@ -151,11 +152,11 @@
 
       --color-text: #f9fafb;
       --color-text-muted: #9ca3af;
-      --color-text-subtle: #6b7280;
+      --color-text-subtle: #9ca3af;
       --color-text-inverse: #111827;
 
-      --color-border: #374151;
-      --color-border-strong: #4b5563;
+      --color-border: #6b7280;
+      --color-border-strong: #9ca3af;
       --color-border-subtle: #1f2937;
 
       --color-success: #22c55e;
@@ -180,6 +181,17 @@
   html {
     scroll-padding-top: 5rem;
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-theme="auto"] {
+      color-scheme: dark;
+    }
   }
 
   html, body {

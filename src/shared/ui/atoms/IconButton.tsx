@@ -32,7 +32,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const variants = {
     primary:
-      "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:opacity-90 shadow-sm",
+      "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)] shadow-sm",
     secondary:
       "bg-[var(--color-surface-subtle)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)]",
     danger:

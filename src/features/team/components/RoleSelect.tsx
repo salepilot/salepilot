@@ -1,47 +1,48 @@
 import React from 'react';
 import { Select } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { INVITABLE_ROLES, ROLE_LABEL, type InvitableRole, type MemberRole } from '../api/team.constants';
 
 interface RoleSelectProps {
-  currentRole: 'owner' | 'admin' | 'agent' | 'viewer';
+  memberName: string;
+  currentRole: MemberRole;
   isSelf: boolean;
   isLastOwner: boolean;
-  onChangeRole: (newRole: 'owner' | 'admin' | 'agent' | 'viewer') => void;
+  onChangeRole: (newRole: InvitableRole) => void;
 }
 
-export const RoleSelect: React.FC<RoleSelectProps> = ({
-  currentRole,
-  isSelf,
-  isLastOwner,
-  onChangeRole,
-}) => {
-  const isDisabled = isSelf || isLastOwner;
+const isInvitableRole = (value: string): value is InvitableRole => INVITABLE_ROLES.some((role) => role === value);
 
-  let tooltipMessage = '';
-  if (isSelf) {
-    tooltipMessage = 'No puedes cambiar tu propio rol.';
-  } else if (isLastOwner) {
-    tooltipMessage = 'No se puede cambiar el rol del último propietario.';
-  }
+export const RoleSelect: React.FC<RoleSelectProps> = ({ memberName, currentRole, isSelf, isLastOwner, onChangeRole }) => {
+  const { t } = useTranslation();
+  const isOwner = currentRole === 'owner';
+  const isDisabled = isSelf || isLastOwner || isOwner;
+  const reason = isSelf
+    ? t('team.members.roleSelf')
+    : isLastOwner || isOwner
+      ? t('team.members.roleLastOwner')
+      : undefined;
 
   return (
-    <div className="relative group">
+    <div>
       <Select
         value={currentRole}
         disabled={isDisabled}
-        onChange={(e) => onChangeRole(e.target.value as 'owner' | 'admin' | 'agent' | 'viewer')}
-        className="text-xs py-1 px-2 h-8 font-medium"
+        aria-label={t('team.members.roleAria', { name: memberName })}
+        {...(reason ? { title: reason } : {})}
+        onChange={(event) => {
+          if (isInvitableRole(event.target.value)) onChangeRole(event.target.value);
+        }}
+        className="text-xs py-1 px-2 h-11 font-medium"
       >
-        <option value="owner">Propietario</option>
-        <option value="admin">Administrador</option>
-        <option value="agent">Agente</option>
-        <option value="viewer">Solo Lectura</option>
+        {isOwner && <option value="owner">{t(ROLE_LABEL.owner)}</option>}
+        {INVITABLE_ROLES.map((role) => (
+          <option key={role} value={role}>
+            {t(ROLE_LABEL[role])}
+          </option>
+        ))}
       </Select>
-
-      {isDisabled && (
-        <div className="absolute bottom-full left-0 mb-1 hidden group-hover:block bg-[var(--color-text)] text-white text-[10px] rounded px-2 py-1 whitespace-nowrap shadow-lg z-10">
-          {tooltipMessage}
-        </div>
-      )}
+      {reason && <span className="sr-only">{reason}</span>}
     </div>
   );
 };

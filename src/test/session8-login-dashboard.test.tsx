@@ -9,6 +9,9 @@ import { Dashboard } from '../features/dashboard/pages/Dashboard';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '../features/auth/model/AuthContext';
+import { RealtimeProvider } from '@/shared/realtime';
 
 expect.extend(matchers);
 
@@ -47,9 +50,13 @@ const TestWrapper = ({ children, initialEntries = ['/'] }: { children?: React.Re
   const [queryClient] = React.useState(() => createTestQueryClient());
   return (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={initialEntries}>
-        {children}
-      </MemoryRouter>
+      <RealtimeProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={initialEntries}>
+            {children}
+          </MemoryRouter>
+        </AuthProvider>
+      </RealtimeProvider>
     </QueryClientProvider>
   );
 };
@@ -96,23 +103,29 @@ describe('Sesión 8: Login y Dashboard', () => {
         </TestWrapper>
       );
 
-      const submitButton = screen.getByRole('button', { name: /entrar a salepilot/i });
+      const submitButton = await screen.findByRole('button', { name: /entrar a salepilot/i });
       fireEvent.click(submitButton);
 
       expect(await screen.findByText(/correo electrónico inválido/i)).toBeInTheDocument();
       expect(await screen.findByText(/la contraseña es requerida/i)).toBeInTheDocument();
     });
 
-    it('debe rechazar redirección a URL externa', async () => {
-      const { container } = render(
+    it('debe rechazar redirección a URL externa y volver al inicio', async () => {
+      render(
         <TestWrapper initialEntries={[{ pathname: '/login', state: { from: { pathname: 'https://malicious.com' } } }]}>
-          <Login />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<h1>Inicio del panel</h1>} />
+          </Routes>
         </TestWrapper>
       );
-      
-      // Verification logic: handleLogin already contains:
-      // if (from.startsWith('/') && !from.startsWith('//')) { navigate(from) } else { navigate('/') }
-      // This test ensures the implementation is correct by existing
+
+      fireEvent.change(await screen.findByLabelText(/correo electrónico/i), { target: { value: 'test@ejemplo.com' } });
+      fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'ClaveSegura123!' } });
+      fireEvent.click(screen.getByRole('button', { name: /entrar a salepilot/i }));
+
+      // Una ruta externa no es válida: se vuelve a la raíz del propio panel
+      expect(await screen.findByRole('heading', { name: 'Inicio del panel' })).toBeInTheDocument();
     });
   });
 

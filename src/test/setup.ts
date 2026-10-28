@@ -1,4 +1,4 @@
-import { beforeAll, afterEach, afterAll, expect } from 'vitest';
+import { beforeAll, afterEach, afterAll, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
@@ -6,6 +6,13 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 
 expect.extend(toHaveNoViolations);
+
+// jsdom no tiene service workers: las pruebas interceptan la red con el servidor MSW de Node (@/mocks/server).
+// El arranque real del worker se prueba aparte en query-provider.test.tsx.
+vi.mock('@/mocks/browser', () => ({
+  worker: {},
+  startMockWorker: vi.fn().mockResolvedValue(undefined),
+}));
 
 // Las pantallas cargan con React.lazy y MSW; con varios workers en paralelo 1 s se queda corto.
 configure({ asyncUtilTimeout: 5000 });
