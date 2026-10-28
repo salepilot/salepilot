@@ -27,7 +27,7 @@ export const AgentAvailabilityToggle: React.FC<AgentAvailabilityToggleProps> = (
         aria-label={t('team.members.availabilityAria', { name: memberName })}
         onChange={(event) => onToggle(event.target.checked ? 'available' : 'busy')}
       />
-      <span className={`text-xs font-medium ${isAvailable ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'}`}>
+      <span className={`text-xs font-medium ${isAvailable ? 'text-[var(--color-success-text)]' : 'text-[var(--color-text-muted)]'}`}>
         {isAvailable ? t('team.members.available') : t('team.members.busy')}
       </span>
     </div>

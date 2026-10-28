@@ -165,13 +165,13 @@ export const enUS: TranslationDictionary = {
     window24: {
       title: '24h window expired',
       desc: 'More than 24 hours have passed since the customer\'s last message. You can only respond using an approved template.',
-      action: 'Use template',
+      noTemplates: 'Sending templates is not available in the panel yet.',
     },
     replies: {
       greeting: 'Hi! How can I help you today?',
       thanks: 'Thank you very much for contacting us!',
-      demo: 'Sure, we can gladly schedule a demo.',
-      prices: 'Our plans start from $99,000 COP per month. Would you like to know about the Pro?',
+      info: 'Sure, I will gladly share that information.',
+      product: 'Which product are you interested in? I am happy to help.',
       waiting: 'Give me a moment please while I look up that information.',
       closing: 'Is there anything else I can help you with before closing this chat?',
     },

@@ -6,6 +6,7 @@ import { storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
+import { conversationsHandlers } from './conversationsHandlers';
 
 export const handlers = [
   ...storeHandlers,
@@ -13,6 +14,7 @@ export const handlers = [
   ...ordersHandlers,
   ...channelsHandlers,
   ...contactsTeamHandlers,
+  ...conversationsHandlers,
 
   // 1. POST /auth/login
   http.post('/api/v1/auth/login', async ({ request }) => {
@@ -85,96 +87,6 @@ export const handlers = [
       role: 'owner',
       tenantId: 'tenant_1',
     });
-  }),
-
-  // 10. GET /conversations
-  http.get('/api/v1/conversations', ({ request }) => {
-    const url = new URL(request.url);
-    const status = url.searchParams.get('status');
-    let items = db.conversations;
-    if (status) {
-      items = items.filter((c) => c.status === status);
-    }
-    return HttpResponse.json({ items: items.slice(0, 20), nextCursor: items.length > 20 ? 'cur_conv_2' : null });
-  }),
-
-  // 11. GET /conversations/{id}
-  http.get('/api/v1/conversations/:id', ({ params }) => {
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    return HttpResponse.json(conv);
-  }),
-
-  // 12. GET /conversations/{id}/messages
-  http.get('/api/v1/conversations/:id/messages', ({ params }) => {
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    return HttpResponse.json({ items: conv.messages, nextCursor: null });
-  }),
-
-  // 13. POST /conversations/{id}/messages
-  http.post('/api/v1/conversations/:id/messages', async ({ params, request }) => {
-    const state = getDevState();
-    if (state.subscriptionStatus === 'trial_expired' || state.subscriptionStatus === 'canceled' || state.subscriptionStatus === 'past_due') {
-      return HttpResponse.json({ code: 'payment_required', message: 'Suscripción requerida para enviar mensajes', requestId: 'req_402' }, { status: 402 });
-    }
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    const body = (await request.json().catch(() => ({}))) as { text?: string };
-    const now = new Date().toISOString();
-    const newMessage = {
-      id: `msg_${Date.now()}`,
-      conversationId: String(params.id),
-      sender: 'agent' as const,
-      author: 'agent' as const,
-      text: body?.text || '',
-      timestamp: now,
-      createdAt: now,
-    };
-    conv.messages.push(newMessage);
-    conv.lastMessageAt = now;
-    conv.lastActivityAt = now;
-    return HttpResponse.json(newMessage, { status: 201 });
-  }),
-
-  // 14. POST /conversations/{id}/take
-  http.post('/api/v1/conversations/:id/take', ({ params }) => {
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    conv.status = 'agent_active';
-    conv.assignee = 'usr_12345';
-    conv.assigneeId = 'usr_12345';
-    return HttpResponse.json(conv);
-  }),
-
-  // 15. POST /conversations/{id}/release
-  http.post('/api/v1/conversations/:id/release', ({ params }) => {
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    conv.status = 'bot_active';
-    conv.assignee = undefined;
-    conv.assigneeId = undefined;
-    return HttpResponse.json(conv);
-  }),
-
-  // 16. POST /conversations/{id}/close
-  http.post('/api/v1/conversations/:id/close', ({ params }) => {
-    const conv = db.conversations.find((c) => c.id === params.id);
-    if (!conv) {
-      return HttpResponse.json({ code: 'not_found', message: 'Conversación no encontrada', requestId: 'req_404' }, { status: 404 });
-    }
-    conv.status = 'closed';
-    return HttpResponse.json(conv);
   }),
 
   // 21. GET /bot-config

@@ -18,7 +18,17 @@ export const ROLE_LABEL: Record<MemberRole, TranslationKey> = {
   viewer: 'teamDialogs.roleViewer',
 };
 
-export const INVITABLE_ROLES: readonly InvitableRole[] = ['admin', 'agent', 'viewer'];
+export const INVITABLE_ROLES = ['admin', 'agent', 'viewer'] as const satisfies readonly InvitableRole[];
+
+/** Rol del propietario: se muestra pero no se asigna desde el panel. */
+export const OWNER_ROLE: MemberRole = 'owner';
+
+/** Etiqueta larga (con descripción) que se muestra al invitar. */
+export const INVITE_ROLE_LABEL: Record<InvitableRole, TranslationKey> = {
+  admin: 'teamDialogs.inviteRoleAdmin',
+  agent: 'teamDialogs.inviteRoleAgent',
+  viewer: 'teamDialogs.inviteRoleViewer',
+};
 
 export const INVITATION_STATUS_LABEL: Record<InvitationStatus, TranslationKey> = {
   pending: 'team.invitations.status.pending',

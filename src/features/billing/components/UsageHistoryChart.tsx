@@ -80,13 +80,13 @@ export const UsageHistoryChart: React.FC<UsageHistoryChartProps> = ({ items }) =
         <div className="overflow-x-auto pt-2">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] uppercase">
+              <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] text-[var(--color-text)] uppercase">
                 <th scope="col" className="py-2.5 px-3">Fecha</th>
                 <th scope="col" className="py-2.5 px-3">Métrica</th>
                 <th scope="col" className="py-2.5 px-3 text-right">Cantidad</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {items.map((item, idx) => (
                 <tr key={idx} className="hover:bg-[var(--color-surface-subtle)]/50">
                   <td className="py-2.5 px-3 font-medium text-[var(--color-text)] flex items-center gap-1.5">

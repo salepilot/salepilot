@@ -158,7 +158,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         {isOffline && (
           <div
             role="alert"
-            className="bg-amber-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
+            className="bg-amber-700 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
           >
             <WifiOff size={16} aria-hidden="true" />
             <span>{t('layout.offlineBanner')}</span>

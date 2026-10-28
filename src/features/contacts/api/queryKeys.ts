@@ -1,6 +1,5 @@
 export interface ContactListFilters {
   q?: string | undefined;
-  tag?: string | undefined;
 }
 
 export const contactKeys = {

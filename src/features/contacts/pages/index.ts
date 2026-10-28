@@ -1,2 +1,2 @@
-export * from './Contacts'; // Exports the component named Leads
+export * from './Contacts';
 export * from './ContactDetail';

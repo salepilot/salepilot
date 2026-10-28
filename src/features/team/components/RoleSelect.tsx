@@ -1,7 +1,7 @@
 import React from 'react';
 import { Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { INVITABLE_ROLES, ROLE_LABEL, type InvitableRole, type MemberRole } from '../api/team.constants';
+import { INVITABLE_ROLES, OWNER_ROLE, ROLE_LABEL, type InvitableRole, type MemberRole } from '../api/team.constants';
 
 interface RoleSelectProps {
   memberName: string;
@@ -15,7 +15,7 @@ const isInvitableRole = (value: string): value is InvitableRole => INVITABLE_ROL
 
 export const RoleSelect: React.FC<RoleSelectProps> = ({ memberName, currentRole, isSelf, isLastOwner, onChangeRole }) => {
   const { t } = useTranslation();
-  const isOwner = currentRole === 'owner';
+  const isOwner = currentRole === OWNER_ROLE;
   const isDisabled = isSelf || isLastOwner || isOwner;
   const reason = isSelf
     ? t('team.members.roleSelf')
@@ -35,7 +35,7 @@ export const RoleSelect: React.FC<RoleSelectProps> = ({ memberName, currentRole,
         }}
         className="text-xs py-1 px-2 h-11 font-medium"
       >
-        {isOwner && <option value="owner">{t(ROLE_LABEL.owner)}</option>}
+        {isOwner && <option value={OWNER_ROLE}>{t(ROLE_LABEL.owner)}</option>}
         {INVITABLE_ROLES.map((role) => (
           <option key={role} value={role}>
             {t(ROLE_LABEL[role])}

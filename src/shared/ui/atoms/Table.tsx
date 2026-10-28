@@ -6,10 +6,10 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className = '', containerClassName = '', children, ...props }, ref) => (
-    <div className={`w-full overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm scrollbar-thin scrollbar-thumb-gray-200 ${containerClassName}`}>
+    <div className={`w-full overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-sm scrollbar-thin scrollbar-thumb-[var(--color-border)] ${containerClassName}`}>
       <table
         ref={ref}
-        className={`w-full text-left text-sm text-gray-700 whitespace-nowrap md:whitespace-normal ${className}`}
+        className={`w-full text-left text-sm text-[var(--color-text)] whitespace-nowrap md:whitespace-normal ${className}`}
         {...props}
       >
         {children}
@@ -21,7 +21,7 @@ Table.displayName = 'Table';
 
 export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className = '', children, ...props }, ref) => (
-    <thead ref={ref} className={`bg-gray-50/75 text-xs font-semibold uppercase text-gray-500 border-b border-gray-100 ${className}`} {...props}>
+    <thead ref={ref} className={`bg-[var(--color-surface-hover)] text-xs font-semibold uppercase text-[var(--color-text)] border-b border-[var(--color-border)] ${className}`} {...props}>
       {children}
     </thead>
   )
@@ -30,7 +30,7 @@ TableHeader.displayName = 'TableHeader';
 
 export const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className = '', children, ...props }, ref) => (
-    <tbody ref={ref} className={`divide-y divide-gray-100 bg-white ${className}`} {...props}>
+    <tbody ref={ref} className={`divide-y divide-[var(--color-border)] bg-[var(--color-surface-card)] ${className}`} {...props}>
       {children}
     </tbody>
   )
@@ -41,7 +41,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
   ({ className = '', children, ...props }, ref) => (
     <tr
       ref={ref}
-      className={`transition-colors hover:bg-gray-50/50 active:bg-gray-100/60 ${className}`}
+      className={`transition-colors hover:bg-[var(--color-surface-hover)] active:bg-[var(--color-surface-hover)] ${className}`}
       {...props}
     >
       {children}
@@ -54,7 +54,8 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
   ({ className = '', children, ...props }, ref) => (
     <th
       ref={ref}
-      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-xs font-bold text-gray-500 tracking-wider text-left ${className}`}
+      scope="col"
+      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-xs font-bold text-[var(--color-text)] tracking-wider text-left ${className}`}
       {...props}
     >
       {children}
@@ -67,7 +68,7 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttr
   ({ className = '', children, ...props }, ref) => (
     <td
       ref={ref}
-      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-sm text-gray-700 align-middle ${className}`}
+      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-sm text-[var(--color-text)] align-middle ${className}`}
       {...props}
     >
       {children}

@@ -41,24 +41,29 @@ describe('DTO to ViewModel Mappers', () => {
       id: 'conv_123',
       contactId: 'con_1',
       contactName: 'María Gomez',
+      contactPhone: '+573001112233',
       channel: 'whatsapp' as const,
       status: 'bot_active' as const,
       unreadCount: 2,
-      lastActivityAt: '2026-10-25T10:00:00.000Z',
-      createdAt: '2026-10-25T09:00:00.000Z',
+      lastMessageAt: '2026-10-25T10:00:00.000Z',
+      lastMessagePreview: 'Hola',
+      whatsappWindowEndsAt: '2026-10-26T10:00:00.000Z',
+      tags: [],
     };
-    const convVm = mapConversationDtoToViewModel(convDto as any);
-    expect(convVm.createdAt).toBeInstanceOf(Date);
-    expect(convVm.updatedAt).toBeInstanceOf(Date);
+    const convVm = mapConversationDtoToViewModel(convDto);
+    expect(convVm.lastMessageAt).toBeInstanceOf(Date);
+    expect(convVm.whatsappWindowEndsAt).toBeInstanceOf(Date);
 
     const msgDto = {
       id: 'msg_1',
       conversationId: 'conv_123',
-      author: 'client' as const,
-      text: 'Hola',
+      direction: 'inbound' as const,
+      author: 'customer' as const,
+      type: 'text' as const,
+      content: 'Hola',
       createdAt: '2026-10-25T10:00:00.000Z',
     };
-    const msgVm = mapMessageDtoToViewModel(msgDto as any);
+    const msgVm = mapMessageDtoToViewModel(msgDto);
     expect(msgVm.createdAt).toBeInstanceOf(Date);
   });
 
@@ -68,12 +73,19 @@ describe('DTO to ViewModel Mappers', () => {
       fullName: 'Carlos Rojas',
       email: 'carlos@ejemplo.co',
       phone: '+573001112233',
-      channel: 'whatsapp' as const,
+      channel: 'whatsapp',
       tags: ['VIP'],
+      notes: null,
+      totalOrdersCount: 2,
+      totalSpentCop: 170000,
       createdAt: '2026-10-20T08:00:00.000Z',
     };
-    const vm = mapContactDtoToViewModel(dto as any);
+    const vm = mapContactDtoToViewModel(dto);
     expect(vm.createdAt).toBeInstanceOf(Date);
+    expect(vm.name).toBe('Carlos Rojas');
+    expect(vm.notes).toBeNull();
+    expect(vm.totalOrders).toBe(2);
+    expect(vm.totalSpent.amount).toBe(170000);
   });
 
   it('mapPlanDtoToViewModel and mapSubscriptionDtoToViewModel convert money and dates', () => {

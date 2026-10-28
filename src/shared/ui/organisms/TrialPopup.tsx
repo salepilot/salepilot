@@ -18,45 +18,45 @@ export const TrialPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <Card className="w-full max-w-sm p-6 relative shadow-2xl border-indigo-100">
+      <Card className="w-full max-w-sm p-6 relative shadow-2xl">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100"
+          className="absolute top-4 right-4 p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-full hover:bg-[var(--color-surface-hover)]"
           aria-label={t('billing.trial.close')}
         >
           <X size={18} />
         </button>
 
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-green-50 text-green-600 mx-auto flex items-center justify-center shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--color-success-bg)] text-[var(--color-success-text)] mx-auto flex items-center justify-center shadow-inner">
             <MessageSquare size={24} />
           </div>
 
           <div>
             <Badge variant="success" className="mb-2">{t('billing.trial.badge')}</Badge>
-            <h2 className="text-xl font-extrabold text-gray-900">
+            <h2 className="text-xl font-extrabold text-[var(--color-text)]">
               {isTrialActive ? t('billing.trial.titleActive') : t('billing.trial.titleInactive')}
             </h2>
-            <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+            <p className="text-xs text-[var(--color-text-muted)] mt-1 leading-relaxed">
               {t('billing.trial.description')}
             </p>
           </div>
 
-          <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 text-left space-y-2 text-xs text-gray-700">
+          <div className="p-3.5 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] text-left space-y-2 text-xs text-[var(--color-text)]">
             <div className="flex items-center gap-2">
-              <Check size={14} className="text-green-600 flex-shrink-0" />
+              <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
               <span>{t('billing.trial.benefit_bot')}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Check size={14} className="text-green-600 flex-shrink-0" />
+              <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
               <span>{t('billing.trial.benefit_leads')}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Check size={14} className="text-green-600 flex-shrink-0" />
+              <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
               <span>{t('billing.trial.benefit_user')}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Check size={14} className="text-green-600 flex-shrink-0" />
+              <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
               <span>{t('billing.trial.benefit_card')}</span>
             </div>
           </div>

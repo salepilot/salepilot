@@ -1,0 +1,235 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { db } from '@/mocks/db';
+import type { components } from '@/shared/api';
+import { ToastProvider } from '@/shared/ui';
+import { Conversations } from '@/features/conversations/pages/Conversations';
+import type { UserRole } from '@/features/auth/model/permissions';
+
+const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole }));
+
+vi.mock('@/shared/entitlements', () => ({
+  useRBAC: () => ({
+    user: { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' },
+    checkPermission: () => ({ allowed: true }),
+  }),
+}));
+
+vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }));
+
+type Message = components['schemas']['Message'];
+
+const renderAt = (path: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/conversations" element={<Conversations />} />
+            <Route path="/conversations/:id" element={<Conversations />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+
+// conv_1000 bot_active con ventana vencida; conv_1001 esperando asesor; conv_1002 mía; conv_1003 cerrada.
+const WAITING = 'conv_1001';
+const MINE = 'conv_1002';
+const CLOSED = 'conv_1003';
+const EXPIRED_WINDOW = 'conv_1000';
+
+describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
+  beforeEach(() => {
+    db.reset();
+    rbac.role = 'owner';
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe('bandeja', () => {
+    it('lists conversations from the contract with the server preview and channel', async () => {
+      renderAt('/conversations');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Conversaciones' })).toBeInTheDocument();
+      expect((await screen.findAllByText(/hola, sí tenemos stock disponible/i)).length).toBeGreaterThan(0);
+      expect(screen.getAllByText('WhatsApp').length).toBeGreaterThan(0);
+      fireEvent.click(await screen.findByRole('button', { name: /ver más/i }));
+      await waitFor(() => expect(screen.getAllByRole('button', { name: /abrir la conversación con/i }).length).toBeGreaterThan(20));
+    });
+
+    it('filters by status through the URL', async () => {
+      renderAt('/conversations?status=waiting_agent');
+      await screen.findAllByRole('button', { name: /abrir la conversación con/i });
+      await waitFor(() => expect(screen.getAllByText('Esperando').length).toBe(15));
+    });
+
+    it('shows the error with request id and retries', async () => {
+      server.use(
+        http.get('/api/v1/conversations', () => HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_conv_1' }, { status: 500 })),
+      );
+      renderAt('/conversations');
+      expect(await screen.findByText(/req_conv_1/)).toBeInTheDocument();
+      server.resetHandlers();
+      fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
+      expect((await screen.findAllByRole('button', { name: /abrir la conversación con/i })).length).toBeGreaterThan(0);
+    });
+
+    it('hides the new contact button for a viewer', async () => {
+      rbac.role = 'viewer';
+      renderAt('/conversations');
+      await screen.findAllByRole('button', { name: /abrir la conversación con/i });
+      expect(screen.queryByRole('button', { name: /nuevo lead/i })).toBeNull();
+    });
+  });
+
+  describe('conversación', () => {
+    it('takes a waiting conversation, enables the composer and sends a message', async () => {
+      renderAt(`/conversations/${WAITING}`);
+      expect(await screen.findByText(/el bot requiere intervención/i)).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /escribir mensaje/i })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: /tomar conversación/i }));
+      await waitFor(() => expect(db.conversations.find((c) => c.id === WAITING)?.assigneeId).toBe('usr_12345'));
+      const composer = screen.getByRole('textbox', { name: /escribir mensaje/i });
+      await waitFor(() => expect(composer).not.toBeDisabled());
+
+      fireEvent.change(composer, { target: { value: 'Con gusto te ayudo' } });
+      fireEvent.click(screen.getByRole('button', { name: /^enviar$/i }));
+      await waitFor(() => expect(db.conversationMessages[WAITING]?.at(-1)?.content).toBe('Con gusto te ayudo'));
+      await waitFor(() => expect(within(screen.getByRole('log')).getByText('Con gusto te ayudo')).toBeInTheDocument());
+      expect(db.conversations.find((c) => c.id === WAITING)?.lastMessagePreview).toBe('Con gusto te ayudo');
+    });
+
+    it('releases a conversation back to the bot', async () => {
+      renderAt(`/conversations/${MINE}`);
+      fireEvent.click(await screen.findByRole('button', { name: /devolver al bot/i }));
+      await waitFor(() => expect(db.conversations.find((c) => c.id === MINE)?.status).toBe('bot_active'));
+    });
+
+    it('asks for confirmation in a dialog before closing', async () => {
+      renderAt(`/conversations/${MINE}`);
+      fireEvent.click(await screen.findByRole('button', { name: /^cerrar$/i }));
+      const dialog = await screen.findByRole('dialog');
+      expect(db.conversations.find((c) => c.id === MINE)?.status).toBe('agent_active');
+      fireEvent.click(within(dialog).getByRole('button', { name: /^cerrar$/i }));
+      await waitFor(() => expect(db.conversations.find((c) => c.id === MINE)?.status).toBe('closed'));
+      expect(await screen.findByText(/esta conversación fue cerrada/i)).toBeInTheDocument();
+    });
+
+    it('shows no composer on a closed conversation', async () => {
+      renderAt(`/conversations/${CLOSED}`);
+      expect(await screen.findByText(/esta conversación fue cerrada/i)).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: /escribir mensaje/i })).toBeNull();
+    });
+
+    it('uses the window sent by the server to block replies on WhatsApp', async () => {
+      renderAt(`/conversations/${EXPIRED_WINDOW}`);
+      expect(await screen.findByText(/ventana de 24h vencida/i)).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: /escribir mensaje/i })).toBeNull();
+    });
+
+    it('marks a failed message and resends it without duplicating', async () => {
+      server.use(
+        http.post('/api/v1/conversations/:id/messages', () => HttpResponse.json({ code: 'server_error', message: 'falló', requestId: 'req_msg_1' }, { status: 500 }), { once: true }),
+      );
+      renderAt(`/conversations/${MINE}`);
+      const composer = await screen.findByRole('textbox', { name: /escribir mensaje/i });
+      fireEvent.change(composer, { target: { value: 'Mensaje con falla' } });
+      fireEvent.click(screen.getByRole('button', { name: /^enviar$/i }));
+
+      fireEvent.click(await screen.findByRole('button', { name: /reintentar el envío/i }));
+      await waitFor(() => expect(db.conversationMessages[MINE]?.at(-1)?.content).toBe('Mensaje con falla'));
+      await waitFor(() => expect(screen.getAllByText('Mensaje con falla')).toHaveLength(1));
+      expect(screen.queryByRole('button', { name: /reintentar el envío/i })).toBeNull();
+    });
+
+    it('shows messages oldest to newest and loads earlier ones on request', async () => {
+      const many: Message[] = Array.from({ length: 40 }, (_, index) => ({
+        id: `m_${index}`,
+        conversationId: MINE,
+        direction: 'inbound',
+        author: 'customer',
+        type: 'text',
+        content: `Mensaje ${index}`,
+        deliveryStatus: null,
+        createdAt: new Date(Date.now() - (40 - index) * 60000).toISOString(),
+      }));
+      db.conversationMessages[MINE] = many;
+      renderAt(`/conversations/${MINE}`);
+
+      await screen.findByText('Mensaje 39');
+      expect(screen.queryByText('Mensaje 0')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /ver mensajes anteriores/i }));
+      await screen.findByText('Mensaje 0');
+
+      const log = screen.getByRole('log');
+      const order = within(log).getAllByText(/^Mensaje \d+$/).map((node) => Number(node.textContent?.replace('Mensaje ', '')));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order).toHaveLength(40);
+    });
+
+    it('shows the contact panel open by default on desktop with real links', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      renderAt(`/conversations/${MINE}`);
+      const link = await screen.findByRole('link', { name: /ver contacto/i });
+      expect(link.getAttribute('href')).toMatch(/^\/contacts\/con_/);
+      expect(screen.queryByText(/PED-1024/)).toBeNull();
+    });
+
+    it('shows not found with a way back for an unknown conversation', async () => {
+      renderAt('/conversations/conv_nope');
+      expect(await screen.findByText(/no pudimos abrir esta conversación/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /volver a la lista/i })).toBeInTheDocument();
+    });
+  });
+
+  describe('registrar contacto (POST /contacts)', () => {
+    const openDialog = async () => {
+      renderAt('/conversations');
+      fireEvent.click(await screen.findByRole('button', { name: /nuevo lead/i }));
+      return screen.findByRole('dialog');
+    };
+
+    it('validates name and phone before calling the server', async () => {
+      const dialog = await openDialog();
+      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'A' } });
+      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: '123' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
+      expect(await within(dialog).findByText(/escribe el nombre del contacto/i)).toBeInTheDocument();
+      expect(within(dialog).getByText(/escribe un teléfono válido/i)).toBeInTheDocument();
+    });
+
+    it('creates the contact on the server and searches the inbox by its phone', async () => {
+      const dialog = await openDialog();
+      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'Lucía Prado' } });
+      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: '+57 300 777 1122' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
+
+      await waitFor(() => expect(db.contacts.some((c) => c.fullName === 'Lucía Prado' && c.phone === '+573007771122')).toBe(true));
+      expect(await screen.findByText(/contacto guardado/i)).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('+573007771122');
+    });
+
+    it('explains a duplicated phone and keeps the dialog open', async () => {
+      const dialog = await openDialog();
+      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'Otra Persona' } });
+      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: db.contacts[0]?.phone ?? '' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
+      expect(await within(dialog).findByText(/ya existe un contacto con ese teléfono/i)).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+  });
+});

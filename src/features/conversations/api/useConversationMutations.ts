@@ -1,186 +1,102 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { conversationKeys } from './queryKeys';
-import {
-  mapMessageDtoToViewModel,
-  type MessageViewModel,
-  type ConversationViewModel,
-} from './mappers';
+import { mapConversationDtoToViewModel, mapMessageDtoToViewModel, type ConversationViewModel, type MessageViewModel } from './mappers';
 import type { MessagesPage } from './useConversations';
+import { EMPTY_CONVERSATION_ERROR } from './conversations.constants';
 
+type MessagesData = InfiniteData<MessagesPage, string | null>;
+
+export interface SendMessageInput {
+  text: string;
+  /** Id de un mensaje fallido que se reintenta: se reemplaza en lugar de duplicarse. */
+  retryOf?: string | undefined;
+}
+
+const patchMessage = (data: MessagesData | undefined, id: string, patch: Partial<MessageViewModel>): MessagesData | undefined =>
+  data && {
+    ...data,
+    pages: data.pages.map((page) => ({ ...page, items: page.items.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
+  };
+
+/** Envía un mensaje manual. El mensaje aparece al instante; si falla queda marcado para reintentar. */
 export const useSendMessage = (conversationId: string) => {
   const queryClient = useQueryClient();
+  const messagesKey = conversationKeys.messages(conversationId);
 
-  return useMutation({
-    mutationFn: async (text: string) => {
-      const response = await apiClient.POST('/conversations/{id}/messages', {
+  return useMutation<MessageViewModel, Error, SendMessageInput, { optimisticId: string }>({
+    mutationFn: async ({ text }) => {
+      const { data } = await apiClient.POST('/conversations/{id}/messages', {
         params: { path: { id: conversationId } },
         body: { text },
       });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al enviar mensaje');
-      }
-
-      return mapMessageDtoToViewModel(response.data);
+      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
+      return mapMessageDtoToViewModel(data);
     },
-    // Actualización optimista con rollback
-    onMutate: async (newText: string) => {
-      const messagesKey = conversationKeys.messages(conversationId);
+    onMutate: async ({ text, retryOf }) => {
       await queryClient.cancelQueries({ queryKey: messagesKey });
-
-      const previousMessages = queryClient.getQueryData<InfiniteData<MessagesPage>>(messagesKey);
-
-      const optimisticMsg: MessageViewModel = {
+      const optimistic: MessageViewModel = {
         id: `optimistic-${Date.now()}`,
         conversationId,
-        sender: 'agent',
-        senderName: 'Tú',
-        text: newText,
-        createdAt: new Date(),
+        author: 'agent',
+        type: 'text',
+        text,
+        mediaUrl: null,
         status: 'sending',
+        createdAt: new Date(),
       };
 
-      queryClient.setQueryData<InfiniteData<MessagesPage>>(messagesKey, (old) => {
-        if (!old) {
-          return {
-            pageParams: [null],
-            pages: [{ items: [optimisticMsg], nextCursor: null }],
-          };
-        }
-
-        const pages = old.pages.map((page, index) => {
-          if (index === 0) {
-            return {
-              ...page,
-              items: [...page.items, optimisticMsg],
-            };
-          }
-          return page;
-        });
-
-        return { ...old, pages };
-      });
-
-      return { previousMessages };
-    },
-    onError: (_err, _newText, context) => {
-      if (context?.previousMessages) {
-        queryClient.setQueryData(conversationKeys.messages(conversationId), context.previousMessages);
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: conversationKeys.messages(conversationId) });
-      queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
-    },
-  });
-};
-
-export const useTakeConversation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiClient.POST('/conversations/{id}/take', {
-        params: { path: { id } },
-      });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al asignar conversación');
-      }
-
-      return response.data;
-    },
-    onMutate: async (id: string) => {
-      const detailKey = conversationKeys.detail(id);
-      await queryClient.cancelQueries({ queryKey: detailKey });
-
-      const previousDetail = queryClient.getQueryData<ConversationViewModel>(detailKey);
-
-      queryClient.setQueryData<ConversationViewModel | undefined>(detailKey, (old) => {
-        if (!old) return old;
+      queryClient.setQueryData<MessagesData>(messagesKey, (old) => {
+        if (!old) return { pageParams: [null], pages: [{ items: [optimistic], nextCursor: null }] };
         return {
           ...old,
-          assigneeName: 'Tú',
-          status: 'open',
+          pages: old.pages.map((page, index) => {
+            const items = retryOf ? page.items.filter((m) => m.id !== retryOf) : page.items;
+            return index === 0 ? { ...page, items: [...items, optimistic] } : { ...page, items };
+          }),
         };
       });
-
-      return { previousDetail, id };
+      return { optimisticId: optimistic.id };
     },
-    onError: (_err, _id, context) => {
-      if (context?.previousDetail) {
-        queryClient.setQueryData(conversationKeys.detail(context.id), context.previousDetail);
-      }
+    onError: (_error, _input, context) => {
+      if (context) queryClient.setQueryData<MessagesData>(messagesKey, (old) => patchMessage(old, context.optimisticId, { status: 'failed' }));
     },
-    onSettled: (_data, _error, id) => {
-      queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+    onSettled: (_data, error) => {
+      // Si falló se conserva el mensaje marcado; solo se refresca la bandeja.
+      if (!error) void queryClient.invalidateQueries({ queryKey: messagesKey });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
     },
   });
 };
 
-export const useReleaseConversation = () => {
+type ConversationAction = 'take' | 'release' | 'close';
+
+const ACTION_PATH = {
+  take: '/conversations/{id}/take',
+  release: '/conversations/{id}/release',
+  close: '/conversations/{id}/close',
+} as const;
+
+/** Cambia la asignación o el estado en el servidor y actualiza el detalle con su respuesta. */
+const useConversationAction = (action: ConversationAction) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiClient.POST('/conversations/{id}/release', {
-        params: { path: { id } },
-      });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al liberar conversación');
-      }
-
-      return response.data;
+  return useMutation<ConversationViewModel, Error, string>({
+    mutationFn: async (id) => {
+      const { data } = await apiClient.POST(ACTION_PATH[action], { params: { path: { id } } });
+      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
+      return mapConversationDtoToViewModel(data);
     },
-    onMutate: async (id: string) => {
-      const detailKey = conversationKeys.detail(id);
-      await queryClient.cancelQueries({ queryKey: detailKey });
-
-      const previousDetail = queryClient.getQueryData<ConversationViewModel>(detailKey);
-
-      queryClient.setQueryData<ConversationViewModel | undefined>(detailKey, (old) => {
-        if (!old) return old;
-        const copy = { ...old };
-        delete copy.assigneeId;
-        delete copy.assigneeName;
-        return copy;
-      });
-
-      return { previousDetail, id };
-    },
-    onError: (_err, _id, context) => {
-      if (context?.previousDetail) {
-        queryClient.setQueryData(conversationKeys.detail(context.id), context.previousDetail);
-      }
+    onSuccess: (conversation) => {
+      queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
     },
     onSettled: (_data, _error, id) => {
-      queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
     },
   });
 };
 
-export const useCloseConversation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiClient.POST('/conversations/{id}/close', {
-        params: { path: { id } },
-      });
-
-      if (response.error || !response.data) {
-        throw new Error('Error al cerrar conversación');
-      }
-
-      return response.data;
-    },
-    onSettled: (_data, _error, id) => {
-      queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
-    },
-  });
-};
+export const useTakeConversation = () => useConversationAction('take');
+export const useReleaseConversation = () => useConversationAction('release');
+export const useCloseConversation = () => useConversationAction('close');

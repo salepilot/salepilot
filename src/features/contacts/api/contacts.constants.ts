@@ -1,0 +1,25 @@
+import type { TranslationKey } from '@/shared/i18n/types';
+
+/** Límites del contrato (api/openapi.yaml: PATCH /contacts/{id}). */
+export const MAX_TAGS = 20;
+export const MAX_TAG_LENGTH = 30;
+export const MAX_NOTES_LENGTH = 2000;
+export const CONTACTS_PAGE_SIZE = 20;
+
+/** Parámetros de URL de la lista (identificadores, no texto visible). */
+export const CONTACT_PARAMS = { query: 'q' } as const;
+
+/** Mensaje técnico interno (la UI usa el catálogo i18n). */
+export const EMPTY_CONTACT_ERROR = 'Respuesta vacía del servidor (contactos)';
+
+/** Claves de traducción de los canales conocidos; un canal nuevo del servidor se muestra tal cual. */
+export const CONTACT_CHANNEL_LABEL: Record<string, TranslationKey> = {
+  whatsapp: 'contacts.channel.whatsapp',
+  instagram: 'contacts.channel.instagram',
+  messenger: 'contacts.channel.messenger',
+  webchat: 'contacts.channel.webchat',
+};
+
+/** Rutas internas de Contactos (identificadores, no texto visible). */
+export const CONTACTS_PATH = '/contacts';
+export const contactDetailPath = (id: string): string => `${CONTACTS_PATH}/${encodeURIComponent(id)}`;

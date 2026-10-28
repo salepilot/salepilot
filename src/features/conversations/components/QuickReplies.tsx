@@ -11,35 +11,34 @@ interface QuickRepliesProps {
 export const QuickReplies: React.FC<QuickRepliesProps> = ({ onSelect, onClose }) => {
   const { t } = useTranslation();
 
+  // Textos neutros: no prometen precios, planes ni ofertas que no estén en el catálogo.
   const replies = [
-    { id: '1', text: t('conversations.replies.greeting') },
-    { id: '2', text: t('conversations.replies.thanks') },
-    { id: '3', text: t('conversations.replies.demo') },
-    { id: '4', text: t('conversations.replies.prices') },
-    { id: '5', text: t('conversations.replies.waiting') },
-    { id: '6', text: t('conversations.replies.closing') },
+    t('conversations.replies.greeting'),
+    t('conversations.replies.thanks'),
+    t('conversations.replies.info'),
+    t('conversations.replies.product'),
+    t('conversations.replies.waiting'),
+    t('conversations.replies.closing'),
   ];
 
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden flex flex-col">
       <div className="p-3 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)] flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-tight">
-          <MessageSquare size={14} className="text-primary" />
+        <h3 className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)]">
+          <MessageSquare size={14} aria-hidden="true" />
           {t('conversations.quick_replies_title')}
-        </div>
-        <IconButton icon={<X size={14} />} variant="ghost" onClick={onClose} className="h-6 w-6 p-0" />
+        </h3>
+        <IconButton icon={<X size={14} aria-hidden="true" />} variant="ghost" onClick={onClose} aria-label={t('common.close')} />
       </div>
-      <div className="max-h-60 overflow-y-auto divide-y divide-gray-50 no-scrollbar">
+      <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--color-border)]">
         {replies.map((reply) => (
-          <button
-            key={reply.id}
-            onClick={() => onSelect(reply.text)}
-            className="w-full p-3 text-left text-sm hover:bg-primary/5 transition-colors text-[var(--color-text)] active:bg-primary/10"
-          >
-            {reply.text}
-          </button>
+          <li key={reply}>
+            <button type="button" onClick={() => onSelect(reply)} className="w-full p-3 min-h-11 text-left text-sm text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]">
+              {reply}
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };

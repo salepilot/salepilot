@@ -22,9 +22,9 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
 
   // Determine progress bar color based on percentage
   const getProgressColor = () => {
-    if (isComplete) return 'bg-red-500';
-    if (percentage >= 80) return 'bg-amber-500';
-    return 'bg-indigo-600';
+    if (isComplete) return 'bg-[var(--color-danger)]';
+    if (percentage >= 80) return 'bg-[var(--color-warning)]';
+    return 'bg-[var(--color-primary)]';
   };
 
   const getBadgeVariant = () => {
@@ -35,9 +35,9 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
 
   if (compact) {
     return (
-      <div className="space-y-1.5 p-3 rounded-xl bg-gray-50 border border-gray-100">
+      <div className="space-y-1.5 p-3 rounded-xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)]">
         <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-gray-800 truncate">
+          <div className="flex items-center gap-1.5 font-semibold text-[var(--color-text)] truncate">
             {icon}
             <span className="truncate">{label}</span>
           </div>
@@ -45,18 +45,18 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
             {current}/{max}
           </Badge>
         </div>
-        <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+        <div className="w-full bg-[var(--color-border)] h-1.5 rounded-full overflow-hidden">
           <div
             className={`h-full transition-all duration-300 ${getProgressColor()}`}
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-[11px] text-gray-500 pt-0.5">
+        <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)] pt-0.5">
           <span>{isComplete ? 'Límite alcanzado' : `Quedan ${remaining} ${unit}`}</span>
           {isComplete && onUpgrade && (
             <button
               onClick={onUpgrade}
-              className="text-primary font-bold hover:underline cursor-pointer"
+              className="text-[var(--color-primary)] font-bold hover:underline cursor-pointer"
             >
               Mejorar plan →
             </button>
@@ -69,23 +69,25 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
   return (
     <div className={`p-4 rounded-2xl border transition-all ${
       isComplete 
-        ? 'border-red-200 bg-red-50/30' 
+        ? 'border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)]'
         : percentage >= 80 
-        ? 'border-amber-200 bg-amber-50/20' 
-        : 'border-gray-100 bg-white shadow-xs'
+        ? 'border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)]'
+        : 'border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-xs'
     }`}>
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2.5 min-w-0">
           {icon && (
             <div className={`p-2 rounded-xl flex-shrink-0 ${
-              isComplete ? 'bg-red-100 text-red-700' : 'bg-indigo-50 text-primary'
+              isComplete
+                ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]'
+                : 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
             }`}>
               {icon}
             </div>
           )}
           <div className="min-w-0">
-            <h4 className="font-bold text-sm text-gray-900 truncate">{label}</h4>
-            <p className="text-xs text-gray-500">
+            <h4 className="font-bold text-sm text-[var(--color-text)] truncate">{label}</h4>
+            <p className="text-xs text-[var(--color-text-muted)]">
               {max === 0 ? 'No disponible en tu plan actual' : `${current} de ${max} ${unit} utilizados`}
             </p>
           </div>
@@ -99,7 +101,7 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden my-3">
+      <div className="w-full bg-[var(--color-surface-subtle)] h-2 rounded-full overflow-hidden my-3">
         <div
           className={`h-full transition-all duration-300 rounded-full ${getProgressColor()}`}
           style={{ width: `${Math.min(100, percentage)}%` }}
@@ -108,16 +110,16 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
 
       {/* Footer Info & Action */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-1 text-xs">
-        <div className="flex items-center gap-1.5 text-gray-600">
+        <div className="flex items-center gap-1.5 text-[var(--color-text-muted)]">
           {isComplete ? (
             <>
-              <AlertCircle size={14} className="text-red-500 flex-shrink-0" />
-              <span className="font-semibold text-red-600">Has alcanzado el límite de tu plan actual</span>
+              <AlertCircle size={14} className="text-[var(--color-danger-text)] flex-shrink-0" />
+              <span className="font-semibold text-[var(--color-danger-text)]">Has alcanzado el límite de tu plan actual</span>
             </>
           ) : (
             <>
-              <CheckCircle2 size={14} className="text-emerald-600 flex-shrink-0" />
-              <span>Te quedan <strong className="text-gray-900">{remaining} {unit}</strong> disponibles</span>
+              <CheckCircle2 size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
+              <span>Te quedan <strong className="text-[var(--color-text)]">{remaining} {unit}</strong> disponibles</span>
             </>
           )}
         </div>
@@ -128,7 +130,7 @@ export const PlanUsageCounter: React.FC<PlanUsageCounterProps> = ({
             <button
               onClick={onSimulateIncrement}
               title="Probar incremento de contador"
-              className="text-[11px] text-gray-500 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
+              className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-hover)] px-2.5 py-1 rounded-lg cursor-pointer transition-colors"
             >
               +1 {unit.slice(0, -1) || 'unidad'}
             </button>

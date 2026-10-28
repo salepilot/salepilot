@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button, Dialog, FormField, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
@@ -24,11 +24,6 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
   const { t } = useTranslation();
   const [confirmText, setConfirmText] = useState('');
   const keyword = t('teamDialogs.removeKeyword');
-
-  // Cada vez que se abre, la confirmación parte vacía.
-  useEffect(() => {
-    if (isOpen) setConfirmText('');
-  }, [isOpen]);
 
   const isBlocked = isLastOwner || isSelf;
 

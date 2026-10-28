@@ -138,12 +138,12 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
         ) : (
           <div className="overflow-auto max-h-[300px]">
             <Table>
-              <thead>
+              <thead className="bg-[var(--color-surface-hover)] border-b border-[var(--color-border)]">
                 <tr>
-                  <th className="text-left py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.date')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.sales')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.conversations')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t('dashboard.chart.revenue')}</th>
+                  <th className="text-left py-2 px-3 text-[10px] font-bold text-[var(--color-text)] uppercase tracking-wider">{t('dashboard.chart.date')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text)] uppercase tracking-wider">{t('dashboard.chart.sales')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text)] uppercase tracking-wider">{t('dashboard.chart.conversations')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold text-[var(--color-text)] uppercase tracking-wider">{t('dashboard.chart.revenue')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border-subtle)]">

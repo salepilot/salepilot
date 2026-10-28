@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button, Dialog } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -58,9 +58,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
           <span className="text-[var(--color-text-muted)]">
             {t('teamDialogs.currentRole', { role: roleLabel(member.role) })}
           </span>
-          <span className="font-bold text-[var(--color-primary)]" aria-hidden="true">
-            →
-          </span>
+          <ArrowRight size={14} className="text-[var(--color-primary)]" aria-hidden="true" />
           <span className="font-bold text-[var(--color-primary)]">
             {t('teamDialogs.newRole', { role: roleLabel(newRole) })}
           </span>

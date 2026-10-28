@@ -2,7 +2,7 @@ import { useConversationsList } from '@/features/conversations/api/useConversati
 import { Card, Button, Badge, Spinner } from '@/shared/ui';
 import { MessageSquare, AlertCircle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, formatDateTime } from '@/shared/i18n';
 
 export const AttentionList = () => {
   const { t } = useTranslation();
@@ -63,18 +63,18 @@ export const AttentionList = () => {
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-xs text-[var(--color-text)] truncate">{conv.contactName}</p>
-                    <p className="text-[10px] text-[var(--color-text-muted)] mt-0.5 truncate">{conv.lastMessage?.text || t('conversations.no_messages')}</p>
+                    <p className="text-[10px] text-[var(--color-text-muted)] mt-0.5 truncate">{conv.lastMessagePreview || t('conversations.no_messages')}</p>
                     <div className="flex items-center gap-2 mt-2">
                       <Badge variant="neutral" className="text-[9px] px-1.5 py-0 uppercase">
                         {conv.channel}
                       </Badge>
                       <span className="text-[9px] text-[var(--color-text-subtle)]">
-                        {conv.lastMessage?.createdAt ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                        {formatDateTime(conv.lastMessageAt, { dateStyle: undefined, timeStyle: 'short' })}
                       </span>
                     </div>
                   </div>
                   <Button 
-                    onClick={() => navigate(`/conversations?id=${conv.id}`)}
+                    onClick={() => navigate(`/conversations/${encodeURIComponent(conv.id)}`)}
                     variant="ghost" 
                     size="sm" 
                     className="h-8 w-8 p-0 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"

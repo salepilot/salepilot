@@ -344,12 +344,12 @@ export const ProductDetailPage: React.FC = () => {
         {product.specifications && product.specifications.length > 0 && (
           <div className="space-y-4 pt-4">
             <h3 className="text-lg font-bold text-[var(--color-text)]">{t('storefront.product.specifications')}</h3>
-            <div className="border rounded-2xl overflow-hidden bg-[var(--color-surface)]">
+            <div className="border border-[var(--color-border)] rounded-2xl overflow-hidden bg-[var(--color-surface)]">
               <table className="w-full text-sm text-left">
                 <tbody>
                   {product.specifications.map((spec, idx) => (
-                    <tr key={spec.name || idx} className={idx % 2 === 0 ? 'bg-[var(--color-surface-subtle)]' : 'bg-[var(--color-surface)]'}>
-                      <td className="px-6 py-3.5 font-semibold text-[var(--color-text)] w-1/3 border-r">{spec.name}</td>
+                    <tr key={spec.name || idx} className={`${idx % 2 === 0 ? 'bg-[var(--color-surface-subtle)]' : 'bg-[var(--color-surface)]'} border-b border-[var(--color-border)] last:border-b-0`}>
+                      <td className="px-6 py-3.5 font-semibold text-[var(--color-text)] w-1/3 border-r border-[var(--color-border)]">{spec.name}</td>
                       <td className="px-6 py-3.5 text-[var(--color-text)]">{spec.value}</td>
                     </tr>
                   ))}

@@ -15,7 +15,7 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({ subscription, plans, c
   const isTrial = subscription.status === 'trialing';
 
   return (
-    <Card className="bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/40 border-indigo-100 p-6 space-y-4 shadow-sm">
+    <Card className="border-[var(--color-primary)]/20 p-6 space-y-4 shadow-sm">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">

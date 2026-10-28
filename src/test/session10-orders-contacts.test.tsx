@@ -61,7 +61,7 @@ vi.mock('@/features/orders/api/useOrderMutations', () => ({
 // Mock useDeleteContact mutation
 const mockDeleteMutateAsync = vi.fn().mockResolvedValue(true);
 vi.mock('@/features/contacts/api/useContactMutations', () => ({
-  useDeleteContact: () => ({
+  useEraseContactData: () => ({
     mutateAsync: mockDeleteMutateAsync,
     isPending: false,
   }),
@@ -94,6 +94,8 @@ const mockContact: ContactViewModel = {
   phone: '+573109876543',
   email: 'juan@ejemplo.com',
   tags: ['VIP', 'Cliente Frecuente'],
+  channel: 'whatsapp',
+  notes: null,
   totalOrders: 3,
   totalSpent: createMoney(450000, 'COP'),
   createdAt: new Date(),

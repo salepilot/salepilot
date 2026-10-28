@@ -10,30 +10,23 @@ interface ConversationFiltersProps {
   onStatusFilterChange: (val: ConversationStatusFilter | 'all') => void;
 }
 
-export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
-  searchTerm,
-  onSearchChange,
-  statusFilter,
-  onStatusFilterChange,
-}) => {
+const SEARCH_DEBOUNCE_MS = 500;
+
+export const ConversationFilters: React.FC<ConversationFiltersProps> = ({ searchTerm, onSearchChange, statusFilter, onStatusFilterChange }) => {
   const { t } = useTranslation();
   const [localSearch, setLocalSearch] = React.useState(searchTerm);
+  const [syncedTerm, setSyncedTerm] = React.useState(searchTerm);
 
-  // Sync local search with external searchTerm (if URL changes externally)
-  React.useEffect(() => {
-    if (searchTerm !== localSearch) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLocalSearch(searchTerm);
-    }
-  }, [searchTerm, localSearch]);
+  // Si la URL cambia desde fuera (p. ej. tras registrar un contacto), el campo la refleja.
+  if (syncedTerm !== searchTerm) {
+    setSyncedTerm(searchTerm);
+    setLocalSearch(searchTerm);
+  }
 
-  // Debounce logic
+  // La URL se actualiza tras una pausa al escribir, no en cada tecla.
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localSearch !== searchTerm) {
-        onSearchChange(localSearch);
-      }
-    }, 500);
+    if (localSearch === searchTerm) return;
+    const timer = setTimeout(() => onSearchChange(localSearch), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [localSearch, onSearchChange, searchTerm]);
 
@@ -48,30 +41,32 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
   return (
     <div className="p-4 border-b border-[var(--color-border)] space-y-3 bg-[var(--color-surface)]">
       <div className="relative">
-        <Search className="absolute left-3 top-2.5 text-[var(--color-text-subtle)]" size={18} />
-        <input 
-          type="text"
+        <Search className="absolute left-3 top-3.5 text-[var(--color-text-subtle)] pointer-events-none" size={18} aria-hidden="true" />
+        <input
+          type="search"
           aria-label={t('conversations.search_label')}
           placeholder={t('conversations.search_placeholder')}
           value={localSearch}
-          onChange={(e) => setLocalSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-[var(--color-border)] focus:outline-hidden focus:ring-2 focus:ring-primary/20 bg-[var(--color-surface-subtle)] transition-all"
+          onChange={(event) => setLocalSearch(event.target.value)}
+          className="w-full pl-9 pr-4 py-2 min-h-11 text-sm rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)] text-[var(--color-text)]"
         />
       </div>
 
-      <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
-        <Filter size={14} className="text-[var(--color-text-subtle)] shrink-0 mr-1" />
-        {filters.map((f) => (
+      <div role="group" aria-label={t('conversations.filters.label')} className="flex items-center gap-1 overflow-x-auto pb-1">
+        <Filter size={14} aria-hidden="true" className="text-[var(--color-text-subtle)] shrink-0 mr-1" />
+        {filters.map((filter) => (
           <button
-            key={f.value}
-            onClick={() => onStatusFilterChange(f.value)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
-              statusFilter === f.value 
-                ? 'bg-primary text-white shadow-xs' 
-                : 'bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:bg-[var(--color-border)] active:scale-95'
+            type="button"
+            key={filter.value}
+            onClick={() => onStatusFilterChange(filter.value)}
+            aria-pressed={statusFilter === filter.value}
+            className={`px-3 min-h-11 rounded-lg text-xs font-medium whitespace-nowrap ${
+              statusFilter === filter.value
+                ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
+                : 'bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
             }`}
           >
-            {f.label}
+            {filter.label}
           </button>
         ))}
       </div>

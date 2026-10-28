@@ -19,12 +19,12 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead scope="col">{t('ordersUi.table.number')}</TableHead>
-          <TableHead scope="col">{t('ordersUi.table.customer')}</TableHead>
-          <TableHead scope="col">{t('ordersUi.table.orderStatus')}</TableHead>
-          <TableHead scope="col">{t('ordersUi.table.paymentStatus')}</TableHead>
-          <TableHead scope="col">{t('ordersUi.table.total')}</TableHead>
-          <TableHead scope="col" className="text-right">
+          <TableHead>{t('ordersUi.table.number')}</TableHead>
+          <TableHead>{t('ordersUi.table.customer')}</TableHead>
+          <TableHead>{t('ordersUi.table.orderStatus')}</TableHead>
+          <TableHead>{t('ordersUi.table.paymentStatus')}</TableHead>
+          <TableHead>{t('ordersUi.table.total')}</TableHead>
+          <TableHead className="text-right">
             {t('ordersUi.table.actions')}
           </TableHead>
         </TableRow>

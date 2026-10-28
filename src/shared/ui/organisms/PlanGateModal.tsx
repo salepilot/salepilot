@@ -41,16 +41,16 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({
 
       {!showCheckout && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-sm sm:max-w-md p-6 relative shadow-2xl border-indigo-100">
+          <Card className="w-full max-w-sm sm:max-w-md p-6 relative shadow-2xl">
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-full hover:bg-[var(--color-surface-hover)] cursor-pointer"
             >
               <X size={18} />
             </button>
 
             <div className="text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-primary mx-auto flex items-center justify-center shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] mx-auto flex items-center justify-center shadow-inner">
                 <Lock size={22} />
               </div>
 
@@ -58,23 +58,23 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({
                 <Badge variant="warning" className="mb-2">
                   Plan {targetPlan.name} Requerido
                 </Badge>
-                <h2 className="text-xl font-extrabold text-gray-900">
+                <h2 className="text-xl font-extrabold text-[var(--color-text)]">
                   Desbloquea {featureName}
                 </h2>
-                <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                <p className="text-xs text-[var(--color-text-muted)] mt-1 leading-relaxed">
                   Tu plan actual o periodo de prueba ha alcanzado el límite para esta función. Actualiza tu suscripción para continuar sin interrupciones.
                 </p>
               </div>
 
-              <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 text-left space-y-2 mt-2">
+              <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] text-left space-y-2 mt-2">
                 <div className="flex justify-between items-baseline">
-                  <span className="font-bold text-sm text-gray-900">Plan {targetPlan.name}</span>
-                  <span className="text-base font-extrabold text-primary">{targetPlan.price}<span className="text-xs font-normal text-gray-500">/mes</span></span>
+                  <span className="font-bold text-sm text-[var(--color-text)]">Plan {targetPlan.name}</span>
+                  <span className="text-base font-extrabold text-[var(--color-text)]">{targetPlan.price}<span className="text-xs font-normal text-[var(--color-text-muted)]">/mes</span></span>
                 </div>
-                <ul className="space-y-1.5 text-xs text-gray-600 pt-1">
+                <ul className="space-y-1.5 text-xs text-[var(--color-text-muted)] pt-1">
                   {targetPlan.features.map(f => (
                     <li key={f} className="flex items-center gap-2">
-                      <Check size={14} className="text-green-600 flex-shrink-0" />
+                      <Check size={14} className="text-[var(--color-success-text)] flex-shrink-0" />
                       <span>{f}</span>
                     </li>
                   ))}

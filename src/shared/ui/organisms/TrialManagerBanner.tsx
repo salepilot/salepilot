@@ -51,7 +51,7 @@ export const TrialBanner: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="bg-amber-600 text-white px-3 sm:px-6 py-2 flex items-center justify-between text-xs font-medium shadow-xs"
+          className="bg-amber-700 text-white px-3 sm:px-6 py-2 flex items-center justify-between text-xs font-medium shadow-xs"
         >
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-100" aria-hidden="true" />
@@ -136,7 +136,7 @@ export const TrialBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="bg-amber-600 text-white px-3 sm:px-6 py-2 flex items-center justify-between text-xs font-medium shadow-xs"
+        className="bg-amber-700 text-white px-3 sm:px-6 py-2 flex items-center justify-between text-xs font-medium shadow-xs"
       >
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-100" aria-hidden="true" />
@@ -197,10 +197,10 @@ export const TrialBanner: React.FC = () => {
     urgency === 'critical'
       ? 'bg-rose-700 text-white'
       : urgency === 'urgent'
-      ? 'bg-amber-600 text-white'
+      ? 'bg-amber-700 text-white'
       : urgency === 'notice'
       ? 'bg-indigo-700 text-white'
-      : 'bg-primary text-white';
+      : 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]';
 
   const trialText =
     daysRemaining <= 0
@@ -217,7 +217,7 @@ export const TrialBanner: React.FC = () => {
     >
       <div className="flex items-center gap-2 min-w-0">
         <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-          <Clock className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+          <Clock className="w-3.5 h-3.5 text-[var(--color-primary-contrast)]" aria-hidden="true" />
         </div>
         <span className="truncate">
           <span className="font-bold">{trialText}</span> {t('banner.proFeaturesEnabled')}
@@ -238,7 +238,7 @@ export const TrialBanner: React.FC = () => {
           <button
             onClick={handleDismiss}
             aria-label={t('banner.close')}
-            className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors"
+            className="p-1 text-[var(--color-primary-contrast)]/80 hover:text-[var(--color-primary-contrast)] hover:bg-white/10 rounded-md transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>

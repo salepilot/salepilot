@@ -5,10 +5,11 @@ import { z } from 'zod';
 import { UserPlus } from 'lucide-react';
 import { Button, Dialog, FormField, Input, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { INVITABLE_ROLES, INVITE_ROLE_LABEL, type InvitableRole } from '../api/team.constants';
 
 type InviteFormData = {
   email: string;
-  role: 'admin' | 'agent' | 'viewer';
+  role: InvitableRole;
 };
 
 interface InviteMemberDialogProps {
@@ -32,7 +33,7 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
     () =>
       z.object({
         email: z.string().trim().email(t('teamDialogs.inviteEmailInvalid')),
-        role: z.enum(['admin', 'agent', 'viewer']),
+        role: z.enum(INVITABLE_ROLES),
       }),
     [t],
   );
@@ -83,9 +84,11 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
 
         <FormField label={t('teamDialogs.inviteRole')} hint={t('teamDialogs.inviteRoleHint')}>
           <Select {...register('role')}>
-            <option value="admin">{t('teamDialogs.inviteRoleAdmin')}</option>
-            <option value="agent">{t('teamDialogs.inviteRoleAgent')}</option>
-            <option value="viewer">{t('teamDialogs.inviteRoleViewer')}</option>
+            {INVITABLE_ROLES.map((role) => (
+              <option key={role} value={role}>
+                {t(INVITE_ROLE_LABEL[role])}
+              </option>
+            ))}
           </Select>
         </FormField>
 

@@ -14,7 +14,7 @@ export const RealtimeStatusBanner = () => {
     <div
       role="status"
       aria-live="polite"
-      className="bg-amber-600 text-white px-4 py-1.5 text-xs font-medium text-center shadow-sm flex items-center justify-center gap-2"
+      className="bg-amber-700 text-white px-4 py-1.5 text-xs font-medium text-center shadow-sm flex items-center justify-center gap-2"
     >
       <span className="inline-block w-2 h-2 rounded-full bg-amber-200 animate-pulse" />
       <span>{text}</span>

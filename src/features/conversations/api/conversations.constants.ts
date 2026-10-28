@@ -1,0 +1,36 @@
+import type { TranslationKey } from '@/shared/i18n/types';
+import type { ConversationChannel } from './queryKeys';
+import type { ConversationViewModel } from './mappers';
+
+export const CONVERSATIONS_PAGE_SIZE = 20;
+export const MESSAGES_PAGE_SIZE = 30;
+
+/** Mensaje técnico interno (la UI usa el catálogo i18n). */
+export const EMPTY_CONVERSATION_ERROR = 'Respuesta vacía del servidor (conversaciones)';
+
+export const CHANNEL_LABEL: Record<ConversationChannel, TranslationKey> = {
+  whatsapp: 'contacts.channel.whatsapp',
+  instagram: 'contacts.channel.instagram',
+  messenger: 'contacts.channel.messenger',
+  webchat: 'contacts.channel.webchat',
+  store_assistant: 'conversations.channel.store_assistant',
+};
+
+export const HANDOFF_REASON_LABEL: Record<NonNullable<ConversationViewModel['handoffReason']>, TranslationKey> = {
+  keyword: 'conversations.handoffReason.keyword',
+  repeated_failure: 'conversations.handoffReason.repeated_failure',
+  complaint: 'conversations.handoffReason.complaint',
+  customer_request: 'conversations.handoffReason.customer_request',
+};
+
+/** Parámetro de URL del filtro de estado. */
+export const STATUS_PARAM = 'status';
+
+/** Canales que se pueden elegir al registrar un contacto a mano. */
+export const LEAD_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;
+export type LeadChannel = (typeof LEAD_CHANNELS)[number];
+
+/** Rutas internas (identificadores, no texto visible). */
+export const CONVERSATIONS_PATH = '/conversations';
+export const conversationPath = (id: string): string => `${CONVERSATIONS_PATH}/${encodeURIComponent(id)}`;
+export const contactPath = (id: string): string => `/contacts/${encodeURIComponent(id)}`;

@@ -6,6 +6,7 @@ import {
   categoriesFixture,
   contactsFixture,
   conversationsFixture,
+  conversationMessagesFixture,
   ordersFixture,
   teamFixture,
   teamInvitationsFixture,
@@ -25,6 +26,7 @@ class MockDatabase {
   categories = [...categoriesFixture];
   contacts = [...contactsFixture];
   conversations = [...conversationsFixture];
+  conversationMessages: Record<string, (typeof conversationMessagesFixture)[string]> = structuredClone(conversationMessagesFixture);
   orders = [...ordersFixture];
   team = [...teamFixture];
   teamInvitations = [...teamInvitationsFixture];
@@ -52,6 +54,7 @@ class MockDatabase {
     this.categories = [...categoriesFixture];
     this.contacts = [...contactsFixture];
     this.conversations = [...conversationsFixture];
+    this.conversationMessages = structuredClone(conversationMessagesFixture);
     this.orders = [...ordersFixture];
     this.team = [...teamFixture];
     this.teamInvitations = [...teamInvitationsFixture];
