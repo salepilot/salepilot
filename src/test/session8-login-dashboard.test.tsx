@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Login } from '../features/auth/pages/Login';
-import { Dashboard } from '../features/dashboard/pages/Dashboard';
+import { DashboardRoute as Dashboard } from '../app/pages/DashboardRoute';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';

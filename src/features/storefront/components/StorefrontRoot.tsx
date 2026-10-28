@@ -9,7 +9,6 @@ import { CategoryMenu } from '@/shared/ui/commerce/organisms/CategoryMenu';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
 import { applyTenantStyles, validateHexColor } from '@/shared/theme/tenant';
 import { useNavigate, useSearchParams, Outlet, ScrollRestoration } from 'react-router-dom';
-import { AssistantProvider, AssistantConnector } from '@/features/assistant';
 
 class SafeScrollRestoration extends React.Component {
   override state = { hasError: false };
@@ -25,9 +24,11 @@ class SafeScrollRestoration extends React.Component {
 
 interface StorefrontRootProps {
   children?: React.ReactNode;
+  /** Entrada del asistente: la aporta la capa de aplicación (las features no se importan entre sí). */
+  assistantSlot?: React.ReactNode;
 }
 
-export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children }) => {
+export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
   const { t } = useTranslation();
   const { data: config } = useStoreConfig();
   const { data: categories = [] } = useCategories();
@@ -49,7 +50,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children }) => {
   const cartStatus = totalCartItems === 1 ? t('storefront.header.cartStatusOne') : t('storefront.header.cartStatusMany', { count: totalCartItems });
 
   return (
-    <AssistantProvider>
+    <>
       <SafeScrollRestoration />
       <a
         href="#main-content"
@@ -149,11 +150,11 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children }) => {
         </main>
 
         {/* Assistant Secondary Entry Slot */}
-        <AssistantConnector />
+        {assistantSlot}
         
         {/* Footer */}
         <StoreFooter />
       </div>
-    </AssistantProvider>
+    </>
   );
 };

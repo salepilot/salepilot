@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { can, type UserRole } from '@/features/auth/model/permissions';
+import { can, type UserRole } from '@/shared/permissions';
 import { setAccessToken, getAccessToken, apiEvents, attemptTokenRefresh } from '@/shared/api';
 import { SseRealtimeClient } from '@/shared/realtime/sseClient';
 import { useRealtimeSync } from '@/shared/realtime/hooks';

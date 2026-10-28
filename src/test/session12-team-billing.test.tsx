@@ -21,7 +21,7 @@ import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/te
 import type { SubscriptionViewModel, PlanViewModel } from '@/features/billing/api/mappers';
 import { createMoney } from '@/shared/api/money';
 import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext';
-import { can } from '@/features/auth/model/permissions';
+import { can } from '@/shared/permissions';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui';

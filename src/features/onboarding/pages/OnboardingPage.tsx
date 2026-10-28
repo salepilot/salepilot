@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { useAuth } from '@/features/auth';
+import { useSession } from '@/shared/session';
 import { PANEL_PATHS } from '@/app/router/paths';
 import { OnboardingChecklist } from '../components/OnboardingChecklist';
 
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user } = useSession();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {

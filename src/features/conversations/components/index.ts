@@ -11,3 +11,4 @@ export * from './QuickReplies';
 export * from './Window24hNotice';
 export * from './ContactPanel';
 export * from './NewLeadModal';
+export * from './AttentionList';

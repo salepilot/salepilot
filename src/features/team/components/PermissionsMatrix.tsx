@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react';
 import { Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { can, type PermissionAction } from '@/features/auth/model/permissions';
+import { can, type PermissionAction } from '@/shared/permissions';
 import { ROLE_LABEL, type MemberRole } from '../api/team.constants';
 
 const ROLES: readonly MemberRole[] = ['owner', 'admin', 'agent', 'viewer'];

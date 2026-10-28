@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Radio, Unplug, UserCheck, LogOut, User as UserIcon } from 'lucide-react';
-import { useAuth } from '@/features/auth';
+import { useSession } from '@/shared/session';
 import { useTheme } from '@/shared/theme';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Card, Skeleton, ErrorState, Toast, Badge, Tabs, type TabItem } from '@/shared/ui';
@@ -29,7 +29,7 @@ const getErrorMessage = (error: unknown, fallback: string): string => (error ins
 
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, logout } = useSession();
   const { setPrimaryColor, setLogo } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const h1Ref = useRef<HTMLHeadingElement>(null);

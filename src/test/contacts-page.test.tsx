@@ -8,12 +8,12 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { Contacts, ContactDetail } from '@/features/contacts';
 import { useCreateContact } from '@/features/contacts/api/useContactMutations';
-import { can, type UserRole } from '@/features/auth/model/permissions';
+import { can, type UserRole } from '@/shared/permissions';
 
 const auth = vi.hoisted(() => ({ role: 'owner' as UserRole }));
 
-vi.mock('@/features/auth/model/AuthContext', () => ({
-  useAuth: () => ({
+vi.mock('@/shared/session', () => ({
+  useSession: () => ({
     user: { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: auth.role, tenantId: 'ten_1' },
     can: (action: Parameters<typeof can>[1]) => can(auth.role, action),
   }),

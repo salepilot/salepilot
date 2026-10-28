@@ -4,7 +4,7 @@ import { BOT_LIST_PATH } from '../api/bot.constants';
 import { toFormValues } from '../model/formValues';
 import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator } from '../components/BotSimulator';
-import { useAuth } from '@/features/auth';
+import { useSession } from '@/shared/session';
 import { Skeleton, ErrorState, Sheet, Button, Badge } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Bot, Sparkles, ArrowLeft } from 'lucide-react';
@@ -12,7 +12,7 @@ import { useNavigate } from 'react-router-dom';
 
 export const BotConfigDetail: React.FC = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user } = useSession();
   const navigate = useNavigate();
   const { data: config, isLoading, isError, error, refetch } = useBotConfig();
   const [isSimulatorOpenMobile, setIsSimulatorOpenMobile] = useState(false);

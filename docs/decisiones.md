@@ -162,3 +162,4 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-27 | 18 | Rol ausente o desconocido no habilita ninguna acción; propietario y administrador gestionan equipo y plan | El valor por defecto "admin" daba permisos de más y el propietario quedaba fuera. |
 | 2026-10-27 | 18 | El front no inicia pruebas ni cambia el plan localmente | Solo el servidor crea la prueba, la extiende o cobra; el front pide y refleja. |
 | 2026-10-27 | 18 | El registro no se envía sin token de captcha válido y no promete días de prueba que el servidor no define | Un token inventado anulaba el captcha; las promesas comerciales deben venir del plan. |
+| 2026-10-27 | 18 | Las features se componen en la capa de aplicación (slots) y comparten la sesión por `@/shared/session`; una prueba de arquitectura lo vigila | CLAUDE.md prohíbe que una feature importe de otra; el lint solo avisaba y había 10 excepciones. |

@@ -9,8 +9,8 @@ import { OrderDetail } from '@/features/orders/pages/OrderDetail';
 
 let currentRole: 'owner' | 'agent' = 'owner';
 
-vi.mock('@/features/auth', () => ({
-  useAuth: () => ({
+vi.mock('@/shared/session', () => ({
+  useSession: () => ({
     user: { id: 'usr_1', email: 'a@b.co', fullName: 'Ana', role: currentRole, tenantId: 'tenant_1' },
     isAuthenticated: true,
     can: () => true,

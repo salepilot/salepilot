@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { MessageSquare, AlertCircle, ArrowRight } from 'lucide-react';
 import { Card, Button, Badge, Skeleton } from '@/shared/ui';
 import { useTranslation, formatDateTime } from '@/shared/i18n';
-import { useConversationsList } from '@/features/conversations/api/useConversations';
-import { CHANNEL_LABEL, CONVERSATIONS_PATH, conversationPath } from '@/features/conversations/api/conversations.constants';
+import { useConversationsList } from '../api/useConversations';
+import { CHANNEL_LABEL, CONVERSATIONS_PATH, conversationPath } from '../api/conversations.constants';
 
 const WAITING_QUERY = `${CONVERSATIONS_PATH}?status=waiting_agent`;
 

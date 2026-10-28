@@ -8,7 +8,7 @@ import { db } from '@/mocks/db';
 import type { components } from '@/shared/api';
 import { ToastProvider } from '@/shared/ui';
 import { Conversations } from '@/features/conversations/pages/Conversations';
-import type { UserRole } from '@/features/auth/model/permissions';
+import type { UserRole } from '@/shared/permissions';
 
 const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole }));
 

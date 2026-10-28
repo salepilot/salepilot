@@ -5,7 +5,8 @@ import { Card, Button, Badge, ErrorState, Skeleton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
-import { useAuth } from '@/features/auth/model/AuthContext';
+import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
 import { useContact } from '../api/useContacts';
 import { useContactChannelLabel } from '../api/useContactChannelLabel';
 import { CONTACTS_PATH } from '../api/contacts.constants';
@@ -15,7 +16,7 @@ export const ContactDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, can } = useAuth();
+  const { user } = useSession();
   const channelLabel = useContactChannelLabel();
   const { data: contact, isLoading, error, refetch } = useContact(id);
   const [isEraseOpen, setIsEraseOpen] = useState(false);
@@ -56,7 +57,7 @@ export const ContactDetail: React.FC = () => {
 
   // La supresión de datos (Ley 1581) es solo de propietario y administrador; el servidor lo valida.
   const canErase = user?.role === 'owner' || user?.role === 'admin';
-  const canEditContact = can('contacts:write');
+  const canEditContact = can(user?.role, 'contacts:write');
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-20">

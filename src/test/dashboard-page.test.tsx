@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
-import { Dashboard } from '@/features/dashboard/pages/Dashboard';
+import { DashboardRoute as Dashboard } from '@/app/pages/DashboardRoute';
 import { SubscriptionProvider } from '@/shared/entitlements';
 
 const renderAt = (path: string) =>

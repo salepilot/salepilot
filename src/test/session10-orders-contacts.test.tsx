@@ -7,7 +7,7 @@ import { render, screen, fireEvent, waitFor } from './test-utils';
 import { AppProviders } from '@/app/providers';
 import { MemoryRouter } from 'react-router-dom';
 import { sanitizeCsvField, generateCsv } from '@/features/orders/components/csvUtils';
-import { can } from '@/features/auth/model/permissions';
+import { can } from '@/shared/permissions';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { DeleteContactDataDialog } from '@/features/contacts/components/DeleteContactDataDialog';
 import { OrderStatusAction } from '@/features/orders/components/OrderStatusAction';
@@ -37,6 +37,11 @@ const { mockAuthValue } = vi.hoisted(() => ({
     isLoadingSession: false,
     can: (action: string) => action === 'orders:write' || action === 'contacts:write',
   }
+}));
+
+vi.mock('@/shared/session', () => ({
+  useSession: () => mockAuthValue,
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock('@/features/auth/model/AuthContext', () => ({

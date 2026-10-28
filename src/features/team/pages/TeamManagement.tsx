@@ -4,7 +4,7 @@ import { Button, Badge, Skeleton, ErrorState, EmptyState, useToast } from '@/sha
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { getRequestId } from '@/shared/api/errors';
-import { can } from '@/features/auth/model/permissions';
+import { can } from '@/shared/permissions';
 import {
   useTeamMembers,
   useTeamInvitations,

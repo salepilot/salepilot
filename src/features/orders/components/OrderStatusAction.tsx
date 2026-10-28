@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Button, Dialog } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
-import { useAuth } from '@/features/auth';
+import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
@@ -26,14 +27,14 @@ const errorMessageKey = (error: unknown): TranslationKey => {
 
 export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onRefreshNeeded }) => {
   const { t } = useTranslation();
-  const { can, user } = useAuth();
+  const { user } = useSession();
   const updateStatus = useUpdateOrderStatus();
 
   const [selected, setSelected] = useState<OrderStatus | null>(null);
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const [succeeded, setSucceeded] = useState(false);
 
-  if (!can('orders:write')) {
+  if (!can(user?.role, 'orders:write')) {
     return <span className="text-xs text-[var(--color-text-muted)] italic">{t('ordersUi.action.restricted')}</span>;
   }
 

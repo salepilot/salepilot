@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { BrandLogo } from '@/shared/ui';
 
 interface FeatureCardProps {
   icon: LucideIcon;
@@ -61,10 +62,7 @@ const PlatformPreview = () => {
         <div className="grid min-h-80 sm:min-h-96 sm:grid-cols-[9rem_1fr]">
           <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4 sm:block">
             <div className="mb-7 flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
-                <Sparkles aria-hidden="true" className="h-4 w-4" />
-              </span>
-              SalePilot
+              <BrandLogo variant="full" className="h-6 w-[104px]" />
             </div>
             <div className="space-y-2 text-xs font-medium text-[var(--color-text-muted)]">
               <div className="flex items-center gap-2 rounded-lg bg-[var(--color-primary-light)] px-2.5 py-2 text-[var(--color-primary)]">
@@ -186,11 +184,8 @@ export const MarketingLandingPage = () => {
 
       <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <a href="#" aria-label="SalePilot" className="flex min-h-11 items-center gap-2 rounded-lg font-extrabold tracking-tight text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
-              <Sparkles aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <span className="text-lg">SalePilot</span>
+          <a href="#" aria-label={t('common.appName')} className="flex min-h-11 items-center gap-2 rounded-lg font-extrabold tracking-tight text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
+            <BrandLogo variant="full" className="h-10 w-[168px]" />
           </a>
 
           <nav aria-label={t('marketing.navLabel')} className="hidden items-center gap-7 md:flex">
@@ -338,7 +333,9 @@ export const MarketingLandingPage = () => {
       <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div>
-            <a href="#" className="font-extrabold tracking-tight text-[var(--color-text)]">SalePilot</a>
+            <a href="#" aria-label={t('common.appName')} className="inline-flex rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
+              <BrandLogo variant="full" className="h-8 w-[136px]" />
+            </a>
             <p className="mt-1 text-sm text-[var(--color-text-muted)]">{t('marketing.footerDescription')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">

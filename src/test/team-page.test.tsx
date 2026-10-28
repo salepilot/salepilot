@@ -7,7 +7,7 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
-import type { UserRole } from '@/features/auth/model/permissions';
+import type { UserRole } from '@/shared/permissions';
 
 const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole | undefined }));
 

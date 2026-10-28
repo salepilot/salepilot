@@ -8,7 +8,7 @@ import { useMediaQuery } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { getRequestId } from '@/shared/api/errors';
 import { Sheet, Dialog, Button, ErrorState, useToast } from '@/shared/ui';
-import { can } from '@/features/auth/model/permissions';
+import { can } from '@/shared/permissions';
 import { ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
 import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
 import { useSendMessage, useTakeConversation, useReleaseConversation, useCloseConversation } from '../api/useConversationMutations';

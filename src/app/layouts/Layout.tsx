@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { SmartLink } from '@/shared/ui';
+import { BrandLogo, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import {
@@ -153,12 +153,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-black flex items-center justify-center text-sm shadow-xs">
-                  {t('layout.brandInitials')}
-                </div>
-                <span className="font-extrabold text-sm text-[var(--color-text)] truncate">
-                  {t('common.appName')}
-                </span>
+                <BrandLogo variant="full" className="h-8 w-[132px]" alt={t('common.appName')} />
               </div>
 
               <div className="hidden lg:block min-w-0">
@@ -356,10 +351,7 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
     <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
       <header className="flex justify-center px-4 py-8">
         <SmartLink to="/" className="flex items-center gap-3" aria-label={t('common.appName')}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] font-black text-[var(--color-primary-contrast)]">
-            {t('layout.brandInitials')}
-          </span>
-          <span className="text-xl font-extrabold tracking-tight">{t('common.appName')}</span>
+          <BrandLogo variant="full" className="h-12 w-[200px]" />
         </SmartLink>
       </header>
       <main className="flex w-full flex-1 items-start justify-center px-4 pb-8">

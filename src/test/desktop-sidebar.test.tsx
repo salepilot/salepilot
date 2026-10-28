@@ -76,6 +76,7 @@ describe('DesktopSidebar', () => {
 
     const collapseButton = screen.getByRole('button', { name: 'Colapsar menú lateral' });
     expect(collapseButton.closest('div')).toHaveClass('h-16');
+    expect(screen.getByRole('link', { name: 'SalePilot' }).querySelector('img[src="/assets/brand/salepilot-full-light.png"]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Colapsar menú' })).not.toBeInTheDocument();
   });
 
@@ -94,7 +95,8 @@ describe('DesktopSidebar', () => {
     const ordersLink = screen.getByRole('link', { name: 'Pedidos' });
     expect(ordersLink).toHaveClass('min-h-[30px]');
     expect(ordersLink.querySelector('svg')).toHaveClass('w-[17.6px]', 'h-[17.6px]');
-    expect(screen.getByRole('button', { name: 'Expandir menú lateral' })).toHaveTextContent('SP');
-    expect(screen.getByRole('button', { name: 'Expandir menú lateral' }).querySelector('svg')).toBeNull();
+    const expandButton = screen.getByRole('button', { name: 'Expandir menú lateral' });
+    expect(expandButton.querySelector('img[src="/assets/brand/salepilot-mark-light.png"]')).not.toBeNull();
+    expect(expandButton.closest('div')).toHaveClass('h-16');
   });
 });

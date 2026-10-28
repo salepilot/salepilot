@@ -9,8 +9,8 @@ import { StoreSettingsPage } from '@/features/store-settings';
 
 let currentRole: 'owner' | 'viewer' = 'owner';
 
-vi.mock('@/features/auth', () => ({
-  useAuth: () => ({
+vi.mock('@/shared/session', () => ({
+  useSession: () => ({
     user: { id: 'usr_1', email: 'a@b.co', fullName: 'Ana', role: currentRole, tenantId: 'tenant_1' },
     isAuthenticated: true,
   }),

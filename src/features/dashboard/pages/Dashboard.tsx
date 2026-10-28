@@ -1,16 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MessageSquare, Clock, ShoppingCart, DollarSign } from 'lucide-react';
 import { ErrorState, EmptyState, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ErrorBoundary } from '@/app/errors';
-import { OnboardingChecklist } from '@/features/onboarding';
 import { useDashboardMetrics } from '../api/useDashboard';
 import { CHANNELS_PATH, RANGE_PARAM, parseRange } from '../api/dashboard.constants';
 import { SUCCESS_ICON_CLASS } from '../components/dashboard.styles';
-import { KpiCard, RangeSelector, SalesChart, AttentionList, UsageSummary } from '../components';
+import { KpiCard, RangeSelector, SalesChart, UsageSummary } from '../components';
 
-export const Dashboard = () => {
+interface DashboardProps {
+  /** Guía de activación: la aporta la capa de aplicación (las features no se importan entre sí). */
+  onboardingSlot?: ReactNode;
+  /** Lista de conversaciones que esperan asesor. */
+  attentionSlot?: ReactNode;
+}
+
+export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const range = parseRange(searchParams.get(RANGE_PARAM));
@@ -36,7 +42,7 @@ export const Dashboard = () => {
         <RangeSelector />
       </div>
 
-      <OnboardingChecklist compact defaultExpanded={false} />
+      {onboardingSlot}
 
       {error ? (
         <ErrorState error={error} title={t('dashboard.loadError')} message={t('dashboard.loadErrorDesc')} onRetry={() => void refetch()} />
@@ -103,7 +109,7 @@ export const Dashboard = () => {
         </div>
         <div className="h-full">
           <ErrorBoundary>
-            <AttentionList />
+            {attentionSlot}
           </ErrorBoundary>
         </div>
       </div>

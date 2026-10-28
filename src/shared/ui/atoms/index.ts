@@ -7,6 +7,7 @@ export * from './Checkbox';
 export * from './Switch';
 export * from './Badge';
 export * from './Avatar';
+export * from './BrandLogo';
 export * from './Card';
 export * from './Skeleton';
 export * from './Spinner';

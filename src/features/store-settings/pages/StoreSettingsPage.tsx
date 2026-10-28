@@ -4,7 +4,7 @@ import { ApiError } from '@/shared/api';
 import { Badge, Button, Card, Dialog, ErrorState, Skeleton } from '@/shared/ui';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { useAuth } from '@/features/auth';
+import { useSession } from '@/shared/session';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { StoreSettingsForm } from '../components/StoreSettingsForm';
 import { PUBLISH_BLOCKED_ID } from '../api/storeSettings.constants';
@@ -14,7 +14,7 @@ type PendingAction = 'publish' | 'unpublish' | null;
 
 export const StoreSettingsPage: React.FC = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user } = useSession();
   const { data: settings, isLoading, error, refetch } = useStoreSettings();
   const publish = usePublishStore();
   const unpublish = useUnpublishStore();

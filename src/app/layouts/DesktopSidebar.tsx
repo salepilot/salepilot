@@ -1,5 +1,5 @@
 import { ChevronsLeft } from 'lucide-react';
-import { SmartLink } from '@/shared/ui';
+import { BrandLogo, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ALL_NAV_ITEMS, isNavItemActive, type NavItem } from './navigation';
 
@@ -58,29 +58,19 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
   return (
     <aside
       aria-label={t('layout.sidebarLabel')}
-      className={`hidden lg:flex h-full flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] transition-[width] duration-200 z-20 shrink-0 ${
+      className={`hidden lg:flex h-full flex-col bg-[var(--color-surface)] transition-[width] duration-200 z-20 shrink-0 ${
         isOpen ? 'w-64' : 'w-[72px]'
       }`}
     >
       <div
-        className={`border-b border-[var(--color-border)] flex items-center shrink-0 ${
-          isOpen ? 'h-16 justify-between px-4' : 'h-14 justify-center px-2'
+        className={`h-16 border-b border-[var(--color-border)] flex items-center shrink-0 ${
+          isOpen ? 'justify-between px-4' : 'justify-center px-2'
         }`}
       >
         {isOpen ? (
           <>
             <SmartLink to="/" className="flex items-center gap-3 overflow-hidden" aria-label={t('common.appName')}>
-              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] font-black flex items-center justify-center shrink-0 shadow-sm">
-                {t('layout.brandInitials')}
-              </div>
-              <div className="min-w-0">
-                <span className="font-extrabold text-base tracking-tight text-[var(--color-text)] block truncate">
-                  {t('common.appName')}
-                </span>
-                <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block truncate">
-                  {t('layout.brandTagline')}
-                </span>
-              </div>
+              <BrandLogo variant="full" className="h-10 w-[168px]" />
             </SmartLink>
             <button
               type="button"
@@ -100,11 +90,9 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             aria-expanded="false"
             aria-label={t('layout.expandSidebar')}
             title={t('layout.expandSidebar')}
-            className="w-10 h-10 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
+            className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[var(--color-surface-hover)] transition-colors"
           >
-            <span className="font-black text-sm" aria-hidden="true">
-              {t('layout.brandInitials')}
-            </span>
+            <BrandLogo variant="mark" className="h-10 w-10" />
           </button>
         )}
       </div>

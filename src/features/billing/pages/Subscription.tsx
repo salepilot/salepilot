@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Skeleton, ErrorState, Card, Badge } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
-import { can } from '@/features/auth/model/permissions';
+import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements, useUsage } from '../api/useBilling';
 import { USAGE_BARS, USAGE_MESSAGES_METRIC, FEATURE_LABEL, LIMIT_LABEL } from '../api/billing.constants';

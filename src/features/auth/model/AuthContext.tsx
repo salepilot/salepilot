@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
-import { can, type PermissionAction } from './permissions';
+import { can, type PermissionAction } from '@/shared/permissions';
 import type { User } from '@/shared/entitlements';
 
 type AuthContextType = {

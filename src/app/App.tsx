@@ -15,7 +15,7 @@ import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface
 const MarketingLandingPage = lazy(() => import('./pages/MarketingLandingPage').then((m) => ({ default: m.MarketingLandingPage })));
 
 // Storefront pages (Sesión 12C & 12D)
-const StorefrontRoot = lazy(() => import('@/features/storefront/components/StorefrontRoot').then((m) => ({ default: m.StorefrontRoot })));
+const StorefrontRoot = lazy(() => import('./pages').then((m) => ({ default: m.StorefrontShell })));
 const StorefrontHome = lazy(() => import('@/features/storefront/pages/StorefrontHome').then((m) => ({ default: m.StorefrontHome })));
 const CategoryPage = lazy(() => import('@/features/storefront/pages/CategoryPage').then((m) => ({ default: m.CategoryPage })));
 const SearchPage = lazy(() => import('@/features/storefront/pages/SearchPage').then((m) => ({ default: m.SearchPage })));
@@ -27,7 +27,7 @@ const LegalPolicyPage = lazy(() => import('@/features/storefront/pages/LegalPoli
 const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
 
 // Panel Feature pages
-const Dashboard = lazy(() => import('@/features/dashboard').then((m) => ({ default: m.Dashboard })));
+const Dashboard = lazy(() => import('./pages').then((m) => ({ default: m.DashboardRoute })));
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
 const BotConfigDetail = lazy(() => import('@/features/bot').then((m) => ({ default: m.BotConfigDetail })));

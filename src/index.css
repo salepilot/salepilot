@@ -213,6 +213,10 @@
     outline-offset: 2px;
   }
 
+  h1:focus-visible {
+    outline: none;
+  }
+
   /* High Contrast Mode (forced-colors) adjustments */
   @media (forced-colors: active) {
     :focus-visible {
