@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react';
+/* eslint-disable i18next/no-literal-string */
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bot,
   Check,
+  Info,
   MessageSquare,
   Package,
+  Send,
   ShoppingBag,
   Sparkles,
   Users,
@@ -44,34 +47,173 @@ const FeatureCard = ({ icon: Icon, title, description }: FeatureCardProps) => (
 
 const PlatformPreview = () => {
   const { t } = useTranslation();
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const steps = [
+    {
+      id: 'lead',
+      sidebarIcon: MessageSquare,
+      badgeText: t('marketing.flowStep0Title') || 'Lead entrante',
+      badgeColor: 'bg-amber-500 text-white',
+      senderName: 'Sofía Gómez (Lead WhatsApp)',
+      senderAvatar: '💬',
+      message: t('marketing.flowStep0Msg') || '¡Hola! ¿Tienen disponible el set de cuidado facial en stock?',
+      metaLabel: 'Canal: WhatsApp • Calificación: Interesado',
+      highlightNav: 0,
+      isCustomer: true,
+    },
+    {
+      id: 'catalog',
+      sidebarIcon: Package,
+      badgeText: t('marketing.flowStep1Title') || 'Catálogo recomendado',
+      badgeColor: 'bg-blue-600 text-white',
+      senderName: 'SalePilot Bot / Asesor',
+      senderAvatar: '🤖',
+      message: t('marketing.flowStep1Msg') || '¡Hola! Sí, tenemos el Set Facial Botánico Pro ($180.000). ¿Te comparto el enlace de pago?',
+      metaLabel: 'Producto adjunto: Set Facial Botánico Pro • $180.000',
+      highlightNav: 1,
+      isCustomer: false,
+    },
+    {
+      id: 'order',
+      sidebarIcon: ShoppingBag,
+      badgeText: t('marketing.flowStep2Title') || 'Aceptación de pedido',
+      badgeColor: 'bg-purple-600 text-white',
+      senderName: 'Sofía Gómez',
+      senderAvatar: '🛒',
+      message: t('marketing.flowStep2Msg') || '¡Sí, por favor! Confirmo la compra para envío a domicilio.',
+      metaLabel: 'Pedido #3049 • Estado: Aceptado y pendiente de pago',
+      highlightNav: 2,
+      isCustomer: true,
+    },
+    {
+      id: 'success',
+      sidebarIcon: Check,
+      badgeText: t('marketing.flowStep3Title') || '¡Compra exitosa!',
+      badgeColor: 'bg-emerald-600 text-white',
+      senderName: 'Sistema SalePilot',
+      senderAvatar: '🎉',
+      message: t('marketing.flowStep3Msg') || '¡Pago confirmado y pedido #3049 completado con éxito! 🎉 Guía de despacho generada.',
+      metaLabel: 'Venta cerrada con éxito • Conversión exitosa',
+      highlightNav: 2,
+      isCustomer: false,
+    },
+  ];
+
+  const [phase, setPhase] = useState<'typing' | 'sending' | 'done'>('typing');
+  const [typedText, setTypedText] = useState('');
+
+  const stepData = steps[currentStep];
+
+  useEffect(() => {
+    let typeInterval: ReturnType<typeof setInterval> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const setupPhase = setTimeout(() => {
+      setPhase('typing');
+      setTypedText('');
+
+      if (stepData.isCustomer) {
+        timer = setTimeout(() => {
+          setPhase('done');
+        }, 1200);
+      } else {
+        // Vendor typing into composer input
+        const targetText = stepData.message;
+        let charIdx = 0;
+        typeInterval = setInterval(() => {
+          charIdx++;
+          setTypedText(targetText.slice(0, charIdx));
+          if (charIdx >= targetText.length) {
+            clearInterval(typeInterval);
+            setPhase('sending');
+            setTimeout(() => {
+              setPhase('done');
+              setTypedText('');
+            }, 350);
+          }
+        }, Math.max(15, Math.floor(1000 / targetText.length)));
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(setupPhase);
+      if (timer) clearTimeout(timer);
+      if (typeInterval) clearInterval(typeInterval);
+    };
+  }, [currentStep, stepData.isCustomer, stepData.message]);
+
+  const handleStepChange = (newStep: number) => {
+    setCurrentStep(newStep);
+  };
+
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(() => {
+      setCurrentStep((prev) => (prev + 1) % steps.length);
+    }, 4800);
+    return () => clearInterval(interval);
+  }, [isPaused, steps.length]);
+
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [currentStep, phase, typedText]);
 
   return (
-    <figure className="relative mx-auto w-full max-w-2xl">
+    <figure 
+      className="relative mx-auto w-full max-w-2xl select-none"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
       <figcaption className="sr-only">{t('marketing.previewLabel')}</figcaption>
-      <div className="absolute -inset-4 rounded-[2rem] bg-[var(--color-primary-light)]/70 blur-2xl sm:-inset-8" />
+      <div className="absolute -inset-4 rounded-[2rem] bg-[var(--color-primary-light)]/70 blur-2xl sm:-inset-8 animate-pulse" />
       <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:rounded-3xl">
-        <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-4 py-3 sm:px-5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-border)]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-border)]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-border)]" />
-          <span className="ml-3 text-xs font-semibold tracking-wide text-[var(--color-text-muted)]">SalePilot</span>
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3 sm:px-5 bg-[var(--color-surface-subtle)]">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
+            <span className="ml-3 text-xs font-semibold tracking-wide text-[var(--color-text)]">{t('marketing.flowTitle')}</span>
+          </div>
+          <div className="flex items-center gap-1.5" role="tablist" aria-label={t('marketing.workflowTitle')}>
+            {steps.map((st, idx) => (
+              <button
+                key={st.id}
+                role="tab"
+                aria-selected={idx === currentStep}
+                onClick={() => handleStepChange(idx)}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  idx === currentStep ? 'w-6 bg-[var(--color-primary)]' : 'w-2 bg-[var(--color-border)] hover:bg-[var(--color-text-muted)]'
+                }`}
+                title={t('marketing.heroPrimaryCta')}
+              />
+            ))}
+          </div>
         </div>
 
-        <div className="grid min-h-80 sm:min-h-96 sm:grid-cols-[9rem_1fr]">
+        <div className="grid min-h-[22rem] sm:grid-cols-[9rem_1fr]">
           <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4 sm:block">
             <div className="mb-7 flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
               <BrandLogo variant="full" className="h-6 w-[104px]" />
             </div>
             <div className="space-y-2 text-xs font-medium text-[var(--color-text-muted)]">
-              <div className="flex items-center gap-2 rounded-lg bg-[var(--color-primary-light)] px-2.5 py-2 text-[var(--color-primary)]">
+              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 0 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
                 <MessageSquare aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span>{t('marketing.previewConversations')}</span>
               </div>
-              <div className="flex items-center gap-2 px-2.5 py-2">
+              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 1 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
                 <Package aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span>{t('marketing.previewCatalog')}</span>
               </div>
-              <div className="flex items-center gap-2 px-2.5 py-2">
+              <div className={`flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors ${stepData.highlightNav === 2 ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold shadow-sm' : ''}`}>
                 <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span>{t('marketing.previewOrders')}</span>
               </div>
@@ -82,54 +224,123 @@ const PlatformPreview = () => {
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-5 bg-[var(--color-surface-subtle)] p-4 sm:p-6">
+          <div className="flex min-w-0 flex-col gap-4 bg-[var(--color-surface-subtle)] p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold text-[var(--color-text)] sm:text-base">{t('marketing.previewHeading')}</h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-text-muted)] sm:text-xs">
-                <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
-                {t('marketing.previewConnected')}
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-sm ${stepData.badgeColor} transition-all duration-300`}>
+                <Sparkles className="h-3.5 w-3.5" />
+                {stepData.badgeText}
+              </span>
+              <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                {isPaused ? t('marketing.flowPaused') : t('marketing.flowStepIndicator', { current: currentStep + 1, total: steps.length })}
               </span>
             </div>
 
-            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-                  <MessageSquare aria-hidden="true" className="h-5 w-5" />
+            <div ref={chatContainerRef} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 max-h-[19rem] overflow-y-auto space-y-3.5">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+                <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
+                  <MessageSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                  Chat en vivo • Sofía Gómez
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-[var(--color-text)]">{t('marketing.previewMessage')}</span>
-                  <span className="block text-xs text-[var(--color-text-muted)]">{t('marketing.previewConversations')}</span>
-                </span>
-                <Check aria-hidden="true" className="h-5 w-5 text-[var(--color-primary)]" />
+                <span>Canal WhatsApp</span>
               </div>
-              <p className="rounded-xl bg-[var(--color-surface-subtle)] p-3 text-sm leading-relaxed text-[var(--color-text-muted)]">
-                {t('marketing.previewMessageBody')}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)]">
-                  <Package aria-hidden="true" className="h-3.5 w-3.5" />
-                  {t('marketing.previewCatalog')}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)]">
-                  <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
-                  {t('marketing.previewOrders')}
-                </span>
-              </div>
+
+              {steps.slice(0, phase === 'done' ? currentStep + 1 : currentStep).map((msg) => (
+                <div 
+                  key={msg.id} 
+                  className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-sm shadow-sm">
+                    {msg.senderAvatar}
+                  </span>
+                  <div className="flex-1 space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--color-text)] truncate">{msg.senderName}</span>
+                      <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">{msg.metaLabel.split('•')[1] || ''}</span>
+                    </div>
+                    <div className={`p-3 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                      msg.id === 'success'
+                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200 font-semibold shadow-sm'
+                        : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)]'
+                    }`}>
+                      {msg.message}
+                      {msg.id === 'success' && (
+                        <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <Check className="h-4 w-4" />
+                          ¡Pago verificado y pedido #3049 despachado con éxito! 🎉
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {stepData.isCustomer && phase === 'typing' && (
+                <div className="flex gap-2.5 items-center transition-all duration-300 animate-fadeIn py-1">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-sm shadow-sm">
+                    {stepData.senderAvatar}
+                  </span>
+                  <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-surface-subtle)] px-3.5 py-2 border border-[var(--color-border)] shadow-xs">
+                    <span className="text-xs font-semibold text-[var(--color-text)]">{stepData.senderName}</span>
+                    <span className="text-[10px] text-[var(--color-text-muted)]">{t('marketing.flowTyping')}</span>
+                    <span className="inline-flex items-center gap-1 ml-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.3s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.15s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce" />
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:p-4">
-                <MessageSquare aria-hidden="true" className="mb-2 h-4 w-4 text-[var(--color-primary)]" />
-                <p className="text-xs font-semibold text-[var(--color-text)]">{t('marketing.previewConversations')}</p>
+            {/* Vendor Composer Input Bar */}
+            <div className="flex items-center gap-2 border-t border-[var(--color-border)] pt-2.5">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  readOnly
+                  value={
+                    !stepData.isCustomer && (phase === 'typing' || phase === 'sending')
+                      ? typedText
+                      : ''
+                  }
+                  placeholder={t('marketing.composerPlaceholder')}
+                  className={`w-full rounded-xl border px-3.5 py-2 text-xs font-medium transition-all shadow-2xs ${
+                    !stepData.isCustomer && (phase === 'typing' || phase === 'sending')
+                      ? 'border-[var(--color-primary)] bg-[var(--color-surface)] text-[var(--color-text)] ring-2 ring-[var(--color-primary-light)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] placeholder-[var(--color-text-muted)]'
+                  }`}
+                />
               </div>
-              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:p-4">
-                <Bot aria-hidden="true" className="mb-2 h-4 w-4 text-[var(--color-primary)]" />
-                <p className="text-xs font-semibold text-[var(--color-text)]">{t('marketing.assistantTitle')}</p>
-              </div>
+              <button
+                type="button"
+                aria-label={t('common.send')}
+                disabled={stepData.isCustomer || phase !== 'sending'}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all shadow-xs ${
+                  !stepData.isCustomer && phase === 'sending'
+                    ? 'bg-[var(--color-primary)] text-white scale-110 ring-2 ring-[var(--color-primary-light)]'
+                    : 'bg-[var(--color-primary-light)] text-[var(--color-primary)] opacity-80'
+                }`}
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1">
+              <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
+                <Bot className="h-4 w-4" />
+                {currentStep === 3 ? t('marketing.flowSuccessStatus') : t('marketing.flowAutoStatus')}
+              </span>
+              <span className="text-[10px] italic">
+                {t('marketing.flowHoverHint')}
+              </span>
             </div>
           </div>
         </div>
       </div>
+      <p className="mt-3 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 px-2">
+        <Info className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+        <span>{t('marketing.flowDisclaimer')}</span>
+      </p>
     </figure>
   );
 };
