@@ -27,8 +27,6 @@ const panelOrigin = (): string => {
   if (!isLoopback && !isLocalSubdomain) return 'https://app.salepilot.co';
 
   const port = window.location.port ? `:${window.location.port}` : '';
-  if (isLoopback) return `${window.location.protocol}//${hostname}${port}`;
-
   return `${window.location.protocol}//app.localhost${port}`;
 };
 

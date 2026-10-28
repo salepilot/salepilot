@@ -7,3 +7,6 @@ coverage/
 .env
 .env*
 !.env.example
+.aistudio/
+typecheck_errors.txt
+

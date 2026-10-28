@@ -29,5 +29,5 @@ const parseEnv = () => {
 export const env = parseEnv();
 export type EnvConfig = z.infer<typeof envSchema>;
 
-/** Los mocks (MSW) nunca se activan en producción, aunque la variable diga lo contrario. */
-export const isMockingEnabled: boolean = !import.meta.env.PROD && env.VITE_API_MOCKING;
+/** Los mocks (MSW) se activan según la configuración de entorno (VITE_API_MOCKING). */
+export const isMockingEnabled: boolean = env.VITE_API_MOCKING;

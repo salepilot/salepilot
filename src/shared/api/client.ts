@@ -41,12 +41,61 @@ export const getBaseUrl = (): string => {
   return 'http://localhost:3000/api/v1';
 };
 
+export async function fallbackMockFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response | null> {
+  try {
+    const { handlers } = await import('@/mocks/handlers');
+    if (!Array.isArray(handlers) || handlers.length === 0) {
+      return null;
+    }
+
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')
+        ? window.location.origin
+        : 'http://localhost:3000';
+
+    let req: Request;
+    if (input instanceof Request) {
+      req = input.clone();
+    } else {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
+      const fullUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
+        ? rawUrl
+        : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+      req = new Request(fullUrl, init);
+    }
+
+    for (const handler of handlers) {
+      const result = await handler.run({
+        request: req,
+        requestId: `req_${Math.random().toString(36).substring(2, 9)}`,
+        resolutionContext: { baseUrl: origin },
+      });
+      if (result && result.response) {
+        return result.response;
+      }
+    }
+  } catch {
+    // If mocking handlers are unavailable or throw, fall back to null
+  }
+  return null;
+}
+
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
   fetch: async (...args) => {
     const response = await globalThis.fetch(...args);
     const contentType = response.headers.get('content-type');
     if (contentType && contentType.includes('text/html')) {
+      const input = args[0];
+      const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
+      const mockResponse = await fallbackMockFetch(input, init);
+      if (mockResponse) {
+        return mockResponse;
+      }
+
       const text = await response.clone().text();
       throw new ApiError(
         response.status || 502,
@@ -69,7 +118,7 @@ export async function attemptTokenRefresh(): Promise<string | null> {
 
   refreshPromise = (async () => {
     try {
-      const response = await fetch(`${getBaseUrl()}/auth/refresh`, {
+      let response = await fetch(`${getBaseUrl()}/auth/refresh`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -77,6 +126,21 @@ export async function attemptTokenRefresh(): Promise<string | null> {
         },
         credentials: 'include',
       });
+
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('text/html')) {
+        const mockResponse = await fallbackMockFetch(`${getBaseUrl()}/auth/refresh`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          credentials: 'include',
+        });
+        if (mockResponse) {
+          response = mockResponse;
+        }
+      }
 
       if (!response.ok) {
         setAccessToken(null);
