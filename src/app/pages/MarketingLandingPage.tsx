@@ -106,51 +106,49 @@ const PlatformPreview = () => {
 
   const stepData = steps[currentStep];
 
+  const advanceStep = (nextStep: number) => {
+    setPhase('typing');
+    setTypedText('');
+    setCurrentStep(nextStep);
+  };
+
   useEffect(() => {
-    let typeInterval: ReturnType<typeof setInterval> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let typeInterval: ReturnType<typeof setInterval> | undefined;
 
-    const setupPhase = setTimeout(() => {
-      setPhase('typing');
-      setTypedText('');
-
-      if (stepData.isCustomer) {
-        timer = setTimeout(() => {
-          setPhase('done');
-        }, 1200);
-      } else {
-        // Vendor typing into composer input
-        const targetText = stepData.message;
-        let charIdx = 0;
-        typeInterval = setInterval(() => {
-          charIdx++;
-          setTypedText(targetText.slice(0, charIdx));
-          if (charIdx >= targetText.length) {
-            clearInterval(typeInterval);
-            setPhase('sending');
-            setTimeout(() => {
-              setPhase('done');
-              setTypedText('');
-            }, 350);
-          }
-        }, Math.max(15, Math.floor(1000 / targetText.length)));
-      }
-    }, 0);
+    if (stepData.isCustomer) {
+      timer = setTimeout(() => {
+        setPhase('done');
+      }, 1200);
+    } else {
+      // Vendor/Bot typing into composer input
+      const targetText = stepData.message;
+      let charIdx = 0;
+      typeInterval = setInterval(() => {
+        charIdx++;
+        setTypedText(targetText.slice(0, charIdx));
+        if (charIdx >= targetText.length) {
+          clearInterval(typeInterval);
+          setPhase('sending');
+          setTimeout(() => {
+            setPhase('done');
+            setTypedText('');
+          }, 350);
+        }
+      }, Math.max(18, Math.floor(1100 / targetText.length)));
+    }
 
     return () => {
-      clearTimeout(setupPhase);
       if (timer) clearTimeout(timer);
       if (typeInterval) clearInterval(typeInterval);
     };
   }, [currentStep, stepData.isCustomer, stepData.message]);
 
-  const handleStepChange = (newStep: number) => {
-    setCurrentStep(newStep);
-  };
-
   useEffect(() => {
     if (isPaused) return;
     const interval = setInterval(() => {
+      setPhase('typing');
+      setTypedText('');
       setCurrentStep((prev) => (prev + 1) % steps.length);
     }, 4800);
     return () => clearInterval(interval);
@@ -189,7 +187,7 @@ const PlatformPreview = () => {
                 key={st.id}
                 role="tab"
                 aria-selected={idx === currentStep}
-                onClick={() => handleStepChange(idx)}
+                onClick={() => advanceStep(idx)}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   idx === currentStep ? 'w-6 bg-[var(--color-primary)]' : 'w-2 bg-[var(--color-border)] hover:bg-[var(--color-text-muted)]'
                 }`}
@@ -249,9 +247,15 @@ const PlatformPreview = () => {
                   key={msg.id} 
                   className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-sm shadow-sm">
-                    {msg.senderAvatar}
-                  </span>
+                  {msg.isCustomer ? (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-sm border border-amber-200 dark:border-amber-800">
+                      SG
+                    </span>
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] p-1.5 shadow-sm border border-[var(--color-border)]">
+                      <BrandLogo variant="mark" className="h-4 w-4" />
+                    </span>
+                  )}
                   <div className="flex-1 space-y-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--color-text)] truncate">{msg.senderName}</span>
@@ -276,8 +280,8 @@ const PlatformPreview = () => {
 
               {stepData.isCustomer && phase === 'typing' && (
                 <div className="flex gap-2.5 items-center transition-all duration-300 animate-fadeIn py-1">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-sm shadow-sm">
-                    {stepData.senderAvatar}
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-sm border border-amber-200 dark:border-amber-800">
+                    SG
                   </span>
                   <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-surface-subtle)] px-3.5 py-2 border border-[var(--color-border)] shadow-xs">
                     <span className="text-xs font-semibold text-[var(--color-text)]">{stepData.senderName}</span>
