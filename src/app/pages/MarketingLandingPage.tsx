@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bot,
   Check,
+  CheckCheck,
   Info,
   MessageSquare,
   Package,
@@ -49,6 +50,22 @@ const PlatformPreview = () => {
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [systemTimes, setSystemTimes] = useState<string[]>([]);
+
+  useEffect(() => {
+    const updateTimes = () => {
+      const now = new Date();
+      setSystemTimes([
+        new Date(now.getTime() - 3 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        new Date(now.getTime() - 2 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        new Date(now.getTime() - 1 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      ]);
+    };
+    updateTimes();
+    const interval = setInterval(updateTimes, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const steps = [
     {
@@ -60,7 +77,7 @@ const PlatformPreview = () => {
       senderAvatar: '💬',
       message: t('marketing.flowStep0Msg') || '¡Hola! ¿Tienen disponible el set de cuidado facial en stock?',
       metaLabel: 'Canal: WhatsApp • Calificación: Interesado',
-      highlightNav: 0,
+      time: '10:42 AM',
       isCustomer: true,
     },
     {
@@ -72,7 +89,7 @@ const PlatformPreview = () => {
       senderAvatar: '🤖',
       message: t('marketing.flowStep1Msg') || '¡Hola! Sí, tenemos el Set Facial Botánico Pro ($180.000). ¿Te comparto el enlace de pago?',
       metaLabel: 'Producto adjunto: Set Facial Botánico Pro • $180.000',
-      highlightNav: 1,
+      time: '10:42 AM',
       isCustomer: false,
     },
     {
@@ -84,7 +101,7 @@ const PlatformPreview = () => {
       senderAvatar: '🛒',
       message: t('marketing.flowStep2Msg') || '¡Sí, por favor! Confirmo la compra para envío a domicilio.',
       metaLabel: 'Pedido #3049 • Estado: Aceptado y pendiente de pago',
-      highlightNav: 2,
+      time: '10:43 AM',
       isCustomer: true,
     },
     {
@@ -96,12 +113,12 @@ const PlatformPreview = () => {
       senderAvatar: '🎉',
       message: t('marketing.flowStep3Msg') || '¡Pago confirmado y pedido #3049 completado con éxito! 🎉 Guía de despacho generada.',
       metaLabel: 'Venta cerrada con éxito • Conversión exitosa',
-      highlightNav: 2,
+      time: '10:43 AM',
       isCustomer: false,
     },
   ];
 
-  const [phase, setPhase] = useState<'typing' | 'sending' | 'done'>('typing');
+  const [phase, setPhase] = useState<'typing' | 'sending' | 'delivered' | 'read'>('typing');
   const [typedText, setTypedText] = useState('');
 
   const stepData = steps[currentStep];
@@ -113,15 +130,24 @@ const PlatformPreview = () => {
   };
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let t1: ReturnType<typeof setTimeout> | undefined;
+    let t2: ReturnType<typeof setTimeout> | undefined;
+    let t3: ReturnType<typeof setTimeout> | undefined;
     let typeInterval: ReturnType<typeof setInterval> | undefined;
 
     if (stepData.isCustomer) {
-      timer = setTimeout(() => {
-        setPhase('done');
-      }, 1200);
+      // Customer typing -> sending -> delivered -> read
+      t1 = setTimeout(() => {
+        setPhase('sending');
+        t2 = setTimeout(() => {
+          setPhase('delivered');
+          t3 = setTimeout(() => {
+            setPhase('read');
+          }, 600);
+        }, 500);
+      }, 900);
     } else {
-      // Vendor/Bot typing into composer input
+      // Vendor/Bot typing into composer input -> sending -> delivered -> read
       const targetText = stepData.message;
       let charIdx = 0;
       typeInterval = setInterval(() => {
@@ -130,16 +156,21 @@ const PlatformPreview = () => {
         if (charIdx >= targetText.length) {
           clearInterval(typeInterval);
           setPhase('sending');
-          setTimeout(() => {
-            setPhase('done');
+          t1 = setTimeout(() => {
+            setPhase('delivered');
             setTypedText('');
-          }, 350);
+            t2 = setTimeout(() => {
+              setPhase('read');
+            }, 600);
+          }, 400);
         }
       }, Math.max(18, Math.floor(1100 / targetText.length)));
     }
 
     return () => {
-      if (timer) clearTimeout(timer);
+      if (t1) clearTimeout(t1);
+      if (t2) clearTimeout(t2);
+      if (t3) clearTimeout(t3);
       if (typeInterval) clearInterval(typeInterval);
     };
   }, [currentStep, stepData.isCustomer, stepData.message]);
@@ -150,7 +181,7 @@ const PlatformPreview = () => {
       setPhase('typing');
       setTypedText('');
       setCurrentStep((prev) => (prev + 1) % steps.length);
-    }, 4800);
+    }, 5200);
     return () => clearInterval(interval);
   }, [isPaused, steps.length]);
 
@@ -242,41 +273,75 @@ const PlatformPreview = () => {
                 <span>Canal WhatsApp</span>
               </div>
 
-              {steps.slice(0, phase === 'done' ? currentStep + 1 : currentStep).map((msg) => (
-                <div 
-                  key={msg.id} 
-                  className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn"
-                >
-                  {msg.isCustomer ? (
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-sm border border-amber-200 dark:border-amber-800">
-                      SG
-                    </span>
-                  ) : (
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] p-1.5 shadow-sm border border-[var(--color-border)]">
-                      <BrandLogo variant="mark" className="h-4 w-4" />
-                    </span>
-                  )}
-                  <div className="flex-1 space-y-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--color-text)] truncate">{msg.senderName}</span>
-                      <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">{msg.metaLabel.split('•')[1] || ''}</span>
-                    </div>
-                    <div className={`p-3 rounded-xl text-xs sm:text-sm leading-relaxed ${
-                      msg.id === 'success'
-                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200 font-semibold shadow-sm'
-                        : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)]'
-                    }`}>
-                      {msg.message}
-                      {msg.id === 'success' && (
-                        <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          <Check className="h-4 w-4" />
-                          ¡Pago verificado y pedido #3049 despachado con éxito! 🎉
-                        </div>
+              {steps
+                .slice(0, phase === 'typing' ? currentStep : currentStep + 1)
+                .map((msg, idx) => {
+                  const isLatest = idx === currentStep;
+                  const stepTime = systemTimes[idx] || msg.time;
+
+                  let checkStatus: 'sending' | 'delivered' | 'read' = 'read';
+                  if (isLatest) {
+                    if (phase === 'sending') checkStatus = 'sending';
+                    else if (phase === 'delivered') checkStatus = 'delivered';
+                    else checkStatus = 'read';
+                  }
+
+                  return (
+                    <div 
+                      key={msg.id} 
+                      className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn"
+                    >
+                      {msg.isCustomer ? (
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-sm border border-amber-200 dark:border-amber-800">
+                          SG
+                        </span>
+                      ) : (
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] p-1.5 shadow-sm border border-[var(--color-border)]">
+                          <BrandLogo variant="mark" className="h-4 w-4" />
+                        </span>
                       )}
+                      <div className="flex-1 space-y-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[var(--color-text)] truncate">{msg.senderName}</span>
+                        </div>
+                        <div className={`p-3 rounded-2xl text-xs sm:text-sm leading-relaxed overflow-hidden ${
+                          msg.id === 'success'
+                            ? 'bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200 font-semibold shadow-sm'
+                            : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)]'
+                        }`}>
+                          <span>{msg.message}</span>
+                          {msg.id === 'success' && (
+                            <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              <Check className="h-4 w-4" />
+                              ¡Pago verificado y pedido #3049 despachado con éxito! 🎉
+                            </div>
+                          )}
+                          <span className="float-right -mb-1 ml-3 mt-1 inline-flex items-center gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
+                            <span>{stepTime}</span>
+                            {checkStatus === 'sending' && (
+                              <Check
+                                className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300"
+                                title="Enviado"
+                              />
+                            )}
+                            {checkStatus === 'delivered' && (
+                              <CheckCheck
+                                className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300"
+                                title="Entregado"
+                              />
+                            )}
+                            {checkStatus === 'read' && (
+                              <CheckCheck
+                                className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400 transition-all duration-300"
+                                title="Leído"
+                              />
+                            )}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
 
               {stepData.isCustomer && phase === 'typing' && (
                 <div className="flex gap-2.5 items-center transition-all duration-300 animate-fadeIn py-1">

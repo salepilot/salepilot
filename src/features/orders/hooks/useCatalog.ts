@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string */
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';

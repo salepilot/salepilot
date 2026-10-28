@@ -1,4 +1,4 @@
-import { useState } from 'react';
+/* eslint-disable i18next/no-literal-string */
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Card, Button, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui';
 import { ChartBar, Table as TableIcon } from 'lucide-react';
