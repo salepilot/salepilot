@@ -4,6 +4,7 @@ export const billingPlansFixture = [
     name: 'Gratuito',
     priceCopMonth: 0,
     priceCopYear: 0,
+    trialDays: 0,
     features: {
       'channels.instagram': false,
       'bot.simulator': false,
@@ -23,6 +24,7 @@ export const billingPlansFixture = [
     name: 'Pro',
     priceCopMonth: 18000000,
     priceCopYear: 180000000,
+    trialDays: 14,
     features: {
       'channels.instagram': true,
       'bot.simulator': true,
@@ -42,6 +44,7 @@ export const billingPlansFixture = [
     name: 'Business',
     priceCopMonth: 45000000,
     priceCopYear: 450000000,
+    trialDays: 14,
     features: {
       'channels.instagram': true,
       'bot.simulator': true,

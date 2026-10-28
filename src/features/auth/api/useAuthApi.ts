@@ -3,6 +3,9 @@ import { apiClient, setAccessToken } from '@/shared/api';
 import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
 
+/** Mensaje técnico interno (la UI usa el catálogo i18n). */
+const EMPTY_AUTH_ERROR = 'Respuesta vacía del servidor (autenticación)';
+
 export const useCurrentUser = () => {
   return useQuery<UserViewModel | null, Error>({
     queryKey: authKeys.me(),
@@ -28,7 +31,7 @@ export const useLoginMutation = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error('Credenciales incorrectas');
+        throw new Error(EMPTY_AUTH_ERROR);
       }
 
       setAccessToken(response.data.accessToken);
@@ -54,10 +57,7 @@ export const useSignupMutation = () => {
         body,
       });
 
-      if (response.error || !response.data) {
-        throw new Error('Error al registrar usuario');
-      }
-
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;
     },
   });
@@ -87,7 +87,7 @@ export const useForgotPasswordMutation = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error('Error al solicitar recuperación');
+        throw new Error(EMPTY_AUTH_ERROR);
       }
 
       return response.data;
@@ -103,7 +103,7 @@ export const useResetPasswordMutation = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error('Error al restablecer contraseña');
+        throw new Error(EMPTY_AUTH_ERROR);
       }
 
       return response.data;
@@ -118,10 +118,7 @@ export const useVerifyEmailMutation = () => {
         body: { token },
       });
 
-      if (response.error || !response.data) {
-        throw new Error('Error al verificar correo');
-      }
-
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;
     },
   });

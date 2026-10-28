@@ -1,20 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Button, Badge, Skeleton } from '@/shared/ui';
-import {
-  CheckCircle2,
-  Circle,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Sparkles,
-  ArrowRight,
-  ExternalLink,
-  ShieldCheck,
-  Check,
-} from 'lucide-react';
-import { useOnboarding, useUpdateOnboardingStep, type OnboardingStepItem } from '../api/useOnboarding';
+import { Card, Badge, Skeleton, ErrorState } from '@/shared/ui';
+import { CheckCircle2, Circle, ChevronDown, ChevronUp, Clock, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import { useTranslation } from '@/shared/i18n';
 import { useTrial } from '@/shared/entitlements';
+import { useOnboarding, useUpdateOnboardingStep } from '../api/useOnboarding';
+import type { OnboardingStepViewModel } from '../api/mappers';
 
 interface OnboardingChecklistProps {
   compact?: boolean;
@@ -22,194 +13,145 @@ interface OnboardingChecklistProps {
   defaultExpanded?: boolean;
 }
 
-export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
-  compact = false,
-  className = '',
-  defaultExpanded = true,
-}) => {
-  const { data: onboarding, isLoading, error } = useOnboarding();
+export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ className = '', defaultExpanded = true }) => {
+  const { t } = useTranslation();
+  const { data: onboarding, isLoading, error, refetch } = useOnboarding();
   const updateStepMutation = useUpdateOnboardingStep();
   const { daysRemaining, isTrialActive } = useTrial();
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [updateFailed, setUpdateFailed] = useState(false);
 
   if (isLoading) {
     return (
-      <Card className={`p-5 space-y-3 ${className}`}>
+      <Card className={`p-5 space-y-3 ${className}`} aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-6 w-48 rounded-lg" />
-        <Skeleton className="h-4 w-72 rounded-md" />
-        <div className="space-y-2 pt-2">
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-12 w-full rounded-xl" />
-        </div>
+        <Skeleton className="h-4 w-72 max-w-full rounded-md" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="h-12 w-full rounded-xl" />
       </Card>
     );
   }
 
   if (error || !onboarding) {
-    return null;
+    return <ErrorState className={className} error={error} title={t('onboarding.loadError')} onRetry={() => void refetch()} />;
   }
 
-  const { steps, isCompleted } = onboarding;
-  const completedCount = steps.filter((s) => s.completed).length;
+  const { steps, isCompleted, percentage } = onboarding;
+  const completedCount = steps.filter((step) => step.completed).length;
   const totalCount = steps.length;
 
-  const handleToggle = (step: OnboardingStepItem) => {
-    updateStepMutation.mutate({
-      stepId: step.id,
-      completed: !step.completed,
-    });
+  const handleToggle = (step: OnboardingStepViewModel) => {
+    setUpdateFailed(false);
+    updateStepMutation.mutate({ stepId: step.id, completed: !step.completed }, { onError: () => setUpdateFailed(true) });
   };
 
   return (
-    <Card
-      role="region"
-      aria-label="Guía de activación inicial"
-      className={`border-[var(--color-border)] shadow-xs transition-all ${className}`}
-    >
-      {/* Header bar */}
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 rounded-t-2xl">
+    <Card role="region" aria-label={t('onboarding.region')} className={className}>
+      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] rounded-t-2xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-base font-extrabold text-[var(--color-text)]">
-              Guía de Activación
-            </h2>
+            <h2 className="text-base font-bold text-[var(--color-text)]">{t('onboarding.title')}</h2>
             {isCompleted ? (
-              <Badge variant="success" className="text-[11px] px-2.5 py-0.5">
-                <Check className="w-3 h-3 mr-1" />
-                Negocio Activado
+              <Badge variant="success" className="text-xs">
+                <Check className="w-3 h-3 mr-1" aria-hidden="true" />
+                {t('onboarding.activated')}
               </Badge>
             ) : (
               <span className="text-xs font-bold text-[var(--color-primary)] bg-[var(--color-primary-light)] px-2.5 py-0.5 rounded-full">
-                {completedCount} de {totalCount} completados
+                {t('onboarding.progress', { done: completedCount, total: totalCount })}
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {isCompleted
-              ? 'Has configurado los pilares esenciales de tu negocio. El bot está listo para atender a tus clientes.'
-              : 'Sigue estos pasos prácticos para poner tu bot de ventas en marcha y ver resultados.'}
-          </p>
+          <p className="text-xs text-[var(--color-text-muted)]">{isCompleted ? t('onboarding.introDone') : t('onboarding.intro')}</p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           {isTrialActive && (
-            <div className="text-xs text-[var(--color-text-muted)] flex items-center gap-1.5 px-3 py-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full">
-              <Clock className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-              <span>
-                {daysRemaining} {daysRemaining === 1 ? 'día restante' : 'días restantes'} de prueba
-              </span>
-            </div>
+            <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1.5 px-3 py-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full">
+              <Clock className="w-3.5 h-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+              <span>{t(daysRemaining === 1 ? 'onboarding.trialDays_one' : 'onboarding.trialDays_other', { count: daysRemaining })}</span>
+            </p>
           )}
 
           <button
+            type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Plegar lista de activación' : 'Desplegar lista de activación'}
-            className="p-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] transition-colors"
+            aria-label={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]"
           >
-            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            {isExpanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {/* Progressbar text + bar */}
       <div className="px-4 sm:px-5 pt-3">
         <div
           role="progressbar"
-          aria-valuenow={onboarding.percentage}
+          aria-valuenow={percentage}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Progreso de activación: ${completedCount} de ${totalCount} completados (${onboarding.percentage}%)`}
+          aria-label={t('onboarding.progressAria', { done: completedCount, total: totalCount, percentage })}
           className="w-full bg-[var(--color-surface-subtle)] h-2 rounded-full overflow-hidden border border-[var(--color-border)]"
         >
-          <div
-            className="h-full bg-emerald-600 transition-all duration-500 rounded-full"
-            style={{ width: `${onboarding.percentage}%` }}
-          />
+          <div className="h-full bg-[var(--color-success)] rounded-full" style={{ width: `${percentage}%` }} />
         </div>
       </div>
 
-      {/* Collapsible content */}
       {isExpanded && (
         <div className="p-4 sm:p-5 space-y-3">
-          <ul className="divide-y divide-[var(--color-border)] space-y-1">
-            {steps.map((step, index) => {
-              const isStepDone = step.completed;
+          {updateFailed && (
+            <p role="alert" className="text-xs text-[var(--color-danger-text)]">
+              {t('onboarding.updateError')}
+            </p>
+          )}
+          <ol className="divide-y divide-[var(--color-border)]">
+            {steps.map((step, index) => (
+              <li key={step.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggle(step)}
+                    disabled={updateStepMutation.isPending}
+                    aria-pressed={step.completed}
+                    aria-label={step.completed ? t('onboarding.markPending', { label: step.label }) : t('onboarding.markDone', { label: step.label })}
+                    className="inline-flex items-center justify-center min-h-11 min-w-11 -m-2 rounded-full"
+                  >
+                    {step.completed ? (
+                      <CheckCircle2 className="w-5 h-5 text-[var(--color-success-text)]" aria-hidden="true" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-[var(--color-text-muted)]" aria-hidden="true" />
+                    )}
+                  </button>
 
-              return (
-                <li
-                  key={step.id}
-                  className={`pt-3 first:pt-0 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-2 transition-colors ${
-                    isStepDone ? 'opacity-85' : 'hover:bg-[var(--color-surface-subtle)]'
-                  }`}
+                  <div className="space-y-0.5 min-w-0">
+                    <p className={`text-sm font-bold ${step.completed ? 'line-through text-[var(--color-text-muted)]' : 'text-[var(--color-text)]'}`}>
+                      {index + 1}. {step.label}
+                    </p>
+                    <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{t(step.description)}</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">{t('onboarding.why', { why: t(step.why) })}</p>
+                  </div>
+                </div>
+
+                <Link
+                  to={step.link}
+                  className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)] self-end sm:self-center shrink-0"
                 >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggle(step)}
-                      aria-label={`Marcar paso "${step.label}" como ${isStepDone ? 'pendiente' : 'completado'}`}
-                      className="mt-0.5 text-[var(--color-primary)] hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-full"
-                    >
-                      {isStepDone ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                      ) : (
-                        <Circle className="w-5 h-5 text-[var(--color-text-subtle)] hover:text-[var(--color-primary)]" />
-                      )}
-                    </button>
-
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`text-xs sm:text-sm font-bold ${
-                            isStepDone
-                              ? 'line-through text-[var(--color-text-muted)]'
-                              : 'text-[var(--color-text)]'
-                          }`}
-                        >
-                          {index + 1}. {step.label}
-                        </span>
-                        <span className="text-[10px] font-semibold text-[var(--color-text-subtle)] flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {step.estimatedTime}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                        {step.description}
-                      </p>
-                      <p className="text-[11px] text-[var(--color-text-subtle)] italic">
-                        Por qué: {step.why}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                    <Link to={step.link}>
-                      <Button
-                        variant={isStepDone ? 'ghost' : 'outline'}
-                        size="sm"
-                        className="text-xs whitespace-nowrap flex items-center gap-1"
-                      >
-                        <span>{isStepDone ? 'Ver configuración' : 'Configurar'}</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </Button>
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  <span>{step.completed ? t('onboarding.viewConfig') : t('onboarding.configure')}</span>
+                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ol>
 
           {isCompleted && (
-            <div
-              role="status"
-              className="mt-4 p-3.5 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 rounded-2xl flex items-center gap-3 text-emerald-900 dark:text-emerald-200 text-xs"
-            >
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-              <p>
-                <span className="font-bold">¡Excelente trabajo!</span> Tu negocio está completamente configurado y listo para generar ventas automatizadas.
-              </p>
-            </div>
+            <p role="status" className="p-3.5 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-2xl flex items-center gap-3 text-xs">
+              <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span>
+                <strong>{t('onboarding.doneTitle')}</strong> {t('onboarding.doneBody')}
+              </span>
+            </p>
           )}
         </div>
       )}

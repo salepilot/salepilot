@@ -93,6 +93,8 @@ describe('DesktopSidebar', () => {
 
     const ordersLink = screen.getByRole('link', { name: 'Pedidos' });
     expect(ordersLink).toHaveClass('min-h-[30px]');
-    expect(ordersLink.querySelector('svg')).toHaveClass('w-4', 'h-4');
+    expect(ordersLink.querySelector('svg')).toHaveClass('w-[17.6px]', 'h-[17.6px]');
+    expect(screen.getByRole('button', { name: 'Expandir menú lateral' })).toHaveTextContent('SP');
+    expect(screen.getByRole('button', { name: 'Expandir menú lateral' }).querySelector('svg')).toBeNull();
   });
 });

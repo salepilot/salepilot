@@ -1,89 +1,92 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, Button, Spinner, Input, FormField } from '@/shared/ui';
-import { CheckCircle2, XCircle, Clock, ArrowRight, AlertCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { useVerifyEmailMutation } from '../api/useAuthApi';
-import { ResendWithCooldown } from '../components/ResendWithCooldown';
+import { ApiError } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
+import { AUTH_PATHS, PANEL_PATHS } from '@/app/router/paths';
+import { useVerifyEmailMutation } from '../api/useAuthApi';
+import { AUTH_EVENTS } from '../model/auth.constants';
+import { ResendWithCooldown } from '../components/ResendWithCooldown';
 
 type VerificationState = 'loading' | 'success' | 'expired' | 'error';
+
+const TOKEN_PARAM = 'token';
+const TOKEN_EXPIRED_CODE = 'token_expired';
+const ONBOARDING_PATH = `/${PANEL_PATHS.onboarding}`;
 
 export const VerifyEmail = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
-  const [status, setStatus] = useState<VerificationState>('loading');
-  const [resendEmailInput, setResendEmailInput] = useState('');
+  const token = searchParams.get(TOKEN_PARAM);
+  const [status, setStatus] = useState<VerificationState>(token ? 'loading' : 'error');
+  const [resendEmail, setResendEmail] = useState('');
   const verifyMutation = useVerifyEmailMutation();
+  const h1Ref = useRef<HTMLHeadingElement>(null);
+  // El enlace es de un solo uso: en desarrollo React monta dos veces y no debe consumirlo dos veces.
+  const verifiedToken = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      return;
-    }
-
-    const verify = async () => {
-      try {
-        await verifyMutation.mutateAsync(token);
-        analytics.track('email_verified');
+    if (!token || verifiedToken.current === token) return;
+    verifiedToken.current = token;
+    verifyMutation.mutate(token, {
+      onSuccess: () => {
+        analytics.track(AUTH_EVENTS.emailVerified);
         setStatus('success');
-      } catch (err: unknown) {
-        const error = err as { code?: string; status?: number; message?: string };
-        if (error.code === 'token_expired' || error.message?.toLowerCase().includes('expirado')) {
-          setStatus('expired');
-        } else {
-          setStatus('error');
-        }
-      }
-    };
-
-    verify();
+      },
+      onError: (error) => setStatus(error instanceof ApiError && error.code === TOKEN_EXPIRED_CODE ? 'expired' : 'error'),
+    });
+    // La verificación depende solo del token del enlace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  useEffect(() => {
+    h1Ref.current?.focus();
+  }, [status]);
+
+  const heading = (title: string, description: string) => (
+    <div className="space-y-1">
+      <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
+        {title}
+      </h1>
+      <p className="text-sm text-[var(--color-text-muted)]">{description}</p>
+    </div>
+  );
+
+  const resendBlock = (label: string) => (
+    <div className="text-left space-y-3 pt-1">
+      <FormField label={label}>
+        <Input type="email" autoComplete="email" placeholder={t('auth.emailExamplePlaceholder')} value={resendEmail} onChange={(event) => setResendEmail(event.target.value)} />
+      </FormField>
+      <ResendWithCooldown email={resendEmail} />
+    </div>
+  );
+
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
-      <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-6 shadow-xl">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
+      <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-6">
         {status === 'loading' && (
-          <>
+          <div role="status" aria-busy="true" className="space-y-6">
             <div className="mx-auto w-16 h-16 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-2xl flex items-center justify-center">
               <Spinner size="lg" />
             </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold text-[var(--color-text)]">Verificando tu cuenta</h1>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
-                Estamos validando tu enlace de seguridad. Solo tomará unos segundos...
-              </p>
-            </div>
-          </>
+            {heading(t('auth.verify.loadingTitle'), t('auth.verify.loadingDesc'))}
+          </div>
         )}
 
         {status === 'success' && (
           <>
-            <div className="mx-auto w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold text-[var(--color-text)]">¡Correo verificado!</h1>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
-                Tu cuenta ha sido activada correctamente con 14 días de prueba gratuita.
-              </p>
-            </div>
+            <CheckCircle2 className="mx-auto w-12 h-12 text-[var(--color-success-text)]" aria-hidden="true" />
+            {heading(t('auth.verify.successTitle'), t('auth.verify.successDesc'))}
             <div className="space-y-2 pt-2">
-              <Button
-                variant="primary"
-                fullWidth
-                onClick={() => {
-                  // Safe internal route redirection
-                  navigate('/onboarding');
-                }}
-              >
-                <span>Configurar mi negocio</span>
-                <ArrowRight className="w-4 h-4 ml-2" />
+              <Button variant="primary" fullWidth onClick={() => navigate(ONBOARDING_PATH)}>
+                <span>{t('auth.verify.configure')}</span>
+                <ArrowRight className="w-4 h-4 ml-2" aria-hidden="true" />
               </Button>
-              <Button variant="ghost" fullWidth onClick={() => navigate('/login')}>
-                Ir al inicio de sesión
+              <Button variant="ghost" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
+                {t('auth.goToLogin')}
               </Button>
             </div>
           </>
@@ -91,62 +94,22 @@ export const VerifyEmail = () => {
 
         {status === 'expired' && (
           <>
-            <div className="mx-auto w-16 h-16 bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] rounded-2xl flex items-center justify-center">
-              <Clock className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold text-[var(--color-text)]">El enlace ha expirado</h1>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
-                Por motivos de seguridad, los enlaces de verificación vencen después de un periodo de tiempo.
-              </p>
-            </div>
-
-            <div className="text-left space-y-3 pt-1">
-              <FormField label="Correo registrado" htmlFor="resend-email">
-                <Input
-                  id="resend-email"
-                  type="email"
-                  placeholder="tu@correo.com"
-                  value={resendEmailInput}
-                  onChange={(e) => setResendEmailInput(e.target.value)}
-                />
-              </FormField>
-              <ResendWithCooldown email={resendEmailInput} />
-            </div>
-
-            <Button variant="ghost" fullWidth onClick={() => navigate('/login')}>
-              Volver al inicio de sesión
+            <Clock className="mx-auto w-12 h-12 text-[var(--color-warning-text)]" aria-hidden="true" />
+            {heading(t('auth.verify.expiredTitle'), t('auth.verify.expiredDesc'))}
+            {resendBlock(t('auth.verify.emailLabel'))}
+            <Button variant="ghost" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
+              {t('auth.backToLogin')}
             </Button>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <div className="mx-auto w-16 h-16 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-2xl flex items-center justify-center">
-              <XCircle className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold text-[var(--color-text)]">Enlace no válido</h1>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
-                No pudimos verificar tu correo. El enlace puede haber sido modificado o ya fue utilizado.
-              </p>
-            </div>
-
-            <div className="text-left space-y-3 pt-1">
-              <FormField label="Ingresa tu correo para reenviar el enlace" htmlFor="error-resend-email">
-                <Input
-                  id="error-resend-email"
-                  type="email"
-                  placeholder="tu@correo.com"
-                  value={resendEmailInput}
-                  onChange={(e) => setResendEmailInput(e.target.value)}
-                />
-              </FormField>
-              <ResendWithCooldown email={resendEmailInput} />
-            </div>
-
-            <Button variant="ghost" fullWidth onClick={() => navigate('/login')}>
-              Volver al inicio de sesión
+            <XCircle className="mx-auto w-12 h-12 text-[var(--color-danger-text)]" aria-hidden="true" />
+            {heading(t('auth.verify.errorTitle'), t('auth.verify.errorDesc'))}
+            {resendBlock(t('auth.verify.resendEmailLabel'))}
+            <Button variant="ghost" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
+              {t('auth.backToLogin')}
             </Button>
           </>
         )}

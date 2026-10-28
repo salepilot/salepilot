@@ -1,22 +1,23 @@
-import type { User } from '@/shared/api';
+import type { components } from '@/shared/api';
+
+type UserDto = components['schemas']['User'];
 
 export interface UserViewModel {
   id: string;
   email: string;
   name: string;
-  role: 'owner' | 'admin' | 'agent' | 'viewer';
+  role: UserDto['role'];
   tenantId: string;
-  createdAt: Date;
+  companyName: string;
+  avatarUrl: string | null;
 }
 
-export const mapUserDtoToViewModel = (dto: User): UserViewModel => {
-  const d = dto as any;
-  return {
-    id: dto.id,
-    email: dto.email,
-    name: dto.fullName || d.name || 'Usuario',
-    role: dto.role,
-    tenantId: dto.tenantId,
-    createdAt: new Date(d.createdAt || Date.now()),
-  };
-};
+export const mapUserDtoToViewModel = (dto: UserDto): UserViewModel => ({
+  id: dto.id,
+  email: dto.email,
+  name: dto.fullName,
+  role: dto.role,
+  tenantId: dto.tenantId,
+  companyName: dto.companyName,
+  avatarUrl: dto.avatarUrl ?? null,
+});
