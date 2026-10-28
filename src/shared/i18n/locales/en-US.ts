@@ -130,7 +130,6 @@ export const enUS: TranslationDictionary = {
     submitRegister: 'Start Free Trial',
     noAccount: 'Don\'t have an account? Register',
     hasAccount: 'Already have an account? Login',
-    trialNotice: '14 days free trial. No credit card required.',
     forgotPassword: 'Forgot your password?',
     forgotPasswordTitle: 'Recover Password',
     forgotPasswordInstructions: 'Enter your email and we will send you instructions to restore your access.',

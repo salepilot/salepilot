@@ -167,7 +167,6 @@ export const esCO = {
     submitRegister: 'Iniciar Prueba Gratuita',
     noAccount: '¿No tienes cuenta? Regístrate',
     hasAccount: '¿Ya tienes cuenta? Inicia sesión',
-    trialNotice: 'Prueba gratuita',
     forgotPassword: '¿Olvidaste tu contraseña?',
     forgotPasswordTitle: 'Recuperar Contraseña',
     forgotPasswordInstructions: 'Ingresa tu correo y te enviaremos un enlace y un código para restablecer tu acceso.',
@@ -179,7 +178,6 @@ export const esCO = {
     errorInvalidCredentials: 'Credenciales inválidas. Por seguridad, no indicamos si el correo existe.',
     errorTooManyAttempts: 'Demasiados intentos. Por favor espera unos minutos.',
     registerButton: 'Regístrate gratis',
-    secureAccess: 'Acceso Seguro',
     noAccountLong: '¿No tienes una cuenta aún? ',
     hasAccountLong: '¿Ya tienes una cuenta registrada? ',
     passwordRule: 'Mínimo 8 caracteres, al menos una letra y un número',
@@ -303,7 +301,6 @@ export const esCO = {
     },
     signupError: 'No se pudo crear la cuenta. Revisa los datos e intenta de nuevo.',
     captchaMissingToken: 'No se pudo completar la verificación de seguridad. Intenta de nuevo.',
-    forgotPasswordBadge: 'Recuperación',
     recover: {
       codeMessage: 'Si el correo puede recibir instrucciones, enviamos un enlace y un código a {{email}}. Usa el enlace o escribe el código aquí.',
       codeTitle: 'Revisa tu correo',
@@ -315,7 +312,6 @@ export const esCO = {
     invalidLinkTitle: 'Enlace Inválido',
     invalidLinkDesc: 'No hemos encontrado un token de recuperación válido en la URL.',
     requestNewLink: 'Solicitar nuevo enlace',
-    securityBadge: 'Seguridad',
     confirmPassword: 'Confirmar Contraseña',
     updatePassword: 'Actualizar Contraseña',
     addedToCart: '¡Agregado al carrito!',
@@ -608,8 +604,6 @@ export const esCO = {
   team: {
     title: 'Equipo y accesos',
     subtitle: 'Gestiona quién trabaja en la cuenta y los permisos asignados por rol',
-    memberCount_one: '{{count}} colaborador',
-    memberCount_other: '{{count}} colaboradores',
     invite: 'Invitar colaborador',
     loadError: 'No pudimos cargar el equipo',
     loadErrorDesc: 'No se obtuvo la lista de colaboradores. Intenta de nuevo.',
@@ -2007,7 +2001,6 @@ export const esCO = {
     },
     simulator: {
       title: 'Simulador del bot',
-      badge: 'Pruebas aisladas',
       meta: 'Tono: {{tone}} · Descuento máximo: {{discount}} %',
       reset: 'Reiniciar',
       resetAria: 'Reiniciar el simulador',
@@ -2108,7 +2101,6 @@ export const esCO = {
   errorPages: {
     mocksStartup: 'No se pudieron iniciar los mocks de la API.',
     forbidden: {
-      badge: 'Sin permiso',
       title: 'Acceso restringido',
       required: 'Para entrar aquí se necesita el rol {{roles}}.',
       currentRole: 'Tu rol actual:',

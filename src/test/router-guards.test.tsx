@@ -515,7 +515,6 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     );
 
     expect(screen.getByText('Acceso restringido')).toBeDefined();
-    expect(screen.getByText('Sin permiso')).toBeDefined();
     expect(screen.queryByText('Panel de Administración')).toBeNull();
   });
 

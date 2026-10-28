@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
-import { Button, Card, Badge } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { PANEL_PATHS } from '@/app/router/paths';
@@ -41,7 +41,6 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
       <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-6">
         <ShieldAlert size={40} aria-hidden="true" className="mx-auto text-[var(--color-warning-text)]" />
         <div className="space-y-2" role="alert">
-          <Badge variant="warning">{t('errorPages.forbidden.badge')}</Badge>
           <h1 ref={h1Ref} tabIndex={-1} className="text-xl sm:text-2xl font-bold text-[var(--color-text)] outline-none">
             {t('errorPages.forbidden.title')}
           </h1>

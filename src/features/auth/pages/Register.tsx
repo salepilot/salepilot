@@ -112,9 +112,6 @@ export const Register = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
       <Card className="w-full max-w-md p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2">
-          <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-success-bg)] text-[var(--color-success-text)]">
-            {t('auth.trialNotice')}
-          </p>
           <p className="text-xs text-[var(--color-text-muted)]">
             {t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
           </p>

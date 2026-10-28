@@ -6,7 +6,7 @@ export const EXTERNAL_LINK_REL = 'noopener noreferrer';
 
 /** Claves de texto de cada paso del registro. */
 export const SIGNUP_STEP_TEXT = {
-  email: { title: 'auth.signup.emailTitle', subtitle: 'auth.signup.emailSubtitle' },
+  email: { title: 'auth.signup.emailTitle', subtitle: null },
   code: { title: 'auth.signup.codeTitle', subtitle: null },
   details: { title: 'auth.signup.detailsTitle', subtitle: 'auth.signup.detailsSubtitle' },
 } as const;
@@ -20,7 +20,7 @@ export const LOGIN_ACTION = 'login';
 
 /** Claves de texto de cada paso del acceso. */
 export const LOGIN_STEP_TEXT = {
-  email: { title: 'auth.loginTitle', subtitle: 'auth.access.emailSubtitle' },
+  email: { title: 'auth.loginTitle', subtitle: null },
   password: { title: 'auth.access.passwordTitle', subtitle: 'auth.access.passwordSubtitle' },
   code: { title: 'auth.signup.codeTitle', subtitle: 'auth.access.codeSubtitle' },
 } as const;

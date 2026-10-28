@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { UserPlus, ShieldAlert } from 'lucide-react';
-import { Button, Badge, Skeleton, ErrorState, EmptyState, useToast } from '@/shared/ui';
+import { Button, Skeleton, ErrorState, EmptyState, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { getRequestId } from '@/shared/api/errors';
@@ -138,9 +138,6 @@ export const TeamManagement = () => {
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('team.title')}</h1>
-            <Badge variant="info" className="text-[11px]">
-              {t(members.length === 1 ? 'team.memberCount_one' : 'team.memberCount_other', { count: members.length })}
-            </Badge>
           </div>
           <p className="text-sm text-[var(--color-text-muted)]">{t('team.subtitle')}</p>
         </div>

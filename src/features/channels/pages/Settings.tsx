@@ -125,7 +125,6 @@ export const Settings: React.FC = () => {
       <div>
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
           <span>{t('settings.managementTitle')}</span>
-          {currentRole && <Badge variant="info" className="capitalize text-xs">{currentRole}</Badge>}
         </h1>
         <p className="text-xs text-[var(--color-text-muted)]">{t('settings.managementSubtitle')}</p>
       </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { RotateCcw, Bot, Sparkles, Moon, Wand2, AlertTriangle } from 'lucide-react';
-import { Button, Badge } from '@/shared/ui';
+import { Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
@@ -158,9 +158,6 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
           <div className="min-w-0">
             <h2 className="font-bold text-sm text-[var(--color-text)] flex items-center gap-1.5 flex-wrap">
               <span className="break-words">{botName}</span>
-              <Badge variant="info" className="text-[11px] py-0 px-1.5">
-                {t('botForm.simulator.badge')}
-              </Badge>
             </h2>
             <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.simulator.meta', { tone: t(`botForm.simulator.toneLabels.${config.tone}`), discount: config.maxDiscountPercentage })}</p>
           </div>

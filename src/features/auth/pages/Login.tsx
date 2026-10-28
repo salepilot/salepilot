@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Card, Badge } from '@/shared/ui';
+import { Card } from '@/shared/ui';
 import { ArrowRight } from 'lucide-react';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -114,9 +114,8 @@ export const Login = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
-          <Badge variant="info" className="mb-1">{t('auth.secureAccess')}</Badge>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>
+          {stepText.subtitle && <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
         </div>
 
         {error && (

@@ -11,7 +11,7 @@ import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
-import { Skeleton, ErrorState, Sheet, Button, Badge } from '@/shared/ui';
+import { Skeleton, ErrorState, Sheet, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Sparkles, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -60,9 +60,6 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
           </button>
           <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
             <span>{t('bot.detailTitle')}</span>
-            <Badge variant="info" className="capitalize text-xs">
-              {liveValues.tone}
-            </Badge>
           </h1>
           <p className="text-xs text-[var(--color-text-muted)]">{t('bot.detailSubtitle')}</p>
         </div>

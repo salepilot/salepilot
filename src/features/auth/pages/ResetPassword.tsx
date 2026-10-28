@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Card, Badge, Button } from '@/shared/ui';
+import { Card, Button } from '@/shared/ui';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -71,7 +71,6 @@ export const ResetPassword = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
       <Card className="w-full max-w-sm p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
-          <Badge variant="info" className="mb-1">{t('auth.securityBadge')}</Badge>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.resetPasswordTitle')}</h1>
           <p className="text-xs text-[var(--color-text-muted)]">{t('auth.resetPasswordInstructions')}</p>
         </div>

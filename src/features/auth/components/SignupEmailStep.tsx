@@ -26,6 +26,7 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, onSubmit }: S
     <div className="space-y-4">
       <GoogleAuthSection intent="signup" disabled={isSubmitting} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.signup.emailSubtitle')}</p>
         <FormField label={t('auth.email')} error={errors.email?.message} required>
           <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} />
         </FormField>
