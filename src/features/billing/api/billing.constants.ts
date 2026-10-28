@@ -40,3 +40,8 @@ export const LIMIT_LABEL: Record<string, TranslationKey> = {
   connectors: 'billing.limitLabel.connectors',
   ai_tokens: 'billing.limitLabel.ai_tokens',
 };
+
+/** Vista guardada del historial de consumo (preferencia de pantalla, no un dato personal). */
+export const USAGE_VIEW_STORAGE_KEY = 'salepilot.ui.billing.usage-history.view';
+export const USAGE_VIEW_MODES = ['chart', 'table'] as const;
+export const USAGE_VIEW_DEFAULT = 'chart' as const;

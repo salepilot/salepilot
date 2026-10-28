@@ -29,6 +29,8 @@ import { useAssignConversation, useConversationAssignees } from '../api/useConve
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const CONTACT_PANEL_STATES = ['open', 'closed'] as const;
+const DESKTOP_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.desktop';
+const MOBILE_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.mobile';
 
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
@@ -49,12 +51,12 @@ export const Conversations = () => {
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
 
   const [desktopPanelState, setDesktopPanelState] = usePersistentSelection(
-    'salepilot.ui.conversations.contact-panel.desktop',
+    DESKTOP_CONTACT_PANEL_STORAGE_KEY,
     CONTACT_PANEL_STATES,
     'open',
   );
   const [mobilePanelState, setMobilePanelState] = usePersistentSelection(
-    'salepilot.ui.conversations.contact-panel.mobile',
+    MOBILE_CONTACT_PANEL_STORAGE_KEY,
     CONTACT_PANEL_STATES,
     'closed',
   );

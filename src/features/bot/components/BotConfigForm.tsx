@@ -77,6 +77,12 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
     }
   };
 
+  // Tabs entrega un id de texto: solo se acepta una pestaña conocida.
+  const handleTabChange = (id: string) => {
+    const tab = Object.values(BOT_TABS).find((candidate) => candidate === id);
+    if (tab) setActiveTab(tab);
+  };
+
   const handleReloadFromServer = () => {
     if (!conflictServerConfig) return;
     reset(toFormValues(conflictServerConfig));
@@ -105,7 +111,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
       {toastMessage && <Toast title={toastMessage.title} variant={toastMessage.type === 'success' ? 'success' : 'danger'} onClose={() => setToastMessage(null)} />}
 
       <Card className="p-4 sm:p-6 space-y-6">
-        <Tabs items={tabItems} activeTabId={activeTab} onChange={setActiveTab} />
+        <Tabs items={tabItems} activeTabId={activeTab} onChange={handleTabChange} />
 
         {!isReadOnly && (
           <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between gap-4">
