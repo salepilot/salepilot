@@ -780,9 +780,24 @@ paths:
         - name: assignee
           in: query
           required: false
+          description: Identificador del asesor asignado o "unassigned" para conversaciones sin asignación.
           schema:
             type: string
             example: usr_12345
+        - name: sort
+          in: query
+          required: false
+          description: Orden por fecha del último mensaje.
+          schema:
+            type: string
+            enum: [newest, oldest]
+            default: newest
+        - name: unreplied
+          in: query
+          required: false
+          description: Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta.
+          schema:
+            type: boolean
         - name: q
           in: query
           required: false
@@ -933,6 +948,47 @@ paths:
                 $ref: '#/components/schemas/Conversation'
         '409':
           description: La conversación ya está tomada por otro asesor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /conversations/{id}/assignment:
+    patch:
+      summary: Asignar o desasignar una conversación
+      description: Al asignar pasa a agent_active; al desasignar pasa a waiting_agent.
+      operationId: updateConversationAssignment
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: conv_1001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigneeId]
+              properties:
+                assigneeId:
+                  type: [string, "null"]
+                  minLength: 1
+                  example: usr_1002
+      responses:
+        '200':
+          description: Conversación con la asignación actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: El integrante no está activo o la conversación ya no puede asignarse
           content:
             application/json:
               schema:
@@ -3594,7 +3650,7 @@ components:
 
     Conversation:
       type: object
-      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, tags]
+      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, tags]
       properties:
         id:
           type: string
@@ -3628,6 +3684,11 @@ components:
         lastMessagePreview:
           type: string
           example: ¿Tienen envíos disponibles para Cali?
+        lastMessageDirection:
+          type: string
+          enum: [inbound, outbound]
+          description: Dirección del último mensaje; inbound identifica conversaciones pendientes de respuesta.
+          example: inbound
         handoffReason:
           type: [string, "null"]
           enum: [keyword, repeated_failure, complaint, customer_request]

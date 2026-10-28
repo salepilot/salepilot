@@ -4,8 +4,10 @@ import { analytics } from '@/shared/analytics';
 import { onboardingKeys } from './queryKeys';
 import { mapOnboardingProgressDtoToViewModel, type OnboardingProgressViewModel } from './mappers';
 import { EMPTY_ONBOARDING_ERROR, ONBOARDING_EVENTS } from './onboarding.constants';
+import type { OnboardingProfileBody } from '../model/profile';
+import { parseOnboardingStatus, type OnboardingStatus } from '../model/status';
 
-export const useOnboarding = () =>
+export const useOnboarding = (options: { enabled?: boolean } = {}) =>
   useQuery<OnboardingProgressViewModel, Error>({
     queryKey: onboardingKeys.progress(),
     queryFn: async () => {
@@ -14,6 +16,7 @@ export const useOnboarding = () =>
       return mapOnboardingProgressDtoToViewModel(data);
     },
     staleTime: 60_000,
+    enabled: options.enabled ?? true,
   });
 
 /** Marca o desmarca un paso en el servidor; el progreso que se muestra es el que el servidor devuelve. */
@@ -38,3 +41,24 @@ export const useUpdateOnboardingStep = () => {
     },
   });
 };
+
+/** Guarda las respuestas de bienvenida (204 sin cuerpo). */
+export const useSaveOnboardingProfile = () =>
+  useMutation({
+    mutationFn: async (body: OnboardingProfileBody) => {
+      await apiClient.PUT('/onboarding/profile', { body });
+      return true;
+    },
+  });
+
+/** Estado del onboarding de la sesión (GET /auth/me → onboarding.status). null si el servidor no lo entrega. */
+export const useOnboardingStatus = () =>
+  useQuery<OnboardingStatus | null, Error>({
+    queryKey: onboardingKeys.status(),
+    queryFn: async () => {
+      const { data } = await apiClient.GET('/auth/me');
+      return parseOnboardingStatus(data?.onboarding?.status);
+    },
+    staleTime: 0,
+    retry: false,
+  });

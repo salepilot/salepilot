@@ -9,12 +9,21 @@ import { useRBAC } from '@/shared/entitlements';
 import { getRequestId } from '@/shared/api/errors';
 import { Sheet, Dialog, Button, ErrorState, useToast } from '@/shared/ui';
 import { can } from '@/shared/permissions';
-import { ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
+import { ConversationDetailSkeleton, ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
 import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
 import { useSendMessage, useTakeConversation, useReleaseConversation, useCloseConversation } from '../api/useConversationMutations';
 import { useCreateLead } from '../api/useCreateLead';
-import { parseStatusFilter } from '../api/queryKeys';
-import { CONVERSATIONS_PATH, STATUS_PARAM, conversationPath } from '../api/conversations.constants';
+import { parseConversationSort, parseStatusFilter } from '../api/queryKeys';
+import {
+  CONVERSATIONS_PATH,
+  SORT_PARAM,
+  STATUS_PARAM,
+  UNREPLIED_PARAM,
+  VIEW_PARAM,
+  conversationPath,
+  parseConversationView,
+} from '../api/conversations.constants';
+import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
@@ -29,8 +38,12 @@ export const Conversations = () => {
 
   useRealtimeSync();
 
-  const { getParam, setParam, query, setQuery } = useUrlFilters();
+  const { getParam, setParam, setMultipleParams, query, setQuery } = useUrlFilters();
   const statusFilter = parseStatusFilter(getParam(STATUS_PARAM));
+  const view = parseConversationView(getParam(VIEW_PARAM));
+  const sort = parseConversationSort(getParam(SORT_PARAM));
+  const unreplied = getParam(UNREPLIED_PARAM) === 'true';
+  const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
 
   // El panel de contacto abierto por defecto solo en escritorio; en móvil se abre a pedido.
   const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
@@ -38,14 +51,25 @@ export const Conversations = () => {
   const [showNewLeadModal, setShowNewLeadModal] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
-  const listQuery = useConversationsList({ status: statusFilter === 'all' ? undefined : statusFilter, q: query });
+  const listQuery = useConversationsList(
+    {
+      status: statusFilter === 'all' ? undefined : statusFilter,
+      assignee: view === 'mine' ? user?.id : view === 'unassigned' ? 'unassigned' : undefined,
+      sort,
+      unreplied,
+      q: query,
+    },
+    view !== 'mine' || Boolean(user?.id),
+  );
   const detailQuery = useConversation(id);
   const messagesQuery = useConversationMessages(id);
+  const assigneesQuery = useConversationAssignees(canManageAssignment);
 
   const sendMessageMutation = useSendMessage(id ?? '');
   const takeMutation = useTakeConversation();
   const releaseMutation = useReleaseConversation();
   const closeMutation = useCloseConversation();
+  const assignMutation = useAssignConversation();
   const createLead = useCreateLead();
 
   const chatViewRef = useRef<HTMLDivElement>(null);
@@ -67,6 +91,16 @@ export const Conversations = () => {
   };
   const handleRelease = () => {
     if (id) releaseMutation.mutate(id, { onError: reportError });
+  };
+  const handleAssign = (assigneeId: string | null) => {
+    if (!id) return;
+    assignMutation.mutate(
+      { id, assigneeId },
+      {
+        onSuccess: () => showSuccess(t('conversations.assignment.saved')),
+        onError: reportError,
+      },
+    );
   };
   const confirmClose = () => {
     if (!id) return;
@@ -91,15 +125,26 @@ export const Conversations = () => {
       <div className={`w-full lg:w-auto h-full ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
           conversations={allConversations}
-          isLoading={listQuery.isLoading}
+          isLoading={listQuery.isLoading || (view === 'mine' && !user?.id)}
           error={listQuery.error}
           onRetry={() => void listQuery.refetch()}
           activeChatId={id ?? null}
           onSelectChat={(chatId) => navigate(`${conversationPath(chatId)}${search}`)}
           searchTerm={query}
           onSearchChange={setQuery}
+          view={view}
+          onViewChange={(value) => setParam(VIEW_PARAM, value === 'all' ? null : value)}
           statusFilter={statusFilter}
           onStatusFilterChange={(value) => setParam(STATUS_PARAM, value === 'all' ? null : value)}
+          sort={sort}
+          onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
+          unreplied={unreplied}
+          onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? 'true' : null)}
+          onClearFilters={() => setMultipleParams({
+            [STATUS_PARAM]: null,
+            [SORT_PARAM]: null,
+            [UNREPLIED_PARAM]: null,
+          })}
           onNewLeadClick={() => setShowNewLeadModal(true)}
           canCreateLead={canCreateLead}
           hasNextPage={Boolean(listQuery.hasNextPage)}
@@ -127,6 +172,13 @@ export const Conversations = () => {
             onTake={handleTake}
             onRelease={handleRelease}
             onClose={() => setShowCloseConfirm(true)}
+            assignees={assigneesQuery.data}
+            assigneesError={assigneesQuery.error}
+            isLoadingAssignees={assigneesQuery.isLoading}
+            onRetryAssignees={() => void assigneesQuery.refetch()}
+            onAssign={handleAssign}
+            canManageAssignment={canManageAssignment}
+            isAssigning={assignMutation.isPending}
             isMutating={{
               taking: takeMutation.isPending,
               releasing: releaseMutation.isPending,
@@ -138,9 +190,7 @@ export const Conversations = () => {
             showContactPanel={panelOpen}
           />
         ) : id && detailQuery.isLoading ? (
-          <div role="status" aria-busy="true" className="flex-1 flex items-center justify-center text-sm text-[var(--color-text-muted)]">
-            {t('common.loading')}
-          </div>
+          <ConversationDetailSkeleton showContactPanel={isDesktop && desktopPanelOpen} />
         ) : id ? (
           <div className="flex-1 p-4">
             <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />

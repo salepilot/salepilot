@@ -23,7 +23,7 @@ const wrap = (ui: React.ReactNode, path = '/') => (
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/login" element={<p>Pantalla de ingreso</p>} />
-            <Route path="/onboarding" element={<p>Pantalla de activación</p>} />
+            <Route path="/bienvenida" element={<p>Pantalla de bienvenida</p>} />
             <Route path="*" element={ui} />
           </Routes>
         </MemoryRouter>
@@ -164,14 +164,14 @@ describe('Registro', { timeout: 30_000 }, () => {
     expect(body).toEqual({ fullName: 'Carlos Mendoza', businessName: 'Modas Medellín', acceptTerms: true });
   });
 
-  it('completes the signup, starts the session in memory and goes to the activation guide', async () => {
+  it('completes the signup, starts the session in memory and goes to the welcome questions', async () => {
     render(wrap(<Register />));
     await goToDetailsStep();
     fillDetails();
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
-    expect(await screen.findByText('Pantalla de activación')).toBeInTheDocument();
-    expect(startSession).toHaveBeenCalledWith('mock_jwt_token_signup', expect.objectContaining({ email: 'carlos@ejemplo.co', role: 'owner' }));
+    expect(await screen.findByText('Pantalla de bienvenida')).toBeInTheDocument();
+    expect(startSession).toHaveBeenCalledWith('mock_jwt_token_signup', expect.objectContaining({ email: 'carlos@ejemplo.co', role: 'owner' }), '/bienvenida');
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });

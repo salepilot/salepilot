@@ -47,6 +47,7 @@ describe('DTO to ViewModel Mappers', () => {
       unreadCount: 2,
       lastMessageAt: '2026-10-25T10:00:00.000Z',
       lastMessagePreview: 'Hola',
+      lastMessageDirection: 'inbound' as const,
       whatsappWindowEndsAt: '2026-10-26T10:00:00.000Z',
       tags: [],
     };

@@ -39,7 +39,7 @@ const wrap = (ui: React.ReactNode, path = '/login') => (
           <Route path="/login" element={ui} />
           <Route path="/acceso/retorno" element={ui} />
           <Route path="/signup" element={<><h1>Pantalla de registro</h1><LocationProbe /></>} />
-          <Route path="/onboarding" element={<h1>Pantalla de activación</h1>} />
+          <Route path="/bienvenida" element={<h1>Pantalla de bienvenida</h1>} />
           <Route path="/" element={<h1>Inicio del panel</h1>} />
         </Routes>
       </MemoryRouter>
@@ -221,7 +221,7 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
     expect(startSession).not.toHaveBeenCalled();
   });
 
-  it('goes to the activation guide after a new Google signup', async () => {
+  it('goes to the welcome questions after a new Google signup', async () => {
     setMockAuthUser({
       id: 'usr_12345',
       email: 'carlos@ejemplo.co',
@@ -231,7 +231,7 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
       companyName: 'Modas Medellín',
     });
     render(wrap(<AccessReturn />, '/acceso/retorno?status=ok&reason=welcome'));
-    expect(await screen.findByRole('heading', { name: 'Pantalla de activación' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pantalla de bienvenida' })).toBeInTheDocument();
   });
 
   it('shows a generic provider error with a way back and no session', async () => {
@@ -256,8 +256,8 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
 
 describe('Mock de sesión', () => {
   it('starts anonymous and only refreshes a session after a successful login', async () => {
-    const anonymousRefresh = await apiClient.POST('/auth/refresh');
-    expect(anonymousRefresh.response.status).toBe(401);
+    // El cliente convierte todo 401 en ApiError; la sesión anónima no se puede renovar.
+    await expect(apiClient.POST('/auth/refresh')).rejects.toMatchObject({ status: 401 });
 
     const loginResponse = await apiClient.POST('/auth/login', {
       body: { email: 'carlos@ejemplo.co', password: 'clave-de-prueba' },
@@ -272,8 +272,7 @@ describe('Mock de sesión', () => {
     expect(currentUser.data?.email).toBe('carlos@ejemplo.co');
 
     await apiClient.POST('/auth/logout');
-    const loggedOutRefresh = await apiClient.POST('/auth/refresh');
-    expect(loggedOutRefresh.response.status).toBe(401);
+    await expect(apiClient.POST('/auth/refresh')).rejects.toMatchObject({ status: 401 });
   });
 
 });

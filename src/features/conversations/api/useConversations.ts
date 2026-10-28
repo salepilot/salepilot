@@ -19,7 +19,7 @@ export interface MessagesPage {
   nextCursor: string | null;
 }
 
-export const useConversationsList = (filters: ConversationListFilters = {}) =>
+export const useConversationsList = (filters: ConversationListFilters = {}, enabled = true) =>
   useInfiniteQuery<ConversationsPage, Error, { pages: ConversationsPage[]; pageParams: (string | null)[] }, ReturnType<typeof conversationKeys.list>, string | null>({
     queryKey: conversationKeys.list(filters),
     initialPageParam: null,
@@ -29,6 +29,9 @@ export const useConversationsList = (filters: ConversationListFilters = {}) =>
           query: {
             ...(filters.status ? { status: filters.status } : {}),
             ...(filters.channel ? { channel: filters.channel } : {}),
+            ...(filters.assignee ? { assignee: filters.assignee } : {}),
+            ...(filters.sort ? { sort: filters.sort } : {}),
+            ...(filters.unreplied ? { unreplied: true } : {}),
             ...(filters.q ? { q: filters.q } : {}),
             ...(pageParam ? { cursor: pageParam } : {}),
             limit: CONVERSATIONS_PAGE_SIZE,
@@ -40,6 +43,7 @@ export const useConversationsList = (filters: ConversationListFilters = {}) =>
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 15_000,
+    enabled,
   });
 
 export const useConversation = (id: string | undefined) =>

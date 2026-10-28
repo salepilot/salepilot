@@ -2,6 +2,7 @@ export * from './ConversationList';
 export * from './ConversationListItem';
 export * from './ConversationFilters';
 export * from './ChatView';
+export * from './ConversationDetailSkeleton';
 export * from './MessageBubble';
 export * from './DeliveryStatus';
 export * from './DaySeparator';

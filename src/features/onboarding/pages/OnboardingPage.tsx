@@ -18,7 +18,7 @@ export const OnboardingPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--color-surface-subtle)] py-8 px-4 sm:px-6 lg:px-8">
+    <div className="py-2">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center space-y-2">
           <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">

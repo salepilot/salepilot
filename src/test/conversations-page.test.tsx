@@ -69,6 +69,47 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await waitFor(() => expect(screen.getAllByText('Esperando').length).toBe(15));
     });
 
+    it('filters by assignment and unanswered status and sorts the inbox', async () => {
+      renderAt('/conversations');
+      const list = screen.getByRole('region', { name: 'Lista de conversaciones' });
+      await within(list).findAllByRole('button', { name: /abrir la conversación con/i });
+
+      const filtersButton = screen.getByRole('button', { name: 'Filtros' });
+      expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('checkbox', { name: 'Pendientes de respuesta' })).not.toBeInTheDocument();
+
+      const views = screen.getByRole('group', { name: 'Vistas de conversaciones' });
+      fireEvent.click(within(views).getByRole('button', { name: 'Mías' }));
+      await waitFor(() => {
+        expect(within(list).getAllByRole('button', { name: /abrir la conversación con/i })).toHaveLength(15);
+      });
+
+      fireEvent.click(filtersButton);
+      expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' }));
+      await waitFor(() => {
+        expect(within(list).getAllByRole('button', { name: /abrir la conversación con/i })).toHaveLength(8);
+      });
+
+      fireEvent.click(within(views).getByRole('button', { name: 'Sin asignar' }));
+      const unsentUnassigned = db.conversations
+        .filter((conversation) => !conversation.assigneeId && conversation.lastMessageDirection === 'inbound')
+        .sort((a, b) => new Date(a.lastMessageAt).getTime() - new Date(b.lastMessageAt).getTime());
+      const sortSelect = screen.getByRole('combobox', { name: 'Ordenar por' });
+      fireEvent.change(sortSelect, { target: { value: 'oldest' } });
+
+      await waitFor(() => {
+        const firstConversation = within(list).getAllByRole('button', { name: /abrir la conversación con/i })[0];
+        expect(firstConversation).toHaveAccessibleName(`Abrir la conversación con ${unsentUnassigned[0]?.contactName}`);
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }));
+      await waitFor(() => {
+        expect(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' })).not.toBeChecked();
+        expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('newest');
+      });
+    });
+
     it('shows the error with request id and retries', async () => {
       server.use(
         http.get('/api/v1/conversations', () => HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_conv_1' }, { status: 500 })),
@@ -89,6 +130,23 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
   });
 
   describe('conversación', () => {
+    it('lets an owner assign and unassign a conversation', async () => {
+      renderAt(`/conversations/${MINE}`);
+      const assignment = await screen.findByRole('combobox', { name: 'Asignar a' });
+
+      fireEvent.change(assignment, { target: { value: 'usr_12348' } });
+      await waitFor(() => {
+        expect(db.conversations.find((conversation) => conversation.id === MINE)?.assigneeId).toBe('usr_12348');
+      });
+
+      fireEvent.change(assignment, { target: { value: '' } });
+      await waitFor(() => {
+        const conversation = db.conversations.find((item) => item.id === MINE);
+        expect(conversation?.assigneeId).toBeNull();
+        expect(conversation?.status).toBe('waiting_agent');
+      });
+    });
+
     it('takes a waiting conversation, enables the composer and sends a message', async () => {
       renderAt(`/conversations/${WAITING}`);
       expect(await screen.findByText(/el bot requiere intervención/i)).toBeInTheDocument();

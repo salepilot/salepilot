@@ -16,6 +16,20 @@ export const CHANNEL_LABEL: Record<ConversationChannel, TranslationKey> = {
   store_assistant: 'conversations.channel.store_assistant',
 };
 
+export const CONVERSATION_STATUS_LABEL: Record<ConversationViewModel['status'], TranslationKey> = {
+  bot_active: 'conversations.status.bot',
+  waiting_agent: 'conversations.status.waiting',
+  agent_active: 'conversations.status.agent',
+  closed: 'conversations.status.closed',
+};
+
+export const CONVERSATION_STATUS_VARIANT: Record<ConversationViewModel['status'], 'info' | 'warning' | 'success' | 'neutral'> = {
+  bot_active: 'info',
+  waiting_agent: 'warning',
+  agent_active: 'success',
+  closed: 'neutral',
+};
+
 export const HANDOFF_REASON_LABEL: Record<NonNullable<ConversationViewModel['handoffReason']>, TranslationKey> = {
   keyword: 'conversations.handoffReason.keyword',
   repeated_failure: 'conversations.handoffReason.repeated_failure',
@@ -25,6 +39,14 @@ export const HANDOFF_REASON_LABEL: Record<NonNullable<ConversationViewModel['han
 
 /** Parámetro de URL del filtro de estado. */
 export const STATUS_PARAM = 'status';
+export const VIEW_PARAM = 'view';
+export const SORT_PARAM = 'sort';
+export const UNREPLIED_PARAM = 'unreplied';
+export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned'] as const;
+export type ConversationView = (typeof CONVERSATION_VIEWS)[number];
+
+export const parseConversationView = (value: string | null | undefined): ConversationView =>
+  CONVERSATION_VIEWS.find((view) => view === value) ?? 'all';
 
 /** Canales que se pueden elegir al registrar un contacto a mano. */
 export const LEAD_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;

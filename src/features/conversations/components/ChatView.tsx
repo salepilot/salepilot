@@ -3,13 +3,14 @@ import { useTranslation } from '@/shared/i18n';
 import { Phone, ChevronLeft, Info, MessageSquare } from 'lucide-react';
 import { Badge, IconButton, Skeleton, ErrorState } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
+import type { components } from '@/shared/api';
 import { MessageBubble } from './MessageBubble';
 import { DaySeparator } from './DaySeparator';
 import { HandoffBanner } from './HandoffBanner';
 import { Composer } from './Composer';
 import { Window24hNotice } from './Window24hNotice';
 import type { ConversationViewModel, MessageViewModel } from '../api/mappers';
-import { CHANNEL_LABEL } from '../api/conversations.constants';
+import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 import { isSameDay } from 'date-fns';
 
 const CLOCK_TICK_MS = 60_000;
@@ -33,6 +34,13 @@ interface ChatViewProps {
   onBack?: () => void;
   onToggleContactPanel?: () => void;
   showContactPanel?: boolean;
+  assignees?: components['schemas']['TeamMember'][];
+  assigneesError?: Error | null;
+  isLoadingAssignees?: boolean;
+  onRetryAssignees?: () => void;
+  onAssign?: (assigneeId: string | null) => void;
+  canManageAssignment?: boolean;
+  isAssigning?: boolean;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -53,6 +61,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onBack,
   onToggleContactPanel,
   showContactPanel,
+  assignees,
+  assigneesError,
+  isLoadingAssignees,
+  onRetryAssignees,
+  onAssign,
+  canManageAssignment,
+  isAssigning,
 }) => {
   const { t } = useTranslation();
   const { user } = useRBAC();
@@ -97,8 +112,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col bg-[var(--color-surface-subtle)] h-full overflow-hidden relative">
-      <div className="bg-[var(--color-surface)] border-b border-[var(--color-border)] p-3 sm:p-4 flex items-center justify-between gap-2 z-20">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="z-20 flex items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
+        <div className="flex min-w-0 items-center gap-3">
           {onBack && (
             <IconButton
               icon={<ChevronLeft size={20} aria-hidden="true" />}
@@ -108,17 +123,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
               aria-label={t('conversations.detail.backAria')}
             />
           )}
-          <div aria-hidden="true" className="w-10 h-10 rounded-2xl bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] font-bold flex items-center justify-center uppercase shrink-0">
+          <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]">
             {conversation.contactName.charAt(0)}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-bold text-[var(--color-text)] text-sm sm:text-base leading-none break-words">{conversation.contactName}</h2>
-              <Badge variant="neutral" className="text-[11px] px-1.5 py-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="break-words text-sm font-bold leading-tight text-[var(--color-text)] sm:text-base">{conversation.contactName}</h2>
+              <Badge variant="neutral" size="sm" className="text-[10px]">
                 {t(CHANNEL_LABEL[conversation.channel])}
               </Badge>
+              <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm" className="text-[10px]">
+                {t(CONVERSATION_STATUS_LABEL[conversation.status])}
+              </Badge>
             </div>
-            <p className="text-[11px] text-[var(--color-text-muted)] font-medium flex items-center gap-1 mt-1">
+            <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
               <Phone size={10} aria-hidden="true" /> {conversation.contactPhone}
             </p>
           </div>
@@ -141,12 +159,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
         isTaking={isMutating.taking}
         isReleasing={isMutating.releasing}
         isClosing={isMutating.closing}
+        assignees={assignees}
+        assigneesError={assigneesError}
+        isLoadingAssignees={isLoadingAssignees}
+        onRetryAssignees={onRetryAssignees}
+        onAssign={onAssign}
+        canManageAssignment={canManageAssignment}
+        isAssigning={isAssigning}
       />
 
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col"
+        className="flex-1 overflow-y-auto bg-[var(--color-surface-subtle)] p-4 lg:p-6 flex flex-col"
         role="log"
         aria-live="polite"
         aria-label={t('conversations.messages.logLabel')}

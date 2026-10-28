@@ -16,7 +16,11 @@ type AuthContextType = {
   inactivityWarning: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
-  startSession: (accessToken: string, user: User) => void;
+  /** Adopta la sesión; con redirectTo, GuestOnly manda a esa ruta en cuanto hay sesión (sin carreras con el router). */
+  startSession: (accessToken: string, user: User, redirectTo?: string) => void;
+  /** Ruta interna a la que ir justo después de iniciar sesión; null si no hay. */
+  postAuthPath: string | null;
+  clearPostAuthPath: () => void;
   /** Negocios de la persona (de GET /auth/me). */
   memberships: Membership[];
   /** Cambia de negocio: pide un token nuevo, vacía la caché y reconecta el tiempo real. */
@@ -37,6 +41,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [inactivityWarning, setInactivityWarning] = useState(false);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const profileUserIdRef = useRef<string | null>(null);
+  const [postAuthPath, setPostAuthPath] = useState<string | null>(null);
+  const clearPostAuthPath = useCallback(() => setPostAuthPath(null), []);
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { client: realtimeClient } = useRealtime();
@@ -48,6 +54,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setAccessToken(null);
     setUser(null);
     setMemberships([]);
+    setPostAuthPath(null);
     profileUserIdRef.current = null;
     queryClient.clear();
     realtimeClient.disconnect();
@@ -192,7 +199,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     realtimeClient.connect();
   };
 
-  const startSession = (accessToken: string, sessionUser: User): void => {
+  const startSession = (accessToken: string, sessionUser: User, redirectTo?: string): void => {
+    setPostAuthPath(redirectTo ?? null);
     setAccessToken(accessToken);
     setUser(sessionUser);
     realtimeClient.connect();
@@ -253,6 +261,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         inactivityWarning,
         login,
         startSession,
+        postAuthPath,
+        clearPostAuthPath,
         memberships,
         switchTenant,
         logout,

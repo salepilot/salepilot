@@ -27,6 +27,7 @@ export interface ConversationViewModel {
   assigneeId: string | null;
   unreadCount: number;
   lastMessagePreview: string;
+  lastMessageDirection: ConversationDto['lastMessageDirection'];
   lastMessageAt: Date;
   handoffReason: ConversationDto['handoffReason'] | null;
   /** Fin de la ventana de 24 h de WhatsApp; lo calcula el servidor, no el reloj del navegador. */
@@ -60,6 +61,7 @@ export const mapConversationDtoToViewModel = (dto: ConversationDto): Conversatio
   assigneeId: dto.assigneeId ?? null,
   unreadCount: dto.unreadCount,
   lastMessagePreview: dto.lastMessagePreview,
+  lastMessageDirection: dto.lastMessageDirection,
   lastMessageAt: new Date(dto.lastMessageAt),
   handoffReason: dto.handoffReason ?? null,
   whatsappWindowEndsAt: dto.whatsappWindowEndsAt ? new Date(dto.whatsappWindowEndsAt) : null,

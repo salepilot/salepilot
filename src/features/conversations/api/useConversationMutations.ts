@@ -1,11 +1,12 @@
-import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { apiClient } from '@/shared/api';
+import { useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { apiClient, type components } from '@/shared/api';
 import { conversationKeys } from './queryKeys';
 import { mapConversationDtoToViewModel, mapMessageDtoToViewModel, type ConversationViewModel, type MessageViewModel } from './mappers';
 import type { MessagesPage } from './useConversations';
 import { EMPTY_CONVERSATION_ERROR } from './conversations.constants';
 
 type MessagesData = InfiniteData<MessagesPage, string | null>;
+type ConversationAssignee = components['schemas']['TeamMember'];
 
 export interface SendMessageInput {
   text: string;
@@ -100,3 +101,37 @@ const useConversationAction = (action: ConversationAction) => {
 export const useTakeConversation = () => useConversationAction('take');
 export const useReleaseConversation = () => useConversationAction('release');
 export const useCloseConversation = () => useConversationAction('close');
+
+export const useConversationAssignees = (enabled: boolean) =>
+  useQuery<ConversationAssignee[], Error>({
+    queryKey: ['conversations', 'assignees'],
+    queryFn: async () => {
+      const { data } = await apiClient.GET('/team/members');
+      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
+      return data.items.filter((member) => member.role === 'owner' || member.role === 'admin' || member.role === 'agent');
+    },
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+
+export const useAssignConversation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<ConversationViewModel, Error, { id: string; assigneeId: string | null }>({
+    mutationFn: async ({ id, assigneeId }) => {
+      const { data } = await apiClient.PATCH('/conversations/{id}/assignment', {
+        params: { path: { id } },
+        body: { assigneeId },
+      });
+      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
+      return mapConversationDtoToViewModel(data);
+    },
+    onSuccess: (conversation) => {
+      queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
+    },
+    onSettled: (_data, _error, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+    },
+  });
+};

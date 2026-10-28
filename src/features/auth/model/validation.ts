@@ -38,3 +38,21 @@ export const createResetPasswordSchema = (t: Translate) =>
       path: CONFIRM_FIELD,
     });
 export type ResetPasswordFormValues = z.infer<ReturnType<typeof createResetPasswordSchema>>;
+
+/** Cambiar contraseña estando autenticado: contraseña actual + nueva con la política común. */
+export const createChangePasswordSchema = (t: Translate) =>
+  z
+    .object({
+      currentPassword: z.string().min(1, t('auth.validation.passwordRequired')),
+      newPassword: z
+        .string()
+        .min(PASSWORD_MIN, t('auth.validation.passwordMin'))
+        .regex(/[A-Za-z]/, t('auth.validation.passwordLetter'))
+        .regex(/[0-9]/, t('auth.validation.passwordNumber')),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t('auth.validation.passwordsDiffer'),
+      path: CONFIRM_FIELD,
+    });
+export type ChangePasswordValues = z.infer<ReturnType<typeof createChangePasswordSchema>>;

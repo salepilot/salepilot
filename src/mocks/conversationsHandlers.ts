@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { z } from 'zod';
 import type { components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
@@ -6,6 +7,10 @@ import { MOCK_CURRENT_USER_ID } from './fixtures/team';
 
 type Conversation = components['schemas']['Conversation'];
 type Message = components['schemas']['Message'];
+
+const assignmentRequestSchema = z.object({
+  assigneeId: z.string().min(1).nullable(),
+});
 
 const PAGE_SIZE_DEFAULT = 20;
 const CURSOR_PREFIX = 'cur_';
@@ -26,6 +31,9 @@ export const conversationsHandlers = [
     const url = new URL(request.url);
     const status = url.searchParams.get('status');
     const channel = url.searchParams.get('channel');
+    const assignee = url.searchParams.get('assignee');
+    const sort = url.searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest';
+    const unreplied = url.searchParams.get('unreplied') === 'true';
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
     const offset = offsetFrom(url.searchParams.get('cursor'));
     const limit = Number(url.searchParams.get('limit')) || PAGE_SIZE_DEFAULT;
@@ -34,8 +42,14 @@ export const conversationsHandlers = [
       (c) =>
         (!status || c.status === status) &&
         (!channel || c.channel === channel) &&
+        (!assignee || (assignee === 'unassigned' ? !c.assigneeId : c.assigneeId === assignee)) &&
+        (!unreplied || c.lastMessageDirection === 'inbound') &&
         (!q || c.contactName.toLowerCase().includes(q) || c.contactPhone.includes(q)),
     );
+    matches.sort((a, b) => {
+      const difference = new Date(a.lastMessageAt).getTime() - new Date(b.lastMessageAt).getTime();
+      return sort === 'oldest' ? difference : -difference;
+    });
     return HttpResponse.json({
       items: matches.slice(offset, offset + limit),
       nextCursor: offset + limit < matches.length ? `${CURSOR_PREFIX}${offset + limit}` : null,
@@ -98,6 +112,39 @@ export const conversationsHandlers = [
     return HttpResponse.json(
       replaceConversation({ ...conversation, status: 'agent_active', assigneeId: MOCK_CURRENT_USER_ID, handoffReason: null }),
     );
+  }),
+
+  http.patch('/api/v1/conversations/:id/assignment', async ({ params, request }) => {
+    const conversation = db.conversations.find((c) => c.id === params.id);
+    if (!conversation) return notFound();
+
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return error(422, 'validation_error', 'La asignación es obligatoria', 'req_422');
+    }
+
+    const parsedBody = assignmentRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return error(422, 'validation_error', 'La asignación es obligatoria', 'req_422');
+    }
+    const { assigneeId } = parsedBody.data;
+
+    if (assigneeId !== null) {
+      const member = db.team.find((candidate) => candidate.id === assigneeId);
+      if (!member || member.status !== 'active') {
+        return error(409, 'assignee_unavailable', 'El integrante no está activo', 'req_409');
+      }
+    }
+
+    const updated: Conversation = {
+      ...conversation,
+      assigneeId,
+      status: assigneeId ? 'agent_active' : 'waiting_agent',
+      handoffReason: assigneeId ? null : conversation.handoffReason,
+    };
+    return HttpResponse.json(replaceConversation(updated));
   }),
 
   http.post('/api/v1/conversations/:id/release', ({ params }) => {

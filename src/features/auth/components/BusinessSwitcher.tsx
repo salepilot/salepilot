@@ -26,8 +26,8 @@ export const BusinessSwitcher = () => {
   };
 
   return (
-    <div className="min-w-0 max-w-[9.5rem] sm:max-w-[14rem]">
-      <label htmlFor={selectId} className="sr-only">
+    <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:max-w-[14rem]">
+      <label htmlFor={selectId} className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)] sm:sr-only">
         {t('layout.businessSwitcher.label')}
       </label>
       <Select
@@ -35,7 +35,7 @@ export const BusinessSwitcher = () => {
         value={user.tenantId}
         disabled={isSwitching}
         onChange={(event) => void handleChange(event.target.value)}
-        className="min-h-[40px] py-1.5 text-xs font-semibold truncate"
+        className="text-base font-semibold sm:text-sm"
         options={memberships.map((membership) => ({ value: membership.tenantId, label: membership.name }))}
       />
     </div>

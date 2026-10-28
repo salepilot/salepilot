@@ -97,9 +97,10 @@ export const Register = () => {
         acceptTerms: true,
         ...(values.password !== '' ? { password: values.password } : {}),
       });
-      startSession(session.accessToken, toSessionUser(session.user));
+      const welcomePath = `${PANEL_PATHS.root}${PANEL_PATHS.welcome}`;
+      startSession(session.accessToken, toSessionUser(session.user), welcomePath);
       analytics.track(AUTH_EVENTS.signupCompleted);
-      navigate(`${PANEL_PATHS.root}${PANEL_PATHS.onboarding}`, { replace: true });
+      navigate(welcomePath, { replace: true });
     } catch (err: unknown) {
       fail(err);
     }

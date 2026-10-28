@@ -5,7 +5,8 @@ import { IconButton, Skeleton, ErrorState } from '@/shared/ui';
 import { ConversationListItem } from './ConversationListItem';
 import { ConversationFilters } from './ConversationFilters';
 import type { ConversationViewModel } from '../api/mappers';
-import type { ConversationStatusFilter } from '../api/queryKeys';
+import type { ConversationSort, ConversationStatusFilter } from '../api/queryKeys';
+import type { ConversationView } from '../api/conversations.constants';
 
 interface ConversationListProps {
   conversations: ConversationViewModel[];
@@ -16,8 +17,15 @@ interface ConversationListProps {
   onSelectChat: (id: string) => void;
   searchTerm: string;
   onSearchChange: (val: string) => void;
+  view: ConversationView;
+  onViewChange: (val: ConversationView) => void;
   statusFilter: ConversationStatusFilter | 'all';
   onStatusFilterChange: (val: ConversationStatusFilter | 'all') => void;
+  sort: ConversationSort;
+  onSortChange: (val: ConversationSort) => void;
+  unreplied: boolean;
+  onUnrepliedChange: (val: boolean) => void;
+  onClearFilters: () => void;
   onNewLeadClick: () => void;
   canCreateLead: boolean;
   hasNextPage: boolean;
@@ -34,8 +42,15 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onSelectChat,
   searchTerm,
   onSearchChange,
+  view,
+  onViewChange,
   statusFilter,
   onStatusFilterChange,
+  sort,
+  onSortChange,
+  unreplied,
+  onUnrepliedChange,
+  onClearFilters,
   onNewLeadClick,
   canCreateLead,
   hasNextPage,
@@ -46,21 +61,33 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
   return (
     <section aria-label={t('conversations.list.label')} className="w-full lg:w-96 border-r border-[var(--color-border)] flex flex-col bg-[var(--color-surface)] h-full overflow-hidden">
-      <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between gap-2 shrink-0">
-        <div className="min-w-0">
-          <h1 className="font-bold text-[var(--color-text)] text-base leading-tight">{t('conversations.title')}</h1>
-          <p className="text-[11px] text-[var(--color-text-muted)] font-semibold">{t('conversations.subtitle')}</p>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]">
+            <MessageSquare size={19} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold leading-tight text-[var(--color-text)]">{t('conversations.title')}</h1>
+            <p className="mt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('conversations.subtitle')}</p>
+          </div>
         </div>
         {canCreateLead && (
-          <IconButton icon={<Plus size={20} aria-hidden="true" />} onClick={onNewLeadClick} variant="ghost" aria-label={t('conversations.new_lead')} />
+          <IconButton icon={<Plus size={19} aria-hidden="true" />} onClick={onNewLeadClick} variant="outline" aria-label={t('conversations.new_lead')} />
         )}
       </div>
 
       <ConversationFilters
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
+        view={view}
+        onViewChange={onViewChange}
         statusFilter={statusFilter}
         onStatusFilterChange={onStatusFilterChange}
+        sort={sort}
+        onSortChange={onSortChange}
+        unreplied={unreplied}
+        onUnrepliedChange={onUnrepliedChange}
+        onClearFilters={onClearFilters}
       />
 
       <div className="flex-1 overflow-y-auto divide-y divide-[var(--color-border)]">

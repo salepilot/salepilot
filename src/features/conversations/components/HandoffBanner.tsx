@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { UserPlus, UserMinus, CheckCircle, AlertCircle, Bot, Lock } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, Select } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
+import type { components } from '@/shared/api';
 import type { ConversationViewModel } from '../api/mappers';
 import { HANDOFF_REASON_LABEL } from '../api/conversations.constants';
 import { BANNER_BAR_CLASS } from './conversations.styles';
@@ -15,12 +16,79 @@ interface HandoffBannerProps {
   isTaking: boolean;
   isReleasing: boolean;
   isClosing: boolean;
+  assignees?: components['schemas']['TeamMember'][];
+  assigneesError?: Error | null;
+  isLoadingAssignees?: boolean;
+  onRetryAssignees?: () => void;
+  onAssign?: (assigneeId: string | null) => void;
+  canManageAssignment?: boolean;
+  isAssigning?: boolean;
 }
 
-export const HandoffBanner: React.FC<HandoffBannerProps> = ({ conversation, onTake, onRelease, onClose, isTaking, isReleasing, isClosing }) => {
+export const HandoffBanner: React.FC<HandoffBannerProps> = ({
+  conversation,
+  onTake,
+  onRelease,
+  onClose,
+  isTaking,
+  isReleasing,
+  isClosing,
+  assignees = [],
+  assigneesError,
+  isLoadingAssignees = false,
+  onRetryAssignees,
+  onAssign,
+  canManageAssignment = false,
+  isAssigning = false,
+}) => {
   const { t } = useTranslation();
   const { checkPermission, user } = useRBAC();
   const canTake = checkPermission('take_conversations').allowed;
+  const activeAssignees = assignees.filter((assignee) => assignee.status === 'active');
+  const selectedAssigneeUnavailable = conversation.assigneeId !== null && !assignees.some((assignee) => assignee.id === conversation.assigneeId);
+  const showAssignment = canManageAssignment && conversation.status !== 'closed';
+  const assignmentId = `conversation-assignee-${conversation.id}`;
+  const assignmentControl = showAssignment ? (
+    <div className="w-full sm:w-56">
+      {assigneesError ? (
+        <div role="alert" className="flex items-center gap-2 text-xs">
+          <span>{t('conversations.assignment.loadError')}</span>
+          {onRetryAssignees && (
+            <Button type="button" variant="outline" size="sm" onClick={onRetryAssignees}>
+              {t('common.retry')}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <label htmlFor={assignmentId} className="block space-y-1 text-xs font-medium">
+          <span>{t('conversations.assignment.label')}</span>
+          <Select
+            id={assignmentId}
+            aria-label={t('conversations.assignment.label')}
+            value={conversation.assigneeId ?? ''}
+            disabled={isLoadingAssignees || isAssigning}
+            onChange={(event) => {
+              const assigneeId = event.target.value || null;
+              if (assigneeId !== conversation.assigneeId) onAssign?.(assigneeId);
+            }}
+          >
+            <option value="">{t('conversations.assignment.unassigned')}</option>
+            {selectedAssigneeUnavailable && conversation.assigneeId && (
+              <option value={conversation.assigneeId} disabled>
+                {t('conversations.assignment.inactive')}
+              </option>
+            )}
+            {activeAssignees.map((assignee) => (
+              <option key={assignee.id} value={assignee.id}>
+                {assignee.fullName}
+              </option>
+            ))}
+          </Select>
+          {isLoadingAssignees && <span role="status">{t('conversations.assignment.loading')}</span>}
+        </label>
+      )}
+    </div>
+  ) : null;
 
   if (conversation.status === 'closed') {
     return (
@@ -44,6 +112,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({ conversation, onTa
               <strong>{t('conversations.handoffExtra.other_title')}.</strong> {t('conversations.handoffExtra.other_desc')}
             </span>
           </div>
+          {assignmentControl}
         </div>
       );
     }
@@ -63,6 +132,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({ conversation, onTa
             {t('conversations.handoff.close')}
           </Button>
         </div>
+        {assignmentControl}
       </div>
     );
   }
@@ -87,6 +157,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({ conversation, onTa
           </p>
         </div>
       </div>
+      {assignmentControl}
       {canTake && (
         <Button onClick={onTake} isLoading={isTaking} size="sm" variant={isWaiting ? 'primary' : 'outline'} className="w-full sm:w-auto">
           <UserPlus size={16} aria-hidden="true" className="mr-2" />

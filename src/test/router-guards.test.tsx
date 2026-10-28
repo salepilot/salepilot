@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isValidElement, useState, type ReactNode } from 'react';
+import { isValidElement, Suspense, useState, type ReactNode } from 'react';
 import { fireEvent, render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, matchRoutes, Navigate } from 'react-router-dom';
 import { GuestOnly, RequireAuth, RequireRole } from '@/app/router';
@@ -9,6 +9,12 @@ import { ErrorBoundary } from '@/app/errors';
 import { panelRoutes, PanelEntryRoute, PanelNotFound, RegisterRoute } from '@/app/App';
 import { AppLayout, AuthLayout } from '@/app/layouts';
 import * as authModule from '@/features/auth';
+
+/** Las rutas cargan sus páginas con Suspense (esqueleto propio): para revisar la guarda se mira el contenido del Suspense. */
+const unwrapSuspense = (element: ReactNode): ReactNode => {
+  if (isValidElement<{ children?: ReactNode }>(element) && element.type === Suspense) return element.props.children;
+  return element;
+};
 
 vi.mock('@/app/pages/MarketingLandingPage', () => ({
   MarketingLandingPage: () => <div>Landing pública</div>,
@@ -43,6 +49,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
@@ -79,6 +87,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     }));
@@ -132,6 +142,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     });
@@ -167,6 +179,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     });
@@ -201,6 +215,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     });
@@ -234,6 +250,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     });
@@ -294,17 +312,18 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     )).toBe(true);
 
     const pageRoute = matches.find(({ route }) => route.path === path);
+    const pageElement = unwrapSuspense(pageRoute?.route.element);
     expect(pageRoute).toBeDefined();
-    expect(isValidElement(pageRoute?.route.element)).toBe(true);
-    if (pageRoute && isValidElement(pageRoute.route.element)) {
-      expect(pageRoute.route.element.type === GuestOnly).toBe(guestOnly);
+    expect(isValidElement(pageElement)).toBe(true);
+    if (isValidElement(pageElement)) {
+      expect(pageElement.type === GuestOnly).toBe(guestOnly);
     }
   });
 
   it('renders the registration form at /signup and keeps /register as its alias', () => {
     const signupMatches = matchRoutes(panelRoutes, '/signup');
     const signupRoute = signupMatches?.find(({ route }) => route.path === '/signup');
-    const signupElement = signupRoute?.route.element;
+    const signupElement = unwrapSuspense(signupRoute?.route.element);
     expect(isValidElement<{ children?: ReactNode }>(signupElement)).toBe(true);
     if (isValidElement<{ children?: ReactNode }>(signupElement)) {
       const signupPage = signupElement.props.children;
@@ -439,6 +458,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => true,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);
@@ -472,6 +493,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+      postAuthPath: null,
+      clearPostAuthPath: vi.fn(),
       memberships: [],
       switchTenant: vi.fn(),
     } as ReturnType<typeof authModule.useAuth>);

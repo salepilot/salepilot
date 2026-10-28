@@ -22,13 +22,13 @@ export const RequireAuth = ({ children }: RequireAuthProps) => {
 };
 
 export const GuestOnly = ({ children }: RequireAuthProps) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, postAuthPath } = useAuth();
   const location = useLocation();
 
   if (isAuthenticated) {
     return (
       <Navigate
-        to={getInternalReturnPath(location.state, location.pathname)}
+        to={postAuthPath ?? getInternalReturnPath(location.state, location.pathname)}
         replace
       />
     );

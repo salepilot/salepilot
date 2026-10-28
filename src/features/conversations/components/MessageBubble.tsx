@@ -73,25 +73,25 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
   };
 
   return (
-    <div className={`flex w-full mb-4 ${isCustomer ? 'justify-start' : 'justify-end'}`}>
+    <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
-        <div className="flex items-center gap-1.5 mb-1 text-[11px] font-bold text-[var(--color-text-muted)] px-1">
+        <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
           {isBot ? <Bot size={12} aria-hidden="true" /> : <User size={12} aria-hidden="true" />}
           <span>{authorLabel}</span>
         </div>
 
         <div
-          className={`px-4 py-2.5 rounded-2xl text-sm border ${
+          className={`rounded-2xl border px-4 py-3 text-sm shadow-sm ${
             isCustomer
-              ? 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)]'
+              ? 'rounded-tl-md border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
               : isBot
-                ? 'bg-[var(--color-info-bg)] text-[var(--color-info-text)] border-[var(--color-border)]'
-                : 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-transparent'
+                ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]'
+                : 'rounded-tr-md border-transparent bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
           }`}
         >
           {renderContent()}
 
-          <div className="flex items-center justify-end gap-1.5 mt-1 text-[11px] opacity-80">
+          <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-1.5 text-[10px] opacity-80">
             <span>{formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
             {!isCustomer && <DeliveryStatus status={message.status} onRetry={onRetry} />}
           </div>

@@ -26,6 +26,7 @@ export const describeAccessError = (error: unknown, t: Translate, fallbackKey: T
 
   if (!(error instanceof ApiError)) return view(fallbackKey);
 
+  if (error.code === 'AUTH_LAST_METHOD') return view('auth.accessError.lastMethod');
   if (error.code === 'AUTH_PROVIDER_ERROR') return view('auth.accessError.providerFailed');
   if (error.code === 'AUTH_CODE_INVALID') return view('auth.accessError.codeInvalid');
   if (error.code === 'AUTH_SIGNUP_SESSION_EXPIRED') return view('auth.accessError.sessionExpired', true);

@@ -9,6 +9,7 @@ import { useAuth } from '../model/AuthContext';
 import { parseAccessReturn, type AccessReturnOutcome } from '../model/accessReturn';
 import { toSessionUser } from '../model/sessionUser';
 import { googleSignupResumeState } from '../model/signupResume';
+import { ACCESS_METHODS_PATH, IDENTITY_LINKED_STATE } from '../model/auth.constants';
 
 type ReturnFailure = 'oauth_failed' | 'rate_limited';
 
@@ -49,14 +50,17 @@ export const AccessReturn = () => {
       navigate(destination, { replace: true });
     };
 
-    if (outcome.status === 'new') {
+    if (outcome.status === 'ok' && outcome.reason === 'identity_linked') {
+      // Vinculación: la sesión ya estaba activa (AuthProvider la restauró); solo se vuelve a Métodos de acceso.
+      navigate(ACCESS_METHODS_PATH, { replace: true, state: { [IDENTITY_LINKED_STATE.key]: IDENTITY_LINKED_STATE.value } });
+    } else if (outcome.status === 'new') {
       navigate(AUTH_PATHS.signup, { replace: true, state: googleSignupResumeState });
     } else if (outcome.status === 'error') {
       // Se limpia la URL para que un refresco no repita el mensaje.
       navigate(AUTH_PATHS.accessReturn, { replace: true });
       setFailure(outcome.reason);
     } else {
-      void finishSignedIn(outcome.reason === 'welcome' ? `${PANEL_PATHS.root}${PANEL_PATHS.onboarding}` : PANEL_PATHS.root);
+      void finishSignedIn(outcome.reason === 'welcome' ? `${PANEL_PATHS.root}${PANEL_PATHS.welcome}` : PANEL_PATHS.root);
     }
   }, [navigate, startSession]);
 

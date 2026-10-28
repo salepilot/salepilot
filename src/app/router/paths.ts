@@ -20,6 +20,8 @@ export const PANEL_PATHS = {
   root: '/',
   dashboard: 'dashboard',
   onboarding: 'onboarding',
+  welcome: 'bienvenida',
+  accessMethods: 'acceso/metodos',
   conversations: 'conversations',
   conversation: 'conversations/:id',
   orders: 'orders',

@@ -60,6 +60,7 @@ describe('Feature: Conversations', () => {
         unreadCount: 2,
         lastMessageAt: '2026-10-25T11:00:00Z',
         lastMessagePreview: 'Hola',
+        lastMessageDirection: 'inbound',
         handoffReason: 'complaint',
         whatsappWindowEndsAt: '2026-10-26T11:00:00Z',
         tags: ['VIP'],
@@ -82,6 +83,7 @@ describe('Feature: Conversations', () => {
     assigneeId: null,
     unreadCount: 0,
     lastMessagePreview: '',
+    lastMessageDirection: 'inbound',
     lastMessageAt: new Date('2026-10-26T10:00:00Z'),
     handoffReason: null,
     whatsappWindowEndsAt: null,
@@ -213,6 +215,7 @@ describe('Feature: Conversations', () => {
       expect(screen.getByText('Mariana Duque')).toBeInTheDocument();
       expect(screen.getByText('¿Tienen talla L?')).toBeInTheDocument();
       expect(screen.getByLabelText('3 mensajes sin leer')).toBeInTheDocument();
+      expect(screen.getByText('Bot')).toBeInTheDocument();
     });
 
     it('does not promise prices or plans in quick replies', () => {

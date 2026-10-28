@@ -7,10 +7,17 @@ export const parseStatusFilter = (value: string | null | undefined): Conversatio
   CONVERSATION_STATUSES.find((status) => status === value) ?? 'all';
 
 export type ConversationChannel = components['schemas']['Conversation']['channel'];
+export type ConversationSort = 'newest' | 'oldest';
+
+export const parseConversationSort = (value: string | null | undefined): ConversationSort =>
+  value === 'oldest' ? 'oldest' : 'newest';
 
 export interface ConversationListFilters {
   status?: ConversationStatusFilter | undefined;
   channel?: ConversationChannel | undefined;
+  assignee?: string | undefined;
+  sort?: ConversationSort | undefined;
+  unreplied?: boolean | undefined;
   q?: string | undefined;
 }
 

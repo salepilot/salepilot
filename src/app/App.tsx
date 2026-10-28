@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, N
 import { AppProviders } from './providers';
 import { GuestOnly, RequireAuth, RequireRole } from './router';
 import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
-import { AppLayout, AuthLayout } from './layouts';
+import { AppLayout, AuthLayout, OnboardingLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
@@ -47,6 +47,8 @@ const Settings = lazy(() => import('@/features/channels').then((m) => ({ default
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
 export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+const Welcome = lazy(() => import('@/features/onboarding').then((m) => ({ default: m.WelcomePage })));
+const AccessMethods = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessMethods })));
 const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
@@ -120,9 +122,15 @@ export const panelRoutes = createRoutesFromElements(
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
     <Route path="/landing" element={<PanelEntryRoute />} />
 
+    {/* Bienvenida: marco mínimo (solo marca y salida) porque es una tarea única; la guía de configuración vive en el panel. */}
+    <Route element={<RequireAuth><OnboardingLayout /></RequireAuth>}>
+      <Route path={PANEL_PATHS.welcome} element={<Suspense fallback={<AuthPageSkeleton />}><ProtectedPage allowedRoles={ADMIN_ROLES}><Welcome /></ProtectedPage></Suspense>} />
+    </Route>
+
     <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
       <Route path={PANEL_PATHS.dashboard} element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
       <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.accessMethods} element={<ProtectedPage allowedRoles={ALL_ROLES}><AccessMethods /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
       <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />

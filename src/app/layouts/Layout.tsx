@@ -15,10 +15,12 @@ import {
   Sun,
   Moon,
   WifiOff,
+  KeyRound,
 } from 'lucide-react';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
+import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
@@ -49,10 +51,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { resolvedTheme, setThemeMode } = useTheme();
-  const { logout, user } = useAuth();
+  const { logout, user, clearPostAuthPath } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const { isOffline } = useRouteFocusAndTitle();
   useRealtimeSync();
+
+  // Ya se llegó al panel: el destino «justo después de iniciar sesión» deja de aplicar.
+  useEffect(() => {
+    clearPostAuthPath();
+  }, [clearPostAuthPath]);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -135,6 +142,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         )}
         <RealtimeStatusBanner />
         <TrialManagerBanner />
+        <SetupProgressBanner />
       </div>
 
       <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
@@ -149,7 +157,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         {/* Main Section */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Header Bar */}
-          <header className="h-16 bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-20 shadow-xs">
+          <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
@@ -163,10 +171,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               </div>
             </div>
 
-            {/* Header Right Actions: Theme Selector & User Menu */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <BusinessSwitcher />
+            <BusinessSwitcher />
 
+            {/* Header Right Actions: Theme Selector & User Menu */}
+            <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
@@ -212,6 +220,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                     >
                       <CreditCard size={16} className="text-[var(--color-text-muted)]" />
                       <span>{t('layout.planAndBilling')}</span>
+                    </SmartLink>
+
+                    <SetupGuideMenuLink
+                      onNavigate={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
+                    />
+
+                    <SmartLink
+                      to="/acceso/metodos"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
+                    >
+                      <KeyRound size={16} className="text-[var(--color-text-muted)]" />
+                      <span>{t('layout.accessMethods')}</span>
                     </SmartLink>
 
                     <SmartLink
@@ -292,6 +314,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               );
             })}
           </div>
+
+          <SetupGuideMenuLink
+            onNavigate={() => setIsMoreOpen(false)}
+            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
+          />
+
+          <SmartLink
+            to="/acceso/metodos"
+            onClick={() => setIsMoreOpen(false)}
+            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px]"
+          >
+            <KeyRound className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+            <span className="text-xs font-semibold truncate">{t('layout.accessMethods')}</span>
+          </SmartLink>
 
           {/* Logout Action */}
           <div className="pt-2 border-t border-[var(--color-border)]">

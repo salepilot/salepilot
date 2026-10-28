@@ -40,3 +40,15 @@ export const RECOVER_STEP_TEXT = {
   code: { title: 'auth.recover.codeTitle', subtitle: 'auth.forgotPasswordInstructions' },
   password: { title: 'auth.resetPasswordTitle', subtitle: 'auth.resetPasswordInstructions' },
 } as const;
+
+/** Ruta absoluta de «Métodos de acceso»; el contrato la fija como único returnTo de la vinculación con Google. */
+export const ACCESS_METHODS_PATH = '/acceso/metodos' as const;
+
+/** Estado de navegación que deja /acceso/retorno al volver de vincular Google. */
+export const IDENTITY_LINKED_STATE = { key: 'identityLinked', value: true } as const;
+
+/** Acción del captcha al pedir el código para poner una contraseña. */
+export const SET_PASSWORD_ACTION = 'set_password';
+
+/** Protocolo permitido para la URL de autorización del proveedor. */
+export const PROVIDER_URL_PROTOCOL = 'https:';

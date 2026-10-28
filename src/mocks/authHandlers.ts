@@ -26,7 +26,15 @@ export const setMockAuthUser = (user: MockAuthUser | null): void => {
  */
 let signupSessionEmail: string | null = null;
 
+/** Métodos de acceso de la persona de prueba: contraseña propia y Google sin vincular. */
+const MOCK_PASSWORD = 'ClaveActual123';
+export const MOCK_GOOGLE_IDENTITY_ID = 'idn_1001';
+let hasPassword = true;
+let googleLinked = false;
+
 export const resetAuthMock = (): void => {
+  hasPassword = true;
+  googleLinked = false;
   activeMockUser = null;
   signupSessionEmail = null;
 };
@@ -50,6 +58,9 @@ export const MOCK_MEMBERSHIPS = [
   { tenantId: 'tenant_2', name: 'Calzado Bogotá', role: 'admin' },
 ] as const;
 
+/** Negocio que crea el registro de los mocks: la persona nueva solo pertenece a ese y su onboarding empieza en cero. */
+export const MOCK_SIGNUP_TENANT_ID = 'tenant_signup_1';
+
 const DEFAULT_TENANT_ID = 'tenant_1';
 let activeTenantId: string = DEFAULT_TENANT_ID;
 
@@ -67,7 +78,12 @@ export const authHandlers = [
     if (!user) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
-    const active = MOCK_MEMBERSHIPS.find((membership) => membership.tenantId === activeTenantId) ?? MOCK_MEMBERSHIPS[0];
+    const isNewSignup = user.tenantId === MOCK_SIGNUP_TENANT_ID;
+    const memberships = isNewSignup ? [{ tenantId: user.tenantId, name: user.companyName, role: user.role }] : MOCK_MEMBERSHIPS;
+    const active = memberships.find((membership) => membership.tenantId === (isNewSignup ? user.tenantId : activeTenantId)) ?? memberships[0];
+    if (!active) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
     return HttpResponse.json({
       id: user.id,
       email: user.email,
@@ -75,11 +91,79 @@ export const authHandlers = [
       role: active.role,
       tenantId: active.tenantId,
       companyName: active.name,
-      memberships: MOCK_MEMBERSHIPS,
+      memberships,
       activeTenantId: active.tenantId,
-      methods: { password: true, google: false, identities: [] },
-      onboarding: { status: 'completed' },
+      methods: {
+        password: hasPassword,
+        google: googleLinked,
+        identities: googleLinked ? [{ id: MOCK_GOOGLE_IDENTITY_ID, provider: 'google' }] : [],
+      },
+      onboarding: { status: isNewSignup ? 'not_started' : 'completed' },
     });
+  }),
+
+  // PUT /auth/password: cambia con la contraseña actual, o pone una con el código de reautenticación.
+  http.put('/api/v1/auth/password', async ({ request }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const body = await readBody(request);
+    if (typeof body.newPassword !== 'string') {
+      return authError('validation_failed', 'Datos inválidos.', 422);
+    }
+    if (typeof body.currentPassword === 'string') {
+      if (body.currentPassword !== MOCK_PASSWORD) {
+        return authError('unauthenticated', 'La contraseña actual no es correcta.', 401);
+      }
+    } else if (body.reauthCode !== MOCK_SIGNUP_CODE) {
+      return authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+    }
+    hasPassword = true;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // POST /auth/google/link: devuelve la URL de Google (no navega en los mocks).
+  http.post('/api/v1/auth/google/link', () => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    return HttpResponse.json({ authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=mock' });
+  }),
+
+  // DELETE /auth/identities/{id}: no deja quitar el último método de acceso.
+  http.delete('/api/v1/auth/identities/:id', ({ params }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    if (params.id !== MOCK_GOOGLE_IDENTITY_ID || !googleLinked) {
+      return authError('not_found', 'No existe ese método de acceso.', 404);
+    }
+    if (!hasPassword) {
+      return authError('AUTH_LAST_METHOD', 'Es tu único método de acceso.', 409);
+    }
+    googleLinked = false;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // PUT /onboarding/profile: al menos un campo; país y moneda solo CO/COP en v1.
+  http.put('/api/v1/onboarding/profile', async ({ request }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const body = await readBody(request);
+    const known = ['sells', 'alreadySelling', 'country', 'currency'];
+    const keys = Object.keys(body);
+    const valid =
+      keys.length > 0 &&
+      keys.every((key) => known.includes(key)) &&
+      (body.sells === undefined || (typeof body.sells === 'string' && body.sells.length <= 120)) &&
+      (body.alreadySelling === undefined || typeof body.alreadySelling === 'boolean') &&
+      (body.country === undefined || body.country === 'CO') &&
+      (body.currency === undefined || body.currency === 'COP');
+    if (!valid) {
+      return authError('validation_failed', 'Datos inválidos.', 422);
+    }
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // POST /auth/switch-tenant: exige membresía; si no, 403.
@@ -172,7 +256,7 @@ export const authHandlers = [
       email,
       fullName: body.fullName,
       role: 'owner',
-      tenantId: 'tenant_signup_1',
+      tenantId: MOCK_SIGNUP_TENANT_ID,
       companyName: body.businessName,
     };
     activeMockUser = user;
@@ -185,3 +269,9 @@ export const authHandlers = [
     );
   }),
 ];
+
+/** Estado del mock para pruebas: contraseña propia y Google vinculado o no. */
+export const setMockAccessMethods = (methods: { password: boolean; google: boolean }): void => {
+  hasPassword = methods.password;
+  googleLinked = methods.google;
+};

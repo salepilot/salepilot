@@ -10,3 +10,6 @@ export * from './AccessEmailStep';
 export * from './AccessPasswordStep';
 export * from './ResetPasswordDone';
 export * from './BusinessSwitcher';
+export * from './PasswordMethodCard';
+export * from './GoogleMethodCard';
+export * from './UpcomingMethodsCard';

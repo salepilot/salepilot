@@ -26,6 +26,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@/shared/ui';
 import { AppProviders } from '@/app/providers';
+import { setMockAuthUser } from '@/mocks/authHandlers';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
 import { SubscriptionPage } from '@/features/billing/pages/Subscription';
 import { mapTeamMemberDtoToViewModel, mapTeamInvitationDtoToViewModel } from '@/features/team/api/mappers';
@@ -508,6 +509,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   });
 
   it('13. Renders TeamManagement page with members list and invite action', async () => {
+    // AppProviders restaura la sesión con /auth/refresh: el mock solo la concede a quien ya inició sesión.
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
     render(
       <AppProviders>
         <MemoryRouter initialEntries={['/admin/team']}>
@@ -522,6 +525,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   });
 
   it('14. Renders SubscriptionPage with plan details', async () => {
+    // AppProviders restaura la sesión con /auth/refresh: el mock solo la concede a quien ya inició sesión.
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
     render(
       <AppProviders>
         <MemoryRouter initialEntries={['/admin/plan']}>

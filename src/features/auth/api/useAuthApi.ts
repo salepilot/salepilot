@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, setAccessToken } from '@/shared/api';
 import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
+import { parseAccessMethods } from '../model/accessMethods';
+import { ACCESS_METHODS_PATH } from '../model/auth.constants';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 const EMPTY_AUTH_ERROR = 'Respuesta vacía del servidor (autenticación)';
@@ -149,3 +151,56 @@ export const useForgotPasswordMutation = () => {
   });
 };
 
+
+/** Métodos de acceso de la sesión actual (GET /auth/me → methods). */
+export const useAccessMethods = () => {
+  return useQuery({
+    queryKey: authKeys.methods(),
+    queryFn: async () => {
+      const response = await apiClient.GET('/auth/me');
+      const methods = parseAccessMethods(response.data?.methods);
+      if (!methods) throw new Error(EMPTY_AUTH_ERROR);
+      return methods;
+    },
+    staleTime: 0,
+    retry: false,
+  });
+};
+
+/** Credencial de reautenticación: contraseña actual, o el código que llegó al correo si no hay contraseña. */
+export type PasswordProof = { currentPassword: string } | { reauthCode: string };
+
+/** Pone o cambia la contraseña (204 sin cuerpo). */
+export const useSetPasswordMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ proof, newPassword }: { proof: PasswordProof; newPassword: string }) => {
+      await apiClient.PUT('/auth/password', { body: { ...proof, newPassword } });
+      return true;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.methods() }),
+  });
+};
+
+/** Pide la URL de autorización para vincular Google a la sesión actual. */
+export const useLinkGoogleMutation = () => {
+  return useMutation({
+    mutationFn: async () => {
+      const response = await apiClient.POST('/auth/google/link', { body: { returnTo: ACCESS_METHODS_PATH } });
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data.authorizationUrl;
+    },
+  });
+};
+
+/** Quita una identidad; el servidor responde 409 AUTH_LAST_METHOD si era el último método. */
+export const useUnlinkIdentityMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (identityId: string) => {
+      await apiClient.DELETE('/auth/identities/{id}', { params: { path: { id: identityId } } });
+      return true;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.methods() }),
+  });
+};

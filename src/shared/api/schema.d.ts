@@ -380,6 +380,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Asignar o desasignar una conversación
+         * @description Al asignar pasa a agent_active; al desasignar pasa a waiting_agent.
+         */
+        patch: operations["updateConversationAssignment"];
+        trace?: never;
+    };
     "/conversations/{id}/release": {
         parameters: {
             query?: never;
@@ -1741,6 +1761,12 @@ export interface components {
             lastMessageAt: string;
             /** @example ¿Tienen envíos disponibles para Cali? */
             lastMessagePreview: string;
+            /**
+             * @description Dirección del último mensaje; inbound identifica conversaciones pendientes de respuesta.
+             * @example inbound
+             * @enum {string}
+             */
+            lastMessageDirection: "inbound" | "outbound";
             /** @enum {string|null} */
             handoffReason?: "keyword" | "repeated_failure" | "complaint" | "customer_request" | null;
             /** @example 2026-10-23T14:30:00Z */
@@ -3325,7 +3351,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "bot_active" | "waiting_agent" | "agent_active" | "closed";
+                /** @description Identificador del asesor asignado o "unassigned" para conversaciones sin asignación. */
                 assignee?: string;
+                /** @description Orden por fecha del último mensaje. */
+                sort?: "newest" | "oldest";
+                /** @description Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta. */
+                unreplied?: boolean;
                 q?: string;
                 cursor?: string;
                 limit?: number;
@@ -3454,6 +3485,45 @@ export interface operations {
                 };
             };
             /** @description La conversación ya está tomada por otro asesor */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateConversationAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example usr_1002 */
+                    assigneeId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Conversación con la asignación actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            /** @description El integrante no está activo o la conversación ya no puede asignarse */
             409: {
                 headers: {
                     [name: string]: unknown;

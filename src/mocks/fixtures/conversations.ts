@@ -12,28 +12,30 @@ const CHANNELS: ConversationFixture['channel'][] = ['whatsapp', 'instagram', 'me
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
 
-const buildMessages = (id: string, index: number): MessageFixture[] => [
-  {
-    id: `msg_${id}_1`,
+const buildMessages = (id: string, index: number): MessageFixture[] => {
+  const inbound: MessageFixture = {
+    id: `msg_${id}_inbound`,
     conversationId: id,
     direction: 'inbound',
     author: 'customer',
     type: 'text',
     content: 'Hola, ¿tienen disponibilidad de este producto en color negro?',
     deliveryStatus: null,
-    createdAt: minutesAgo(index * 10 + 5),
-  },
-  {
-    id: `msg_${id}_2`,
+    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 3 : 5)),
+  };
+  const outbound: MessageFixture = {
+    id: `msg_${id}_outbound`,
     conversationId: id,
     direction: 'outbound',
     author: 'bot',
     type: 'text',
     content: 'Hola, sí tenemos stock disponible para envío en todo el país.',
     deliveryStatus: 'read',
-    createdAt: minutesAgo(index * 10 + 3),
-  },
-];
+    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 5 : 3)),
+  };
+
+  return index % 2 === 0 ? [outbound, inbound] : [inbound, outbound];
+};
 
 const build = () => {
   const messages: Record<string, MessageFixture[]> = {};
@@ -58,6 +60,7 @@ const build = () => {
       unreadCount: index % 2 === 0 ? 1 : 0,
       lastMessageAt: last?.createdAt ?? minutesAgo(index * 10),
       lastMessagePreview: last?.content ?? '',
+      lastMessageDirection: last?.direction ?? 'inbound',
       handoffReason: status === 'waiting_agent' ? 'customer_request' : null,
       whatsappWindowEndsAt: windowEnds,
       tags: contact?.tags ?? [],
