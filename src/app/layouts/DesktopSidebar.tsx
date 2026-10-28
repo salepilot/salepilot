@@ -43,7 +43,7 @@ const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
         />
       )}
       <item.icon
-        className={`shrink-0 ${isOpen ? 'w-5 h-5' : 'w-4 h-4'}`}
+        className={`shrink-0 ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
         aria-hidden="true"
       />
       {isOpen && <span className="truncate">{label}</span>}
@@ -102,7 +102,9 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             title={t('layout.expandSidebar')}
             className="w-10 h-10 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity"
           >
-            <ChevronsRight className="w-5 h-5" aria-hidden="true" />
+            <span className="font-black text-sm" aria-hidden="true">
+              {t('layout.brandInitials')}
+            </span>
           </button>
         )}
       </div>
