@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string */
 import { createContext, useContext } from 'react';
 import { usePersistentSelection } from '@/shared/hooks';
 
