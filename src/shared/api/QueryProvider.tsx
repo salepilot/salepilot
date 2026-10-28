@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './queryClient';
 import { isMockingEnabled } from '@/shared/config/env';
@@ -24,7 +25,7 @@ export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
           setMockStartupError(
             error instanceof Error
               ? error
-              : new Error('No se pudieron iniciar los mocks de la API.')
+              : new Error(t('errorPages.mocksStartup'))
           );
         })
         .finally(() => {
@@ -34,7 +35,7 @@ export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
   }, [isReady]);
 
   if (mockStartupError) {
-    throw new Error('No se pudieron iniciar los mocks de la API.', {
+    throw new Error(t('errorPages.mocksStartup'), {
       cause: mockStartupError,
     });
   }

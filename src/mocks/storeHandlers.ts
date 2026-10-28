@@ -48,10 +48,14 @@ const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
   name: p.name,
   slug: p.slug,
   descriptionHtml: p.description,
+  seoTitle: p.seoTitle,
+  seoDescription: p.seoDescription,
   priceCop: p.priceCop,
   previousPriceCop: p.compareAtPriceCop ?? null,
   taxBreakdown: { includedTaxCop: Math.round(p.priceCop - p.priceCop / IVA_RATE), taxRatePercentage: 19 },
-  availabilityStatus: p.stock <= 0 ? 'out_of_stock' : p.stock < LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock',
+  availabilityStatus: !p.trackInventory
+    ? 'in_stock'
+    : p.stock <= 0 ? 'out_of_stock' : p.stock < LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock',
   estimatedDelivery: '3 a 5 días hábiles',
   images: p.images.map((url) => ({ url, altText: p.name })),
   variants: p.variants.map((v) => ({
@@ -59,7 +63,7 @@ const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
     sku: v.sku,
     attributes: v.attributes,
     priceCop: v.priceCop,
-    isAvailable: v.stock > 0,
+    isAvailable: !p.trackInventory || v.stock > 0,
   })),
   relatedProducts: db.products.filter((other) => other.category === p.category && other.id !== p.id).slice(0, 4).map(toSummary),
 });
@@ -181,7 +185,7 @@ export const storeHandlers = [
     const offset = Number(url.searchParams.get('cursor')?.replace('cur_', '') ?? '0') || 0;
 
     const categoryName = db.categories.find((c) => c.slug === categorySlug)?.name;
-    let items = db.products.filter((p) => p.tenantId === 'tenant_1' || true);
+    let items = db.products.filter((p) => p.status === 'active');
     if (categoryName) items = items.filter((p) => p.category === categoryName);
     if (q) items = items.filter((p) => p.name.toLowerCase().includes(q));
     if (availability.includes('in_stock')) items = items.filter((p) => p.inStock);
@@ -206,7 +210,9 @@ export const storeHandlers = [
 
   // GET /store/products/{slug} (también resuelve por id)
   http.get('/api/v1/store/products/:slug', ({ params }) => {
-    const product = db.products.find((p) => p.slug === params.slug || p.id === params.slug);
+    const product = db.products.find((p) =>
+      p.status === 'active' && (p.slug === params.slug || p.id === params.slug),
+    );
     return product ? HttpResponse.json(toDetail(product)) : notFound('Producto no encontrado');
   }),
 
@@ -215,7 +221,7 @@ export const storeHandlers = [
     const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
     return HttpResponse.json({
       products: db.products
-        .filter((p) => p.name.toLowerCase().includes(q))
+        .filter((p) => p.status === 'active' && p.name.toLowerCase().includes(q))
         .slice(0, 5)
         .map((p) => ({ id: p.id, name: p.name, slug: p.slug, priceCop: p.priceCop, imageUrl: p.images[0] ?? '' })),
       categories: db.categories
@@ -242,13 +248,26 @@ export const storeHandlers = [
     const body = (await request.json().catch(() => ({}))) as { productId?: string; quantity?: number; variantId?: string | null };
     const id = String(params.id);
     const cart = db.carts.get(id) ?? emptyCart(id);
-    const product = db.products.find((p) => p.id === body.productId);
+    const product = db.products.find((p) => p.status === 'active' && p.id === body.productId);
     if (!product) {
       return HttpResponse.json({ code: 'product_not_found', message: 'Producto no encontrado', requestId: 'req_404' }, { status: 404 });
     }
     const quantity = Math.max(1, body.quantity ?? 1);
     const variantId = body.variantId ?? null;
     const existing = cart.lines.find((l) => l.productId === product.id && (l.variantId ?? null) === variantId);
+    const variant = variantId ? product.variants.find((candidate) => candidate.id === variantId) : undefined;
+    if (variantId && !variant) {
+      return HttpResponse.json({ code: 'variant_not_found', message: 'La variante no está disponible.', requestId: 'req_variant_404' }, { status: 404 });
+    }
+    const availableStock = variant?.stock ?? product.stock;
+    if (product.trackInventory && availableStock < quantity + (existing?.quantity ?? 0)) {
+      return HttpResponse.json({
+        code: 'out_of_stock',
+        message: 'No hay unidades suficientes disponibles.',
+        requestId: 'req_inventory_409',
+        details: { availableStock },
+      }, { status: 409 });
+    }
     const lines = existing
       ? cart.lines.map((l) =>
           l === existing ? { ...l, quantity: l.quantity + quantity, totalPriceCop: (l.quantity + quantity) * l.unitPriceCop } : l,

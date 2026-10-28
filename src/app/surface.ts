@@ -1,36 +1,46 @@
 export interface SurfaceConfig {
   panelHosts: string[];
+  marketingHosts: string[];
   storeHostPatterns: string[];
 }
 
 export const DEFAULT_SURFACE_CONFIG: SurfaceConfig = {
   panelHosts: ['app.salepilot.co', 'app.localhost', 'localhost', '127.0.0.1'],
+  marketingHosts: ['salepilot.co', 'www.salepilot.co', 'salepilot.localhost'],
   storeHostPatterns: ['*.salepilot.co', '*.localhost'],
 };
 
 /**
- * Pure function to resolve surface type ('panel' vs 'store') based on current hostname and rules.
- * A host that matches no rule always opens PANEL (never store).
+ * A host matching no rule always opens PANEL (never marketing or store).
  */
 export function resolveSurface(
   hostname: string,
-  config: SurfaceConfig = DEFAULT_SURFACE_CONFIG
-): 'panel' | 'store' {
+  config: SurfaceConfig = DEFAULT_SURFACE_CONFIG,
+  pathname = '/'
+): 'panel' | 'marketing' | 'store' {
   if (!hostname) return 'panel';
 
   const cleanHost = hostname.split(':')[0].trim().toLowerCase();
 
-  // 1. Check exact panel hosts match
+  if (
+    (cleanHost === 'localhost' || cleanHost === '127.0.0.1') &&
+    pathname.replace(/\/+$/, '') === '/landing'
+  ) {
+    return 'marketing';
+  }
+
   if (config.panelHosts.some((h) => h.trim().toLowerCase() === cleanHost)) {
     return 'panel';
   }
 
-  // 2. Check store host patterns (wildcards like *.localhost or *.salepilot.co)
+  if (config.marketingHosts.some((h) => h.trim().toLowerCase() === cleanHost)) {
+    return 'marketing';
+  }
+
   for (const pattern of config.storeHostPatterns) {
     const cleanPattern = pattern.trim().toLowerCase();
     if (cleanPattern.startsWith('*.')) {
-      const suffix = cleanPattern.slice(1); // e.g. '.localhost'
-      // Host must end with suffix AND be strictly longer than suffix (has subdomain prefix)
+      const suffix = cleanPattern.slice(1);
       if (cleanHost.endsWith(suffix) && cleanHost.length > suffix.length) {
         return 'store';
       }
@@ -39,6 +49,5 @@ export function resolveSurface(
     }
   }
 
-  // 3. Fallback: Unrecognized host opens PANEL
   return 'panel';
 }

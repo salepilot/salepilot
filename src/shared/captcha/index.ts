@@ -3,6 +3,11 @@
  * Permite usar Cloudflare Turnstile, Google reCAPTCHA v3 o un adaptador simulado en desarrollo/test.
  */
 
+const SERVER_ERROR = 'captcha_unavailable_on_server';
+const VERIFY_ERROR = 'captcha_verification_failed';
+const SITE_KEY_PREFIX = 6;
+const DEV_KEY = 'dev';
+
 export interface CaptchaVerifyResult {
   success: boolean;
   token?: string;
@@ -31,7 +36,7 @@ class RealInvisibleCaptchaAdapter implements CaptchaAdapter {
 
   async execute(action = 'signup'): Promise<CaptchaVerifyResult> {
     if (typeof window === 'undefined') {
-      return { success: false, error: 'Captcha cannot execute on server' };
+      return { success: false, error: SERVER_ERROR };
     }
 
     const win = window as unknown as {
@@ -52,10 +57,10 @@ class RealInvisibleCaptchaAdapter implements CaptchaAdapter {
 
       return {
         success: true,
-        token: `env_mock_token_${action}_${this.siteKey.substring(0, 6) || 'dev'}`,
+        token: `env_mock_token_${action}_${this.siteKey.substring(0, SITE_KEY_PREFIX) || DEV_KEY}`,
       };
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Error al verificar captcha';
+      const message = err instanceof Error ? err.message : VERIFY_ERROR;
       return { success: false, error: message };
     }
   }

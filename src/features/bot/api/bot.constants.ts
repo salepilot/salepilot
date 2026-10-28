@@ -14,3 +14,14 @@ export const CONFLICT_ERROR_NAME = 'BotConfigConflictError';
 export const EMPTY_CONFIG_ERROR = 'empty_bot_config';
 export const HTTP_CONFLICT = 409;
 export const IF_MATCH_PREFIX = 'v';
+
+/** Roles que pueden modificar la configuración del bot (el servidor valida). */
+export const EDIT_ROLES = ['owner', 'admin'] as const;
+
+/** Pestañas del formulario (identificadores, no texto visible). */
+export const BOT_TABS = { identity: 'identity', rules: 'rules', handoff: 'handoff', replies: 'replies', guardrails: 'guardrails' } as const;
+
+/** Mensaje inicial del simulador. */
+export const SIMULATOR_WELCOME_ID = 'init_welcome';
+
+export const BOT_LIST_PATH = '/bot';

@@ -2,7 +2,10 @@ import React from 'react';
 import type { UseFormRegister, FieldErrors, UseFormWatch, Control } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import type { BotConfigFormValues } from '../../model/validation';
-import { FormField, Input, Textarea, Select, Switch } from '@/shared/ui';
+import { BOT_LIMITS } from '../../model/validation';
+import { FormField, Textarea, Select, Switch } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
 
 interface BusinessRulesSectionProps {
@@ -13,13 +16,14 @@ interface BusinessRulesSectionProps {
   readOnly?: boolean;
 }
 
-export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({
-  register,
-  errors,
-  watch,
-  control,
-  readOnly = false,
-}) => {
+const TIMEZONES: readonly { value: string; label: TranslationKey }[] = [
+  { value: 'America/Bogota', label: 'botForm.rules.tzBogota' },
+  { value: 'America/Mexico_City', label: 'botForm.rules.tzMexico' },
+  { value: 'Europe/Madrid', label: 'botForm.rules.tzMadrid' },
+];
+
+export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ register, errors, watch, control, readOnly = false }) => {
+  const { t } = useTranslation();
   const shippingPolicy = watch('shippingPolicy') || '';
   const returnPolicy = watch('returnPolicy') || '';
   const outsideHoursMessage = watch('outsideHoursMessage') || '';
@@ -27,91 +31,59 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-[var(--color-text)]">Reglas del Negocio</h3>
-        <p className="text-xs text-[var(--color-text-muted)]">Configura las políticas comerciales y horarios de atención comercial.</p>
+        <h2 className="text-base font-bold text-[var(--color-text)]">{t('botForm.rules.title')}</h2>
+        <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.rules.desc')}</p>
       </div>
 
       <div>
-        <FormField
-          label="Política de Envíos"
-          error={errors.shippingPolicy?.message}
-          hint="Información de tiempos de entrega, cobertura y costos que informará el bot"
-        >
-          <Textarea
-            {...register('shippingPolicy')}
-            rows={3}
-            disabled={readOnly}
-            placeholder="Envíos nacionales en 2 a 4 días hábiles..."
-          />
+        <FormField label={t('botForm.rules.shipping')} error={errors.shippingPolicy?.message} hint={t('botForm.rules.shippingHint')}>
+          <Textarea {...register('shippingPolicy')} rows={3} disabled={readOnly} placeholder={t('botForm.rules.shippingPlaceholder')} />
         </FormField>
         <div className="mt-1">
-          <CharCounter current={shippingPolicy.length} max={500} />
+          <CharCounter current={shippingPolicy.length} max={BOT_LIMITS.policyMax} />
         </div>
       </div>
 
       <div>
-        <FormField
-          label="Política de Devoluciones y Garantías"
-          error={errors.returnPolicy?.message}
-          hint="Términos para cambios y garantía según legislación (Ley 1480)"
-        >
-          <Textarea
-            {...register('returnPolicy')}
-            rows={3}
-            disabled={readOnly}
-            placeholder="Devoluciones sin costo adicional en 30 días..."
-          />
+        <FormField label={t('botForm.rules.returns')} error={errors.returnPolicy?.message} hint={t('botForm.rules.returnsHint')}>
+          <Textarea {...register('returnPolicy')} rows={3} disabled={readOnly} placeholder={t('botForm.rules.returnsPlaceholder')} />
         </FormField>
         <div className="mt-1">
-          <CharCounter current={returnPolicy.length} max={500} />
+          <CharCounter current={returnPolicy.length} max={BOT_LIMITS.policyMax} />
         </div>
       </div>
 
       <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-bold text-[var(--color-text)]">Horario de Atención del Bot</h4>
-            <p className="text-xs text-[var(--color-text-muted)]">Activa la respuesta automática fuera de horario laboral.</p>
+            <h3 className="text-sm font-bold text-[var(--color-text)]">{t('botForm.rules.hoursTitle')}</h3>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.rules.hoursDesc')}</p>
           </div>
           <Controller
             name="businessHours.enabled"
             control={control}
-            render={({ field }) => (
-              <Switch
-                checked={field.value}
-                onChange={field.onChange}
-                disabled={readOnly}
-                aria-label="Activar horario comercial"
-              />
-            )}
+            render={({ field }) => <Switch checked={field.value} onChange={field.onChange} disabled={readOnly} aria-label={t('botForm.rules.hoursAria')} />}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <FormField label="Zona Horaria">
+          <FormField label={t('botForm.rules.timezone')}>
             <Select {...register('businessHours.timezone')} disabled={readOnly}>
-              <option value="America/Bogota">América / Bogotá (GMT-5)</option>
-              <option value="America/Mexico_City">América / Ciudad de México (GMT-6)</option>
-              <option value="Europe/Madrid">Europa / Madrid (GMT+1)</option>
+              {TIMEZONES.map((zone) => (
+                <option key={zone.value} value={zone.value}>
+                  {t(zone.label)}
+                </option>
+              ))}
             </Select>
           </FormField>
         </div>
 
         <div>
-          <FormField
-            label="Mensaje Fuera de Horario"
-            error={errors.outsideHoursMessage?.message}
-            hint="Respuesta enviada cuando el cliente escribe fuera de horario comercial"
-          >
-            <Textarea
-              {...register('outsideHoursMessage')}
-              rows={2}
-              disabled={readOnly}
-              placeholder="En este momento estamos fuera de horario..."
-            />
+          <FormField label={t('botForm.rules.outside')} error={errors.outsideHoursMessage?.message} hint={t('botForm.rules.outsideHint')}>
+            <Textarea {...register('outsideHoursMessage')} rows={2} disabled={readOnly} placeholder={t('botForm.rules.outsidePlaceholder')} />
           </FormField>
           <div className="mt-1">
-            <CharCounter current={outsideHoursMessage.length} max={300} />
+            <CharCounter current={outsideHoursMessage.length} max={BOT_LIMITS.messageMax} />
           </div>
         </div>
       </div>

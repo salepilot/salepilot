@@ -1,11 +1,14 @@
+import { LOCALE, TIME_ZONE, CURRENCY } from './format.constants';
+import { t } from './i18n';
+
 /**
  * Helper de formateo de moneda en Pesos Colombianos (COP) sin decimales.
  * Según especificación CLAUDE.md: maximumFractionDigits: 0, America/Bogota.
  */
 export function formatCurrencyCOP(amount: number): string {
-  return new Intl.NumberFormat('es-CO', {
+  return new Intl.NumberFormat(LOCALE, {
     style: 'currency',
-    currency: 'COP',
+    currency: CURRENCY,
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
   }).format(amount);
@@ -22,12 +25,12 @@ export function formatDateTime(
   if (isNaN(d.getTime())) return '';
 
   const defaultOptions: Intl.DateTimeFormatOptions = {
-    timeZone: 'America/Bogota',
+    timeZone: TIME_ZONE,
     dateStyle: 'medium',
     timeStyle: 'short',
     ...options,
   };
-  return new Intl.DateTimeFormat('es-CO', defaultOptions).format(d);
+  return new Intl.DateTimeFormat(LOCALE, defaultOptions).format(d);
 }
 
 /**
@@ -40,8 +43,8 @@ export function formatDate(
   const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
   if (isNaN(d.getTime())) return '';
 
-  return new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
     dateStyle: 'medium',
     ...options,
   }).format(d);
@@ -57,10 +60,10 @@ export function formatRelativeTime(date: Date | string | number): string {
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - d.getTime()) / 1000);
 
-  const rtf = new Intl.RelativeTimeFormat('es-CO', { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
 
   const diffInMinutes = Math.floor(diffInSeconds / 60);
-  if (Math.abs(diffInSeconds) < 60) return 'ahora';
+  if (Math.abs(diffInSeconds) < 60) return t('common.now');
   if (Math.abs(diffInMinutes) < 60) return rtf.format(-diffInMinutes, 'minute');
   
   const diffInHours = Math.floor(diffInMinutes / 60);
@@ -92,7 +95,7 @@ export function formatPlural(
   singular: string,
   plural: string
 ): string {
-  const pr = new Intl.PluralRules('es-CO');
+  const pr = new Intl.PluralRules(LOCALE);
   const rule = pr.select(count);
   return rule === 'one' ? `${count} ${singular}` : `${count} ${plural}`;
 }
@@ -101,7 +104,7 @@ export function formatPlural(
  * Helper de número general con separadores colombianos (puntos de miles).
  */
 export function formatNumber(amount: number): string {
-  return new Intl.NumberFormat('es-CO', {
+  return new Intl.NumberFormat(LOCALE, {
     maximumFractionDigits: 0,
   }).format(amount);
 }

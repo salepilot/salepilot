@@ -97,7 +97,7 @@ export const Bots: React.FC = () => {
             <div className="min-w-0">
               <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">
-                {t('botOverview.toneLabel', { tone: t(TONE_KEYS[bot.tone]) })} · {bot.language}
+                {t('botOverview.toneAndLanguage', { tone: t(TONE_KEYS[bot.tone]), language: bot.language })}
               </p>
             </div>
           </div>

@@ -4,5 +4,5 @@ import { handlers } from './handlers';
 export const worker = setupWorker(...handlers);
 
 export async function startMockWorker() {
-  await (worker.start as any)({ onUnhandledRequest: 'bypass' });
+  await worker.start({ onUnhandledFrame: 'bypass' });
 }

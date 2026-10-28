@@ -24,7 +24,7 @@ export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status
   const Icon = config?.Icon ?? CreditCard;
   return (
     <Badge variant={config?.variant ?? 'neutral'} className="inline-flex items-center gap-1 font-medium">
-      <Icon size={12} aria-hidden="true" />
+      <Icon size={12} aria-hidden />
       <span>{config ? t(config.label) : status}</span>
     </Badge>
   );

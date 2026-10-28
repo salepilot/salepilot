@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
 
 export interface TabItem {
   id: string;
@@ -29,6 +30,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
   const currentId = activeTabId !== undefined ? activeTabId : selectedId;
 
+  const { t } = useTranslation();
   const handleSelect = (id: string) => {
     setSelectedId(id);
     onChange?.(id);
@@ -40,7 +42,7 @@ export const Tabs: React.FC<TabsProps> = ({
     <div className={`w-full ${className}`}>
       <div
         role="tablist"
-        aria-label="Pestañas de contenido"
+        aria-label={t('ui.tabs')}
         className="flex items-center gap-1 border-b border-[var(--color-border)] overflow-x-auto no-scrollbar scroll-smooth"
       >
         {items.map((tab) => {

@@ -4,6 +4,7 @@ import {
   tenantsFixture,
   productsFixture,
   categoriesFixture,
+  collectionsFixture,
   contactsFixture,
   conversationsFixture,
   conversationMessagesFixture,
@@ -24,6 +25,7 @@ class MockDatabase {
   tenants = [...tenantsFixture];
   products = [...productsFixture];
   categories = [...categoriesFixture];
+  collections = [...collectionsFixture];
   contacts = [...contactsFixture];
   conversations = [...conversationsFixture];
   conversationMessages: Record<string, (typeof conversationMessagesFixture)[string]> = structuredClone(conversationMessagesFixture);
@@ -52,6 +54,7 @@ class MockDatabase {
     this.tenants = [...tenantsFixture];
     this.products = [...productsFixture];
     this.categories = [...categoriesFixture];
+    this.collections = [...collectionsFixture];
     this.contacts = [...contactsFixture];
     this.conversations = [...conversationsFixture];
     this.conversationMessages = structuredClone(conversationMessagesFixture);

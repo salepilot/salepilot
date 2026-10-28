@@ -1,5 +1,8 @@
 import { esCO } from './locales/es-CO';
 import type { TranslationKey } from './types';
+import { LOCALE } from './format.constants';
+
+const REGEX_FLAGS = 'g';
 
 function getNestedValue(obj: Record<string, unknown>, path: string): string | undefined {
   const parts = path.split('.');
@@ -25,11 +28,11 @@ export function t(key: TranslationKey, params?: Record<string, string | number>)
     return text;
   }
   return Object.entries(params).reduce(
-    (acc, [k, v]) => acc.replace(new RegExp(`{{${k}}}`, 'g'), String(v)),
+    (acc, [k, v]) => acc.replace(new RegExp(`{{${k}}}`, REGEX_FLAGS), String(v)),
     text
   );
 }
 
 export function useTranslation() {
-  return { t, locale: 'es-CO' as const };
+  return { t, locale: LOCALE };
 }

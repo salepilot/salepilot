@@ -1,4 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from '@/shared/i18n';
+import { SHEET_POSITION } from './overlay.styles';
+
+const SHEET_BOTTOM = 'bottom';
 import { X } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
 
@@ -17,6 +21,7 @@ export const Sheet: React.FC<SheetProps> = ({
   children,
   position = 'bottom',
 }) => {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -47,10 +52,7 @@ export const Sheet: React.FC<SheetProps> = ({
 
   if (!isOpen) return null;
 
-  const positionStyles =
-    position === 'bottom'
-      ? 'w-full max-w-lg mt-auto mb-0 rounded-t-3xl rounded-b-none border-t border-[var(--color-border)] animate-slide-up'
-      : 'w-full max-w-sm ml-auto mr-0 h-full rounded-l-2xl rounded-r-none border-l border-[var(--color-border)] animate-slide-left';
+  const positionStyles = SHEET_POSITION[position];
 
   return (
     <dialog
@@ -60,7 +62,7 @@ export const Sheet: React.FC<SheetProps> = ({
       className={`p-0 bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
     >
       <div className="flex flex-col h-full max-h-[85dvh] safe-padding-bottom">
-        {position === 'bottom' && (
+        {position === SHEET_BOTTOM && (
           <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto my-2.5 shrink-0" />
         )}
         <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--color-border-subtle)] shrink-0">
@@ -68,7 +70,7 @@ export const Sheet: React.FC<SheetProps> = ({
             {title}
           </div>
           <IconButton
-            aria-label="Cerrar panel"
+            aria-label={t('ui.closePanel')}
             variant="ghost"
             size="sm"
             onClick={onClose}

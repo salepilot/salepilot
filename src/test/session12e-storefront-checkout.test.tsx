@@ -33,9 +33,10 @@ const renderWithProviders = (ui: React.ReactElement, path: string, routePath: st
 const seedCheckout = async () => {
   const { data: cart } = await apiClient.POST('/store/carts', {});
   const cartId = cart?.id ?? '';
+  const productId = db.products.find((product) => product.status === 'active')?.id ?? '';
   await apiClient.POST('/store/carts/{id}/items', {
     params: { path: { id: cartId } },
-    body: { productId: db.products[0]?.id ?? '', variantId: null, quantity: 2 },
+    body: { productId, variantId: null, quantity: 2 },
   });
   const { data: draft } = await apiClient.POST('/store/checkouts', { body: { cartId } });
   localStorage.setItem('store_cart_id', JSON.stringify({ id: cartId, expiresAt: Date.now() + 60_000 }));

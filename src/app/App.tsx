@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
+import { useTranslation } from '@/shared/i18n';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
@@ -10,6 +11,8 @@ import { Skeleton } from '@/shared/ui';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
+
+const MarketingLandingPage = lazy(() => import('./pages/MarketingLandingPage').then((m) => ({ default: m.MarketingLandingPage })));
 
 // Storefront pages (Sesión 12C & 12D)
 const StorefrontRoot = lazy(() => import('@/features/storefront/components/StorefrontRoot').then((m) => ({ default: m.StorefrontRoot })));
@@ -53,8 +56,12 @@ const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotF
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
 const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m) => ({ default: m.StoreSettingsPage })));
 
-const PageSkeletonLoader = () => (
-  <div className="p-4 sm:p-8 space-y-6 max-w-5xl mx-auto w-full animate-pulse" aria-busy="true" aria-label="Cargando contenido">
+const FALLBACK_HOST = 'localhost';
+
+const PageSkeletonLoader = () => {
+  const { t } = useTranslation();
+  return (
+  <div className="p-4 sm:p-8 space-y-6 max-w-5xl mx-auto w-full animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
     <div className="flex items-center justify-between gap-4">
       <Skeleton className="h-8 w-48 rounded-xl" />
       <Skeleton className="h-8 w-24 rounded-xl" />
@@ -66,7 +73,8 @@ const PageSkeletonLoader = () => (
     </div>
     <Skeleton className="h-72 w-full rounded-2xl" />
   </div>
-);
+  );
+};
 
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
@@ -143,6 +151,29 @@ export const panelRoutes = createRoutesFromElements(
 
 const panelRouter = createBrowserRouter(panelRoutes);
 
+const marketingRouter = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      <Route
+        path="/"
+        element={
+          <Suspense fallback={<PageSkeletonLoader />}>
+            <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
+          </Suspense>
+        }
+      />
+      <Route
+        path="/landing"
+        element={
+          <Suspense fallback={<PageSkeletonLoader />}>
+            <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
+          </Suspense>
+        }
+      />
+    </>
+  )
+);
+
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(
   createRoutesFromElements(
@@ -166,16 +197,23 @@ export default function App() {
 
   useEffect(() => {
     loadSurfaceConfig().then((data) => {
-      if (data && Array.isArray(data.panelHosts) && Array.isArray(data.storeHostPatterns)) {
+      if (
+        data &&
+        Array.isArray(data.panelHosts) &&
+        Array.isArray(data.marketingHosts) &&
+        Array.isArray(data.storeHostPatterns)
+      ) {
         setConfig(data);
       }
     });
   }, []);
 
-  const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  const surface = resolveSurface(currentHost, config);
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const surface = resolveSurface(currentHost, config, currentPath);
 
-  const activeRouter = surface === 'store' ? storeRouter : panelRouter;
+  const activeRouter =
+    surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
 
   return (
     <AppProviders>

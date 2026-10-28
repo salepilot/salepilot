@@ -77,8 +77,10 @@ export default typescriptEslint.config(
           mode: 'all',
           // Rutas internas y símbolos no son texto visible; el resto de cadenas sigue en modo estricto.
           words: { exclude: [/^[0-9!-/:-@[-`{-~]+$/, /^\/[\w\-/:.?=&#]*$/] },
-          ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track'],
-          ignoreAttribute: ['className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
+          ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track', 'setAttribute', 'getAttribute', 'removeAttribute', 'hasAttribute', 'querySelector', 'setProperty', 'removeProperty', 'matchMedia', 'getEntriesByType', 'Intl.NumberFormat', 'Intl.DateTimeFormat', 'Intl.RelativeTimeFormat', 'Intl.PluralRules', 'classList.toggle', 'sessionStorage.getItem', 'queryClient.invalidateQueries', 'queryClient.setQueryData', 'queryClient.getQueryData', /.(setAttribute|getAttribute|removeAttribute|hasAttribute|querySelector|setProperty|removeProperty|createPolicy|subscribe)$/],
+          // Nombres técnicos (DOM, URL, Intl, Query): no son texto visible. Los textos de interfaz siguen en modo estricto.
+          ignoreCallee2: [],
+          ignoreAttribute: ['aria-hidden', 'className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
           ignoreProperty: ['className', 'style', 'type', 'method', 'role', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'contentType', 'to'],
         },
       ],
@@ -102,7 +104,7 @@ export default typescriptEslint.config(
     },
   },
   {
-    files: ['src/shared/i18n/locales/*.ts','src/shared/commerce/legal.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
+    files: ['src/shared/i18n/locales/*.ts','src/shared/commerce/legal.ts', 'src/shared/realtime/mockClient.ts', 'src/shared/api/excludeMswPlugin.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

@@ -1,8 +1,9 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from '../model/validation';
+import { createForgotPasswordSchema, type ForgotPasswordFormValues } from '../model/validation';
 import { FormField, Input, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { useMemo } from 'react';
 
 interface ForgotPasswordFormProps {
   onSubmit: (data: ForgotPasswordFormValues) => void;
@@ -11,13 +12,14 @@ interface ForgotPasswordFormProps {
 
 export const ForgotPasswordForm = ({ onSubmit, isLoading }: ForgotPasswordFormProps) => {
   const { t } = useTranslation();
-  
+  const schema = useMemo(() => createForgotPasswordSchema(t), [t]);
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<ForgotPasswordFormValues>({
-    resolver: zodResolver(forgotPasswordSchema),
+    resolver: zodResolver(schema),
   });
 
   return (

@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Send, RotateCcw, Bot, User as UserIcon, AlertCircle, Sparkles } from 'lucide-react';
 import { Button, Input, Badge } from '@/shared/ui';
+import { useTranslation, formatDateTime } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
+import { SIMULATOR_WELCOME_ID } from '../api/bot.constants';
 
 interface BotSimulatorProps {
   config: BotConfigFormValues;
@@ -12,259 +15,188 @@ interface SimulatedMessage {
   id: string;
   sender: 'user' | 'bot';
   text: string;
-  timestamp: string;
+  at: Date;
   isHandoff?: boolean;
 }
 
+const TYPING_DELAY_MS = 600;
+const TIME_ONLY = { dateStyle: undefined, timeStyle: 'short' } as const;
+const TONE_LABEL: Record<BotConfigFormValues['tone'], TranslationKey> = {
+  formal: 'botForm.simulator.toneLabels.formal',
+  cercano: 'botForm.simulator.toneLabels.cercano',
+  neutro: 'botForm.simulator.toneLabels.neutro',
+};
+const DISCOUNT_WORDS = ['descuento', 'rebaja', 'precio'];
+const SHIPPING_WORDS = ['envío', 'despacho', 'entrega'];
+const RETURN_WORDS = ['devolución', 'cambio', 'garantía'];
+const QUICK_REPLY_PREVIEW_LENGTH = 10;
+
+const matchesAny = (text: string, words: readonly string[]): boolean => words.some((word) => text.includes(word));
+
+/**
+ * Simula respuestas con la configuración que se está editando. Es una vista previa de las reglas
+ * (traspaso, temas prohibidos, políticas, descuento): no usa IA ni inventa condiciones del negocio.
+ */
 export const BotSimulator: React.FC<BotSimulatorProps> = ({ config }) => {
-  const [messages, setMessages] = useState<SimulatedMessage[]>([
-    {
-      id: 'init_welcome',
-      sender: 'bot',
-      text: config.welcomeMessage || '¡Hola! ¿En qué puedo ayudarte hoy?',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
+  const { t } = useTranslation();
+  const greeting = config.welcomeMessage || t('botForm.simulator.greeting');
+  const [messages, setMessages] = useState<SimulatedMessage[]>(() => [{ id: SIMULATOR_WELCOME_ID, sender: 'bot', text: greeting, at: new Date() }]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [failCount, setFailCount] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const botName = config.botName || t('botForm.simulator.botFallbackName');
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const handleReset = () => {
-    setMessages([
-      {
-        id: `msg_${Date.now()}`,
-        sender: 'bot',
-        text: config.welcomeMessage || '¡Hola! ¿En qué puedo ayudarte hoy?',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setMessages([{ id: `msg_${Date.now()}`, sender: 'bot', text: greeting, at: new Date() }]);
     setFailCount(0);
     setInputText('');
+    setIsTyping(false);
   };
 
-  const generateBotResponse = (userMsg: string) => {
-    const lower = userMsg.toLowerCase().trim();
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const generateBotResponse = (userMessage: string): { text: string; isHandoff?: boolean } => {
+    const lower = userMessage.toLowerCase().trim();
 
-    // 1. Check handoff triggers
-    const triggerMatch = config.handoffTriggers.some(
-      (t) => t.trim() && lower.includes(t.toLowerCase().trim())
-    );
-    if (triggerMatch) {
-      return {
-        text: config.handoffMessage || 'Traspasando con un asesor humano...',
-        isHandoff: true,
-      };
+    if (config.handoffTriggers.some((trigger) => trigger.trim() && lower.includes(trigger.toLowerCase().trim()))) {
+      return { text: config.handoffMessage || t('botForm.simulator.handoffDefault'), isHandoff: true };
     }
-
-    // 2. Check forbidden topics
-    const forbiddenMatch = config.forbiddenTopics.some(
-      (t) => t.trim() && lower.includes(t.toLowerCase().trim())
-    );
-    if (forbiddenMatch) {
-      return {
-        text: 'Lo siento, no puedo tratar ese tema según nuestras políticas de atención.',
-      };
+    if (config.forbiddenTopics.some((topic) => topic.trim() && lower.includes(topic.toLowerCase().trim()))) {
+      return { text: t('botForm.simulator.forbidden') };
     }
-
-    // 3. Discount request
-    if (lower.includes('descuento') || lower.includes('rebaja') || lower.includes('precio')) {
-      return {
-        text: `Podemos ofrecerte un descuento máximo de hasta el ${config.maxDiscountPercentage}% en compras seleccionadas. ¿Te gustaría ver el catálogo?`,
-      };
+    if (matchesAny(lower, DISCOUNT_WORDS)) {
+      return { text: config.maxDiscountPercentage > 0 ? t('botForm.simulator.discount', { value: config.maxDiscountPercentage }) : t('botForm.simulator.noDiscount') };
     }
-
-    // 4. Shipping policy query
-    if (lower.includes('envío') || lower.includes('despacho') || lower.includes('entrega')) {
-      return {
-        text: config.shippingPolicy || 'Envíos a todo Colombia en 2-4 días hábiles.',
-      };
+    if (matchesAny(lower, SHIPPING_WORDS)) {
+      return { text: config.shippingPolicy || t('botForm.simulator.shippingMissing') };
     }
-
-    // 5. Return policy query
-    if (lower.includes('devolución') || lower.includes('cambio') || lower.includes('garantía')) {
-      return {
-        text: config.returnPolicy || 'Devoluciones permitidas hasta 30 días calendario.',
-      };
+    if (matchesAny(lower, RETURN_WORDS)) {
+      return { text: config.returnPolicy || t('botForm.simulator.returnsMissing') };
     }
+    const quickReply = config.quickReplies.find((reply) => lower.includes(reply.shortcut.toLowerCase()) || lower.includes(reply.text.toLowerCase().substring(0, QUICK_REPLY_PREVIEW_LENGTH)));
+    if (quickReply) return { text: quickReply.text };
 
-    // 6. Check quick reply shortcuts or matching text
-    const quickReplyMatch = config.quickReplies.find(
-      (qr) => lower.includes(qr.shortcut.toLowerCase()) || lower.includes(qr.text.toLowerCase().substring(0, 10))
-    );
-    if (quickReplyMatch) {
-      return { text: quickReplyMatch.text };
+    const nextFailCount = failCount + 1;
+    setFailCount(nextFailCount);
+    if (config.autoHandoffEnabled && nextFailCount >= config.maxUnansweredMessages) {
+      return { text: t('botForm.simulator.retriesExceeded', { message: config.handoffMessage, count: config.maxUnansweredMessages }), isHandoff: true };
     }
-
-    // 7. Fallback count check
-    const newFailCount = failCount + 1;
-    setFailCount(newFailCount);
-    if (config.autoHandoffEnabled && newFailCount >= config.maxUnansweredMessages) {
-      return {
-        text: `${config.handoffMessage} (Se superó el límite de ${config.maxUnansweredMessages} intentos sin entender).`,
-        isHandoff: true,
-      };
-    }
-
-    return {
-      text: `Entiendo tu consulta sobre "${userMsg}". Como bot en tono ${config.tone}, estoy configurado para ayudarte con nuestro catálogo y servicios.`,
-    };
+    return { text: t('botForm.simulator.fallback', { text: userMessage, tone: t(TONE_LABEL[config.tone]) }) };
   };
 
-  const handleSend = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleSend = (event?: React.FormEvent) => {
+    event?.preventDefault();
     const text = inputText.trim();
     if (!text || isTyping) return;
 
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const userMsg: SimulatedMessage = {
-      id: `usr_${Date.now()}`,
-      sender: 'user',
-      text,
-      timestamp: timeStr,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((previous) => [...previous, { id: `usr_${Date.now()}`, sender: 'user', text, at: new Date() }]);
     setInputText('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const resp = generateBotResponse(text);
-      const botMsg: SimulatedMessage = {
-        id: `bot_${Date.now()}`,
-        sender: 'bot',
-        text: resp.text,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isHandoff: resp.isHandoff,
-      };
-      setMessages((prev) => [...prev, botMsg]);
+    timerRef.current = setTimeout(() => {
+      const response = generateBotResponse(text);
+      setMessages((previous) => [...previous, { id: `bot_${Date.now()}`, sender: 'bot', text: response.text, at: new Date(), ...(response.isHandoff ? { isHandoff: true } : {}) }]);
       setIsTyping(false);
-    }, 600);
+    }, TYPING_DELAY_MS);
   };
 
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl shadow-sm flex flex-col h-[560px] max-w-full overflow-hidden">
-      {/* Header */}
-      <div className="p-4 bg-[var(--color-text)] text-white flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
-            <Bot size={18} />
-          </div>
-          <div>
-            <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5">
-              <span>Simulador de Bot</span>
-              <Badge variant="info" className="text-[10px] py-0 px-1.5 bg-indigo-500/30 text-indigo-200 border-none">
-                Pruebas Aisladas
+    <section aria-label={t('botForm.simulator.title')} className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl flex flex-col h-[70dvh] max-h-[560px] min-h-96 max-w-full overflow-hidden">
+      <div className="p-4 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Bot size={20} aria-hidden="true" className="text-[var(--color-primary)] shrink-0" />
+          <div className="min-w-0">
+            <h2 className="font-bold text-sm text-[var(--color-text)] flex items-center gap-1.5 flex-wrap">
+              <span>{t('botForm.simulator.title')}</span>
+              <Badge variant="info" className="text-[11px] py-0 px-1.5">
+                {t('botForm.simulator.badge')}
               </Badge>
-            </h3>
-            <p className="text-xs text-[var(--color-text-subtle)]">Tono: <span className="capitalize">{config.tone}</span> · Max desc: {config.maxDiscountPercentage}%</p>
+            </h2>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.simulator.meta', { tone: t(TONE_LABEL[config.tone]), discount: config.maxDiscountPercentage })}</p>
           </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleReset}
-          className="text-[var(--color-text-subtle)] border-gray-700 hover:bg-gray-800 hover:text-white text-xs gap-1 py-1"
-          aria-label="Reiniciar simulador"
-        >
-          <RotateCcw size={13} />
-          <span>Reiniciar</span>
+        <Button type="button" variant="outline" size="sm" onClick={handleReset} className="text-xs gap-1 shrink-0" aria-label={t('botForm.simulator.resetAria')}>
+          <RotateCcw size={13} aria-hidden="true" />
+          <span>{t('botForm.simulator.reset')}</span>
         </Button>
       </div>
 
-      {/* Notice Banner */}
-      <div className="bg-indigo-50 px-4 py-2 border-b border-indigo-100 flex items-center gap-2 text-xs text-indigo-800">
-        <Sparkles size={14} className="shrink-0 text-indigo-600" />
-        <span>Entorno aislado. No envía mensajes a clientes reales ni consume cuotas de API.</span>
-      </div>
+      <p className="bg-[var(--color-primary-light)] px-4 py-2 flex items-center gap-2 text-xs text-[var(--color-text)]">
+        <Sparkles size={14} aria-hidden="true" className="shrink-0 text-[var(--color-primary)]" />
+        <span>{t('botForm.simulator.notice')}</span>
+      </p>
 
-      {/* Chat messages */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[var(--color-surface-subtle)]/50">
-        {messages.map((m) => (
-          <div
-            key={m.id}
-            className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
-          >
-            <div className="flex items-center gap-1.5 mb-1">
-              {m.sender === 'bot' ? (
-                <Bot size={12} className="text-indigo-600" />
-              ) : (
-                <UserIcon size={12} className="text-[var(--color-text-muted)]" />
-              )}
-              <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
-                {m.sender === 'bot' ? config.botName || 'Bot' : 'Tú (Cliente)'}
-              </span>
-              <span className="text-[10px] text-[var(--color-text-subtle)]">{m.timestamp}</span>
+      <div role="log" aria-live="polite" className="flex-1 p-4 overflow-y-auto space-y-3 bg-[var(--color-surface-subtle)]">
+        {messages.map((message) => (
+          <div key={message.id} className={`flex flex-col ${message.sender === 'user' ? 'items-end' : 'items-start'}`}>
+            <div className="flex items-center gap-1.5 mb-1 text-xs text-[var(--color-text-muted)]">
+              {message.sender === 'bot' ? <Bot size={12} aria-hidden="true" /> : <UserIcon size={12} aria-hidden="true" />}
+              <span className="font-semibold">{message.sender === 'bot' ? botName : t('botForm.simulator.you')}</span>
+              <span>{formatDateTime(message.at, TIME_ONLY)}</span>
             </div>
-
             <div
-              className={`p-3 rounded-2xl max-w-[85%] text-sm leading-relaxed shadow-xs ${
-                m.sender === 'user'
-                  ? 'bg-primary text-white rounded-tr-none'
-                  : m.isHandoff
-                  ? 'bg-amber-100 text-[var(--color-warning-text)] border border-amber-300 rounded-tl-none font-medium'
-                  : 'bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-tl-none'
+              className={`p-3 rounded-2xl max-w-[85%] text-sm leading-relaxed ${
+                message.sender === 'user'
+                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
+                  : message.isHandoff
+                    ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] font-medium'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)]'
               }`}
             >
-              {m.isHandoff && (
-                <div className="flex items-center gap-1 text-xs text-[var(--color-warning-text)] font-bold mb-1">
-                  <AlertCircle size={13} />
-                  <span>Traspaso a Humano Activado</span>
-                </div>
+              {message.isHandoff && (
+                <p className="flex items-center gap-1 text-xs font-bold mb-1">
+                  <AlertCircle size={13} aria-hidden="true" />
+                  <span>{t('botForm.simulator.handoff')}</span>
+                </p>
               )}
-              <p>{m.text}</p>
+              <p>{message.text}</p>
             </div>
           </div>
         ))}
 
         {isTyping && (
-          <div className="flex items-center gap-2 text-xs text-[var(--color-text-subtle)] font-medium pl-2">
-            <Bot size={14} className="animate-pulse text-indigo-500" />
-            <span>{config.botName || 'Bot'} está escribiendo respuesta...</span>
-          </div>
+          <p role="status" className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] pl-2">
+            <Bot size={14} aria-hidden="true" />
+            <span>{t('botForm.simulator.typing', { name: botName })}</span>
+          </p>
         )}
       </div>
 
-      {/* Quick Suggestions */}
       {config.quickReplies.length > 0 && (
-        <div className="p-2 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-bold text-[var(--color-text-subtle)] uppercase tracking-wider shrink-0 px-1">Atajos:</span>
-          {config.quickReplies.map((qr) => (
+        <div className="p-2 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center gap-1.5 overflow-x-auto">
+          <span className="text-xs font-bold text-[var(--color-text-muted)] shrink-0 px-1">{t('botForm.simulator.shortcuts')}</span>
+          {config.quickReplies.map((reply) => (
             <button
-              key={qr.id}
+              key={reply.id}
               type="button"
-              onClick={() => {
-                setInputText(qr.shortcut);
-              }}
-              className="text-xs font-mono bg-[var(--color-surface-subtle)] hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 rounded-lg border border-[var(--color-border)] shrink-0 transition-colors"
+              onClick={() => setInputText(reply.shortcut)}
+              className="text-xs font-mono bg-[var(--color-surface-subtle)] px-2.5 min-h-11 rounded-lg border border-[var(--color-border)] shrink-0"
             >
-              {qr.shortcut}
+              {reply.shortcut}
             </button>
           ))}
         </div>
       )}
 
-      {/* Input area */}
       <form onSubmit={handleSend} className="p-3 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center gap-2 shrink-0">
         <Input
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="Escribe un mensaje de prueba..."
+          onChange={(event) => setInputText(event.target.value)}
+          placeholder={t('botForm.simulator.inputPlaceholder')}
           className="flex-1 text-xs"
-          aria-label="Mensaje para el simulador de bot"
+          aria-label={t('botForm.simulator.inputLabel')}
         />
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          disabled={!inputText.trim() || isTyping}
-          className="shrink-0 text-xs px-3"
-          aria-label="Enviar mensaje simulado"
-        >
-          <Send size={14} />
+        <Button type="submit" variant="primary" size="sm" disabled={!inputText.trim() || isTyping} className="shrink-0 min-h-11 min-w-11" aria-label={t('botForm.simulator.send')}>
+          <Send size={14} aria-hidden="true" />
         </Button>
       </form>
-    </div>
+    </section>
   );
 };

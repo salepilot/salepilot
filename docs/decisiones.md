@@ -14,7 +14,7 @@ Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesion
 | Una app o dos | Monorepo: `apps/admin` + `apps/store` + `packages/*` (ui, commerce, api, i18n, analytics) | |
 | Tienda SPA o SSR | SSR si las fichas deben posicionar en buscadores; SPA si casi todo el tráfico llega por WhatsApp o QR | |
 | Dominios de la tienda | Subdominio por negocio al inicio; dominio propio después, con certificados automáticos | |
-| Mapa de superficies | Panel en `app.<dominio>` ("/" = dashboard o login); tienda en `<slug>.<dominio>` ("/" = inicio de la tienda). En local: `localhost` = panel, `<slug>.localhost` = tienda | |
+| Mapa de superficies | Landing pública en `salepilot.co` ("/" = marketing); panel en `app.salepilot.co` ("/" = dashboard o login); tienda en `<slug>.salepilot.co` ("/" = inicio de la tienda). En local: `salepilot.localhost` = landing y `localhost/landing` = alternativa si no resuelven subdominios; `app.localhost` = panel, `<slug>.localhost` = tienda | |
 | Requisitos para publicar una tienda | Datos legales completos, políticas, 1 método de entrega, 1 método de pago y 1 producto visible | |
 | Tema visual por negocio | Sí, solo colores, tipografía permitida y logo | |
 | Tema oscuro en la primera versión (panel) | | |
@@ -144,6 +144,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
+| 2026-10-28 | Landing | La landing pública de SalePilot se sirve en un host independiente del panel y las tiendas | Mantener las rutas públicas de marketing aisladas de las superficies de administración y comercio. |
 | 2026-10-27 | 4 | Aislamiento por host mediante `resolveSurface` (PANEL vs TIENDA) | Garantizar la separación de superficies en local y producción sin acoplar estado de URL. |
 | 2026-10-27 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad y cliente tipado con openapi-fetch | Garantizar tipado estricto extremo a extremo, contrato validado por linter y erradicación de fetch/axios manuales. |
 | 2026-10-27 | 18 | Los textos legales de la tienda salen solo de `GET /store/config` | La IA no inventa texto legal; si falta un dato no se muestra uno por defecto. |
@@ -160,3 +161,4 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | 2026-10-27 | 18 | Los planes, precios y límites se muestran solo como los entrega el servidor | El catálogo escrito en el front tenía precios sin decidir; sin respuesta no se asume plan ni funciones. |
 | 2026-10-27 | 18 | Rol ausente o desconocido no habilita ninguna acción; propietario y administrador gestionan equipo y plan | El valor por defecto "admin" daba permisos de más y el propietario quedaba fuera. |
 | 2026-10-27 | 18 | El front no inicia pruebas ni cambia el plan localmente | Solo el servidor crea la prueba, la extiende o cobra; el front pide y refleja. |
+| 2026-10-27 | 18 | El registro no se envía sin token de captcha válido y no promete días de prueba que el servidor no define | Un token inventado anulaba el captcha; las promesas comerciales deben venir del plan. |

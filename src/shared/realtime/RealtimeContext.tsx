@@ -61,6 +61,6 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
 
 export const useRealtime = () => {
   const context = useContext(RealtimeContext);
-  if (!context) throw new Error('useRealtime must be used within RealtimeProvider');
+  if (!context) throw new Error('useRealtime requiere RealtimeProvider');
   return context;
 };

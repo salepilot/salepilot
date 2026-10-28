@@ -21,7 +21,7 @@ export const computeReadiness = (): StoreSettings['readiness'] => {
     // El mock siempre ofrece envío nacional y pago contra entrega (ver storeHandlers.ts).
     delivery_method: true,
     payment_method: true,
-    visible_product: db.products.some((product) => product.inStock),
+    visible_product: db.products.some((product) => product.status === 'active' && product.inStock),
   };
   const items = (Object.keys(checks) as ReadinessKey[]).map((key) => ({ key, isMet: checks[key] }));
   return { isReady: items.every((item) => item.isMet), items };

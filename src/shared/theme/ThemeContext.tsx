@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { useMediaQuery } from '@/shared/hooks';
+import { DARK_CLASS, DARK_SCHEME_QUERY, DEFAULT_CURRENCY, DEFAULT_PRIMARY_COLOR, DEFAULT_TYPOGRAPHY } from './theme.constants';
 import { applyTenantStyles, validateHexColor, validateHttpsUrl, validateTypography, TenantCustomization } from './tenant';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
@@ -23,10 +25,6 @@ type ThemeContextType = {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const THEME_MODE_KEY = 'app_theme_mode';
-const getSystemPrefersDark = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-color-scheme: dark)').matches;
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
@@ -36,16 +34,16 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
     return 'auto';
   });
-  const [systemPrefersDark, setSystemPrefersDark] = useState(getSystemPrefersDark);
+  const systemPrefersDark = useMediaQuery(DARK_SCHEME_QUERY);
   const resolvedTheme: ResolvedTheme = themeMode === 'auto'
     ? systemPrefersDark ? 'dark' : 'light'
     : themeMode;
 
-  const [primaryColor, setPrimaryColorState] = useState('#4F46E5');
+  const [primaryColor, setPrimaryColorState] = useState(DEFAULT_PRIMARY_COLOR);
   const [logo, setLogoState] = useState<string | null>(null);
-  const [currency, setCurrency] = useState('COP');
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [exchangeRate, setExchangeRate] = useState(4100);
-  const [typography, setTypographyState] = useState<string>('system');
+  const [typography, setTypographyState] = useState<string>(DEFAULT_TYPOGRAPHY);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
@@ -53,23 +51,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', themeMode);
-    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+    document.documentElement.dataset.theme = themeMode;
+    document.documentElement.classList.toggle(DARK_CLASS, resolvedTheme === 'dark');
   }, [themeMode, resolvedTheme]);
-
-  useEffect(() => {
-    if (themeMode !== 'auto') return;
-
-    if (typeof window.matchMedia !== 'function') return;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const updateSystemTheme = (event: MediaQueryListEvent) => {
-      setSystemPrefersDark(event.matches);
-    };
-
-    setSystemPrefersDark(mediaQuery.matches);
-    mediaQuery.addEventListener('change', updateSystemTheme);
-    return () => mediaQuery.removeEventListener('change', updateSystemTheme);
-  }, [themeMode]);
 
   const setPrimaryColor = useCallback((color: string) => {
     const valid = validateHexColor(color);
@@ -170,6 +154,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme must be used within ThemeProvider');
+  if (!context) throw new Error('useTheme requiere ThemeProvider');
   return context;
 };

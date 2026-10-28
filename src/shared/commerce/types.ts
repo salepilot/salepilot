@@ -35,6 +35,8 @@ export type Product = {
   name: string;
   slug: string;
   descriptionHtml: string;
+  seoTitle: string;
+  seoDescription: string;
   priceCop: number;
   price: Money;
   previousPriceCop?: number | null;

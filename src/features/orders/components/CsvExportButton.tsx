@@ -13,6 +13,8 @@ interface CsvExportButtonProps {
   className?: string;
 }
 
+const CSV_KEYS = { orderNumber: 'orderNumber', customerName: 'customerName', customerPhone: 'customerPhone', orderStatus: 'orderStatus', paymentStatus: 'paymentStatus', total: 'total', createdAt: 'createdAt' } as const;
+
 /** Exporta lo que se ve en pantalla. Sin filas, el botón queda deshabilitado (no hay alertas del navegador). */
 export const CsvExportButton: React.FC<CsvExportButtonProps> = ({ orders, filename = CSV_FILENAME, className }) => {
   const { t } = useTranslation();
@@ -21,21 +23,21 @@ export const CsvExportButton: React.FC<CsvExportButtonProps> = ({ orders, filena
   const handleExport = () => {
     if (isEmpty) return;
     const columns = [
-      { key: 'orderNumber', header: t('ordersUi.csv.colNumber') },
-      { key: 'customerName', header: t('ordersUi.csv.colCustomer') },
-      { key: 'customerPhone', header: t('ordersUi.csv.colPhone') },
+      { key: CSV_KEYS.orderNumber, header: t('ordersUi.csv.colNumber') },
+      { key: CSV_KEYS.customerName, header: t('ordersUi.csv.colCustomer') },
+      { key: CSV_KEYS.customerPhone, header: t('ordersUi.csv.colPhone') },
       {
-        key: 'orderStatus',
+        key: CSV_KEYS.orderStatus,
         header: t('ordersUi.csv.colOrderStatus'),
         getValue: (row: OrderViewModel) => t(ORDER_STATUS_LABEL[row.orderStatus]),
       },
       {
-        key: 'paymentStatus',
+        key: CSV_KEYS.paymentStatus,
         header: t('ordersUi.csv.colPaymentStatus'),
         getValue: (row: OrderViewModel) => t(PAYMENT_STATUS_LABEL[row.paymentStatus]),
       },
-      { key: 'total', header: t('ordersUi.csv.colTotal'), getValue: (row: OrderViewModel) => row.total.amount },
-      { key: 'createdAt', header: t('ordersUi.csv.colCreated'), getValue: (row: OrderViewModel) => row.createdAt.toISOString() },
+      { key: CSV_KEYS.total, header: t('ordersUi.csv.colTotal'), getValue: (row: OrderViewModel) => row.total.amount },
+      { key: CSV_KEYS.createdAt, header: t('ordersUi.csv.colCreated'), getValue: (row: OrderViewModel) => row.createdAt.toISOString() },
     ];
     downloadCsv(filename, generateCsv(orders, columns));
   };

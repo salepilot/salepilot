@@ -1,3 +1,5 @@
+import { CSS_VARS, FONT_STACKS } from './theme.constants';
+
 export type AllowedTenantTypography = 'system' | 'inter' | 'roboto' | 'poppins';
 
 export interface TenantCustomization {
@@ -78,10 +80,7 @@ export function validateHttpsUrl(url: string | undefined): string | null {
 }
 
 export function validateTypography(font: string | undefined): AllowedTenantTypography {
-  if (font && ALLOWED_TYPOGRAPHIES.includes(font as AllowedTenantTypography)) {
-    return font as AllowedTenantTypography;
-  }
-  return 'system';
+  return ALLOWED_TYPOGRAPHIES.find((allowed) => allowed === font) ?? 'system';
 }
 
 export function applyTenantStyles(customization: TenantCustomization) {
@@ -90,19 +89,15 @@ export function applyTenantStyles(customization: TenantCustomization) {
   const validColor = validateHexColor(customization.primaryColor);
   if (validColor) {
     const foregroundColor = getAccessibleTextColor(validColor);
-    root.style.setProperty('--color-primary', validColor);
-    root.style.setProperty('--color-primary-hover', mixHexColors(validColor, foregroundColor, 0.12));
-    root.style.setProperty('--color-primary-contrast', foregroundColor);
+    root.style.setProperty(CSS_VARS.primary, validColor);
+    root.style.setProperty(CSS_VARS.primaryHover, mixHexColors(validColor, foregroundColor, 0.12));
+    root.style.setProperty(CSS_VARS.primaryContrast, foregroundColor);
   }
 
   const validFont = validateTypography(customization.typography);
-  if (validFont === 'inter') {
-    root.style.setProperty('font-family', "'Inter', system-ui, sans-serif");
-  } else if (validFont === 'roboto') {
-    root.style.setProperty('font-family', "'Roboto', system-ui, sans-serif");
-  } else if (validFont === 'poppins') {
-    root.style.setProperty('font-family', "'Poppins', system-ui, sans-serif");
+  if (validFont === 'inter' || validFont === 'roboto' || validFont === 'poppins') {
+    root.style.setProperty(CSS_VARS.fontFamily, FONT_STACKS[validFont]);
   } else {
-    root.style.removeProperty('font-family');
+    root.style.removeProperty(CSS_VARS.fontFamily);
   }
 }

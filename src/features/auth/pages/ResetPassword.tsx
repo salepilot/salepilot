@@ -3,15 +3,18 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, Badge, Button } from '@/shared/ui';
 import { KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { AUTH_PATHS } from '@/app/router/paths';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
 import { useResetPasswordMutation } from '../api/useAuthApi';
 import { type ResetPasswordFormValues } from '../model/validation';
+
+const TOKEN_PARAM = 'token';
 
 export const ResetPassword = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  const token = searchParams.get(TOKEN_PARAM);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const resetPasswordMutation = useResetPasswordMutation();
@@ -28,7 +31,7 @@ export const ResetPassword = () => {
         password: data.password,
       });
       setIsSuccess(true);
-    } catch (err) {
+    } catch {
       setError(t('auth.linkExpiredOrInvalid'));
     }
   };
@@ -46,7 +49,7 @@ export const ResetPassword = () => {
               {t('auth.passwordResetSuccess')}
             </p>
           </div>
-          <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
+          <Button variant="primary" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
             {t('auth.goToLogin')}
           </Button>
         </Card>
@@ -67,7 +70,7 @@ export const ResetPassword = () => {
               {t('auth.invalidLinkDesc')}
             </p>
           </div>
-          <Button variant="outline" fullWidth onClick={() => navigate('/forgot-password')}>
+          <Button variant="outline" fullWidth onClick={() => navigate(AUTH_PATHS.forgotPassword)}>
             {t('auth.requestNewLink')}
           </Button>
         </Card>
@@ -99,7 +102,7 @@ export const ResetPassword = () => {
 
         <div className="text-center">
           <Link
-            to="/login"
+            to={AUTH_PATHS.login}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

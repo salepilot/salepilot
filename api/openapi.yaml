@@ -1590,6 +1590,301 @@ paths:
                   nextCursor:
                     type: [string, "null"]
 
+  /catalog/products:
+    get:
+      summary: Listar productos administrables del catálogo
+      operationId: listCatalogProducts
+      x-roles: [owner, admin, viewer]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CatalogProductStatus'
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: collectionId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Productos del catálogo para administración
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CatalogProduct'
+                  nextCursor:
+                    type: [string, "null"]
+                  total:
+                    type: integer
+                    minimum: 0
+    post:
+      summary: Crear producto
+      operationId: createCatalogProduct
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogProductInput'
+      responses:
+        '201':
+          description: Producto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogProduct'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /catalog/products/taxonomy:
+    get:
+      summary: Obtener categorías y colecciones disponibles
+      operationId: getCatalogTaxonomy
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Categorías y colecciones del catálogo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [categories, collections]
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CatalogCategory'
+                  collections:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CatalogCollection'
+
+  /catalog/products/{id}:
+    patch:
+      summary: Actualizar producto
+      operationId: updateCatalogProduct
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogProductInput'
+      responses:
+        '200':
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogProduct'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+    delete:
+      summary: Eliminar producto
+      operationId: deleteCatalogProduct
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Producto eliminado
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /catalog/products/bulk:
+    post:
+      summary: Aplicar una acción a varios productos
+      operationId: bulkUpdateCatalogProducts
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productIds, action]
+              properties:
+                productIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                action:
+                  type: string
+                  enum: [activate, draft, archive]
+      responses:
+        '200':
+          description: Productos actualizados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updatedCount]
+                properties:
+                  updatedCount:
+                    type: integer
+
+  /catalog/products/{id}/inventory-adjustments:
+    post:
+      summary: Ajustar inventario de una variante
+      operationId: adjustCatalogInventory
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variantId, delta, reason]
+              properties:
+                variantId:
+                  type: string
+                delta:
+                  type: integer
+                  description: Unidades que se suman o restan al inventario disponible.
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 240
+      responses:
+        '200':
+          description: Inventario ajustado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogProduct'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/products/import:
+    post:
+      summary: Importar productos desde un CSV validado
+      operationId: importCatalogProducts
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/CatalogProductInput'
+      responses:
+        '200':
+          description: Resultado de la importación
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [importedCount, errors]
+                properties:
+                  importedCount:
+                    type: integer
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [row, message]
+                      properties:
+                        row:
+                          type: integer
+                        message:
+                          type: string
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/products/export:
+    get:
+      summary: Exportar productos filtrados en CSV
+      operationId: exportCatalogProducts
+      x-roles: [owner, admin, viewer]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CatalogProductStatus'
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: collectionId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Archivo CSV de productos
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+
   /store/products:
     get:
       summary: Buscar y filtrar catálogo de productos con facets
@@ -2281,6 +2576,203 @@ components:
       bearerFormat: JWT
 
   schemas:
+    CatalogProductStatus:
+      type: string
+      enum: [draft, active, archived]
+
+    CatalogCategory:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+
+    CatalogCollection:
+      type: object
+      required: [id, name, productCount]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        productCount:
+          type: integer
+          minimum: 0
+
+    CatalogProductImage:
+      type: object
+      required: [url, altText]
+      properties:
+        url:
+          type: string
+          format: uri
+        altText:
+          type: string
+          maxLength: 250
+
+    CatalogProductVariant:
+      type: object
+      required: [id, title, sku, priceCop, compareAtPriceCop, quantity, options]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        sku:
+          type: string
+          maxLength: 100
+        priceCop:
+          type: integer
+          minimum: 0
+        compareAtPriceCop:
+          type: [integer, "null"]
+          minimum: 0
+        quantity:
+          type: integer
+          minimum: 0
+        options:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            maxLength: 100
+
+    CatalogProductVariantInput:
+      type: object
+      required: [title, sku, priceCop, compareAtPriceCop, quantity, options]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        sku:
+          type: string
+          maxLength: 100
+        priceCop:
+          type: integer
+          minimum: 0
+        compareAtPriceCop:
+          type: [integer, "null"]
+          minimum: 0
+        quantity:
+          type: integer
+          minimum: 0
+        options:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            maxLength: 100
+
+    CatalogProductInput:
+      type: object
+      required: [title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory]
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 180
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 180
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        descriptionHtml:
+          type: string
+          maxLength: 20000
+        status:
+          $ref: '#/components/schemas/CatalogProductStatus'
+        categoryId:
+          type: [string, "null"]
+        collectionIds:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 80
+        images:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CatalogProductImage'
+        seoTitle:
+          type: string
+          maxLength: 70
+        seoDescription:
+          type: string
+          maxLength: 320
+        optionNames:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+        variants:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CatalogProductVariantInput'
+        trackInventory:
+          type: boolean
+
+    CatalogProduct:
+      type: object
+      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        slug:
+          type: string
+        descriptionHtml:
+          type: string
+        status:
+          $ref: '#/components/schemas/CatalogProductStatus'
+        categoryId:
+          type: [string, "null"]
+        collectionIds:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogProductImage'
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        optionNames:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogProductVariant'
+        trackInventory:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
     StoreSettings:
       type: object
       required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness]
@@ -3078,7 +3570,7 @@ components:
 
     StoreProductDetail:
       type: object
-      required: [id, name, slug, descriptionHtml, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
+      required: [id, name, slug, descriptionHtml, seoTitle, seoDescription, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
       properties:
         id:
           type: string
@@ -3092,6 +3584,12 @@ components:
         descriptionHtml:
           type: string
           example: <p>Chaqueta en 100% cuero ovino con forro térmico interno.</p>
+        seoTitle:
+          type: string
+          maxLength: 70
+        seoDescription:
+          type: string
+          maxLength: 320
         priceCop:
           type: integer
           example: 19900000

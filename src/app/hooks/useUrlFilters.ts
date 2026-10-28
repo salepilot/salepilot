@@ -1,6 +1,9 @@
 import { useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+/** Nombres de los parámetros de URL (identificadores, no texto visible). */
+const URL_PARAMS = { page: 'page', limit: 'limit', query: 'q' } as const;
+
 export interface UrlFiltersOptions {
   defaultPage?: number;
   defaultLimit?: number;
@@ -10,16 +13,16 @@ export function useUrlFilters(options: UrlFiltersOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = useMemo(() => {
-    const p = parseInt(searchParams.get('page') || '', 10);
+    const p = parseInt(searchParams.get(URL_PARAMS.page) || '', 10);
     return isNaN(p) || p < 1 ? (options.defaultPage || 1) : p;
   }, [searchParams, options.defaultPage]);
 
   const limit = useMemo(() => {
-    const l = parseInt(searchParams.get('limit') || '', 10);
+    const l = parseInt(searchParams.get(URL_PARAMS.limit) || '', 10);
     return isNaN(l) || l < 1 ? (options.defaultLimit || 10) : l;
   }, [searchParams, options.defaultLimit]);
 
-  const query = useMemo(() => searchParams.get('q') || '', [searchParams]);
+  const query = useMemo(() => searchParams.get(URL_PARAMS.query) || '', [searchParams]);
 
   const getParam = useCallback((key: string): string => {
     return searchParams.get(key) || '';
@@ -52,7 +55,7 @@ export function useUrlFilters(options: UrlFiltersOptions = {}) {
   }, [setSearchParams]);
 
   const setPage = useCallback((newPage: number) => {
-    setParam('page', newPage > 1 ? newPage : null);
+    setParam(URL_PARAMS.page, newPage > 1 ? newPage : null);
   }, [setParam]);
 
   const setQuery = useCallback((newQuery: string) => {

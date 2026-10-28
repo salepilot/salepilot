@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from '@/shared/i18n';
+import { DIALOG_MAX_WIDTH } from './overlay.styles';
 import { X } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
 
@@ -21,6 +23,7 @@ export const Dialog: React.FC<DialogProps> = ({
   maxWidth = 'md',
   showCloseButton = true,
 }) => {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -33,10 +36,10 @@ export const Dialog: React.FC<DialogProps> = ({
           if (typeof dialog.showModal === 'function' && !dialog.showModal.toString().includes('Not implemented')) {
             dialog.showModal();
           } else {
-            dialog.setAttribute('open', '');
+            dialog.open = true;
           }
         } catch {
-          dialog.setAttribute('open', '');
+          dialog.open = true;
         }
       }
     } else {
@@ -45,10 +48,10 @@ export const Dialog: React.FC<DialogProps> = ({
           if (typeof dialog.close === 'function' && !dialog.close.toString().includes('Not implemented')) {
             dialog.close();
           } else {
-            dialog.removeAttribute('open');
+            dialog.open = false;
           }
         } catch {
-          dialog.removeAttribute('open');
+          dialog.open = false;
         }
       }
     }
@@ -65,14 +68,6 @@ export const Dialog: React.FC<DialogProps> = ({
     }
   };
 
-  const maxWidthClasses = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    full: 'max-w-4xl',
-  };
-
   if (!isOpen) return null;
 
   return (
@@ -80,7 +75,7 @@ export const Dialog: React.FC<DialogProps> = ({
       ref={dialogRef}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
-      className={`w-[calc(100%-2rem)] ${maxWidthClasses[maxWidth]} p-0 rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm transition-all overflow-hidden my-auto mx-auto inset-0`}
+      className={`w-[calc(100%-2rem)] ${DIALOG_MAX_WIDTH[maxWidth]} p-0 rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm transition-all overflow-hidden my-auto mx-auto inset-0`}
     >
       <div className="p-5 sm:p-6 flex flex-col max-h-[85dvh] overflow-y-auto">
         {(title || showCloseButton) && (
@@ -99,7 +94,7 @@ export const Dialog: React.FC<DialogProps> = ({
             </div>
             {showCloseButton && (
               <IconButton
-                aria-label="Cerrar ventana modal"
+                aria-label={t('ui.closeDialog')}
                 variant="ghost"
                 size="sm"
                 onClick={onClose}

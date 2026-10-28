@@ -44,29 +44,34 @@ const runCheck = async (key: HealthCheckKey): Promise<HealthState> => {
   }
 };
 
+/** Lanza todas las comprobaciones y va publicando cada resultado cuando llega. */
+const executeChecks = async (publish: (update: (current: HealthResults) => HealthResults) => void): Promise<void> => {
+  await Promise.all(
+    HEALTH_CHECKS.map(async (key) => {
+      const result = await runCheck(key);
+      publish((current) => ({ ...current, [key]: result }));
+    }),
+  );
+};
+
 /**
  * Comprobaciones reales desde el navegador: se llama a servicios de lectura del propio API y se mide
  * el tiempo de respuesta. No se muestran porcentajes de disponibilidad ni servicios que no se consultan.
  */
 export const useHealthChecks = () => {
   const [results, setResults] = useState<HealthResults>(initialResults);
-  const [isRunning, setIsRunning] = useState(false);
+  const [isRunning, setIsRunning] = useState(true);
 
-  const run = useCallback(async () => {
+  useEffect(() => {
+    void executeChecks(setResults).then(() => setIsRunning(false));
+  }, []);
+
+  const rerun = useCallback(async () => {
     setIsRunning(true);
     setResults(initialResults());
-    await Promise.all(
-      HEALTH_CHECKS.map(async (key) => {
-        const result = await runCheck(key);
-        setResults((current) => ({ ...current, [key]: result }));
-      }),
-    );
+    await executeChecks(setResults);
     setIsRunning(false);
   }, []);
 
-  useEffect(() => {
-    void run();
-  }, [run]);
-
-  return { results, isRunning, rerun: run };
+  return { results, isRunning, rerun };
 };

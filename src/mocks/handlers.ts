@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { db } from './db';
 import { getDevState, getServerTime } from './devState';
 import { storeHandlers } from './storeHandlers';
+import { catalogHandlers } from './catalogHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
@@ -10,6 +11,7 @@ import { conversationsHandlers } from './conversationsHandlers';
 
 export const handlers = [
   ...storeHandlers,
+  ...catalogHandlers,
   ...storeSettingsHandlers,
   ...ordersHandlers,
   ...channelsHandlers,

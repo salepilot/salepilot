@@ -150,7 +150,7 @@ describe('MSW & Data Layer Global Handling', () => {
 
     // Flujo real: carrito -> checkout -> completar dos veces con la misma Idempotency-Key
     const { data: cart } = await apiClient.POST('/store/carts', {});
-    const productId = db.products[0]?.id ?? '';
+    const productId = db.products.find((product) => product.status === 'active')?.id ?? '';
     await apiClient.POST('/store/carts/{id}/items', {
       params: { path: { id: cart?.id ?? '' } },
       body: { productId, variantId: null, quantity: 2 },

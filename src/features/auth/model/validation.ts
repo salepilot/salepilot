@@ -1,24 +1,29 @@
 import { z } from 'zod';
+import type { TranslationKey } from '@/shared/i18n/types';
 
-export const loginSchema = z.object({
-  email: z.string().min(1, 'Correo electrónico inválido').email('Correo electrónico inválido'),
-  password: z.string().min(1, 'La contraseña es requerida'),
-});
+const PASSWORD_MIN = 8;
+const CONFIRM_FIELD = ['confirmPassword'];
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
+type Translate = (key: TranslationKey) => string;
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().email('Correo electrónico inválido'),
-});
+export const createLoginSchema = (t: Translate) =>
+  z.object({
+    email: z.string().min(1, t('auth.validation.emailInvalid')).email(t('auth.validation.emailInvalid')),
+    password: z.string().min(1, t('auth.validation.passwordRequired')),
+  });
+export type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
-export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+export const createForgotPasswordSchema = (t: Translate) => z.object({ email: z.string().email(t('auth.validation.emailInvalid')) });
+export type ForgotPasswordFormValues = z.infer<ReturnType<typeof createForgotPasswordSchema>>;
 
-export const resetPasswordSchema = z.object({
-  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
-  confirmPassword: z.string().min(1, 'Por favor confirma tu contraseña'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Las contraseñas no coinciden',
-  path: ['confirmPassword'],
-});
-
-export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+export const createResetPasswordSchema = (t: Translate) =>
+  z
+    .object({
+      password: z.string().min(PASSWORD_MIN, t('auth.validation.passwordMin')),
+      confirmPassword: z.string().min(1, t('auth.validation.confirmRequired')),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t('auth.validation.passwordsDiffer'),
+      path: CONFIRM_FIELD,
+    });
+export type ResetPasswordFormValues = z.infer<ReturnType<typeof createResetPasswordSchema>>;

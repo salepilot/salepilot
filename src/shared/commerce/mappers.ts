@@ -55,6 +55,8 @@ export const mapProductDetail = (dto: StoreProductDetail): Product => {
     name: dto.name,
     slug: dto.slug,
     descriptionHtml: dto.descriptionHtml,
+    seoTitle: dto.seoTitle,
+    seoDescription: dto.seoDescription,
     priceCop: dto.priceCop,
     price: mapToMoney(dto.priceCop),
     previousPriceCop: dto.previousPriceCop,

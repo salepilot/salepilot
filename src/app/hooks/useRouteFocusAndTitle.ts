@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { t } from '@/shared/i18n';
+import { MAIN_CONTENT_ID, MAIN_HEADING_SELECTOR, makeFocusable } from './focus.constants';
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Inicio | SalePilot',
@@ -55,31 +57,25 @@ export function useRouteFocusAndTitle(
   useEffect(() => {
     // 1. Update document title
     const currentPath = location.pathname;
-    const title = customTitle || ROUTE_TITLES[currentPath] || 'SalePilot | Panel de Ventas Bot';
+    const title = customTitle || ROUTE_TITLES[currentPath] || t('common.appName');
     document.title = title;
 
     // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes
     const timer = setTimeout(() => {
       if (focusRef?.current) {
-        if (!focusRef.current.getAttribute('tabindex')) {
-          focusRef.current.setAttribute('tabindex', '-1');
-        }
+        makeFocusable(focusRef.current);
         focusRef.current.focus();
         return;
       }
 
-      const h1Element = document.querySelector<HTMLHeadingElement>('main h1, #main-content h1, h1');
+      const h1Element = document.querySelector<HTMLHeadingElement>(MAIN_HEADING_SELECTOR);
       if (h1Element) {
-        if (!h1Element.getAttribute('tabindex')) {
-          h1Element.setAttribute('tabindex', '-1');
-        }
+        makeFocusable(h1Element);
         h1Element.focus();
       } else {
-        const mainElement = document.getElementById('main-content');
+        const mainElement = document.getElementById(MAIN_CONTENT_ID);
         if (mainElement) {
-          if (!mainElement.getAttribute('tabindex')) {
-            mainElement.setAttribute('tabindex', '-1');
-          }
+          makeFocusable(mainElement);
           mainElement.focus();
         }
       }

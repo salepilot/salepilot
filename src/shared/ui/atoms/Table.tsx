@@ -17,7 +17,6 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     </div>
   )
 );
-Table.displayName = 'Table';
 
 export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className = '', children, ...props }, ref) => (
@@ -26,7 +25,6 @@ export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLA
     </thead>
   )
 );
-TableHeader.displayName = 'TableHeader';
 
 export const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className = '', children, ...props }, ref) => (
@@ -35,7 +33,6 @@ export const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAtt
     </tbody>
   )
 );
-TableBody.displayName = 'TableBody';
 
 export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
   ({ className = '', children, ...props }, ref) => (
@@ -48,7 +45,6 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
     </tr>
   )
 );
-TableRow.displayName = 'TableRow';
 
 export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
   ({ className = '', children, ...props }, ref) => (
@@ -62,7 +58,6 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
     </th>
   )
 );
-TableHead.displayName = 'TableHead';
 
 export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className = '', children, ...props }, ref) => (
@@ -75,4 +70,3 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttr
     </td>
   )
 );
-TableCell.displayName = 'TableCell';

@@ -853,6 +853,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar productos administrables del catálogo */
+        get: operations["listCatalogProducts"];
+        put?: never;
+        /** Crear producto */
+        post: operations["createCatalogProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener categorías y colecciones disponibles */
+        get: operations["getCatalogTaxonomy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar producto */
+        delete: operations["deleteCatalogProduct"];
+        options?: never;
+        head?: never;
+        /** Actualizar producto */
+        patch: operations["updateCatalogProduct"];
+        trace?: never;
+    };
+    "/catalog/products/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar una acción a varios productos */
+        post: operations["bulkUpdateCatalogProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/{id}/inventory-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajustar inventario de una variante */
+        post: operations["adjustCatalogInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importar productos desde un CSV validado */
+        post: operations["importCatalogProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportar productos filtrados en CSV */
+        get: operations["exportCatalogProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store/products": {
         parameters: {
             query?: never;
@@ -1164,6 +1285,74 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        CatalogProductStatus: "draft" | "active" | "archived";
+        CatalogCategory: {
+            id: string;
+            name: string;
+        };
+        CatalogCollection: {
+            id: string;
+            name: string;
+            productCount: number;
+        };
+        CatalogProductImage: {
+            /** Format: uri */
+            url: string;
+            altText: string;
+        };
+        CatalogProductVariant: {
+            id: string;
+            title: string;
+            sku: string;
+            priceCop: number;
+            compareAtPriceCop: number | null;
+            quantity: number;
+            options: string[];
+        };
+        CatalogProductVariantInput: {
+            title: string;
+            sku: string;
+            priceCop: number;
+            compareAtPriceCop: number | null;
+            quantity: number;
+            options: string[];
+        };
+        CatalogProductInput: {
+            title: string;
+            slug: string;
+            descriptionHtml: string;
+            status: components["schemas"]["CatalogProductStatus"];
+            categoryId: string | null;
+            collectionIds: string[];
+            tags: string[];
+            images: components["schemas"]["CatalogProductImage"][];
+            seoTitle: string;
+            seoDescription: string;
+            optionNames: string[];
+            variants: components["schemas"]["CatalogProductVariantInput"][];
+            trackInventory: boolean;
+        };
+        CatalogProduct: {
+            id: string;
+            title: string;
+            slug: string;
+            descriptionHtml: string;
+            status: components["schemas"]["CatalogProductStatus"];
+            categoryId: string | null;
+            collectionIds: string[];
+            tags: string[];
+            images: components["schemas"]["CatalogProductImage"][];
+            seoTitle: string;
+            seoDescription: string;
+            optionNames: string[];
+            variants: components["schemas"]["CatalogProductVariant"][];
+            trackInventory: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         StoreSettings: {
             /**
              * @example draft
@@ -1738,6 +1927,8 @@ export interface components {
             slug: string;
             /** @example <p>Chaqueta en 100% cuero ovino con forro térmico interno.</p> */
             descriptionHtml: string;
+            seoTitle: string;
+            seoDescription: string;
             /** @example 19900000 */
             priceCop: number;
             /** @example 24900000 */
@@ -3609,6 +3800,255 @@ export interface operations {
                         items: components["schemas"]["StoreCategory"][];
                         nextCursor: string | null;
                     };
+                };
+            };
+        };
+    };
+    listCatalogProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CatalogProductStatus"];
+                categoryId?: string;
+                collectionId?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Productos del catálogo para administración */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CatalogProduct"][];
+                        nextCursor: string | null;
+                        total: number;
+                    };
+                };
+            };
+        };
+    };
+    createCatalogProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProductInput"];
+            };
+        };
+        responses: {
+            /** @description Producto creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProduct"];
+                };
+            };
+            409: components["responses"]["409Error"];
+        };
+    };
+    getCatalogTaxonomy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categorías y colecciones del catálogo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        categories: components["schemas"]["CatalogCategory"][];
+                        collections: components["schemas"]["CatalogCollection"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteCatalogProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Producto eliminado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateCatalogProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProductInput"];
+            };
+        };
+        responses: {
+            /** @description Producto actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProduct"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    bulkUpdateCatalogProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    productIds: string[];
+                    /** @enum {string} */
+                    action: "activate" | "draft" | "archive";
+                };
+            };
+        };
+        responses: {
+            /** @description Productos actualizados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        updatedCount: number;
+                    };
+                };
+            };
+        };
+    };
+    adjustCatalogInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    variantId: string;
+                    /** @description Unidades que se suman o restan al inventario disponible. */
+                    delta: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Inventario ajustado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProduct"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    importCatalogProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: components["schemas"]["CatalogProductInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Resultado de la importación */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        importedCount: number;
+                        errors: {
+                            row: number;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["422Error"];
+        };
+    };
+    exportCatalogProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CatalogProductStatus"];
+                categoryId?: string;
+                collectionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo CSV de productos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
         };

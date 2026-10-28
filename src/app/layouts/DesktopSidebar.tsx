@@ -1,4 +1,4 @@
-import { ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronsLeft } from 'lucide-react';
 import { SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ALL_NAV_ITEMS, isNavItemActive, type NavItem } from './navigation';
@@ -44,7 +44,7 @@ const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
       )}
       <item.icon
         className={`shrink-0 ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
-        aria-hidden="true"
+        aria-hidden
       />
       {isOpen && <span className="truncate">{label}</span>}
     </SmartLink>

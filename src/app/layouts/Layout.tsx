@@ -48,7 +48,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { themeMode, resolvedTheme, setThemeMode } = useTheme();
+  const { resolvedTheme, setThemeMode } = useTheme();
   const { logout, user } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const { isOffline } = useRouteFocusAndTitle();

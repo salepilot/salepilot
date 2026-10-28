@@ -22,9 +22,12 @@ const REALTIME_LABELS = {
   disconnected: 'health.realtimeDisconnected',
 } as const satisfies Record<string, TranslationKey>;
 
+const NAVIGATION_ENTRY = 'navigation';
+const VARIANT = { neutral: 'neutral', danger: 'danger', warning: 'warning', success: 'success' } as const;
+
 /** Tiempo que tardó en cargar esta pestaña, según el navegador (no es una estimación). */
 const pageLoadMs = (): number | null => {
-  const [navigation] = performance.getEntriesByType('navigation');
+  const [navigation] = performance.getEntriesByType(NAVIGATION_ENTRY);
   return navigation ? Math.round(navigation.duration) : null;
 };
 
@@ -36,11 +39,11 @@ export const AppHealth: React.FC = () => {
   const loadMs = pageLoadMs();
 
   const describe = (state: HealthState) => {
-    if (state.status === 'checking') return { label: t('health.checking'), variant: 'neutral' as const };
-    if (state.status === 'error') return { label: t('health.unavailable'), variant: 'danger' as const };
+    if (state.status === 'checking') return { label: t('health.checking'), variant: VARIANT.neutral };
+    if (state.status === 'error') return { label: t('health.unavailable'), variant: VARIANT.danger };
     return state.latencyMs > SLOW_THRESHOLD_MS
-      ? { label: t('health.slow'), variant: 'warning' as const }
-      : { label: t('health.operational'), variant: 'success' as const };
+      ? { label: t('health.slow'), variant: VARIANT.warning }
+      : { label: t('health.operational'), variant: VARIANT.success };
   };
 
   return (

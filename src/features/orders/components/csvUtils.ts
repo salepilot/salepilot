@@ -42,8 +42,8 @@ export function downloadCsv(filename: string, csvContent: string) {
   const blob = new Blob([CSV_BOM + csvContent], { type: CSV_MIME });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', filename);
+  link.href = url;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

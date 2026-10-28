@@ -27,7 +27,15 @@ export interface ProductFixture {
   stock: number;
   variants: ProductVariant[];
   tags: string[];
+  status: 'draft' | 'active' | 'archived';
+  categoryId: string | null;
+  collectionIds: string[];
+  optionNames: string[];
+  trackInventory: boolean;
+  seoTitle: string;
+  seoDescription: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 export const categoriesFixture = [
@@ -36,6 +44,12 @@ export const categoriesFixture = [
   { id: 'cat_accesorios', name: 'Accesorios', slug: 'accesorios', productCount: 25 },
   { id: 'cat_cafe', name: 'Café y Gourmet', slug: 'cafe-y-gourmet', productCount: 20 },
   { id: 'cat_hogar', name: 'Hogar', slug: 'hogar', productCount: 15 },
+];
+
+export const collectionsFixture = [
+  { id: 'col_featured', name: 'Destacados' },
+  { id: 'col_new', name: 'Novedades' },
+  { id: 'col_clearance', name: 'Liquidación' },
 ];
 
 const categoryNames = categoriesFixture.map((c) => c.name);
@@ -92,6 +106,14 @@ export const productsFixture: ProductFixture[] = Array.from({ length: 130 }, (_,
       },
     ],
     tags: [category.toLowerCase(), index % 2 === 0 ? 'destacado' : 'nuevo'],
+    status: index % 13 === 0 ? 'draft' : 'active',
+    categoryId: categoriesFixture.find((item) => item.name === category)?.id ?? null,
+    collectionIds: index % 2 === 0 ? ['col_featured'] : ['col_new'],
+    optionNames: ['Talla'],
+    trackInventory: true,
+    seoTitle: name,
+    seoDescription: `Información de ${name}.`,
     createdAt: new Date(Date.now() - index * 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - index * 3600000).toISOString(),
   };
 });

@@ -1,10 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { loginSchema, type LoginFormValues } from '../model/validation';
+import { createLoginSchema, type LoginFormValues } from '../model/validation';
 import { FormField, Input, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 interface LoginFormProps {
   onSubmit: (data: LoginFormValues) => void;
@@ -14,13 +14,14 @@ interface LoginFormProps {
 export const LoginForm = ({ onSubmit, isLoading }: LoginFormProps) => {
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
+  const schema = useMemo(() => createLoginSchema(t), [t]);
   
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(schema),
   });
 
   return (

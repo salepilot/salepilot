@@ -1,77 +1,68 @@
+import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
 import { Button, Card, Badge } from '@/shared/ui';
-import type { UserRole } from '@/shared/entitlements';
+import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
+import { PANEL_PATHS } from '@/app/router/paths';
 
 interface ForbiddenPageProps {
-  requiredRoles?: (UserRole | 'owner' | 'agent' | 'manager')[];
+  requiredRoles?: readonly string[];
   userRole?: string | undefined;
-  requestId?: string;
+  /** Id de solicitud del servidor; si no hay, no se muestra ninguno. */
+  requestId?: string | undefined;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: 'Propietario (Owner)',
-  admin: 'Administrador (Admin)',
-  agent: 'Agente de Ventas (Agent)',
-  manager: 'Gerente (Manager)',
-  viewer: 'Visualizador (Viewer)',
+const ROLE_LABEL: Record<string, TranslationKey> = {
+  owner: 'errorPages.roles.owner',
+  admin: 'errorPages.roles.admin',
+  agent: 'errorPages.roles.agent',
+  manager: 'errorPages.roles.manager',
+  viewer: 'errorPages.roles.viewer',
 };
 
-export const ForbiddenPage = ({
-  requiredRoles = ['admin'],
-  userRole,
-  requestId = 'req-403-access-denied',
-}: ForbiddenPageProps) => {
+export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: ForbiddenPageProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const h1Ref = useRef<HTMLHeadingElement>(null);
 
-  const formattedRequired = requiredRoles
-    .map((r) => ROLE_LABELS[r] || r)
-    .join(' o ');
+  useEffect(() => {
+    h1Ref.current?.focus();
+  }, []);
 
-  const currentUserRoleLabel = userRole ? (ROLE_LABELS[userRole] || userRole) : 'Rol no asignado';
+  const roleName = (role: string): string => {
+    const key = ROLE_LABEL[role];
+    return key ? t(key) : role;
+  };
+  const required = requiredRoles.map(roleName).join(t('errorPages.forbidden.or'));
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">
-      <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-6 shadow-xl border-amber-200 dark:border-amber-900/50">
-        <div className="w-16 h-16 rounded-2xl bg-[var(--color-warning-bg)] dark:bg-amber-950/40 text-[var(--color-warning-text)] dark:text-amber-400 mx-auto flex items-center justify-center border border-amber-200 dark:border-amber-800">
-          <ShieldAlert size={32} />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-center gap-2">
-            <Badge variant="warning">Error 403 - Sin Permiso</Badge>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--color-text)]">
-            Acceso Restringido
+      <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-6">
+        <ShieldAlert size={40} aria-hidden="true" className="mx-auto text-[var(--color-warning-text)]" />
+        <div className="space-y-2" role="alert">
+          <Badge variant="warning">{t('errorPages.forbidden.badge')}</Badge>
+          <h1 ref={h1Ref} tabIndex={-1} className="text-xl sm:text-2xl font-bold text-[var(--color-text)] outline-none">
+            {t('errorPages.forbidden.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
-            Se requiere el perfil de <strong className="text-[var(--color-text)]">{formattedRequired}</strong> para acceder a este recurso.
-          </p>
-          <div className="pt-2 p-3 bg-[var(--color-surface-subtle)] rounded-xl text-left text-xs space-y-1 border border-[var(--color-border)]">
+          {required && <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">{t('errorPages.forbidden.required', { roles: required })}</p>}
+          <div className="p-3 bg-[var(--color-surface-subtle)] rounded-xl text-left text-xs space-y-1 border border-[var(--color-border)]">
             <p>
-              <span className="font-semibold text-[var(--color-text-muted)]">Tu rol actual:</span>{' '}
-              <strong className="text-[var(--color-primary)] font-bold">{currentUserRoleLabel}</strong>
+              <span className="font-semibold text-[var(--color-text-muted)]">{t('errorPages.forbidden.currentRole')}</span>{' '}
+              <strong className="text-[var(--color-text)]">{userRole ? roleName(userRole) : t('errorPages.forbidden.noRole')}</strong>
             </p>
-            <p className="text-[11px] text-[var(--color-text-muted)] font-mono">
-              Request ID: {requestId}
-            </p>
+            {requestId && <p className="text-[var(--color-text-muted)]">{t('errorPages.forbidden.requestId', { id: requestId })}</p>}
           </div>
         </div>
-
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
-          <Button
-            variant="outline"
-            fullWidth
-            onClick={() => navigate(-1)}
-            className="text-xs"
-          >
-            <ArrowLeft size={16} className="mr-1.5" />
-            <span>Volver</span>
+          <Button variant="outline" fullWidth onClick={() => navigate(-1)}>
+            <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
+            <span>{t('errorPages.forbidden.back')}</span>
           </Button>
-          <Link to="/" className="w-full">
-            <Button variant="primary" fullWidth className="text-xs">
-              <Home size={16} className="mr-1.5" />
-              <span>Ir al inicio</span>
+          <Link to={PANEL_PATHS.root} className="w-full">
+            <Button variant="primary" fullWidth>
+              <Home size={16} aria-hidden="true" className="mr-1.5" />
+              <span>{t('errorPages.forbidden.home')}</span>
             </Button>
           </Link>
         </div>

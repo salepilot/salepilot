@@ -17,8 +17,10 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+const MISSING_PROVIDER = 'useApp requiere AppProvider';
+
 export const useApp = () => {
   const context = useContext(AppContext);
-  if (!context) throw new Error('useApp must be used within AppProvider');
+  if (!context) throw new Error(MISSING_PROVIDER);
   return context;
 };

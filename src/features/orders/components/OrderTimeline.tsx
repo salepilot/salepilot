@@ -18,6 +18,8 @@ interface TimelineEvent {
   icon: React.ReactNode;
 }
 
+const TIMELINE_IDS = { created: 'created', payment: 'payment', shipped: 'shipped', delivered: 'delivered' } as const;
+
 export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
   const { t } = useTranslation();
   const isPaid = order.paymentStatus === 'paid';
@@ -26,14 +28,14 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
 
   const events: TimelineEvent[] = [
     {
-      id: 'created',
+      id: TIMELINE_IDS.created,
       title: t('ordersUi.timeline.created'),
       date: order.createdAt,
       description: t('ordersUi.timeline.createdDesc', { number: order.orderNumber }),
       icon: <Clock aria-hidden="true" size={16} className="text-[var(--color-primary)]" />,
     },
     {
-      id: 'payment',
+      id: TIMELINE_IDS.payment,
       title: `${t('ordersUi.timeline.payment')}: ${t(PAYMENT_STATUS_LABEL[order.paymentStatus])}`,
       date: order.paidAt,
       description: [
@@ -49,7 +51,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       ),
     },
     {
-      id: 'shipped',
+      id: TIMELINE_IDS.shipped,
       title: t('ordersUi.timeline.shipping'),
       description: [
         t('ordersUi.timeline.shippingTo', { address: order.shippingAddress.address, city: order.shippingAddress.city }),
@@ -62,7 +64,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       icon: <Truck aria-hidden="true" size={16} className={isShipped ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'} />,
     },
     {
-      id: 'delivered',
+      id: TIMELINE_IDS.delivered,
       title: t('ordersUi.timeline.delivered'),
       description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
       icon: <PackageCheck aria-hidden="true" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,

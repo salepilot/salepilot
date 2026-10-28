@@ -25,6 +25,9 @@ import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
 
+const DESCRIPTION_NAME = 'description';
+const DESCRIPTION_META = 'meta[name=description]';
+
 export const ProductDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
@@ -55,9 +58,27 @@ export const ProductDetailPage: React.FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isSubmittingRef = useRef<boolean>(false);
 
-  const title = product ? `${product.name} | ${config?.businessName || t('storefront.header.title')}` : t('storefront.product.notFound');
+  const title = product
+    ? `${product.seoTitle || product.name} | ${config?.businessName || t('storefront.header.title')}`
+    : t('storefront.product.notFound');
   useRouteFocusAndTitle(title, headingRef);
 
+  useEffect(() => {
+    if (!product?.seoDescription) return;
+    let descriptionMeta = document.querySelector<HTMLMetaElement>(DESCRIPTION_META);
+    const createdMeta = descriptionMeta === null;
+    if (!descriptionMeta) {
+      descriptionMeta = document.createElement('meta');
+      descriptionMeta.name = DESCRIPTION_NAME;
+      document.head.append(descriptionMeta);
+    }
+    const previousDescription = descriptionMeta.content;
+    descriptionMeta.content = product.seoDescription;
+    return () => {
+      if (createdMeta) descriptionMeta?.remove();
+      else if (descriptionMeta) descriptionMeta.content = previousDescription;
+    };
+  }, [product?.seoDescription]);
 
 
   // Track view_item analytics

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { createMoney } from '@/shared/api/money';
@@ -17,6 +17,34 @@ import { OrderFilters } from '@/features/orders/components/OrderFilters';
 import { ProductModal } from '@/features/orders/components/ProductModal';
 import { CsvExportButton } from '@/features/orders/components/CsvExportButton';
 import { Orders } from '@/features/orders/pages/Orders';
+import type { CatalogProduct } from '@/shared/api';
+
+const mockCatalogProduct: CatalogProduct = {
+  id: 'p-1',
+  title: 'Zapatos',
+  slug: 'zapatos',
+  descriptionHtml: '',
+  status: 'draft',
+  categoryId: null,
+  collectionIds: [],
+  tags: [],
+  images: [],
+  seoTitle: '',
+  seoDescription: '',
+  optionNames: [],
+  variants: [{
+    id: 'var-1',
+    title: 'Default',
+    sku: 'ZAP-01',
+    priceCop: 120000,
+    compareAtPriceCop: null,
+    quantity: 10,
+    options: [],
+  }],
+  trackInventory: true,
+  createdAt: '2026-10-25T10:00:00.000Z',
+  updatedAt: '2026-10-25T10:00:00.000Z',
+};
 
 const mockSampleOrder: OrderViewModel = {
   id: 'ord-100',
@@ -158,7 +186,9 @@ describe('Feature: Orders Expanded Tests', () => {
           isOpen={true}
           onClose={onClose}
           onSave={onSave}
-          product={{ id: 'p-1', name: 'Zapatos', sku: 'ZAP-01', price: 120000, stock: 10 }}
+          product={mockCatalogProduct}
+          categories={[]}
+          collections={[]}
         />
       );
 
@@ -170,20 +200,44 @@ describe('Feature: Orders Expanded Tests', () => {
     it('ProductModal validates required fields and saves a valid product', async () => {
       const onClose = vi.fn();
       const onSave = vi.fn();
-      render(<ProductModal isOpen={true} onClose={onClose} onSave={onSave} />);
+      render(<ProductModal isOpen={true} onClose={onClose} onSave={onSave} categories={[]} collections={[]} />);
 
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-      expect(await screen.findByText(/Escribe el nombre del producto/)).toBeInTheDocument();
+      expect(await screen.findByText(/Escribe al menos 2 caracteres/)).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
 
-      fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Bufanda' } });
+      fireEvent.change(
+        within(screen.getByRole('region', { name: 'Información del producto' }))
+          .getByLabelText(/Nombre/),
+        { target: { value: 'Bufanda' } },
+      );
       fireEvent.change(screen.getByLabelText(/SKU/), { target: { value: 'BUF-01' } });
-      fireEvent.change(screen.getByLabelText(/Precio/), { target: { value: '35000' } });
+      fireEvent.change(screen.getByLabelText(/^Precio\s*\*?$/), { target: { value: '35000' } });
       fireEvent.change(screen.getByLabelText(/Stock/), { target: { value: '3' } });
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith({ id: '', name: 'Bufanda', sku: 'BUF-01', price: 35000, stock: 3 }));
-      expect(onClose).toHaveBeenCalled();
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+        title: 'Bufanda',
+        slug: 'bufanda',
+        descriptionHtml: '',
+        status: 'draft',
+        categoryId: null,
+        collectionIds: [],
+        tags: [],
+        images: [],
+        seoTitle: '',
+        seoDescription: '',
+        optionNames: [],
+        variants: [{
+          title: 'Default',
+          sku: 'BUF-01',
+          priceCop: 35000,
+          compareAtPriceCop: null,
+          quantity: 3,
+          options: [],
+        }],
+        trackInventory: true,
+      }));
     });
 
     it('renders CsvExportButton and handles empty state notification', () => {

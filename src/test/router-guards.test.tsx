@@ -410,8 +410,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Acceso Restringido')).toBeDefined();
-    expect(screen.getByText(/Error 403/i)).toBeDefined();
+    expect(screen.getByText('Acceso restringido')).toBeDefined();
+    expect(screen.getByText('Sin permiso')).toBeDefined();
     expect(screen.queryByText('Panel de Administración')).toBeNull();
   });
 
@@ -426,6 +426,6 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Ha ocurrido un error inesperado')).toBeDefined();
+    expect(screen.getByText('Ocurrió un error inesperado')).toBeDefined();
   });
 });

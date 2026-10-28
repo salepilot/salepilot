@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useBotConfig } from '../api/useBotConfig';
+import { BOT_LIST_PATH } from '../api/bot.constants';
+import { toFormValues } from '../model/formValues';
 import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator } from '../components/BotSimulator';
 import { useAuth } from '@/features/auth';
 import { Skeleton, ErrorState, Sheet, Button, Badge } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { Bot, Sparkles, MessageSquare, ArrowLeft } from 'lucide-react';
+import { Bot, Sparkles, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const BotConfigDetail: React.FC = () => {
@@ -40,7 +42,7 @@ export const BotConfigDetail: React.FC = () => {
     );
   }
 
-  const currentRole = user?.role || 'owner';
+  const formValues = toFormValues(config);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-24">
@@ -49,7 +51,7 @@ export const BotConfigDetail: React.FC = () => {
         <div>
           <button
             type="button"
-            onClick={() => navigate('/bots')}
+            onClick={() => navigate(BOT_LIST_PATH)}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
           >
             <ArrowLeft size={14} />
@@ -86,7 +88,7 @@ export const BotConfigDetail: React.FC = () => {
         <div className="lg:col-span-7">
           <BotConfigForm
             initialConfig={config}
-            userRole={currentRole}
+            userRole={user?.role}
           />
         </div>
 
@@ -102,24 +104,7 @@ export const BotConfigDetail: React.FC = () => {
             </div>
 
             <BotSimulator
-              config={{
-                botName: config.botName,
-                tone: config.tone,
-                language: config.language,
-                welcomeMessage: config.welcomeMessage,
-                shippingPolicy: config.shippingPolicy,
-                returnPolicy: config.returnPolicy,
-                outsideHoursMessage: config.outsideHoursMessage,
-                businessHours: config.businessHours,
-                autoHandoffEnabled: config.autoHandoffEnabled,
-                maxUnansweredMessages: config.maxUnansweredMessages,
-                handoffTriggers: config.handoffTriggers,
-                handoffMessage: config.handoffMessage,
-                quickReplies: config.quickReplies,
-                whatsappTemplates: config.whatsappTemplates,
-                forbiddenTopics: config.forbiddenTopics,
-                maxDiscountPercentage: config.maxDiscountPercentage,
-              }}
+              config={formValues}
             />
           </div>
         </div>
@@ -133,24 +118,7 @@ export const BotConfigDetail: React.FC = () => {
       >
         <div className="p-2">
           <BotSimulator
-            config={{
-              botName: config.botName,
-              tone: config.tone,
-              language: config.language,
-              welcomeMessage: config.welcomeMessage,
-              shippingPolicy: config.shippingPolicy,
-              returnPolicy: config.returnPolicy,
-              outsideHoursMessage: config.outsideHoursMessage,
-                businessHours: config.businessHours,
-              autoHandoffEnabled: config.autoHandoffEnabled,
-              maxUnansweredMessages: config.maxUnansweredMessages,
-              handoffTriggers: config.handoffTriggers,
-              handoffMessage: config.handoffMessage,
-              quickReplies: config.quickReplies,
-              whatsappTemplates: config.whatsappTemplates,
-              forbiddenTopics: config.forbiddenTopics,
-              maxDiscountPercentage: config.maxDiscountPercentage,
-            }}
+            config={formValues}
             onClose={() => setIsSimulatorOpenMobile(false)}
           />
         </div>

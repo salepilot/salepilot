@@ -1,3 +1,6 @@
+/** Origen ficticio para validar que la ruta de retorno es interna. */
+const ORIGIN_BASE = 'https://salepilot.local';
+
 type ReturnLocation = {
   pathname: string;
   search?: string;
@@ -37,10 +40,10 @@ export const getInternalReturnPath = (state: unknown, currentPath: string): stri
 
   const destination = new URL(
     `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`,
-    'https://salepilot.local'
+    ORIGIN_BASE
   );
   const path = `${destination.pathname}${destination.search}${destination.hash}`;
-  return destination.origin === 'https://salepilot.local' && path !== currentPath
+  return destination.origin === ORIGIN_BASE && path !== currentPath
     ? path
     : '/';
 };
