@@ -139,6 +139,37 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  const renderTrialBanner = (daysLeft: number) => {
+    server.use(
+      http.get('/api/v1/billing/subscription', () =>
+        HttpResponse.json({
+          ...db.billingSubscription,
+          status: 'trialing',
+          trialEndsAt: new Date(Date.now() + daysLeft * 86400000 - 60000).toISOString(),
+          serverTime: new Date().toISOString(),
+        }),
+      ),
+    );
+    const Wrapper = makeWrapper();
+    return render(
+      <Wrapper>
+        <TrialBanner />
+      </Wrapper>,
+    );
+  };
+
+  it('shows a fixed (not dismissible) trial notice one day before it ends', async () => {
+    renderTrialBanner(1);
+    expect(await screen.findByText(/queda 1 día de prueba|último día/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cerrar/i })).toBeNull();
+  });
+
+  it('lets the person dismiss the notice earlier in the trial', async () => {
+    renderTrialBanner(2);
+    expect(await screen.findByText(/2 días/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cerrar/i })).toBeInTheDocument();
+  });
+
   it('warns about an expired trial using the server state and links to the plans', async () => {
     server.use(
       http.get('/api/v1/billing/subscription', () =>
@@ -199,11 +230,10 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     expect(await screen.findByText(/consumo y límites del plan actual/i)).toBeInTheDocument();
   });
 
-  it('lets the owner request the trial extension and the server records it', async () => {
+  it('does not offer a trial extension: the trial lasts 3 days at most', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: /solicitar más días de prueba/i }));
-    await waitFor(() => expect(db.billingSubscription.trialExtensionAvailable).toBe(false));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /solicitar más días de prueba/i })).toBeNull());
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    expect(screen.queryByRole('button', { name: /solicitar más días de prueba/i })).toBeNull();
   });
 
   it('asks for confirmation before scheduling the cancellation', async () => {

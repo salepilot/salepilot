@@ -65,7 +65,6 @@ export type Subscription = {
   cancelAtPeriodEnd?: boolean;
   gracePeriodEndsAt?: string | null;
   dataRetentionEndsAt?: string | null;
-  trialExtensionAvailable?: boolean;
   serverTime?: string;
   nextBillingDate?: string;
 };

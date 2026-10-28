@@ -4,15 +4,17 @@ import { MessageSquare, X } from 'lucide-react';
 import { IconButton } from '@/shared/ui';
 
 interface QuickRepliesProps {
+  /** Textos a ofrecer; sin esto se usan los neutros de Conversaciones. */
+  replies?: readonly string[];
   onSelect: (text: string) => void;
   onClose: () => void;
 }
 
-export const QuickReplies: React.FC<QuickRepliesProps> = ({ onSelect, onClose }) => {
+export const QuickReplies: React.FC<QuickRepliesProps> = ({ replies: customReplies, onSelect, onClose }) => {
   const { t } = useTranslation();
 
   // Textos neutros: no prometen precios, planes ni ofertas que no estén en el catálogo.
-  const replies = [
+  const replies = customReplies ?? [
     t('conversations.replies.greeting'),
     t('conversations.replies.thanks'),
     t('conversations.replies.info'),

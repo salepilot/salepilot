@@ -72,9 +72,6 @@ const useBillingMutation = (call: () => Promise<unknown>) => {
   });
 };
 
-/** Solicita la extensión de la prueba (el servidor decide si corresponde). */
-export const useRequestTrialExtension = () => useBillingMutation(() => apiClient.POST('/billing/trial/extension-requests'));
-
 /** Programa la cancelación al final del periodo. */
 export const useCancelSubscription = () => useBillingMutation(() => apiClient.POST('/billing/subscription/cancel'));
 

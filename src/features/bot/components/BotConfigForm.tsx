@@ -23,9 +23,11 @@ interface BotConfigFormProps {
   /** Sin rol confirmado el formulario es de solo lectura. */
   userRole?: string | undefined;
   onFormStateChange?: (isDirty: boolean) => void;
+  /** Se llama con los valores completos del formulario en cada cambio (vista previa en vivo). */
+  onDraftChange?: (values: BotConfigFormValues) => void;
 }
 
-export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange }) => {
+export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange, onDraftChange }) => {
   const { t } = useTranslation();
   const isReadOnly = !userRole || !EDIT_ROLES.some((role) => role === userRole);
   const [activeTab, setActiveTab] = usePersistentSelection(
@@ -43,6 +45,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
     handleSubmit,
     reset,
     watch,
+    getValues,
     control,
     formState: { errors, isDirty },
   } = useForm<BotConfigFormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(initialConfig) });
@@ -50,6 +53,13 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
   useEffect(() => {
     onFormStateChange?.(isDirty);
   }, [isDirty, onFormStateChange]);
+
+  // Suscripción (no render): cada cambio, incluido reset, publica el borrador completo.
+  useEffect(() => {
+    if (!onDraftChange) return;
+    const subscription = watch(() => onDraftChange(getValues()));
+    return () => subscription.unsubscribe();
+  }, [watch, getValues, onDraftChange]);
 
   const onSave = async (values: BotConfigFormValues) => {
     if (isReadOnly) return;

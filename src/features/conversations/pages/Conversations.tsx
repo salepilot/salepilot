@@ -4,7 +4,7 @@ import { MessageSquareText } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { getRequestId } from '@/shared/api/errors';
 import { Sheet, Dialog, Button, ErrorState, useToast } from '@/shared/ui';
@@ -28,6 +28,7 @@ import {
 import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
+const CONTACT_PANEL_STATES = ['open', 'closed'] as const;
 
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
@@ -47,9 +48,18 @@ export const Conversations = () => {
   const unreplied = getParam(UNREPLIED_PARAM) === 'true';
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
 
-  // El panel de contacto abierto por defecto solo en escritorio; en móvil se abre a pedido.
-  const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [desktopPanelState, setDesktopPanelState] = usePersistentSelection(
+    'salepilot.ui.conversations.contact-panel.desktop',
+    CONTACT_PANEL_STATES,
+    'open',
+  );
+  const [mobilePanelState, setMobilePanelState] = usePersistentSelection(
+    'salepilot.ui.conversations.contact-panel.mobile',
+    CONTACT_PANEL_STATES,
+    'closed',
+  );
+  const desktopPanelOpen = desktopPanelState === 'open';
+  const mobilePanelOpen = mobilePanelState === 'open';
   const [showNewLeadModal, setShowNewLeadModal] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
@@ -117,7 +127,10 @@ export const Conversations = () => {
     setQuery(contact.phone);
   };
 
-  const togglePanel = () => (isDesktop ? setDesktopPanelOpen((open) => !open) : setMobilePanelOpen((open) => !open));
+  const togglePanel = () => {
+    if (isDesktop) setDesktopPanelState(desktopPanelOpen ? 'closed' : 'open');
+    else setMobilePanelState(mobilePanelOpen ? 'closed' : 'open');
+  };
   const panelOpen = isDesktop ? desktopPanelOpen : mobilePanelOpen;
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
   const activeConversation = detailQuery.data;
@@ -218,7 +231,7 @@ export const Conversations = () => {
       )}
 
       {id && activeConversation && !isDesktop && (
-        <Sheet isOpen={mobilePanelOpen} onClose={() => setMobilePanelOpen(false)} title={t('conversations.contactPanel.title')} position="right">
+        <Sheet isOpen={mobilePanelOpen} onClose={() => setMobilePanelState('closed')} title={t('conversations.contactPanel.title')} position="right">
           <ContactPanel conversation={activeConversation} />
         </Sheet>
       )}

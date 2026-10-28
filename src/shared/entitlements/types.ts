@@ -38,7 +38,6 @@ export interface SubscriptionData {
   cancelAtPeriodEnd: boolean;
   gracePeriodEndsAt?: string | null;
   dataRetentionEndsAt?: string | null;
-  trialExtensionAvailable: boolean;
   serverTime: string;
 }
 

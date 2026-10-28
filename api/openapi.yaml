@@ -1362,6 +1362,41 @@ paths:
           $ref: '#/components/responses/403Error'
 
   # ---------------------------------------------------------------------------
+  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # ---------------------------------------------------------------------------
+  /bot-config/simulate:
+    post:
+      summary: Probar el bot con una configuración sin guardar y respuestas de IA con datos reales de la tienda
+      description: >
+        El servidor arma la respuesta con el borrador recibido y el catálogo real; no guarda la configuración, no
+        escribe a clientes y descuenta del límite `ai_tokens`. Requiere la función `bot.simulator.ai` del plan.
+      operationId: simulateBotReply
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotSimulationRequest'
+      responses:
+        '200':
+          description: Respuesta de prueba del bot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotSimulationReply'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '429':
+          description: Demasiadas pruebas seguidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # ---------------------------------------------------------------------------
   # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
   # ---------------------------------------------------------------------------
   /store-settings:
@@ -1915,33 +1950,6 @@ paths:
                           example: 350
                   nextCursor:
                     type: [string, "null"]
-
-  /billing/trial/extension-requests:
-    post:
-      summary: Solicitar extensión de prueba de 2 días (máximo una vez)
-      operationId: requestTrialExtension
-      x-roles: [owner, admin]
-      responses:
-        '200':
-          description: Extensión otorgada
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [message, newTrialEndsAt]
-                properties:
-                  message:
-                    type: string
-                    example: Extensión de prueba concedida por 2 días.
-                  newTrialEndsAt:
-                    type: string
-                    example: "2026-10-31T23:59:59Z"
-        '409':
-          description: La extensión ya fue utilizada previamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
 
   /billing/checkout-sessions:
     post:
@@ -3912,6 +3920,95 @@ components:
           type: string
           example: Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo.
 
+    BotSimulationRequest:
+      type: object
+      required: [draft, messages, outsideHours]
+      properties:
+        draft:
+          type: object
+          description: Configuración del formulario, aún sin guardar
+          required: [botName, tone, language, welcomeMessage, shippingPolicy, returnPolicy, outsideHoursMessage, businessHoursEnabled, autoHandoffEnabled, maxUnansweredMessages, handoffTriggers, handoffMessage, forbiddenTopics, maxDiscountPercentage]
+          properties:
+            botName:
+              type: string
+            tone:
+              type: string
+              enum: [formal, cercano, neutro]
+            language:
+              type: string
+              example: es-CO
+            welcomeMessage:
+              type: string
+            shippingPolicy:
+              type: string
+            returnPolicy:
+              type: string
+            outsideHoursMessage:
+              type: string
+            businessHoursEnabled:
+              type: boolean
+            autoHandoffEnabled:
+              type: boolean
+            maxUnansweredMessages:
+              type: integer
+            handoffTriggers:
+              type: array
+              items:
+                type: string
+            handoffMessage:
+              type: string
+            forbiddenTopics:
+              type: array
+              items:
+                type: string
+            maxDiscountPercentage:
+              type: number
+        messages:
+          type: array
+          description: Conversación de prueba hasta ahora; el último es el del cliente
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            required: [author, text]
+            properties:
+              author:
+                type: string
+                enum: [customer, bot]
+              text:
+                type: string
+                maxLength: 4096
+        outsideHours:
+          type: boolean
+          description: Simula que el cliente escribe fuera del horario de atención
+
+    BotSimulationReply:
+      type: object
+      required: [text, handoff, sources]
+      properties:
+        text:
+          type: string
+          example: Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido.
+        handoff:
+          type: boolean
+          description: El bot traspasaría la conversación a una persona
+        sources:
+          type: array
+          description: Datos reales de la tienda que se usaron para responder
+          items:
+            type: object
+            required: [type, id, label]
+            properties:
+              type:
+                type: string
+                enum: [product, policy]
+              id:
+                type: string
+              label:
+                type: string
+        requestId:
+          type: string
+
     Channel:
       type: object
       required: [id, name, type, status]
@@ -4049,7 +4146,7 @@ components:
 
     Subscription:
       type: object
-      required: [plan, status, cancelAtPeriodEnd, trialExtensionAvailable, serverTime]
+      required: [plan, status, cancelAtPeriodEnd, serverTime]
       properties:
         plan:
           type: string
@@ -4073,9 +4170,6 @@ components:
         dataRetentionEndsAt:
           type: [string, "null"]
           example: "2027-01-22T23:59:59Z"
-        trialExtensionAvailable:
-          type: boolean
-          example: true
         serverTime:
           type: string
           example: "2026-10-22T12:00:00Z"
@@ -4091,6 +4185,7 @@ components:
           example:
             channels.instagram: true
             bot.simulator: true
+            bot.simulator.ai: true
             analytics.export: true
             store.assistant: true
         limits:
@@ -4668,7 +4763,7 @@ components:
               summary: Periodo de prueba finalizado
               value:
                 code: trial_expired
-                message: Tu periodo de prueba de 14 días ha expirado. Por favor adquiere un plan para continuar.
+                message: Tu periodo de prueba de 3 días ha expirado. Por favor adquiere un plan para continuar.
                 details:
                   trialEndedAt: "2026-10-22T23:59:59Z"
                   gracePeriodEndsAt: "2026-10-25T23:59:59Z"

@@ -28,6 +28,7 @@ export const STATUS_LABEL: Record<SubscriptionViewModel['status'], TranslationKe
 export const FEATURE_LABEL: Record<string, TranslationKey> = {
   'channels.instagram': 'billing.featureLabel.channels_instagram',
   'bot.simulator': 'billing.featureLabel.bot_simulator',
+  'bot.simulator.ai': 'billing.featureLabel.bot_simulator_ai',
   'analytics.export': 'billing.featureLabel.analytics_export',
   'store.assistant': 'billing.featureLabel.store_assistant',
 };

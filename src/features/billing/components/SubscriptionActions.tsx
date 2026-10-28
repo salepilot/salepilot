@@ -3,7 +3,7 @@ import { Button, Dialog, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
 import type { SubscriptionViewModel } from '../api/mappers';
-import { useCancelSubscription, useReactivateSubscription, useRequestTrialExtension } from '../api/useBilling';
+import { useCancelSubscription, useReactivateSubscription } from '../api/useBilling';
 
 interface SubscriptionActionsProps {
   subscription: SubscriptionViewModel;
@@ -16,28 +16,16 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
   const [confirmCancel, setConfirmCancel] = useState(false);
   const cancel = useCancelSubscription();
   const reactivate = useReactivateSubscription();
-  const extend = useRequestTrialExtension();
 
   const fail = (error: unknown) => showError(withRequestId(t('billing.actions.error'), error, t('errors.requestId')));
 
   const canCancel = subscription.status === 'active' && !subscription.cancelAtPeriodEnd;
   const canReactivate = subscription.cancelAtPeriodEnd || subscription.status === 'canceled';
-  const canExtend = subscription.status === 'trialing' && subscription.trialExtensionAvailable;
 
-  if (!canCancel && !canReactivate && !canExtend) return null;
+  if (!canCancel && !canReactivate) return null;
 
   return (
     <div className="flex flex-wrap gap-2 pt-3 border-t border-[var(--color-border)]">
-      {canExtend && (
-        <Button
-          variant="outline"
-          size="sm"
-          isLoading={extend.isPending}
-          onClick={() => extend.mutate(undefined, { onSuccess: () => showSuccess(t('billing.actions.extended')), onError: fail })}
-        >
-          {t('billing.actions.extend')}
-        </Button>
-      )}
       {canReactivate && (
         <Button
           variant="outline"

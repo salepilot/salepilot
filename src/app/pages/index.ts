@@ -7,4 +7,5 @@ export * from './OfflinePage';
 export * from './SignupPage';
 export * from './OnboardingPage';
 export * from './DashboardRoute';
+export * from './BotConfigRoute';
 export * from './StorefrontShell';

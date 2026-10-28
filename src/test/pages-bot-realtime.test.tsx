@@ -9,7 +9,7 @@ import { NotFoundPage } from '@/app/pages/NotFoundPage';
 import { ErrorBoundary } from '@/app/errors/ErrorBoundary';
 import { TagListField } from '@/features/bot/components/TagListField';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
-import { BotSimulator } from '@/features/bot/components/BotSimulator';
+import { SimulatorHarness } from './botSimulatorHarness';
 import { toFormValues } from '@/features/bot/model/formValues';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
@@ -142,9 +142,9 @@ describe('Formulario del bot', () => {
 
   it('simulator never invents shipping or return policies', async () => {
     vi.useFakeTimers();
-    render(<BotSimulator config={toFormValues(config)} />);
-    fireEvent.change(screen.getByLabelText(/mensaje para el simulador/i), { target: { value: 'tienen envío?' } });
-    fireEvent.click(screen.getByRole('button', { name: /enviar mensaje de prueba/i }));
+    render(<SimulatorHarness config={toFormValues(config)} />);
+    fireEvent.change(screen.getByLabelText(/escribir mensaje/i), { target: { value: 'tienen envío?' } });
+    fireEvent.click(screen.getByRole('button', { name: /^enviar$/i }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(700);
     });

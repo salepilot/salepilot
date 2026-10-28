@@ -222,6 +222,36 @@ describe('Feature: Conversations', () => {
   });
 
   describe('Pages: Conversations', () => {
+    it('persists the mobile contact panel toggle between mounts', async () => {
+      const storageKey = 'salepilot.ui.conversations.contact-panel.mobile';
+      localStorage.removeItem(storageKey);
+
+      const renderConversation = () =>
+        render(
+          <AppProviders>
+            <MemoryRouter initialEntries={['/admin/conversations/conv_1000']}>
+              <Routes>
+                <Route path="/admin/conversations/:id" element={<Conversations />} />
+              </Routes>
+            </MemoryRouter>
+          </AppProviders>,
+        );
+
+      const firstRender = renderConversation();
+      const toggle = await screen.findByRole('button', { name: 'Información del contacto' });
+      expect(localStorage.getItem(storageKey)).toBeNull();
+      fireEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      expect(localStorage.getItem(storageKey)).toBe('open');
+      firstRender.unmount();
+
+      renderConversation();
+      expect(await screen.findByRole('button', { name: 'Información del contacto' })).toHaveAttribute('aria-pressed', 'true');
+      expect(localStorage.getItem(storageKey)).toBe('open');
+      localStorage.removeItem(storageKey);
+    });
+
     it('renders conversations page with list and handles selection', async () => {
       render(
         <AppProviders>

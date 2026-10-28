@@ -12,9 +12,11 @@ interface ComposerProps {
   onSend: (text: string) => void;
   disabled?: boolean;
   placeholder?: string | undefined;
+  /** Respuestas rápidas propias (el simulador del bot ofrece las configuradas). */
+  quickReplies?: readonly string[];
 }
 
-export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholder }) => {
+export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholder, quickReplies }) => {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const [showQuickReplies, setShowQuickReplies] = useState(false);
@@ -56,7 +58,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
           icon={<Zap size={18} aria-hidden="true" />}
           variant="ghost"
           onClick={() => setShowQuickReplies(!showQuickReplies)}
-          disabled={disabled}
+          disabled={disabled || quickReplies?.length === 0}
           aria-expanded={showQuickReplies}
           aria-label={t('conversations.quick_replies_title')}
         />
@@ -81,7 +83,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
 
         {showQuickReplies && (
           <div className="absolute bottom-full left-0 mb-2 w-full max-w-sm z-50">
-            <QuickReplies onSelect={handleQuickReply} onClose={() => setShowQuickReplies(false)} />
+            <QuickReplies replies={quickReplies} onSelect={handleQuickReply} onClose={() => setShowQuickReplies(false)} />
           </div>
         )}
       </div>

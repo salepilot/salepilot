@@ -562,6 +562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bot-config/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probar el bot con una configuración sin guardar y respuestas de IA con datos reales de la tienda
+         * @description El servidor arma la respuesta con el borrador recibido y el catálogo real; no guarda la configuración, no escribe a clientes y descuenta del límite `ai_tokens`. Requiere la función `bot.simulator.ai` del plan.
+         */
+        post: operations["simulateBotReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings": {
         parameters: {
             query?: never;
@@ -868,23 +888,6 @@ export interface paths {
         get: operations["getBillingUsage"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/trial/extension-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Solicitar extensión de prueba de 2 días (máximo una vez) */
-        post: operations["requestTrialExtension"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1927,6 +1930,49 @@ export interface components {
             /** @example Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo. */
             promptInstructions: string;
         };
+        BotSimulationRequest: {
+            /** @description Configuración del formulario, aún sin guardar */
+            draft: {
+                botName: string;
+                /** @enum {string} */
+                tone: "formal" | "cercano" | "neutro";
+                /** @example es-CO */
+                language: string;
+                welcomeMessage: string;
+                shippingPolicy: string;
+                returnPolicy: string;
+                outsideHoursMessage: string;
+                businessHoursEnabled: boolean;
+                autoHandoffEnabled: boolean;
+                maxUnansweredMessages: number;
+                handoffTriggers: string[];
+                handoffMessage: string;
+                forbiddenTopics: string[];
+                maxDiscountPercentage: number;
+            };
+            /** @description Conversación de prueba hasta ahora; el último es el del cliente */
+            messages: {
+                /** @enum {string} */
+                author: "customer" | "bot";
+                text: string;
+            }[];
+            /** @description Simula que el cliente escribe fuera del horario de atención */
+            outsideHours: boolean;
+        };
+        BotSimulationReply: {
+            /** @example Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido. */
+            text: string;
+            /** @description El bot traspasaría la conversación a una persona */
+            handoff: boolean;
+            /** @description Datos reales de la tienda que se usaron para responder */
+            sources: {
+                /** @enum {string} */
+                type: "product" | "policy";
+                id: string;
+                label: string;
+            }[];
+            requestId?: string;
+        };
         Channel: {
             /** @example chn_wa01 */
             id: string;
@@ -2051,8 +2097,6 @@ export interface components {
             gracePeriodEndsAt?: string | null;
             /** @example 2027-01-22T23:59:59Z */
             dataRetentionEndsAt?: string | null;
-            /** @example true */
-            trialExtensionAvailable: boolean;
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
         };
@@ -2061,6 +2105,7 @@ export interface components {
              * @example {
              *       "channels.instagram": true,
              *       "bot.simulator": true,
+             *       "bot.simulator.ai": true,
              *       "analytics.export": true,
              *       "store.assistant": true
              *     }
@@ -3853,6 +3898,41 @@ export interface operations {
             403: components["responses"]["403Error"];
         };
     };
+    simulateBotReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Respuesta de prueba del bot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotSimulationReply"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            /** @description Demasiadas pruebas seguidas */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getStoreSettings: {
         parameters: {
             query?: never;
@@ -4420,40 +4500,6 @@ export interface operations {
                         }[];
                         nextCursor: string | null;
                     };
-                };
-            };
-        };
-    };
-    requestTrialExtension: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Extensión otorgada */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @example Extensión de prueba concedida por 2 días. */
-                        message: string;
-                        /** @example 2026-10-31T23:59:59Z */
-                        newTrialEndsAt: string;
-                    };
-                };
-            };
-            /** @description La extensión ya fue utilizada previamente */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

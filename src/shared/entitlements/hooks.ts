@@ -31,7 +31,6 @@ export const useTrial = () => {
     urgency: trialUrgency,
     accessLevel,
     trialEndsAt: subscription?.trialEndsAt,
-    canExtend: subscription?.trialExtensionAvailable ?? false,
     cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
     dataRetentionEndsAt: subscription?.dataRetentionEndsAt,
   };

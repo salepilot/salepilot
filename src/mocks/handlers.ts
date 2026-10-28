@@ -8,6 +8,7 @@ import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
+import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 export const handlers = [
@@ -18,6 +19,7 @@ export const handlers = [
   ...channelsHandlers,
   ...contactsTeamHandlers,
   ...conversationsHandlers,
+  ...botSimulatorHandlers,
   ...authHandlers,
 
   // 1. POST /auth/login
@@ -153,16 +155,6 @@ export const handlers = [
       count: Math.round((monthTotal * weight) / weightSum),
     }));
     return HttpResponse.json({ items, nextCursor: null });
-  }),
-
-  // 36. POST /billing/trial/extension-requests
-  http.post('/api/v1/billing/trial/extension-requests', () => {
-    if (!db.billingSubscription.trialExtensionAvailable) {
-      return HttpResponse.json({ code: 'extension_unavailable', message: 'La prueba ya fue extendida', requestId: 'req_409' }, { status: 409 });
-    }
-    const newTrialEndsAt = new Date(Date.parse(db.billingSubscription.trialEndsAt ?? new Date().toISOString()) + 7 * 86400000).toISOString();
-    db.billingSubscription = { ...db.billingSubscription, trialEndsAt: newTrialEndsAt, trialExtensionAvailable: false };
-    return HttpResponse.json({ message: 'Extensión de prueba concedida por 7 días.', newTrialEndsAt });
   }),
 
   // 37. POST /billing/checkout-sessions

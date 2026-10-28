@@ -36,7 +36,7 @@ const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/Ord
 const Dashboard = lazy(() => import('./pages').then((m) => ({ default: m.DashboardRoute })));
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
-const BotConfigDetail = lazy(() => import('@/features/bot').then((m) => ({ default: m.BotConfigDetail })));
+const BotConfigDetail = lazy(() => import('./pages').then((m) => ({ default: m.BotConfigRoute })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
 const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
 const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));

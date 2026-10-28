@@ -8,7 +8,7 @@ expect.extend(matchers);
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
-import { BotSimulator } from '@/features/bot/components/BotSimulator';
+import { SimulatorHarness } from './botSimulatorHarness';
 import { CharCounter } from '@/features/bot/components/CharCounter';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
 
@@ -129,7 +129,7 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('BotSimulator processes user messages and triggers handoff/discount logic', async () => {
     render(
-      <BotSimulator
+      <SimulatorHarness
         config={{
           botName: 'Bot Demo',
           tone: 'cercano',
@@ -153,11 +153,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
     expect(screen.getByText('Bienvenido al simulador.')).toBeInTheDocument();
 
-    const input = screen.getByLabelText('Mensaje para el simulador');
+    const input = screen.getByLabelText(/escribir mensaje/i);
 
     // 1. Send handoff trigger
     fireEvent.change(input, { target: { value: 'Quiero hablar con un asesor' } });
-    const sendBtn = screen.getByLabelText('Enviar mensaje de prueba');
+    const sendBtn = screen.getByRole('button', { name: /enviar/i });
     fireEvent.click(sendBtn);
 
     await waitFor(() => {

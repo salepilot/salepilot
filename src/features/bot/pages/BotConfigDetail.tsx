@@ -1,21 +1,97 @@
 import React, { useState } from 'react';
 import { useBotConfig } from '../api/useBotConfig';
-import { BOT_LIST_PATH } from '../api/bot.constants';
+import { useSimulateBotReply } from '../api/useSimulateBotReply';
+import { BOT_LIST_PATH, AI_SIMULATOR_FEATURE } from '../api/bot.constants';
+import type { BotConfigViewModel } from '../api/mappers';
 import { toFormValues } from '../model/formValues';
+import { useSimulatorChat } from '../model/useSimulatorChat';
+import type { BotConfigFormValues } from '../model/validation';
 import { BotConfigForm } from '../components/BotConfigForm';
-import { BotSimulator } from '../components/BotSimulator';
+import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
 import { useSession } from '@/shared/session';
+import { useFeature } from '@/shared/entitlements';
 import { Skeleton, ErrorState, Sheet, Button, Badge } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { Bot, Sparkles, ArrowLeft } from 'lucide-react';
+import { Sparkles, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-export const BotConfigDetail: React.FC = () => {
+interface BotConfigDetailProps {
+  /** Mensajes y composer del chat real (los aporta la capa de aplicación). */
+  chatSlots: SimulatorChatSlots;
+}
+
+interface WorkspaceProps extends BotConfigDetailProps {
+  config: BotConfigViewModel;
+}
+
+const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => {
   const { t } = useTranslation();
   const { user } = useSession();
   const navigate = useNavigate();
-  const { data: config, isLoading, isError, error, refetch } = useBotConfig();
   const [isSimulatorOpenMobile, setIsSimulatorOpenMobile] = useState(false);
+  const [draft, setDraft] = useState<BotConfigFormValues | null>(null);
+
+  // Sin cambios todavía, el chat usa la configuración guardada; al editar, usa el borrador al instante.
+  const liveValues = draft ?? toFormValues(config);
+  // El plan lo decide el servidor: sin la función, el chat solo responde por reglas.
+  const aiFeature = useFeature(AI_SIMULATOR_FEATURE);
+  const aiPort = useSimulateBotReply();
+  const chat = useSimulatorChat(liveValues, aiFeature.allowed ? aiPort : undefined);
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-24">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <button
+            type="button"
+            onClick={() => navigate(BOT_LIST_PATH)}
+            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>{t('bot.backToBots')}</span>
+          </button>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
+            <span>{t('bot.detailTitle')}</span>
+            <Badge variant="info" className="capitalize text-xs">
+              {liveValues.tone}
+            </Badge>
+          </h1>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('bot.detailSubtitle')}</p>
+        </div>
+      </div>
+
+      {/* Móvil: acceso siempre visible al chat de prueba mientras se edita */}
+      <div className="lg:hidden sticky top-0 z-10 -mx-4 px-4 py-2 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)]">
+        <Button type="button" variant="primary" size="sm" onClick={() => setIsSimulatorOpenMobile(true)} className="w-full gap-2 min-h-11" aria-haspopup="dialog">
+          <Sparkles size={16} aria-hidden="true" />
+          <span>{t('bot.openSimulator')}</span>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
+          <BotConfigForm initialConfig={config} userRole={user?.role} onDraftChange={setDraft} />
+        </div>
+
+        {/* Escritorio: el chat queda al lado del formulario */}
+        <div className="hidden lg:block lg:col-span-5 sticky top-6">
+          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} />
+        </div>
+      </div>
+
+      {/* Móvil: el chat se abre en una hoja; la conversación vive en la página y no se pierde al cerrarla */}
+      <Sheet isOpen={isSimulatorOpenMobile} onClose={() => setIsSimulatorOpenMobile(false)} title={t('bot.openSimulator')}>
+        <div className="p-2">
+          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} />
+        </div>
+      </Sheet>
+    </div>
+  );
+};
+
+export const BotConfigDetail: React.FC<BotConfigDetailProps> = ({ chatSlots }) => {
+  const { t } = useTranslation();
+  const { data: config, isLoading, isError, error, refetch } = useBotConfig();
 
   if (isLoading) {
     return (
@@ -32,97 +108,10 @@ export const BotConfigDetail: React.FC = () => {
   if (isError || !config) {
     return (
       <div className="max-w-2xl mx-auto py-12">
-        <ErrorState
-          error={error}
-          title={t('bot.loadError')}
-          message={error?.message || t('bot.loadErrorDesc')}
-          onRetry={() => refetch()}
-        />
+        <ErrorState error={error} title={t('bot.loadError')} message={error?.message || t('bot.loadErrorDesc')} onRetry={() => refetch()} />
       </div>
     );
   }
 
-  const formValues = toFormValues(config);
-
-  return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-24">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <button
-            type="button"
-            onClick={() => navigate(BOT_LIST_PATH)}
-            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
-          >
-            <ArrowLeft size={14} />
-            <span>{t('bot.backToBots')}</span>
-          </button>
-          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
-            <span>{t('bot.detailTitle')}</span>
-            <Badge variant="info" className="capitalize text-xs">
-              {config.tone}
-            </Badge>
-          </h1>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t('bot.detailSubtitle')}
-          </p>
-        </div>
-
-        {/* Mobile button to launch Simulator Sheet */}
-        <div className="lg:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsSimulatorOpenMobile(true)}
-            className="w-full gap-2 border-indigo-200 text-indigo-700 bg-indigo-50/50"
-          >
-            <Sparkles size={16} />
-            <span>{t('bot.openSimulator')}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Grid: Form + Simulator side-by-side on lg screen */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7">
-          <BotConfigForm
-            initialConfig={config}
-            userRole={user?.role}
-          />
-        </div>
-
-        {/* Desktop Simulator panel */}
-        <div className="hidden lg:block lg:col-span-5 sticky top-6">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
-                <Bot size={18} className="text-indigo-600" />
-                <span>{t('bot.isolatedSimulator')}</span>
-              </h2>
-              <span className="text-xs text-[var(--color-text-subtle)]">{t('bot.testRealTime')}</span>
-            </div>
-
-            <BotSimulator
-              config={formValues}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Simulator Sheet (Screen < 1024px) */}
-      <Sheet
-        isOpen={isSimulatorOpenMobile}
-        onClose={() => setIsSimulatorOpenMobile(false)}
-        title={t('bot.openSimulator')}
-      >
-        <div className="p-2">
-          <BotSimulator
-            config={formValues}
-            onClose={() => setIsSimulatorOpenMobile(false)}
-          />
-        </div>
-      </Sheet>
-    </div>
-  );
+  return <BotConfigWorkspace config={config} chatSlots={chatSlots} />;
 };

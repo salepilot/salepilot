@@ -25,7 +25,6 @@ export interface SubscriptionViewModel {
   cancelAtPeriodEnd: boolean;
   gracePeriodEndsAt: Date | null;
   dataRetentionEndsAt: Date | null;
-  trialExtensionAvailable: boolean;
   serverTime: Date;
 }
 
@@ -62,7 +61,6 @@ export const mapSubscriptionDtoToViewModel = (dto: SubscriptionDto): Subscriptio
   cancelAtPeriodEnd: dto.cancelAtPeriodEnd,
   gracePeriodEndsAt: toDate(dto.gracePeriodEndsAt),
   dataRetentionEndsAt: toDate(dto.dataRetentionEndsAt),
-  trialExtensionAvailable: dto.trialExtensionAvailable,
   serverTime: new Date(dto.serverTime),
 });
 

@@ -11,6 +11,7 @@ export const PLAN_LIMIT_KEYS: readonly { metric: string; label: TranslationKey }
 export const PLAN_FEATURE_KEYS: readonly { feature: string; label: TranslationKey }[] = [
   { feature: 'channels.instagram', label: 'billing.featureLabel.channels_instagram' },
   { feature: 'bot.simulator', label: 'billing.featureLabel.bot_simulator' },
+  { feature: 'bot.simulator.ai', label: 'billing.featureLabel.bot_simulator_ai' },
   { feature: 'analytics.export', label: 'billing.featureLabel.analytics_export' },
   { feature: 'store.assistant', label: 'billing.featureLabel.store_assistant' },
 ];

@@ -74,7 +74,6 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     cancelAtPeriodEnd: false,
     gracePeriodEndsAt: null,
     dataRetentionEndsAt: null,
-    trialExtensionAvailable: false,
     serverTime: new Date(),
   };
 

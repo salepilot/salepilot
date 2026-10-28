@@ -1,0 +1,180 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
+import { ApiError } from '@/shared/api';
+import { withRequestId } from '@/shared/api/errors';
+import type { BotConfigFormValues } from './validation';
+import { decideIntent, resolveReply, type BotIntent, type BotReplyTone, type ScenarioKind } from './simulatorEngine';
+import { toSimulationDraft, type AiReplyPort, type SimulationReply } from './simulationRequest';
+import { SIMULATOR_WELCOME_ID, SIMULATOR_TYPING_DELAY_MS, HTTP_PAYMENT_REQUIRED } from '../api/bot.constants';
+
+const TONE_LABEL: Record<BotConfigFormValues['tone'], TranslationKey> = {
+  formal: 'botForm.simulator.toneLabels.formal',
+  cercano: 'botForm.simulator.toneLabels.cercano',
+  neutro: 'botForm.simulator.toneLabels.neutro',
+};
+
+const MAX_HISTORY = 30;
+
+interface Entry {
+  id: string;
+  createdAt: Date;
+  /** Mensaje del cliente (texto fijo). */
+  customerText?: string;
+  /** Respuesta por reglas: se resuelve con la configuración vigente, así el chat se actualiza al editar. */
+  intent?: BotIntent;
+  /** Respuesta de la IA: texto fijo, ya generado por el servidor con el borrador de ese momento. */
+  aiReply?: SimulationReply;
+}
+
+export interface SimulatorMessage {
+  id: string;
+  author: 'customer' | 'bot';
+  text: string;
+  tone: BotReplyTone;
+  createdAt: Date;
+  /** Datos reales de la tienda que usó la IA (productos, políticas). */
+  sources: string[];
+}
+
+export interface SimulatorChat {
+  messages: SimulatorMessage[];
+  isTyping: boolean;
+  outsideHours: boolean;
+  setOutsideHours: (value: boolean) => void;
+  /** El servidor concede la función de IA en el plan; sin ella solo hay respuestas por reglas. */
+  aiAvailable: boolean;
+  useAi: boolean;
+  setUseAi: (value: boolean) => void;
+  /** Error de la última prueba con IA, con requestId; se limpia al volver a enviar. */
+  error: string | null;
+  /** `forced` simula un caso concreto (por ejemplo "pedir asesor") sin depender de que las palabras coincidan. */
+  send: (text: string, forced?: ScenarioKind) => void;
+  reset: () => void;
+}
+
+/**
+ * Conversación de prueba con el borrador del formulario. Por reglas, las respuestas guardan la intención y no
+ * el texto (cambiar la configuración actualiza todo el chat). Con IA, el servidor responde con el borrador y el
+ * catálogo real a través del puerto `ai`.
+ */
+export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort): SimulatorChat => {
+  const { t } = useTranslation();
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [outsideHours, setOutsideHours] = useState(false);
+  const [useAi, setUseAi] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState(() => new Date());
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+  const generationRef = useRef(0);
+  const counterRef = useRef(0);
+  const latest = useRef({ config, outsideHours, useAi, ai });
+
+  useEffect(() => {
+    latest.current = { config, outsideHours, useAi, ai };
+  }, [config, outsideHours, useAi, ai]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const toneLabel = t(TONE_LABEL[config.tone]);
+  const messages = useMemo<SimulatorMessage[]>(() => {
+    const welcome = resolveReply({ kind: 'welcome' }, config, t, toneLabel);
+    const thread = entries.map<SimulatorMessage>((entry) => {
+      if (entry.aiReply) {
+        return {
+          id: entry.id,
+          author: 'bot',
+          text: entry.aiReply.text,
+          tone: entry.aiReply.handoff ? 'handoff' : 'normal',
+          createdAt: entry.createdAt,
+          sources: entry.aiReply.sources.map((source) => source.label),
+        };
+      }
+      if (entry.intent) {
+        const reply = resolveReply(entry.intent, config, t, toneLabel);
+        return { id: entry.id, author: 'bot', text: reply.text, tone: reply.tone, createdAt: entry.createdAt, sources: [] };
+      }
+      return { id: entry.id, author: 'customer', text: entry.customerText ?? '', tone: 'normal', createdAt: entry.createdAt, sources: [] };
+    });
+    return [{ id: SIMULATOR_WELCOME_ID, author: 'bot', text: welcome.text, tone: welcome.tone, createdAt: startedAt, sources: [] }, ...thread];
+  }, [entries, config, t, toneLabel, startedAt]);
+
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const sendWithAi = useCallback(
+    async (port: AiReplyPort, text: string, botId: string, generation: number) => {
+      const history = messagesRef.current.slice(-(MAX_HISTORY - 1)).map((message) => ({ author: message.author, text: message.text }));
+      try {
+        const reply = await port.reply({
+          draft: toSimulationDraft(latest.current.config),
+          messages: [...history, { author: 'customer', text }],
+          outsideHours: latest.current.outsideHours,
+        });
+        if (!isMountedRef.current || generation !== generationRef.current) return;
+        setEntries((previous) => [...previous, { id: botId, createdAt: new Date(), aiReply: reply }]);
+      } catch (failure: unknown) {
+        if (!isMountedRef.current || generation !== generationRef.current) return;
+        const notInPlan = failure instanceof ApiError && failure.status === HTTP_PAYMENT_REQUIRED;
+        setError(withRequestId(t(notInPlan ? 'botForm.simulator.aiNotInPlan' : 'botForm.simulator.aiError'), failure, t('errors.requestId')));
+      } finally {
+        if (isMountedRef.current && generation === generationRef.current) setIsTyping(false);
+      }
+    },
+    [t],
+  );
+
+  const send = useCallback(
+    (text: string, forced?: ScenarioKind) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      counterRef.current += 1;
+      const customerId = `usr_${counterRef.current}`;
+      const botId = `bot_${counterRef.current}`;
+      const generation = generationRef.current;
+      setError(null);
+      setEntries((previous) => [...previous, { id: customerId, createdAt: new Date(), customerText: trimmed }]);
+      setIsTyping(true);
+
+      const { useAi: aiOn, ai: port } = latest.current;
+      if (aiOn && port) {
+        void sendWithAi(port, trimmed, botId, generation);
+        return;
+      }
+
+      timerRef.current = setTimeout(() => {
+        setEntries((previous) => {
+          const { config: current, outsideHours: outside } = latest.current;
+          const previousFallbacks = previous.filter((entry) => entry.intent?.kind === 'fallback').length;
+          const intent: BotIntent = outside ? { kind: 'outsideHours' } : forced ? { kind: forced } : decideIntent(trimmed, current, { outsideHours: outside, previousFallbacks });
+          return [...previous, { id: botId, createdAt: new Date(), intent }];
+        });
+        setIsTyping(false);
+      }, SIMULATOR_TYPING_DELAY_MS);
+    },
+    [sendWithAi],
+  );
+
+  const reset = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    generationRef.current += 1;
+    setEntries([]);
+    setIsTyping(false);
+    setOutsideHours(false);
+    setError(null);
+    setStartedAt(new Date());
+  }, []);
+
+  const aiAvailable = Boolean(ai);
+  return { messages, isTyping, outsideHours, setOutsideHours, aiAvailable, useAi: aiAvailable && useAi, setUseAi, error, send, reset };
+};

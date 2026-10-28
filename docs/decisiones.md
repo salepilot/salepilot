@@ -106,11 +106,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Decisión | Recomendación habitual | Su decisión |
 |---|---|---|
-| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | |
+| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | Prueba de máximo 3 días sin tarjeta y plan gratuito al terminar |
 | Acceso durante la prueba | Todas las funciones del plan Pro | |
-| Extensión | Una sola, de 7 días, a solicitud | |
+| Extensión | Una sola, de 7 días, a solicitud | Sin prórroga (se eliminó del front, de los mocks y del contrato) |
 | Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | |
-| Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | |
+| Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | Aviso un día antes del vencimiento (correo + dentro de la app), más el aviso del último día |
 | Tarjeta | No se pide durante la prueba | |
 | Antiabuso | Captcha en el registro + una prueba por empresa, dominio o teléfono (lo aplica el backend) | |
 | Activación | Canal conectado + catálogo sincronizado + una conversación atendida por el bot | |
@@ -125,11 +125,14 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | `channels` | límite | | | | |
 | `seats` | límite | | | | |
 | `connectors` | límite | | | | |
-| `ai_tokens` | límite | | | | |
+| `ai_tokens` | límite | 10.000.000 (propuesta) | 1.000.000 (propuesta) | 10.000.000 (propuesta) | 50.000.000 (propuesta) |
 | `channels.instagram` | función | | | | |
 | `bot.simulator` | función | | | | |
+| `bot.simulator.ai` | función | Sí (la prueba da acceso a las funciones de Pro) | No | Sí | Sí |
 | `analytics.export` | función | | | | |
 | `store.assistant` | función | | | | |
+
+**Nota `ai_tokens` (propuesta, validar con medición real):** se calcula como `messages_month` × 2.000 tokens por respuesta del bot (supuesto, no medido). La prueba del simulador con IA gasta unos 3.000 a 5.000 tokens y no puede usar más del 15 % del cupo, para no dejar sin respuestas al bot con clientes. Medir el consumo real las dos primeras semanas y ajustar.
 
 **Precios por plan (COP):** Pro ____ · Business ____ · ¿con impuestos incluidos? ____
 
@@ -144,6 +147,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
+| 2026-10-28 | 19 | La configuración del bot se prueba en una copia del chat real, en vivo y con guardado explícito | Ver cada ajuste respondido por el bot sin alterar al bot de clientes. |
+| 2026-10-28 | 19 | Si un dato del bot no está configurado, el chat de prueba lo dice ("Sin configurar") | Nunca se inventan textos que el bot pueda prometer a clientes. |
+| 2026-10-28 | 19 | El simulador puede responder con IA mediante `POST /bot-config/simulate` (contrato 0.2.0, propuesta), solo si el plan trae `bot.simulator.ai` | El servidor es la fuente de verdad del plan y del catálogo; el front envía el borrador y refleja. Pendiente de aprobación de negocio y técnica. |
+| 2026-10-28 | 19 | La prueba gratuita dura máximo 3 días y no tiene prórroga; se eliminó `POST /billing/trial/extension-requests` y el campo `trialExtensionAvailable` | Decisión de negocio; el servidor informa `trialDays`. |
+| 2026-10-28 | 19 | El aviso de fin de prueba es un día antes del vencimiento (correo + aviso fijo en la app) y el último día | Con 3 días de prueba no caben los avisos de 7 y 3 días. |
 | 2026-10-28 | Landing | La landing pública de SalePilot se sirve en un host independiente del panel y las tiendas | Mantener las rutas públicas de marketing aisladas de las superficies de administración y comercio. |
 | 2026-10-27 | 4 | Aislamiento por host mediante `resolveSurface` (PANEL vs TIENDA) | Garantizar la separación de superficies en local y producción sin acoplar estado de URL. |
 | 2026-10-27 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad y cliente tipado con openapi-fetch | Garantizar tipado estricto extremo a extremo, contrato validado por linter y erradicación de fetch/axios manuales. |

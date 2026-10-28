@@ -23,5 +23,14 @@ export const BOT_TABS = { identity: 'identity', rules: 'rules', handoff: 'handof
 
 /** Mensaje inicial del simulador. */
 export const SIMULATOR_WELCOME_ID = 'init_welcome';
+export const SIMULATOR_TYPING_DELAY_MS = 600;
 
 export const BOT_LIST_PATH = '/bot';
+
+export const EMPTY_SIMULATION_ERROR = 'empty_bot_simulation';
+export const HTTP_PAYMENT_REQUIRED = 402;
+export const SOURCES_LOCALE = 'es-CO';
+export const SOURCES_LIST_OPTIONS = { style: 'long', type: 'conjunction' } as const;
+
+/** Función del plan que habilita el simulador con IA (el servidor decide y cobra el consumo). */
+export const AI_SIMULATOR_FEATURE = 'bot.simulator.ai';

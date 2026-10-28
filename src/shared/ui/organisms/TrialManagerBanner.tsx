@@ -27,7 +27,8 @@ export const TrialBanner: React.FC = () => {
   const { status, daysRemaining, urgency, cancelAtPeriodEnd } = useTrial();
   const [isDismissed, setIsDismissed] = useState(false);
 
-  const isMilestone = daysRemaining <= 1 || daysRemaining === 3 || daysRemaining === 7;
+  // La prueba dura máximo 3 días: el aviso fijo es el día antes del vencimiento y el último día.
+  const isMilestone = daysRemaining <= 1;
 
   const spec = ((): BannerSpec | null => {
     switch (status) {

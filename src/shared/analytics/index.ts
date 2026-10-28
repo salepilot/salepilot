@@ -15,7 +15,6 @@ export type AnalyticsEventName =
   | 'checkout_started'
   | 'plan_changed'
   | 'trial_expired_viewed'
-  | 'extension_requested'
   | 'trial_cancelled'
   | string;
 
