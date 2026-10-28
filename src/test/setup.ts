@@ -19,6 +19,10 @@ vi.mock('@/mocks/browser', () => ({
 configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => {
+  // jsdom no implementa Element.scrollTo (lo usan los chats con desplazamiento automático).
+  if (typeof Element !== 'undefined' && typeof Element.prototype.scrollTo !== 'function') {
+    Element.prototype.scrollTo = () => undefined;
+  }
   if (typeof HTMLDialogElement !== 'undefined') {
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true;

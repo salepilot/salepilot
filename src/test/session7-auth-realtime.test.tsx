@@ -137,10 +137,10 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
   // ---------------------------------------------------------------------------
   it('Punto 6: Logout en una pestaña emite mensaje por BroadcastChannel para sincronizar', () => {
     const postMessageSpy = vi.fn();
-    const mockChannel = {
+    const mockChannel: { postMessage: typeof postMessageSpy; close: () => void; onmessage: ((event: MessageEvent) => void) | null } = {
       postMessage: postMessageSpy,
       close: vi.fn(),
-      onmessage: null as any,
+      onmessage: null,
     };
 
     mockChannel.postMessage({ type: 'LOGOUT' });
@@ -263,13 +263,13 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
     };
 
     act(() => {
-      queryClient.setQueryData(['messages', 'conv_1001'], (oldData: any) => ({
+      queryClient.setQueryData(['messages', 'conv_1001'], (oldData: { items: unknown[] } | undefined) => ({
         ...oldData,
-        items: [...oldData.items, newMsgEvent.data],
+        items: [...(oldData?.items ?? []), newMsgEvent.data],
       }));
     });
 
-    const cacheData = queryClient.getQueryData<{ items: any[] }>(['messages', 'conv_1001']);
+    const cacheData = queryClient.getQueryData<{ items: Array<{ id: string; text?: string }> }>(['messages', 'conv_1001']);
     expect(cacheData?.items).toHaveLength(2);
     expect(cacheData?.items[1].id).toBe('msg_2');
     expect(cacheData?.items[1].text).toBe('Nuevo mensaje en tiempo real');

@@ -34,7 +34,9 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 5 : 3)),
   };
 
-  return index % 2 === 0 ? [outbound, inbound] : [inbound, outbound];
+  // El último mensaje alterna por bloques de 4: así las conversaciones asignadas a la misma persona
+  // (índices 2, 6, 10…) incluyen entrantes pendientes y salientes ya respondidos.
+  return Math.floor(index / 4) % 2 === 0 ? [outbound, inbound] : [inbound, outbound];
 };
 
 const build = () => {

@@ -3,7 +3,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { Select } from '@/shared/ui';
 import { parseConversationSort, type ConversationSort, type ConversationStatusFilter } from '../api/queryKeys';
-import type { ConversationView } from '../api/conversations.constants';
+import { FILTERS_PANEL_ID, SORT_VALUES, type ConversationView } from '../api/conversations.constants';
 
 interface ConversationFiltersProps {
   searchTerm: string;
@@ -66,7 +66,7 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
     { label: t('conversations.views.unassigned'), value: 'unassigned' },
   ];
   const activeFilterCount = Number(statusFilter !== 'all') + Number(unreplied) + Number(sort !== 'newest');
-  const filtersPanelId = 'conversation-filters-panel';
+  const filtersPanelId = FILTERS_PANEL_ID;
 
   return (
     <div className="space-y-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3">
@@ -171,8 +171,8 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
               onChange={(event) => onSortChange(parseConversationSort(event.target.value))}
               className="min-h-10 text-sm"
             >
-              <option value="newest">{t('conversations.sort.newest')}</option>
-              <option value="oldest">{t('conversations.sort.oldest')}</option>
+              <option value={SORT_VALUES.newest}>{t('conversations.sort.newest')}</option>
+              <option value={SORT_VALUES.oldest}>{t('conversations.sort.oldest')}</option>
             </Select>
           </label>
         </div>

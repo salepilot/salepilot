@@ -56,3 +56,11 @@ export type LeadChannel = (typeof LEAD_CHANNELS)[number];
 export const CONVERSATIONS_PATH = '/conversations';
 export const conversationPath = (id: string): string => `${CONVERSATIONS_PATH}/${encodeURIComponent(id)}`;
 export const contactPath = (id: string): string => `/contacts/${encodeURIComponent(id)}`;
+
+/** Identificadores y valores técnicos de la bandeja (no son texto visible). */
+export const FILTERS_PANEL_ID = 'conversation-filters-panel';
+export const SORT_VALUES = { newest: 'newest', oldest: 'oldest' } as const;
+/** Valor de `assignee` que pide las conversaciones sin responsable. */
+export const UNASSIGNED_ASSIGNEE = 'unassigned';
+/** Valor del parámetro de URL de un filtro activado. */
+export const ACTIVE_PARAM = 'true';

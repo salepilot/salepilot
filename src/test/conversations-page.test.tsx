@@ -139,7 +139,8 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
         expect(db.conversations.find((conversation) => conversation.id === MINE)?.assigneeId).toBe('usr_12348');
       });
 
-      fireEvent.change(assignment, { target: { value: '' } });
+      // Al asignar, el banner cambia de rama y el <select> se vuelve a montar: se busca de nuevo.
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Asignar a' }), { target: { value: '' } });
       await waitFor(() => {
         const conversation = db.conversations.find((item) => item.id === MINE);
         expect(conversation?.assigneeId).toBeNull();

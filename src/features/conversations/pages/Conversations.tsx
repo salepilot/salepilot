@@ -22,6 +22,8 @@ import {
   VIEW_PARAM,
   conversationPath,
   parseConversationView,
+  ACTIVE_PARAM,
+  UNASSIGNED_ASSIGNEE,
 } from '../api/conversations.constants';
 import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
 
@@ -54,7 +56,7 @@ export const Conversations = () => {
   const listQuery = useConversationsList(
     {
       status: statusFilter === 'all' ? undefined : statusFilter,
-      assignee: view === 'mine' ? user?.id : view === 'unassigned' ? 'unassigned' : undefined,
+      assignee: view === 'mine' ? user?.id : view === 'unassigned' ? UNASSIGNED_ASSIGNEE : undefined,
       sort,
       unreplied,
       q: query,
@@ -139,7 +141,7 @@ export const Conversations = () => {
           sort={sort}
           onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
           unreplied={unreplied}
-          onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? 'true' : null)}
+          onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
           onClearFilters={() => setMultipleParams({
             [STATUS_PARAM]: null,
             [SORT_PARAM]: null,

@@ -155,19 +155,15 @@ describe('Feature: Conversations', () => {
     });
 
     const mockSubscription = {
-      isTrialActive: false,
-      isTrialExpired: false,
       plan: 'pro',
-      daysLeft: 14,
+      isTrialActive: false,
       hasFeature: () => true,
-      checkLimit: () => ({ allowed: true, current: 0, max: 1000, remaining: 1000 }),
-      isLoading: false,
-    } as any;
+    };
 
     const renderBanner = (conversation: ConversationViewModel, handlers = { onTake: vi.fn(), onRelease: vi.fn(), onClose: vi.fn() }) =>
       render(
         <EntitlementsProvider
-          user={{ id: 'usr-1', email: 'owner@salepilot.co', fullName: 'Owner', role: 'owner' } as any}
+          user={{ id: 'usr-1', email: 'owner@salepilot.co', fullName: 'Owner', role: 'owner', tenantId: 'ten_1' }}
           isAuthenticated={true}
           subscription={mockSubscription}
         >

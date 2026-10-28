@@ -104,7 +104,7 @@ export const useCloseConversation = () => useConversationAction('close');
 
 export const useConversationAssignees = (enabled: boolean) =>
   useQuery<ConversationAssignee[], Error>({
-    queryKey: ['conversations', 'assignees'],
+    queryKey: conversationKeys.assignees(),
     queryFn: async () => {
       const { data } = await apiClient.GET('/team/members');
       if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
