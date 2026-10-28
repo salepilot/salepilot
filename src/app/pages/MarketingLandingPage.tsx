@@ -8,6 +8,7 @@ import {
   Info,
   MessageSquare,
   Package,
+  Play,
   Send,
   ShoppingBag,
   Sparkles,
@@ -51,6 +52,9 @@ const PlatformPreview = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [systemTimes, setSystemTimes] = useState<string[]>([]);
+  const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [showPlayOverlay, setShowPlayOverlay] = useState(false);
 
   useEffect(() => {
     const updateTimes = () => {
@@ -124,15 +128,26 @@ const PlatformPreview = () => {
   const stepData = steps[currentStep];
 
   const advanceStep = (nextStep: number) => {
+    setShowSuccessOverlay(false);
+    setShowPlayOverlay(false);
     setPhase('typing');
     setTypedText('');
     setCurrentStep(nextStep);
+    setIsPlaying(true);
+  };
+
+  const handlePlay = () => {
+    advanceStep(0);
   };
 
   useEffect(() => {
+    if (!isPlaying) return;
+
     let t1: ReturnType<typeof setTimeout> | undefined;
     let t2: ReturnType<typeof setTimeout> | undefined;
     let t3: ReturnType<typeof setTimeout> | undefined;
+    let tOverlay: ReturnType<typeof setTimeout> | undefined;
+    let tRestart: ReturnType<typeof setTimeout> | undefined;
     let typeInterval: ReturnType<typeof setInterval> | undefined;
 
     if (stepData.isCustomer) {
@@ -161,6 +176,17 @@ const PlatformPreview = () => {
             setTypedText('');
             t2 = setTimeout(() => {
               setPhase('read');
+              // Trigger success overlay at final step
+              if (currentStep === steps.length - 1) {
+                tOverlay = setTimeout(() => {
+                  setShowSuccessOverlay(true);
+                  tRestart = setTimeout(() => {
+                    setShowSuccessOverlay(false);
+                    setIsPlaying(false);
+                    setShowPlayOverlay(true);
+                  }, 2500);
+                }, 400);
+              }
             }, 600);
           }, 400);
         }
@@ -171,19 +197,21 @@ const PlatformPreview = () => {
       if (t1) clearTimeout(t1);
       if (t2) clearTimeout(t2);
       if (t3) clearTimeout(t3);
+      if (tOverlay) clearTimeout(tOverlay);
+      if (tRestart) clearTimeout(tRestart);
       if (typeInterval) clearInterval(typeInterval);
     };
-  }, [currentStep, stepData.isCustomer, stepData.message]);
+  }, [currentStep, stepData.isCustomer, stepData.message, steps.length, isPlaying]);
 
   useEffect(() => {
-    if (isPaused) return;
+    if (!isPlaying || isPaused || currentStep === steps.length - 1) return;
     const interval = setInterval(() => {
       setPhase('typing');
       setTypedText('');
       setCurrentStep((prev) => (prev + 1) % steps.length);
-    }, 5200);
+    }, 4800);
     return () => clearInterval(interval);
-  }, [isPaused, steps.length]);
+  }, [isPlaying, isPaused, currentStep, steps.length]);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -264,7 +292,51 @@ const PlatformPreview = () => {
               </span>
             </div>
 
-            <div ref={chatContainerRef} className="h-[17.5rem] min-h-[17.5rem] max-h-[17.5rem] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 overflow-y-auto space-y-3.5">
+            {/* Chat Area Component Container */}
+            <div className="relative rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm overflow-hidden">
+              {/* Success Overlay - Constrained strictly inside the chat component */}
+              <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/40 dark:bg-black/60 backdrop-blur-xs transition-all duration-500 ${
+                showSuccessOverlay ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+              }`}>
+                <div className={`flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-emerald-500/40 shadow-2xl transition-all duration-500 transform ${
+                  showSuccessOverlay ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                }`}>
+                  <div className="relative flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/30">
+                    <Check className="h-8 w-8 sm:h-10 sm:w-10 stroke-[3]" />
+                    <span className="absolute -inset-1 rounded-full border-2 border-emerald-400 animate-ping opacity-40" />
+                  </div>
+                  <span className="mt-2 text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 tracking-wide">
+                    ¡Compra exitosa!
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
+                    Pedido #3049 completado
+                  </span>
+                </div>
+              </div>
+
+              {/* Play Overlay - Shown when animation finishes and is not playing */}
+              {showPlayOverlay && !showSuccessOverlay && (
+                <button
+                  type="button"
+                  onClick={handlePlay}
+                  aria-label="Volver a reproducir animación"
+                  className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/50 dark:bg-black/70 backdrop-blur-xs transition-all duration-300 group cursor-pointer"
+                >
+                  <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-primary)]/40 shadow-2xl group-hover:scale-105 transition-transform">
+                    <div className="relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-[var(--color-primary)]/30 group-hover:bg-[var(--color-primary-hover)] transition-colors">
+                      <Play className="h-7 w-7 sm:h-8 sm:w-8 ml-1 fill-white" />
+                    </div>
+                    <span className="mt-2.5 text-xs sm:text-sm font-bold text-[var(--color-text)]">
+                      Ver animación de nuevo
+                    </span>
+                    <span className="text-[10px] font-medium text-[var(--color-text-muted)]">
+                      Haz clic para reiniciar la demostración
+                    </span>
+                  </div>
+                </button>
+              )}
+
+              <div ref={chatContainerRef} className="h-[17.5rem] min-h-[17.5rem] max-h-[17.5rem] p-4 sm:p-5 overflow-y-auto space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
                 <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
                   <MessageSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
@@ -360,6 +432,7 @@ const PlatformPreview = () => {
                 </div>
               )}
             </div>
+            </div>
 
             {/* Vendor Composer Input Bar */}
             <div className="flex items-center gap-2 border-t border-[var(--color-border)] pt-2.5 shrink-0">
@@ -397,10 +470,16 @@ const PlatformPreview = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1 shrink-0">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
                 <Bot className="h-4 w-4" />
-                {currentStep === 3 ? t('marketing.flowSuccessStatus') : t('marketing.flowAutoStatus')}
+                {!isPlaying 
+                  ? 'Animación finalizada' 
+                  : currentStep === 3 
+                    ? t('marketing.flowSuccessStatus') 
+                    : t('marketing.flowAutoStatus')}
               </span>
               <span className="text-[10px] italic">
-                {t('marketing.flowHoverHint')}
+                {!isPlaying
+                  ? 'Haz clic en el botón de reproducción para volver a ver'
+                  : t('marketing.flowHoverHint')}
               </span>
             </div>
           </div>
