@@ -53,6 +53,7 @@ describe('Sesión 11 - Configuración del Bot', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    localStorage.clear();
     queryClient = createTestQueryClient();
     vi.clearAllMocks();
   });

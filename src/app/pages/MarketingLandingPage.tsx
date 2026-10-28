@@ -319,22 +319,22 @@ const PlatformPreview = () => {
                           <span className="float-right -mb-1 ml-3 mt-1 inline-flex items-center gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
                             <span>{stepTime}</span>
                             {checkStatus === 'sending' && (
-                              <Check
-                                className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300"
-                                title="Enviado"
-                              />
+                              <>
+                                <Check aria-hidden="true" className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300" />
+                                <span className="sr-only">{t('conversations.messages.sent')}</span>
+                              </>
                             )}
                             {checkStatus === 'delivered' && (
-                              <CheckCheck
-                                className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300"
-                                title="Entregado"
-                              />
+                              <>
+                                <CheckCheck aria-hidden="true" className="h-3.5 w-3.5 text-[var(--color-text-muted)] transition-all duration-300" />
+                                <span className="sr-only">{t('conversations.messages.delivered')}</span>
+                              </>
                             )}
                             {checkStatus === 'read' && (
-                              <CheckCheck
-                                className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400 transition-all duration-300"
-                                title="Leído"
-                              />
+                              <>
+                                <CheckCheck aria-hidden="true" className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400 transition-all duration-300" />
+                                <span className="sr-only">{t('conversations.messages.read')}</span>
+                              </>
                             )}
                           </span>
                         </div>
