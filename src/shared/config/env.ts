@@ -9,6 +9,8 @@ const envSchema = z.object({
   VITE_APP_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
+  /** Clave pública de Cloudflare Turnstile (la secreta vive solo en el backend). */
+  VITE_TURNSTILE_SITE_KEY: z.string().optional(),
   VITE_TRIAL_DAYS: z.string().optional().default('14'),
   /** Muestra «Continuar con Google» solo si el backend ya tiene el proveedor configurado. */
   VITE_AUTH_GOOGLE_ENABLED: z

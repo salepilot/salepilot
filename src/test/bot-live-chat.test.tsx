@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import React, { useState } from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 expect.extend(matchers);
 
@@ -9,12 +9,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
 import { toFormValues } from '@/features/bot/model/formValues';
-import { decideIntent, resolveReply } from '@/features/bot/model/simulatorEngine';
+import { decideIntent, fieldForIntent, resolveReply } from '@/features/bot/model/simulatorEngine';
+import { useSimulatorChat } from '@/features/bot/model/useSimulatorChat';
+import { BotSimulator } from '@/features/bot/components/BotSimulator';
+import type { BotFieldFocusRequest, BotFieldKey } from '@/features/bot/model/botFields.constants';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
 import type { BotConfigFormValues } from '@/features/bot/model/validation';
 import { ApiError } from '@/shared/api';
 import type { AiReplyPort } from '@/features/bot/model/simulationRequest';
-import { SimulatorHarness } from './botSimulatorHarness';
+import { SimulatorHarness, chatSlots } from './botSimulatorHarness';
 
 const config: BotConfigViewModel = {
   id: 'bot_cfg_01',
@@ -70,6 +73,102 @@ describe('Chat de prueba en vivo del bot', () => {
     render(<Workspace />);
     fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
     expect(await screen.findByText(/aún no configuraste la política de envíos/i, {}, { timeout: 2500 })).toBeInTheDocument();
+  });
+
+  it('hides the scenario row scrollbar while keeping mouse-wheel scrolling', () => {
+    render(<Workspace />);
+    const scenarios = screen.getByRole('group', { name: 'Probar un caso' });
+
+    Object.defineProperties(scenarios, {
+      scrollWidth: { configurable: true, value: 500 },
+      clientWidth: { configurable: true, value: 200 },
+      scrollLeft: { configurable: true, writable: true, value: 0 },
+    });
+
+    fireEvent.wheel(scenarios, { deltaY: 40 });
+
+    expect(scenarios).toHaveClass('overflow-x-auto', 'scrollbar-hide');
+    expect(scenarios.scrollLeft).toBe(40);
+  });
+
+  it('scrolls the scenario row when dragged with the mouse', () => {
+    render(<Workspace />);
+    const scenarios = screen.getByRole('group', { name: 'Probar un caso' });
+    Object.defineProperties(scenarios, {
+      scrollWidth: { configurable: true, value: 500 },
+      clientWidth: { configurable: true, value: 200 },
+      scrollLeft: { configurable: true, writable: true, value: 0 },
+    });
+
+    fireEvent.pointerDown(scenarios, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 120 });
+    fireEvent.pointerMove(scenarios, { pointerId: 1, pointerType: 'mouse', buttons: 1, clientX: 60 });
+    fireEvent.pointerUp(scenarios, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 60 });
+
+    expect(scenarios.scrollLeft).toBe(60);
+  });
+});
+
+const JumpWorkspace: React.FC = () => {
+  const [draft, setDraft] = useState<BotConfigFormValues>(toFormValues(config));
+  const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
+  const chat = useSimulatorChat(draft);
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} focusRequest={focusRequest} />
+      <BotSimulator
+        config={draft}
+        chat={chat}
+        slots={chatSlots}
+        onEditField={(field: BotFieldKey) => setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }))}
+      />
+    </QueryClientProvider>
+  );
+};
+
+describe('Saltar del chat al campo de configuración', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom no implementa scrollIntoView.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('switches to the right tab and focuses the field without reloading', async () => {
+    render(<JumpWorkspace />);
+    expect(screen.getByRole('tab', { name: /identidad/i })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /editar: política de envíos/i }, { timeout: 2500 }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: /reglas del negocio/i })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(document.activeElement?.closest('[data-bot-field]')?.getAttribute('data-bot-field')).toBe('shippingPolicy'));
+  });
+
+  it('jumps again to the same field after the person moved to another tab', async () => {
+    render(<JumpWorkspace />);
+    fireEvent.click(screen.getByRole('button', { name: /editar: mensaje de bienvenida/i }));
+    await waitFor(() => expect(document.activeElement?.closest('[data-bot-field]')?.getAttribute('data-bot-field')).toBe('welcomeMessage'));
+
+    fireEvent.click(screen.getByRole('tab', { name: /límites/i }));
+    expect(screen.getByRole('tab', { name: /límites/i })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /editar: mensaje de bienvenida/i }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /identidad/i })).toHaveAttribute('aria-selected', 'true'));
+  });
+});
+
+describe('Campo que decide cada respuesta', () => {
+  const values = toFormValues(config);
+
+  it('points every bot answer to its setting', () => {
+    expect(fieldForIntent({ kind: 'welcome' }, values)).toBe('welcomeMessage');
+    expect(fieldForIntent({ kind: 'shipping' }, values)).toBe('shippingPolicy');
+    expect(fieldForIntent({ kind: 'handoff' }, values)).toBe('handoffMessage');
+    expect(fieldForIntent({ kind: 'retriesExceeded' }, values)).toBe('maxUnansweredMessages');
+    expect(fieldForIntent({ kind: 'discount' }, values)).toBe('maxDiscountPercentage');
+  });
+
+  it('sends outside hours to the hours switch when the schedule is off', () => {
+    expect(fieldForIntent({ kind: 'outsideHours' }, values)).toBe('outsideHoursMessage');
+    expect(fieldForIntent({ kind: 'outsideHours' }, { ...values, businessHours: { ...values.businessHours, enabled: false } })).toBe('businessHours');
   });
 });
 

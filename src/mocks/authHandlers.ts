@@ -122,12 +122,23 @@ export const authHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  // POST /auth/google/link: devuelve la URL de Google (no navega en los mocks).
-  http.post('/api/v1/auth/google/link', () => {
+  // GET /auth/google/start: en producción es una redirección; el front de mocks la pide con fetch y vuelve a /acceso/retorno.
+  http.get('/api/v1/auth/google/start', ({ request }) => {
+    const intent = new URL(request.url).searchParams.get('intent');
+    if (intent === 'signup') {
+      return HttpResponse.json({ returnUrl: '/acceso/retorno?status=new&reason=google_signup_required' });
+    }
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
+    return HttpResponse.json({ returnUrl: '/acceso/retorno?status=ok&reason=login' });
+  }),
+
+  // POST /auth/google/link: el "proveedor" de los mocks vive en esta misma app y vuelve ya vinculado.
+  http.post('/api/v1/auth/google/link', ({ request }) => {
     if (!getMockAuthUser()) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
-    return HttpResponse.json({ authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=mock' });
+    googleLinked = true;
+    return HttpResponse.json({ authorizationUrl: `${new URL(request.url).origin}/acceso/retorno?status=ok&reason=identity_linked` });
   }),
 
   // DELETE /auth/identities/{id}: no deja quitar el último método de acceso.

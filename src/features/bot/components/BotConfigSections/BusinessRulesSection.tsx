@@ -7,6 +7,7 @@ import { FormField, Textarea, Select, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
+import { botFieldProps } from '../../model/botFields.constants';
 
 interface BusinessRulesSectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -35,7 +36,7 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
         <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.rules.desc')}</p>
       </div>
 
-      <div>
+      <div {...botFieldProps('shippingPolicy')}>
         <FormField label={t('botForm.rules.shipping')} error={errors.shippingPolicy?.message} hint={t('botForm.rules.shippingHint')}>
           <Textarea {...register('shippingPolicy')} rows={3} disabled={readOnly} placeholder={t('botForm.rules.shippingPlaceholder')} />
         </FormField>
@@ -44,7 +45,7 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
         </div>
       </div>
 
-      <div>
+      <div {...botFieldProps('returnPolicy')}>
         <FormField label={t('botForm.rules.returns')} error={errors.returnPolicy?.message} hint={t('botForm.rules.returnsHint')}>
           <Textarea {...register('returnPolicy')} rows={3} disabled={readOnly} placeholder={t('botForm.rules.returnsPlaceholder')} />
         </FormField>
@@ -54,7 +55,7 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
       </div>
 
       <div className="p-4 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div {...botFieldProps('businessHours')} className="flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-[var(--color-text)]">{t('botForm.rules.hoursTitle')}</h3>
             <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.rules.hoursDesc')}</p>
@@ -78,7 +79,7 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
           </FormField>
         </div>
 
-        <div>
+        <div {...botFieldProps('outsideHoursMessage')}>
           <FormField label={t('botForm.rules.outside')} error={errors.outsideHoursMessage?.message} hint={t('botForm.rules.outsideHint')}>
             <Textarea {...register('outsideHoursMessage')} rows={2} disabled={readOnly} placeholder={t('botForm.rules.outsidePlaceholder')} />
           </FormField>

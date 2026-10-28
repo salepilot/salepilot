@@ -252,6 +252,15 @@
   min-height: 44px;
 }
 
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 .safe-padding-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }

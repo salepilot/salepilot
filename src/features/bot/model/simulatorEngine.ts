@@ -1,5 +1,6 @@
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from './validation';
+import type { BotFieldKey } from './botFields.constants';
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
@@ -55,6 +56,32 @@ export const decideIntent = (customerText: string, config: BotConfigFormValues, 
 
   if (config.autoHandoffEnabled && context.previousFallbacks + 1 >= config.maxUnansweredMessages) return { kind: 'retriesExceeded' };
   return { kind: 'fallback', customerText };
+};
+
+/** Campo del formulario que decide esta respuesta: a él se salta desde el chat para editarlo. */
+export const fieldForIntent = (intent: BotIntent, config: BotConfigFormValues): BotFieldKey => {
+  switch (intent.kind) {
+    case 'welcome':
+      return 'welcomeMessage';
+    case 'outsideHours':
+      return config.businessHours.enabled ? 'outsideHoursMessage' : 'businessHours';
+    case 'handoff':
+      return 'handoffMessage';
+    case 'retriesExceeded':
+      return 'maxUnansweredMessages';
+    case 'forbidden':
+      return 'forbiddenTopics';
+    case 'discount':
+      return 'maxDiscountPercentage';
+    case 'shipping':
+      return 'shippingPolicy';
+    case 'returns':
+      return 'returnPolicy';
+    case 'quickReply':
+      return 'quickReplies';
+    case 'fallback':
+      return 'tone';
+  }
 };
 
 /** Texto de la respuesta con la configuración vigente; si falta el dato lo dice, nunca lo inventa. */

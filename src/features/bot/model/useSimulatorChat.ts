@@ -4,7 +4,8 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import { ApiError } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import type { BotConfigFormValues } from './validation';
-import { decideIntent, resolveReply, type BotIntent, type BotReplyTone, type ScenarioKind } from './simulatorEngine';
+import type { BotFieldKey } from './botFields.constants';
+import { decideIntent, fieldForIntent, resolveReply, type BotIntent, type BotReplyTone, type ScenarioKind } from './simulatorEngine';
 import { toSimulationDraft, type AiReplyPort, type SimulationReply } from './simulationRequest';
 import { SIMULATOR_WELCOME_ID, SIMULATOR_TYPING_DELAY_MS, HTTP_PAYMENT_REQUIRED } from '../api/bot.constants';
 
@@ -35,6 +36,8 @@ export interface SimulatorMessage {
   createdAt: Date;
   /** Datos reales de la tienda que usó la IA (productos, políticas). */
   sources: string[];
+  /** Campo del formulario que controla este mensaje del bot; null en los del cliente. */
+  field: BotFieldKey | null;
 }
 
 export interface SimulatorChat {
@@ -96,15 +99,16 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
           tone: entry.aiReply.handoff ? 'handoff' : 'normal',
           createdAt: entry.createdAt,
           sources: entry.aiReply.sources.map((source) => source.label),
+          field: 'tone',
         };
       }
       if (entry.intent) {
         const reply = resolveReply(entry.intent, config, t, toneLabel);
-        return { id: entry.id, author: 'bot', text: reply.text, tone: reply.tone, createdAt: entry.createdAt, sources: [] };
+        return { id: entry.id, author: 'bot', text: reply.text, tone: reply.tone, createdAt: entry.createdAt, sources: [], field: fieldForIntent(entry.intent, config) };
       }
-      return { id: entry.id, author: 'customer', text: entry.customerText ?? '', tone: 'normal', createdAt: entry.createdAt, sources: [] };
+      return { id: entry.id, author: 'customer', text: entry.customerText ?? '', tone: 'normal', createdAt: entry.createdAt, sources: [], field: null };
     });
-    return [{ id: SIMULATOR_WELCOME_ID, author: 'bot', text: welcome.text, tone: welcome.tone, createdAt: startedAt, sources: [] }, ...thread];
+    return [{ id: SIMULATOR_WELCOME_ID, author: 'bot', text: welcome.text, tone: welcome.tone, createdAt: startedAt, sources: [], field: 'welcomeMessage' }, ...thread];
   }, [entries, config, t, toneLabel, startedAt]);
 
   const messagesRef = useRef(messages);

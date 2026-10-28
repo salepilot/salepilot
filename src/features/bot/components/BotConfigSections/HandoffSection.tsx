@@ -7,6 +7,7 @@ import { FormField, Input, Textarea, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { CharCounter } from '../CharCounter';
 import { TagListField } from '../TagListField';
+import { botFieldProps } from '../../model/botFields.constants';
 
 interface HandoffSectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -40,6 +41,7 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
           />
         </div>
 
+        <div {...botFieldProps('maxUnansweredMessages')}>
         <FormField label={t('botForm.handoff.retries')} error={errors.maxUnansweredMessages?.message} hint={t('botForm.handoff.retriesHint')}>
           <Input
             type="number"
@@ -50,12 +52,14 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
             className="w-32"
           />
         </FormField>
+        </div>
       </div>
 
       <Controller
         name="handoffTriggers"
         control={control}
         render={({ field }) => (
+          <div {...botFieldProps('handoffTriggers')}>
           <FormField label={t('botForm.handoff.triggers')} error={errors.handoffTriggers?.message} hint={t('botForm.handoff.triggersHint')}>
             <TagListField
               values={field.value}
@@ -65,10 +69,11 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
               readOnly={readOnly}
             />
           </FormField>
+          </div>
         )}
       />
 
-      <div>
+      <div {...botFieldProps('handoffMessage')}>
         <FormField label={t('botForm.handoff.message')} error={errors.handoffMessage?.message} hint={t('botForm.handoff.messageHint')}>
           <Textarea {...register('handoffMessage')} rows={2} disabled={readOnly} placeholder={t('botForm.handoff.messagePlaceholder')} />
         </FormField>

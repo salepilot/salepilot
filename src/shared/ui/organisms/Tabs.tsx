@@ -34,11 +34,119 @@ export const Tabs: React.FC<TabsProps> = ({
   );
 
   const currentId = activeTabId !== undefined ? activeTabId : selectedId;
+  const dragRef = React.useRef<{ pointerId: number; startX: number; scrollLeft: number; moved: boolean } | null>(null);
+  const suppressClickRef = React.useRef(false);
 
   const { t } = useTranslation();
   const handleSelect = (id: string) => {
     setSelectedId(id);
     onChange?.(id);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+
+    const focusedTabId = event.target.dataset.tabId;
+    const enabledTabs = items.filter((item) => !item.disabled);
+    const currentIndex = enabledTabs.findIndex((item) => item.id === focusedTabId);
+    if (currentIndex < 0) return;
+
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextIndex = (currentIndex - 1 + enabledTabs.length) % enabledTabs.length;
+        break;
+      case 'ArrowRight':
+        nextIndex = (currentIndex + 1) % enabledTabs.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = enabledTabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextTab = enabledTabs[nextIndex];
+    handleSelect(nextTab.id);
+
+    const nextButton = Array.from(event.currentTarget.children)
+      .find((child): child is HTMLButtonElement =>
+        child instanceof HTMLButtonElement && child.dataset.tabId === nextTab.id,
+      );
+    nextButton?.focus();
+    if (nextButton && typeof nextButton.scrollIntoView === 'function') {
+      nextButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  };
+
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    const element = event.currentTarget;
+    const maxScrollLeft = element.scrollWidth - element.clientWidth;
+    if (maxScrollLeft <= 0) return;
+
+    const delta = event.deltaX !== 0 ? event.deltaX : event.deltaY;
+    if (delta === 0) return;
+
+    const nextScrollLeft = Math.min(maxScrollLeft, Math.max(0, element.scrollLeft + delta));
+    if (nextScrollLeft !== element.scrollLeft) {
+      event.preventDefault();
+      element.scrollLeft = nextScrollLeft;
+    }
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: event.currentTarget.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(distance) < 4) return;
+
+    if (!drag.moved) {
+      drag.moved = true;
+      if (typeof event.currentTarget.setPointerCapture === 'function') {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+    }
+
+    event.preventDefault();
+    event.currentTarget.scrollLeft = drag.scrollLeft - distance;
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      if (
+        typeof event.currentTarget.hasPointerCapture === 'function'
+        && event.currentTarget.hasPointerCapture(event.pointerId)
+      ) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    }
+    dragRef.current = null;
+  };
+
+  const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   const currentTab = items.find((item) => item.id === currentId);
@@ -49,28 +157,37 @@ export const Tabs: React.FC<TabsProps> = ({
         role="tablist"
         aria-label={t('ui.tabs')}
         aria-orientation="horizontal"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+        onKeyDown={handleKeyDown}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onClickCapture={handleClickCapture}
+        className="flex cursor-grab select-none gap-2 overflow-x-auto scrollbar-hide"
       >
         {items.map((tab) => {
           const isSelected = tab.id === currentId;
           return (
             <button
+              type="button"
               key={tab.id}
               role="tab"
               id={`tab-${tab.id}`}
+              data-tab-id={tab.id}
               aria-selected={isSelected}
               aria-controls={`panel-${tab.id}`}
               tabIndex={isSelected ? 0 : -1}
               disabled={tab.disabled}
               onClick={() => handleSelect(tab.id)}
-              className={`flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
-                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)]'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)] shadow-sm'
+                  : 'border-transparent bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]'
               }`}
             >
               {tab.icon && <span className="h-4 w-4 shrink-0">{tab.icon}</span>}
-              <span className="min-w-0 whitespace-normal break-words leading-snug">{tab.label}</span>
+              <span className="whitespace-nowrap leading-snug">{tab.label}</span>
             </button>
           );
         })}

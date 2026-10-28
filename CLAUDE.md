@@ -50,4 +50,5 @@
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
 - Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
 - Verificación: pnpm typecheck && pnpm lint && pnpm test (mostrar solo errores).
+- Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.

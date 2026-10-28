@@ -7,6 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { Plus, Trash2, CheckCircle2, Clock, XCircle, FileText } from 'lucide-react';
 import type { WhatsAppTemplateItem } from '../../api/mappers';
+import { botFieldProps } from '../../model/botFields.constants';
 
 interface QuickRepliesSectionProps {
   errors: FieldErrors<BotConfigFormValues>;
@@ -38,7 +39,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
         name="quickReplies"
         control={control}
         render={({ field: { value = [], onChange } }) => (
-          <div className="space-y-4">
+          <div {...botFieldProps('quickReplies')} className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[var(--color-text)]">{t('botForm.replies.library')}</h3>
               <span className="text-xs text-[var(--color-text-muted)]">{t(value.length === 1 ? 'botForm.replies.count_one' : 'botForm.replies.count_other', { count: value.length })}</span>

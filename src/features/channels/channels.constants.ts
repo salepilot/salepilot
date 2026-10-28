@@ -1,3 +1,5 @@
+import { goToThisApp } from '@/shared/navigation';
+
 export const CHANNEL_TYPES = {
   whatsapp: 'whatsapp',
   instagram: 'instagram',
@@ -52,6 +54,10 @@ export const redirectToProvider = (url: string): void => {
   const isSameOrigin = target.origin === window.location.origin;
   if (target.protocol !== 'https:' && !isSameOrigin) {
     throw new Error(EMPTY_CONNECT_ERROR);
+  }
+  if (isSameOrigin) {
+    goToThisApp(`${target.pathname}${target.search}`);
+    return;
   }
   window.location.assign(target.toString());
 };

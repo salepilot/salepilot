@@ -6,6 +6,7 @@ import type { BotConfigViewModel } from '../api/mappers';
 import { toFormValues } from '../model/formValues';
 import { useSimulatorChat } from '../model/useSimulatorChat';
 import type { BotConfigFormValues } from '../model/validation';
+import type { BotFieldFocusRequest, BotFieldKey } from '../model/botFields.constants';
 import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
 import { useSession } from '@/shared/session';
@@ -30,12 +31,19 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
   const navigate = useNavigate();
   const [isSimulatorOpenMobile, setIsSimulatorOpenMobile] = useState(false);
   const [draft, setDraft] = useState<BotConfigFormValues | null>(null);
+  const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
 
   // Sin cambios todavía, el chat usa la configuración guardada; al editar, usa el borrador al instante.
   const liveValues = draft ?? toFormValues(config);
   // El plan lo decide el servidor: sin la función, el chat solo responde por reglas.
   const aiFeature = useFeature(AI_SIMULATOR_FEATURE);
   const aiPort = useSimulateBotReply();
+  // Desde un mensaje del chat se salta al campo que lo decide; en móvil se cierra la hoja para ver el formulario.
+  const handleEditField = (field: BotFieldKey) => {
+    setIsSimulatorOpenMobile(false);
+    setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }));
+  };
+
   const chat = useSimulatorChat(liveValues, aiFeature.allowed ? aiPort : undefined);
 
   return (
@@ -70,19 +78,19 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7">
-          <BotConfigForm initialConfig={config} userRole={user?.role} onDraftChange={setDraft} />
+          <BotConfigForm initialConfig={config} userRole={user?.role} onDraftChange={setDraft} focusRequest={focusRequest} />
         </div>
 
         {/* Escritorio: el chat queda al lado del formulario */}
         <div className="hidden lg:block lg:col-span-5 sticky top-6">
-          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} />
+          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} onEditField={handleEditField} />
         </div>
       </div>
 
       {/* Móvil: el chat se abre en una hoja; la conversación vive en la página y no se pierde al cerrarla */}
       <Sheet isOpen={isSimulatorOpenMobile} onClose={() => setIsSimulatorOpenMobile(false)} title={t('bot.openSimulator')}>
         <div className="p-2">
-          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} />
+          <BotSimulator config={liveValues} chat={chat} slots={chatSlots} onEditField={handleEditField} />
         </div>
       </Sheet>
     </div>

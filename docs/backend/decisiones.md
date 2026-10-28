@@ -2,6 +2,8 @@
 
 Fecha: 2026-10-26 · Actualizado: 2026-10-27 (revisión de costos y escalabilidad; sin Docker, desarrollo desde la nube; suscripciones con Wompi en vez de Stripe) · Ubicación sugerida en el repo: `docs/backend/decisiones.md`
 
+Esta es la **única fuente de verdad de decisiones de APIs y backend**. Las del front y el producto viven solo en `docs/decisiones.md`; no se repiten en otros documentos.
+
 Estados: **Decidido** (confirmado por ti) · **Recomendado** (propuesto, falta tu confirmación) · **Verificar** (dato que debes comprobar en la fuente oficial antes de construir).
 
 ## 1. Tabla de decisiones

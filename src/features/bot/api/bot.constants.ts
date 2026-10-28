@@ -32,5 +32,8 @@ export const HTTP_PAYMENT_REQUIRED = 402;
 export const SOURCES_LOCALE = 'es-CO';
 export const SOURCES_LIST_OPTIONS = { style: 'long', type: 'conjunction' } as const;
 
+/** Elementos que pueden recibir el foco al saltar desde el chat a un campo del formulario. */
+export const FOCUSABLE_SELECTOR = 'textarea:not([disabled]), input:not([disabled]), select:not([disabled]), button:not([disabled])';
+
 /** Función del plan que habilita el simulador con IA (el servidor decide y cobra el consumo). */
 export const AI_SIMULATOR_FEATURE = 'bot.simulator.ai';

@@ -2,6 +2,7 @@
 
 Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesiones.
 - Las tablas de arriba son la foto actual de cada decisión: si cambia, se edita la fila y se anota el cambio en el **Registro** del final.
+- Esta es la **única fuente de verdad de decisiones del front y del producto**. Las de APIs y backend viven solo en `docs/backend/decisiones.md`; no se repiten en otros documentos.
 - La columna "Recomendación" es una práctica habitual, no una obligación.
 - En ramas paralelas, las decisiones nuevas van primero en `docs/sesiones/<N>.md` y se copian aquí al fusionar.
 

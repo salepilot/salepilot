@@ -144,6 +144,16 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       expect(() => redirectToProvider('http://sitio-externo.com/oauth')).toThrow();
       expect(() => redirectToProvider('data:text/html,<script>1</script>')).toThrow();
     });
+
+    it('returns inside the app without a full reload when the provider is this same application', () => {
+      const popstate = vi.fn();
+      window.addEventListener('popstate', popstate);
+      redirectToProvider(`${window.location.origin}/channels?connected=ch_9`);
+      window.removeEventListener('popstate', popstate);
+      expect(window.location.pathname).toBe('/channels');
+      expect(window.location.search).toBe('?connected=ch_9');
+      expect(popstate).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Pantalla de Canales', () => {

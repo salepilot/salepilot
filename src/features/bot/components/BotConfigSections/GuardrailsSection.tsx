@@ -7,6 +7,7 @@ import { FormField, Input } from '@/shared/ui';
 import { Shield, Percent } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { TagListField } from '../TagListField';
+import { botFieldProps } from '../../model/botFields.constants';
 
 interface GuardrailsSectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -30,7 +31,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
         <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.guardrails.desc')}</p>
       </div>
 
-      <div className="p-4 bg-[var(--color-danger-bg)] rounded-2xl space-y-4">
+      <div {...botFieldProps('maxDiscountPercentage')} className="p-4 bg-[var(--color-danger-bg)] rounded-2xl space-y-4">
         <FormField label={t('botForm.guardrails.discount')} error={errors.maxDiscountPercentage?.message} hint={t('botForm.guardrails.discountHint')}>
           <div className="flex items-center gap-3">
             <div className="relative w-36">
@@ -55,6 +56,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
         name="forbiddenTopics"
         control={control}
         render={({ field }) => (
+          <div {...botFieldProps('forbiddenTopics')}>
           <FormField label={t('botForm.guardrails.topics')} error={errors.forbiddenTopics?.message} hint={t('botForm.guardrails.topicsHint')}>
             <TagListField
               values={field.value}
@@ -66,6 +68,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
               readOnly={readOnly}
             />
           </FormField>
+          </div>
         )}
       />
     </div>

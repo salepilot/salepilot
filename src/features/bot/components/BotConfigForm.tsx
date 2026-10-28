@@ -1,11 +1,12 @@
 /* eslint-disable i18next/no-literal-string */
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createBotConfigSchema, type BotConfigFormValues } from '../model/validation';
 import type { BotConfigViewModel } from '../api/mappers';
 import { useUpdateBotConfig, BotConfigConflictError } from '../api/useBotConfig';
-import { BOT_TABS, EDIT_ROLES } from '../api/bot.constants';
+import { BOT_TABS, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
+import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, type BotFieldFocusRequest } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
 import { Button, Card, Tabs, Dialog, Toast, type TabItem } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
@@ -26,9 +27,11 @@ interface BotConfigFormProps {
   onFormStateChange?: (isDirty: boolean) => void;
   /** Se llama con los valores completos del formulario en cada cambio (vista previa en vivo). */
   onDraftChange?: (values: BotConfigFormValues) => void;
+  /** Pide saltar a un campo (por ejemplo desde un mensaje del chat de prueba): cambia de pestaña y lo enfoca. */
+  focusRequest?: BotFieldFocusRequest | null;
 }
 
-export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange, onDraftChange }) => {
+export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange, onDraftChange, focusRequest }) => {
   const { t } = useTranslation();
   const isReadOnly = !userRole || !EDIT_ROLES.some((role) => role === userRole);
   const [activeTab, setActiveTab] = usePersistentSelection(
@@ -54,6 +57,37 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
   useEffect(() => {
     onFormStateChange?.(isDirty);
   }, [isDirty, onFormStateChange]);
+
+  // Salto a un campo: primero la pestaña y, cuando su contenido ya está montado, el foco.
+  const pendingFocus = useRef<BotFieldFocusRequest | null>(null);
+  const handledNonce = useRef(0);
+  useEffect(() => {
+    if (!focusRequest || handledNonce.current === focusRequest.nonce) return;
+    handledNonce.current = focusRequest.nonce;
+    pendingFocus.current = focusRequest;
+    setActiveTab(BOT_FIELD_TAB[focusRequest.field]);
+  }, [focusRequest, setActiveTab]);
+
+  useEffect(() => {
+    const request = pendingFocus.current;
+    if (!request || BOT_FIELD_TAB[request.field] !== activeTab) return;
+    pendingFocus.current = null;
+    const frame = requestAnimationFrame(() => {
+      const container = document.querySelector<HTMLElement>(`[${BOT_FIELD_ATTRIBUTE}="${request.field}"]`);
+      if (!container) return;
+      const target = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (target) {
+        target.focus();
+        target.scrollIntoView({ block: 'center' });
+        return;
+      }
+      // Solo lectura: no hay controles activos; se enfoca el bloque para anunciarlo y llevarlo a la vista.
+      container.tabIndex = -1;
+      container.focus();
+      container.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, focusRequest]);
 
   // Suscripción (no render): cada cambio, incluido reset, publica el borrador completo.
   useEffect(() => {

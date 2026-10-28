@@ -7,6 +7,7 @@ import { FormField, Input, Textarea, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
+import { botFieldProps } from '../../model/botFields.constants';
 
 interface IdentitySectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -54,6 +55,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
         </FormField>
       </div>
 
+      <div {...botFieldProps('tone')}>
       <FormField label={t('botForm.identity.tone')} error={errors.tone?.message} hint={t('botForm.identity.toneHint')}>
         <Select {...register('tone')} disabled={readOnly}>
           {BOT_TONES.map((tone) => (
@@ -63,8 +65,9 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
           ))}
         </Select>
       </FormField>
+      </div>
 
-      <div>
+      <div {...botFieldProps('welcomeMessage')}>
         <FormField label={t('botForm.identity.welcome')} error={errors.welcomeMessage?.message} hint={t('botForm.identity.welcomeHint')}>
           <Textarea {...register('welcomeMessage')} rows={3} disabled={readOnly} placeholder={t('botForm.identity.welcomePlaceholder')} />
         </FormField>
