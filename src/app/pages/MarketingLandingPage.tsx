@@ -197,7 +197,7 @@ const PlatformPreview = () => {
           </div>
         </div>
 
-        <div className="grid min-h-[22rem] sm:grid-cols-[9rem_1fr]">
+        <div className="grid sm:grid-cols-[9rem_1fr]">
           <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4 sm:block">
             <div className="mb-7 flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
               <BrandLogo variant="full" className="h-6 w-[104px]" />
@@ -222,8 +222,8 @@ const PlatformPreview = () => {
             </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-4 bg-[var(--color-surface-subtle)] p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-3.5 bg-[var(--color-surface-subtle)] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3 shrink-0">
               <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-sm ${stepData.badgeColor} transition-all duration-300`}>
                 <Sparkles className="h-3.5 w-3.5" />
                 {stepData.badgeText}
@@ -233,7 +233,7 @@ const PlatformPreview = () => {
               </span>
             </div>
 
-            <div ref={chatContainerRef} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 max-h-[19rem] overflow-y-auto space-y-3.5">
+            <div ref={chatContainerRef} className="h-[17.5rem] min-h-[17.5rem] max-h-[17.5rem] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 overflow-y-auto space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
                 <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
                   <MessageSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
@@ -297,7 +297,7 @@ const PlatformPreview = () => {
             </div>
 
             {/* Vendor Composer Input Bar */}
-            <div className="flex items-center gap-2 border-t border-[var(--color-border)] pt-2.5">
+            <div className="flex items-center gap-2 border-t border-[var(--color-border)] pt-2.5 shrink-0">
               <div className="relative flex-1">
                 <input
                   type="text"
@@ -329,7 +329,7 @@ const PlatformPreview = () => {
               </button>
             </div>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1 shrink-0">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
                 <Bot className="h-4 w-4" />
                 {currentStep === 3 ? t('marketing.flowSuccessStatus') : t('marketing.flowAutoStatus')}
