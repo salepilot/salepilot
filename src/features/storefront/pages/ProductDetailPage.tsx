@@ -13,10 +13,13 @@ import { VariantSelector } from '@/shared/ui/commerce/molecules/VariantSelector'
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { AddToCartButton } from '@/shared/ui/commerce/molecules/AddToCartButton';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
+import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
+import { ProductSpecifications } from '@/shared/ui/commerce/molecules/ProductSpecifications';
+import { AvailabilityBadge } from '@/shared/ui/commerce/atoms/AvailabilityBadge';
 import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
 import { ProductCard } from '@/shared/ui/commerce/organisms/ProductCard';
 import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
-import { MiniCartDrawer } from '../components/MiniCartDrawer';
+import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
@@ -170,8 +173,8 @@ export const ProductDetailPage: React.FC = () => {
   // 1. Loading State
   const policyBadges = config
     ? [
-        { Icon: RotateCcw, text: firstParagraph(config.policies.returns) },
-        { Icon: ShieldCheck, text: firstParagraph(config.policies.warranty) },
+        { Icon: RotateCcw, title: t('storefront.footer.returns'), text: firstParagraph(config.policies.returns) },
+        { Icon: ShieldCheck, title: t('storefront.footer.warranty'), text: firstParagraph(config.policies.warranty) },
       ].filter((badge) => badge.text !== '')
     : [];
 
@@ -253,7 +256,7 @@ export const ProductDetailPage: React.FC = () => {
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[
-          { label: t('storefront.product.backToHome'), href: '/' },
+          { label: t('storefront.product.backToHome'), href: storePath.home() },
           ...(product.category ? [{ label: product.category.name, href: storePath.category(product.category.slug) }] : []),
           { label: product.name },
         ]}
@@ -294,14 +297,9 @@ export const ProductDetailPage: React.FC = () => {
             {/* Availability */}
             <div className="text-right">
               {isAvailable ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-success-bg)] text-[var(--color-success-text)]">
-                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
-                  {t('storefront.product.available')}
-                </span>
+                <AvailabilityBadge status="in_stock" label={t('storefront.product.available')} />
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]">
-                  {t('storefront.product.outOfStock')}
-                </span>
+                <AvailabilityBadge status="out_of_stock" />
               )}
             </div>
           </div>
@@ -353,11 +351,14 @@ export const ProductDetailPage: React.FC = () => {
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]">
-              {policyBadges.map(({ Icon, text }, index) => (
-                <div key={index} className="flex items-center gap-2.5 p-2 bg-[var(--color-surface-subtle)] rounded-xl">
-                  <Icon aria-hidden="true" className="w-5 h-5 text-[var(--color-primary)] shrink-0" />
-                  <span>{text}</span>
-                </div>
+              {policyBadges.map(({ Icon, title, text }) => (
+                <PolicyHighlight
+                  key={title}
+                  variant="inline"
+                  icon={<Icon className="w-5 h-5" />}
+                  title={title}
+                  text={text}
+                />
               ))}
             </div>
           )}
@@ -382,18 +383,10 @@ export const ProductDetailPage: React.FC = () => {
         {product.specifications && product.specifications.length > 0 && (
           <div className="space-y-4 pt-4">
             <h3 className="text-lg font-bold text-[var(--color-text)]">{t('storefront.product.specifications')}</h3>
-            <div className="border border-[var(--color-border)] rounded-2xl overflow-hidden bg-[var(--color-surface)]">
-              <table className="w-full text-sm text-left">
-                <tbody>
-                  {product.specifications.map((spec, idx) => (
-                    <tr key={spec.name || idx} className={`${idx % 2 === 0 ? 'bg-[var(--color-surface-subtle)]' : 'bg-[var(--color-surface)]'} border-b border-[var(--color-border)] last:border-b-0`}>
-                      <td className="px-6 py-3.5 font-semibold text-[var(--color-text)] w-1/3 border-r border-[var(--color-border)]">{spec.name}</td>
-                      <td className="px-6 py-3.5 text-[var(--color-text)]">{spec.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ProductSpecifications
+              title={t('storefront.product.specifications')}
+              rows={product.specifications}
+            />
           </div>
         )}
       </div>

@@ -5,3 +5,4 @@ export * from './ErrorState';
 export * from './Pagination';
 export * from './MaskedValue';
 export * from './SmartLink';
+export * from './AlertBanner';

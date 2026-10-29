@@ -4,14 +4,11 @@ import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { Search, ShoppingCart } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { TENANT_TYPOGRAPHY } from '../hooks/store.constants';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
-import { CategoryMenu } from '@/shared/ui/commerce/organisms/CategoryMenu';
-import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
+import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreThemeProvider } from '@/shared/theme';
-import { StoreLogo } from './StoreLogo';
 import { useMatch, useNavigate, Outlet, ScrollRestoration } from 'react-router-dom';
 import { STORE_ROUTE } from '@/shared/navigation';
 
@@ -43,9 +40,6 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const activeCategory = categoryMatch?.params.slug;
 
   const totalCartItems = cart?.lines?.reduce((acc, item) => acc + item.quantity, 0) || 0;
-  const itemsLabel = totalCartItems === 1 ? t('storefront.header.cartItemsOne') : t('storefront.header.cartItemsMany', { count: totalCartItems });
-  const cartAria = totalCartItems === 1 ? t('storefront.header.cartAriaOne') : t('storefront.header.cartAriaMany', { count: totalCartItems });
-  const cartStatus = totalCartItems === 1 ? t('storefront.header.cartStatusOne') : t('storefront.header.cartStatusMany', { count: totalCartItems });
 
   // Tienda en borrador o suspendida: no se muestra nada de ella.
   if (configError instanceof ApiError && configError.code === 'store_unavailable') {
@@ -71,89 +65,26 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
           {t('storefront.header.skipToContent')}
         </a>
 
-        {/* Policy Announcement Banner */}
-        {config?.policies?.shipping && (
-          <div className="bg-[var(--primary-color-hover)] text-[var(--primary-color-contrast)] text-xs py-2 px-4 text-center font-medium" role="region" aria-label={t('storefront.header.shippingRegion')}>
-            <span>{firstParagraph(config.policies.shipping)}</span>
-          </div>
-        )}
-
-        {/* Header */}
-        <header className="border-b border-[var(--color-border-subtle)] sticky top-0 z-40 bg-[var(--color-surface)]/95 backdrop-blur shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center justify-between w-full md:w-auto">
-              <button
-                onClick={() => navigate(storePath.home())}
-                className="flex items-center gap-3 text-left focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] rounded-lg p-1 min-h-[44px]"
-              >
-                <StoreLogo
-                  businessName={config?.businessName}
-                  fallbackLabel={t('storefront.header.title')}
-                />
-              </button>
-
-              {/* Mobile Cart / Assistant indicator */}
-              <div className="flex items-center gap-3 md:hidden">
-                <button
-                  onClick={() => navigate(storePath.search())}
-                  className="p-2.5 text-[var(--color-text)] hover:text-[var(--primary-color)] min-h-[44px] min-w-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] rounded-lg"
-                  aria-label={t('storefront.header.searchProducts')}
-                >
-                  <Search aria-hidden="true" className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => navigate(storePath.cart())}
-                  className="relative flex items-center p-2 text-sm font-medium text-[var(--color-text)] hover:text-[var(--primary-color)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] rounded-lg min-h-[44px] min-w-[44px]"
-                  aria-label={cartAria}
-                >
-                  <ShoppingCart aria-hidden="true" className="w-5 h-5" />
-                  <span className="ml-1 font-bold text-[var(--primary-color)]">({totalCartItems})</span>
-                  <span className="sr-only" aria-live="polite" aria-atomic="true">
-                    {cartStatus}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className="w-full md:w-auto flex-1 max-w-lg px-2">
-              <SearchBox
-                onSearch={(q) => {
-                  navigate(storePath.search(q));
-                }}
-              />
-            </div>
-
-            <div className="hidden md:flex items-center gap-6">
-              <div
-                tabIndex={0}
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                aria-label={t('storefront.header.cartRegion', { items: itemsLabel })}
-                className="flex items-center gap-2 text-sm font-medium text-[var(--color-text)] bg-[var(--color-surface-subtle)] border px-3.5 py-2 rounded-full min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
-              >
-                <ShoppingCart aria-hidden="true" className="w-4 h-4" />
-                <span>{t('storefront.header.cartLabel')}</span>
-                <span className="font-bold text-[var(--primary-color)]">{itemsLabel}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Category Navigation Bar */}
-          <div className="max-w-7xl mx-auto px-4">
-            <CategoryMenu
-              categories={categories}
-              activeCategory={activeCategory}
-              onSelect={(slug) => {
-                if (!slug) {
-                  navigate(storePath.home());
-                } else {
-                  navigate(storePath.category(slug));
-                }
-              }}
-            />
-          </div>
-        </header>
+        <StoreHeader
+          businessName={config?.businessName}
+          logoFallbackLabel={t('storefront.header.title')}
+          cartCount={totalCartItems}
+          categories={categories}
+          {...(activeCategory ? { activeCategory } : {})}
+          {...(config?.policies?.shipping ? { shippingNotice: firstParagraph(config.policies.shipping) } : {})}
+          shippingRegionLabel={t('storefront.header.shippingRegion')}
+          onHome={() => navigate(storePath.home())}
+          onOpenSearch={() => navigate(storePath.search())}
+          onSearch={(q) => navigate(storePath.search(q))}
+          onCart={() => navigate(storePath.cart())}
+          onSelectCategory={(slug) => {
+            if (!slug) {
+              navigate(storePath.home());
+            } else {
+              navigate(storePath.category(slug));
+            }
+          }}
+        />
 
         {/* Main Content */}
         <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto w-full px-4 pt-8 pb-28 focus:outline-none">

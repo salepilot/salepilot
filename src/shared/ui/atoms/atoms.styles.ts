@@ -25,6 +25,9 @@ export const ICON_BUTTON_SIZES = {
   lg: 'w-12 h-12 text-base',
 } as const;
 
+/** Nombre de depuración del átomo (identificador, no texto visible). */
+export const ICON_BUTTON_DISPLAY_NAME = 'IconButton';
+
 export const BADGE_VARIANTS = {
   success: 'bg-[var(--color-success-bg)] text-[var(--color-success-text)] border border-[var(--color-success-text)]/20',
   warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] border border-[var(--color-warning-text)]/20',

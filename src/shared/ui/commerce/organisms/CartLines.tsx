@@ -3,6 +3,9 @@ import { storePath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { Trash2, Undo2, ShoppingBag } from 'lucide-react';
 import { QuantityStepper } from '../molecules/QuantityStepper';
+import { ProductImage } from '../atoms/ProductImage';
+import { Button } from '../../atoms/Button';
+import { IconButton } from '../../atoms/IconButton';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { Link } from 'react-router-dom';
 
@@ -50,14 +53,15 @@ export const CartLines: React.FC<CartLinesProps> = ({
           <span className="text-sm font-medium">
             {t('storefront.ui.removedProduct', { name: removedItemUndo.line.productName || t('storefront.ui.fallbackProduct') })}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={removedItemUndo.onUndo}
-            className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] underline focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded px-2 py-1"
+            className="text-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] underline"
           >
-            <Undo2 className="w-4 h-4" />
+            <Undo2 aria-hidden="true" className="w-4 h-4" />
             <span>{t('storefront.ui.undo')}</span>
-          </button>
+          </Button>
         </div>
       )}
 
@@ -75,16 +79,17 @@ export const CartLines: React.FC<CartLinesProps> = ({
             {/* Product Image + Details */}
             <div className="flex items-center gap-4 min-w-0 flex-1">
               {line.imageUrl ? (
-                <Link to={productUrl} className="shrink-0">
-                  <img
+                <Link to={productUrl} className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]">
+                  <ProductImage
                     src={line.imageUrl}
                     alt={line.productName || t('storefront.ui.fallbackProduct')}
+                    aspectRatio="free"
                     className="w-20 h-20 object-cover rounded-xl border bg-[var(--color-surface-subtle)]"
                   />
                 </Link>
               ) : (
                 <div className="w-20 h-20 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-center shrink-0 border">
-                  <ShoppingBag className="w-8 h-8 text-[var(--color-text-subtle)]" />
+                  <ShoppingBag aria-hidden="true" className="w-8 h-8 text-[var(--color-text-subtle)]" />
                 </div>
               )}
 
@@ -124,14 +129,14 @@ export const CartLines: React.FC<CartLinesProps> = ({
                 </span>
               </div>
 
-              <button
-                type="button"
+              <IconButton
                 onClick={() => onRemove(line.id, line.productId)}
                 aria-label={t('storefront.ui.removeFromCart', { name: line.productName || t('storefront.ui.fallbackProduct') })}
-                className="p-2.5 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] rounded-xl hover:bg-[var(--color-danger-bg)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
+                variant="ghost"
+                className="text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
               >
-                <Trash2 className="w-5 h-5" />
-              </button>
+                <Trash2 aria-hidden="true" className="w-5 h-5" />
+              </IconButton>
             </div>
           </div>
         );

@@ -12,6 +12,8 @@ export interface SheetProps {
   title?: React.ReactNode;
   children: React.ReactNode;
   position?: 'bottom' | 'right';
+  /** Nombre accesible del diálogo cuando el título visual no basta. */
+  ariaLabel?: string;
 }
 
 export const Sheet: React.FC<SheetProps> = ({
@@ -20,6 +22,7 @@ export const Sheet: React.FC<SheetProps> = ({
   title,
   children,
   position = 'bottom',
+  ariaLabel,
 }) => {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -59,6 +62,7 @@ export const Sheet: React.FC<SheetProps> = ({
       ref={dialogRef}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
+      aria-label={ariaLabel}
       className={`p-0 bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
     >
       <div className="flex flex-col h-full max-h-[85dvh] safe-padding-bottom">

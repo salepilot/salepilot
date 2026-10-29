@@ -25,10 +25,100 @@ import {
   Dialog,
   Sheet,
   PageShell,
+  AlertBanner,
   useToast,
 } from '../../shared/ui';
+import {
+  Price,
+  AvailabilityBadge,
+  ProductImage,
+  FilterChip,
+  StoreLogo,
+} from '../../shared/ui/commerce/atoms';
+import {
+  PriceBlock,
+  QuantityStepper,
+  AddToCartButton,
+  Breadcrumbs,
+  CartIndicator,
+  OptionCardGroup,
+  SearchEmptyState,
+  CategoryCard,
+  PolicyHighlight,
+  ProductSpecifications,
+} from '../../shared/ui/commerce/molecules';
+import { CheckoutSummary } from '../../shared/ui/commerce/organisms/CheckoutSummary';
+import { MiniCartDrawer } from '../../shared/ui/commerce/organisms/MiniCartDrawer';
 import { useTheme } from '../../shared/theme/ThemeContext';
-import { Check, Search, Bell, Heart, Sun, Moon, Monitor, Palette, Sparkles } from 'lucide-react';
+import { StoreThemeProvider } from '../../shared/theme/StoreThemeProvider';
+import { mapToMoney } from '../../shared/commerce/mappers';
+import type { Cart } from '../../shared/commerce/types';
+import { Check, Search, Bell, Heart, Sun, Moon, Monitor, Palette, Sparkles, Package, RefreshCw } from 'lucide-react';
+
+type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
+
+const toAllowedTypography = (value: string): AllowedShowcaseTypography => {
+  switch (value) {
+    case 'inter':
+      return 'inter';
+    case 'roboto':
+      return 'roboto';
+    case 'poppins':
+      return 'poppins';
+    default:
+      return 'system';
+  }
+};
+
+const COMMERCE_COMPONENTS = [
+  { name: 'StoreLogo', layer: 'Átomo', usedIn: 'Cabecera y portada de la tienda', status: 'En uso' },
+  { name: 'Price / PriceBlock', layer: 'Átomo / Molécula', usedIn: 'Tarjetas, ficha y resúmenes', status: 'En uso' },
+  { name: 'AvailabilityBadge', layer: 'Átomo', usedIn: 'Ficha y tarjeta de producto', status: 'En uso' },
+  { name: 'ProductImage', layer: 'Átomo', usedIn: 'Tarjetas, galería, carrito y mini-carrito', status: 'En uso' },
+  { name: 'FilterChip', layer: 'Átomo', usedIn: 'Listado (categoría y búsqueda)', status: 'En uso' },
+  { name: 'QuantityStepper', layer: 'Molécula', usedIn: 'Ficha y carrito', status: 'En uso' },
+  { name: 'AddToCartButton', layer: 'Molécula', usedIn: 'Ficha y tarjeta de producto', status: 'En uso' },
+  { name: 'Breadcrumbs', layer: 'Molécula', usedIn: 'Categoría y ficha', status: 'En uso' },
+  { name: 'CartIndicator', layer: 'Molécula', usedIn: 'Cabecera de la tienda', status: 'En uso' },
+  { name: 'OptionCardGroup', layer: 'Molécula', usedIn: 'Checkout (envío y pago)', status: 'En uso' },
+  { name: 'SearchEmptyState', layer: 'Molécula', usedIn: 'Búsqueda sin resultados', status: 'En uso' },
+  { name: 'CategoryCard', layer: 'Molécula', usedIn: 'Inicio (categorías destacadas)', status: 'En uso' },
+  { name: 'PolicyHighlight', layer: 'Molécula', usedIn: 'Inicio y ficha (políticas)', status: 'En uso' },
+  { name: 'ProductSpecifications', layer: 'Molécula', usedIn: 'Ficha (especificaciones)', status: 'En uso' },
+  { name: 'AlertBanner', layer: 'Molécula', usedIn: 'Carrito (conflictos de stock y precio)', status: 'En uso' },
+  { name: 'EmptyState', layer: 'Molécula', usedIn: 'Carrito vacío', status: 'En uso' },
+] as const;
+
+const COMMERCE_DELIVERY_OPTIONS = [
+  { id: 'standard', value: 'standard', title: 'Envío nacional por transportadora', description: '3 a 5 días hábiles', trailing: '$ 12.000' },
+  { id: 'pickup', value: 'pickup', title: 'Recoger en tienda', description: 'Disponible hoy', trailing: 'Gratis' },
+] as const;
+
+const COMMERCE_CHECKOUT_CART = {
+  id: 'cart_demo',
+  subtotalCop: 8990000,
+  totalCop: 8990000,
+  taxAmountCop: 1436000,
+  lines: [
+    {
+      id: 'line_demo_1',
+      productId: 'prod_demo_1',
+      productSlug: 'torre-de-aros',
+      productName: 'Torre de aros',
+      quantity: 2,
+      unitPriceCop: 4495000,
+      totalPriceCop: 8990000,
+    },
+  ],
+} satisfies Cart;
+
+const CHECKOUT_DEMO_STATE = {
+  cart: 'cart',
+  pending: 'pending',
+  server: 'server',
+} as const;
+
+type CheckoutDemoState = (typeof CHECKOUT_DEMO_STATE)[keyof typeof CHECKOUT_DEMO_STATE];
 
 export const DesignSystemShowcase: React.FC = () => {
   const { themeMode, setThemeMode, primaryColor, setPrimaryColor, logo, setLogo, typography, setTypography } = useTheme();
@@ -42,6 +132,15 @@ export const DesignSystemShowcase: React.FC = () => {
   const [inputError, setInputError] = useState('');
   const [switchChecked, setSwitchChecked] = useState(true);
   const [checkboxChecked, setCheckboxChecked] = useState(true);
+
+  const [commerceQuantity, setCommerceQuantity] = useState(1);
+  const [commerceOption, setCommerceOption] = useState('');
+  const [commerceCartCount, setCommerceCartCount] = useState(2);
+  const [checkoutDemoState, setCheckoutDemoState] = useState<CheckoutDemoState>(CHECKOUT_DEMO_STATE.cart);
+  const [miniCartDemoOpen, setMiniCartDemoOpen] = useState(false);
+
+  const checkoutDemoShipping = checkoutDemoState === CHECKOUT_DEMO_STATE.cart ? null : 12000;
+  const checkoutDemoTotal = checkoutDemoState === CHECKOUT_DEMO_STATE.server ? 9002000 : null;
 
   const [tenantHexInput, setTenantHexInput] = useState(primaryColor);
   const [tenantLogoInput, setTenantLogoInput] = useState(logo || '');
@@ -375,6 +474,316 @@ export const DesignSystemShowcase: React.FC = () => {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+              ),
+            },
+            {
+              id: 'commerce',
+              label: 'Tienda (Commerce)',
+              content: (
+                <div className="space-y-8 pt-2">
+                  <Card className="border-[var(--color-primary)]/30 bg-[var(--color-primary-light)]/20">
+                    <CardHeader>
+                      <CardTitle>Monitoreo del Design System en la tienda</CardTitle>
+                      <CardDescription>
+                        Inventario vivo de los átomos y moléculas que consume la tienda pública. Cada ejemplo se
+                        renderiza con el tema del tenant que configures arriba: al cambiar el color, el logo o la
+                        tipografía, esta vista se actualiza en tiempo real.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <caption className="sr-only">Componentes de comercio y su uso en la tienda</caption>
+                          <thead>
+                            <tr className="border-b border-[var(--color-border)] text-xs uppercase text-[var(--color-text-muted)]">
+                              <th scope="col" className="py-2 pr-4">Componente</th>
+                              <th scope="col" className="py-2 pr-4">Capa</th>
+                              <th scope="col" className="py-2 pr-4">Dónde se usa</th>
+                              <th scope="col" className="py-2">Estado</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {COMMERCE_COMPONENTS.map((component) => (
+                              <tr key={component.name} className="border-b border-[var(--color-border)] last:border-b-0">
+                                <th scope="row" className="py-2 pr-4 font-semibold text-[var(--color-text)]">{component.name}</th>
+                                <td className="py-2 pr-4 text-[var(--color-text-muted)]">{component.layer}</td>
+                                <td className="py-2 pr-4 text-[var(--color-text-muted)]">{component.usedIn}</td>
+                                <td className="py-2">
+                                  <Badge variant="success">{component.status}</Badge>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <StoreThemeProvider
+                    theme={{
+                      primaryColor,
+                      typography: toAllowedTypography(typography),
+                      ...(logo ? { logoUrl: logo } : {}),
+                    }}
+                    className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 space-y-8"
+                  >
+                    <section aria-labelledby="commerce-atoms" className="space-y-4">
+                      <div>
+                        <h2 id="commerce-atoms" className="text-xl font-bold text-[var(--color-text)]">Átomos de comercio</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">
+                          Piezas mínimas: precio, disponibilidad, imagen, filtro y logotipo del negocio.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <Card>
+                          <CardHeader><CardTitle>Price</CardTitle></CardHeader>
+                          <CardContent>
+                            <Price currentPrice={mapToMoney(8990000)} previousPrice={mapToMoney(11990000)} />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>AvailabilityBadge</CardTitle></CardHeader>
+                          <CardContent className="flex flex-wrap gap-2">
+                            <AvailabilityBadge status="in_stock" />
+                            <AvailabilityBadge status="low_stock" quantity={3} />
+                            <AvailabilityBadge status="out_of_stock" />
+                            <AvailabilityBadge status="on_order" />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>ProductImage</CardTitle></CardHeader>
+                          <CardContent className="grid grid-cols-2 gap-3">
+                            <ProductImage src="/assets/brand/salepilot-mark-light.png" alt="Producto de ejemplo" className="rounded-xl" />
+                            <ProductImage src="" alt="Imagen no disponible" className="rounded-xl" />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>FilterChip</CardTitle></CardHeader>
+                          <CardContent className="flex flex-wrap items-center gap-2">
+                            <FilterChip label="Talla: M" onRemove={() => showInfo('Filtro quitado (demostración)')} />
+                            <FilterChip label="Disponible" onRemove={() => showInfo('Filtro quitado (demostración)')} />
+                          </CardContent>
+                        </Card>
+
+                        <Card className="lg:col-span-2">
+                          <CardHeader><CardTitle>StoreLogo</CardTitle></CardHeader>
+                          <CardContent className="flex flex-wrap items-center gap-6">
+                            <StoreLogo businessName="Tienda de ejemplo" fallbackLabel="Mi tienda" />
+                            <span className="text-xs text-[var(--color-text-muted)]">
+                              Usa el logo validado del tema; si no hay logo, muestra el nombre del negocio.
+                            </span>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </section>
+
+                    <section aria-labelledby="commerce-molecules" className="space-y-4">
+                      <div>
+                        <h2 id="commerce-molecules" className="text-xl font-bold text-[var(--color-text)]">Moléculas de comercio</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">
+                          Composiciones con estado e interacción: compra, carrito, navegación, opciones y estados vacíos.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <Card>
+                          <CardHeader><CardTitle>PriceBlock</CardTitle></CardHeader>
+                          <CardContent>
+                            <PriceBlock price={mapToMoney(8990000)} originalPrice={mapToMoney(11990000)} />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>QuantityStepper + AddToCartButton</CardTitle></CardHeader>
+                          <CardContent className="space-y-3">
+                            <QuantityStepper quantity={commerceQuantity} min={1} max={10} onChange={setCommerceQuantity} />
+                            <AddToCartButton status="idle" onClick={() => showSuccess('Producto agregado (demostración)')} />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <AddToCartButton status="loading" onClick={() => undefined} hideIcon />
+                              <AddToCartButton status="success" onClick={() => undefined} hideIcon />
+                              <AddToCartButton status="error" onClick={() => undefined} hideIcon />
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>Breadcrumbs</CardTitle></CardHeader>
+                          <CardContent>
+                            <Breadcrumbs items={[{ label: 'Inicio', href: '#' }, { label: 'Juguetes' }, { label: 'Torre de aros' }]} />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>CartIndicator + CategoryCard</CardTitle></CardHeader>
+                          <CardContent className="space-y-4">
+                            <div className="flex items-center gap-3">
+                              <CartIndicator count={commerceCartCount} onClick={() => setCommerceCartCount((count) => count + 1)} />
+                              <span className="text-xs text-[var(--color-text-muted)]">Toca el carrito: el contador se actualiza en vivo.</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <CategoryCard name="Juguetes" count={12} onClick={() => showInfo('Categoría seleccionada (demostración)')} />
+                              <CategoryCard name="Construcción" count={8} onClick={() => showInfo('Categoría seleccionada (demostración)')} />
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>OptionCardGroup</CardTitle></CardHeader>
+                          <CardContent>
+                            <OptionCardGroup
+                              name="commerceDeliveryDemo"
+                              legend="Método de envío"
+                              options={COMMERCE_DELIVERY_OPTIONS}
+                              selectedValue={commerceOption}
+                              onSelect={setCommerceOption}
+                              emptyMessage="Sin métodos de envío"
+                              loadingMessage="Cargando métodos de envío"
+                            />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>SearchEmptyState</CardTitle></CardHeader>
+                          <CardContent>
+                            <SearchEmptyState
+                              query="tractr"
+                              onClearFilters={() => showInfo('Filtros limpios (demostración)')}
+                              onGoHome={() => showInfo('Volver al inicio (demostración)')}
+                            />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>PolicyHighlight</CardTitle></CardHeader>
+                          <CardContent className="space-y-3">
+                            <PolicyHighlight icon={<Package className="w-6 h-6" />} title="Envío seguro" text="Envíos nacionales en 2 a 5 días hábiles." />
+                            <PolicyHighlight variant="inline" icon={<RefreshCw className="w-5 h-5" />} title="Devoluciones" text="Sin costo en los primeros 30 días." />
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardHeader><CardTitle>ProductSpecifications</CardTitle></CardHeader>
+                          <CardContent>
+                            <ProductSpecifications
+                              title="Especificaciones técnicas"
+                              rows={[
+                                { name: 'Material', value: 'Madera certificada' },
+                                { name: 'Edad recomendada', value: '3 a 6 años' },
+                              ]}
+                            />
+                          </CardContent>
+                        </Card>
+
+                        <Card className="lg:col-span-2">
+                          <CardHeader>
+                            <CardTitle>AlertBanner</CardTitle>
+                            <CardDescription>Usado por el carrito para avisar conflictos de stock o de precio.</CardDescription>
+                          </CardHeader>
+                          <CardContent className="space-y-3">
+                            <AlertBanner
+                              variant="warning"
+                              title="Uno o más productos superan el inventario disponible"
+                              description="Ajusta la cantidad o quita el producto para continuar."
+                              onDismiss={() => showInfo('Aviso cerrado (demostración)')}
+                              dismissLabel="Cerrar aviso"
+                            >
+                              <Button size="sm" variant="outline" onClick={() => showInfo('Carrito actualizado (demostración)')}>
+                                <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
+                                Actualizar carrito
+                              </Button>
+                            </AlertBanner>
+                            <AlertBanner variant="info" title="Los totales los calcula el servidor" description="El front solo refleja el valor vigente." />
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </section>
+
+                    <section aria-labelledby="commerce-organisms" className="space-y-4">
+                      <div>
+                        <h2 id="commerce-organisms" className="text-xl font-bold text-[var(--color-text)]">Organismos de comercio</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">
+                          Resumen del checkout: muestra solo valores del servidor y «Pendiente» mientras llega el total
+                          del envío elegido. El front no suma nada.
+                        </p>
+                      </div>
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>CheckoutSummary</CardTitle>
+                          <CardDescription>
+                            Tres estados: carrito sin envío, esperando el total del servidor y total confirmado.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant={checkoutDemoState === CHECKOUT_DEMO_STATE.cart ? 'primary' : 'outline'}
+                              size="sm"
+                              onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.cart)}
+                            >
+                              Sin envío
+                            </Button>
+                            <Button
+                              variant={checkoutDemoState === CHECKOUT_DEMO_STATE.pending ? 'primary' : 'outline'}
+                              size="sm"
+                              onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.pending)}
+                            >
+                              Esperando total del servidor
+                            </Button>
+                            <Button
+                              variant={checkoutDemoState === CHECKOUT_DEMO_STATE.server ? 'primary' : 'outline'}
+                              size="sm"
+                              onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.server)}
+                            >
+                              Total confirmado
+                            </Button>
+                          </div>
+                          <div className="max-w-md">
+                            <CheckoutSummary
+                              cart={COMMERCE_CHECKOUT_CART}
+                              shippingCostCop={checkoutDemoShipping}
+                              totalCop={checkoutDemoTotal}
+                              {...(checkoutDemoState !== CHECKOUT_DEMO_STATE.cart
+                                ? { deliveryEta: '3 a 5 días hábiles' }
+                                : {})}
+                            />
+                          </div>
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>MiniCartDrawer</CardTitle>
+                          <CardDescription>
+                            Confirmación de producto agregado en un panel lateral sobre `Sheet` nativo: el foco queda
+                            atrapado, `Esc` cierra y no hay overlay propio.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <Button variant="primary" onClick={() => setMiniCartDemoOpen(true)}>
+                            Abrir mini-carrito
+                          </Button>
+                        </CardContent>
+                      </Card>
+
+                      <MiniCartDrawer
+                        isOpen={miniCartDemoOpen}
+                        onClose={() => setMiniCartDemoOpen(false)}
+                        addedItem={{
+                          name: 'Torre de aros',
+                          imageUrl: '/assets/brand/salepilot-mark-light.png',
+                          variantName: 'Multicolor',
+                          quantity: 2,
+                          price: mapToMoney(8990000),
+                        }}
+                        cartTotal={mapToMoney(8990000)}
+                        totalItemsCount={2}
+                        onViewCart={() => showInfo('Ir al carrito (demostración)')}
+                      />
+                    </section>
+                  </StoreThemeProvider>
                 </div>
               ),
             },

@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { storePath } from '@/shared/navigation';
+import { Link, useNavigate } from 'react-router-dom';
 import { ProductSummary } from '../../../commerce/types';
 import { Price } from '../atoms/Price';
 import { AvailabilityBadge } from '../atoms/AvailabilityBadge';
-import { AddToCartButton } from '../molecules/AddToCartButton';
 import { ProductImage } from '../atoms/ProductImage';
+import { AddToCartButton } from '../molecules/AddToCartButton';
+import { Button } from '../../atoms/Button';
 import { mapToMoney } from '../../../commerce/mappers';
 import { useCart, useProduct } from '../../../commerce/hooks';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
 
@@ -33,10 +34,11 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
     typeof product.previousPriceCop === 'number' && product.previousPriceCop > product.priceCop;
 
   const requiresVariants = product.hasVariants || product.requiresVariantSelection;
+  const productHref = storePath.product(product.slug);
 
   const handleQuickAdd = async () => {
     if (requiresVariants) {
-      navigate(storePath.product(product.slug));
+      navigate(productHref);
       return;
     }
 
@@ -48,7 +50,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
     } catch (error) {
       // El resumen del listado no trae las variantes: si el servidor pide elegir una, se lleva a la ficha.
       if (error instanceof ApiError && error.code === 'variant_required') {
-        navigate(storePath.product(product.slug));
+        navigate(productHref);
         return;
       }
       setAddStatus('error');
@@ -58,24 +60,28 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
   return (
     <article
-      onClick={() => navigate(storePath.product(product.slug))}
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
-      className={`group cursor-pointer border border-[var(--color-border)] rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
+      className={`group border border-[var(--color-border)] rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
         compact ? 'gap-2' : 'gap-4'
       }`}
     >
       <div className="flex flex-col gap-3">
         {/* Image */}
-        <div className="relative overflow-hidden rounded-xl bg-[var(--color-surface-subtle)] aspect-square w-full">
-          <ProductImage
-            src={product.imageUrl}
-            alt={product.name}
-            priority={priority}
-            className="group-hover:scale-105 transition-transform duration-300"
-          />
+        <div className="relative overflow-hidden rounded-xl bg-[var(--color-surface-subtle)]">
+          <Link
+            to={productHref}
+            className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+          >
+            <ProductImage
+              src={product.imageUrl}
+              alt={product.name}
+              priority={priority}
+              className="group-hover:scale-105 transition-transform duration-300"
+            />
+          </Link>
           {!product.isAvailable && (
-            <div className="absolute top-2 right-2">
+            <div className="absolute top-2 right-2 pointer-events-none">
               <AvailabilityBadge status="out_of_stock" />
             </div>
           )}
@@ -83,8 +89,13 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
         {/* Content */}
         <div className="flex flex-col gap-1">
-          <h3 className="font-semibold text-[var(--color-text)] group-hover:text-[var(--primary-color)] transition-colors line-clamp-2 text-base">
-            {product.name}
+          <h3 className="font-semibold text-[var(--color-text)] line-clamp-2 text-base">
+            <Link
+              to={productHref}
+              className="rounded hover:text-[var(--primary-color)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            >
+              {product.name}
+            </Link>
           </h3>
           <Price
             currentPrice={mapToMoney(product.priceCop)}
@@ -96,15 +107,13 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
       {/* Action Button */}
       <div className="mt-2">
         {requiresVariants ? (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(storePath.product(product.slug));
-            }}
-            className="w-full py-2.5 px-4 text-sm font-semibold text-[var(--primary-color)] bg-[var(--primary-color-light)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-color-contrast)] rounded-xl transition-colors border border-[var(--primary-color)]"
+          <Button
+            variant="outline"
+            onClick={() => navigate(productHref)}
+            className="w-full bg-[var(--primary-color-light)] text-[var(--primary-color)] border-[var(--primary-color)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-color-contrast)]"
           >
             {t('storefront.product.viewOptions')}
-          </button>
+          </Button>
         ) : (
           <AddToCartButton
             status={addStatus}

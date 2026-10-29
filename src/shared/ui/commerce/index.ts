@@ -1,4 +1,4 @@
-// Shared UI Commerce Atomic Structure - Placeholders for Session 7B
+// Design System de comercio: átomos, moléculas, organismos y plantillas de la tienda.
 export * from './atoms';
 export * from './molecules';
 export * from './organisms';

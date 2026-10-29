@@ -5,6 +5,7 @@ import { useCategories } from '@/shared/commerce';
 import { Button } from '@/shared/ui/atoms/Button';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
+import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { useTranslation } from '@/shared/i18n';
 import { useCatalogListing } from '../hooks/useCatalogListing';
 import { useListingSearchParams } from '../hooks/useListingSearchParams';
@@ -40,19 +41,12 @@ export const CategoryPage: React.FC = () => {
     <CatalogListingView
       title={categoryName}
       breadcrumb={
-        <nav className="text-sm text-[var(--color-text-muted)]" aria-label={t('storefront.catalog.breadcrumbLabel')}>
-          <ol className="flex items-center gap-2">
-            <li>
-              <Link to={storePath.home()} className="hover:underline">
-                {t('storefront.catalog.home')}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-[var(--color-text)] font-medium" aria-current="page">
-              {categoryName}
-            </li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: t('storefront.catalog.home'), href: storePath.home() },
+            { label: categoryName },
+          ]}
+        />
       }
       loadingLabel={t('storefront.catalog.loadingCategory')}
       errorTitle={t('storefront.category.loadError')}

@@ -2,14 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useProducts, useStoreConfig, useCategories } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
+import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
+import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
+import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
+import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
 import { Skeleton } from '@/shared/ui';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { FolderOpen, Package, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Package, RefreshCw, ShieldCheck } from 'lucide-react';
 import { HOME_LIST_NAME, HERO_LOGO_IMAGE_CLASS } from '../hooks/store.constants';
-import { StoreLogo } from '../components/StoreLogo';
 import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from '@/shared/i18n';
@@ -61,26 +64,23 @@ export const StorefrontHome: React.FC = () => {
   return (
     <div className="flex flex-col gap-12">
       {/* Hero Welcome Section */}
-      <section className="bg-gradient-to-r from-[var(--primary-color)] to-[var(--primary-color-hover)] text-[var(--primary-color-contrast)] rounded-3xl p-8 md:p-12 flex flex-col items-start gap-4 shadow-lg">
-        <StoreLogo
-          decorative
-          fallbackLabel={t('storefront.header.title')}
-          imageClassName={HERO_LOGO_IMAGE_CLASS}
-        />
-        <h1 ref={h1Ref} tabIndex={-1} className="text-3xl md:text-5xl font-extrabold tracking-tight outline-none">
-          {config?.businessName || t('storefront.home.heroTitle')}
-        </h1>
-        <button
-          onClick={() => {
-            const firstCat = categories[0]?.slug;
-            if (firstCat) navigate(storePath.category(firstCat));
-            else navigate(storePath.search());
-          }}
-          className="mt-2 bg-[var(--primary-color-contrast)] text-[var(--primary-color)] font-bold px-6 py-3 rounded-xl shadow hover:opacity-90 transition-opacity"
-        >
-          {t('storefront.home.exploreButton')}
-        </button>
-      </section>
+      <HeroBanner
+        title={config?.businessName || t('storefront.home.heroTitle')}
+        ctaLabel={t('storefront.home.exploreButton')}
+        onCta={() => {
+          const firstCat = categories[0]?.slug;
+          if (firstCat) navigate(storePath.category(firstCat));
+          else navigate(storePath.search());
+        }}
+        titleRef={h1Ref}
+        logo={
+          <StoreLogo
+            decorative
+            fallbackLabel={t('storefront.header.title')}
+            imageClassName={HERO_LOGO_IMAGE_CLASS}
+          />
+        }
+      />
 
       {/* Categories Grid Preview */}
       {categories.length > 0 && (
@@ -88,15 +88,12 @@ export const StorefrontHome: React.FC = () => {
           <h2 className="text-2xl font-bold text-[var(--color-text)]">{t('storefront.home.featuredCategories')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
             {categories.map((cat) => (
-              <button
+              <CategoryCard
                 key={cat.id}
+                name={cat.name}
+                count={cat.count}
                 onClick={() => navigate(storePath.category(cat.slug))}
-                className="border border-[var(--color-border)] rounded-2xl p-4 text-center bg-[var(--color-surface-subtle)] hover:bg-[var(--primary-color-light)] hover:border-[var(--primary-color)] transition-all flex flex-col items-center gap-2 group"
-              >
-                <FolderOpen aria-hidden="true" className="w-7 h-7 text-[var(--primary-color)] group-hover:scale-110 transition-transform" />
-                <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--primary-color)]">{cat.name}</span>
-                <span className="text-xs text-[var(--color-text-subtle)]">{t('storefront.home.itemsCount', { count: cat.count })}</span>
-              </button>
+              />
             ))}
           </div>
         </section>
@@ -122,22 +119,22 @@ export const StorefrontHome: React.FC = () => {
 
       {/* Policy highlights */}
       {config?.policies && (
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-[var(--color-surface-subtle)] rounded-2xl p-8 border">
-          <div className="flex flex-col gap-2">
-            <Package aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
-            <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.shippingTitle')}</h3>
-            <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.shipping)}</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <RefreshCw aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
-            <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.returnsTitle')}</h3>
-            <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.returns)}</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
-            <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.warrantyTitle')}</h3>
-            <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.warranty)}</p>
-          </div>
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <PolicyHighlight
+            icon={<Package className="w-6 h-6" />}
+            title={t('storefront.home.shippingTitle')}
+            text={firstParagraph(config.policies.shipping)}
+          />
+          <PolicyHighlight
+            icon={<RefreshCw className="w-6 h-6" />}
+            title={t('storefront.home.returnsTitle')}
+            text={firstParagraph(config.policies.returns)}
+          />
+          <PolicyHighlight
+            icon={<ShieldCheck className="w-6 h-6" />}
+            title={t('storefront.home.warrantyTitle')}
+            text={firstParagraph(config.policies.warranty)}
+          />
         </section>
       )}
     </div>

@@ -5,7 +5,7 @@ import { ASPECT_RATIO_CLASSES } from './productImage.constants';
 interface ProductImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
   alt: string;
-  aspectRatio?: 'square' | 'video' | 'portrait' | 'landscape';
+  aspectRatio?: 'square' | 'video' | 'portrait' | 'landscape' | 'free';
   priority?: boolean;
   className?: string;
 }

@@ -4,11 +4,13 @@ import { CART_ERROR_CODES } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, ArrowLeft, AlertTriangle, ArrowRight, RefreshCw } from 'lucide-react';
+import { ShoppingCart, ArrowLeft, ArrowRight, RefreshCw } from 'lucide-react';
 import { useCart, useStoreConfig } from '@/shared/commerce/hooks';
 import { CartLines, CartLineItem } from '@/shared/ui/commerce/organisms/CartLines';
 import { CartSummary } from '@/shared/ui/commerce/organisms/CartSummary';
 import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
+import { AlertBanner } from '@/shared/ui/molecules/AlertBanner';
+import { EmptyState } from '@/shared/ui/molecules/EmptyState';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -207,27 +209,16 @@ export const CartPage: React.FC = () => {
   // 2. Empty Cart State (only when empty and no active undo banner)
   if (lines.length === 0 && !removedUndoItem) {
     return (
-      <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
-        <div className="w-24 h-24 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-full flex items-center justify-center mx-auto border-2 border-[var(--color-primary)]">
-          <ShoppingCart className="w-12 h-12" />
-        </div>
-        <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold text-[var(--color-text)] focus:outline-none">
-          {t('storefront.cart.empty')}
-        </h1>
-        <p className="text-[var(--color-text-muted)] max-w-md mx-auto text-base">
-          {t('storefront.cart.emptyDescription')}
-        </p>
-        <div className="pt-2">
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={() => navigate(storePath.home())}
-            className="flex items-center gap-2 mx-auto py-3.5 px-8 font-bold text-base"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('storefront.home.exploreButton')}</span>
-          </Button>
-        </div>
+      <div className="max-w-3xl mx-auto py-8">
+        <EmptyState
+          headingLevel="h1"
+          headingRef={headingRef}
+          icon={<ShoppingCart className="w-6 h-6" />}
+          title={t('storefront.cart.empty')}
+          description={t('storefront.cart.emptyDescription')}
+          actionLabel={t('storefront.home.exploreButton')}
+          onAction={() => navigate(storePath.home())}
+        />
       </div>
     );
   }
@@ -261,25 +252,19 @@ export const CartPage: React.FC = () => {
 
       {/* Conflict / Alert Banners */}
       {conflictNotice && (
-        <div
-          role="alert"
-          className="bg-[var(--color-warning-bg)] border-l-4 border-[var(--color-warning)] p-4 rounded-xl text-[var(--color-warning-text)] space-y-2 animate-slide-down"
+        <AlertBanner
+          variant="warning"
+          title={conflictNotice.message}
+          description={conflictNotice.details}
         >
-          <div className="flex items-center gap-2 font-bold text-base">
-            <AlertTriangle className="w-5 h-5 text-[var(--color-warning-text)] shrink-0" />
-            <span>{conflictNotice.message}</span>
-          </div>
-          {conflictNotice.details && <p className="text-xs text-[var(--color-warning-text)]">{conflictNotice.details}</p>}
-          <div className="flex gap-3 pt-1">
-            <Button size="sm" variant="outline" onClick={() => refetch()} className="flex items-center gap-1.5 text-xs">
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>{t('storefront.cart.refresh')}</span>
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">
-              {t('common.gotIt')}
-            </Button>
-          </div>
-        </div>
+          <Button size="sm" variant="outline" onClick={() => refetch()} className="flex items-center gap-1.5 text-xs">
+            <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>{t('storefront.cart.refresh')}</span>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">
+            {t('common.gotIt')}
+          </Button>
+        </AlertBanner>
       )}
 
       {/* Main Grid: Cart Items (Left) & Summary (Right) */}

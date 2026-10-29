@@ -4,4 +4,6 @@ export const ASPECT_RATIO_CLASSES = {
   video: 'aspect-video',
   portrait: 'aspect-[3/4]',
   landscape: 'aspect-[4/3]',
+  /** Sin proporción fija: el contenedor manda (miniaturas del carrito, avatares de producto). */
+  free: '',
 } as const;

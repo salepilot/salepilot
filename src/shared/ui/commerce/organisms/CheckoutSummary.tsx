@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
-import type { Cart } from '@/shared/commerce/types';
+import type { Cart } from '../../../commerce/types';
 
 interface CheckoutSummaryProps {
   cart: Cart;
@@ -22,7 +22,10 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
   withdrawalHref,
 }) => {
   const { t } = useTranslation();
-  const displayTotal = totalCop ?? cart.totalCop + (shippingCostCop ?? 0);
+
+  // El front no suma nada: antes de elegir envío se muestra el total del carrito que
+  // entrega el servidor; con envío elegido se espera el total del checkout.
+  const displayTotal = totalCop ?? (shippingCostCop === null ? cart.totalCop : null);
 
   return (
     <aside
@@ -75,7 +78,13 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
           <p className="text-base font-bold text-[var(--color-text)]">{t('storefront.checkout.summaryTotal')}</p>
           <p className="text-xs text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTotalNote')}</p>
         </div>
-        <p className="text-2xl font-black text-[var(--color-text)]">{formatCurrencyCOP(displayTotal)}</p>
+        {displayTotal === null ? (
+          <p className="text-sm font-semibold text-[var(--color-text-muted)]">
+            {t('storefront.checkout.summaryTotalPending')}
+          </p>
+        ) : (
+          <p className="text-2xl font-black text-[var(--color-text)]">{formatCurrencyCOP(displayTotal)}</p>
+        )}
       </div>
 
       {deliveryEta && (

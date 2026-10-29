@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, EmptyState, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
+import { Button, Checkbox, EmptyState, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -16,9 +16,10 @@ import { CITY_AUTOCOMPLETE, CITY_FIELD, DEPARTMENT_AUTOCOMPLETE } from '../hooks
 import { COLOMBIA_DEPARTMENTS } from '../hooks/colombia.constants';
 import { isColombiaDepartment, isMunicipalityOf, municipalitiesOf } from '../hooks/colombia';
 import { checkoutErrorKey, isCartConflict } from '../hooks/checkoutErrors';
+import { CHECKOUT_FIELD_NAMES } from '../hooks/checkout.constants';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
-import { CheckoutSummary } from '../components/CheckoutSummary';
-import { OptionCardGroup, type OptionCard } from '../components/OptionCardGroup';
+import { CheckoutSummary } from '@/shared/ui/commerce/organisms/CheckoutSummary';
+import { OptionCardGroup, type OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
 
 const PAYMENT_KINDS = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
 const COLOMBIAN_MOBILE = /^(\+?57)?\s?3\d{9}$/;
@@ -92,7 +93,7 @@ export const CheckoutPage: React.FC = () => {
   } = useCheckout(checkoutId);
   const idempotencyKey = useIdempotencyKey(checkoutId);
 
-  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const [serverTotal, setServerTotal] = useState<{ deliveryOptionId: string; totalCop: number } | null>(null);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const h1Ref = useRef<HTMLHeadingElement>(null);
@@ -114,12 +115,20 @@ export const CheckoutPage: React.FC = () => {
   const selectedDepartment = useWatch({ control, name: 'department' }) ?? '';
   const municipalities = municipalitiesOf(selectedDepartment);
   const selectedDelivery = deliveryOptions.find((option) => option.id === selectedDeliveryId);
+  // Solo se muestra el total del servidor si corresponde al envío que está elegido ahora.
+  const serverTotalForSelectedDelivery =
+    selectedDelivery !== undefined && serverTotal?.deliveryOptionId === selectedDelivery.id
+      ? serverTotal.totalCop
+      : null;
 
   // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
   const { mutate: syncDelivery } = selectDelivery;
   useEffect(() => {
     if (!selectedDeliveryId) return;
-    syncDelivery(selectedDeliveryId, { onSuccess: (draft) => setServerTotal(draft?.totalCop ?? null) });
+    syncDelivery(selectedDeliveryId, {
+      onSuccess: (draft) =>
+        setServerTotal(draft ? { deliveryOptionId: selectedDeliveryId, totalCop: draft.totalCop } : null),
+    });
   }, [selectedDeliveryId, syncDelivery]);
 
   const errorFields = FIELD_ORDER.filter(({ name }) => errors[name]);
@@ -300,6 +309,7 @@ export const CheckoutPage: React.FC = () => {
             <ErrorState error={deliveryError} onRetry={() => void refetchDelivery()} />
           ) : (
             <OptionCardGroup
+              name={CHECKOUT_FIELD_NAMES.deliveryOptionId}
               legend={t('storefront.checkout.deliverySection')}
               register={register('deliveryOptionId')}
               options={deliveryCards}
@@ -314,6 +324,7 @@ export const CheckoutPage: React.FC = () => {
             <ErrorState error={paymentError} onRetry={() => void refetchPayment()} />
           ) : (
             <OptionCardGroup
+              name={CHECKOUT_FIELD_NAMES.paymentMethodKind}
               legend={t('storefront.checkout.paymentSection')}
               register={register('paymentMethodKind')}
               options={paymentCards}
@@ -329,42 +340,40 @@ export const CheckoutPage: React.FC = () => {
           <CheckoutSummary
             cart={cart}
             shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
-            totalCop={selectedDelivery ? serverTotal : null}
+            totalCop={serverTotalForSelectedDelivery}
             deliveryEta={selectedDelivery?.estimatedDays}
             withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
           />
 
           <div className="space-y-1">
-            <label className="flex items-start gap-3 text-sm text-[var(--color-text)] min-h-[44px] cursor-pointer">
-              <input
-                id="acceptTerms"
-                type="checkbox"
-                className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
-                aria-invalid={errors.acceptTerms ? true : undefined}
-                {...register('acceptTerms')}
-              />
-              <span>
-                {t('storefront.checkout.acceptPrefix')}
-                {termsUrl ? (
-                  <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
-                    {t('storefront.checkout.termsLink')}
-                    <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                  </a>
-                ) : (
-                  t('storefront.checkout.termsLink')
-                )}
-                {t('storefront.checkout.acceptAnd')}
-                {privacyUrl ? (
-                  <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
-                    {t('storefront.checkout.privacyLink')}
-                    <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                  </a>
-                ) : (
-                  t('storefront.checkout.privacyLink')
-                )}
-                .
-              </span>
-            </label>
+            <Checkbox
+              id="acceptTerms"
+              error={Boolean(errors.acceptTerms)}
+              {...register('acceptTerms')}
+              label={
+                <>
+                  {t('storefront.checkout.acceptPrefix')}
+                  {termsUrl ? (
+                    <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                      {t('storefront.checkout.termsLink')}
+                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
+                    </a>
+                  ) : (
+                    t('storefront.checkout.termsLink')
+                  )}
+                  {t('storefront.checkout.acceptAnd')}
+                  {privacyUrl ? (
+                    <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                      {t('storefront.checkout.privacyLink')}
+                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
+                    </a>
+                  ) : (
+                    t('storefront.checkout.privacyLink')
+                  )}
+                  .
+                </>
+              }
+            />
             {errors.acceptTerms && (
               <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
                 {errors.acceptTerms.message}

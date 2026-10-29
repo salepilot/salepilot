@@ -75,13 +75,13 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
         <div
           role="region"
           aria-label={t('storefront.ui.thumbnails')}
-          className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
+          className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-rail"
         >
           {images.map((img, index) => (
             <button
               key={img.url}
               onClick={() => setActiveIndex(index)}
-              aria-label={`Ver imagen ${index + 1} de ${images.length}: ${img.alt}`}
+              aria-label={t('storefront.ui.imageCounter', { index: index + 1, total: images.length, alt: img.alt })}
               aria-current={activeIndex === index ? 'true' : undefined}
               className={`relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
                 activeIndex === index ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]' : 'border-[var(--color-border)] hover:border-[var(--color-border)]'
