@@ -11,7 +11,7 @@ interface AssistantLauncherProps {
 export const AssistantLauncher: React.FC<AssistantLauncherProps> = ({ onClick, isOpen }) => {
   const { t } = useTranslation();
   return (
-    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-50 animate-bounce-in">
+    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-[var(--z-sheet)] animate-bounce-in">
       <IconButton
         variant="primary"
         size="lg"

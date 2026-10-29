@@ -1,7 +1,7 @@
 import { commerceKeys } from './queryKeys';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { t } from '@/shared/i18n';
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
 import { mapProductSummary, mapProductDetail, mapCart } from './mappers';
@@ -9,6 +9,43 @@ import { analytics } from '../analytics';
 
 const CART_STORAGE_KEY = 'store_cart_id';
 const CART_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+
+const cartIdListeners = new Set<() => void>();
+const notifyCartId = (): void => {
+  cartIdListeners.forEach((listener) => listener());
+};
+const subscribeCartId = (listener: () => void): (() => void) => {
+  cartIdListeners.add(listener);
+  return () => {
+    cartIdListeners.delete(listener);
+  };
+};
+
+/** Id del carrito guardado y vigente; null si no hay, venció o el valor es antiguo/inválido. */
+const readStoredCartId = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(CART_STORAGE_KEY);
+    if (!stored) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (
+      typeof parsed !== 'object' || parsed === null ||
+      !('id' in parsed) || typeof parsed.id !== 'string' ||
+      !('expiresAt' in parsed) || typeof parsed.expiresAt !== 'number' ||
+      Date.now() > parsed.expiresAt
+    ) {
+      return null;
+    }
+    return parsed.id;
+  } catch {
+    return null;
+  }
+};
+
+const clearStoredCartId = (): void => {
+  localStorage.removeItem(CART_STORAGE_KEY);
+  notifyCartId();
+};
 
 export const useProducts = (params?: { q?: string; category?: string; sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' }) => {
   return useQuery({
@@ -91,44 +128,20 @@ export const useStoreConfig = () => {
 export const useCart = () => {
   const queryClient = useQueryClient();
 
-  const getValidCartId = useCallback(() => {
-    if (typeof window === 'undefined') return null;
-    const stored = localStorage.getItem(CART_STORAGE_KEY);
-    if (!stored) return null;
+  // Todas las instancias (encabezado, ficha, carrito) leen el mismo id: si una crea el carrito, las demás se enteran.
+  const cartId = useSyncExternalStore(subscribeCartId, readStoredCartId, () => null);
 
-    try {
-      const parsed: unknown = JSON.parse(stored);
-      if (
-        typeof parsed !== 'object' || parsed === null ||
-        !('id' in parsed) || typeof parsed.id !== 'string' ||
-        !('expiresAt' in parsed) || typeof parsed.expiresAt !== 'number' ||
-        Date.now() > parsed.expiresAt
-      ) {
-        localStorage.removeItem(CART_STORAGE_KEY);
-        return null;
-      }
-      return parsed.id;
-    } catch {
-      // Valor antiguo sin caducidad: se descarta.
-      localStorage.removeItem(CART_STORAGE_KEY);
-      return null;
-    }
-  }, []);
-
-  const [cartId, setCartId] = useState<string | null>(getValidCartId());
-
-  // Cross-tab synchronization via storage event
+  // Otras pestañas: el evento storage solo llega desde ellas.
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === CART_STORAGE_KEY) {
-        const newValidId = getValidCartId();
-        setCartId(newValidId);
+        notifyCartId();
         queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
       }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [getValidCartId, queryClient]);
+  }, [queryClient]);
 
   const { data: cart, isLoading, error, refetch } = useQuery({
     queryKey: commerceKeys.cart(cartId),
@@ -138,8 +151,7 @@ export const useCart = () => {
         params: { path: { id: cartId } },
       });
       if (apiErr || (response && response.status === 404)) {
-        localStorage.removeItem(CART_STORAGE_KEY);
-        setCartId(null);
+        clearStoredCartId();
         return null;
       }
       return mapCart(data);
@@ -153,7 +165,7 @@ export const useCart = () => {
       expiresAt: Date.now() + CART_EXPIRY_MS,
     };
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartData));
-    setCartId(id);
+    notifyCartId();
   };
 
   const createCart = async () => {

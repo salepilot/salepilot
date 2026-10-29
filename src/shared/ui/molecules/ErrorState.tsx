@@ -4,6 +4,7 @@ import { Button } from '../atoms/Button';
 
 import { useTranslation } from '@/shared/i18n';
 import { getRequestId } from '@/shared/api/errors';
+import { ApiError } from '@/shared/api/client';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
 
 export interface ErrorStateProps {
@@ -26,8 +27,18 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 }) => {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
-  const displayTitle = title || (isOnline ? t('errors.generic') : t('errors.offlineTitle'));
-  const displayMessage = !isOnline ? t('errors.offline') : message || t('errors.network');
+  const status = error instanceof ApiError ? error.status : undefined;
+  const isServerError = status !== undefined && status >= 500;
+  const displayTitle = title || (!isOnline ? t('errors.offlineTitle') : isServerError ? t('errors.serverTitle') : t('errors.generic'));
+  // El texto depende de la causa: sin conexión, servidor, permiso, límite o fallo de red.
+  const causeMessage = isServerError
+    ? t('errors.server')
+    : status === 403
+      ? t('errors.forbidden')
+      : status === 429
+        ? t('errors.rateLimited')
+        : t('errors.network');
+  const displayMessage = !isOnline ? t('errors.offline') : message || causeMessage;
   const displayRequestId = requestId ?? getRequestId(error);
 
   return (

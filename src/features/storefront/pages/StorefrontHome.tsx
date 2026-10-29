@@ -47,7 +47,7 @@ export const StorefrontHome: React.FC = () => {
       <ResultStates
         type="error"
         title={t('errors.generic')}
-        description={t('errors.network')}
+        error={error}
         onRetry={() => refetch()}
         actionLabel={t('common.retry')}
       />

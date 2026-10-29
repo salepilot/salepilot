@@ -14,12 +14,13 @@ export const createQueryClient = (): QueryClient => {
             if (error.status >= 400 && error.status < 500) {
               return false;
             }
-            // 5xx: hasta 3 intentos
-            return failureCount < 3;
+            // 5xx: un reintento rápido; más espera solo deja la pantalla vacía
+            return failureCount < 2;
           }
           // Errores de red
-          return failureCount < 3;
+          return failureCount < 2;
         },
+        retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
       },
       mutations: {
         retry: false,

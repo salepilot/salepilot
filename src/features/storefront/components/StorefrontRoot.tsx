@@ -145,7 +145,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         </header>
 
         {/* Main Content */}
-        <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto w-full px-4 py-8 focus:outline-none">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto w-full px-4 pt-8 pb-28 focus:outline-none">
           {children || <Outlet />}
         </main>
 

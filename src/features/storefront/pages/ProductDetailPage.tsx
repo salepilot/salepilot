@@ -24,6 +24,8 @@ import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
+import { ApiError } from '@/shared/api';
+import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 
 const DESCRIPTION_NAME = 'description';
 const DESCRIPTION_META = 'meta[name=description]';
@@ -34,13 +36,15 @@ export const ProductDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const { data: product, isLoading, error } = useProduct(slug || '');
+  const { data: product, isLoading, error, refetch } = useProduct(slug || '');
   const { data: config } = useStoreConfig();
   const { cart, addToCart, isAddingToCart } = useCart();
 
   const selectedVariantIdFromUrl = searchParams.get(STORE_SEARCH_PARAMS.variant) || undefined;
+  // Con una sola variante (producto simple) no hay nada que elegir: se usa esa.
+  const soleVariantId = product?.variants?.length === 1 ? product.variants[0]?.id : undefined;
   // La variante elegida vive en la URL: es la única fuente de verdad.
-  const selectedVariantId = selectedVariantIdFromUrl;
+  const selectedVariantId = selectedVariantIdFromUrl ?? soleVariantId;
   const [quantity, setQuantity] = useState<number>(1);
   const [variantError, setVariantError] = useState<string | null>(null);
 
@@ -97,7 +101,8 @@ export const ProductDetailPage: React.FC = () => {
   const relatedProducts = (relatedData?.items || []).filter((p) => p.id !== product?.id).slice(0, 4);
 
   // Determine active variant & pricing
-  const hasVariants = Boolean(product?.variants && product.variants.length > 0);
+  // Solo hay elección cuando hay más de una variante.
+  const hasVariants = Boolean(product?.variants && product.variants.length > 1);
   const activeVariant = product?.variants?.find((v) => v.id === selectedVariantId);
 
   const currentPriceAmount = activeVariant?.price?.amount ?? product?.priceCop ?? 0;
@@ -201,7 +206,19 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  // 2. 404 / Error State
+  // 2. Error de carga (servidor o red): se distingue de un producto que no existe.
+  if (error && !(error instanceof ApiError && error.status === 404)) {
+    return (
+      <div className="max-w-3xl mx-auto py-10 px-4">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">
+          {t('storefront.product.loadError')}
+        </h1>
+        <ResultStates type="error" title={t('storefront.product.loadError')} error={error} onRetry={() => void refetch()} />
+      </div>
+    );
+  }
+
+  // 3. 404 / producto inexistente
   if (error || !product) {
     return (
       <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
