@@ -20,6 +20,11 @@ const envSchema = z.object({
   /** Clave pública de Cloudflare Turnstile (la secreta vive solo en el backend). */
   VITE_TURNSTILE_SITE_KEY: z.string().optional(),
   VITE_TRIAL_DAYS: z.string().optional().default('14'),
+  /** Dominio público: el panel vive en <VITE_PANEL_SUBDOMAIN>.<dominio> y cada tienda en <slug>.<dominio>. */
+  VITE_PUBLIC_DOMAIN: z.string().min(1).default('salepilot.co'),
+  VITE_PANEL_SUBDOMAIN: z.string().min(1).default('app'),
+  /** Dominio de las superficies en local (solo pnpm dev): <subdominio>.<dominio local>:<puerto>. */
+  VITE_LOCAL_DOMAIN: z.string().min(1).default('localhost'),
   /** Muestra «Continuar con Google». Sin valor: visible en desarrollo y oculto fuera de él (solo se enciende si el backend ya tiene el proveedor). */
   VITE_AUTH_GOOGLE_ENABLED: z
     .enum(['true', 'false'])

@@ -1,13 +1,19 @@
+import { env } from '@/shared/config/env';
+
 export interface SurfaceConfig {
   panelHosts: string[];
   marketingHosts: string[];
   storeHostPatterns: string[];
 }
 
+const PUBLIC = env.VITE_PUBLIC_DOMAIN;
+const PANEL = env.VITE_PANEL_SUBDOMAIN;
+const LOCAL = env.VITE_LOCAL_DOMAIN;
+
 export const DEFAULT_SURFACE_CONFIG: SurfaceConfig = {
-  panelHosts: ['app.salepilot.co', 'app.localhost', 'localhost', '127.0.0.1'],
-  marketingHosts: ['salepilot.co', 'www.salepilot.co', 'salepilot.localhost'],
-  storeHostPatterns: ['*.salepilot.co', '*.localhost'],
+  panelHosts: [`${PANEL}.${PUBLIC}`, `${PANEL}.${LOCAL}`, LOCAL, '127.0.0.1'],
+  marketingHosts: [PUBLIC, `www.${PUBLIC}`, `salepilot.${LOCAL}`],
+  storeHostPatterns: [`*.${PUBLIC}`, `*.${LOCAL}`],
 };
 
 /**
@@ -23,7 +29,7 @@ export function resolveSurface(
   const cleanHost = hostname.split(':')[0].trim().toLowerCase();
 
   if (
-    (cleanHost === 'localhost' || cleanHost === '127.0.0.1') &&
+    (cleanHost === LOCAL || cleanHost === '127.0.0.1') &&
     pathname.replace(/\/+$/, '') === '/landing'
   ) {
     return 'marketing';

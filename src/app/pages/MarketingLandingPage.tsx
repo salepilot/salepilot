@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { panelOrigin } from '@/shared/navigation';
 import { BrandLogo } from '@/shared/ui';
 
 interface FeatureCardProps {
@@ -23,17 +24,6 @@ interface FeatureCardProps {
   title: string;
   description: string;
 }
-
-const panelOrigin = (): string => {
-  const hostname = window.location.hostname.toLowerCase();
-  const isLoopback = hostname === 'localhost' || hostname === '127.0.0.1';
-  const isLocalSubdomain = hostname.endsWith('.localhost');
-
-  if (!isLoopback && !isLocalSubdomain) return 'https://app.salepilot.co';
-
-  const port = window.location.port ? `:${window.location.port}` : '';
-  return `${window.location.protocol}//app.localhost${port}`;
-};
 
 const FeatureCard = ({ icon: Icon, title, description }: FeatureCardProps) => (
   <article className="flex h-full flex-col gap-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8">

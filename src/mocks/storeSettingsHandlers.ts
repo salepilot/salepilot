@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
+import { env } from '@/shared/config/env';
 import { db } from './db';
 
 type Schemas = components['schemas'];
@@ -27,9 +28,17 @@ export const computeReadiness = (): StoreSettings['readiness'] => {
   return { isReady: items.every((item) => item.isMet), items };
 };
 
+/** Simula la dirección que en producción entrega el servidor: <slug> + el host actual sin el subdominio del panel. */
+const mockPublicUrl = (slug: string): string => {
+  const { hostname, port, protocol } = window.location;
+  const panelPrefix = `${env.VITE_PANEL_SUBDOMAIN}.`;
+  const baseHost = hostname.startsWith(panelPrefix) ? hostname.slice(panelPrefix.length) : hostname;
+  return `${protocol}//${slug}.${baseHost}${port ? `:${port}` : ''}`;
+};
+
 export const toStoreSettings = (): StoreSettings => ({
   ...db.storeSettings,
-  publicUrl: `http://${db.storeSettings.slug}.localhost:3000`,
+  publicUrl: mockPublicUrl(db.storeSettings.slug),
   readiness: computeReadiness(),
 });
 
