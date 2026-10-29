@@ -23,6 +23,7 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
     <nav className="flex items-center gap-6 overflow-x-auto pb-4 scrollbar-hide border-b">
       <button
         onClick={() => onSelect('')}
+        aria-current={!activeCategory ? 'page' : undefined}
         className={`whitespace-nowrap pb-2 text-sm font-medium transition-colors border-b-2 ${
           !activeCategory ? 'border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
         }`}
@@ -33,6 +34,7 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
         <button
           key={cat.id}
           onClick={() => onSelect(cat.slug)}
+          aria-current={activeCategory === cat.slug ? 'page' : undefined}
           className={`whitespace-nowrap pb-2 text-sm font-medium transition-colors border-b-2 ${
             activeCategory === cat.slug ? 'border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
           }`}

@@ -6,12 +6,13 @@ import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { Search, ShoppingCart } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { STORE_SEARCH_PARAMS, TENANT_TYPOGRAPHY } from '../hooks/store.constants';
+import { TENANT_TYPOGRAPHY } from '../hooks/store.constants';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { CategoryMenu } from '@/shared/ui/commerce/organisms/CategoryMenu';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
 import { applyTenantStyles, validateHexColor } from '@/shared/theme/tenant';
-import { useNavigate, useSearchParams, Outlet, ScrollRestoration } from 'react-router-dom';
+import { useMatch, useNavigate, Outlet, ScrollRestoration } from 'react-router-dom';
+import { STORE_ROUTE } from '@/shared/navigation';
 
 class SafeScrollRestoration extends React.Component {
   override state = { hasError: false };
@@ -37,8 +38,8 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const activeCategory = searchParams.get(STORE_SEARCH_PARAMS.category) || undefined;
+  const categoryMatch = useMatch(`/${STORE_ROUTE.category}`);
+  const activeCategory = categoryMatch?.params.slug;
 
   useEffect(() => {
     if (config) {

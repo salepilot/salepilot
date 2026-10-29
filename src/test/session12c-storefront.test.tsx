@@ -177,6 +177,29 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
     expect(screen.getByText('5')).toBeDefined();
   });
 
+  it('marca como activa la categoría seleccionada en la navegación', async () => {
+    render(
+      <TestWrapper initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<StorefrontRoot />}>
+            <Route index element={<StorefrontHome />} />
+            <Route path="c/:slug" element={<CategoryPage />} />
+          </Route>
+        </Routes>
+      </TestWrapper>
+    );
+
+    const allCategoriesButton = await screen.findByRole('button', { name: 'Todas' });
+    expect(allCategoriesButton).toHaveAttribute('aria-current', 'page');
+
+    const categoryButton = await screen.findByRole('button', { name: 'Pantalones' });
+    fireEvent.click(categoryButton);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pantalones' })).toBeDefined();
+    expect(categoryButton).toHaveAttribute('aria-current', 'page');
+    expect(allCategoriesButton).not.toHaveAttribute('aria-current', 'page');
+  });
+
   it('7. SearchBox ofrece combobox, autocompletado y atajos de teclado', async () => {
     const onSearch = vi.fn();
     render(
