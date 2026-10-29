@@ -3,6 +3,7 @@ export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 export const THEME_ATTRIBUTE = 'data-theme';
 export const DARK_CLASS = 'dark';
 export const DEFAULT_PRIMARY_COLOR = '#4F46E5';
+export const DEFAULT_SECONDARY_COLOR = '#4338CA';
 export const DEFAULT_CURRENCY = 'COP';
 export const DEFAULT_TYPOGRAPHY = 'system';
 

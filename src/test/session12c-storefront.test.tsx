@@ -14,6 +14,7 @@ import { ProductCard } from '@/shared/ui/commerce/organisms/ProductCard';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
 import { apiClient } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
+import { t } from '@/shared/i18n';
 
 const mockStoreConfig = {
   businessName: 'Tienda Moda Demo',
@@ -189,7 +190,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
       </TestWrapper>
     );
 
-    const allCategoriesButton = await screen.findByRole('button', { name: 'Todos' });
+    const allCategoriesButton = await screen.findByRole('button', { name: t('storefront.ui.allCategories') });
     expect(allCategoriesButton).toHaveAttribute('aria-current', 'page');
 
     const categoryButton = await screen.findByRole('button', { name: 'Pantalones' });

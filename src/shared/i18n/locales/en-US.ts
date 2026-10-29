@@ -83,8 +83,6 @@ export const enUS: TranslationDictionary = {
     faqA4: 'Yes. You can import via CSV or create items directly in the dashboard, complete with images, variations, pricing, and stock control.',
     faqQ5: 'What happens if I lose my internet connection?',
     faqA5: 'SalePilot features resilient offline sync. Local changes are saved and automatically synchronized as soon as connection is restored.',
-    navPlatform: 'Platform',
-    navHowItWorks: 'How it works',
     logIn: 'Log in',
     createAccount: 'Create account',
     heroEyebrow: 'The next level in social commerce',

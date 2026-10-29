@@ -29,5 +29,8 @@ export const CART_ERROR_CODES = {
 
 export const HOME_LIST_NAME = 'inicio_destacados';
 
+/** Clases del logo decorativo del hero (no cambian con el tema, solo su tamaño). */
+export const HERO_LOGO_IMAGE_CLASS = 'h-12 md:h-14 w-auto object-contain';
+
 /** Clave i18n del error genérico al cargar un listado. */
 export const LISTING_ERROR_KEY = 'errors.network' as const;

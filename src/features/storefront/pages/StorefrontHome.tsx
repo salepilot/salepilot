@@ -8,7 +8,8 @@ import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { FolderOpen, Package, RefreshCw, ShieldCheck } from 'lucide-react';
-import { HOME_LIST_NAME } from '../hooks/store.constants';
+import { HOME_LIST_NAME, HERO_LOGO_IMAGE_CLASS } from '../hooks/store.constants';
+import { StoreLogo } from '../components/StoreLogo';
 import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from '@/shared/i18n';
@@ -60,7 +61,12 @@ export const StorefrontHome: React.FC = () => {
   return (
     <div className="flex flex-col gap-12">
       {/* Hero Welcome Section */}
-      <section className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] text-white rounded-3xl p-8 md:p-12 flex flex-col items-start gap-4 shadow-lg">
+      <section className="bg-gradient-to-r from-[var(--primary-color)] to-[var(--primary-color-hover)] text-[var(--primary-color-contrast)] rounded-3xl p-8 md:p-12 flex flex-col items-start gap-4 shadow-lg">
+        <StoreLogo
+          decorative
+          fallbackLabel={t('storefront.header.title')}
+          imageClassName={HERO_LOGO_IMAGE_CLASS}
+        />
         <h1 ref={h1Ref} tabIndex={-1} className="text-3xl md:text-5xl font-extrabold tracking-tight outline-none">
           {config?.businessName || t('storefront.home.heroTitle')}
         </h1>
@@ -70,7 +76,7 @@ export const StorefrontHome: React.FC = () => {
             if (firstCat) navigate(storePath.category(firstCat));
             else navigate(storePath.search());
           }}
-          className="mt-2 bg-[var(--color-surface)] text-[var(--color-primary)] font-bold px-6 py-3 rounded-xl shadow hover:bg-[var(--color-primary-light)] transition-colors"
+          className="mt-2 bg-[var(--primary-color-contrast)] text-[var(--primary-color)] font-bold px-6 py-3 rounded-xl shadow hover:opacity-90 transition-opacity"
         >
           {t('storefront.home.exploreButton')}
         </button>
@@ -85,10 +91,10 @@ export const StorefrontHome: React.FC = () => {
               <button
                 key={cat.id}
                 onClick={() => navigate(storePath.category(cat.slug))}
-                className="border rounded-2xl p-4 text-center bg-[var(--color-surface-subtle)] hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] transition-all flex flex-col items-center gap-2 group"
+                className="border border-[var(--color-border)] rounded-2xl p-4 text-center bg-[var(--color-surface-subtle)] hover:bg-[var(--primary-color-light)] hover:border-[var(--primary-color)] transition-all flex flex-col items-center gap-2 group"
               >
-                <FolderOpen aria-hidden="true" className="w-7 h-7 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{cat.name}</span>
+                <FolderOpen aria-hidden="true" className="w-7 h-7 text-[var(--primary-color)] group-hover:scale-110 transition-transform" />
+                <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--primary-color)]">{cat.name}</span>
                 <span className="text-xs text-[var(--color-text-subtle)]">{t('storefront.home.itemsCount', { count: cat.count })}</span>
               </button>
             ))}
@@ -118,17 +124,17 @@ export const StorefrontHome: React.FC = () => {
       {config?.policies && (
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-[var(--color-surface-subtle)] rounded-2xl p-8 border">
           <div className="flex flex-col gap-2">
-            <Package aria-hidden="true" className="w-6 h-6 text-[var(--color-primary)]" />
+            <Package aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
             <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.shippingTitle')}</h3>
             <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.shipping)}</p>
           </div>
           <div className="flex flex-col gap-2">
-            <RefreshCw aria-hidden="true" className="w-6 h-6 text-[var(--color-primary)]" />
+            <RefreshCw aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
             <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.returnsTitle')}</h3>
             <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.returns)}</p>
           </div>
           <div className="flex flex-col gap-2">
-            <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--color-primary)]" />
+            <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--primary-color)]" />
             <h3 className="font-bold text-[var(--color-text)]">{t('storefront.home.warrantyTitle')}</h3>
             <p className="text-sm text-[var(--color-text-muted)]">{firstParagraph(config.policies.warranty)}</p>
           </div>

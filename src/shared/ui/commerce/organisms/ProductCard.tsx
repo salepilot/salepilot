@@ -61,7 +61,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
       onClick={() => navigate(storePath.product(product.slug))}
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
-      className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:shadow-md transition-all ${
+      className={`group cursor-pointer border border-[var(--color-border)] rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
         compact ? 'gap-2' : 'gap-4'
       }`}
     >
@@ -83,7 +83,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
         {/* Content */}
         <div className="flex flex-col gap-1">
-          <h3 className="font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors line-clamp-2 text-base">
+          <h3 className="font-semibold text-[var(--color-text)] group-hover:text-[var(--primary-color)] transition-colors line-clamp-2 text-base">
             {product.name}
           </h3>
           <Price
@@ -101,7 +101,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
               e.stopPropagation();
               navigate(storePath.product(product.slug));
             }}
-            className="w-full py-2.5 px-4 text-sm font-semibold text-[var(--color-primary)] bg-[var(--color-primary-light)] hover:bg-[var(--color-primary-light)] rounded-xl transition-colors border border-[var(--color-primary)]"
+            className="w-full py-2.5 px-4 text-sm font-semibold text-[var(--primary-color)] bg-[var(--primary-color-light)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-color-contrast)] rounded-xl transition-colors border border-[var(--primary-color)]"
           >
             {t('storefront.product.viewOptions')}
           </button>
