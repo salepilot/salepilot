@@ -600,6 +600,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/rut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
+         * @description Se llama al guardar la configuración, no al elegir el archivo. Devuelve nombre y URL, que el cliente
+         *     envía en PUT /store-settings. El RUT es obligatorio en todas las tiendas (PUT sin rutFileName: 422) y
+         *     solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
+         */
+        post: operations["uploadStoreRut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/publish": {
         parameters: {
             query?: never;
@@ -1595,6 +1617,22 @@ export interface components {
              * @example atencion@modaestilo.co
              */
             supportEmail: string;
+            /**
+             * @description Régimen tributario en Colombia (Registro Único Tributario, DIAN)
+             * @example no_responsible_iva
+             * @enum {string}
+             */
+            taxRegime?: "no_responsible_iva" | "responsible_iva" | "simple_regime";
+            /**
+             * @description Nombre de la copia del RUT subida; vacío o ausente si no hay
+             * @example RUT_2026.pdf
+             */
+            rutFileName?: string;
+            /**
+             * @description URL de la copia del RUT (la entrega el servidor al subirla)
+             * @example https://cdn.ejemplo.co/rut/RUT_2026.pdf
+             */
+            rutFileUrl?: string;
         };
         StorePolicies: {
             shipping: string;
@@ -1609,6 +1647,12 @@ export interface components {
                 key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
                 isMet: boolean;
             }[];
+        };
+        StoreRutFile: {
+            /** @example RUT_2026.pdf */
+            rutFileName: string;
+            /** @example https://cdn.ejemplo.co/rut/RUT_2026.pdf */
+            rutFileUrl: string;
         };
         StoreSettingsUpdate: {
             /** @example 3 */
@@ -2236,6 +2280,12 @@ export interface components {
                 phone: string;
                 /** @example atencion@modaestilo.co */
                 supportEmail: string;
+                /**
+                 * @description Régimen tributario en Colombia (Registro Único Tributario, DIAN)
+                 * @example no_responsible_iva
+                 * @enum {string}
+                 */
+                taxRegime?: "no_responsible_iva" | "responsible_iva" | "simple_regime";
             };
             /** @example https://modaestilo.co/pqr */
             pqrChannelUrl: string;
@@ -4048,6 +4098,35 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    uploadStoreRut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Archivo recibido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreRutFile"];
+                };
+            };
+            403: components["responses"]["403Error"];
             422: components["responses"]["422Error"];
         };
     };

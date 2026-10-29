@@ -1438,6 +1438,38 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /store-settings/rut:
+    post:
+      summary: Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
+      description: |
+        Se llama al guardar la configuración, no al elegir el archivo. Devuelve nombre y URL, que el cliente
+        envía en PUT /store-settings. El RUT es obligatorio en todas las tiendas (PUT sin rutFileName: 422) y
+        solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
+      operationId: uploadStoreRut
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Archivo recibido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreRutFile'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /store-settings/publish:
     post:
       summary: Publicar la tienda (solo si cumple todos los requisitos)
@@ -3491,6 +3523,19 @@ components:
           type: string
           format: email
           example: atencion@modaestilo.co
+        taxRegime:
+          type: string
+          enum: [no_responsible_iva, responsible_iva, simple_regime]
+          example: no_responsible_iva
+          description: Régimen tributario en Colombia (Registro Único Tributario, DIAN)
+        rutFileName:
+          type: string
+          example: RUT_2026.pdf
+          description: Nombre de la copia del RUT subida; vacío o ausente si no hay
+        rutFileUrl:
+          type: string
+          example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
+          description: URL de la copia del RUT (la entrega el servidor al subirla)
 
     StorePolicies:
       type: object
@@ -3527,6 +3572,16 @@ components:
               isMet:
                 type: boolean
 
+    StoreRutFile:
+      type: object
+      required: [rutFileName, rutFileUrl]
+      properties:
+        rutFileName:
+          type: string
+          example: RUT_2026.pdf
+        rutFileUrl:
+          type: string
+          example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
     StoreSettingsUpdate:
       type: object
       required: [version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate]
@@ -4385,15 +4440,7 @@ components:
               type: string
               enum: [no_responsible_iva, responsible_iva, simple_regime]
               example: no_responsible_iva
-              description: Régimen tributario en Colombia (Ruta RUT DIAN)
-            rutFileName:
-              type: string
-              example: RUT_2026_Verificado.pdf
-              description: Nombre del archivo del RUT cargado
-            rutFileUrl:
-              type: string
-              example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
-              description: URL del documento RUT cargado en la plataforma
+              description: Régimen tributario en Colombia (Registro Único Tributario, DIAN)
         pqrChannelUrl:
           type: string
           example: https://modaestilo.co/pqr

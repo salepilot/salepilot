@@ -1,13 +1,30 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { StoreSettingsPage } from '@/features/store-settings';
+import { ApiError } from '@/shared/api';
 
 let currentRole: 'owner' | 'viewer' = 'owner';
+const upload = vi.hoisted(() => ({ fails: false }));
+
+// jsdom y el fetch de Node no comparten FormData: la subida se simula en el hook y el endpoint se prueba aparte.
+vi.mock('@/features/store-settings/api/useStoreSettings', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/store-settings/api/useStoreSettings')>();
+  return {
+    ...actual,
+    useUploadStoreRut: () =>
+      useMutation({
+        mutationFn: async (file: File) => {
+          if (upload.fails) throw new ApiError(500, 'server_error', 'caído', 'req_rut_9');
+          return { rutFileName: file.name, rutFileUrl: `https://cdn.ejemplo.co/rut/${file.name}` };
+        },
+      }),
+  };
+});
 
 vi.mock('@/shared/session', () => ({
   useSession: () => ({
@@ -25,11 +42,19 @@ const renderPage = () => {
   );
 };
 
+const rutPdf = () => new File(['%PDF'], 'mi-rut.pdf', { type: 'application/pdf' });
+const attachRut = async () => {
+  const input = await screen.findByLabelText(/copia del documento rut/i);
+  fireEvent.change(input, { target: { files: [rutPdf()] } });
+  await screen.findByText('mi-rut.pdf');
+};
+
 const publishButton = () => screen.getByRole('button', { name: /^publicar tienda$/i });
 
 describe('Feature: Mi tienda (datos legales y publicación)', () => {
   beforeEach(() => {
     currentRole = 'owner';
+    upload.fails = false;
   });
 
   it('shows the requirements computed by the server and blocks publishing until the legal review is registered', async () => {
@@ -38,7 +63,8 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /mi tienda/i })).toBeInTheDocument();
     const list = await screen.findByRole('list');
     const pending = within(list).getAllByText(/^pendiente$/i);
-    expect(pending).toHaveLength(1);
+    expect(pending).toHaveLength(2);
+    expect(within(list).getByText(/datos legales completos/i).closest('li')).toHaveTextContent(/pendiente/i);
     expect(within(list).getByText(/revisión legal registrada/i).closest('li')).toHaveTextContent(/pendiente/i);
 
     expect(publishButton()).toBeDisabled();
@@ -49,6 +75,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     renderPage();
     const date = await screen.findByLabelText(/fecha de revisión legal/i);
 
+    await attachRut();
     fireEvent.change(date, { target: { value: '2026-10-20' } });
     fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
@@ -69,6 +96,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
   it('the public store configuration reflects what the panel saved', async () => {
     renderPage();
     const company = await screen.findByLabelText(/razón social/i);
+    await attachRut();
     fireEvent.change(company, { target: { value: 'Demo Legal S.A.S.' } });
     fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
     await screen.findByText(/cambios guardados/i);
@@ -97,6 +125,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
         HttpResponse.json({ code: 'version_conflict', message: 'x', requestId: 'req_conf_3' }, { status: 409 }),
       ),
     );
+    await attachRut();
     fireEvent.change(company, { target: { value: 'Otro Nombre S.A.S.' } });
     fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
@@ -133,7 +162,87 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(res.status).toBe(422);
     const body = (await res.json()) as { code: string; details: { missing: string[] } };
     expect(body.code).toBe('store_not_ready');
-    expect(body.details.missing).toEqual(['legal_review']);
+    expect(body.details.missing).toEqual(['legal_data', 'legal_review']);
     expect(db.storeSettings.status).toBe('draft');
+  });
+  describe('copia del RUT', () => {
+    const rutInput = async () => (await screen.findByLabelText(/copia del documento rut/i)) as HTMLInputElement;
+    const pick = (input: HTMLInputElement, file: File) => fireEvent.change(input, { target: { files: [file] } });
+    const save = () => fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    it('does not invent an attached RUT when the store has none', async () => {
+      renderPage();
+      await rutInput();
+      expect(screen.queryByText(/RUT_2026_Verificado/i)).toBeNull();
+      expect(screen.getByRole('button', { name: /adjuntar o cambiar rut/i })).toBeInTheDocument();
+    });
+
+    it('requires the RUT: saving without it is blocked in Spanish and nothing is sent', async () => {
+      renderPage();
+      fireEvent.change(await screen.findByLabelText(/fecha de revisión legal/i), { target: { value: '2026-10-20' } });
+      save();
+
+      expect(await screen.findByText(/adjunta la copia del rut para guardar/i)).toBeInTheDocument();
+      expect(db.storeSettings.version).toBe(1);
+    });
+
+    it('keeps the file in memory until saving, then uploads and links it', async () => {
+      renderPage();
+      await attachRut();
+      expect(db.storeSettings.legalData.rutFileName ?? '').toBe('');
+
+      save();
+      expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument();
+      expect(db.storeSettings.legalData.rutFileName).toBe('mi-rut.pdf');
+    });
+
+    it('does not expose the RUT in the public store configuration', async () => {
+      renderPage();
+      await attachRut();
+      save();
+      await screen.findByText(/cambios guardados/i);
+
+      const res = await fetch('/api/v1/store/config', { headers: { 'x-forwarded-host': 'la-jugueteria.localhost' } });
+      const body = await res.text();
+      expect(body).not.toMatch(/rutFile|mi-rut\.pdf/);
+    });
+
+    it('lets the user remove a staged file, which brings back the requirement', async () => {
+      renderPage();
+      await attachRut();
+      fireEvent.click(screen.getByRole('button', { name: /quitar el rut adjunto: mi-rut\.pdf/i }));
+      expect(screen.queryByText('mi-rut.pdf')).toBeNull();
+      save();
+      expect(await screen.findByText(/adjunta la copia del rut para guardar/i)).toBeInTheDocument();
+    });
+
+    it('rejects a file with an invalid type without staging it', async () => {
+      renderPage();
+      const input = await rutInput();
+      pick(input, new File(['x'], 'rut.exe', { type: 'application/x-msdownload' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/pdf, jpg o png válido/i);
+      expect(screen.queryByText('rut.exe')).toBeNull();
+    });
+
+    it('rejects a file larger than 512 KB', async () => {
+      renderPage();
+      const input = await rutInput();
+      pick(input, new File([new Uint8Array(512 * 1024 + 1)], 'grande.pdf', { type: 'application/pdf' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/máximo 512 kb/i);
+      expect(screen.queryByText('grande.pdf')).toBeNull();
+    });
+
+    it('shows the error with the request id and saves nothing when the upload fails', async () => {
+      upload.fails = true;
+      renderPage();
+      await attachRut();
+      save();
+
+      expect(await screen.findByText(/no pudimos subir el rut/i)).toBeInTheDocument();
+      expect(screen.getByText(/req_rut_9/)).toBeInTheDocument();
+      expect(db.storeSettings.version).toBe(1);
+    });
   });
 });

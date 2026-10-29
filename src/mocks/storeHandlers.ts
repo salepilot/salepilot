@@ -90,7 +90,15 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
     currency: 'COP',
     allowedThemeTokens: {},
     policies: settings.policies,
-    legalData: settings.legalData,
+    // El RUT es solo del panel: la API pública no lo expone.
+    legalData: {
+      companyName: settings.legalData.companyName,
+      nit: settings.legalData.nit,
+      address: settings.legalData.address,
+      phone: settings.legalData.phone,
+      supportEmail: settings.legalData.supportEmail,
+      ...(settings.legalData.taxRegime ? { taxRegime: settings.legalData.taxRegime } : {}),
+    },
     pqrChannelUrl: settings.pqrChannelUrl,
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,

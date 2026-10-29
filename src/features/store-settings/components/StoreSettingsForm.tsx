@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -7,7 +7,9 @@ import { ApiError } from '@/shared/api';
 import { Button, ErrorState, FormField, Input, Switch, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { useSaveStoreSettings, type StoreSettings, type StoreSettingsUpdate } from '../api/useStoreSettings';
+import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID } from '../api/storeSettings.constants';
+import { useSaveStoreSettings, useUploadStoreRut, type StoreSettings, type StoreSettingsUpdate } from '../api/useStoreSettings';
+import { validateRutFile } from '../model/rutFile';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -29,7 +31,7 @@ const createSchema = (t: Translate) => {
     phone: z.string().trim().regex(PHONE, t('storeSettings.form.errPhone')),
     supportEmail: z.string().trim().email(t('storeSettings.form.errEmail')),
     taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']),
-    rutFileName: z.string().optional(),
+    rutFileName: z.string().trim().min(1, t('storeSettings.form.errRutRequired')),
     rutFileUrl: z.string().optional(),
     pqrChannelUrl: optionalUrl,
     termsUrl: optionalUrl,
@@ -50,11 +52,9 @@ type FormValues = z.infer<ReturnType<typeof createSchema>>;
 
 const toFormValues = (settings: StoreSettings): FormValues => ({
   ...settings.legalData,
-  taxRegime: (settings.legalData as Record<string, unknown> | undefined)?.taxRegime as FormValues['taxRegime'] ?? 'no_responsible_iva',
-  /* eslint-disable-next-line i18next/no-literal-string */
-  rutFileName: ((settings.legalData as Record<string, unknown> | undefined)?.rutFileName as string) ?? 'RUT_2026_Verificado.pdf',
-  /* eslint-disable-next-line i18next/no-literal-string */
-  rutFileUrl: ((settings.legalData as Record<string, unknown> | undefined)?.rutFileUrl as string) ?? 'https://ejemplo.com.co/rut.pdf',
+  taxRegime: settings.legalData.taxRegime ?? 'no_responsible_iva',
+  rutFileName: settings.legalData.rutFileName ?? '',
+  rutFileUrl: settings.legalData.rutFileUrl ?? '',
   pqrChannelUrl: settings.pqrChannelUrl,
   termsUrl: settings.termsUrl,
   privacyUrl: settings.privacyUrl,
@@ -101,6 +101,12 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
   const { t } = useTranslation();
   const save = useSaveStoreSettings();
   const [saved, setSaved] = useState(false);
+  const uploadRut = useUploadStoreRut();
+  const rutInputRef = useRef<HTMLInputElement>(null);
+  // El archivo elegido espera en memoria: solo se sube al guardar.
+  const [rutFile, setRutFile] = useState<File | null>(null);
+  const [rutInvalid, setRutInvalid] = useState<string | null>(null);
+  const [rutStatus, setRutStatus] = useState('');
 
   const schema = useMemo(() => createSchema(t), [t]);
   const {
@@ -120,25 +126,42 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
   }, [settings, reset]);
 
   const handleRutFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setValue('rutFileName', file.name, { shouldDirty: true, shouldValidate: true });
-      setValue('rutFileUrl', `https://cdn.ejemplo.co/rut/${encodeURIComponent(file.name)}`, { shouldDirty: true });
+    const input = e.target;
+    const file = input.files?.[0];
+    // Se limpia el input para poder elegir de nuevo el mismo archivo.
+    input.value = '';
+    if (!file) return;
+    setRutStatus('');
+    const invalid = validateRutFile(file, t('storeSettings.form.errRutInvalid'));
+    if (invalid) {
+      setRutInvalid(invalid);
+      return;
     }
+    setRutInvalid(null);
+    setRutFile(file);
+    setValue('rutFileName', file.name, { shouldDirty: true, shouldValidate: true });
+    setRutStatus(t('storeSettings.form.rutUploadedStatus'));
   };
 
   const handleRemoveRut = () => {
-    setValue('rutFileName', '', { shouldDirty: true });
+    uploadRut.reset();
+    setRutInvalid(null);
+    setRutFile(null);
+    setValue('rutFileName', '', { shouldDirty: true, shouldValidate: true });
     setValue('rutFileUrl', '', { shouldDirty: true });
+    setRutStatus(t('storeSettings.form.rutRemovedStatus'));
   };
 
   const onSubmit = async (values: FormValues) => {
     setSaved(false);
     try {
-      await save.mutateAsync(toUpdate(values, settings.version));
+      const rut = rutFile ? await uploadRut.mutateAsync(rutFile) : null;
+      const current = rut ? { ...values, rutFileName: rut.rutFileName, rutFileUrl: rut.rutFileUrl } : values;
+      await save.mutateAsync(toUpdate(current, settings.version));
+      setRutFile(null);
       setSaved(true);
     } catch {
-      // El error se muestra abajo desde save.error
+      // El error se muestra abajo desde save.error o uploadRut.error
     }
   };
 
@@ -211,18 +234,26 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
             </FormField>
 
             <div className="space-y-2">
-              <label htmlFor="rut-file-input" className="text-sm font-medium text-[var(--color-text)] block">
+              <p id="rut-label" className="text-sm font-medium text-[var(--color-text)]">
                 {t('storeSettings.form.rutDocumentLabel')}
-              </label>
+              </p>
+              <input
+                ref={rutInputRef}
+                id={RUT_INPUT_ID}
+                type="file"
+                accept={RUT_ACCEPT_ATTRIBUTE}
+                aria-labelledby="rut-label"
+                tabIndex={-1}
+                className="sr-only"
+                onChange={handleRutFileUpload}
+              />
 
               {currentRutFileName ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)]/20">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <CheckCircle className="w-5 h-5 shrink-0 text-[var(--color-success-text)]" aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[var(--color-text)] truncate">
-                        {currentRutFileName}
-                      </p>
+                      <p className="text-xs font-semibold text-[var(--color-text)] truncate">{currentRutFileName}</p>
                       <span className="inline-block text-[10px] font-medium text-[var(--color-success-text)]">
                         {t('storeSettings.form.rutUploadedBadge')}
                       </span>
@@ -230,24 +261,19 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
                   </div>
                   {canEdit && (
                     <div className="flex items-center gap-2 shrink-0">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
+                      <Button type="button" size="sm" variant="outline" onClick={() => rutInputRef.current?.click()}>
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         {t('storeSettings.form.uploadRut')}
-                        <input
-                          id="rut-file-input"
-                          type="file"
-                          accept=".pdf,image/*"
-                          className="sr-only"
-                          onChange={handleRutFileUpload}
-                        />
-                      </label>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="ghost"
+                                        aria-label={`${t('storeSettings.form.removeRutNamed')}: ${currentRutFileName}`}
                         onClick={handleRemoveRut}
-                        className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)]/20 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
                       >
                         {t('storeSettings.form.removeRut')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -256,19 +282,33 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
                   <Upload className="w-6 h-6 mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
                   <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.rutDocumentHint')}</p>
                   {canEdit && (
-                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[var(--color-primary)]">
+                    <Button type="button" size="sm" onClick={() => rutInputRef.current?.click()}>
                       <Upload className="w-4 h-4" aria-hidden="true" />
                       {t('storeSettings.form.uploadRut')}
-                      <input
-                        id="rut-file-input"
-                        type="file"
-                        accept=".pdf,image/*"
-                        className="sr-only"
-                        onChange={handleRutFileUpload}
-                      />
-                    </label>
+                    </Button>
                   )}
                 </div>
+              )}
+
+              <p role="status" className="text-xs text-[var(--color-text-muted)]">
+                {uploadRut.isPending ? t('storeSettings.form.rutUploading') : rutStatus}
+              </p>
+              {errors.rutFileName?.message && !currentRutFileName && (
+                <p role="alert" className="text-xs font-medium text-[var(--color-danger-text)]">
+                  {errors.rutFileName.message}
+                </p>
+              )}
+              {rutInvalid && (
+                <p role="alert" className="text-xs font-medium text-[var(--color-danger-text)]">
+                  {rutInvalid}
+                </p>
+              )}
+              {uploadRut.error && (
+                <ErrorState
+                  title={t('storeSettings.form.rutUploadError')}
+                  message={t('storeSettings.form.rutUploadErrorMessage')}
+                  error={uploadRut.error}
+                />
               )}
             </div>
           </div>
@@ -334,7 +374,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
       )}
 
       {canEdit && (
-        <Button type="submit" variant="primary" isLoading={save.isPending} disabled={!isDirty}>
+        <Button type="submit" variant="primary" isLoading={save.isPending || uploadRut.isPending} disabled={!isDirty}>
           {t('storeSettings.form.save')}
         </Button>
       )}

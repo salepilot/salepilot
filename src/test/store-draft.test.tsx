@@ -49,7 +49,13 @@ const save = async (change: Partial<Settings>) => {
 };
 
 /** Deja la tienda completa (la revisión legal la marca una persona; aquí se simula en la prueba). */
-const completeConfiguration = () => save({ legalReviewedDate: '2026-10-28' });
+const completeConfiguration = async () => {
+  const { legalData } = await settings();
+  return save({
+    legalReviewedDate: '2026-10-28',
+    legalData: { ...legalData, rutFileName: 'rut.pdf', rutFileUrl: 'https://cdn.ejemplo.co/rut/rut.pdf' },
+  });
+};
 
 const storeEndpoints: [string, string][] = [
   ['GET', '/store/config'],

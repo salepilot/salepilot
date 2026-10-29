@@ -3,3 +3,10 @@ export const EMPTY_RESPONSE_ERROR = 'empty_store_settings';
 
 /** Id del texto que explica por qué no se puede publicar (para aria-describedby). */
 export const PUBLISH_BLOCKED_ID = 'publish-blocked';
+
+/** Límites de la copia del RUT; el servidor vuelve a validarlos. */
+export const RUT_MAX_BYTES = 512 * 1024;
+export const RUT_ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const RUT_ACCEPT_ATTRIBUTE = RUT_ACCEPTED_TYPES.join(',');
+export const RUT_INPUT_ID = 'rut-file-input';
+export const RUT_FORM_FIELD = 'file';

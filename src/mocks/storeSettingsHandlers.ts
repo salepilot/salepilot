@@ -10,13 +10,16 @@ type ReadinessKey = Schemas['StoreReadiness']['items'][number]['key'];
 
 const isFilled = (value: string): boolean => value.trim() !== '';
 const isHttpUrl = (value: string): boolean => value === '' || /^https?:\/\//i.test(value);
+const RUT_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/png'];
+const RUT_MAX_BYTES = 512 * 1024;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const computeReadiness = (): StoreSettings['readiness'] => {
   const { legalData, policies, legalReviewedDate } = db.storeSettings;
   const checks: Record<ReadinessKey, boolean> = {
-    legal_data: Object.values(legalData).every(isFilled),
+    // El RUT es obligatorio en todas las tiendas.
+    legal_data: [legalData.companyName, legalData.nit, legalData.address, legalData.phone, legalData.supportEmail, legalData.rutFileName ?? ''].every(isFilled),
     legal_review: legalReviewedDate !== null,
     policies: Object.values(policies).every(isFilled),
     // El mock siempre ofrece envío nacional y pago contra entrega (ver storeHandlers.ts).
@@ -63,6 +66,7 @@ export const storeSettingsHandlers = [
     }
 
     const invalid: string[] = [];
+    if (!isFilled(body.legalData.rutFileName ?? '') || !isFilled(body.legalData.rutFileUrl ?? '')) invalid.push('legalData.rutFileName');
     if (!EMAIL.test(body.legalData.supportEmail)) invalid.push('legalData.supportEmail');
     for (const key of ['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const) {
       if (!isHttpUrl(body[key])) invalid.push(key);
@@ -87,6 +91,22 @@ export const storeSettingsHandlers = [
       db.storeSettings = { ...db.storeSettings, status: 'draft' };
     }
     return HttpResponse.json(toStoreSettings());
+  }),
+
+  http.post('/api/v1/store-settings/rut', async ({ request }) => {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    if (!file || typeof file === 'string') return validationError(['file']);
+    if (!RUT_TYPES.includes(file.type) || file.size === 0 || file.size > RUT_MAX_BYTES) {
+      return HttpResponse.json(
+        { code: 'invalid_file', message: 'El archivo debe ser PDF, JPG o PNG de hasta 512 KB', requestId: 'req_422' },
+        { status: 422 },
+      );
+    }
+    return HttpResponse.json({
+      rutFileName: file.name,
+      rutFileUrl: `https://cdn.ejemplo.co/rut/${encodeURIComponent(file.name)}`,
+    });
   }),
 
   http.post('/api/v1/store-settings/publish', () => {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type components } from '@/shared/api';
 import { storeSettingsKeys } from './queryKeys';
-import { EMPTY_RESPONSE_ERROR } from './storeSettings.constants';
+import { EMPTY_RESPONSE_ERROR, RUT_FORM_FIELD } from './storeSettings.constants';
 
 export type StoreSettings = components['schemas']['StoreSettings'];
 export type StoreSettingsUpdate = components['schemas']['StoreSettingsUpdate'];
@@ -40,3 +40,17 @@ export const usePublishStore = () =>
 
 export const useUnpublishStore = () =>
   useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/unpublish', {})).data);
+
+export type StoreRutFile = components['schemas']['StoreRutFile'];
+
+/** Sube la copia del RUT; el vínculo con la tienda se guarda con el resto del formulario. */
+export const useUploadStoreRut = () =>
+  useMutation<StoreRutFile, Error, File>({
+    mutationFn: async (file) => {
+      const form = new FormData();
+      form.append(RUT_FORM_FIELD, file);
+      const { data } = await apiClient.POST('/store-settings/rut', { body: { file: '' }, bodySerializer: () => form });
+      if (!data) throw new Error(EMPTY_RESPONSE_ERROR);
+      return data;
+    },
+  });
