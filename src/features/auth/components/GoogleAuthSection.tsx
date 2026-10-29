@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
@@ -6,16 +7,45 @@ import { isGoogleAuthEnabled, startGoogleAuth, type GoogleIntent } from '../mode
 interface GoogleAuthSectionProps {
   intent: GoogleIntent;
   disabled?: boolean;
+  /** Avisa al formulario hermano para que deshabilite sus acciones mientras se redirige a Google. */
+  onBusyChange?: (isBusy: boolean) => void;
 }
 
 /** «Continuar con Google» y el separador «o». No renderiza nada si la bandera está apagada. */
-export const GoogleAuthSection = ({ intent, disabled = false }: GoogleAuthSectionProps) => {
+export const GoogleAuthSection = ({ intent, disabled = false, onBusyChange }: GoogleAuthSectionProps) => {
   const { t } = useTranslation();
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  /** Si el navegador restaura la pantalla desde la caché (volver desde Google), se libera el botón. */
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsRedirecting(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
+  useEffect(() => {
+    onBusyChange?.(isRedirecting);
+  }, [isRedirecting, onBusyChange]);
+
   if (!isGoogleAuthEnabled()) return null;
+
+  const handleClick = () => {
+    setIsRedirecting(true);
+    startGoogleAuth(intent);
+  };
 
   return (
     <div className="space-y-4">
-      <Button type="button" variant="outline" fullWidth disabled={disabled} onClick={() => startGoogleAuth(intent)}>
+      <Button
+        type="button"
+        variant="outline"
+        fullWidth
+        disabled={disabled || isRedirecting}
+        isLoading={isRedirecting}
+        onClick={handleClick}
+      >
         <span className="inline-flex items-center gap-2">
           <MethodIcon method="google" />
           {t('auth.access.google')}

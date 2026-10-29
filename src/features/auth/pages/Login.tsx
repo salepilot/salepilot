@@ -31,6 +31,7 @@ export const Login = () => {
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const [codeUnavailable, setCodeUnavailable] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleBusy, setIsGoogleBusy] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const requestCode = useRequestLoginCodeMutation();
@@ -124,7 +125,14 @@ export const Login = () => {
           </div>
         )}
 
-        {state.step === 'email' && <AccessEmailStep initialEmail={state.email} onSubmit={handleEmail} />}
+        {state.step === 'email' && (
+          <AccessEmailStep
+            initialEmail={state.email}
+            isBusy={isGoogleBusy}
+            onGoogleBusyChange={setIsGoogleBusy}
+            onSubmit={handleEmail}
+          />
+        )}
 
         {state.step === 'password' && (
           <AccessPasswordStep
@@ -145,6 +153,7 @@ export const Login = () => {
           <EmailCodeStep
             email={state.email}
             isVerifying={verifyCode.isPending}
+            isResending={requestCode.isPending}
             hasError={error !== null}
             errorId={ERROR_ID}
             resendCooldownSeconds={cooldown}

@@ -31,11 +31,14 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
     formState: { errors },
   } = useForm<AccessPasswordValues>({ resolver: zodResolver(schema) });
 
+  // Mientras una acción está en curso, la otra queda deshabilitada para evitar dobles envíos.
+  const isBusy = isSubmitting || isRequestingCode;
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2">
         <span className="text-sm font-medium text-[var(--color-text)] break-all">{email}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail}>
+        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail} disabled={isBusy}>
           {t('auth.access.change')}
         </Button>
       </div>
@@ -46,13 +49,15 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
           type={showPassword ? 'text' : 'password'}
           placeholder={t('auth.passwordPlaceholder')}
           autoComplete="current-password"
+          disabled={isRequestingCode}
           endIcon={
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
+              className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded disabled:opacity-60"
               aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
               aria-pressed={showPassword}
+              disabled={isBusy}
             >
               {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
@@ -60,7 +65,7 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
         />
       </FormField>
 
-      <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
+      <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting} disabled={isRequestingCode}>
         {t('auth.access.submit')}
       </Button>
 
@@ -73,9 +78,15 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
             </span>
           </Button>
         )}
-        <Link to={authPath.forgotPassword()} className="text-xs text-[var(--color-primary)] hover:underline font-medium">
-          {t('auth.forgotPassword')}
-        </Link>
+        {isBusy ? (
+          <span aria-disabled="true" className="text-xs text-[var(--color-primary)] font-medium opacity-60">
+            {t('auth.forgotPassword')}
+          </span>
+        ) : (
+          <Link to={authPath.forgotPassword()} className="text-xs text-[var(--color-primary)] hover:underline font-medium">
+            {t('auth.forgotPassword')}
+          </Link>
+        )}
       </div>
     </form>
   );

@@ -16,6 +16,7 @@ interface ResendTimerProps {
 export const ResendTimer = ({ onResend, cooldownSeconds = RESEND_COOLDOWN_SECONDS, disabled = false }: ResendTimerProps) => {
   const { t } = useTranslation();
   const [remaining, setRemaining] = useState(cooldownSeconds);
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (remaining <= 0) return;
@@ -24,8 +25,13 @@ export const ResendTimer = ({ onResend, cooldownSeconds = RESEND_COOLDOWN_SECOND
   }, [remaining]);
 
   const handleClick = async () => {
-    setRemaining(cooldownSeconds);
-    await onResend();
+    setIsResending(true);
+    try {
+      await onResend();
+    } finally {
+      setIsResending(false);
+      setRemaining(cooldownSeconds);
+    }
   };
 
   if (remaining > 0) {
@@ -33,7 +39,7 @@ export const ResendTimer = ({ onResend, cooldownSeconds = RESEND_COOLDOWN_SECOND
   }
 
   return (
-    <Button type="button" variant="ghost" onClick={() => void handleClick()} disabled={disabled}>
+    <Button type="button" variant="ghost" onClick={() => void handleClick()} disabled={disabled} isLoading={isResending}>
       {t('auth.signup.resend')}
     </Button>
   );

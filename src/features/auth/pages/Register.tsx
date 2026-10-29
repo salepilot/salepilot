@@ -33,6 +33,7 @@ export const Register = () => {
   const [state, setState] = useState<SignupState>(() => ({ step: isGoogleSignupResume(location.state) ? 'details' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
+  const [isGoogleBusy, setIsGoogleBusy] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const requestCode = useRequestSignupCodeMutation();
@@ -128,12 +129,21 @@ export const Register = () => {
           </div>
         )}
 
-        {state.step === 'email' && <SignupEmailStep initialEmail={state.email} isSubmitting={requestCode.isPending} onSubmit={handleEmail} />}
+        {state.step === 'email' && (
+          <SignupEmailStep
+            initialEmail={state.email}
+            isSubmitting={requestCode.isPending}
+            isBusy={isGoogleBusy}
+            onGoogleBusyChange={setIsGoogleBusy}
+            onSubmit={handleEmail}
+          />
+        )}
 
         {state.step === 'code' && (
           <EmailCodeStep
             email={state.email}
             isVerifying={verifyCode.isPending}
+            isResending={requestCode.isPending}
             hasError={error !== null}
             errorId={ERROR_ID}
             resendCooldownSeconds={cooldown}

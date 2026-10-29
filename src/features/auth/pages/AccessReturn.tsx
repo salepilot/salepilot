@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
-import { Card, Spinner } from '@/shared/ui';
+import { Card } from '@/shared/ui';
 import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '../model/AuthContext';
@@ -83,15 +83,7 @@ export const AccessReturn = () => {
     );
   }
 
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
-      <Card className="w-full max-w-sm p-6 sm:p-8 text-center space-y-4" role="status">
-        <Spinner />
-        <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {t('auth.access.returnTitle')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.access.returnLoading')}</p>
-      </Card>
-    </div>
-  );
+  // El retorno se procesa sin pantalla intermedia: la carga ya la comunica el botón de Google
+  // (spinner + deshabilitado) y esta ruta solo redirige al destino final.
+  return null;
 };

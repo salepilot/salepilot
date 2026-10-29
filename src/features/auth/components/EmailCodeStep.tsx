@@ -8,6 +8,8 @@ import { ResendTimer } from './ResendTimer';
 interface EmailCodeStepProps {
   email: string;
   isVerifying: boolean;
+  /** Hay un reenvío en curso: se bloquean las demás acciones del paso. */
+  isResending?: boolean;
   hasError: boolean;
   errorId: string;
   /** Segundos de espera para reenviar; si el servidor pidió más con Retry-After, llegan aquí. */
@@ -19,9 +21,10 @@ interface EmailCodeStepProps {
   onChangeEmail: () => void;
 }
 
-export const EmailCodeStep = ({ email, message, isVerifying, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
+export const EmailCodeStep = ({ email, message, isVerifying, isResending = false, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
+  const isBusy = isVerifying || isResending;
 
   const handleResend = async () => {
     setCode('');
@@ -34,10 +37,12 @@ export const EmailCodeStep = ({ email, message, isVerifying, hasError, errorId, 
       <OtpInput
         value={code}
         onChange={setCode}
-        onComplete={(complete) => void onVerify(complete)}
+        onComplete={(complete) => {
+          if (!isBusy) void onVerify(complete);
+        }}
         groupLabel={t('auth.signup.codeLabel')}
         digitLabel={(n) => t('auth.signup.digitLabel', { n, total: OTP_LENGTH })}
-        disabled={isVerifying}
+        disabled={isBusy}
         invalid={hasError}
         describedBy={hasError ? errorId : undefined}
       />
@@ -50,8 +55,8 @@ export const EmailCodeStep = ({ email, message, isVerifying, hasError, errorId, 
         </p>
       )}
       <div className="flex flex-col items-center gap-1">
-        <ResendTimer onResend={handleResend} disabled={isVerifying} {...(resendCooldownSeconds !== undefined ? { cooldownSeconds: resendCooldownSeconds } : {})} />
-        <Button type="button" variant="ghost" onClick={onChangeEmail} disabled={isVerifying}>
+        <ResendTimer onResend={handleResend} disabled={isBusy} {...(resendCooldownSeconds !== undefined ? { cooldownSeconds: resendCooldownSeconds } : {})} />
+        <Button type="button" variant="ghost" onClick={onChangeEmail} disabled={isBusy}>
           {t('auth.signup.changeEmail')}
         </Button>
       </div>

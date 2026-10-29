@@ -10,10 +10,13 @@ import { createSignupEmailSchema, type SignupEmailValues } from '../model/signup
 interface SignupEmailStepProps {
   initialEmail?: string;
   isSubmitting: boolean;
+  /** Hay otra acción en curso (Google): se bloquea el envío del correo. */
+  isBusy?: boolean;
+  onGoogleBusyChange?: (isBusy: boolean) => void;
   onSubmit: (values: SignupEmailValues) => void | Promise<void>;
 }
 
-export const SignupEmailStep = ({ initialEmail = '', isSubmitting, onSubmit }: SignupEmailStepProps) => {
+export const SignupEmailStep = ({ initialEmail = '', isSubmitting, isBusy = false, onGoogleBusyChange, onSubmit }: SignupEmailStepProps) => {
   const { t } = useTranslation();
   const schema = useMemo(() => createSignupEmailSchema(t), [t]);
   const {
@@ -22,15 +25,17 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, onSubmit }: S
     formState: { errors },
   } = useForm<SignupEmailValues>({ resolver: zodResolver(schema), defaultValues: { email: initialEmail } });
 
+  const isFormBusy = isSubmitting || isBusy;
+
   return (
     <div className="space-y-4">
-      <GoogleAuthSection intent="signup" disabled={isSubmitting} />
+      <GoogleAuthSection intent="signup" disabled={isFormBusy} onBusyChange={onGoogleBusyChange} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <p className="text-sm text-[var(--color-text-muted)]">{t('auth.signup.emailSubtitle')}</p>
         <FormField label={t('auth.email')} error={errors.email?.message} required>
-          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} />
+          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} disabled={isBusy} />
         </FormField>
-        <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit">
+        <Button variant="primary" fullWidth isLoading={isSubmitting} disabled={isBusy} type="submit">
           {t('auth.signup.sendCode')}
         </Button>
       </form>

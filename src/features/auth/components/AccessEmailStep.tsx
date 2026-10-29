@@ -10,11 +10,14 @@ import { DevPreviewMethods } from './DevPreviewMethods';
 
 interface AccessEmailStepProps {
   initialEmail: string;
+  /** Hay otra acción en curso (Google): se bloquea el envío del correo. */
+  isBusy?: boolean;
+  onGoogleBusyChange?: (isBusy: boolean) => void;
   onSubmit: (values: AccessEmailValues) => void;
 }
 
 /** Paso 1 del acceso: Google o correo. No consulta al servidor, por lo que no revela si la cuenta existe. */
-export const AccessEmailStep = ({ initialEmail, onSubmit }: AccessEmailStepProps) => {
+export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChange, onSubmit }: AccessEmailStepProps) => {
   const { t } = useTranslation();
   const schema = useMemo(() => createAccessEmailSchema(t), [t]);
   const {
@@ -25,13 +28,13 @@ export const AccessEmailStep = ({ initialEmail, onSubmit }: AccessEmailStepProps
 
   return (
     <div className="space-y-4">
-      <GoogleAuthSection intent="login" />
+      <GoogleAuthSection intent="login" onBusyChange={onGoogleBusyChange} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <p className="text-xs text-[var(--color-text-muted)]">{t('auth.access.emailSubtitle')}</p>
         <FormField label={t('auth.email')} error={errors.email?.message} required>
-          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailPlaceholder')} />
+          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailPlaceholder')} disabled={isBusy} />
         </FormField>
-        <Button type="submit" variant="primary" fullWidth>
+        <Button type="submit" variant="primary" fullWidth disabled={isBusy}>
           {t('auth.access.continue')}
         </Button>
       </form>
