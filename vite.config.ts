@@ -23,10 +23,11 @@ export default defineConfig(({ mode }) => {
             return html;
           }
 
+          // Solo desarrollo con mocks: las fotos del catálogo de ejemplo salen de Pexels. La CSP de producción no cambia.
           return html.replace(
             /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(" \/>)/,
             (_match, prefix: string, policy: string, suffix: string) =>
-              `${prefix}worker-src 'self' blob:; ${policy}${suffix}`
+              `${prefix}worker-src 'self' blob:; ${policy.replace(/img-src ([^;]*)/, 'img-src $1 https://images.pexels.com')}${suffix}`
           );
         },
         transform(code, id) {

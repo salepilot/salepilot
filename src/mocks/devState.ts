@@ -45,6 +45,8 @@ export interface DevState {
   simulateError429: boolean;
   /** Todas las peticiones fallan como si no hubiera red. */
   offline: boolean;
+  /** La persona pertenece a dos negocios: activa el selector de negocio (solo para probarlo). */
+  multiBusiness: boolean;
   /** Todas las peticiones responden 403 (estado «sin permiso»). */
   forbidden: boolean;
   overrides: EndpointOverride[];
@@ -58,10 +60,10 @@ const defaultDevState: DevState = {
   serverTimeOffsetMs: 18000000, // 5 horas de diferencia respecto al navegador
   storeStatus: 'published',
   storeSettings: {
-    legalName: 'Modas Medellín S.A.S.',
+    legalName: 'La Juguetería S.A.S.',
     nit: '900123456-1',
     phone: '+5744444444',
-    email: 'contacto@modasmedellin.co',
+    email: 'contacto@lajugueteria.co',
     address: 'Calle 50 # 40-10, Medellín',
     version: 1,
   },
@@ -77,6 +79,7 @@ const defaultDevState: DevState = {
   simulateError500: false,
   simulateError429: false,
   offline: false,
+  multiBusiness: false,
   forbidden: false,
   overrides: [],
   // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.

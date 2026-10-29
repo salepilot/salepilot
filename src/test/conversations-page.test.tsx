@@ -57,7 +57,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
     it('lists conversations from the contract with the server preview and channel', async () => {
       renderAt('/conversations');
       expect(await screen.findByRole('heading', { level: 1, name: 'Conversaciones' })).toBeInTheDocument();
-      expect((await screen.findAllByText(/hola, sí tenemos stock disponible/i)).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(/está recomendado desde los 3 años/i)).length).toBeGreaterThan(0);
       expect(screen.getAllByText('WhatsApp').length).toBeGreaterThan(0);
       fireEvent.click(await screen.findByRole('button', { name: /ver más/i }));
       await waitFor(() => expect(screen.getAllByRole('button', { name: /abrir la conversación con/i }).length).toBeGreaterThan(20));

@@ -45,7 +45,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     it('shows the first page from the contract and loads more with the cursor', async () => {
       renderAt('/contacts');
       expect(await screen.findByRole('heading', { level: 1, name: /gestión de contactos/i })).toBeInTheDocument();
-      expect((await screen.findAllByText('Contacto Prueba 1')).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText('Laura Gómez')).length).toBeGreaterThan(0);
       expect(screen.getByText(/20 contactos encontrados/i)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /cargar más contactos/i }));
@@ -54,8 +54,8 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     });
 
     it('filters on the server with the q parameter', async () => {
-      renderAt('/contacts?q=Prueba 3');
-      await waitFor(() => expect(screen.getByText(/11 contactos encontrados/i)).toBeInTheDocument());
+      renderAt('/contacts?q=Laura');
+      await waitFor(() => expect(screen.getByText(/2 contactos encontrados/i)).toBeInTheDocument());
     });
 
     it('shows a search-specific empty state when nothing matches', async () => {
@@ -73,13 +73,13 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       expect(await screen.findByText(/req_con_1/)).toBeInTheDocument();
       server.resetHandlers();
       fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
-      expect((await screen.findAllByText('Contacto Prueba 1')).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText('Laura Gómez')).length).toBeGreaterThan(0);
     });
 
     it('links each contact to its routed detail page', async () => {
       renderAt('/contacts');
-      await screen.findAllByText('Contacto Prueba 1');
-      const links = screen.getAllByRole('link', { name: /ver el detalle de contacto prueba 1$/i });
+      await screen.findAllByText('Laura Gómez');
+      const links = screen.getAllByRole('link', { name: /ver el detalle de laura gómez$/i });
       expect(links[0]).toHaveAttribute('href', `/contacts/${FIRST_ID}`);
     });
   });
@@ -87,7 +87,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
   describe('detalle', () => {
     it('renders the contract data without invented city, last contact or consent', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
-      expect(await screen.findByRole('heading', { level: 1, name: 'Contacto Prueba 1' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' })).toBeInTheDocument();
       expect(screen.getByText('WhatsApp')).toBeInTheDocument();
       expect(screen.queryByText(/ciudad/i)).toBeNull();
       expect(screen.queryByText(/último contacto/i)).toBeNull();
@@ -103,7 +103,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
 
     it('adds and removes a tag through PATCH', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
-      await screen.findByRole('heading', { level: 1, name: 'Contacto Prueba 1' });
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
 
       fireEvent.click(screen.getByRole('button', { name: /añadir una etiqueta/i }));
       fireEvent.change(screen.getByLabelText(/nombre de la nueva etiqueta/i), { target: { value: 'Mayorista' } });
@@ -128,7 +128,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
 
     it('saves notes and sends null when they are cleared', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
-      await screen.findByRole('heading', { level: 1, name: 'Contacto Prueba 1' });
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
 
       fireEvent.click(screen.getByRole('button', { name: /editar las notas internas/i }));
       fireEvent.change(screen.getByLabelText(/notas internas del contacto/i), { target: { value: 'Prefiere llamada' } });
@@ -145,7 +145,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     it('hides editing and erasure for a viewer', async () => {
       auth.role = 'viewer';
       renderAt(`/contacts/${FIRST_ID}`);
-      await screen.findByRole('heading', { level: 1, name: 'Contacto Prueba 1' });
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
       expect(screen.queryByRole('button', { name: /añadir una etiqueta/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /editar las notas internas/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /suprimir los datos personales/i })).toBeNull();
@@ -154,14 +154,14 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     it('does not offer erasure to an agent', async () => {
       auth.role = 'agent';
       renderAt(`/contacts/${FIRST_ID}`);
-      await screen.findByRole('heading', { level: 1, name: 'Contacto Prueba 1' });
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
       expect(screen.getByRole('button', { name: /añadir una etiqueta/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /suprimir los datos personales/i })).toBeNull();
     });
 
     it('erases personal data after the two-step confirmation and returns to the list', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
-      fireEvent.click(await screen.findByRole('button', { name: /suprimir los datos personales de contacto prueba 1/i }));
+      fireEvent.click(await screen.findByRole('button', { name: /suprimir los datos personales de laura gómez/i }));
 
       const dialog = await screen.findByRole('dialog');
       fireEvent.click(within(dialog).getByRole('button', { name: /continuar a confirmación/i }));
@@ -192,7 +192,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       fireEvent.change(within(dialog).getByLabelText(/palabra de confirmación/i), { target: { value: 'ELIMINAR' } });
       fireEvent.click(within(dialog).getByRole('button', { name: /confirmar supresión definitiva/i }));
       expect(await within(dialog).findByText(/req_con_er/)).toBeInTheDocument();
-      expect(db.contacts.find((c) => c.id === FIRST_ID)?.fullName).toBe('Contacto Prueba 1');
+      expect(db.contacts.find((c) => c.id === FIRST_ID)?.fullName).toBe('Laura Gómez');
     });
   });
 

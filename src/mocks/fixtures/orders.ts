@@ -1,4 +1,6 @@
 import type { components } from '@/shared/api';
+import { MOCK_CUSTOMERS } from './contacts';
+import { productsFixture } from './products';
 
 /** Pedidos del panel tal como los define el contrato (api/openapi.yaml: Order). Importes en pesos COP. */
 export type OrderFixture = components['schemas']['Order'];
@@ -16,6 +18,9 @@ const PAYMENT_BY_STATUS: Record<OrderFixture['orderStatus'], OrderFixture['payme
 const METHODS: OrderFixture['paymentMethodKind'][] = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer'];
 const IVA_RATE = 1.19;
 
+/** Pedidos sobre productos reales del catálogo (activos y con inventario). */
+const SELLABLE = productsFixture.filter((product) => product.status === 'active' && product.stock > 0);
+
 export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, index) => {
   const orderStatus = STATUSES[index % STATUSES.length] ?? 'confirmed';
   const method = METHODS[index % METHODS.length] ?? 'hosted_redirect';
@@ -24,7 +29,9 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
       ? 'pay_on_delivery'
       : PAYMENT_BY_STATUS[orderStatus];
   const quantity = 1 + (index % 3);
-  const unitPriceCop = 45000 + ((index * 3500) % 250000);
+  const product = SELLABLE[index % SELLABLE.length] ?? productsFixture[0];
+  const unitPriceCop = product?.priceCop ?? 0;
+  const customer = MOCK_CUSTOMERS[index % MOCK_CUSTOMERS.length] ?? 'Cliente';
   const itemsTotal = unitPriceCop * quantity;
   const shippingCostCop = 12000;
   const totalCop = itemsTotal + shippingCostCop;
@@ -36,14 +43,14 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
     id: `ord_${2000 + index}`,
     orderNumber: `PED-${String(100000 + index)}`,
     contactId: `con_${3000 + index}`,
-    contactName: `Cliente Pedido ${index + 1}`,
+    contactName: customer,
     contactPhone: `+57300${String(1000000 + index * 137).slice(0, 7)}`,
     orderStatus,
     paymentStatus,
     items: [
       {
-        id: `prod_${1000 + index}`,
-        name: `Producto de Ejemplo ${index + 1}`,
+        id: product?.id ?? 'prod_1000',
+        name: product?.name ?? 'Producto',
         quantity,
         unitPriceCop,
         totalPriceCop: itemsTotal,

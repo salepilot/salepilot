@@ -24,8 +24,8 @@ describe('Feature: Resumen del bot', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { level: 1, name: /tu bot de ventas/i })).toBeInTheDocument();
-    expect(await screen.findByText('Asistente SalesPilot')).toBeInTheDocument();
-    expect(screen.getByText(/hola! bienvenido a nuestra tienda/i)).toBeInTheDocument();
+    expect(await screen.findByText('Asistente de La Juguetería')).toBeInTheDocument();
+    expect(screen.getByText(/hola! bienvenido a la juguetería/i)).toBeInTheDocument();
 
     const channels = await screen.findByRole('region', { name: /canales donde atiende/i }).catch(() => null);
     expect(channels ?? screen.getByRole('heading', { name: /canales donde atiende/i })).toBeTruthy();
@@ -34,7 +34,7 @@ describe('Feature: Resumen del bot', () => {
 
   it('does not show invented metrics, fake connect actions or placeholder channels', async () => {
     renderPage();
-    await screen.findByText('Asistente SalesPilot');
+    await screen.findByText('Asistente de La Juguetería');
     expect(screen.queryByText(/conversiones/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /ver reporte/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /conectar canal/i })).toBeNull();

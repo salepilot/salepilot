@@ -3,11 +3,19 @@ import type { components } from '@/shared/api';
 /** Contactos tal como los define el contrato (api/openapi.yaml: Contact). Importes en pesos COP. */
 export type ContactFixture = components['schemas']['Contact'];
 
+/** Clientes de ejemplo: nombres comunes en Colombia, sin personas reales. */
+export const MOCK_CUSTOMERS = [
+  'Laura Gómez', 'Andrés Restrepo', 'Camila Torres', 'Juan David Ospina', 'Valentina Ríos', 'Santiago Mejía',
+  'Daniela Cardona', 'Sebastián Álvarez', 'Mariana López', 'Felipe Zapata', 'Isabela Duque', 'Mateo Henao',
+  'Sofía Arango', 'Nicolás Giraldo', 'Paula Montoya', 'Tomás Quintero', 'Juliana Vélez', 'Esteban Cano',
+  'Luisa Marín', 'Samuel Osorio',
+] as const;
+
 const CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;
 
 export const contactsFixture: ContactFixture[] = Array.from({ length: 40 }, (_, index) => ({
   id: `con_${5000 + index}`,
-  fullName: `Contacto Prueba ${index + 1}`,
+  fullName: `${MOCK_CUSTOMERS[index % MOCK_CUSTOMERS.length] ?? 'Cliente'}${index >= MOCK_CUSTOMERS.length ? ` ${Math.floor(index / MOCK_CUSTOMERS.length) + 1}` : ''}`,
   phone: `+57300${String(1000000 + index).slice(-7)}`,
   email: index % 5 === 4 ? null : `contacto${index + 1}@ejemplo.co`,
   channel: CHANNELS[index % CHANNELS.length] ?? 'whatsapp',

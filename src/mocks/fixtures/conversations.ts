@@ -10,6 +10,24 @@ const CURRENT_AGENT_ID = 'usr_12345';
 const STATUSES: ConversationFixture['status'][] = ['bot_active', 'waiting_agent', 'agent_active', 'closed'];
 const CHANNELS: ConversationFixture['channel'][] = ['whatsapp', 'instagram', 'messenger', 'webchat'];
 
+/** Preguntas típicas de una juguetería: edad, regalo, stock y envío. */
+const QUESTIONS = [
+  '¿Este juguete sirve para un niño de 4 años?',
+  'Busco un regalo para una niña de 6 años, ¿qué me recomiendan?',
+  '¿Tienen disponible el set de bloques de madera?',
+  '¿Hacen envíos a Envigado y Sabaneta? ¿Cuánto demora?',
+  '¿La pista de carreras trae pilas incluidas?',
+  'Quiero cambiar un peluche que me llegó, ¿cómo lo hago?',
+] as const;
+const REPLIES = [
+  'Sí, está recomendado desde los 3 años. ¿Te cuento más detalles?',
+  'Con gusto. ¿Cuál es tu presupuesto aproximado?',
+  'Sí tenemos unidades disponibles. ¿Te comparto el enlace?',
+  'Enviamos a todo el Valle de Aburrá; el plazo lo ves antes de pagar.',
+  'Te confirmo con un asesor y te respondo enseguida.',
+  'Claro, te explico el proceso de cambio.',
+] as const;
+
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
 
 const buildMessages = (id: string, index: number): MessageFixture[] => {
@@ -19,7 +37,7 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     direction: 'inbound',
     author: 'customer',
     type: 'text',
-    content: 'Hola, ¿tienen disponibilidad de este producto en color negro?',
+    content: QUESTIONS[index % QUESTIONS.length] ?? '',
     deliveryStatus: null,
     createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 3 : 5)),
   };
@@ -29,7 +47,7 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     direction: 'outbound',
     author: 'bot',
     type: 'text',
-    content: 'Hola, sí tenemos stock disponible para envío en todo el país.',
+    content: REPLIES[index % REPLIES.length] ?? '',
     deliveryStatus: 'read',
     createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 5 : 3)),
   };

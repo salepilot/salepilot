@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { resetTenantMock, setMockAuthUser } from '@/mocks/authHandlers';
+import { resetDevState, updateDevState } from '@/mocks/devState';
 import { RealtimeProvider } from '@/shared/realtime';
 import { ToastProvider } from '@/shared/ui';
 import { getAccessToken, setAccessToken } from '@/shared/api';
@@ -61,17 +62,22 @@ const Harness = () => {
 describe('Selector de negocio', { timeout: 30_000 }, () => {
   beforeEach(() => {
     resetTenantMock();
+    // Por defecto los mocks tienen una sola tienda; aquí la persona pertenece a dos negocios.
+    updateDevState({ multiBusiness: true });
     setAccessToken(null);
     // La sesión del mock vive en el servidor simulado: sin ella /auth/refresh y /auth/me responden 401.
     setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    resetDevState();
+  });
 
   it('lists the businesses of the person and starts on the active one', async () => {
     render(<Harness />);
     const select = await screen.findByRole('combobox', { name: /cambiar de negocio/i });
     expect(select).toHaveValue('tenant_1');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Modas Medellín', 'Calzado Bogotá']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['La Juguetería', 'Calzado Bogotá']);
     expect(screen.getByTestId('role')).toHaveTextContent('owner');
   });
 

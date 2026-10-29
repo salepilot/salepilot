@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { components } from '@/shared/api';
 import { catalogProductInputSchema, catalogProductImportSchema } from '@/shared/commerce';
 import { db } from './db';
+import { MOCK_TENANT_ID } from './fixtures/jugueteria/constants';
 
 type CatalogProduct = components['schemas']['CatalogProduct'];
 type CatalogProductInput = components['schemas']['CatalogProductInput'];
@@ -106,7 +107,7 @@ const createFixture = (
 
   return {
     id,
-    tenantId: existing?.tenantId ?? 'tenant_1',
+    tenantId: existing?.tenantId ?? MOCK_TENANT_ID,
     name: input.title,
     title: input.title,
     slug: input.slug,
@@ -144,7 +145,7 @@ const getFilteredProducts = (request: Request) => {
   const { q, status, categoryId, collectionId } = parsedFilters.data;
   const normalizedQuery = q.trim().toLocaleLowerCase();
   const products = db.products.filter((product) => {
-    if (product.tenantId !== 'tenant_1') return false;
+    if (product.tenantId !== MOCK_TENANT_ID) return false;
     if (status && product.status !== status) return false;
     if (categoryId && product.categoryId !== categoryId) return false;
     if (collectionId && !product.collectionIds.includes(collectionId)) return false;
@@ -161,7 +162,7 @@ const getFilteredProducts = (request: Request) => {
 
 const getProductConflict = (input: CatalogProductInput, ignoredId?: string): string | undefined => {
   const collision = db.products.find((product) => {
-    if (product.tenantId !== 'tenant_1' || product.id === ignoredId) return false;
+    if (product.tenantId !== MOCK_TENANT_ID || product.id === ignoredId) return false;
     return product.slug === input.slug || product.variants.some((variant) =>
       input.variants.some((candidate) => candidate.sku && candidate.sku === variant.sku),
     );
@@ -247,7 +248,7 @@ export const catalogHandlers = [
     collections: db.collections.map((collection) => ({
       ...collection,
       productCount: db.products.filter((product) =>
-        product.tenantId === 'tenant_1' && product.collectionIds.includes(collection.id),
+        product.tenantId === MOCK_TENANT_ID && product.collectionIds.includes(collection.id),
       ).length,
     })),
   })),
@@ -276,7 +277,7 @@ export const catalogHandlers = [
     if (!parsed.success) {
       return errorResponse(422, 'validation_failed', 'Revisa la información del producto.', 'req_catalog_update');
     }
-    const existing = db.products.find((product) => product.id === params.id && product.tenantId === 'tenant_1');
+    const existing = db.products.find((product) => product.id === params.id && product.tenantId === MOCK_TENANT_ID);
     if (!existing) return errorResponse(404, 'not_found', 'No encontramos el producto.', 'req_catalog_not_found');
     const conflict = getProductConflict(parsed.data, existing.id);
     if (conflict) return errorResponse(409, conflict, 'El identificador o SKU ya está en uso.', 'req_catalog_conflict');
@@ -291,7 +292,7 @@ export const catalogHandlers = [
 
   http.delete('/api/v1/catalog/products/:id', ({ params }) => {
     const product = db.products.find((candidate) =>
-      candidate.id === params.id && candidate.tenantId === 'tenant_1',
+      candidate.id === params.id && candidate.tenantId === MOCK_TENANT_ID,
     );
     if (!product) return errorResponse(404, 'not_found', 'No encontramos el producto.', 'req_catalog_not_found');
     db.products = db.products.filter((candidate) => candidate.id !== product.id);
@@ -307,7 +308,7 @@ export const catalogHandlers = [
     const productIds = new Set(parsed.data.productIds);
     let updatedCount = 0;
     db.products = db.products.map((product) => {
-      if (product.tenantId !== 'tenant_1' || !productIds.has(product.id)) return product;
+      if (product.tenantId !== MOCK_TENANT_ID || !productIds.has(product.id)) return product;
       updatedCount += 1;
       const status = parsed.data.action === 'activate'
         ? 'active'
@@ -323,7 +324,7 @@ export const catalogHandlers = [
     if (!parsed.success) {
       return errorResponse(422, 'validation_failed', 'El ajuste de inventario no es válido.', 'req_catalog_inventory');
     }
-    const existing = db.products.find((product) => product.id === params.id && product.tenantId === 'tenant_1');
+    const existing = db.products.find((product) => product.id === params.id && product.tenantId === MOCK_TENANT_ID);
     if (!existing) return errorResponse(404, 'not_found', 'No encontramos el producto.', 'req_catalog_not_found');
     if (!existing.trackInventory) {
       return errorResponse(422, 'inventory_not_tracked', 'Este producto no tiene seguimiento de inventario.', 'req_catalog_inventory');

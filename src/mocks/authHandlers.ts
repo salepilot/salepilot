@@ -1,4 +1,6 @@
 import { http, HttpResponse } from 'msw';
+import { getDevState } from './devState';
+import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 
 /** Código válido de los mocks. */
 export const MOCK_SIGNUP_CODE = '123456';
@@ -53,15 +55,18 @@ const authError = (code: string, message: string, status: number, headers?: Reco
   HttpResponse.json({ code, message, requestId: `req_${code.toLowerCase()}` }, { status, ...(headers ? { headers } : {}) });
 
 /** Negocios de la persona de prueba (contrato 0.2: memberships + activeTenantId). */
-export const MOCK_MEMBERSHIPS = [
-  { tenantId: 'tenant_1', name: 'Modas Medellín', role: 'owner' },
+const MOCK_MEMBERSHIPS = [
+  { tenantId: MOCK_TENANT_ID, name: MOCK_TENANT_NAME, role: 'owner' },
   { tenantId: 'tenant_2', name: 'Calzado Bogotá', role: 'admin' },
 ] as const;
+
+/** Una sola tienda por defecto; con `multiBusiness` (panel o pruebas) aparece el segundo negocio. */
+const getMemberships = () => (getDevState().multiBusiness ? MOCK_MEMBERSHIPS : MOCK_MEMBERSHIPS.slice(0, 1));
 
 /** Negocio que crea el registro de los mocks: la persona nueva solo pertenece a ese y su onboarding empieza en cero. */
 export const MOCK_SIGNUP_TENANT_ID = 'tenant_signup_1';
 
-const DEFAULT_TENANT_ID = 'tenant_1';
+const DEFAULT_TENANT_ID = MOCK_TENANT_ID;
 let activeTenantId: string = DEFAULT_TENANT_ID;
 
 export const resetTenantMock = (): void => {
@@ -79,7 +84,7 @@ export const authHandlers = [
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
     const isNewSignup = user.tenantId === MOCK_SIGNUP_TENANT_ID;
-    const memberships = isNewSignup ? [{ tenantId: user.tenantId, name: user.companyName, role: user.role }] : MOCK_MEMBERSHIPS;
+    const memberships = isNewSignup ? [{ tenantId: user.tenantId, name: user.companyName, role: user.role }] : getMemberships();
     const active = memberships.find((membership) => membership.tenantId === (isNewSignup ? user.tenantId : activeTenantId)) ?? memberships[0];
     if (!active) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
@@ -128,7 +133,7 @@ export const authHandlers = [
     if (intent === 'signup') {
       return HttpResponse.json({ returnUrl: '/acceso/retorno?status=new&reason=google_signup_required' });
     }
-    setMockAuthUser({ id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: MOCK_TENANT_ID, companyName: MOCK_TENANT_NAME });
     return HttpResponse.json({ returnUrl: '/acceso/retorno?status=ok&reason=login' });
   }),
 
@@ -183,7 +188,7 @@ export const authHandlers = [
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
     const body = await readBody(request);
-    const target = MOCK_MEMBERSHIPS.find((membership) => membership.tenantId === body.tenantId);
+    const target = getMemberships().find((membership) => membership.tenantId === body.tenantId);
     if (!target) {
       return authError('forbidden', 'No perteneces a ese negocio.', 403);
     }
@@ -226,8 +231,8 @@ export const authHandlers = [
       email: body.email,
       fullName: 'Carlos Mendoza',
       role: 'owner',
-      tenantId: 'tenant_1',
-      companyName: 'Modas Medellín',
+      tenantId: MOCK_TENANT_ID,
+      companyName: MOCK_TENANT_NAME,
     };
     activeMockUser = user;
     return HttpResponse.json({

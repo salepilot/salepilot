@@ -169,6 +169,10 @@ export const DevPanel = () => {
             </ul>
           </Section>
 
+          <Section title="Negocio">
+            <Toggle label="Persona con dos negocios (selector)" checked={state.multiBusiness} onChange={(value) => updateDevState({ multiBusiness: value })} />
+          </Section>
+
           <Section title="Compra">
             {SCENARIOS.map(([key, label]) => (
               <Toggle

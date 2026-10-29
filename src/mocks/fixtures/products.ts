@@ -1,3 +1,13 @@
+import {
+  AGE_LABELS,
+  CATEGORY_SEEDS,
+  COLLECTION_SEEDS,
+  PRODUCT_SEEDS,
+  photoUrls,
+  type ProductSeed,
+} from './jugueteria/catalog';
+import { MOCK_TENANT_ID } from './jugueteria/constants';
+
 export interface ProductVariant {
   id: string;
   sku: string;
@@ -38,82 +48,89 @@ export interface ProductFixture {
   updatedAt: string;
 }
 
-export const categoriesFixture = [
-  { id: 'cat_ropa', name: 'Ropa', slug: 'ropa', productCount: 40 },
-  { id: 'cat_calzado', name: 'Calzado', slug: 'calzado', productCount: 30 },
-  { id: 'cat_accesorios', name: 'Accesorios', slug: 'accesorios', productCount: 25 },
-  { id: 'cat_cafe', name: 'Café y Gourmet', slug: 'cafe-y-gourmet', productCount: 20 },
-  { id: 'cat_hogar', name: 'Hogar', slug: 'hogar', productCount: 15 },
-];
+const DAY_MS = 86400000;
+const HOUR_MS = 3600000;
 
-export const collectionsFixture = [
-  { id: 'col_featured', name: 'Destacados' },
-  { id: 'col_new', name: 'Novedades' },
-  { id: 'col_clearance', name: 'Liquidación' },
-];
+const categoryName = (id: ProductSeed['category']): string => CATEGORY_SEEDS.find((category) => category.id === id)?.name ?? '';
 
-const categoryNames = categoriesFixture.map((c) => c.name);
+const comparePrice = (seed: ProductSeed) =>
+  seed.compareAtPriceCop === undefined ? {} : { compareAtPrice: seed.compareAtPriceCop, compareAtPriceCop: seed.compareAtPriceCop };
 
-export const productsFixture: ProductFixture[] = Array.from({ length: 130 }, (_, index) => {
-  const id = `prod_${1000 + index}`;
-  const category = categoryNames[index % categoryNames.length] ?? 'Ropa';
-  const price = 45000 + (index * 3500) % 250000;
-  const compareAtPrice = index % 3 === 0 ? price + 20000 : undefined;
-  const stock = index % 7 === 0 ? 0 : 15 + (index % 50);
-  const inStock = stock > 0;
-  const name = `Producto de Ejemplo ${index + 1} - ${category}`;
+const buildVariants = (seed: ProductSeed, id: string, index: number): ProductVariant[] => {
+  if (seed.variants === undefined || seed.variants.length === 0) {
+    return [
+      {
+        id: `${id}_v1`,
+        sku: `JUG-${1000 + index}`,
+        name: 'Único',
+        price: seed.priceCop,
+        priceCop: seed.priceCop,
+        ...comparePrice(seed),
+        stock: seed.stock ?? 0,
+        attributes: {},
+      },
+    ];
+  }
+  const optionKey = (seed.optionName ?? 'Opción').toLowerCase();
+  return seed.variants.map((variant, position) => {
+    const price = variant.priceCop ?? seed.priceCop;
+    return {
+      id: `${id}_v${position + 1}`,
+      sku: `JUG-${1000 + index}-${position + 1}`,
+      name: variant.label,
+      price,
+      priceCop: price,
+      ...comparePrice(seed),
+      stock: variant.stock,
+      attributes: { [optionKey]: variant.label },
+    };
+  });
+};
+
+const buildProduct = (seed: ProductSeed, index: number, copy: number): ProductFixture => {
+  const position = copy * PRODUCT_SEEDS.length + index;
+  const id = `prod_${1000 + position}`;
+  const variants = buildVariants(seed, id, index);
+  const stock = variants.reduce((total, variant) => total + variant.stock, 0);
+  const hasOptions = seed.variants !== undefined && seed.variants.length > 0;
 
   return {
     id,
-    tenantId: index % 2 === 0 ? 'tenant_1' : 'tenant_2',
-    name,
-    title: name,
-    slug: `producto-ejemplo-${index + 1}`,
-    description: `<p>Descripción detallada para el producto de prueba número ${index + 1}. Excelente calidad garantizada con envío a todo Colombia.</p>`,
-    category,
-    price,
-    priceCop: price,
-    compareAtPrice,
-    compareAtPriceCop: compareAtPrice,
-    images: [
-      `https://picsum.photos/seed/${id}/400/400`,
-      `https://picsum.photos/seed/${id}_2/400/400`,
-    ],
-    inStock,
+    tenantId: MOCK_TENANT_ID,
+    name: seed.name,
+    title: seed.name,
+    slug: copy === 0 ? seed.slug : `${seed.slug}-${copy + 1}`,
+    description: seed.descriptionHtml ?? `<p>${seed.summary}</p><p>Edad recomendada: ${AGE_LABELS[seed.age]}.</p>`,
+    category: categoryName(seed.category),
+    price: seed.priceCop,
+    priceCop: seed.priceCop,
+    ...comparePrice(seed),
+    images: photoUrls(seed),
+    inStock: stock > 0,
     stock,
-    variants: [
-      {
-        id: `${id}_v1`,
-        sku: `SKU-${id}-S`,
-        name: 'Talla S / Color Único',
-        price,
-        priceCop: price,
-        compareAtPrice,
-        compareAtPriceCop: compareAtPrice,
-        stock: Math.floor(stock / 2),
-        attributes: { talla: 'S' },
-      },
-      {
-        id: `${id}_v2`,
-        sku: `SKU-${id}-M`,
-        name: 'Talla M / Color Único',
-        price,
-        priceCop: price,
-        compareAtPrice,
-        compareAtPriceCop: compareAtPrice,
-        stock: stock - Math.floor(stock / 2),
-        attributes: { talla: 'M' },
-      },
-    ],
-    tags: [category.toLowerCase(), index % 2 === 0 ? 'destacado' : 'nuevo'],
-    status: index % 13 === 0 ? 'draft' : 'active',
-    categoryId: categoriesFixture.find((item) => item.name === category)?.id ?? null,
-    collectionIds: index % 2 === 0 ? ['col_featured'] : ['col_new'],
-    optionNames: ['Talla'],
+    variants,
+    tags: [`edad:${seed.age}`, categoryName(seed.category).toLowerCase()],
+    status: seed.status ?? 'active',
+    categoryId: seed.category,
+    collectionIds: seed.collections ? [...seed.collections] : [],
+    optionNames: hasOptions ? [seed.optionName ?? 'Opción'] : [],
     trackInventory: true,
-    seoTitle: name,
-    seoDescription: `Información de ${name}.`,
-    createdAt: new Date(Date.now() - index * 86400000).toISOString(),
-    updatedAt: new Date(Date.now() - index * 3600000).toISOString(),
+    seoTitle: seed.name.slice(0, 70),
+    seoDescription: seed.summary.slice(0, 160),
+    createdAt: new Date(Date.now() - position * DAY_MS).toISOString(),
+    updatedAt: new Date(Date.now() - position * HOUR_MS).toISOString(),
   };
-});
+};
+
+/** Catálogo de La Juguetería. `copies` > 1 lo repite (id y slug distintos) para probar rendimiento. */
+export const createProductsFixture = (copies = 1): ProductFixture[] =>
+  Array.from({ length: copies }, (_, copy) => PRODUCT_SEEDS.map((seed, index) => buildProduct(seed, index, copy))).flat();
+
+export const productsFixture: ProductFixture[] = createProductsFixture();
+
+export const categoriesFixture = CATEGORY_SEEDS.map((category) => ({
+  ...category,
+  productCount: productsFixture.filter((product) => product.categoryId === category.id && product.status === 'active').length,
+}));
+
+export const collectionsFixture = COLLECTION_SEEDS.map((collection) => ({ ...collection }));

@@ -59,7 +59,7 @@ describe('Component: AssistantChat', () => {
 
   it('sends the person to the product page when the product needs a size or color choice', async () => {
     renderChat();
-    await ask('busco producto');
+    await ask('busco lazo rojo');
 
     expect(await screen.findByText(/encontré estas opciones/i)).toBeInTheDocument();
     expect(await screen.findAllByRole('link', { name: /ver opciones/i })).not.toHaveLength(0);
@@ -74,7 +74,7 @@ describe('Component: AssistantChat', () => {
       http.get('/api/v1/store/products/:slug', () => HttpResponse.json({ ...product, variants: [] })),
     );
     renderChat();
-    await ask('busco producto');
+    await ask('busco torre aros');
 
     const addButton = await screen.findByRole('button', { name: /agregar al carrito/i });
     // Nada se agrega solo: el carrito está vacío hasta que la persona hace clic

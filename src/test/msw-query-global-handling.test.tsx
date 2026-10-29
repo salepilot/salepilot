@@ -139,8 +139,8 @@ describe('MSW & Data Layer Global Handling', () => {
     }
   });
 
-  it('13b. Catálogo >= 120 productos, facets, y checkout con idempotencia', async () => {
-    expect(db.products.length).toBeGreaterThanOrEqual(120);
+  it('13b. Catálogo >= 48 productos, facets, y checkout con idempotencia', async () => {
+    expect(db.products.length).toBeGreaterThanOrEqual(48);
 
     const { data: prodData } = await apiClient.GET('/store/products', {});
     // Facets como lista { name, key, options } y rango de precios, según el contrato
@@ -197,8 +197,8 @@ describe('MSW & Data Layer Global Handling', () => {
 
     // Host con slug existente
     const resSlug = await (apiClient as any).GET('/store/config', {
-      headers: { 'x-forwarded-host': 'modas-medellin.localhost:3000' },
+      headers: { 'x-forwarded-host': 'la-jugueteria.localhost:3000' },
     });
-    expect((resSlug.data as any)?.slug).toBe('modas-medellin');
+    expect((resSlug.data as any)?.slug).toBe('la-jugueteria');
   });
 });

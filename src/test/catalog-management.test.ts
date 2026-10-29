@@ -8,7 +8,7 @@ const productInput: CatalogProductInput = {
   slug: 'bolso-de-prueba',
   descriptionHtml: '<p>Descripción de prueba</p>',
   status: 'draft',
-  categoryId: 'cat_accesorios',
+  categoryId: 'cat_arte',
   collectionIds: ['col_featured'],
   tags: ['prueba'],
   images: [{ url: 'https://example.com/bolso.jpg', altText: 'Bolso de prueba' }],

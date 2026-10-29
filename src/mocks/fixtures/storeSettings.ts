@@ -1,3 +1,4 @@
+import { MOCK_TENANT_SLUG } from './jugueteria/constants';
 import type { components } from '@/shared/api';
 import { buildLegalDocuments, EXAMPLE_SELLER, type LegalDocumentKey } from '@/shared/commerce/legal';
 
@@ -15,7 +16,7 @@ const policyText = (key: LegalDocumentKey): string =>
 export const createStoreSettingsFixture = (): StoreSettingsState => ({
   status: 'draft',
   suspendedReason: null,
-  slug: 'modas-medellin',
+  slug: MOCK_TENANT_SLUG,
   version: 1,
   legalData: {
     companyName: EXAMPLE_SELLER.legalName,

@@ -73,7 +73,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
     await screen.findByText(/cambios guardados/i);
 
-    const res = await fetch('/api/v1/store/config', { headers: { 'x-forwarded-host': 'modas-medellin.localhost' } });
+    const res = await fetch('/api/v1/store/config', { headers: { 'x-forwarded-host': 'la-jugueteria.localhost' } });
     const config = (await res.json()) as { legalData: { companyName: string } };
     expect(config.legalData.companyName).toBe('Demo Legal S.A.S.');
   });

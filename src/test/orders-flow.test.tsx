@@ -68,7 +68,7 @@ describe('Feature: Pedidos (lista, detalle y estado)', () => {
   it('shows the order detail with real data only: no invented dates, SKUs or customer placeholders', async () => {
     renderAt(`/orders/${PENDING_ORDER}`);
     expect(await screen.findByRole('heading', { level: 1, name: /pedido ped-100000/i })).toBeInTheDocument();
-    expect(screen.getByText('Cliente Pedido 1')).toBeInTheDocument();
+    expect(screen.getByText('Laura Gómez')).toBeInTheDocument();
     expect(screen.getByText(/medellín, antioquia/i)).toBeInTheDocument();
     expect(screen.queryByText(/sku:/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /copiar enlace de pago/i })).toBeNull();

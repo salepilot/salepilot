@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { db } from './db';
+import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
 import { storeHandlers } from './storeHandlers';
@@ -35,8 +36,8 @@ export const handlers = [
       email: body.email,
       fullName: 'Carlos Mendoza',
       role: 'owner' as const,
-      tenantId: 'tenant_1',
-      companyName: 'Modas Medellín',
+      tenantId: MOCK_TENANT_ID,
+      companyName: MOCK_TENANT_NAME,
     };
     setMockAuthUser(user);
     return HttpResponse.json({

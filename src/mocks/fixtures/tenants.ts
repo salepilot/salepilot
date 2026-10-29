@@ -1,3 +1,5 @@
+import { MOCK_TENANT_ID, MOCK_TENANT_NAME, MOCK_TENANT_SLUG } from './jugueteria/constants';
+
 export interface TenantFixture {
   id: string;
   slug: string;
@@ -10,9 +12,9 @@ export interface TenantFixture {
 
 export const tenantsFixture: TenantFixture[] = [
   {
-    id: 'tenant_1',
-    slug: 'modas-medellin',
-    name: 'Modas Medellín S.A.S.',
+    id: MOCK_TENANT_ID,
+    slug: MOCK_TENANT_SLUG,
+    name: MOCK_TENANT_NAME,
     storeStatus: 'published',
     currency: 'COP',
     country: 'CO',
