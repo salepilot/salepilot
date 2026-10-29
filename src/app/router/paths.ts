@@ -1,3 +1,5 @@
+import { STORE_ROUTE } from '@/shared/navigation';
+
 /**
  * Rutas del panel y de la tienda. Este archivo solo contiene identificadores de ruta
  * (no texto visible), por eso la regla de literales de i18n no aplica aquí.
@@ -51,15 +53,5 @@ export const LEGACY_REDIRECTS = [
   { from: 'checkout/result', to: '/billing/checkout-result' },
 ] as const;
 
-export const STORE_PATHS = {
-  home: '/',
-  category: 'c/:slug',
-  search: 'search',
-  product: 'p/:slug',
-  cart: 'cart',
-  checkout: 'checkout/:id',
-  checkoutResult: 'checkout/result',
-  order: 'order/:id',
-  policy: 'politicas/:key',
-  notFound: '*',
-} as const;
+/** Patrones de la tienda: viven en shared/navigation para que las features construyan enlaces con `storePath`. */
+export const STORE_PATHS = STORE_ROUTE;

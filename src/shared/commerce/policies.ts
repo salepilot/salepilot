@@ -1,4 +1,5 @@
 import type { components } from '../api/schema';
+import { storePath } from '@/shared/navigation';
 
 type StoreConfig = components['schemas']['StoreConfig'];
 
@@ -22,7 +23,7 @@ export const getPolicyText = (config: StoreConfig, key: PolicyKey): string => {
   }
 };
 
-export const policyPath = (key: PolicyKey): string => `/politicas/${key}`;
+export const policyPath = (key: PolicyKey): string => storePath.policy(key);
 
 /** Primer párrafo de una política: sirve para avisos cortos (banner, resumen). */
 export const firstParagraph = (text: string): string => text.split(/\n\s*\n/)[0]?.trim() ?? '';

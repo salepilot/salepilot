@@ -1,4 +1,5 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { storePath } from '@/shared/navigation';
 import { CART_ERROR_CODES } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
 import React, { useRef, useState, useEffect } from 'react';
@@ -176,7 +177,7 @@ export const CartPage: React.FC = () => {
         return;
       }
 
-      navigate(`/checkout/${data.id}`);
+      navigate(storePath.checkout(data.id));
     } catch {
       setIsProcessingCheckout(false);
     }
@@ -220,7 +221,7 @@ export const CartPage: React.FC = () => {
           <Button
             variant="primary"
             size="lg"
-            onClick={() => navigate('/')}
+            onClick={() => navigate(storePath.home())}
             className="flex items-center gap-2 mx-auto py-3.5 px-8 font-bold text-base"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -250,7 +251,7 @@ export const CartPage: React.FC = () => {
 
         <Button
           variant="ghost"
-          onClick={() => navigate('/')}
+          onClick={() => navigate(storePath.home())}
           className="flex items-center gap-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] w-fit"
         >
           <ArrowLeft className="w-4 h-4" />

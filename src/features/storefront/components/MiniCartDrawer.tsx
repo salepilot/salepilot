@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { storePath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingBag, X, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Money } from '@/shared/commerce/types';
@@ -106,7 +107,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               size="lg"
               onClick={() => {
                 onClose();
-                navigate('/cart');
+                navigate(storePath.cart());
               }}
               className="w-full flex items-center justify-center gap-2 text-base font-semibold py-3"
             >

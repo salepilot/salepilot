@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { storePath } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
@@ -78,7 +79,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
           <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center justify-between w-full md:w-auto">
               <button
-                onClick={() => navigate('/')}
+                onClick={() => navigate(storePath.home())}
                 className="flex items-center gap-3 text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-lg p-1 min-h-[44px]"
               >
                 {config?.logoUrl ? (
@@ -91,14 +92,14 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
               {/* Mobile Cart / Assistant indicator */}
               <div className="flex items-center gap-3 md:hidden">
                 <button
-                  onClick={() => navigate('/search')}
+                  onClick={() => navigate(storePath.search())}
                   className="p-2.5 text-[var(--color-text)] hover:text-[var(--color-primary)] min-h-[44px] min-w-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-lg"
                   aria-label={t('storefront.header.searchProducts')}
                 >
                   <Search aria-hidden="true" className="w-5 h-5" />
                 </button>
                 <button
-                  onClick={() => navigate('/cart')}
+                  onClick={() => navigate(storePath.cart())}
                   className="relative flex items-center p-2 text-sm font-medium text-[var(--color-text)] hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-lg min-h-[44px] min-w-[44px]"
                   aria-label={cartAria}
                 >
@@ -114,7 +115,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
             <div className="w-full md:w-auto flex-1 max-w-lg px-2">
               <SearchBox
                 onSearch={(q) => {
-                  navigate(`/search?q=${encodeURIComponent(q)}`);
+                  navigate(storePath.search(q));
                 }}
               />
             </div>
@@ -142,9 +143,9 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
               activeCategory={activeCategory}
               onSelect={(slug) => {
                 if (!slug) {
-                  navigate('/');
+                  navigate(storePath.home());
                 } else {
-                  navigate(`/c/${slug}`);
+                  navigate(storePath.category(slug));
                 }
               }}
             />

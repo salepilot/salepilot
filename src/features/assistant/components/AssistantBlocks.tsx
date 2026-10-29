@@ -1,4 +1,5 @@
 import React from 'react';
+import { storePath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import type { AssistantBlock } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -37,7 +38,7 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             return (
               <p key={index} className="text-sm text-[var(--color-text)]">
                 {block.promptText}{' '}
-                <Link to={`/p/${block.productId}`} className="underline text-[var(--color-primary)]">
+                <Link to={storePath.product(block.productId)} className="underline text-[var(--color-primary)]">
                   {t('storefront.product.viewOptions')}
                 </Link>
               </p>
@@ -60,7 +61,7 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             );
           case 'AssistantCartSummaryRequestBlock':
             return (
-              <Link key={index} to="/cart" className="inline-flex min-h-[44px] items-center underline text-sm text-[var(--color-primary)]">
+              <Link key={index} to={storePath.cart()} className="inline-flex min-h-[44px] items-center underline text-sm text-[var(--color-primary)]">
                 {t('storefront.assistant.viewCart')}
               </Link>
             );

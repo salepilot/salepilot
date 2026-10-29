@@ -87,17 +87,23 @@ const applyQueryFlags = (search: string): Partial<DevState> => {
 };
 
 /** Restaura la configuración guardada en esta pestaña y empieza a guardar cada cambio. Devuelve el cierre. */
+const persist = (): void => {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pickPersisted(getDevStateSnapshot())));
+  } catch {
+    // Cuota llena o almacenamiento bloqueado: el panel sigue funcionando sin persistir.
+  }
+};
+
 export const startScenarioPersistence = (search: string): (() => void) => {
   const stored = readStored();
   if (stored) updateDevState(stored);
   const fromUrl = applyQueryFlags(search);
-  if (Object.keys(fromUrl).length > 0) updateDevState(fromUrl);
+  if (Object.keys(fromUrl).length > 0) {
+    updateDevState(fromUrl);
+    // Los atajos de la URL también se recuerdan en esta pestaña: la siguiente navegación completa no los pierde.
+    persist();
+  }
 
-  return subscribeDevState(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pickPersisted(getDevStateSnapshot())));
-    } catch {
-      // Cuota llena o almacenamiento bloqueado: el panel sigue funcionando sin persistir.
-    }
-  });
+  return subscribeDevState(persist);
 };

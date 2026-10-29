@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { storePath } from '@/shared/navigation';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
 import { Spinner } from '@/shared/ui';
@@ -14,7 +15,7 @@ export const CheckoutResultPage: React.FC = () => {
 
   useEffect(() => {
     if (orderId) {
-      navigate(`/order/${encodeURIComponent(orderId)}`, { replace: true });
+      navigate(storePath.order(orderId), { replace: true });
     }
   }, [orderId, navigate]);
 

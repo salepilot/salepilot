@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { db } from '@/mocks/db';
-import { getDevState, resetDevState } from '@/mocks/devState';
+import { getDevState, resetDevState, updateDevState } from '@/mocks/devState';
 import { DevPanel } from '@/mocks/panel/DevPanel';
 import { persistedScenariosSchema, startScenarioPersistence } from '@/mocks/panel/persistence';
 
@@ -51,8 +51,21 @@ describe('Panel de escenarios del mock', () => {
     sessionStorage.setItem('salepilot.mock.scenarios.v1', '{"offline":"si"}');
     const stop = startScenarioPersistence('?mock=offline,error500');
     expect(getDevState()).toMatchObject({ offline: true, simulateError500: true, forbidden: false });
-    expect(sessionStorage.getItem('salepilot.mock.scenarios.v1')).toBeNull();
+    // El valor inválido se reemplaza por el estado válido (con los atajos aplicados), no se conserva.
+    expect(sessionStorage.getItem('salepilot.mock.scenarios.v1')).toContain('"offline":true');
     stop();
+  });
+
+  it('los atajos de la URL se guardan: otra carga de la pestaña sigue con ellos', () => {
+    // En el navegador la tienda arranca sin el override; en pruebas arranca visible.
+    updateDevState({ storeVisibleOverride: false });
+    const stop = startScenarioPersistence('?mock=storevisible');
+    stop();
+    updateDevState({ storeVisibleOverride: false });
+    expect(getDevState().storeVisibleOverride).toBe(false);
+    const stopAgain = startScenarioPersistence('');
+    expect(getDevState().storeVisibleOverride).toBe(true);
+    stopAgain();
   });
 
   it('nunca guarda datos de personas ni tokens', () => {

@@ -35,4 +35,15 @@ describe('Arquitectura: app → features → shared', () => {
       .map((file) => relative(SRC, file));
     expect(offenders).toEqual([]);
   });
+
+  it('la tienda construye sus enlaces con storePath, sin rutas escritas a mano', () => {
+    const roots = [join(SRC, 'features', 'storefront'), join(SRC, 'features', 'assistant'), join(SRC, 'shared', 'ui', 'commerce'), join(SRC, 'shared', 'commerce')];
+    // Rutas de la tienda entre comillas, navigate('/') y to="/" escritos a mano.
+    const hardcoded = /['"`]\/(p\/|c\/|cart\b|checkout\b|order\/|search\b|politicas\/)|navigate\(\s*['"`]\/['"`]|\bto=(?:"\/"|\{['"`]\/)/;
+    const offenders = roots
+      .flatMap((root) => listFiles(root))
+      .filter((file) => hardcoded.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
 });

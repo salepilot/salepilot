@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { storePath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { Button, Skeleton } from '@/shared/ui';
 import { useCart, useProduct } from '@/shared/commerce';
@@ -28,7 +29,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
 
   // Con varias variantes (talla, color…) la persona debe elegir en la ficha; no se asume una por ella.
   const needsOptions = product.variants.length > 1;
-  const productPath = `/p/${product.slug}`;
+  const productPath = storePath.product(product.slug);
 
   const handleAdd = async () => {
     setFailed(false);
