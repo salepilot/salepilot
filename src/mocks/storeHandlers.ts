@@ -113,6 +113,62 @@ const emptyCart = (id: string): Cart => ({
   warnings: [],
 });
 
+/** Unidades disponibles de la línea: de su variante, o de la única variante del producto simple. */
+const availableFor = (line: Cart['lines'][number]): number | null => {
+  const product = db.products.find((p) => p.id === line.productId);
+  if (!product || !product.trackInventory) return null;
+  const variant = line.variantId ? product.variants.find((v) => v.id === line.variantId) : product.variants[0];
+  return variant?.stock ?? product.stock;
+};
+
+/** Descuenta del inventario lo vendido (sin mutar los objetos del fixture: crea productos nuevos). */
+const discountStock = (lines: Cart['lines']): void => {
+  db.products = db.products.map((product) => {
+    const sold = lines.filter((line) => line.productId === product.id);
+    if (sold.length === 0 || !product.trackInventory) return product;
+    const variants = product.variants.map((variant, position) => {
+      const quantity = sold
+        .filter((line) => (line.variantId ? line.variantId === variant.id : position === 0))
+        .reduce((total, line) => total + line.quantity, 0);
+      return quantity > 0 ? { ...variant, stock: Math.max(0, variant.stock - quantity) } : variant;
+    });
+    const stock = variants.reduce((total, variant) => total + variant.stock, 0);
+    return { ...product, variants, stock, inStock: stock > 0, updatedAt: new Date().toISOString() };
+  });
+};
+
+/** Vincula la compra con un contacto del panel (por teléfono o correo) o crea uno nuevo. */
+const contactForPurchase = (contact: { fullName: string; phone?: string | undefined; email?: string | undefined }, totalCop: number): string => {
+  const existing = db.contacts.find(
+    (candidate) => (contact.phone && candidate.phone === contact.phone) || (contact.email && candidate.email === contact.email),
+  );
+  if (existing) {
+    db.contacts = db.contacts.map((candidate) =>
+      candidate.id === existing.id
+        ? { ...candidate, totalOrdersCount: candidate.totalOrdersCount + 1, totalSpentCop: candidate.totalSpentCop + totalCop }
+        : candidate,
+    );
+    return existing.id;
+  }
+  const id = `con_${Date.now()}`;
+  db.contacts = [
+    {
+      id,
+      fullName: contact.fullName,
+      phone: contact.phone ?? '',
+      email: contact.email ?? null,
+      channel: 'webchat',
+      tags: ['Cliente'],
+      notes: null,
+      totalOrdersCount: 1,
+      totalSpentCop: totalCop,
+      createdAt: new Date().toISOString(),
+    },
+    ...db.contacts,
+  ];
+  return id;
+};
+
 const checkoutTotal = (checkout: CheckoutDraft): number => {
   const cart = db.carts.get(checkout.cartId);
   const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
@@ -178,7 +234,13 @@ export const storeHandlers = [
   // GET /store/categories
   http.get('/api/v1/store/categories', () =>
     HttpResponse.json({
-      items: db.categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, count: c.productCount })),
+      items: db.categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        // Se calcula al pedirlo: lo que el panel active, archive o cree se refleja en la tienda.
+        count: db.products.filter((p) => p.status === 'active' && p.categoryId === c.id).length,
+      })),
       nextCursor: null,
     }),
   ),
@@ -394,13 +456,29 @@ export const storeHandlers = [
       );
     }
 
+    // El inventario puede haber cambiado desde que se armó el carrito (otra compra o el panel).
+    const short = cart.lines.find((line) => {
+      const available = availableFor(line);
+      return available !== null && available < line.quantity;
+    });
+    if (short) {
+      return HttpResponse.json(
+        { code: 'stock_exhausted', message: 'Un producto del carrito ya no tiene unidades suficientes', requestId: 'req_stock', details: { productId: short.productId } },
+        { status: 409 },
+      );
+    }
+
     const isCod = kind === 'cash_on_delivery' || dev.scenarios.payOnDelivery;
     const paymentStatus: Order['paymentStatus'] = isCod ? 'pay_on_delivery' : dev.scenarios.paymentPending ? 'pending' : 'paid';
     const now = new Date().toISOString();
+    const totalCop = cart.totalCop + option.costCop;
     const order: Order = {
       id: `ord_${Date.now()}`,
       orderNumber: `PED-${String(Math.floor(Math.random() * 900000) + 100000)}`,
-      contactId: 'con_store_guest',
+      contactId: contactForPurchase(
+        { fullName: checkout.contact.fullName, phone: checkout.contact.phone, email: checkout.contact.email },
+        totalCop,
+      ),
       contactName: checkout.contact.fullName,
       contactPhone: checkout.contact.phone ?? '',
       orderStatus: paymentStatus === 'pending' ? 'pending_confirmation' : 'confirmed',
@@ -415,7 +493,7 @@ export const storeHandlers = [
       subtotalCop: cart.subtotalCop,
       taxAmountCop: cart.taxAmountCop,
       shippingCostCop: option.costCop,
-      totalCop: cart.totalCop + option.costCop,
+      totalCop,
       shippingAddress: {
         addressLine: checkout.shippingAddress.addressLine,
         city: checkout.shippingAddress.city ?? '',
@@ -425,7 +503,10 @@ export const storeHandlers = [
       paymentMethodKind: kind,
       createdAt: now,
     };
-    db.storeOrders.set(order.id, order);
+    // Mismo almacén que lee el panel (GET /orders): la compra aparece allí de inmediato.
+    db.orders = [order, ...db.orders];
+    discountStock(cart.lines);
+    db.carts.set(cart.id, emptyCart(cart.id));
     db.checkouts.set(checkout.id, { ...checkout, status: 'completed' });
 
     const result = {
@@ -459,7 +540,7 @@ export const storeHandlers = [
 
   // GET /store/orders/{id}
   http.get('/api/v1/store/orders/:id', ({ params }) => {
-    const order = db.storeOrders.get(String(params.id));
+    const order = db.orders.find((candidate) => candidate.id === String(params.id));
     return order ? HttpResponse.json(order) : notFound('Pedido no encontrado');
   }),
 ];

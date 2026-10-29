@@ -1,5 +1,5 @@
 import type { components } from '@/shared/api';
-import { MOCK_CUSTOMERS } from './contacts';
+import { CONTACT_COUNT, contactIdAt, contactNameAt, contactPhoneAt } from './contactIdentity';
 import { productsFixture } from './products';
 
 /** Pedidos del panel tal como los define el contrato (api/openapi.yaml: Order). Importes en pesos COP. */
@@ -31,7 +31,7 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
   const quantity = 1 + (index % 3);
   const product = SELLABLE[index % SELLABLE.length] ?? productsFixture[0];
   const unitPriceCop = product?.priceCop ?? 0;
-  const customer = MOCK_CUSTOMERS[index % MOCK_CUSTOMERS.length] ?? 'Cliente';
+  const contactIndex = index % CONTACT_COUNT;
   const itemsTotal = unitPriceCop * quantity;
   const shippingCostCop = 12000;
   const totalCop = itemsTotal + shippingCostCop;
@@ -42,9 +42,9 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
   return {
     id: `ord_${2000 + index}`,
     orderNumber: `PED-${String(100000 + index)}`,
-    contactId: `con_${3000 + index}`,
-    contactName: customer,
-    contactPhone: `+57300${String(1000000 + index * 137).slice(0, 7)}`,
+    contactId: contactIdAt(contactIndex),
+    contactName: contactNameAt(contactIndex),
+    contactPhone: contactPhoneAt(contactIndex),
     orderStatus,
     paymentStatus,
     items: [
