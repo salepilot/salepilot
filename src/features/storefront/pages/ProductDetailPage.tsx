@@ -4,7 +4,7 @@ import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, ArrowLeft, MessageSquare, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ShoppingBag, ArrowLeft, MessageSquare, ShieldCheck, RotateCcw } from 'lucide-react';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
@@ -169,7 +169,6 @@ export const ProductDetailPage: React.FC = () => {
   // 1. Loading State
   const policyBadges = config
     ? [
-        { Icon: Truck, text: firstParagraph(config.policies.shipping) },
         { Icon: RotateCcw, text: firstParagraph(config.policies.returns) },
         { Icon: ShieldCheck, text: firstParagraph(config.policies.warranty) },
       ].filter((badge) => badge.text !== '')
@@ -295,7 +294,7 @@ export const ProductDetailPage: React.FC = () => {
             <div className="text-right">
               {isAvailable ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-success-bg)] text-[var(--color-success-text)]">
-                  <span className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse" />
+                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
                   {t('storefront.product.available')}
                 </span>
               ) : (

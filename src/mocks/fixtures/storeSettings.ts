@@ -1,8 +1,11 @@
 import { MOCK_TENANT_SLUG } from './jugueteria/constants';
 import type { components } from '@/shared/api';
-import { buildLegalDocuments, EXAMPLE_SELLER, type LegalDocumentKey } from '@/shared/commerce/legal';
+import { buildLegalDocuments, EXAMPLE_SELLER as BASE_EXAMPLE_SELLER, type LegalDocumentKey } from '@/shared/commerce/legal';
 
 export type StoreSettingsState = Omit<components['schemas']['StoreSettings'], 'readiness' | 'publicUrl'>;
+
+/** Datos de EJEMPLO con el nombre de la tienda mock: siguen siendo de ejemplo (isExample) y sin revisión legal. */
+const EXAMPLE_SELLER = { ...BASE_EXAMPLE_SELLER, legalName: 'La Juguetería S.A.S.', tradeName: 'La Juguetería' };
 
 const policyText = (key: LegalDocumentKey): string =>
   buildLegalDocuments(EXAMPLE_SELLER)

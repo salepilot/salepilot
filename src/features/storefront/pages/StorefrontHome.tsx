@@ -63,9 +63,6 @@ export const StorefrontHome: React.FC = () => {
         <h1 ref={h1Ref} tabIndex={-1} className="text-3xl md:text-5xl font-extrabold tracking-tight outline-none">
           {config?.businessName || t('storefront.home.heroTitle')}
         </h1>
-        <p className="text-[var(--color-primary-contrast)] max-w-xl text-base md:text-lg leading-relaxed">
-          {config ? firstParagraph(config.policies.shipping) : ''}
-        </p>
         <button
           onClick={() => {
             const firstCat = categories[0]?.slug;
