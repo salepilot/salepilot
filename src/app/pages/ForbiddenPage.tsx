@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { panelPath } from '@/shared/navigation';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
 import { Button, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { PANEL_PATHS } from '@/app/router/paths';
 
 interface ForbiddenPageProps {
   requiredRoles?: readonly string[];
@@ -58,7 +58,7 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
             <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span>{t('errorPages.forbidden.back')}</span>
           </Button>
-          <Link to={PANEL_PATHS.root} className="w-full">
+          <Link to={panelPath.root()} className="w-full">
             <Button variant="primary" fullWidth>
               <Home size={16} aria-hidden="true" className="mr-1.5" />
               <span>{t('errorPages.forbidden.home')}</span>

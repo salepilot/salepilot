@@ -46,4 +46,33 @@ describe('Arquitectura: app → features → shared', () => {
       .map((file) => relative(SRC, file));
     expect(offenders).toEqual([]);
   });
+
+  it('el panel y la autenticación construyen sus enlaces con panelPath y authPath, sin rutas escritas a mano', () => {
+    const roots = [join(SRC, 'app'), join(SRC, 'features')];
+    // navigate('/x'), to="/x", to={`/x`}, href="/x" y constantes *_PATH = '/x' escritas a mano.
+    // \x60 es la comilla invertida: así el patrón no necesita escribirla.
+    const quote = String.raw`['"\x60]`;
+    const hardcoded = new RegExp(
+      [
+        `navigate\\(\\s*${quote}\\/[a-z]`,
+        `\\b(?:to|href)=(?:"\\/[a-z]|\\{${quote}\\/[a-z])`,
+        // Las constantes *_PATH de la API (p. ej. /auth/google/start) no son navegación.
+        `\\b[A-Z_]*PATH\\b\\s*=\\s*${quote}\\/(?!auth\\/)[a-z]`,
+        `\\bpath:\\s*${quote}\\/[a-z]`,
+      ].join('|'),
+    );
+    const offenders = roots
+      .flatMap((root) => listFiles(root))
+      .filter((file) => !file.includes('storefront') && !file.includes('assistant'))
+      .filter((file) => hardcoded.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
+
+  it('las features no importan las rutas del router de la app: usan shared/navigation', () => {
+    const offenders = listFiles(join(SRC, 'features'))
+      .filter((file) => /from '@\/app\/router\/paths'/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
 });

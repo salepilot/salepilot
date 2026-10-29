@@ -1,4 +1,5 @@
 import { ChevronsLeft } from 'lucide-react';
+import { panelPath } from '@/shared/navigation';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ALL_NAV_ITEMS, isNavItemActive, type NavItem } from './navigation';
@@ -69,7 +70,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
       >
         {isOpen ? (
           <>
-            <SmartLink to="/" className="flex items-center gap-3 overflow-hidden" aria-label={t('common.appName')}>
+            <SmartLink to={panelPath.root()} className="flex items-center gap-3 overflow-hidden" aria-label={t('common.appName')}>
               <BrandLogo variant="full" className="h-10 w-[168px]" />
             </SmartLink>
             <button

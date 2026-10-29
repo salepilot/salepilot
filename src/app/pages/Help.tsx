@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
+import { panelPath } from '@/shared/navigation';
 import { Card, PageShell } from '@/shared/ui';
 import { MessageSquare, ShoppingBag, Bot, CreditCard, ArrowRight, type LucideIcon } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { PANEL_PATHS } from '@/app/router/paths';
 
 interface HelpStep {
   icon: LucideIcon;
@@ -14,10 +14,10 @@ interface HelpStep {
 }
 
 const STEPS: readonly HelpStep[] = [
-  { icon: MessageSquare, title: 'help.channels.title', body: 'help.channels.body', section: 'help.channels.section', to: `/${PANEL_PATHS.channels}` },
-  { icon: ShoppingBag, title: 'help.catalog.title', body: 'help.catalog.body', section: 'help.catalog.section', to: `/${PANEL_PATHS.catalog}` },
-  { icon: Bot, title: 'help.bot.title', body: 'help.bot.body', section: 'help.bot.section', to: `/${PANEL_PATHS.bot}` },
-  { icon: CreditCard, title: 'help.plan.title', body: 'help.plan.body', section: 'help.plan.section', to: `/${PANEL_PATHS.billing}` },
+  { icon: MessageSquare, title: 'help.channels.title', body: 'help.channels.body', section: 'help.channels.section', to: panelPath.channels() },
+  { icon: ShoppingBag, title: 'help.catalog.title', body: 'help.catalog.body', section: 'help.catalog.section', to: panelPath.catalog() },
+  { icon: Bot, title: 'help.bot.title', body: 'help.bot.body', section: 'help.bot.section', to: panelPath.bot() },
+  { icon: CreditCard, title: 'help.plan.title', body: 'help.plan.body', section: 'help.plan.section', to: panelPath.billing() },
 ];
 
 export const HelpPage = () => {

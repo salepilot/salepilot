@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/shared/i18n/types';
+import { panelPath } from '@/shared/navigation';
 
 /** Límites del contrato (api/openapi.yaml: PATCH /contacts/{id}). */
 export const MAX_TAGS = 20;
@@ -21,5 +22,5 @@ export const CONTACT_CHANNEL_LABEL: Record<string, TranslationKey> = {
 };
 
 /** Rutas internas de Contactos (identificadores, no texto visible). */
-export const CONTACTS_PATH = '/contacts';
-export const contactDetailPath = (id: string): string => `${CONTACTS_PATH}/${encodeURIComponent(id)}`;
+export const CONTACTS_PATH = panelPath.contacts();
+export const contactDetailPath = (id: string): string => panelPath.contact(id);

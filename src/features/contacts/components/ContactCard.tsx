@@ -1,4 +1,5 @@
 import React from 'react';
+import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { ChevronRight, MessageSquare, Tag } from 'lucide-react';
 import { Card, Badge } from '@/shared/ui';
@@ -66,7 +67,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
 
         <div className="flex items-center gap-2">
           <Link
-            to={`/conversations?q=${encodeURIComponent(contact.phone)}`}
+            to={panelPath.conversations(contact.phone)}
             className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg bg-[var(--color-surface-subtle)]"
             aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
           >

@@ -1,3 +1,4 @@
+import { PANEL_ROUTE } from '@/shared/navigation';
 /** Eventos de analítica del flujo de registro. */
 export const AUTH_EVENTS = { signupStarted: 'signup_started', signupCompleted: 'signup_completed' } as const;
 
@@ -42,7 +43,7 @@ export const RECOVER_STEP_TEXT = {
 } as const;
 
 /** Ruta absoluta de «Métodos de acceso»; el contrato la fija como único returnTo de la vinculación con Google. */
-export const ACCESS_METHODS_PATH = '/acceso/metodos' as const;
+export const ACCESS_METHODS_PATH = `/${PANEL_ROUTE.accessMethods}` as const;
 
 /** Estado de navegación que deja /acceso/retorno al volver de vincular Google. */
 export const IDENTITY_LINKED_STATE = { key: 'identityLinked', value: true } as const;

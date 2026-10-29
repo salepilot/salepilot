@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/shared/i18n/types';
+import { panelPath } from '@/shared/navigation';
 
 export const RANGE_PARAM = 'range';
 export const DASHBOARD_RANGES = ['7d', '30d', '90d'] as const;
@@ -18,7 +19,7 @@ export const RANGE_LABEL: Record<DashboardRange, TranslationKey> = {
 export const EMPTY_METRICS_ERROR = 'Respuesta vacía del servidor (métricas)';
 
 /** Rutas internas (identificadores, no texto visible). */
-export const CHANNELS_PATH = '/channels';
+export const CHANNELS_PATH = panelPath.channels();
 
 /** Métrica de consumo que resume el panel. */
 export const USAGE_METRIC_KEY = 'messages_month';

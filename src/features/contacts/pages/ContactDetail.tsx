@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { panelPath } from '@/shared/navigation';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, User, ShoppingBag, Trash2, Phone, Mail } from 'lucide-react';
 import { Card, Button, Badge, ErrorState, Skeleton } from '@/shared/ui';
@@ -81,7 +82,7 @@ export const ContactDetail: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Link
-            to={`/conversations?q=${encodeURIComponent(contact.phone || contact.name)}`}
+            to={panelPath.conversations(contact.phone || contact.name)}
             className="inline-flex items-center gap-2 min-h-11 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
           >
             <MessageSquare size={16} aria-hidden="true" />
@@ -167,7 +168,7 @@ export const ContactDetail: React.FC = () => {
             </dl>
 
             <Link
-              to={`/orders?q=${encodeURIComponent(contact.name)}`}
+              to={panelPath.orders(contact.name)}
               className="w-full inline-flex items-center justify-center min-h-11 text-xs font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
             >
               {t('contacts.detail.viewOrders')}

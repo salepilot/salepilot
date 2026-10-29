@@ -1,4 +1,5 @@
 import React from 'react';
+import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { Phone, Tag } from 'lucide-react';
@@ -65,7 +66,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
           <Link to={contactPath(conversation.contactId)} className={CONTACT_LINK_CLASS}>
             {t('conversations.contactPanel.viewContact')}
           </Link>
-          <Link to={`/orders?q=${encodeURIComponent(conversation.contactName)}`} className={CONTACT_LINK_CLASS}>
+          <Link to={panelPath.orders(conversation.contactName)} className={CONTACT_LINK_CLASS}>
             {t('conversations.contactPanel.viewOrders')}
           </Link>
         </div>

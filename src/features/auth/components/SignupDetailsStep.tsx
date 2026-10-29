@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
+import { authPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, FileWarning } from 'lucide-react';
 import { Button, Checkbox, FormField, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { AUTH_PATHS } from '@/app/router/paths';
 import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
 import { EXTERNAL_LINK_REL } from '../model/auth.constants';
 
@@ -66,11 +66,11 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
           label={
             <span className="text-xs text-[var(--color-text-muted)] leading-tight">
               {t('auth.acceptTermsPrefix')}{' '}
-              <Link to={AUTH_PATHS.terms} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
+              <Link to={authPath.terms()} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
                 {t('legalDocs.terms.title')}
               </Link>{' '}
               {t('auth.acceptTermsConnector')}{' '}
-              <Link to={AUTH_PATHS.privacy} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
+              <Link to={authPath.privacy()} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
                 {t('legalDocs.privacy.title')}
               </Link>
               .

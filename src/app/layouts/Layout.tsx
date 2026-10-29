@@ -1,4 +1,5 @@
 import { Fragment, useState, useRef, useEffect } from 'react';
+import { authPath, panelPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
@@ -29,9 +30,9 @@ import { DesktopSidebar } from './DesktopSidebar';
 import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: '/', labelKey: 'layout.nav.home', icon: LayoutDashboard },
-  { path: '/conversations', labelKey: 'layout.nav.chats', icon: MessageSquareText },
-  { path: '/orders', labelKey: 'layout.nav.orders', icon: ShoppingBag },
+  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: LayoutDashboard },
+  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: MessageSquareText },
+  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: ShoppingBag },
 ];
 
 const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -111,7 +112,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     setIsMoreOpen(false);
     setIsUserMenuOpen(false);
     await logout();
-    navigate('/login');
+    navigate(authPath.login());
   };
 
   const getPageTitle = (path: string) => {
@@ -214,7 +215,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                     </div>
 
                     <SmartLink
-                      to="/billing"
+                      to={panelPath.billing()}
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
@@ -228,7 +229,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                     />
 
                     <SmartLink
-                      to="/acceso/metodos"
+                      to={panelPath.accessMethods()}
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
@@ -237,7 +238,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                     </SmartLink>
 
                     <SmartLink
-                      to="/help"
+                      to={panelPath.help()}
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
@@ -321,7 +322,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           />
 
           <SmartLink
-            to="/acceso/metodos"
+            to={panelPath.accessMethods()}
             onClick={() => setIsMoreOpen(false)}
             className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px]"
           >
@@ -389,7 +390,7 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
       <header className="flex justify-center px-4 py-8">
-        <SmartLink to="/" className="flex items-center gap-3" aria-label={t('common.appName')}>
+        <SmartLink to={panelPath.root()} className="flex items-center gap-3" aria-label={t('common.appName')}>
           <BrandLogo variant="full" className="h-12 w-[200px]" />
         </SmartLink>
       </header>

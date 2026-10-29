@@ -14,6 +14,7 @@ import {
   Package,
 } from 'lucide-react';
 import type { TranslationKey } from '@/shared/i18n/types';
+import { panelPath } from '@/shared/navigation';
 
 export interface NavItem {
   path: string;
@@ -24,19 +25,19 @@ export interface NavItem {
 
 /** Enlaces del menú en una sola lista, ordenados por flujo de trabajo. */
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/', labelKey: 'layout.nav.home', icon: LayoutDashboard },
-  { path: '/conversations', labelKey: 'layout.nav.chats', icon: MessageSquareText },
-  { path: '/orders', labelKey: 'layout.nav.orders', icon: ShoppingBag },
-  { path: '/contacts', labelKey: 'layout.nav.contacts', icon: Users },
-  { path: '/catalog', labelKey: 'layout.nav.catalog', icon: Package },
-  { path: '/store-settings', labelKey: 'layout.nav.store', icon: Store, roles: ['owner', 'admin', 'viewer'] },
-  { path: '/bot', labelKey: 'layout.nav.bot', icon: Bot, roles: ['owner', 'admin'] },
-  { path: '/channels', labelKey: 'layout.nav.channels', icon: Settings, roles: ['owner', 'admin'] },
-  { path: '/team', labelKey: 'layout.nav.team', icon: UserCheck, roles: ['owner', 'admin'] },
-  { path: '/billing', labelKey: 'layout.nav.plan', icon: CreditCard, roles: ['owner', 'admin'] },
-  { path: '/help', labelKey: 'layout.nav.help', icon: HelpCircle },
-  { path: '/health', labelKey: 'layout.nav.status', icon: Activity, roles: ['owner', 'admin'] },
-  ...(import.meta.env.DEV ? [{ path: '/ui', labelKey: 'layout.nav.designSystem' as const, icon: Palette }] : []),
+  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: LayoutDashboard },
+  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: MessageSquareText },
+  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: ShoppingBag },
+  { path: panelPath.contacts(), labelKey: 'layout.nav.contacts', icon: Users },
+  { path: panelPath.catalog(), labelKey: 'layout.nav.catalog', icon: Package },
+  { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: Store, roles: ['owner', 'admin', 'viewer'] },
+  { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: Bot, roles: ['owner', 'admin'] },
+  { path: panelPath.channels(), labelKey: 'layout.nav.channels', icon: Settings, roles: ['owner', 'admin'] },
+  { path: panelPath.team(), labelKey: 'layout.nav.team', icon: UserCheck, roles: ['owner', 'admin'] },
+  { path: panelPath.billing(), labelKey: 'layout.nav.plan', icon: CreditCard, roles: ['owner', 'admin'] },
+  { path: panelPath.help(), labelKey: 'layout.nav.help', icon: HelpCircle },
+  { path: panelPath.health(), labelKey: 'layout.nav.status', icon: Activity, roles: ['owner', 'admin'] },
+  ...(import.meta.env.DEV ? [{ path: panelPath.designSystem(), labelKey: 'layout.nav.designSystem' as const, icon: Palette }] : []),
 ];
 
 export const ALL_NAV_ITEMS = NAV_ITEMS;

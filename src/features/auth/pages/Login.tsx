@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { authPath } from '@/shared/navigation';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Card } from '@/shared/ui';
 import { ArrowRight } from 'lucide-react';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
-import { AUTH_PATHS } from '@/app/router/paths';
 import { AccessEmailStep, AccessPasswordStep, EmailCodeStep } from '../components';
 import { useRequestLoginCodeMutation, useVerifyLoginCodeMutation } from '../api/useAuthApi';
 import { useAuth } from '../model/AuthContext';
@@ -162,7 +162,7 @@ export const Login = () => {
         <div className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.noAccountLong')}</span>
           <Link
-            to={AUTH_PATHS.register}
+            to={authPath.register()}
             className="font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-0.5"
           >
             <span>{t('auth.registerButton')}</span>

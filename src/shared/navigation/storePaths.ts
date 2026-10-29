@@ -3,6 +3,8 @@
  * código construye enlaces con `storePath`, así renombrar una ruta se hace en un solo lugar.
  * Solo contiene identificadores de ruta, no texto visible.
  */
+import { fillPath } from './pathBuilder';
+
 export const STORE_ROUTE = {
   home: '/',
   category: 'c/:slug',
@@ -19,8 +21,7 @@ export const STORE_ROUTE = {
 /** Parámetro de búsqueda con el texto que escribió la persona. */
 export const STORE_QUERY_PARAM = 'q';
 
-const fill = (pattern: string, params: Record<string, string>): string =>
-  `/${pattern.replace(/:(\w+)/g, (_match, name: string) => encodeURIComponent(params[name] ?? ''))}`;
+const fill = fillPath;
 
 export const storePath = {
   home: (): string => STORE_ROUTE.home,

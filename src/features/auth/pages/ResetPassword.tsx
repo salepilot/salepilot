@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { authPath } from '@/shared/navigation';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, Button } from '@/shared/ui';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { AUTH_PATHS } from '@/app/router/paths';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
 import { ResetPasswordDone } from '../components/ResetPasswordDone';
 import { useResetPasswordMutation } from '../api/useAuthApi';
@@ -27,7 +27,7 @@ export const ResetPassword = () => {
   const resetPasswordMutation = useResetPasswordMutation();
 
   useEffect(() => {
-    if (searchParams.has(TOKEN_PARAM)) navigate(AUTH_PATHS.resetPassword, { replace: true });
+    if (searchParams.has(TOKEN_PARAM)) navigate(authPath.resetPassword(), { replace: true });
     h1Ref.current?.focus();
   }, [navigate, searchParams]);
 
@@ -59,7 +59,7 @@ export const ResetPassword = () => {
             <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.invalidLinkTitle')}</h1>
             <p className="text-sm text-[var(--color-text-muted)]">{t('auth.invalidLinkDesc')}</p>
           </div>
-          <Button variant="outline" fullWidth onClick={() => navigate(AUTH_PATHS.forgotPassword)}>
+          <Button variant="outline" fullWidth onClick={() => navigate(authPath.forgotPassword())}>
             {t('auth.requestNewLink')}
           </Button>
         </Card>
@@ -85,7 +85,7 @@ export const ResetPassword = () => {
 
         <div className="text-center">
           <Link
-            to={AUTH_PATHS.login}
+            to={authPath.login()}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { panelPath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
-import { PANEL_PATHS } from '@/app/router/paths';
 import { OnboardingChecklist } from '../components/OnboardingChecklist';
 
 export const OnboardingPage: React.FC = () => {
@@ -35,7 +35,7 @@ export const OnboardingPage: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <p className="text-xs text-[var(--color-text-muted)] text-center sm:text-left">{t('onboarding.pageFooter')}</p>
-          <Button variant="primary" size="md" onClick={() => navigate(PANEL_PATHS.root)} className="w-full sm:w-auto">
+          <Button variant="primary" size="md" onClick={() => navigate(panelPath.root())} className="w-full sm:w-auto">
             <span>{t('onboarding.goToPanel')}</span>
             <ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />
           </Button>

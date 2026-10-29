@@ -1,3 +1,4 @@
+import { panelPath } from '@/shared/navigation';
 /** Mensaje de desarrollo cuando la API de canales responde sin cuerpo (no se muestra al público). */
 export const EMPTY_CHANNELS_ERROR = 'empty_channels';
 
@@ -25,7 +26,7 @@ export const BOT_TABS = { identity: 'identity', rules: 'rules', handoff: 'handof
 export const SIMULATOR_WELCOME_ID = 'init_welcome';
 export const SIMULATOR_TYPING_DELAY_MS = 600;
 
-export const BOT_LIST_PATH = '/bot';
+export const BOT_LIST_PATH = panelPath.bot();
 
 export const EMPTY_SIMULATION_ERROR = 'empty_bot_simulation';
 export const HTTP_PAYMENT_REQUIRED = 402;

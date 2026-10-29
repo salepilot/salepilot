@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/shared/i18n/types';
+import { panelPath } from '@/shared/navigation';
 import type { ConversationChannel } from './queryKeys';
 import type { ConversationViewModel } from './mappers';
 
@@ -53,9 +54,9 @@ export const LEAD_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] a
 export type LeadChannel = (typeof LEAD_CHANNELS)[number];
 
 /** Rutas internas (identificadores, no texto visible). */
-export const CONVERSATIONS_PATH = '/conversations';
-export const conversationPath = (id: string): string => `${CONVERSATIONS_PATH}/${encodeURIComponent(id)}`;
-export const contactPath = (id: string): string => `/contacts/${encodeURIComponent(id)}`;
+export const CONVERSATIONS_PATH = panelPath.conversations();
+export const conversationPath = (id: string): string => panelPath.conversation(id);
+export const contactPath = (id: string): string => panelPath.contact(id);
 
 /** Identificadores y valores técnicos de la bandeja (no son texto visible). */
 export const FILTERS_PANEL_ID = 'conversation-filters-panel';
