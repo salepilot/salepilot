@@ -8,6 +8,7 @@ import { storeAvailabilityMiddleware } from './storeAvailability';
 import { storeHandlers } from './storeHandlers';
 import { catalogHandlers } from './catalogHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
+import { storeBrandingHandlers } from './storeBrandingHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
@@ -21,6 +22,7 @@ export const handlers = [
   ...storeHandlers,
   ...catalogHandlers,
   ...storeSettingsHandlers,
+  ...storeBrandingHandlers,
   ...ordersHandlers,
   ...channelsHandlers,
   ...contactsTeamHandlers,

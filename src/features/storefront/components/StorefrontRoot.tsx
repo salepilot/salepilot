@@ -59,7 +59,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         theme={{
           primaryColor: config?.allowedThemeTokens?.primaryColor,
           accentColor: config?.allowedThemeTokens?.accentColor,
-          typography: TENANT_TYPOGRAPHY,
+          typography: config?.allowedThemeTokens?.typography ?? TENANT_TYPOGRAPHY,
           logoUrl: config?.logoUrl,
         }}
         className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]"

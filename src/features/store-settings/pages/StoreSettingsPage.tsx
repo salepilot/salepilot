@@ -6,6 +6,7 @@ import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
+import { BrandingSection } from '../components/BrandingSection';
 import { StoreSettingsForm } from '../components/StoreSettingsForm';
 import { PUBLISH_BLOCKED_ID } from '../api/storeSettings.constants';
 import { usePublishStore, useStoreSettings, useUnpublishStore } from '../api/useStoreSettings';
@@ -163,6 +164,12 @@ export const StoreSettingsPage: React.FC = () => {
 
         <ReadinessChecklist readiness={settings.readiness} />
       </Card>
+
+      {user?.tenantId && (
+        <Card className="p-6">
+          <BrandingSection storeId={user.tenantId} canEdit={canEdit} />
+        </Card>
+      )}
 
       <Card className="p-6">
         <StoreSettingsForm settings={settings} canEdit={canEdit} onReload={() => void refetch()} />

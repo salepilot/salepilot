@@ -84,11 +84,16 @@ const notFound = (message: string) =>
 
 const buildStoreConfig = (businessName: string): StoreConfig => {
   const settings = db.storeSettings;
+  const branding = db.storeBranding;
   return {
     businessName,
-    logoUrl: '',
+    logoUrl: branding.logoUrl ?? '',
     currency: 'COP',
-    allowedThemeTokens: {},
+    allowedThemeTokens: {
+      primaryColor: branding.primaryColor,
+      accentColor: branding.accentColor,
+      typography: branding.typography,
+    },
     policies: settings.policies,
     // El RUT es solo del panel: la API pública no lo expone.
     legalData: {
