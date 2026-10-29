@@ -2554,6 +2554,10 @@ paths:
                         type: integer
                       maxCop:
                         type: integer
+                  didYouMean:
+                    type: [string, "null"]
+                    description: Texto de búsqueda corregido, solo cuando q no tuvo resultados y existe una escritura cercana con resultados (p. ej. «tractr» → «tractor»). La superficie pública lo ofrece como enlace; el servidor no reemplaza la búsqueda por su cuenta.
+                    example: tractor
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 

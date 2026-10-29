@@ -8,6 +8,11 @@ const search = async (q: string) => {
   return data?.items.map((item) => item.name) ?? [];
 };
 
+const suggestion = async (q: string): Promise<string | null> => {
+  const { data } = await apiClient.GET('/store/products', { params: { query: { q } } });
+  return data?.didYouMean ?? null;
+};
+
 describe('Búsqueda general de la tienda (mock)', () => {
   beforeEach(() => db.reset());
 
@@ -43,11 +48,30 @@ describe('Búsqueda general de la tienda (mock)', () => {
     expect(results[0]).toMatch(/ajedrez/i);
   });
 
-  it('tolera un error de tipeo solo cuando no hay coincidencia exacta', async () => {
-    expect((await search('ajedres')).some((name) => /ajedrez/i.test(name))).toBe(true);
-    expect((await search('tractr')).some((name) => /tractor/i.test(name))).toBe(true);
-    expect(searchProducts(db.products, 'tractr').usedFuzzy).toBe(true);
-    expect(searchProducts(db.products, 'ajedrez').usedFuzzy).toBe(false);
+  it('un error de tipeo no inventa resultados: la respuesta sugiere la corrección', async () => {
+    expect(await search('tractr')).toEqual([]);
+    expect(await suggestion('tractr')).toBe('tractor');
+  });
+
+  it('la sugerencia corrige cada palabra mal escrita y devuelve la escritura con tildes', async () => {
+    expect(await suggestion('robot lucez')).toBe('robot luces');
+    expect(await suggestion('xilofno')).toBe('xilófono');
+    expect(await suggestion('rompcabezas')).toBe('rompecabezas');
+  });
+
+  it('no hay sugerencia cuando ya hay resultados, cuando nada se parece o cuando no hay texto', async () => {
+    expect(await suggestion('ajedrez')).toBeNull();
+    expect(await suggestion('peluches')).toBeNull();
+    expect(await suggestion('xyzzy')).toBeNull();
+    expect(await suggestion('')).toBeNull();
+  });
+
+  it('los números no se corrigen y la sugerencia siempre tiene resultados', async () => {
+    expect(await suggestion('12345')).toBeNull();
+    for (const typo of ['tractr', 'robot lucez', 'xilofno']) {
+      const corrected = await suggestion(typo);
+      expect((await search(corrected ?? '')).length, typo).toBeGreaterThan(0);
+    }
   });
 
   it('sin coincidencias devuelve vacío y los espacios sobrantes no cambian el resultado', async () => {

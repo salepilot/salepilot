@@ -50,6 +50,8 @@ export const useCatalogListing = (params: ListingParams, analyticsProps: Record<
   return {
     products: pages.flatMap((page) => page.items.map(mapProductSummary)),
     facets: pages[0]?.facets ?? [],
+    /** Corrección sugerida por el servidor cuando la búsqueda no tuvo resultados. */
+    didYouMean: pages[0]?.didYouMean ?? null,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
     isLoading: query.isLoading,

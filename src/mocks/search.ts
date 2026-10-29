@@ -78,45 +78,87 @@ const indexProduct = (product: ProductFixture, collectionNames: string[]): Index
 };
 
 /** Puntaje de una palabra de la consulta contra las palabras del producto; 0 = no coincide. */
-const scoreToken = (token: string, entry: Indexed, fuzzy: boolean): number => {
+const scoreToken = (token: string, entry: Indexed): number => {
   const candidates = forms(token).flatMap((form) => [form, ...(SYNONYMS[form] ?? []).flatMap(forms)]);
-  const isNumber = /^\d+$/.test(token);
-  const matches = (word: string, candidate: string): boolean => {
-    if (/^\d+\+?$/.test(candidate)) return word === candidate;
-    if (word.startsWith(candidate)) return true;
-    return fuzzy && !isNumber && candidate.length >= 5 && Math.abs(word.length - candidate.length) <= 1 && editDistance(word, candidate) <= (candidate.length >= 8 ? 2 : 1);
-  };
+  const matches = (word: string, candidate: string): boolean => (/^\d+\+?$/.test(candidate) ? word === candidate : word.startsWith(candidate));
   if (entry.name.some((word) => candidates.some((candidate) => matches(word, candidate)))) return 3;
   if (entry.other.some((word) => candidates.some((candidate) => matches(word, candidate)))) return 1;
   return 0;
 };
 
-export interface SearchOutcome {
-  items: ProductFixture[];
-  /** true cuando solo hubo resultados tolerando un error de tipeo. */
-  usedFuzzy: boolean;
-}
-
-export const searchProducts = (products: ProductFixture[], query: string, collectionNames: Record<string, string> = {}): SearchOutcome => {
+const queryTokens = (query: string): string[] => {
   const all = words(query);
   const meaningful = all.filter((token) => !STOPWORDS.has(token));
-  const tokens = meaningful.length > 0 ? meaningful : all;
-  if (tokens.length === 0) return { items: products, usedFuzzy: false };
+  return meaningful.length > 0 ? meaningful : all;
+};
 
-  const index = products.map((product) => indexProduct(product, product.collectionIds.map((id) => collectionNames[id] ?? '')));
-  const run = (fuzzy: boolean): ProductFixture[] =>
-    index
-      .map((entry, position) => {
-        const scores = tokens.map((token) => scoreToken(token, entry, fuzzy));
-        return { entry, position, total: scores.every((score) => score > 0) ? scores.reduce((a, b) => a + b, 0) : 0 };
-      })
-      .filter((row) => row.total > 0)
-      .sort((a, b) => b.total - a.total || a.position - b.position)
-      .map((row) => row.entry.product);
+const buildIndex = (products: ProductFixture[], collectionNames: Record<string, string>): Indexed[] =>
+  products.map((product) => indexProduct(product, product.collectionIds.map((id) => collectionNames[id] ?? '')));
 
-  const exact = run(false);
-  if (exact.length > 0) return { items: exact, usedFuzzy: false };
-  return { items: run(true), usedFuzzy: true };
+export const searchProducts = (products: ProductFixture[], query: string, collectionNames: Record<string, string> = {}): { items: ProductFixture[] } => {
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) return { items: products };
+
+  const items = buildIndex(products, collectionNames)
+    .map((entry, position) => {
+      const scores = tokens.map((token) => scoreToken(token, entry));
+      return { entry, position, total: scores.every((score) => score > 0) ? scores.reduce((a, b) => a + b, 0) : 0 };
+    })
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.total - a.total || a.position - b.position)
+    .map((row) => row.entry.product);
+  return { items };
+};
+
+/** Palabras del catálogo con su escritura original (con tildes), para sugerir correcciones. */
+const vocabulary = (products: ProductFixture[], categoryNames: string[]): Map<string, string> => {
+  const known = new Map<string, string>();
+  for (const text of [...products.map((product) => product.name), ...categoryNames]) {
+    for (const original of text.split(/[^\p{L}\p{N}]+/u)) {
+      const normalized = normalize(original);
+      if (normalized.length < 4 || STOPWORDS.has(normalized) || /^\d+$/.test(normalized)) continue;
+      if (!known.has(normalized)) known.set(normalized, original.toLowerCase());
+    }
+  }
+  return known;
+};
+
+/**
+ * Corrección sugerida cuando la búsqueda no tiene resultados: cada palabra que no coincide con nada se cambia
+ * por la palabra del catálogo más cercana (1 letra de diferencia, 2 si es larga). Solo se devuelve si la
+ * consulta corregida sí tiene resultados. El servidor sugiere; no reemplaza la búsqueda por su cuenta.
+ */
+export const suggestQuery = (
+  products: ProductFixture[],
+  query: string,
+  options: { categoryNames?: string[]; collectionNames?: Record<string, string> } = {},
+): string | null => {
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) return null;
+  const collectionNames = options.collectionNames ?? {};
+  const index = buildIndex(products, collectionNames);
+  const known = vocabulary(products, options.categoryNames ?? []);
+
+  let changed = false;
+  const corrected = tokens.map((token) => {
+    if (index.some((entry) => scoreToken(token, entry) > 0)) return token;
+    if (/^\d+$/.test(token) || token.length < 5) return token;
+    const limit = token.length >= 8 ? 2 : 1;
+    let best: { word: string; distance: number } | null = null;
+    for (const [normalized, original] of known) {
+      if (Math.abs(normalized.length - token.length) > limit) continue;
+      const distance = editDistance(normalized, token);
+      if (distance <= limit && (best === null || distance < best.distance || (distance === best.distance && normalized < normalize(best.word)))) {
+        best = { word: original, distance };
+      }
+    }
+    if (best === null) return token;
+    changed = true;
+    return best.word;
+  });
+  if (!changed) return null;
+  const suggestion = corrected.join(' ');
+  return searchProducts(products, suggestion, collectionNames).items.length > 0 ? suggestion : null;
 };
 
 /** Categorías cuyo nombre empieza por alguna palabra de la consulta (con formas singular y plural). */

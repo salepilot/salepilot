@@ -5058,6 +5058,11 @@ export interface operations {
                             minCop: number;
                             maxCop: number;
                         };
+                        /**
+                         * @description Texto de búsqueda corregido, solo cuando q no tuvo resultados y existe una escritura cercana con resultados (p. ej. «tractr» → «tractor»). La superficie pública lo ofrece como enlace; el servidor no reemplaza la búsqueda por su cuenta.
+                         * @example tractor
+                         */
+                        didYouMean?: string | null;
                     };
                 };
             };

@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
-import { matchCategories, searchProducts } from './search';
+import { matchCategories, searchProducts, suggestQuery } from './search';
 
 /**
  * Mocks de la tienda pública (/store/*). Las respuestas siguen api/openapi.yaml
@@ -276,6 +276,8 @@ export const storeHandlers = [
         },
       ],
       priceRange: { minCop: prices.length ? Math.min(...prices) : 0, maxCop: prices.length ? Math.max(...prices) : 0 },
+      // Solo cuando la búsqueda no encontró nada y existe una escritura cercana en el catálogo.
+      didYouMean: q && items.length === 0 ? suggestQuery(db.products.filter((p) => p.status === 'active'), q, { categoryNames: db.categories.map((c) => c.name), collectionNames: collectionNamesById() }) : null,
     });
   }),
 

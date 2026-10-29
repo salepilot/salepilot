@@ -12,7 +12,9 @@ import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useCheckout } from '../hooks/useCheckout';
-import { COLOMBIA_DEPARTMENTS, DEPARTMENT_AUTOCOMPLETE } from '../hooks/departments.constants';
+import { CITY_AUTOCOMPLETE, CITY_FIELD, DEPARTMENT_AUTOCOMPLETE } from '../hooks/departments.constants';
+import { COLOMBIA_DEPARTMENTS } from '../hooks/colombia.constants';
+import { isColombiaDepartment, isMunicipalityOf, municipalitiesOf } from '../hooks/colombia';
 import { checkoutErrorKey, isCartConflict } from '../hooks/checkoutErrors';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
 import { CheckoutSummary } from '../components/CheckoutSummary';
@@ -29,11 +31,15 @@ const createCheckoutSchema = (t: Translate) =>
     email: z.string().trim().email(t('storefront.checkout.errEmail')),
     phone: z.string().trim().regex(COLOMBIAN_MOBILE, t('storefront.checkout.errPhone')),
     addressLine: z.string().trim().min(5, t('storefront.checkout.errAddress')),
-    department: z.string().trim().min(2, t('storefront.checkout.errDepartment')),
-    city: z.string().trim().min(2, t('storefront.checkout.errCity')),
+    department: z.string().refine((value: string): boolean => isColombiaDepartment(value), t('storefront.checkout.errDepartment')),
+    city: z.string().min(1, t('storefront.checkout.errCity')),
     deliveryOptionId: z.string({ message: t('storefront.checkout.errDelivery') }).min(1, t('storefront.checkout.errDelivery')),
     paymentMethodKind: z.enum(PAYMENT_KINDS, { message: t('storefront.checkout.errPayment') }),
     acceptTerms: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errTerms') }),
+  }).superRefine((values, context) => {
+    if (isColombiaDepartment(values.department) && !isMunicipalityOf(values.department, values.city)) {
+      context.addIssue({ code: 'custom', path: [CITY_FIELD], message: t('storefront.checkout.errCity') });
+    }
   });
 
 type CheckoutFormValues = z.infer<ReturnType<typeof createCheckoutSchema>>;
@@ -97,6 +103,7 @@ export const CheckoutPage: React.FC = () => {
     handleSubmit,
     control,
     setFocus,
+    setValue,
     formState: { errors, submitCount },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(schema),
@@ -104,6 +111,8 @@ export const CheckoutPage: React.FC = () => {
   });
 
   const selectedDeliveryId = useWatch({ control, name: 'deliveryOptionId' });
+  const selectedDepartment = useWatch({ control, name: 'department' }) ?? '';
+  const municipalities = municipalitiesOf(selectedDepartment);
   const selectedDelivery = deliveryOptions.find((option) => option.id === selectedDeliveryId);
 
   // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
@@ -262,7 +271,12 @@ export const CheckoutPage: React.FC = () => {
             </FormField>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label={t('storefront.checkout.departmentLabel')} error={errors.department?.message} required>
-                <Select id="department" {...register('department')} autoComplete={DEPARTMENT_AUTOCOMPLETE} defaultValue="">
+                <Select
+                  id="department"
+                  {...register('department', { onChange: () => setValue('city', '') })}
+                  autoComplete={DEPARTMENT_AUTOCOMPLETE}
+                  defaultValue=""
+                >
                   <option value="">{t('storefront.checkout.departmentPlaceholder')}</option>
                   {COLOMBIA_DEPARTMENTS.map((department) => (
                     <option key={department} value={department}>{department}</option>
@@ -270,7 +284,14 @@ export const CheckoutPage: React.FC = () => {
                 </Select>
               </FormField>
               <FormField label={t('storefront.checkout.cityLabel')} error={errors.city?.message} required>
-                <Input id="city" {...register('city')} placeholder={t('storefront.checkout.cityPlaceholder')} autoComplete="address-level2" />
+                <Select id="city" {...register('city')} autoComplete={CITY_AUTOCOMPLETE} disabled={municipalities.length === 0} defaultValue="">
+                  <option value="">
+                    {municipalities.length === 0 ? t('storefront.checkout.cityChooseDepartment') : t('storefront.checkout.cityPlaceholder')}
+                  </option>
+                  {municipalities.map((municipality) => (
+                    <option key={municipality} value={municipality}>{municipality}</option>
+                  ))}
+                </Select>
               </FormField>
             </div>
           </section>

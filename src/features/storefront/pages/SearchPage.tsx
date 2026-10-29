@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { storePath } from '@/shared/navigation';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { analytics } from '@/shared/analytics';
@@ -39,6 +39,16 @@ export const SearchPage: React.FC = () => {
           <div className="space-y-2">
             <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.catalog.searchEmptyTitle', { q })}</h2>
             <p className="text-sm text-[var(--color-text-muted)] max-w-md mx-auto">{t('storefront.catalog.searchEmptyHint')}</p>
+            {listing.didYouMean && (
+              <p className="text-base">
+                <Link
+                  to={storePath.search(listing.didYouMean)}
+                  className="inline-flex min-h-[44px] items-center font-semibold underline text-[var(--color-primary)]"
+                >
+                  {t('storefront.search.didYouMean', { term: listing.didYouMean })}
+                </Link>
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-4 justify-center">
             <Button variant="primary" onClick={clearFilters}>

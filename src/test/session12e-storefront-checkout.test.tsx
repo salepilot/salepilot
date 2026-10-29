@@ -107,7 +107,8 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'maria@correo.com' } });
       fireEvent.change(screen.getByLabelText(/teléfono celular/i), { target: { value: '3001234567' } });
       fireEvent.change(screen.getByLabelText(/^dirección/i, { selector: 'input' }), { target: { value: 'Calle 100 # 15-20' } });
-      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Cundinamarca' } });
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Bogotá D.C.' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
       fireEvent.change(screen.getByLabelText(/municipio/i), { target: { value: 'Bogotá D.C.' } });
 
       fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
@@ -143,7 +144,8 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'maria@correo.com' } });
       fireEvent.change(screen.getByLabelText(/teléfono celular/i), { target: { value: '3001234567' } });
       fireEvent.change(screen.getByLabelText(/^dirección/i, { selector: 'input' }), { target: { value: 'Calle 100 # 15-20' } });
-      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Cundinamarca' } });
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Bogotá D.C.' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
       fireEvent.change(screen.getByLabelText(/municipio/i), { target: { value: 'Bogotá D.C.' } });
       fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
       fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
@@ -154,6 +156,47 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       expect(screen.getByText(/req_stock_77/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: /volver al carrito/i }));
       expect(await screen.findByText('Pantalla del carrito')).toBeInTheDocument();
+    });
+
+    it('the municipality is chosen from the selected department: disabled before, filtered after', async () => {
+      const { checkoutId } = await seedCheckout();
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      const city = await screen.findByLabelText(/municipio/i);
+      expect(city).toBeDisabled();
+      expect(within(city).getByRole('option', { name: /primero elige el departamento/i })).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Antioquia' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
+      const antioquia = screen.getByLabelText(/municipio/i);
+      expect(within(antioquia).getByRole('option', { name: 'Medellín' })).toBeInTheDocument();
+      expect(within(antioquia).queryByRole('option', { name: 'Santiago de Cali' })).toBeNull();
+
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Valle del Cauca' } });
+      await waitFor(() => expect(within(screen.getByLabelText(/municipio/i)).getByRole('option', { name: 'Santiago de Cali' })).toBeInTheDocument());
+      expect(within(screen.getByLabelText(/municipio/i)).queryByRole('option', { name: 'Medellín' })).toBeNull();
+    });
+
+    it('changing the department clears the municipality so a mismatched pair cannot be sent', async () => {
+      const { checkoutId } = await seedCheckout();
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      fireEvent.change(await screen.findByLabelText(/departamento/i), { target: { value: 'Antioquia' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
+      fireEvent.change(screen.getByLabelText(/municipio/i), { target: { value: 'Medellín' } });
+      expect(screen.getByLabelText(/municipio/i)).toHaveValue('Medellín');
+
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Valle del Cauca' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).toHaveValue(''));
+    });
+
+    it('asks for the municipality when it is missing', async () => {
+      const { checkoutId } = await seedCheckout();
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      await screen.findByLabelText(/municipio/i);
+      fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
+      expect((await screen.findAllByText(/selecciona el municipio/i)).length).toBeGreaterThan(0);
     });
 
     it('shows an empty state when the cart has no products', async () => {
