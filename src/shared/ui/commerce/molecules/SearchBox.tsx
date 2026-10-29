@@ -1,8 +1,9 @@
 import { Folder, Package } from 'lucide-react';
-import { RESULTS_ID, SUGGESTION_TYPE } from './searchBox.constants';
+import { RESULTS_ID, SUGGESTION_DELAY_MS, SUGGESTION_TYPE } from './searchBox.constants';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchSuggestions } from '../../../commerce/hooks';
 import { Input } from '../../atoms/Input';
+import { useDebounce } from '@/shared/hooks';
 
 interface SearchBoxProps {
   onSearch: (query: string) => void;
@@ -18,7 +19,9 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   
-  const { data: suggestions } = useSearchSuggestions(query);
+  // Las sugerencias esperan a que la persona deje de escribir: una petición por pausa, no por tecla.
+  const debouncedQuery = useDebounce(query.trim(), SUGGESTION_DELAY_MS);
+  const { data: suggestions } = useSearchSuggestions(debouncedQuery);
 
   const allSuggestions = [
     ...(suggestions?.categories.map(c => ({ type: SUGGESTION_TYPE.category, ...c })) || []),
@@ -46,7 +49,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
         onSearch(selected.name);
         setShowSuggestions(false);
       } else {
-        onSearch(query);
+        onSearch(query.trim());
         setShowSuggestions(false);
       }
     } else if (e.key === 'Escape') {

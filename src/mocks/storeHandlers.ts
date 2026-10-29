@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
+import { matchCategories, searchProducts } from './search';
 
 /**
  * Mocks de la tienda pública (/store/*). Las respuestas siguen api/openapi.yaml
@@ -68,6 +69,8 @@ const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
   relatedProducts: db.products.filter((other) => other.category === p.category && other.id !== p.id).slice(0, 4).map(toSummary),
 });
 
+const collectionNamesById = (): Record<string, string> => Object.fromEntries(db.collections.map((collection) => [collection.id, collection.name]));
+
 const sortProducts = (items: ProductFixtureLike[], sort: string): ProductFixtureLike[] => {
   const copy = [...items];
   if (sort === 'price_asc') return copy.sort((a, b) => a.priceCop - b.priceCop);
@@ -126,8 +129,13 @@ const assistantReply = (text: string): unknown[] => {
       { type: 'AssistantHandoffNoticeBlock', reason: 'Te estamos comunicando con un asesor humano.' },
     ];
   }
-  const words = lower.split(/\s+/).filter((w) => w.length > 3);
-  const matches = db.products.filter((p) => words.some((w) => p.name.toLowerCase().includes(w))).slice(0, 2);
+  // Cada palabra se busca por separado (la frase es conversacional: «busco…», «quiero…») y se unen los resultados.
+  const active = db.products.filter((p) => p.status === 'active');
+  const found = lower
+    .split(/\s+/)
+    .filter((w) => w.length > 3)
+    .flatMap((w) => searchProducts(active, w, collectionNamesById()).items);
+  const matches = [...new Map(found.map((p) => [p.id, p])).values()].slice(0, 2);
   if (matches.length > 0) {
     return [
       { type: 'AssistantTextBlock', text: 'Encontré estas opciones en el catálogo:' },
@@ -187,7 +195,8 @@ export const storeHandlers = [
     const categoryName = db.categories.find((c) => c.slug === categorySlug)?.name;
     let items = db.products.filter((p) => p.status === 'active');
     if (categoryName) items = items.filter((p) => p.category === categoryName);
-    if (q) items = items.filter((p) => p.name.toLowerCase().includes(q));
+    // Con texto, el orden por defecto es por relevancia; el resto de órdenes se aplica después.
+    if (q) items = searchProducts(items, q, collectionNamesById()).items;
     if (availability.includes('in_stock')) items = items.filter((p) => p.inStock);
 
     const sorted = sortProducts(items, sort);
@@ -218,15 +227,12 @@ export const storeHandlers = [
 
   // GET /store/search/suggestions
   http.get('/api/v1/store/search/suggestions', ({ request }) => {
-    const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
+    const q = (new URL(request.url).searchParams.get('q') ?? '').trim();
     return HttpResponse.json({
-      products: db.products
-        .filter((p) => p.status === 'active' && p.name.toLowerCase().includes(q))
-        .slice(0, 5)
+      products: searchProducts(db.products.filter((p) => p.status === 'active'), q, collectionNamesById())
+        .items.slice(0, 5)
         .map((p) => ({ id: p.id, name: p.name, slug: p.slug, priceCop: p.priceCop, imageUrl: p.images[0] ?? '' })),
-      categories: db.categories
-        .filter((c) => c.name.toLowerCase().includes(q))
-        .map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+      categories: matchCategories(db.categories, q).map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
     });
   }),
 
