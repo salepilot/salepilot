@@ -69,18 +69,18 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
       aria-label={t('entitlements.meter.region', { label })}
       className={`p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3 ${className}`}
     >
-      <div className="flex justify-between items-start gap-2">
-        <div>
+      <div className="flex justify-between items-start gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-bold text-[var(--color-text)]">{label}</h3>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{t('entitlements.meter.used', { used: usedText, limit: limitText, unit })}</p>
         </div>
 
-        <div className="text-right">
-          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${tone.chip}`}>
-            {isExceeded ? <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> : isWarning ? <Info className="w-3.5 h-3.5" aria-hidden="true" /> : <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />}
+        <div className="text-right shrink-0">
+          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap ${tone.chip}`}>
+            {isExceeded ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : isWarning ? <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <CheckCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
             <span>{percentage} %</span>
           </span>
-          <p className="text-xs text-[var(--color-text-muted)] mt-1 font-medium">
+          <p className="text-xs text-[var(--color-text-muted)] mt-1 font-medium whitespace-nowrap">
             {isExceeded ? t('entitlements.meter.reached') : t('entitlements.meter.available', { count: formatNumber(remaining) })}
           </p>
         </div>
