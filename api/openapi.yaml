@@ -1525,6 +1525,9 @@ paths:
         los mismos valores dentro de `StoreConfig`.
       operationId: getStoreBranding
       x-roles: [owner, admin, viewer]
+      servers:
+        - url: /api
+          description: Base sin versión del contrato multi-tenant (ruta pública `/api/stores/{store_id}/branding`)
       responses:
         '200':
           description: Tokens de diseño vigentes
@@ -1547,6 +1550,9 @@ paths:
         en `/store-settings`.
       operationId: updateStoreBranding
       x-roles: [owner, admin]
+      servers:
+        - url: /api
+          description: Base sin versión del contrato multi-tenant (ruta pública `/api/stores/{store_id}/branding`)
       requestBody:
         required: true
         content:

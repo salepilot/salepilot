@@ -9,6 +9,18 @@
   --font-xl: 1.25rem;
   --font-2xl: 1.5rem;
   --font-3xl: 1.875rem;
+
+  /* La escala de radios deriva del token de marca: cambiar --border-radius
+     ajusta botones, tarjetas, campos y demás utilidades rounded-* a la vez. */
+  --radius-xs: calc(var(--border-radius) * 0.25);
+  --radius-sm: calc(var(--border-radius) * 0.5);
+  --radius-md: var(--border-radius);
+  --radius-lg: var(--border-radius);
+  --radius-xl: calc(var(--border-radius) * 1.5);
+  --radius-2xl: calc(var(--border-radius) * 2);
+  --radius-3xl: calc(var(--border-radius) * 3);
+  --radius-4xl: calc(var(--border-radius) * 4);
+  --radius-full: 9999px;
 }
 
 @layer base {
@@ -85,13 +97,6 @@
     --space-8: 2rem;    /* 32px */
     --space-12: 3rem;   /* 48px */
 
-    /* Border Radii */
-    --radius-xs: 0.25rem;
-    --radius-sm: 0.375rem;
-    --radius-md: var(--border-radius);
-    --radius-lg: 0.75rem;
-    --radius-full: 9999px;
-
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
@@ -114,7 +119,7 @@
     --container-max-width: 1280px;
 
     /* Touch target min size */
-    --touch-target-min: 44px;
+    --touch-target-min: 12px; /* Minimum touch target size for accessibility */
   }
 
   /* Store theme scope: base de cada tienda, aislada del tema propio de la app.
@@ -137,7 +142,15 @@
     --color-primary-contrast: var(--primary-color-contrast);
     --color-secondary: var(--secondary-color);
     --color-surface-subtle: var(--background-color);
+    /* La escala de radios se recalcula dentro del scope de la tienda. */
+    --radius-xs: calc(var(--border-radius) * 0.25);
+    --radius-sm: calc(var(--border-radius) * 0.5);
     --radius-md: var(--border-radius);
+    --radius-lg: var(--border-radius);
+    --radius-xl: calc(var(--border-radius) * 1.5);
+    --radius-2xl: calc(var(--border-radius) * 2);
+    --radius-3xl: calc(var(--border-radius) * 3);
+    --radius-4xl: calc(var(--border-radius) * 4);
   }
 
   /* Dark Theme Override */

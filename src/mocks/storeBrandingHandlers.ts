@@ -31,9 +31,9 @@ const toStoreBranding = (storeId: string): StoreBranding => {
 };
 
 export const storeBrandingHandlers = [
-  http.get('/api/v1/stores/:storeId/branding', ({ params }) => HttpResponse.json(toStoreBranding(String(params.storeId)))),
+  http.get('/api/stores/:storeId/branding', ({ params }) => HttpResponse.json(toStoreBranding(String(params.storeId)))),
 
-  http.put('/api/v1/stores/:storeId/branding', async ({ params, request }) => {
+  http.put('/api/stores/:storeId/branding', async ({ params, request }) => {
     const storeId = String(params.storeId);
     const body = (await request.json().catch(() => null)) as StoreBrandingUpdate | null;
     if (!body || !body.tokens) return validationError(['tokens']);

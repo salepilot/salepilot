@@ -4,7 +4,10 @@ export const commerceKeys = {
   product: (slug: string) => ['product', slug] as const,
   categories: ['categories'] as const,
   searchSuggestions: (q: string) => ['search-suggestions', q] as const,
-  storeConfig: ['store-config'] as const,
+  /** Prefijo de todas las configuraciones de tienda (para invalidar cualquier host). */
+  storeConfigAll: ['store-config'] as const,
+  /** La configuración pública depende del host/slug: cada tienda tiene su propia entrada. */
+  storeConfig: (tenantKey: string) => [...commerceKeys.storeConfigAll, tenantKey] as const,
   cartAll: ['cart'] as const,
   cart: (cartId: string | null) => ['cart', cartId] as const,
 };

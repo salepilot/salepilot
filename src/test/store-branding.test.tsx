@@ -109,7 +109,7 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     await brandingHeading();
 
     server.use(
-      http.put('/api/v1/stores/:storeId/branding', () =>
+      http.put('/api/stores/:storeId/branding', () =>
         HttpResponse.json({ code: 'version_conflict', message: 'x', requestId: 'req_brand_409' }, { status: 409 }),
       ),
     );
@@ -133,7 +133,7 @@ describe('Feature: Branding y apariencia de la tienda', () => {
   });
 
   it('keeps the branding isolated for each store_id', async () => {
-    const put = await fetch('/api/v1/stores/tenant_1/branding', {
+    const put = await fetch('/api/stores/tenant_1/branding', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -143,20 +143,20 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     });
     expect(put.status).toBe(200);
 
-    const otherRes = await fetch('/api/v1/stores/tenant_2/branding');
+    const otherRes = await fetch('/api/stores/tenant_2/branding');
     const other = (await otherRes.json()) as { storeId: string; version: number; tokens: { primaryColor: string } };
     expect(other.storeId).toBe('tenant_2');
     expect(other.version).toBe(1);
     expect(other.tokens.primaryColor).toBe('#4F46E5');
 
-    const ownRes = await fetch('/api/v1/stores/tenant_1/branding');
+    const ownRes = await fetch('/api/stores/tenant_1/branding');
     const own = (await ownRes.json()) as { tokens: { primaryColor: string } };
     expect(own.tokens.primaryColor).toBe('#DC2626');
   });
 
   it('shows an error with the request id and retry when the branding cannot be loaded', async () => {
     server.use(
-      http.get('/api/v1/stores/:storeId/branding', () =>
+      http.get('/api/stores/:storeId/branding', () =>
         HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_brand_500' }, { status: 500 }),
       ),
     );

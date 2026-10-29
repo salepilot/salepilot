@@ -43,7 +43,7 @@ datos ni branding.
   es una tienda por negocio (ver `docs/decisiones.md`, 2026-10-28).
 - [ ] Selector de tienda en el panel cuando exista más de una; recordar la última solo como id
   opaco en memoria o almacenamiento permitido.
-- [ ] Claves de caché por tienda (hoy `['store-config']` no incluye el host/slug).
+- [x] Claves de caché por tienda: `['store-config', host]` separa la configuración pública por host/slug.
 - [ ] Cambiar de tienda sin recargar y sin mostrar datos de la anterior (invalidar queries).
 - [ ] Aislamiento de datos de negocio en todos los módulos, no solo en branding.
 
@@ -161,7 +161,8 @@ inactivo por decisión del usuario.
 - [x] Datos legales, régimen tributario y RUT obligatorio (`/store-settings`).
 - [x] Políticas, enlaces legales, revisión legal y publicación/despublicación.
 - [x] Requisitos de publicación calculados por el servidor.
-- [x] **Branding y apariencia** (`GET/PUT /stores/{store_id}/branding`):
+- [x] **Branding y apariencia** (`GET/PUT /api/stores/{store_id}/branding`, servidor de operación
+  `/api`):
   colores principal y de acento, tipografía permitida, URL del logo y vista previa aislada en
   tiempo real. El guardado es por `store_id` y los mocks mantienen un estado por tienda.
   Archivos: `src/features/store-settings/components/BrandingSection.tsx`,

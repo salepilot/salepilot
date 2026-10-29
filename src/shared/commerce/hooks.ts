@@ -10,6 +10,10 @@ import { analytics } from '../analytics';
 const CART_STORAGE_KEY = 'store_cart_id';
 const CART_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+/** Identidad de la tienda para la caché: el host incluye subdominio y puerto en desarrollo. */
+const storeTenantKey = (): string =>
+  typeof window !== 'undefined' && window.location?.host ? window.location.host : 'server';
+
 const cartIdListeners = new Set<() => void>();
 const notifyCartId = (): void => {
   cartIdListeners.forEach((listener) => listener());
@@ -117,7 +121,7 @@ export const useSearchSuggestions = (q: string) => {
 
 export const useStoreConfig = () => {
   return useQuery({
-    queryKey: commerceKeys.storeConfig,
+    queryKey: commerceKeys.storeConfig(storeTenantKey()),
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/config');
       return data;

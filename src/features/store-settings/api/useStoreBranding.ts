@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, type components } from '@/shared/api';
+import { apiClient, getBrandingBaseUrl, type components } from '@/shared/api';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { storeBrandingKeys } from './queryKeys';
 import { EMPTY_RESPONSE_ERROR } from './storeSettings.constants';
@@ -18,6 +18,7 @@ export const useStoreBranding = (storeId: string | null) =>
       if (!storeId) throw new Error(EMPTY_RESPONSE_ERROR);
       const { data } = await apiClient.GET('/stores/{store_id}/branding', {
         params: { path: { store_id: storeId } },
+        baseUrl: getBrandingBaseUrl(),
       });
       if (!data) throw new Error(EMPTY_RESPONSE_ERROR);
       return data;
@@ -34,6 +35,7 @@ export const useSaveStoreBranding = (storeId: string) => {
     mutationFn: async (body) => {
       const { data } = await apiClient.PUT('/stores/{store_id}/branding', {
         params: { path: { store_id: storeId } },
+        baseUrl: getBrandingBaseUrl(),
         body,
       });
       if (!data) throw new Error(EMPTY_RESPONSE_ERROR);
@@ -41,7 +43,7 @@ export const useSaveStoreBranding = (storeId: string) => {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(storeBrandingKeys.all(storeId), data);
-      void queryClient.invalidateQueries({ queryKey: commerceKeys.storeConfig });
+      void queryClient.invalidateQueries({ queryKey: commerceKeys.storeConfigAll });
     },
   });
 };

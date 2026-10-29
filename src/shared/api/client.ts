@@ -43,12 +43,17 @@ export class ApiError extends Error {
   }
 }
 
-export const getBaseUrl = (): string => {
+const getApiOrigin = (): string => {
   if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')) {
-    return `${window.location.origin}/api/v1`;
+    return window.location.origin;
   }
-  return 'http://localhost:3000/api/v1';
+  return 'http://localhost:3000';
 };
+
+export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
+
+/** Los endpoints de branding viven en `/api` (sin versión), como parte del contrato multi-tenant. */
+export const getBrandingBaseUrl = (): string => `${getApiOrigin()}/api`;
 
 export async function fallbackMockFetch(
   input: RequestInfo | URL,
