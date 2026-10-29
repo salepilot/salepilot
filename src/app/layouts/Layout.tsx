@@ -1,7 +1,7 @@
 import { Fragment, useState, useRef, useEffect } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -106,6 +106,18 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   };
 
   const { items: filteredNavItems, isRestricted: isNavRestricted } = useVisibleNavItems(isRoleAllowed);
+
+  // Prueba terminada o suscripción cancelada sin tiempo restante: el menú solo ofrece Plan,
+  // así que cualquier otra ruta del panel lleva a Plan (incluida la vuelta tras iniciar sesión).
+  const billingPath = panelPath.billing();
+  const isBillingRoute =
+    location.pathname === billingPath || location.pathname.startsWith(`${billingPath}/`);
+  const canOpenPlan = filteredNavItems.some((item) => item.path === billingPath);
+
+  if (isNavRestricted && canOpenPlan && !isBillingRoute) {
+    return <Navigate to={billingPath} replace />;
+  }
+
   const primaryMobileItems = isNavRestricted ? filteredNavItems : PRIMARY_MOBILE_NAV;
 
   const secondaryMobileItems = filteredNavItems.filter(

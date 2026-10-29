@@ -86,7 +86,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="overflow-auto max-h-80">
+        <div className="overflow-auto scrollbar-thin max-h-80">
           <Table>
             <TableHeader>
               <TableRow>
