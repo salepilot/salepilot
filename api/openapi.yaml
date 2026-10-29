@@ -1506,6 +1506,69 @@ paths:
         '403':
           $ref: '#/components/responses/403Error'
 
+  /stores/{store_id}/branding:
+    parameters:
+      - name: store_id
+        in: path
+        required: true
+        description: Identificador opaco de la tienda. Debe coincidir con el tenant del token; si no, 404.
+        schema:
+          type: string
+          example: sto_1001
+
+    get:
+      summary: Obtener los tokens de diseño (branding) de la tienda
+      description: |
+        Devuelve los tokens visuales vigentes de la tienda. Si la tienda no personalizó un valor, el
+        servidor responde con el valor por defecto del design system; nunca con `null` salvo `logoUrl`,
+        que es `null` cuando no hay logotipo. Solo el panel lee este recurso: la tienda pública recibe
+        los mismos valores dentro de `StoreConfig`.
+      operationId: getStoreBranding
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Tokens de diseño vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBranding'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+    put:
+      summary: Actualizar los tokens de diseño (branding) de la tienda
+      description: |
+        Reemplaza el conjunto completo de tokens. `version` es la leída en GET y se usa para control de
+        concurrencia: si no coincide, 409. `logoUrl: null` elimina el logotipo. Se rechazan con 422 los
+        colores que no sean hexadecimales de 3 o 6 dígitos, la tipografía fuera del catálogo permitido y
+        las URLs de logo que no sean `https`. No permite cambiar slug, dominio ni datos legales: eso vive
+        en `/store-settings`.
+      operationId: updateStoreBranding
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreBrandingUpdate'
+      responses:
+        '200':
+          description: Branding guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBranding'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   # ---------------------------------------------------------------------------
   # CANALES E INTEGRACIONES
   # ---------------------------------------------------------------------------
@@ -3605,6 +3668,63 @@ components:
           type: [string, "null"]
           format: date
 
+    StoreBranding:
+      type: object
+      required: [storeId, version, tokens, updatedAt]
+      properties:
+        storeId:
+          type: string
+          example: sto_1001
+        version:
+          type: integer
+          minimum: 1
+          description: Versión del branding para control de concurrencia; se envía de vuelta al guardar.
+          example: 4
+        tokens:
+          $ref: '#/components/schemas/StoreBrandingTokens'
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-10-29T10:00:00Z"
+
+    StoreBrandingTokens:
+      type: object
+      description: |
+        Tokens de diseño que la tienda puede personalizar. Los colores se aplican como variables CSS
+        (`--primary-color`, `--secondary-color`) y la tipografía solo dentro del catálogo permitido.
+      required: [primaryColor, accentColor, typography, logoUrl]
+      properties:
+        primaryColor:
+          type: string
+          pattern: '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'
+          example: "#0f172a"
+        accentColor:
+          type: string
+          pattern: '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'
+          example: "#2563eb"
+        typography:
+          type: string
+          enum: [system, inter, roboto, poppins]
+          example: inter
+        logoUrl:
+          type: [string, "null"]
+          format: uri
+          pattern: '^https://'
+          description: URL https del logotipo; `null` si la tienda no configuró uno.
+          example: https://cdn.ejemplo.co/logos/tienda.png
+
+    StoreBrandingUpdate:
+      type: object
+      required: [version, tokens]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: Versión leída en GET; el servidor responde 409 si no coincide.
+          example: 4
+        tokens:
+          $ref: '#/components/schemas/StoreBrandingTokens'
+
     TeamInvitation:
       type: object
       required: [id, email, role, status, invitedByName, createdAt, expiresAt]
@@ -4394,6 +4514,7 @@ components:
           example: COP
         allowedThemeTokens:
           type: object
+          description: Tokens visuales públicos de la tienda; el panel los gestiona en `/stores/{store_id}/branding`.
           properties:
             primaryColor:
               type: string
@@ -4401,6 +4522,10 @@ components:
             accentColor:
               type: string
               example: "#2563eb"
+            typography:
+              type: string
+              enum: [system, inter, roboto, poppins]
+              example: inter
         policies:
           type: object
           required: [shipping, returns, warranty, rightOfWithdrawal]
