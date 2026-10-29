@@ -176,7 +176,7 @@ Comparación 1:1 entre las rutas declaradas en `src/App.tsx` y las páginas audi
   - Resultado: `none` (**0 ocurrencias**). Cumple con la prohibición.
 - **URLs o Claves en código**:
   - `src/api/client.ts:3`: `const API_BASE = '/api';` (Proxy relativo, sin claves ni credenciales hardcodeadas).
-- **Resultado de auditoría de paquetes (`bun audit` / `pnpm audit`)**:
+- **Resultado de auditoría de paquetes (`bun audit` / `npm audit`)**:
   - Comando: `bun audit`
   - Salida:
     ```

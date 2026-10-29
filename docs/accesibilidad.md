@@ -55,7 +55,7 @@ Se realizó un análisis y refactorización exhaustiva de la aplicación (tienda
 ## 3. Resultados
 
 - **Pruebas automatizadas con `jest-axe`**: 100% de éxito en todos los componentes evaluados (0 violaciones encontradas).
-- **Compilación y Linters**: `pnpm typecheck`, `pnpm lint`, `pnpm test` pasan sin advertencias ni errores.
+- **Compilación y Linters**: `npm run typecheck`, `npm run lint`, `npm test` pasan sin advertencias ni errores.
 - **Cumplimiento WCAG 2.2 AA**:
   - 2.4.7 Focus Visible: **Pasa**
   - 2.4.11 Focus Not Obscured (Minimum): **Pasa**

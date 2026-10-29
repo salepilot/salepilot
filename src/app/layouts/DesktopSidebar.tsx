@@ -1,6 +1,6 @@
 import { ChevronsLeft } from 'lucide-react';
 import { panelPath } from '@/shared/navigation';
-import { BrandLogo, SmartLink } from '@/shared/ui';
+import { BrandLogo, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ALL_NAV_ITEMS, isNavItemActive, type NavItem } from './navigation';
 
@@ -117,6 +117,8 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
           ))}
         </ul>
       </nav>
+
+      <TrialStatus variant="card" collapsed={!isOpen} />
     </aside>
   );
 };

@@ -8,7 +8,8 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
 import { TrialBanner } from '@/shared/ui/organisms/TrialManagerBanner';
-import { SubscriptionProvider, useSubscription, Gate, evaluatePermission, type UserRole } from '@/shared/entitlements';
+import { TrialStatus } from '@/shared/ui/organisms/TrialStatus';
+import { SubscriptionProvider, EntitlementsProvider, useSubscription, Gate, evaluatePermission, type UserRole } from '@/shared/entitlements';
 import { SubscriptionPage } from '@/features/billing/pages/Subscription';
 
 const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole }));
@@ -139,7 +140,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  const renderTrialBanner = (daysLeft: number) => {
+  const renderTrial = (daysLeft: number, ui: ReactNode) => {
     server.use(
       http.get('/api/v1/billing/subscription', () =>
         HttpResponse.json({
@@ -151,23 +152,96 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
       ),
     );
     const Wrapper = makeWrapper();
+    const user = { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' };
     return render(
       <Wrapper>
-        <TrialBanner />
+        <EntitlementsProvider user={user} isAuthenticated subscription={{ plan: null, isTrialActive: true, hasFeature: () => true }}>
+          <StatusProbe />
+          {ui}
+        </EntitlementsProvider>
       </Wrapper>,
     );
   };
 
-  it('shows a fixed (not dismissible) trial notice one day before it ends', async () => {
-    renderTrialBanner(1);
-    expect(await screen.findByText(/queda 1 día de prueba|último día/i)).toBeInTheDocument();
+  const StatusProbe = () => <p data-testid="plan-status">{useSubscription().status}</p>;
+
+  it('does not repeat the running trial in the top strip (it lives in the sidebar and the pill)', async () => {
+    renderTrial(2, <TrialBanner />);
+    await waitFor(() => expect(screen.getByTestId('plan-status')).toHaveTextContent('trialing'));
+    expect(screen.queryByText(/prueba gratuita/i)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('shows the trial card with days, end date and the plan button for the owner', async () => {
+    rbac.role = 'owner';
+    renderTrial(2, <TrialStatus variant="card" />);
+    expect(await screen.findByText(/quedan 2 días/i)).toBeInTheDocument();
+    expect(screen.getByText(/termina el/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /elegir plan/i })).toHaveAttribute('href', '/subscription');
     expect(screen.queryByRole('button', { name: /cerrar/i })).toBeNull();
   });
 
-  it('lets the person dismiss the notice earlier in the trial', async () => {
-    renderTrialBanner(2);
-    expect(await screen.findByText(/2 días/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cerrar/i })).toBeInTheDocument();
+  it('says it is the last day with no alarm wording', async () => {
+    rbac.role = 'owner';
+    renderTrial(1, <TrialStatus variant="card" />);
+    expect(await screen.findByText(/último día/i)).toBeInTheDocument();
+  });
+
+  it('shows the mobile pill as a link to the plans', async () => {
+    rbac.role = 'owner';
+    renderTrial(2, <TrialStatus variant="pill" />);
+    const pill = await screen.findByRole('link', { name: /prueba gratuita/i });
+    expect(pill).toHaveAttribute('href', '/subscription');
+    expect(pill).toHaveTextContent(/prueba · 2 d/i);
+  });
+
+  it('shows the state without a plan button when the role cannot manage the plan', async () => {
+    rbac.role = 'agent';
+    renderTrial(2, <TrialStatus variant="card" />);
+    expect(await screen.findByText(/quedan 2 días/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /elegir plan/i })).toBeNull();
+  });
+
+  it('keeps an icon link with the full text when the sidebar is collapsed', async () => {
+    rbac.role = 'owner';
+    renderTrial(2, <TrialStatus variant="card" collapsed />);
+    const link = await screen.findByRole('link', { name: /prueba gratuita.*quedan 2 días/i });
+    expect(link).toHaveAttribute('href', '/subscription');
+  });
+
+  it('shows a subscription icon with the plan state when the sidebar is collapsed and there is no trial', async () => {
+    rbac.role = 'owner';
+    server.use(
+      http.get('/api/v1/billing/subscription', () =>
+        HttpResponse.json({ ...db.billingSubscription, status: 'active', serverTime: new Date().toISOString() }),
+      ),
+    );
+    const Wrapper = makeWrapper();
+    const user = { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' };
+    render(
+      <Wrapper>
+        <EntitlementsProvider user={user} isAuthenticated subscription={{ plan: null, isTrialActive: false, hasFeature: () => true }}>
+          <TrialStatus variant="card" collapsed />
+          <TrialStatus variant="card" />
+          <TrialStatus variant="pill" />
+        </EntitlementsProvider>
+      </Wrapper>,
+    );
+    const link = await screen.findByRole('link', { name: /suscripción: activo/i });
+    expect(link).toHaveAttribute('href', '/subscription');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('renders nothing for plans that are not in trial', async () => {
+    rbac.role = 'owner';
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TrialStatus variant="card" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('warns about an expired trial using the server state and links to the plans', async () => {

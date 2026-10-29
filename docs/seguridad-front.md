@@ -50,8 +50,8 @@ Este documento detalla el modelo de amenazas, la estrategia de defensa en profun
 ### F. Dependencias Comprometidas y Supply Chain Attacks
 - **Amenaza**: Inclusión de paquetes npm maliciosos con vulnerabilidades de seguridad.
 - **Mitigación**:
-  - Verificación de auditoría de paquetes en CI (`pnpm audit`).
-  - Bloqueo mediante `pnpm-lock.yaml` obligatorio con versiones fijadas.
+  - Verificación de auditoría de paquetes en CI (`npm audit`).
+  - Bloqueo mediante `package-lock.json` obligatorio con versiones fijadas.
   - Generación de SBOM (Software Bill of Materials) y escaneo continuo mediante Dependabot/Renovate.
   - Revisión estricta de licencias y ausencia absoluta de mapas de código fuente públicos (`sourcemap: false`) en compilaciones de producción.
 

@@ -19,7 +19,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { useTheme } from '@/shared/theme';
-import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
+import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar } from '@/shared/ui';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
@@ -163,6 +163,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
                 <BrandLogo variant="full" className="h-8 w-[132px]" alt={t('common.appName')} />
+                <TrialStatus variant="pill" />
               </div>
 
               <div className="hidden lg:block min-w-0">

@@ -152,7 +152,7 @@ Cada prompt incluye: **objetivo, contexto, flujo afectado, componentes afectados
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
 - Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
-- Verificación: pnpm typecheck && pnpm lint && pnpm test (mostrar solo errores).
+- Verificación: npm run typecheck && npm run lint && npm test (mostrar solo errores).
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.
 ```
 
@@ -180,7 +180,7 @@ Tabla: Punto | ¿Cumple? (SÍ/NO) | Evidencia (comando ejecutado o archivo:líne
 
 ### 1. Gente
 - [ ] Crear una rama de trabajo (por ejemplo `refactor/front-base`) y confirmar que el repositorio compila hoy.
-- [ ] Confirmar acceso al registro de paquetes (npm/pnpm) en el entorno donde se trabajará.
+- [ ] Confirmar acceso al registro de paquetes (npm) en el entorno donde se trabajará.
 - [ ] Decidir qué librerías actuales se conservan (estado, formularios, HTTP, estilos) y cuáles se adoptan de la guía. Anotarlo en `docs/decisiones.md`.
 - [ ] Crear `CLAUDE.md` con la plantilla de arriba, y las carpetas `docs/` y `docs/sesiones/`.
 - [ ] Reunir los insumos de diseño: logo, paleta, tipografías, capturas de las páginas existentes.
@@ -233,7 +233,7 @@ Entrega docs/auditoria-front.md con:
 5. Datos: cómo se consume la API hoy, manejo de errores, caché, estados de carga.
 6. Accesibilidad: problemas visibles (contraste, labels, foco, semántica).
 7. Seguridad: dónde se guarda el token, uso de localStorage, dangerouslySetInnerHTML,
-   URLs o claves en el código, resultado de pnpm audit.
+   URLs o claves en el código, resultado de npm audit.
 8. Rendimiento: tamaño del bundle, code splitting, imágenes sin optimizar.
 9. Responsive: páginas que fallan a 360 px.
 10. Por cada página, una tabla: qué tiene, qué le falta (según las especificaciones de las
@@ -260,7 +260,7 @@ No digas que terminamos hasta que todos sean SÍ.
 2. Todas las rutas definidas en el router aparecen en el informe (lista ambas y compáralas).
 3. Cada hallazgo cita archivo y línea.
 4. Los conteos de any/as/@ts-ignore se obtuvieron con un comando (muéstralo).
-5. El resultado de pnpm audit está incluido.
+5. El resultado de npm audit está incluido.
 6. Hay tabla por página con "tiene / falta / esfuerzo".
 7. Hay plan priorizado de refactor con orden y dependencias.
 8. `git status` muestra cambios únicamente dentro de docs/ (ningún código modificado).
@@ -349,7 +349,7 @@ Punto | ¿Cumple? | Evidencia. Si algún punto es NO, corrígelo y vuelve a veri
 7. env.ts valida con Zod: arranca la app sin VITE_API_BASE_URL válido y muestra el error claro, luego restáuralo.
 8. Existen los scripts dev, build, preview, typecheck, lint, test, test:e2e, gen:api y audit.
 9. Husky y lint-staged están configurados (haz un commit de prueba con un error de lint y muestra que lo bloquea).
-10. `pnpm typecheck && pnpm lint && pnpm test && pnpm build` terminan en verde.
+10. `npm run typecheck && npm run lint && npm test && npm run build` terminan en verde.
 11. Cada ruta existente de la Sesión 1 sigue cargando (lista rutas y resultado).
 12. Existe shared/i18n con catálogo es-CO tipado: una clave inexistente rompe el typecheck (demuéstralo y revierte).
 13. La regla de textos literales falla en un archivo nuevo con un texto escrito a mano (demuéstralo y revierte); los archivos pendientes de extraer están listados como deuda.
@@ -481,7 +481,7 @@ Muéstrame solo los errores al ejecutar comandos.
 Ahora revisa esto para saber si terminamos la sesión 4. Tabla Punto | ¿Cumple? | Evidencia.
 Si algún punto es NO, corrígelo y vuelve a verificar.
 1. En móvil hay barra inferior y en >=1024 px barra lateral colapsable (describe la comprobación).
-2. `pnpm build` genera chunks separados por feature (muestra los nombres y tamaños).
+2. `npm run build` genera chunks separados por feature (muestra los nombres y tamaños).
 3. RequireAuth redirige sin sesión y RequireRole muestra 403 con un rol insuficiente (tests).
 4. Existen ErrorBoundary global y por ruta; provoca un error en una página y muestra que no tumba el resto.
 5. Existen las páginas 404, 403 y sin conexión.
@@ -734,7 +734,7 @@ Si algún punto es NO, corrígelo y vuelve a verificar.
 7. No quedan useEffect que traigan datos (muestra el grep).
 8. El número de handlers coincide con el número de operaciones del OpenAPI (muestra ambas cifras).
 9. El script de validación de respuestas mock contra el OpenAPI pasa.
-10. `pnpm build` con VITE_API_MOCKING=false no contiene "msw" en el bundle (muestra el comando).
+10. `npm run build` con VITE_API_MOCKING=false no contiene "msw" en el bundle (muestra el comando).
 11. Con VITE_API_MOCKING=true toda página existente carga datos y se puede navegar.
 12. El panel de desarrollo cambia la cuenta entre trialing (día 1, 8, 11 y último día), trial_expired,
     free, past_due y canceled, y entre consumo 80 % y 100 %; el reloj simulado del servidor difiere del
@@ -2577,7 +2577,7 @@ Dominios permitidos para conexión: <pega aquí>. Resume tu plan en 5 líneas an
   enlaces externos con rel="noopener noreferrer" y validación de protocolo (solo http, https, tel, mailto).
 - Si hay subida de archivos: validar tipo y tamaño en el cliente (sin confiar solo en eso).
 - Sin secretos, sin source maps públicos en producción, sin console con datos de usuario.
-- Dependencias: pnpm audit en CI, Renovate o Dependabot, lockfile obligatorio, versiones fijadas,
+- Dependencias: npm audit en CI, Renovate o Dependabot, lockfile obligatorio, versiones fijadas,
   revisión de licencias y SBOM generado.
 - CSRF: documenta el contrato con el backend (SameSite + cabecera personalizada).
 - Prueba gratuita y pagos: el acceso lo decide siempre el backend (el front no confía en su reloj ni
@@ -2621,7 +2621,7 @@ Si algún punto es NO, corrígelo y vuelve a verificar.
 6. `grep` de dangerouslySetInnerHTML, eval y new Function en src/ devuelve 0.
 7. No hay secretos en el repositorio ni en el bundle (muestra la búsqueda y el escáner de secretos).
 8. Los source maps no se publican en producción (muestra la configuración).
-9. pnpm audit sin vulnerabilidades altas o críticas; hay Renovate/Dependabot, lockfile y SBOM.
+9. npm audit sin vulnerabilidades altas o críticas; hay Renovate/Dependabot, lockfile y SBOM.
 10. Open redirect probado: destino externo rechazado (test).
 11. Trial y pagos: una URL de checkout o portal con dominio no permitido se rechaza (test); `grep` de
     campos de tarjeta (number, cvc, cvv, expiry) en src/ devuelve 0; cambiar el reloj del navegador
