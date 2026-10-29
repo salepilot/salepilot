@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { db } from './db';
+import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
@@ -76,35 +77,12 @@ export const handlers = [
     return HttpResponse.json(db.botConfig);
   }),
 
-  // 31. GET /metrics/summary
+  // 31. GET /metrics/summary: se calcula sobre los pedidos y conversaciones del mock
   http.get('/api/v1/metrics/summary', ({ request }) => {
-    const range = new URL(request.url).searchParams.get('range') ?? '7d';
-    const days = range === '90d' ? 90 : range === '30d' ? 30 : 7;
-    const ticketCop = 130000;
-    const dailySeries = Array.from({ length: days }, (_, index) => {
-      const sales = 3 + ((index * 7) % 6);
-      return {
-        date: new Date(Date.now() - (days - 1 - index) * 86400000).toISOString().slice(0, 10),
-        conversations: 20 + ((index * 5) % 15),
-        sales,
-        revenueCop: sales * ticketCop,
-      };
-    });
-    const sum = (key: 'conversations' | 'sales' | 'revenueCop') => dailySeries.reduce((total, day) => total + day[key], 0);
-    const metric = (current: number, previous: number) => ({
-      current,
-      previous,
-      changePercentage: previous === 0 ? 0 : Math.round(((current - previous) / previous) * 1000) / 10,
-    });
-    return HttpResponse.json({
-      kpis: {
-        totalConversations: metric(sum('conversations'), Math.round(sum('conversations') * 0.85)),
-        closedSales: metric(sum('sales'), Math.round(sum('sales') * 0.8)),
-        totalRevenueCop: metric(sum('revenueCop'), Math.round(sum('revenueCop') * 0.8)),
-        avgResponseTimeSeconds: metric(42, 55),
-      },
-      dailySeries,
-    });
+    const range = parseRange(new URL(request.url).searchParams.get('range'));
+    return HttpResponse.json(
+      buildMetricsSummary({ orders: db.orders, conversations: db.conversations, messages: db.conversationMessages, range }),
+    );
   }),
 
   // 32. GET /billing/plans

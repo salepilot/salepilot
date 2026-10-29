@@ -73,6 +73,14 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
   });
 
   it('colors a lower response time as good news and says so to screen readers', async () => {
+    server.use(
+      http.get('/api/v1/metrics/summary', () =>
+        HttpResponse.json({
+          ...emptyMetrics,
+          kpis: { ...emptyMetrics.kpis, avgResponseTimeSeconds: { current: 42, previous: 55, changePercentage: -23.6 } },
+        }),
+      ),
+    );
     renderAt('/');
     const text = await screen.findByText(/baja 23[.,]6 % frente al periodo anterior/i);
     expect(text.closest('p')?.className).toContain('success');
