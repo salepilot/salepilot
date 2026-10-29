@@ -8,6 +8,8 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { t } from '@/shared/i18n';
 import { mapToMoney } from '@/shared/commerce/mappers';
+import { firstParagraph } from '@/shared/commerce/policies';
+import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage';
 import { CategoryPage } from '@/features/storefront/pages/CategoryPage';
 import { AuthProvider } from '@/features/auth/model/AuthContext';
 import { RealtimeProvider } from '@/shared/realtime';
@@ -110,5 +112,52 @@ describe('Tienda: prioridad media del recorrido', () => {
     fireEvent.click(screen.getByRole('button', { name: /agregar al carrito/i }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/p/oso-peluche-lazo-rojo'));
     expect([...db.carts.values()].every((cart) => cart.lines.length === 0)).toBe(true);
+  });
+});
+
+describe('Tienda: prioridad baja del recorrido', () => {
+  beforeEach(() => {
+    db.reset();
+    localStorage.clear();
+  });
+  afterEach(() => cleanup());
+
+  it('13. la ficha no repite el plazo de entrega y el punto de disponibilidad no parpadea', async () => {
+    const settings = db.storeSettings;
+    server.use(
+      http.get('/api/v1/store/config', () =>
+        HttpResponse.json({
+          businessName: 'La Juguetería',
+          logoUrl: '',
+          currency: 'COP',
+          allowedThemeTokens: {},
+          policies: settings.policies,
+          legalData: settings.legalData,
+          pqrChannelUrl: settings.pqrChannelUrl,
+          termsUrl: settings.termsUrl,
+          privacyUrl: settings.privacyUrl,
+          assistant: { enabled: true },
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={newClient()}>
+        <MemoryRouter initialEntries={['/p/torre-aros-arcoiris']}>
+          <Routes>
+            <Route path="/p/:slug" element={<ProductDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { level: 1, name: /torre de aros/i });
+    const shipping = firstParagraph(db.storeSettings.policies.shipping);
+    await waitFor(() => expect(screen.getAllByText(new RegExp(shipping.slice(0, 30))).length).toBe(1));
+    expect(document.querySelector('.animate-pulse')).toBeNull();
+  });
+
+  it('15. los datos legales de ejemplo llevan el nombre de la tienda', async () => {
+    const res = await fetch('/api/v1/store/config', { headers: { 'x-forwarded-host': 'la-jugueteria.localhost' } });
+    const config = (await res.json()) as { legalData: { companyName: string } };
+    expect(config.legalData.companyName).toBe('La Juguetería S.A.S.');
   });
 });
