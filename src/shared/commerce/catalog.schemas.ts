@@ -39,7 +39,3 @@ export const catalogProductInputSchema = z.object({
     }
   }
 });
-
-export const catalogProductImportSchema = z.object({
-  items: z.array(catalogProductInputSchema).min(1).max(500),
-});

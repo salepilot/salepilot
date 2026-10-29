@@ -15,7 +15,6 @@ import { OrderCard } from '@/features/orders/components/OrderCard';
 import { OrderTable } from '@/features/orders/components/OrderTable';
 import { OrderFilters } from '@/features/orders/components/OrderFilters';
 import { ProductModal } from '@/features/orders/components/ProductModal';
-import { CsvExportButton } from '@/features/orders/components/CsvExportButton';
 import { Orders } from '@/features/orders/pages/Orders';
 import type { CatalogProduct } from '@/shared/api';
 
@@ -240,10 +239,6 @@ describe('Feature: Orders Expanded Tests', () => {
       }));
     });
 
-    it('renders CsvExportButton and handles empty state notification', () => {
-      render(<CsvExportButton orders={[mockSampleOrder]} />);
-      expect(screen.getByRole('button', { name: /exportar csv/i })).toBeInTheDocument();
-    });
   });
 
   describe('Pages: Orders', () => {

@@ -170,6 +170,7 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | Exportación tras vencer la prueba | No hay exportación de datos del negocio en `trial_expired`. Los datos se conservan 60 a 90 días (lo aplica el servidor) |
 | Reportes de analítica | `analytics.export`, solo Pro y Business |
 | Límites por importación (PROPUESTA, sin medir) | Prueba 5.000 filas, Pro 50.000, Business 200.000 |
+| Interfaz | Sin pantalla propia: botones Exportar CSV e Importar CSV (`shared/dataTransfer`) en cada lista que los necesita, con un diálogo para el avance y el resultado. Solo propietario y administrador |
 | Archivos generados | Se borran a las 24 horas o tras la primera descarga correcta (PROPUESTA). El historial guarda solo metadatos, nunca el contenido |
 | Datos personales | Exportar contactos exige `see_full_pii`; las exportaciones y respaldos quedan en auditoría |
 | Fórmulas en CSV | Se neutralizan solo los textos; números reales y teléfonos válidos (columna `phone`) se escriben tal cual |

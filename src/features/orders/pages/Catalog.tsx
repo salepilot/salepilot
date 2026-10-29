@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
-import { Archive, CheckSquare, Edit, PackagePlus, Plus, Trash2, Upload, X } from 'lucide-react';
-import type { ChangeEvent } from 'react';
+import { useState } from 'react';
+import { Archive, CheckSquare, Edit, PackagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { CatalogProduct, CatalogProductInput, CatalogProductStatus } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -21,19 +20,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui';
-import { downloadCsv } from '@/shared/dataTransfer';
-import { CatalogCsvError, catalogCsvTemplate, parseCatalogCsv } from '../api/catalogCsv';
-import {
-  CATALOG_CSV_FILENAME,
-  CATALOG_CSV_TEMPLATE_FILENAME,
-  CATALOG_PRODUCT_STATUS,
-} from '../api/catalog.constants';
+import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
+import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 import {
   useAdjustCatalogInventory,
   useBulkUpdateCatalogProducts,
   useDeleteCatalogProduct,
-  useExportCatalogProducts,
-  useImportCatalogProducts,
+  useInvalidateCatalog,
   useSaveCatalogProduct,
 } from '../api/useCatalogApi';
 import { CatalogInventoryDialog } from '../components/CatalogInventoryDialog';
@@ -80,9 +73,8 @@ export const Catalog = () => {
   const deleteProduct = useDeleteCatalogProduct();
   const bulkUpdate = useBulkUpdateCatalogProducts();
   const inventoryAdjustment = useAdjustCatalogInventory();
-  const importProducts = useImportCatalogProducts();
-  const exportProducts = useExportCatalogProducts();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const invalidateCatalog = useInvalidateCatalog();
+  const exportFilters = compactFilters({ q: filters.search, status: filters.status, categoryId: filters.categoryId, collectionId: filters.collectionId });
   const [isProductEditorOpen, setIsProductEditorOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<CatalogProduct>();
   const [editorKey, setEditorKey] = useState(0);
@@ -102,7 +94,6 @@ export const Catalog = () => {
     values?: Record<string, string | number>;
   } | null>(null);
   const [notice, setNotice] = useState('');
-  const [importErrors, setImportErrors] = useState<{ row: number; message: string }[]>([]);
 
   const updateSelectedIds = (update: (current: string[]) => string[]) =>
     setSelection((current) => ({
@@ -179,57 +170,6 @@ export const Catalog = () => {
     if (!inventoryProduct) return;
     await inventoryAdjustment.mutateAsync({ id: inventoryProduct.id, variantId, delta, reason });
     setNotice(t('catalog.adjustmentSaved'));
-  };
-
-  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file) return;
-    setActionError(null);
-    setNotice('');
-    setImportErrors([]);
-    try {
-      const input = await parseCatalogCsv(file);
-      const result = await importProducts.mutateAsync(input);
-      setNotice(t(result.errors.length > 0 ? 'catalog.importPartial' : 'catalog.importCompleted', {
-        count: result.importedCount,
-      }));
-      setImportErrors(result.errors);
-    } catch (importError) {
-      if (importError instanceof CatalogCsvError) {
-        if (importError.reason === 'invalidFile') {
-          setActionError({ error: null, fallback: 'catalog.csvInvalidFile' });
-        } else if (importError.reason === 'invalidRow') {
-          setActionError({ error: null, fallback: 'catalog.csvInvalidData', values: { row: importError.row ?? 0 } });
-        } else if (importError.reason === 'inconsistentProduct') {
-          setActionError({
-            error: null,
-            fallback: 'catalog.csvInconsistentProduct',
-            values: { row: importError.row ?? 0 },
-          });
-        } else if (importError.reason === 'duplicateSku') {
-          setActionError({
-            error: null,
-            fallback: 'catalog.csvDuplicateSku',
-            values: { row: importError.row ?? 0 },
-          });
-        } else {
-          setActionError({ error: null, fallback: 'catalog.csvInvalidFormat' });
-        }
-      } else {
-        setActionError({ error: importError, fallback: 'catalog.importFailed' });
-      }
-    }
-  };
-
-  const handleExport = async () => {
-    setActionError(null);
-    try {
-      const csv = await exportProducts.mutateAsync(filters);
-      downloadCsv(CATALOG_CSV_FILENAME, csv);
-    } catch (exportError) {
-      setActionError({ error: exportError, fallback: 'catalog.exportFailed' });
-    }
   };
 
   const toggleProduct = (id: string) => {
@@ -332,16 +272,6 @@ export const Catalog = () => {
           </Button>
         </div>
       </Dialog>
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={(event) => void handleImportFile(event)}
-        accept=".csv,text/csv"
-        className="hidden"
-        tabIndex={-1}
-        aria-hidden="true"
-      />
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -352,15 +282,8 @@ export const Catalog = () => {
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('catalog.totalProducts', { count: total })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!canEdit || importProducts.isPending}>
-            <Upload size={16} aria-hidden="true" /> {t('catalog.importProducts')}
-          </Button>
-          <Button variant="outline" onClick={() => downloadCsv(CATALOG_CSV_TEMPLATE_FILENAME, catalogCsvTemplate())}>
-            {t('catalog.downloadTemplate')}
-          </Button>
-          <Button variant="outline" onClick={() => void handleExport()} isLoading={exportProducts.isPending}>
-            {t('catalog.exportProducts')}
-          </Button>
+          {canEdit && <ImportButton entity="catalog_products" onCompleted={() => void invalidateCatalog()} />}
+          <ExportButton entity="catalog_products" filters={exportFilters} />
           {canEdit && (
             <Button onClick={openNewProduct}>
               <Plus size={16} aria-hidden="true" /> {t('catalog.newProduct')}
@@ -387,11 +310,6 @@ export const Catalog = () => {
               <X size={16} aria-hidden="true" />
             </button>
           </div>
-          {importErrors.length > 0 && (
-            <ul className="mt-2 list-inside list-disc">
-              {importErrors.map((item) => <li key={`${item.row}-${item.message}`}>{t('catalog.importRowError', item)}</li>)}
-            </ul>
-          )}
         </div>
       )}
 

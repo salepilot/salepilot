@@ -1,14 +1,12 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { apiClient, type CatalogProductInput } from '@/shared/api';
+import { apiClient } from '@/shared/api';
 import { catalogKeys } from './catalog.keys';
 import {
-  CATALOG_CSV_EXPORT_ERROR,
   CATALOG_EMPTY_RESPONSE_ERROR,
   CATALOG_PAGE_SIZE,
 } from './catalog.constants';
 import type {
   CatalogBulkUpdate,
-  CatalogImportResult,
   CatalogInventoryAdjustment,
   CatalogProductFilters,
   CatalogProductsPage,
@@ -49,7 +47,7 @@ export const useCatalogTaxonomy = () =>
     },
   });
 
-const useInvalidateCatalog = () => {
+export const useInvalidateCatalog = () => {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: catalogKeys.all });
 };
@@ -106,33 +104,3 @@ export const useAdjustCatalogInventory = () => {
   });
 };
 
-export const useImportCatalogProducts = () => {
-  const invalidateCatalog = useInvalidateCatalog();
-  return useMutation({
-    mutationFn: async (items: CatalogProductInput[]): Promise<CatalogImportResult> => {
-      const { data } = await apiClient.POST('/catalog/products/import', { body: { items } });
-      if (!data) throw new Error(CATALOG_EMPTY_RESPONSE_ERROR);
-      return data;
-    },
-    onSettled: invalidateCatalog,
-  });
-};
-
-export const useExportCatalogProducts = () =>
-  useMutation({
-    mutationFn: async (filters: CatalogProductFilters): Promise<string> => {
-      const { data } = await apiClient.GET('/catalog/products/export', {
-        parseAs: 'text',
-        params: {
-          query: {
-            q: filters.search || undefined,
-            status: filters.status || undefined,
-            categoryId: filters.categoryId || undefined,
-            collectionId: filters.collectionId || undefined,
-          },
-        },
-      });
-      if (data === undefined) throw new Error(CATALOG_CSV_EXPORT_ERROR);
-      return data;
-    },
-  });

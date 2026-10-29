@@ -1,5 +1,3 @@
-/* eslint-disable i18next/no-literal-string -- CSV prefixes, MIME y BOM son identificadores del formato. */
-
 /** Un solo formato de intercambio: CSV UTF-8 con BOM para que Excel lea bien los acentos. */
 export const CSV_BOM = '﻿';
 export const CSV_MIME = 'text/csv;charset=utf-8;';

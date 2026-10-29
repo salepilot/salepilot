@@ -1,0 +1,140 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
+import { db } from '@/mocks/db';
+import { resetDevState, updateDevState } from '@/mocks/devState';
+import { ApiError, getBaseUrl } from '@/shared/api';
+import { ExportButton, ImportButton } from '@/shared/dataTransfer';
+import { mapImportJobDto } from '@/shared/dataTransfer/api/mappers';
+import type { UserRole } from '@/shared/entitlements';
+
+const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole }));
+
+vi.mock('@/shared/session', () => ({
+  useSession: () => ({
+    user: { id: 'usr_1', email: 'owner@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' },
+    isAuthenticated: true,
+  }),
+}));
+
+// jsdom y el fetch de Node no comparten FormData con archivos: la subida arma el multipart a mano.
+vi.mock('@/shared/dataTransfer/api/useDataTransfer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/dataTransfer/api/useDataTransfer')>();
+  return {
+    ...actual,
+    useCreateImport: () =>
+      useMutation({
+        mutationFn: async ({ file }: { entity: 'catalog_products' | 'orders' | 'contacts'; file: File }) => {
+          const boundary = 'b';
+          const body = [
+            `--${boundary}`,
+            'Content-Disposition: form-data; name="entity"',
+            '',
+            'catalog_products',
+            `--${boundary}`,
+            'Content-Disposition: form-data; name="file"; filename="p.csv"',
+            '',
+            await file.text(),
+            `--${boundary}--`,
+            '',
+          ].join('\r\n');
+          const response = await fetch(`${getBaseUrl()}/imports`, { method: 'POST', headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` }, body });
+          const data = await response.json();
+          if (!response.ok) throw new ApiError(response.status, data.code, data.message, data.requestId);
+          return mapImportJobDto(data);
+        },
+      }),
+  };
+});
+
+const renderWith = (ui: React.ReactNode) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+const pickFile = (content: string) => {
+  const input = document.querySelector('input[type="file"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error('No hay campo de archivo');
+  fireEvent.change(input, { target: { files: [new File([content], 'productos.csv', { type: 'text/csv' })] } });
+};
+
+describe('Botón Exportar CSV', () => {
+  beforeEach(() => {
+    db.reset();
+    resetDevState();
+    rbac.role = 'owner';
+  });
+
+  it('no aparece para quien no es propietario ni administrador', () => {
+    rbac.role = 'agent';
+    renderWith(<ExportButton entity="orders" />);
+    expect(screen.queryByRole('button', { name: /exportar csv/i })).toBeNull();
+  });
+
+  it('pide la exportación y ofrece la descarga con su vencimiento', async () => {
+    renderWith(<ExportButton entity="orders" filters={{ q: 'ana' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /exportar csv/i }));
+    const link = await screen.findByRole('link', { name: /descargar csv/i });
+    expect(link).toHaveAttribute('href', expect.stringContaining('.csv'));
+    expect(screen.getByText(/disponible hasta/i)).toBeInTheDocument();
+  });
+
+  it('con la prueba vencida explica el motivo y lleva a elegir un plan', async () => {
+    updateDevState({ subscriptionStatus: 'trial_expired' });
+    renderWith(<ExportButton entity="catalog_products" />);
+    fireEvent.click(screen.getByRole('button', { name: /exportar csv/i }));
+    expect(await screen.findByText(/tu prueba terminó/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /elegir plan/i })).toHaveAttribute('href', '/billing');
+    expect(screen.queryByRole('link', { name: /descargar csv/i })).toBeNull();
+  });
+});
+
+describe('Botón Importar CSV', () => {
+  beforeEach(() => {
+    db.reset();
+    resetDevState();
+    rbac.role = 'owner';
+  });
+
+  it('no aparece para quien no es propietario ni administrador', () => {
+    rbac.role = 'viewer';
+    renderWith(<ImportButton entity="catalog_products" />);
+    expect(screen.queryByRole('button', { name: /importar csv/i })).toBeNull();
+  });
+
+  it('revisa el archivo sin guardar, solo aplica al confirmar y avisa que terminó', async () => {
+    const onCompleted = vi.fn();
+    renderWith(<ImportButton entity="catalog_products" onCompleted={onCompleted} />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    expect(await screen.findByRole('button', { name: /descargar plantilla csv/i })).toBeInTheDocument();
+    pickFile('title,sku\nBolso,SKU-1\nCinturón,SKU-2');
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar e importar 2 filas/i }));
+    expect(await screen.findByText(/se importaron 2 filas/i)).toBeInTheDocument();
+    await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1));
+  });
+
+  it('muestra las filas con error y no deja confirmar', async () => {
+    renderWith(<ImportButton entity="catalog_products" />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    await screen.findByRole('button', { name: /elegir archivo csv/i });
+    pickFile('title,sku\nBolso,SKU-1\nsin-columnas');
+    expect(await screen.findByText(/fila 3: faltan columnas/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se guardó nada/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirmar e importar/i })).toBeNull();
+  });
+
+  it('avisa cuando el archivo supera las filas del plan', async () => {
+    renderWith(<ImportButton entity="catalog_products" />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    await screen.findByRole('button', { name: /elegir archivo csv/i });
+    const rows = Array.from({ length: 5001 }, (_, index) => `P${index},S${index}`).join('\n');
+    pickFile(`title,sku\n${rows}`);
+    expect(await screen.findByText(/supera las filas que permite tu plan/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /elegir plan/i })).toBeInTheDocument();
+  });
+});

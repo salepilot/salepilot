@@ -14,7 +14,8 @@ export type PermissionAction =
   | 'team:read'
   | 'team:manage'
   | 'billing:read'
-  | 'billing:manage';
+  | 'billing:manage'
+  | 'data:manage';
 
 const rolePermissions: Record<UserRole, PermissionAction[]> = {
   owner: [
@@ -32,6 +33,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
     'team:manage',
     'billing:read',
     'billing:manage',
+    'data:manage',
   ],
   admin: [
     'orders:read',
@@ -48,6 +50,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
     'team:manage',
     'billing:read',
     'billing:manage',
+    'data:manage',
   ],
   agent: [
     'orders:read',

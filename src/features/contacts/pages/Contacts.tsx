@@ -6,6 +6,7 @@ import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useContactsList } from '../api/useContacts';
 import { CONTACT_PARAMS } from '../api/contacts.constants';
+import { ExportButton, compactFilters } from '@/shared/dataTransfer';
 import { ContactFilters, ContactTable, ContactCard } from '../components';
 import { usePersistentSelection } from '@/shared/hooks';
 
@@ -29,12 +30,15 @@ export const Contacts: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div>
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-          <Users aria-hidden="true" className="text-[var(--color-primary)]" size={24} />
-          <span>{t('contacts.managementTitle')}</span>
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
+            <Users aria-hidden="true" className="text-[var(--color-primary)]" size={24} />
+            <span>{t('contacts.managementTitle')}</span>
+          </h1>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
+        </div>
+        <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
       </div>
 
       <ContactFilters />

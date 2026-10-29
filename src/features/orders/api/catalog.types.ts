@@ -36,11 +36,6 @@ export interface CatalogBulkUpdate {
   action: 'activate' | 'draft' | 'archive';
 }
 
-export interface CatalogImportResult {
-  importedCount: number;
-  errors: { row: number; message: string }[];
-}
-
 export interface SaveCatalogProduct {
   id?: string;
   product: CatalogProductInput;

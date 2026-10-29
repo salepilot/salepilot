@@ -5,7 +5,8 @@ import { ShoppingBag, LayoutGrid, List } from 'lucide-react';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useOrdersList } from '../api/useOrders';
-import { OrderFilters, OrderTable, OrderCard, CsvExportButton } from '../components';
+import { ExportButton, compactFilters } from '@/shared/dataTransfer';
+import { OrderFilters, OrderTable, OrderCard } from '../components';
 import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
 import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES } from '../api/orders.constants';
@@ -35,6 +36,7 @@ export const Orders: React.FC = () => {
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useOrdersList(filters);
   const allOrders = data?.pages.flatMap((page) => page.items) ?? [];
   const hasFilters = Boolean(filters.orderStatus || filters.paymentStatus || filters.q);
+  const exportFilters = compactFilters({ orderStatus: filters.orderStatus, paymentStatus: filters.paymentStatus, q: filters.q });
 
   useEffect(() => {
     h1Ref.current?.focus();
@@ -52,7 +54,7 @@ export const Orders: React.FC = () => {
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('orders.managementSubtitle')}</p>
         </div>
-        <CsvExportButton orders={allOrders} className="w-full sm:w-auto" />
+        <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
       </div>
 
       <OrderFilters />

@@ -116,7 +116,7 @@ describe('Feature: Pedidos (lista, detalle y estado)', () => {
     expect(screen.queryByRole('button', { name: /^cancelar pedido$/i })).toBeNull();
   });
 
-  it('exports a CSV only when there are rows', async () => {
+  it('offers the server-side CSV export to the owner', async () => {
     renderAt('/orders');
     const exportButton = await screen.findByRole('button', { name: /exportar csv/i });
     await waitFor(() => expect(exportButton).toBeEnabled());

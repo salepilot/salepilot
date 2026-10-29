@@ -1,8 +1,7 @@
-import Papa from 'papaparse';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import type { components } from '@/shared/api';
-import { catalogProductInputSchema, catalogProductImportSchema } from '@/shared/commerce';
+import { catalogProductInputSchema } from '@/shared/commerce';
 import { db } from './db';
 import { MOCK_TENANT_ID } from './fixtures/jugueteria/constants';
 
@@ -171,60 +170,6 @@ const getProductConflict = (input: CatalogProductInput, ignoredId?: string): str
   return collision.slug === input.slug ? 'product_slug_conflict' : 'product_sku_conflict';
 };
 
-const csvColumns = [
-  'product_id',
-  'title',
-  'slug',
-  'description_html',
-  'status',
-  'category_id',
-  'collection_ids',
-  'tags',
-  'image_urls',
-  'seo_title',
-  'seo_description',
-  'track_inventory',
-  'option_names',
-  'variant_title',
-  'sku',
-  'price_cop',
-  'compare_at_price_cop',
-  'quantity',
-  'option_values',
-];
-
-const safeCsvValue = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
-
-const exportProducts = (products: ProductFixture[]): string => {
-  const rows = products.flatMap((product) => product.variants.map((variant) => ({
-    product_id: product.id,
-    title: product.name,
-    slug: product.slug,
-    description_html: product.description,
-    status: product.status,
-    category_id: product.categoryId ?? '',
-    collection_ids: product.collectionIds.join('|'),
-    tags: product.tags.join('|'),
-    image_urls: product.images.join('|'),
-    seo_title: product.seoTitle,
-    seo_description: product.seoDescription,
-    track_inventory: String(product.trackInventory),
-    option_names: product.optionNames.join('|'),
-    variant_title: variant.name,
-    sku: variant.sku,
-    price_cop: String(variant.priceCop),
-    compare_at_price_cop: String(variant.compareAtPriceCop ?? ''),
-    quantity: String(variant.stock),
-    option_values: Object.values(variant.attributes).join('|'),
-  })));
-  return Papa.unparse(
-    rows.map((row) => Object.fromEntries(
-      Object.entries(row).map(([key, value]) => [key, safeCsvValue(value)]),
-    )),
-    { columns: csvColumns },
-  );
-};
-
 export const catalogHandlers = [
   http.get('/api/v1/catalog/products', ({ request }) => {
     const result = getFilteredProducts(request);
@@ -344,39 +289,4 @@ export const catalogHandlers = [
     return HttpResponse.json(mapProduct(updated));
   }),
 
-  http.post('/api/v1/catalog/products/import', async ({ request }) => {
-    const body = await parseRequestJson(request);
-    const parsed = catalogProductImportSchema.safeParse(body);
-    if (!parsed.success) {
-      return errorResponse(422, 'validation_failed', 'El archivo contiene datos no válidos.', 'req_catalog_import');
-    }
-    const errors: { row: number; message: string }[] = [];
-    let importedCount = 0;
-    for (const [index, input] of parsed.data.items.entries()) {
-      const conflict = getProductConflict(input);
-      if (conflict) {
-        errors.push({ row: index + 2, message: 'El identificador o SKU ya está en uso.' });
-        continue;
-      }
-      if (!hasValidTaxonomy(input)) {
-        errors.push({ row: index + 2, message: 'La categoría o colección seleccionada no existe.' });
-        continue;
-      }
-      productSequence += 1;
-      const product = createFixture(input, `prod_${Date.now()}_${productSequence}`);
-      db.products = [product, ...db.products];
-      importedCount += 1;
-    }
-    return HttpResponse.json({ importedCount, errors });
-  }),
-
-  http.get('/api/v1/catalog/products/export', ({ request }) => {
-    const result = getFilteredProducts(request);
-    if (!result.success) {
-      return errorResponse(422, 'validation_failed', 'Los filtros del catálogo no son válidos.', 'req_catalog_export');
-    }
-    return new HttpResponse(exportProducts(result.data.products), {
-      headers: { 'Content-Type': 'text/csv; charset=utf-8' },
-    });
-  }),
 ];

@@ -1328,40 +1328,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/products/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Importar productos desde un CSV validado */
-        post: operations["importCatalogProducts"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Exportar productos filtrados en CSV */
-        get: operations["exportCatalogProducts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/store/products": {
         parameters: {
             query?: never;
@@ -5733,64 +5699,6 @@ export interface operations {
             };
             404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
-        };
-    };
-    importCatalogProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    items: components["schemas"]["CatalogProductInput"][];
-                };
-            };
-        };
-        responses: {
-            /** @description Resultado de la importación */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        importedCount: number;
-                        errors: {
-                            row: number;
-                            message: string;
-                        }[];
-                    };
-                };
-            };
-            422: components["responses"]["422Error"];
-        };
-    };
-    exportCatalogProducts: {
-        parameters: {
-            query?: {
-                q?: string;
-                status?: components["schemas"]["CatalogProductStatus"];
-                categoryId?: string;
-                collectionId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Archivo CSV de productos */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/csv": string;
-                };
-            };
         };
     };
     listStoreProducts: {
