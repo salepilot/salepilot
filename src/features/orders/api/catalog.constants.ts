@@ -14,5 +14,5 @@ export const CATALOG_URL_PARAMS = {
 } as const;
 export const CATALOG_EMPTY_RESPONSE_ERROR = 'La respuesta del catálogo está vacía.';
 export const CATALOG_CSV_EXPORT_ERROR = 'No se recibió el archivo de exportación.';
-export const CATALOG_CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 export const CATALOG_CSV_FILENAME = 'salepilot-productos.csv';
+export const CATALOG_CSV_TEMPLATE_FILENAME = 'salepilot-plantilla-productos.csv';

@@ -1212,6 +1212,7 @@ export const esCO = {
     importPartial: 'Se importaron {{count}} productos; algunas filas no se procesaron.',
     importFailed: 'No se pudo importar el archivo.',
     exportFailed: 'No se pudo exportar el catálogo.',
+    downloadTemplate: 'Descargar plantilla CSV',
     csvInvalidFile: 'Selecciona un archivo CSV de hasta 5 MB.',
     csvInvalidData: 'El CSV tiene datos no válidos en la fila {{row}}.',
     csvInvalidFormat: 'No pudimos leer el archivo CSV. Usa un archivo exportado desde este catálogo.',

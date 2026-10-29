@@ -110,7 +110,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | La prueba ES el plan Gratuito y dura máximo 3 días, sin tarjeta (por ahora). No hay plan gratuito permanente: al terminar hay que elegir un plan de pago |
 | Acceso durante la prueba | Todas las funciones del plan Pro | Todas las funciones de Pro con los límites del plan Gratuito (decisión 2026-10-29) |
 | Extensión | Una sola, de 7 días, a solicitud | Sin prórroga (se eliminó del front, de los mocks y del contrato) |
-| Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | Estado `trial_expired`: sin acceso de escritura hasta elegir Pro o Business; datos conservados 60 a 90 días y exportación siempre disponible (lo aplica el servidor) |
+| Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | Estado `trial_expired`: sin acceso de escritura hasta elegir Pro o Business; datos conservados 60 a 90 días; sin exportación tras vencer la prueba (decisión 2026-10-29, ver «Importaciones y exportaciones»; lo aplica el servidor) |
 | Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | Aviso un día antes del vencimiento (correo + dentro de la app), más el aviso del último día |
 | Tarjeta | No se pide durante la prueba | |
 | Antiabuso | Captcha en el registro + una prueba por empresa, dominio o teléfono (lo aplica el backend) | |
@@ -159,6 +159,22 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 **Referencia de mercado (investigación del 29/10/2026; fuentes de terceros, confirmar en las páginas oficiales):** respond.io Starter ≈ USD 79, Growth ≈ 159 (por contactos activos y usuarios); ManyChat Pro ≈ 29 a 39 y Business ≈ 69; Botmaker 150 y 250; un proveedor colombiano de chat con IA desde $290.000 COP/mes. Pro a $91.000 (≈ USD 23) y a $136.500 (≈ USD 34) queda en el rango bajo de ManyChat; Business a $260.000 y $390.000 (≈ USD 65 y 97) queda por debajo de Botmaker. Las tarifas de WhatsApp de Meta para Colombia varían mucho según la fuente: confirmar en la tarifa oficial.
 
 **Reglas de límites:** Business se diferencia de Pro solo por cupos (decisión abierta: soporte prioritario, más historial o dejarlo así). Al exceder un límite el servidor bloquea o avisa (`plan_limit_reached`); no hay excedentes automáticos ni cambio de plan sin acción del dueño.
+
+## 7B. Importaciones y exportaciones (decisión 2026-10-29)
+
+| Tema | Decisión |
+|---|---|
+| Formato | Solo CSV (UTF-8 con BOM). Sin XLSX ni JSON por ahora |
+| Motor | Un módulo compartido (`shared/dataTransfer`); cada entidad aporta sus columnas y su validación Zod. Una feature no importa de otra |
+| Importación | Subir, validar en seco (el servidor es la fuente de verdad; el navegador solo muestra una vista previa), confirmar y aplicar como trabajo con progreso, `Idempotency-Key` y reporte de errores descargable. Plantilla CSV oficial |
+| Exportación tras vencer la prueba | No hay exportación de datos del negocio en `trial_expired`. Los datos se conservan 60 a 90 días (lo aplica el servidor) |
+| Reportes de analítica | `analytics.export`, solo Pro y Business |
+| Límites por importación (PROPUESTA, sin medir) | Prueba 5.000 filas, Pro 50.000, Business 200.000 |
+| Archivos generados | Se borran a las 24 horas o tras la primera descarga correcta (PROPUESTA). El historial guarda solo metadatos, nunca el contenido |
+| Datos personales | Exportar contactos exige `see_full_pii`; las exportaciones y respaldos quedan en auditoría |
+| Fórmulas en CSV | Se neutralizan solo los textos; números reales y teléfonos válidos (columna `phone`) se escriben tal cual |
+
+**Riesgo abierto:** impedir exportar tras vencer la prueba puede chocar con obligaciones sobre los datos de los clientes del negocio y con los términos del servicio. La gente debe confirmarlo con asesoría legal antes del lanzamiento; yo no redacto ese texto.
 
 ## 8. Contrato
 

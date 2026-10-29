@@ -21,10 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui';
-import { CatalogCsvError, parseCatalogCsv } from '../api/catalogCsv';
+import { downloadCsv } from '@/shared/dataTransfer';
+import { CatalogCsvError, catalogCsvTemplate, parseCatalogCsv } from '../api/catalogCsv';
 import {
   CATALOG_CSV_FILENAME,
-  CATALOG_CSV_MIME_TYPE,
+  CATALOG_CSV_TEMPLATE_FILENAME,
   CATALOG_PRODUCT_STATUS,
 } from '../api/catalog.constants';
 import {
@@ -225,13 +226,7 @@ export const Catalog = () => {
     setActionError(null);
     try {
       const csv = await exportProducts.mutateAsync(filters);
-      const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: CATALOG_CSV_MIME_TYPE }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = CATALOG_CSV_FILENAME;
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      downloadCsv(CATALOG_CSV_FILENAME, csv);
     } catch (exportError) {
       setActionError({ error: exportError, fallback: 'catalog.exportFailed' });
     }
@@ -359,6 +354,9 @@ export const Catalog = () => {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!canEdit || importProducts.isPending}>
             <Upload size={16} aria-hidden="true" /> {t('catalog.importProducts')}
+          </Button>
+          <Button variant="outline" onClick={() => downloadCsv(CATALOG_CSV_TEMPLATE_FILENAME, catalogCsvTemplate())}>
+            {t('catalog.downloadTemplate')}
           </Button>
           <Button variant="outline" onClick={() => void handleExport()} isLoading={exportProducts.isPending}>
             {t('catalog.exportProducts')}

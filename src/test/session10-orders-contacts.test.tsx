@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { ApiError } from '@/shared/api';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, waitFor } from './test-utils';
-import { sanitizeCsvField, generateCsv } from '@/features/orders/components/csvUtils';
+import { sanitizeCsvField, generateCsv } from '@/shared/dataTransfer';
 import { can } from '@/shared/permissions';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { DeleteContactDataDialog } from '@/features/contacts/components/DeleteContactDataDialog';
@@ -113,6 +113,14 @@ describe('Sesión 10: Pedidos y Contactos - Integration Test Suite', () => {
       expect(sanitizeCsvField('@malicious')).toBe("'@malicious");
       expect(sanitizeCsvField('\ttabulated')).toBe("'\ttabulated");
       expect(sanitizeCsvField('\rcarriage')).toBe('"' + "'\rcarriage" + '"');
+    });
+
+    it('no neutraliza números reales ni teléfonos válidos, pero sí texto que parece fórmula', () => {
+      expect(sanitizeCsvField(-500)).toBe('-500');
+      expect(sanitizeCsvField(120000)).toBe('120000');
+      expect(sanitizeCsvField('+573001234567', 'phone')).toBe('+573001234567');
+      expect(sanitizeCsvField('+1+cmd|calc', 'phone')).toBe("'+1+cmd|calc");
+      expect(sanitizeCsvField('+573001234567')).toBe("'+573001234567");
     });
 
     it('debe escapar comas y comillas adecuadamente envolviendo en comillas dobles', () => {

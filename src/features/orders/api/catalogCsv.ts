@@ -39,6 +39,9 @@ const csvRowSchema = z.object({
 const splitList = (value: string): string[] =>
   value.split('|').map((item) => item.trim()).filter(Boolean);
 
+/** Plantilla oficial: solo los encabezados que acepta la importación, en el mismo orden. */
+export const catalogCsvTemplate = (): string => Object.keys(csvRowSchema.shape).join(',');
+
 export class CatalogCsvError extends Error {
   constructor(
     readonly reason: 'invalidFile' | 'invalidCsv' | 'invalidRow' | 'inconsistentProduct' | 'duplicateSku',

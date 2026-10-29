@@ -60,5 +60,3 @@ export const ORDER_ERROR_CODES = {
 
 export const EMPTY_ORDER_ERROR = 'empty_order';
 export const CSV_FILENAME = 'pedidos.csv';
-export const CSV_BOM = '﻿';
-export const CSV_MIME = 'text/csv;charset=utf-8;';

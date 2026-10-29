@@ -73,6 +73,10 @@ Wompi y Meta cobran por uso, no por mensualidad: verificar tarifas vigentes. El 
 - **Railway Hobby a Pro:** un segundo miembro del equipo, o consumo que supere el crédito de forma sostenida.
 - **Modelo de lenguaje gratuito a pagado:** primer cliente real.
 
+## 5B. Importaciones y exportaciones
+
+Decisiones y límites en `docs/decisiones.md` (sección 7B). Lo que el backend debe ofrecer: trabajos asíncronos de exportación (CSV) con URL firmada de corta vida, importación con validación en seco y confirmación, reporte de errores, auditoría, bloqueo de exportación en `trial_expired` y límites por plan.
+
 ## 6. Pendientes antes de cerrar B0
 
 - [x] Confirmar `api/openapi.yaml` en "0.1 acordada" y las firmas en `contrato-insumos.md`.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { apiClient, type CatalogProductInput } from '@/shared/api';
 import { db } from '@/mocks/db';
-import { parseCatalogCsv } from '@/features/orders/api/catalogCsv';
+import { catalogCsvTemplate, parseCatalogCsv } from '@/features/orders/api/catalogCsv';
 
 const productInput: CatalogProductInput = {
   title: 'Bolso de prueba',
@@ -67,5 +67,14 @@ describe('Catalog management API', () => {
       reason: 'invalidRow',
       row: 2,
     });
+  });
+});
+
+describe('Plantilla CSV del catálogo', () => {
+  it('trae los encabezados que acepta la importación y no trae filas', async () => {
+    const template = catalogCsvTemplate();
+    expect(template.split(',')).toEqual(expect.arrayContaining(['title', 'slug', 'sku', 'price_cop', 'quantity']));
+    expect(template).not.toContain('\n');
+    await expect(parseCatalogCsv(new File([template], 'plantilla.csv', { type: 'text/csv' }))).rejects.toMatchObject({ reason: 'invalidCsv' });
   });
 });

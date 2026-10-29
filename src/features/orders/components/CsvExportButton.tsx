@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/shared/ui';
 import { Download } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { downloadCsv, generateCsv } from './csvUtils';
+import { downloadCsv, generateCsv, type CsvColumn } from '@/shared/dataTransfer';
 import type { OrderViewModel } from '../api/mappers';
 import { CSV_FILENAME } from '../api/orders.constants';
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
@@ -22,10 +22,10 @@ export const CsvExportButton: React.FC<CsvExportButtonProps> = ({ orders, filena
 
   const handleExport = () => {
     if (isEmpty) return;
-    const columns = [
+    const columns: CsvColumn<OrderViewModel>[] = [
       { key: CSV_KEYS.orderNumber, header: t('ordersUi.csv.colNumber') },
       { key: CSV_KEYS.customerName, header: t('ordersUi.csv.colCustomer') },
-      { key: CSV_KEYS.customerPhone, header: t('ordersUi.csv.colPhone') },
+      { key: CSV_KEYS.customerPhone, header: t('ordersUi.csv.colPhone'), kind: 'phone' },
       {
         key: CSV_KEYS.orderStatus,
         header: t('ordersUi.csv.colOrderStatus'),
