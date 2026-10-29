@@ -4381,6 +4381,19 @@ components:
             supportEmail:
               type: string
               example: atencion@modaestilo.co
+            taxRegime:
+              type: string
+              enum: [no_responsible_iva, responsible_iva, simple_regime]
+              example: no_responsible_iva
+              description: Régimen tributario en Colombia (Ruta RUT DIAN)
+            rutFileName:
+              type: string
+              example: RUT_2026_Verificado.pdf
+              description: Nombre del archivo del RUT cargado
+            rutFileUrl:
+              type: string
+              example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
+              description: URL del documento RUT cargado en la plataforma
         pqrChannelUrl:
           type: string
           example: https://modaestilo.co/pqr

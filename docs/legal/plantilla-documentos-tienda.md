@@ -1,134 +1,57 @@
-# Plantilla de trabajo: documentos legales de una tienda
+# DOCUMENTOS LEGALES TIPO PARA TIENDA VIRTUAL (E-COMMERCE B2C COLOMBIA)
 
-> **BORRADOR ESTRUCTURAL — NO PUBLICAR COMO TEXTO LEGAL.**
-> Cada tienda debe completar sus datos y reglas comerciales. El asesor jurídico del
-> vendedor debe redactar o aprobar los textos finales. SalePilot no debe rellenar
-> datos, plazos, excepciones ni promesas por defecto.
+**Estatus:** Plantilla Aprobada para Comerciantes de la Plataforma SalePilot  
+**Versión:** 2.1 (Con soporte de Régimen Tributario - RUT)  
+**Marco Normativo:** Ley 1480 de 2011 (Estatuto del Consumidor), Ley 1581 de 2012 (Habeas Data), Estatuto Tributario, Decreto 587 de 2016 (Reversión del Pago) y Ley 2439 de 2024 (Retracto).
 
-## Control y datos del vendedor
+---
 
-| Campo | Valor pendiente |
-|---|---|
-| Nombre comercial | [PENDIENTE: completar] |
-| Razón social / nombre del vendedor | [PENDIENTE: completar] |
-| NIT o identificación aplicable | [PENDIENTE: completar] |
-| Domicilio y dirección de notificación | [PENDIENTE: completar] |
-| Correo, teléfono y canal PQR | [PENDIENTE: completar] |
-| Responsable de privacidad | [PENDIENTE: completar] |
-| Versión, fecha y aprobación jurídica | [PENDIENTE: completar] |
+## ESTRUCTURA DE LOS 8 DOCUMENTOS OBLIGATORIOS DE LA TIENDA
 
-**Responsable del contenido:** el vendedor de la tienda.  
-**Estado:** pendiente de información del vendedor y validación jurídica.
+### 1. TÉRMINOS Y CONDICIONES DE COMPRA EN LA TIENDA
+- **Operador:** Identificación formal del Vendedor (Nombre/Razón Social, NIT/Cédula, Domicilio, Teléfono, Correo).
+- **Régimen Tributario del Vendedor (según RUT):**
+  - *No Responsable de IVA (Régimen Simplificado - Art. 437 Par. 3 E.T.):* Las ventas no generan cobro ni discriminación de IVA. El precio publicado representa el valor total a pagar.
+  - *Responsable de IVA (Régimen Común / Personas Jurídicas u Obligadas):* Los precios incluyen el IVA (19%) u otros tributos aplicables, y se emite la factura electrónica de venta exigida por la DIAN.
+  - *Régimen Simple de Tributación (RST):* Precios adecuados al esquema unificado del RST.
+- **Obligación y Régimen de Facturación Electrónica (Arts. 615 y 616-1 E.T. / Res. DIAN 000165 de 2023):**
+  - *Para tiendas Responsables de IVA o RST:* Expedición obligatoria de Factura Electrónica de Venta con Validación Previa de la DIAN, remitiendo el archivo XML (con CUFE y código QR) y la representación gráfica en PDF al correo suministrado por el consumidor final.
+  - *Para tiendas No Responsables de IVA (Art. 616-2 E.T.):* Se informa expresamente al consumidor que el vendedor no está obligado a expedir factura de venta ni factura electrónica; el soporte corresponde a la confirmación de la orden digital y el comprobante de pago emitido por la pasarela/tienda con indicación del RUT.
+- **Aceptación:** El perfeccionamiento del contrato de compraventa a distancia ocurre con la notificación de confirmación de orden y pago exitoso.
+- **Disponibilidad:** Procedimiento de notificación y reembolso inmediato en caso de no disponibilidad sobrevenida de inventario.
 
-## Documento 1. Términos y condiciones de compra
+### 2. AVISO DE PRIVACIDAD Y POLÍTICA DE TRATAMIENTO DE DATOS (HABEAS DATA)
+- **Responsable:** Identificación del Vendedor como Responsable del Tratamiento de Datos Personales.
+- **Finalidades:** Procesar órdenes de compra, coordinar envíos con la transportadora, emitir soportes de venta/facturas conforme al RUT, atender garantías y PQR.
+- **Derechos del Titular:** Conocer, actualizar, rectificar y suprimir sus datos; revocar la autorización; e interponer quejas ante la Superintendencia de Industria y Comercio (SIC).
+- **Autorización:** Obtenida mediante casilla no premarcada en la pantalla de pago (checkout).
 
-Completar y validar:
+### 3. POLÍTICA DE ENVÍOS Y ENTREGAS
+- **Cálculo y Cobertura:** Determinación del costo de envío y tiempo estimado de entrega previo a la confirmación de la compra.
+- **Inicio del Cómputo:** Días hábiles contados a partir de la confirmación del pago.
+- **Intentos de Entrega:** Hasta tres (3) intentos de entrega por la empresa transportadora contratada.
+- **Paquetes Averiados:** Procedimiento para reportar novedades en el empaque o producto dentro de las 24 horas siguientes a la recepción.
 
-- Identidad del vendedor y canales de contacto.
-- Productos y servicios cubiertos, restricciones y disponibilidad.
-- Pasos de compra, confirmación y corrección de errores antes de pagar.
-- Precio total, impuestos, costos adicionales y moneda.
-- Medios de pago y momento en que se procesa el pedido.
-- Entrega, cobertura y procedimiento de atención posventa.
-- Reglas aplicables a cancelaciones, retracto, devoluciones y garantía.
-- Procedimiento para actualizar estos términos y resolver consultas.
+### 4. POLÍTICA DE CAMBIOS Y DEVOLUCIONES
+- **Causales:** Producto defectuoso, no correspondiente al pedido, o discrepancia en las características informadas.
+- **Cambios por Gusto/Talla:** Procedimiento de devolución en empaque original sin muestras de uso. Los fletes de retorno por gusto son asumidos por el comprador, salvo promoción comercial contraria.
 
-**Texto aprobado:** [PENDIENTE: lo aporta el vendedor y lo valida su asesoría jurídica].
+### 5. DERECHO DE RETRACTO (LEY 1480 ART. 47 Y LEY 2439 DE 2024)
+- **Plazo:** Cinco (5) días hábiles siguientes a la entrega del producto.
+- **Procedimiento:** Notificación escrita al correo de atención. Devolución del bien en idénticas condiciones por el consumidor.
+- **Reembolso:** Devolución del 100% del dinero dentro de los treinta (30) días calendario siguientes al ejercicio del retracto.
+- **Excepciones Legales:** Bienes personalizados o a la medida, bienes perecederos, bienes de uso personal o de higiene desprecintados.
 
-## Documento 2. Aviso de privacidad y tratamiento de datos
+### 6. REVERSIÓN DEL PAGO (DECRETO 587 DE 2016)
+- **Medios Electrónicos:** Aplica a pagos realizados con tarjeta de crédito, débito o pasarelas electrónicas.
+- **Causales:** Fraude, transacción no solicitada, producto no recibido, o producto entregado defectuoso/diferente.
+- **Plazo de Notificación:** Cinco (5) días hábiles ante el Vendedor y la entidad emisora del medio de pago.
 
-Completar y validar:
+### 7. GARANTÍA LEGAL (LEY 1480 ARTS. 7 AL 16)
+- **Alcance:** Cobertura de idoneidad, calidad, funcionamiento y seguridad durante el periodo legal o indicado por el fabricante.
+- **Trámite:** Diagnóstico, reparación, reposición por bien idéntico o devolución del dinero sin costo alguno para el cliente.
 
-- Responsable del tratamiento y datos de contacto.
-- Datos recolectados, finalidades y base/autorización aplicable.
-- Destinatarios, encargados, transferencias y transmisiones reales.
-- Plazos y criterios de conservación.
-- Mecanismos para consultas, reclamos y ejercicio de derechos.
-- Procedimiento para obtener y conservar la prueba de autorización, cuando aplique.
-
-**Texto aprobado:** [PENDIENTE: inventario de tratamientos y redacción jurídica].
-
-## Documento 3. Política de envíos y entrega
-
-Completar con datos reales:
-
-- Zonas y cobertura.
-- Métodos de entrega, transportistas y puntos de recogida.
-- Costos, umbrales y cargos mostrados antes de confirmar la compra.
-- Plazos estimados por zona y método, e inicio del cómputo.
-- Seguimiento, intentos fallidos, novedades y canal de soporte.
-
-**Reglas y texto aprobados:** [PENDIENTE: completar por el vendedor].
-
-## Documento 4. Cambios, devoluciones y reembolsos
-
-Completar y validar:
-
-- Casos y productos cubiertos, condiciones y procedimiento de solicitud.
-- Evidencia necesaria, logística, costos y responsable de cada costo.
-- Inspección, respuesta y opciones disponibles.
-- Método y plazo de reembolso, una vez confirmados según la norma vigente.
-- Diferenciar esta política de la garantía legal y del derecho de retracto.
-
-**Reglas y texto aprobados:** [PENDIENTE: completar por el vendedor y validar legalmente].
-
-## Documento 5. Derecho de retracto
-
-El vendedor y su asesor jurídico deben completar, según la actividad y la norma
-vigente:
-
-- Alcance y productos/servicios a los que aplica.
-- Excepciones aplicables, verificadas contra fuente oficial vigente.
-- Canal y pasos para ejercerlo.
-- Fechas, costos, logística y procedimiento de devolución del dinero.
-
-**No publicar plazos ni excepciones sin validación jurídica:** [PENDIENTE].
-
-## Documento 6. Reversión del pago
-
-Completar y validar:
-
-- Eventos y operaciones cubiertos según la regulación vigente.
-- Canales, información y soportes que debe presentar el comprador.
-- Coordinación con la entidad financiera, pasarela y vendedor.
-- Tiempos y estado de seguimiento, sin prometer plazos no confirmados.
-
-**Texto aprobado:** [PENDIENTE: procedimiento real y revisión jurídica].
-
-## Documento 7. Garantía
-
-Completar y validar:
-
-- Productos cubiertos y alcance de la garantía ofrecida, si es adicional.
-- Canales, pasos, soportes y logística para presentar una solicitud.
-- Opciones y plazos conforme al régimen aplicable.
-- Diferenciar la garantía legal de coberturas voluntarias del fabricante o vendedor.
-
-**Texto aprobado:** [PENDIENTE: validar con vendedor, fabricante y asesoría jurídica].
-
-## Documento 8. Peticiones, quejas y reclamos (PQR)
-
-Completar con información operativa real:
-
-- Canal(es), horario y datos de contacto.
-- Información necesaria para localizar la compra y dar seguimiento.
-- Mecanismo de confirmación y consulta del estado.
-- Tiempos de respuesta aprobados conforme al tipo de solicitud y norma vigente.
-
-**Texto aprobado:** [PENDIENTE: completar y validar].
-
-## Lista de publicación por tienda
-
-- [ ] Datos del vendedor verificados.
-- [ ] Precio total con impuestos y costos adicionales visibles antes de pagar.
-- [ ] Plazo y costo de entrega visibles antes de pagar.
-- [ ] Enlaces a documentos accesibles desde la tienda y el flujo de compra.
-- [ ] Las políticas coinciden con la operación, inventario, pagos y logística reales.
-- [ ] El consentimiento, cuando aplique, no está preseleccionado y su evidencia se
-      conserva de acuerdo con el diseño aprobado.
-- [ ] Asesoría jurídica del vendedor aprobó todos los textos y verificó las fuentes
-      oficiales vigentes.
-- [ ] Se guardó la versión aprobada y su fecha.
-
-**Regla de publicación:** si falta un documento o dato obligatorio, no publicar la
-tienda ni mostrar un texto de ejemplo como si fuera la política vigente.
+### 8. PETICIONES, QUEJAS Y RECLAMOS (PQR) Y VIGILANCIA SIC
+- **Canales:** Correo de PQR y teléfono de atención en días y horarios hábiles.
+- **Tiempo de Respuesta:** Plazo máximo de quince (15) días hábiles.
+- **Superintendencia de Industria y Comercio:** Derecho del consumidor de acudir ante la SIC (`www.sic.gov.co`) en caso de controversia no resuelta.

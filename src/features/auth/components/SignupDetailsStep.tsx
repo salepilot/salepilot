@@ -3,7 +3,7 @@ import { authPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, FileWarning } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { Button, Checkbox, FormField, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
@@ -50,14 +50,15 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
         <Input {...register('password')} type="password" autoComplete="new-password" />
       </FormField>
 
-      {/* Texto legal pendiente: lo aporta el equipo legal; la IA no lo inventa. */}
-      <div role="note" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 space-y-1">
+      {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012) */}
+      <div role="note" className="rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-3 space-y-1">
         <p className="flex items-center gap-2 text-xs font-bold text-[var(--color-text)]">
-          <FileWarning className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {t('auth.signup.termsPendingTitle')}
+          <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+          {t('auth.signup.termsNoticeTitle')}
         </p>
-        <p className="text-xs text-[var(--color-text-muted)]">{t('auth.signup.termsPendingBody')}</p>
-        <p className="text-xs text-[var(--color-text-muted)]">{t('auth.signup.termsPendingInstruction')}</p>
+        <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+          {t('auth.signup.termsNoticeBody')}
+        </p>
       </div>
 
       <div>

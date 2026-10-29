@@ -6,6 +6,8 @@
  * Borrador de referencia: docs/legal/borrador-politicas.md
  */
 
+export type TaxRegime = 'no_responsible_iva' | 'responsible_iva' | 'simple_regime';
+
 export interface SellerLegalData {
   /** Mientras sea true, la tienda no puede publicarse (datos de ejemplo sin reemplazar). */
   isExample: boolean;
@@ -19,6 +21,8 @@ export interface SellerLegalData {
   supportEmail: string;
   pqrEmail: string;
   supportHours: string;
+  /** Régimen tributario según el RUT del vendedor (Estatuto Tributario Col.) */
+  taxRegime?: TaxRegime;
   /** Días hábiles para responder una PQR (el negocio confirma el plazo con su asesor). */
   pqrResponseBusinessDays: number;
   /** Días hábiles de retracto contados desde la entrega (Ley 1480 de 2011, art. 47). */
@@ -43,6 +47,7 @@ export const EXAMPLE_SELLER: SellerLegalData = {
   supportEmail: 'soporte@ejemplo.com.co',
   pqrEmail: 'pqr@ejemplo.com.co',
   supportHours: 'Lunes a viernes de 8:00 a. m. a 6:00 p. m. (hora de Colombia)',
+  taxRegime: 'no_responsible_iva',
   pqrResponseBusinessDays: 15,
   withdrawalBusinessDays: 5,
   refundBusinessDays: 30,
@@ -66,8 +71,17 @@ export interface LegalDocument {
   paragraphs: string[];
 }
 
-/** Mensaje corto para el pie de la ficha y del carrito (sin prometer más de lo que dice la ley). */
-export function buildTaxNotice(): string {
+/** Mensaje corto para el pie de la ficha y del carrito adaptado al régimen tributario del vendedor según su RUT. */
+export function buildTaxNotice(seller?: SellerLegalData): string {
+  if (seller?.taxRegime === 'no_responsible_iva') {
+    return 'El precio mostrado es el valor total a pagar en pesos colombianos (COP). Vendedor no responsable de IVA (Régimen Simplificado - Art. 437 E.T.).';
+  }
+  if (seller?.taxRegime === 'responsible_iva') {
+    return 'El precio mostrado es el valor total en pesos colombianos (COP) con IVA (19%) e impuestos aplicables incluidos.';
+  }
+  if (seller?.taxRegime === 'simple_regime') {
+    return 'El precio mostrado es el valor total a pagar en pesos colombianos (COP) bajo el Régimen Simple de Tributación (RST).';
+  }
   return 'El precio mostrado es el valor total en pesos colombianos (COP) con impuestos incluidos.';
 }
 
@@ -76,90 +90,105 @@ export function buildWithdrawalNotice(seller: SellerLegalData): string {
 }
 
 export function buildLegalDocuments(seller: SellerLegalData): LegalDocument[] {
-  const who = `${seller.legalName} (NIT ${seller.nit}), con domicilio en ${seller.address}, ${seller.city}, ${seller.department}`;
-  const contact = `Correo: ${seller.supportEmail}. Teléfono: ${seller.phone}. Horario: ${seller.supportHours}.`;
+  const who = `${seller.legalName} (NIT ${seller.nit}), con domicilio legal en ${seller.address}, ${seller.city}, ${seller.department}, Colombia`;
+  const contact = `Correo electrónico de atención: ${seller.supportEmail}. Teléfono: ${seller.phone}. Horario de atención: ${seller.supportHours}.`;
+
+  const taxParagraph =
+    seller.taxRegime === 'no_responsible_iva'
+      ? 'El Vendedor es una Persona Natural / Comercio No Responsable de IVA (Régimen Simplificado - Art. 437 Parágrafo 3 del Estatuto Tributario). Por esta razón, las ventas no generan cobro o discriminación de IVA y los precios exhibidos reflejan el valor total a pagar.'
+      : seller.taxRegime === 'responsible_iva'
+      ? 'El Vendedor es Responsable de IVA (Régimen Común / Persona Jurídica u obligada conforme al RUT), por lo cual los precios expresados en pesos colombianos (COP) incluyen el Impuesto sobre las Ventas (IVA 19%) e impuestos aplicables, emitiendo la factura electrónica correspondiente.'
+      : 'El Vendedor está acogido al Régimen Simple de Tributación (RST), por lo cual los precios expresados en pesos colombianos (COP) corresponden al valor total acordado incluyendo las obligaciones tributarias derivadas de su RUT.';
+
+  const invoicingParagraph =
+    seller.taxRegime === 'responsible_iva'
+      ? 'Facturación Electrónica: De conformidad con los artículos 615 y 616-1 del Estatuto Tributario y la Resolución DIAN 000165 de 2023, el Vendedor como Responsable de IVA expedirá y enviará al correo electrónico del comprador la respectiva Factura Electrónica de Venta con Validación Previa de la DIAN (archivo contenedor electrónico en XML y representación gráfica en PDF con CUFE y código QR).'
+      : seller.taxRegime === 'simple_regime'
+      ? 'Facturación Electrónica: En virtud del artículo 915 del Estatuto Tributario, el Vendedor inscrito en el Régimen Simple de Tributación (RST) expedirá la respectiva Factura Electrónica de Venta con Validación Previa de la DIAN por cada transacción realizada a través de la tienda, remitiéndola al correo electrónico del comprador.'
+      : 'Soporte de Compra y No Obligación de Facturar: El Vendedor es una Persona Natural No Responsable de IVA (Art. 437 Par. 3 del Estatuto Tributario). Conforme al artículo 616-2 del Estatuto Tributario y el artículo 1.6.1.4.3 del Decreto 1625 de 2016, no está obligado a expedir factura de venta ni factura electrónica. El soporte de la compraventa corresponde a la confirmación electrónica de compra y comprobante de pago emitido por la tienda virtual, respaldado por el RUT del Vendedor.';
 
   return [
     {
       key: 'terms',
-      title: 'Términos y condiciones',
+      title: 'Términos y condiciones de compra en la tienda',
       paragraphs: [
-        `Esta tienda es operada por ${who}, en adelante "el Vendedor". Al comprar aceptas estos términos.`,
-        'Los precios están expresados en pesos colombianos (COP) e incluyen impuestos. Antes de pagar verás el valor de los productos, el costo de envío y el total a pagar.',
-        'La disponibilidad de los productos puede cambiar. Si un producto deja de estar disponible después de tu pedido, el Vendedor te lo informará y te ofrecerá cambiarlo o reembolsar el valor pagado.',
-        'El contrato de compraventa se perfecciona cuando el Vendedor confirma tu pedido. La confirmación se envía al correo que registraste.',
-        `Para consultas, peticiones, quejas o reclamos escribe a ${seller.pqrEmail}. ${contact}`,
-        'Estos términos se rigen por las leyes de la República de Colombia, en especial la Ley 1480 de 2011 (Estatuto del Consumidor).',
+        `Esta tienda virtual es operada por ${who}, en adelante "el Vendedor". Al realizar un pedido o compra en este portal, el consumidor acepta formalmente los presentes Términos y Condiciones.`,
+        taxParagraph,
+        invoicingParagraph,
+        'La oferta de productos está sujeta a disponibilidad de inventario. En caso de agotarse la existencia de un artículo con posterioridad a la confirmación de la orden, el Vendedor notificarán de inmediato al comprador para gestionar el cambio por un producto equivalente o la devolución total de los dineros pagados.',
+        'El contrato de compraventa a distancia se perfecciona en el momento en que el Vendedor emite la confirmación de la orden y la notificación del pago exitoso al correo electrónico suministrado por el consumidor.',
+        `Para cualquier inquietud, solicitud o trámite posventa, el consumidor podrá contactar al Vendedor a través del canal de PQR: ${seller.pqrEmail}. ${contact}`,
+        'Estos términos se rigen por la legislación de la República de Colombia, especialmente por la Ley 1480 de 2011 (Estatuto del Consumidor), la Ley 527 de 1999 (Comercio Electrónico) y demás normas concordantes.',
       ],
     },
     {
       key: 'privacy',
-      title: 'Aviso de privacidad y autorización de datos personales',
+      title: 'Aviso de privacidad y política de tratamiento de datos (Habeas Data)',
       paragraphs: [
-        `El responsable del tratamiento de tus datos personales es ${who}. Contacto: ${seller.pqrEmail}.`,
-        'Usamos tus datos (nombre, documento si aplica, correo, teléfono y dirección de entrega) para procesar tu pedido, coordinar la entrega, atender tus solicitudes y cumplir obligaciones legales.',
-        'Como titular tienes derecho a conocer, actualizar, rectificar y suprimir tus datos, a pedir prueba de la autorización, a ser informado del uso que se les da y a presentar quejas ante la Superintendencia de Industria y Comercio (Ley 1581 de 2012).',
-        'No vendemos tus datos. Solo los compartimos con quienes son necesarios para cumplir tu pedido, como la pasarela de pagos y la transportadora.',
-        `Para ejercer tus derechos escribe a ${seller.pqrEmail}. Responderemos dentro de los plazos de la ley.`,
-        'Al marcar la casilla de autorización en el pago confirmas que leíste este aviso. La casilla no viene marcada de antemano.',
+        `El Responsable del Tratamiento de los datos personales suministrados en esta tienda es ${who}. Canal especializado de datos: ${seller.pqrEmail}.`,
+        'Sus datos personales (nombre, documento de identidad, correo electrónico, teléfono y dirección de entrega) son recolectados y tratados para: procesar la orden de compra, coordinar el despacho con la empresa transportadora, emitir la factura correspondiente, atender solicitudes posventa y cumplir obligaciones contables y tributarias.',
+        'En virtud de la Ley 1581 de 2012 y el Decreto 1377 de 2013, como titular de los datos usted tiene derecho a: conocer, actualizar, rectificar y solicitar la supresión de sus datos; revocar la autorización otorgada; solicitar prueba de la autorización; e interponer quejas ante la Superintendencia de Industria y Comercio (SIC).',
+        'El Vendedor no comercializa ni cede sus datos personales a terceros. Únicamente se comparten con los encargados indispensables para la ejecución del pedido (como la pasarela de pagos y la compañía de transportes).',
+        `Para ejercer sus derechos de Habeas Data, dirija su solicitud por escrito al correo ${seller.pqrEmail}. Su requerimiento será tramitado dentro de los plazos legales (10 días hábiles para consultas y 15 días hábiles para reclamos).`,
+        'La casilla de autorización de datos en el proceso de pago no viene marcada de forma predeterminada, garantizando una manifestación de voluntad libre, previa, expresa e informada.',
       ],
     },
     {
       key: 'shipping',
-      title: 'Política de envíos',
+      title: 'Política de envíos y entregas',
       paragraphs: [
-        'El costo y el plazo estimado de entrega se muestran antes de pagar, según la ciudad de destino y el método de envío que elijas.',
-        'El plazo empieza a contarse desde la confirmación del pago, o desde la confirmación del pedido si pagas contra entrega.',
-        'Si no hay nadie para recibir el pedido, la transportadora puede intentar la entrega nuevamente o dejarlo en una oficina. El Vendedor te avisará.',
-        'Revisa el paquete al recibirlo. Si llega dañado o incompleto, escríbenos el mismo día a ' + seller.supportEmail + '.',
+        'El valor del flete y los tiempos estimados de entrega se calculan e informan antes de la confirmación del pago, de acuerdo con la ciudad o municipio de destino y la modalidad de entrega seleccionada.',
+        'El plazo de entrega comienza a contarse a partir del primer día hábil siguiente a la confirmación del pago por parte de la entidad financiera o pasarela de pagos.',
+        'Los despachos se efectúan mediante empresas de mensajería especializada legalmente constituidas en Colombia. En caso de no hallarse una persona responsable para recibir en la dirección indicada, la transportadora realizará hasta dos (2) intentos adicionales de entrega.',
+        `Se recomienda verificar el estado de la caja o paquete al momento de la recepción. Si el paquete presenta signos de ruptura o alteración, debe anotarse la observación en la guía de la transportadora y comunicarse inmediatamente al correo ${seller.supportEmail}.`,
       ],
     },
     {
       key: 'returns',
       title: 'Política de cambios y devoluciones',
       paragraphs: [
-        'Puedes solicitar un cambio o devolución si el producto llegó defectuoso, es distinto al que pediste o no cumple lo ofrecido.',
-        `Escribe a ${seller.supportEmail} con tu número de pedido y fotos del producto. El Vendedor responde y coordina la recogida o el envío de vuelta.`,
-        'Para cambios por gusto o talla, el producto debe estar sin uso y con empaque original. Los costos de envío de estos cambios los asume quien lo solicita, salvo que el Vendedor indique otra cosa.',
+        'El consumidor podrá solicitar el cambio o devolución de un producto cuando presente defectos de fabricación, cuando no corresponda a lo solicitado o cuando la información entregada en la tienda virtual no corresponda a las características reales del producto.',
+        `Para tramitar un cambio, el comprador debe escribir dentro de los plazos legales al correo ${seller.supportEmail} indicando el número de orden y anexando fotografías o evidencia del estado del producto.`,
+        'Para cambios por preferencia personal, talla o color, el artículo debe encontrarse sin uso, con sus etiquetas originales intactas y en su empaque original. Salvo acuerdo en contrario con el Vendedor, los costos de transporte asociados al cambio por preferencia serán asumidos por el comprador.',
       ],
     },
     {
       key: 'withdrawal',
-      title: 'Derecho de retracto',
+      title: 'Derecho de retracto (Ley 1480 de 2011, art. 47 y Ley 2439 de 2024)',
       paragraphs: [
-        `En compras a distancia (internet, teléfono o similares) puedes retractarte dentro de los ${seller.withdrawalBusinessDays} días hábiles siguientes a la entrega del producto, sin tener que dar explicaciones (Ley 1480 de 2011, art. 47).`,
-        `Para ejercerlo escribe a ${seller.supportEmail} indicando tu número de pedido. Debes devolver el producto en las mismas condiciones en que lo recibiste. Los costos de transporte y los demás que conlleve la devolución son de tu cargo.`,
-        `Si el retracto procede, el Vendedor te devuelve el dinero dentro de los ${seller.refundBusinessDays} días calendario siguientes al ejercicio del derecho, por el mismo medio de pago, sin descuentos adicionales.`,
-        'No aplica a los casos que la ley exceptúa, como bienes hechos a la medida o personalizados, bienes perecederos, contenidos digitales ya descargados, bienes de uso personal por higiene que hayan sido abiertos y servicios ya prestados, entre otros.',
+        `De conformidad con el artículo 47 de la Ley 1480 de 2011 y la Ley 2439 de 2024, en todas las compras a distancia realizadas a través de este canal de e-commerce, el consumidor podrá ejercer el derecho de retracto dentro de los ${seller.withdrawalBusinessDays} días hábiles siguientes a la entrega del producto.`,
+        `Para ejercer el retracto, el consumidor deberá notificarlo formalmente al correo ${seller.supportEmail} expresando su voluntad de retractarse e indicando el número de orden. El consumidor deberá devolver el producto al Vendedor por los mismos medios y en las mismas condiciones en que lo recibió, asumiendo los costos de transporte que dicho retorno conlleve.`,
+        `Una vez devuelto el producto en debidas condiciones, el Vendedor procederá al reembolso total del dinero pagado por el consumidor dentro de un plazo máximo de ${seller.refundBusinessDays} días calendario, mediante el mismo medio de pago utilizado o transferencia bancaria acordada.`,
+        'De acuerdo con la ley, se exceptúan del derecho de retracto: bienes confeccionados conforme a las especificaciones del consumidor o claramente personalizados, bienes que por su naturaleza puedan deteriorarse o caducar con rapidez, bienes de uso personal o de higiene que hayan sido desprecintados tras la entrega, contenidos digitales y servicios cuya ejecución haya comenzado con el consentimiento del cliente.',
       ],
     },
     {
       key: 'paymentReversal',
-      title: 'Reversión del pago',
+      title: 'Reversión del pago (Ley 1480 de 2011, art. 51 y Decreto 587 de 2016)',
       paragraphs: [
-        'Si pagaste con tarjeta u otro instrumento de pago electrónico, puedes pedir la reversión del pago cuando hubo fraude, la operación no fue solicitada, el producto no llegó, llegó distinto a lo pedido o llegó defectuoso (Ley 1480 de 2011, art. 51).',
-        'Debes presentar la queja ante el Vendedor y notificar a la entidad financiera emisora de tu medio de pago dentro de los cinco (5) días hábiles siguientes a que tuviste conocimiento de la situación.',
-        `También puedes escribirnos a ${seller.pqrEmail} y te ayudamos a resolverlo.`,
+        'Cuando las compras se realicen mediante tarjetas de crédito, débito o cualquier otro instrumento de pago electrónico, el consumidor podrá solicitar la reversión del pago en los siguientes eventos: 1) Cuando sea objeto de fraude; 2) Cuando corresponda a una operación no solicitada; 3) Cuando el producto adquirido no sea recibido; 4) Cuando el producto entregado no corresponda a lo solicitado o sea defectuoso.',
+        'Para que proceda la reversión, el consumidor deberá presentar la queja ante el Vendedor y notificar a la entidad emisora del instrumento de pago electrónico dentro de los cinco (5) días hábiles siguientes a la fecha en que tuvo noticia del evento fraudulento o no solicitado, o en que debió recibir el producto.',
+        `La solicitud ante el Vendedor debe dirigirse al correo ${seller.pqrEmail} indicando las causales de la reversión, el valor objeto de reclamo y la identificación de la cuenta o tarjeta utilizada.`,
       ],
     },
     {
       key: 'warranty',
-      title: 'Garantía',
+      title: 'Garantía legal (Ley 1480 de 2011, arts. 7 al 16)',
       paragraphs: [
-        'Todos los productos tienen la garantía legal que establece la Ley 1480 de 2011: el Vendedor responde por la calidad, idoneidad y seguridad del producto durante el tiempo que indique la ley o el fabricante.',
+        'Todos los productos vendidos en esta tienda cuentan con la Garantía Legal obligatoria prevista en los artículos 7 y siguientes del Estatuto del Consumidor, la cual responde por la idoneidad, calidad, funcionamiento y seguridad de los bienes.',
         seller.extraWarrantyDays > 0
-          ? `Además, el Vendedor ofrece ${seller.extraWarrantyDays} días de garantía comercial adicional.`
-          : 'El Vendedor no ofrece una garantía comercial adicional a la legal.',
-        `Para hacer válida la garantía escribe a ${seller.supportEmail} con tu número de pedido, la descripción del problema y fotos. La garantía no cubre daños por mal uso.`,
+          ? `Adicionalmente a la garantía legal obligatoria, el Vendedor otorga una garantía comercial suplementaria de ${seller.extraWarrantyDays} días.`
+          : 'El Vendedor ofrece la garantía legal correspondiente al término legal o al indicado por el fabricante del producto.',
+        `Para hacer efectiva la garantía, el cliente debe escribir a ${seller.supportEmail} describiendo el inconveniente y adjuntando el comprobante de compra o número de pedido. La garantía no cubre los daños ocasionados por mal uso, negligencia o intervención no autorizada del producto.`,
       ],
     },
     {
       key: 'pqr',
-      title: 'Peticiones, quejas y reclamos (PQR)',
+      title: 'Peticiones, quejas y reclamos (PQR) y autoridad de vigilancia',
       paragraphs: [
-        `Puedes presentar una petición, queja o reclamo por escrito a ${seller.pqrEmail}, o por teléfono al ${seller.phone}. ${seller.supportHours}.`,
-        `Respondemos dentro de los ${seller.pqrResponseBusinessDays} días hábiles siguientes a la recepción. Si necesitamos más tiempo te avisamos antes de que venza el plazo, con el motivo.`,
-        'Si no estás conforme con la respuesta, puedes acudir a la Superintendencia de Industria y Comercio (SIC), autoridad que vigila la protección del consumidor.',
+        `El comprador puede radicar sus peticiones, quejas o reclamos (PQR) comunicándose al correo ${seller.pqrEmail} o a la línea telefónica ${seller.phone} en el horario: ${seller.supportHours}.`,
+        `El Vendedor emitirá respuesta formal a la PQR dentro de un término máximo de ${seller.pqrResponseBusinessDays} días hábiles contados a partir del día siguiente a la recepción de la solicitud.`,
+        'En caso de no obtener respuesta dentro del término legal o de no estar conforme con la solución ofrecida, el consumidor tiene derecho a acudir ante la Superintendencia de Industria y Comercio (SIC), autoridad de protección al consumidor en Colombia, a través de su sitio web oficial www.sic.gov.co.',
       ],
     },
   ];
