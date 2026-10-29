@@ -20,7 +20,7 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <nav className="flex items-center gap-6 overflow-x-auto pb-4 scrollbar-hide border-b border-[var(--color-border-subtle)]">
+    <nav className="flex items-center gap-6 overflow-x-auto pb-4 scrollbar-hide snap-rail border-b border-[var(--color-border-subtle)]">
       <button
         onClick={() => onSelect('')}
         aria-current={!activeCategory ? 'page' : undefined}

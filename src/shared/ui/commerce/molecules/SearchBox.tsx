@@ -82,7 +82,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
         <ul
           id="search-results"
           role="listbox"
-          className="absolute z-50 w-full bg-[var(--color-surface)] border mt-1 rounded-lg shadow-lg max-h-80 overflow-y-auto"
+          className="absolute z-50 w-full bg-[var(--color-surface)] border mt-1 rounded-lg shadow-lg max-h-80 overflow-y-auto scroll-thin"
         >
           {allSuggestions.map((item, index) => (
             <li

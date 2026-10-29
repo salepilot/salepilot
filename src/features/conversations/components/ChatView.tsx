@@ -171,7 +171,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto bg-[var(--color-surface-subtle)] p-4 lg:p-6 flex flex-col"
+        className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 lg:p-6 flex flex-col"
         role="log"
         aria-live="polite"
         aria-label={t('conversations.messages.logLabel')}

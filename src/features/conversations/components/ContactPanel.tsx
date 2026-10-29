@@ -21,7 +21,7 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
   const canSeeFullPii = checkPermission('see_full_pii').allowed;
 
   return (
-    <aside aria-label={t('conversations.contactPanel.title')} className="w-full lg:w-80 border-l border-[var(--color-border)] flex flex-col bg-[var(--color-surface)] h-full overflow-y-auto">
+    <aside aria-label={t('conversations.contactPanel.title')} className="w-full lg:w-80 border-l border-[var(--color-border)] flex flex-col bg-[var(--color-surface)] h-full overflow-y-auto scroll-thin">
       <div className="p-6 flex flex-col items-center border-b border-[var(--color-border)]">
         <div aria-hidden="true" className="w-20 h-20 rounded-3xl bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] font-bold flex items-center justify-center text-3xl mb-4 uppercase">
           {conversation.contactName.charAt(0)}

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, ListChecks } from 'lucide-react';
+import { ArrowRight, ListChecks, X } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { useSetupGuideStatus } from '../api/useSetupGuideStatus';
 import { ACTIVATION_GUIDE_PATH } from '../api/onboarding.constants';
@@ -12,9 +13,10 @@ export const SetupProgressBanner = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const { isVisible, done, total } = useSetupGuideStatus();
+  const [dismissed, setDismissed] = useState(false);
 
-  // En la propia guía la cinta sobra.
-  if (!isVisible || location.pathname === ACTIVATION_GUIDE_PATH) return null;
+  // En la propia guía la cinta sobra. El cierre vale solo para esta sesión de la pestaña: no se guarda en el navegador.
+  if (dismissed || !isVisible || location.pathname === ACTIVATION_GUIDE_PATH) return null;
 
   const progress = t('onboarding.setup.bannerProgress', { done, total });
 
@@ -30,13 +32,23 @@ export const SetupProgressBanner = () => {
         </p>
         <progress value={done} max={total} aria-label={progress} className="hidden h-1.5 w-24 sm:block" />
       </div>
-      <Link
-        to={ACTIVATION_GUIDE_PATH}
-        className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-[var(--color-primary)] hover:underline sm:min-h-0"
-      >
-        <span>{t('onboarding.setup.continue')}</span>
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-      </Link>
+      <div className="flex items-center gap-2">
+        <Link
+          to={ACTIVATION_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-[var(--color-primary)] hover:underline sm:min-h-0"
+        >
+          <span>{t('onboarding.setup.continue')}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label={t('onboarding.setup.bannerDismiss')}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] sm:min-h-8 sm:min-w-8"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </aside>
   );
 };

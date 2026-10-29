@@ -6,7 +6,7 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className = '', containerClassName = '', children, ...props }, ref) => (
-    <div className={`w-full overflow-x-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-sm scrollbar-thin scrollbar-thumb-[var(--color-border)] ${containerClassName}`}>
+    <div className={`w-full overflow-x-auto scroll-thin rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-sm scrollbar-thin scrollbar-thumb-[var(--color-border)] ${containerClassName}`}>
       <table
         ref={ref}
         className={`w-full text-left text-sm text-[var(--color-text)] whitespace-nowrap md:whitespace-normal ${className}`}

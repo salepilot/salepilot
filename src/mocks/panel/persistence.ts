@@ -18,6 +18,7 @@ const overrideSchema = z.object({
 export const persistedScenariosSchema = z.object({
   subscriptionStatus: z.enum(['trialing', 'trial_expired', 'free', 'past_due', 'canceled', 'active']),
   usagePercentage: z.number().min(0).max(100),
+  canceledDaysLeft: z.number().int().min(0).max(30).default(5),
   scenarios: z.object({
     outOfStockCheckout: z.boolean(),
     priceChangedCheckout: z.boolean(),
@@ -42,6 +43,7 @@ type PersistedScenarios = z.infer<typeof persistedScenariosSchema>;
 const pickPersisted = (state: DevState): PersistedScenarios => ({
   subscriptionStatus: state.subscriptionStatus,
   usagePercentage: state.usagePercentage,
+  canceledDaysLeft: state.canceledDaysLeft,
   scenarios: state.scenarios,
   simulateError500: state.simulateError500,
   simulateError429: state.simulateError429,

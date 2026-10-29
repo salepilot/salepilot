@@ -51,7 +51,7 @@ export const AttentionList = () => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto max-h-96">
+      <div className="flex-1 overflow-auto scrollbar-thin max-h-96">
         {items.length === 0 ? (
           <div className="p-8 text-center space-y-3">
             <MessageSquare size={24} aria-hidden="true" className="mx-auto text-[var(--color-success-text)]" />

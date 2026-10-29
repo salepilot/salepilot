@@ -90,7 +90,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         onClearFilters={onClearFilters}
       />
 
-      <div className="flex-1 overflow-y-auto divide-y divide-[var(--color-border)]">
+      <div className="flex-1 overflow-y-auto scroll-thin divide-y divide-[var(--color-border)]">
         {isLoading ? (
           <div role="status" aria-busy="true" className="p-4 space-y-3">
             <span className="sr-only">{t('common.loading')}</span>

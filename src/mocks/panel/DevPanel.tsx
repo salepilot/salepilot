@@ -1,5 +1,9 @@
-import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { z } from 'zod';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { Activity, Copy, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X, Check } from 'lucide-react';
+import { env, isMockingEnabled } from '@/shared/config/env';
+import { DEV_PANEL_SLOT_ID } from '@/shared/config/devPanelSlot';
+import { queryClient } from '@/shared/api';
 import { db } from '../db';
 import {
   BROWSER_LATENCY_MS,
@@ -8,226 +12,394 @@ import {
   subscribeDevState,
   updateDevState,
   type DevState,
-  type EndpointOverride,
 } from '../devState';
-import { persistedScenariosSchema, clearStoredScenarios } from './persistence';
+import { clearStoredScenarios } from './persistence';
+import { clearRequestLog, getRequestLogSnapshot, subscribeRequestLog } from './requestLog';
+import { Badge, PanelButton } from './controls';
+import { DataTab } from './DataTab';
+import { EnvironmentTab } from './EnvironmentTab';
+import { NetworkTab } from './NetworkTab';
+import { RequestLogTab } from './RequestLogTab';
+import { ScenariosTab } from './ScenariosTab';
+import { SessionTab } from './SessionTab';
 
-const LATENCIES = [0, 300, 1000, 3000] as const;
-const STATUSES: readonly DevState['subscriptionStatus'][] = ['trialing', 'trial_expired', 'free', 'past_due', 'canceled', 'active'];
-const METHODS: readonly EndpointOverride['method'][] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', '*'];
-const KINDS: readonly { value: EndpointOverride['kind']; label: string }[] = [
-  { value: 'empty', label: 'Vacío (lista sin datos)' },
-  { value: 'server_error', label: 'Error 500' },
-  { value: 'rate_limited', label: 'Error 429' },
-  { value: 'forbidden', label: 'Sin permiso (403)' },
-  { value: 'offline', label: 'Sin conexión' },
-  { value: 'slow', label: 'Lento (3 s)' },
-];
-const SCENARIOS: readonly (readonly [keyof DevState['scenarios'], string])[] = [
-  ['outOfStockCheckout', 'Sin stock al pagar'],
-  ['priceChangedCheckout', 'Cambió el precio'],
-  ['noCoverageAddress', 'Dirección sin cobertura'],
-  ['paymentRejected', 'Pago rechazado'],
-  ['paymentPending', 'Pago pendiente'],
-  ['timeoutCheckout', 'Tiempo agotado'],
-  ['payOnDelivery', 'Pago contra entrega'],
-];
+const TABS = [
+  { id: 'red', label: 'Red', icon: Wifi },
+  { id: 'escenarios', label: 'Escenarios', icon: FlaskConical },
+  { id: 'datos', label: 'Datos', icon: Database },
+  { id: 'registro', label: 'Registro', icon: Activity },
+  { id: 'sesion', label: 'Sesión', icon: KeyRound },
+  { id: 'entorno', label: 'Entorno', icon: Info },
+] as const;
 
-const subscriptionSchema = persistedScenariosSchema.shape.subscriptionStatus;
-const overrideKindSchema = z.enum(['offline', 'forbidden', 'server_error', 'rate_limited', 'empty', 'slow']);
-const overrideMethodSchema = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', '*']);
+type TabId = (typeof TABS)[number]['id'];
 
-const fieldClass = 'rounded border border-slate-400 bg-white px-2 py-1 text-sm text-slate-900';
+const SUBSCRIPTION_LABELS: Record<DevState['subscriptionStatus'], string> = {
+  trialing: 'Prueba',
+  trial_expired: 'Prueba terminada',
+  free: 'Gratuito',
+  past_due: 'Pago pendiente',
+  canceled: 'Cancelado',
+  active: 'Activo',
+};
 
-const Toggle = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) => (
-  <label className="flex items-center gap-2 py-1 text-sm">
-    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4" />
-    {label}
-  </label>
-);
+const FOCUSABLE_SELECTOR =
+  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="border-t border-slate-300 pt-2">
-    <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-700">{title}</h3>
-    {children}
-  </section>
-);
+const activeSignals = (state: DevState): string[] => {
+  const signals: string[] = [];
+  if (state.offline) signals.push('Sin conexión');
+  if (state.forbidden) signals.push('403 global');
+  if (state.simulateError500) signals.push('500 global');
+  if (state.simulateError429) signals.push('429 global');
+  if (state.latencyMs !== BROWSER_LATENCY_MS) signals.push(`${state.latencyMs} ms`);
+  if (state.overrides.length > 0) signals.push(`${state.overrides.length} override${state.overrides.length === 1 ? '' : 's'}`);
+  const checkout = Object.values(state.scenarios).filter(Boolean).length;
+  if (checkout > 0) signals.push(`${checkout} escenario${checkout === 1 ? '' : 's'}`);
+  if (state.subscriptionStatus !== 'trialing') signals.push(`Plan: ${SUBSCRIPTION_LABELS[state.subscriptionStatus]}`);
+  if (state.multiBusiness) signals.push('Dos negocios');
+  if (state.storeVisibleOverride) signals.push('Tienda en borrador visible');
+  return signals;
+};
+
+const buildDiagnostics = (): string => {
+  const state = getDevStateSnapshot();
+  return JSON.stringify(
+    {
+      generatedAt: new Date().toISOString(),
+      mode: import.meta.env.MODE,
+      mocking: isMockingEnabled,
+      route: window.location.pathname,
+      // Sin `storeSettings`: el diagnóstico no incluye datos del negocio aunque sean de ejemplo.
+      devState: {
+        subscriptionStatus: state.subscriptionStatus,
+        trialDay: state.trialDay,
+        canceledDaysLeft: state.canceledDaysLeft,
+        usagePercentage: state.usagePercentage,
+        serverTimeOffsetMs: state.serverTimeOffsetMs,
+        storeVisibleOverride: state.storeVisibleOverride,
+        scenarios: state.scenarios,
+        simulateError500: state.simulateError500,
+        simulateError429: state.simulateError429,
+        offline: state.offline,
+        multiBusiness: state.multiBusiness,
+        forbidden: state.forbidden,
+        overrides: state.overrides,
+        latencyMs: state.latencyMs,
+      },
+      counts: {
+        products: db.products.length,
+        orders: db.orders.length,
+        contacts: db.contacts.length,
+        conversations: db.conversations.length,
+        team: db.team.length,
+      },
+      flags: {
+        apiBaseUrl: env.VITE_API_BASE_URL,
+        appEnv: env.VITE_APP_ENV,
+        googleAuth: env.VITE_AUTH_GOOGLE_ENABLED,
+        upcomingMethods: env.VITE_AUTH_UPCOMING_METHODS_VISIBLE,
+        trialDays: env.VITE_TRIAL_DAYS,
+      },
+      recentRequests: getRequestLogSnapshot().slice(0, 25),
+    },
+    null,
+    2,
+  );
+};
 
 export const DevPanel = () => {
   const state = useSyncExternalStore(subscribeDevState, getDevStateSnapshot);
+  const logEntries = useSyncExternalStore(subscribeRequestLog, getRequestLogSnapshot, getRequestLogSnapshot);
   const [open, setOpen] = useState(false);
-  const [method, setMethod] = useState<EndpointOverride['method']>('GET');
-  const [path, setPath] = useState('');
-  const [kind, setKind] = useState<EndpointOverride['kind']>('empty');
+  const [tab, setTab] = useState<TabId>('red');
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const panelId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
 
-  const addOverride = () => {
-    const trimmed = path.trim();
-    if (!trimmed.startsWith('/')) return;
-    const override: EndpointOverride = { method, path: trimmed, kind };
-    updateDevState({ overrides: [...state.overrides, override] });
-    setPath('');
+  // El disparador vive en el header del panel si hay hueco; el cajón siempre se monta sobre la app.
+  useEffect(() => {
+    const find = () => setSlot(document.getElementById(DEV_PANEL_SLOT_ID));
+    find();
+    const observer = new MutationObserver(find);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  // Atajo global: Ctrl/Cmd + Shift + D abre o cierra el panel.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'd') {
+        event.preventDefault();
+        setOpen((value) => !value);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Al abrir, el foco entra al panel; al cerrar, vuelve al disparador.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = window.requestAnimationFrame(() => {
+      dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      previous?.focus();
+    };
+  }, [open]);
+
+  // Trampa de foco y cierre con Escape mientras el panel está abierto.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  const errorsInLog = logEntries.filter(
+    (entry) => entry.outcome === 'error' || (entry.status !== null && entry.status >= 400),
+  ).length;
+  const signals = activeSignals(state);
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? TABS.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
+    const next = TABS[nextIndex];
+    if (!next) return;
+    setTab(next.id);
+    tabRefs.current[next.id]?.focus();
   };
 
-  const resetAll = () => {
+  const copyDiagnostics = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error('sin portapapeles');
+      await navigator.clipboard.writeText(buildDiagnostics());
+      setCopyState('ok');
+    } catch {
+      setCopyState('error');
+    }
+    window.setTimeout(() => setCopyState('idle'), 2500);
+  };
+
+  const resetEverything = () => {
+    if (!confirmingReset) {
+      setConfirmingReset(true);
+      return;
+    }
     resetDevState();
     db.reset();
+    clearRequestLog();
     clearStoredScenarios();
+    queryClient.clear();
     updateDevState({ latencyMs: BROWSER_LATENCY_MS });
+    setConfirmingReset(false);
+    window.location.reload();
+  };
+
+  const trigger = (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={panelId}
+      aria-haspopup="dialog"
+      onClick={() => setOpen((value) => !value)}
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-600 bg-amber-300 px-3 py-1.5 text-xs font-bold text-amber-950 shadow-md transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1"
+    >
+      <FlaskConical size={14} aria-hidden="true" />
+      Mock · Solo desarrollo
+      {signals.length > 0 ? (
+        <span
+          aria-hidden="true"
+          className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-50"
+        >
+          {signals.length}
+        </span>
+      ) : null}
+    </button>
+  );
+
+  const draw = () => {
+    if (tab === 'red') return <NetworkTab state={state} />;
+    if (tab === 'escenarios') return <ScenariosTab state={state} />;
+    if (tab === 'datos') return <DataTab />;
+    if (tab === 'registro') return <RequestLogTab />;
+    if (tab === 'sesion') return <SessionTab />;
+    return <EnvironmentTab />;
   };
 
   return (
-    <div className="fixed bottom-20 left-2 z-[2147483000] text-slate-900 lg:bottom-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-        className="rounded-full border-2 border-amber-700 bg-amber-300 px-3 py-2 text-xs font-bold shadow"
-      >
-        Mock · Solo desarrollo
-      </button>
-      {open && (
-        <div
-          id={panelId}
-          role="region"
-          aria-label="Control de escenarios del mock (solo desarrollo)"
-          className="mt-2 max-h-[70vh] w-[min(22rem,calc(100vw-1rem))] space-y-2 overflow-y-auto rounded-lg border-2 border-amber-700 bg-amber-50 p-3 shadow-xl"
-        >
-          <Section title="Red">
-            <Toggle label="Sin conexión" checked={state.offline} onChange={(value) => updateDevState({ offline: value })} />
-            <Toggle label="Sin permiso (403 global)" checked={state.forbidden} onChange={(value) => updateDevState({ forbidden: value })} />
-            <Toggle label="Error 500 global" checked={state.simulateError500} onChange={(value) => updateDevState({ simulateError500: value })} />
-            <Toggle label="Error 429 global" checked={state.simulateError429} onChange={(value) => updateDevState({ simulateError429: value })} />
-            <label className="mt-1 flex items-center gap-2 text-sm">
-              Latencia
-              <select
-                className={fieldClass}
-                value={state.latencyMs}
-                onChange={(event) => updateDevState({ latencyMs: Number(event.target.value) })}
-              >
-                {LATENCIES.map((ms) => (
-                  <option key={ms} value={ms}>
-                    {ms} ms
-                  </option>
-                ))}
-              </select>
-            </label>
-          </Section>
-
-          <Section title="Por endpoint">
-            <div className="flex flex-wrap items-center gap-1">
-              <select
-                aria-label="Método"
-                className={fieldClass}
-                value={method}
-                onChange={(event) => setMethod(overrideMethodSchema.catch('GET').parse(event.target.value))}
-              >
-                {METHODS.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-              <input
-                aria-label="Ruta (ej. /orders/:id)"
-                placeholder="/orders"
-                className={`${fieldClass} min-w-0 flex-1`}
-                value={path}
-                onChange={(event) => setPath(event.target.value)}
+    <>
+      {slot ? createPortal(trigger, slot) : <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4">{trigger}</div>}
+      {open
+        ? createPortal(
+            <div className="fixed inset-0 z-[2147483000]">
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Cerrar panel de desarrollo"
+                onClick={() => setOpen(false)}
+                className="absolute inset-0 h-full w-full cursor-default bg-black/40"
               />
-              <select
-                aria-label="Escenario"
-                className={fieldClass}
-                value={kind}
-                onChange={(event) => setKind(overrideKindSchema.catch('empty').parse(event.target.value))}
+              <div
+                ref={dialogRef}
+                id={panelId}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`${panelId}-title`}
+                className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[27rem] sm:rounded-2xl"
               >
-                {KINDS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-              <button type="button" onClick={addOverride} className="rounded bg-slate-800 px-2 py-1 text-sm font-semibold text-white">
-                Añadir
-              </button>
-            </div>
-            <ul className="mt-1 space-y-1">
-              {state.overrides.map((item, index) => (
-                <li key={`${item.method}${item.path}${item.kind}`} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="break-all">
-                    {item.method} {item.path} → {item.kind}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Quitar ${item.method} ${item.path}`}
-                    onClick={() => updateDevState({ overrides: state.overrides.filter((_, position) => position !== index) })}
-                    className="rounded border border-slate-500 px-2 text-sm"
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Section>
+                <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-4 pb-2 pt-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-subtle)]">
+                        SalePilot · herramienta
+                      </p>
+                      <h2 id={`${panelId}-title`} className="text-base font-extrabold leading-tight text-[var(--color-text)]">
+                        Panel de desarrollo
+                      </h2>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Badge tone="warning">solo dev</Badge>
+                      <button
+                        type="button"
+                        data-autofocus
+                        aria-label="Cerrar panel de desarrollo"
+                        onClick={() => setOpen(false)}
+                        className="flex size-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  {signals.length > 0 ? (
+                    <ul aria-label="Escenarios activos" className="mt-2 flex flex-wrap gap-1">
+                      {signals.slice(0, 4).map((signal) => (
+                        <li key={signal}>
+                          <Badge tone="warning">{signal}</Badge>
+                        </li>
+                      ))}
+                      {signals.length > 4 ? <li><Badge tone="neutral">+{signals.length - 4}</Badge></li> : null}
+                    </ul>
+                  ) : null}
+                </header>
 
-          <Section title="Tienda">
-            <Toggle
-              label="Mostrar la tienda aunque esté en borrador"
-              checked={state.storeVisibleOverride}
-              onChange={(value) => updateDevState({ storeVisibleOverride: value })}
-            />
-          </Section>
+                <div
+                  role="tablist"
+                  aria-label="Secciones del panel de desarrollo"
+                  className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--color-border)] px-2 py-1.5"
+                >
+                  {TABS.map((item, index) => {
+                    const Icon = item.icon;
+                    const selected = tab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(node) => {
+                          tabRefs.current[item.id] = node;
+                        }}
+                        type="button"
+                        role="tab"
+                        id={`${panelId}-tab-${item.id}`}
+                        aria-selected={selected}
+                        aria-controls={`${panelId}-panel-${item.id}`}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => setTab(item.id)}
+                        onKeyDown={(event) => onTabKeyDown(event, index)}
+                        className={`flex min-h-8 items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                          selected
+                            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+                            : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
+                        }`}
+                      >
+                        <Icon size={13} aria-hidden="true" />
+                        {item.label}
+                        {item.id === 'registro' && errorsInLog > 0 ? (
+                          <span className="rounded-full bg-[var(--color-danger)] px-1 text-[9px] font-bold text-white">
+                            {errorsInLog}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
 
-          <Section title="Negocio">
-            <Toggle label="Persona con dos negocios (selector)" checked={state.multiBusiness} onChange={(value) => updateDevState({ multiBusiness: value })} />
-          </Section>
+                <div
+                  role="tabpanel"
+                  id={`${panelId}-panel-${tab}`}
+                  aria-labelledby={`${panelId}-tab-${tab}`}
+                  className="min-h-0 flex-1 overflow-y-auto p-4"
+                >
+                  {draw()}
+                </div>
 
-          <Section title="Compra">
-            {SCENARIOS.map(([key, label]) => (
-              <Toggle
-                key={key}
-                label={label}
-                checked={state.scenarios[key]}
-                onChange={(value) => updateDevState({ scenarios: { ...state.scenarios, [key]: value } })}
-              />
-            ))}
-          </Section>
-
-          <Section title="Plan (reflejo del servidor)">
-            <label className="flex items-center gap-2 text-sm">
-              Estado
-              <select
-                className={fieldClass}
-                value={state.subscriptionStatus}
-                onChange={(event) => updateDevState({ subscriptionStatus: subscriptionSchema.catch('trialing').parse(event.target.value) })}
-              >
-                {STATUSES.map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-1 flex items-center gap-2 text-sm">
-              Uso {state.usagePercentage}%
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={state.usagePercentage}
-                onChange={(event) => updateDevState({ usagePercentage: Number(event.target.value) })}
-              />
-            </label>
-          </Section>
-
-          <div className="flex gap-2 border-t border-slate-300 pt-2">
-            <button type="button" onClick={() => window.location.reload()} className="rounded bg-slate-800 px-2 py-1 text-sm font-semibold text-white">
-              Recargar
-            </button>
-            <button type="button" onClick={resetAll} className="rounded border border-slate-700 px-2 py-1 text-sm font-semibold">
-              Restablecer todo
-            </button>
-          </div>
-          <p className="text-xs text-slate-700">Los cambios aplican a las próximas peticiones. «Recargar» conserva los escenarios (esta pestaña).</p>
-        </div>
-      )}
-    </div>
+                <footer className="shrink-0 space-y-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyDiagnostics()}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                    >
+                      {copyState === 'ok' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                      {copyState === 'ok' ? 'Copiado' : copyState === 'error' ? 'No se pudo copiar' : 'Copiar diagnóstico'}
+                    </button>
+                    <div className="flex gap-1.5">
+                      <PanelButton onClick={() => window.location.reload()} aria-label="Recargar la aplicación">
+                        <RefreshCw size={13} aria-hidden="true" />
+                        Recargar
+                      </PanelButton>
+                      <PanelButton
+                        variant={confirmingReset ? 'danger' : 'ghost'}
+                        onClick={resetEverything}
+                        aria-label={confirmingReset ? 'Confirmar restablecimiento total' : 'Restablecer todo'}
+                      >
+                        <RotateCcw size={13} aria-hidden="true" />
+                        {confirmingReset ? '¿Confirmar?' : 'Restablecer todo'}
+                      </PanelButton>
+                    </div>
+                  </div>
+                  <p role="status" className="text-[10px] leading-snug text-[var(--color-text-subtle)]">
+                    {confirmingReset
+                      ? 'Vuelve a pulsar «¿Confirmar?» para borrar datos del mock y recargar.'
+                      : 'Los cambios aplican a las próximas peticiones. Recargar conserva los escenarios de esta pestaña; la sesión simulada vuelve al acceso.'}
+                  </p>
+                </footer>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 };

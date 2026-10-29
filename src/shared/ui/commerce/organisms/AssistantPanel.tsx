@@ -69,7 +69,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
           <X aria-hidden="true" className="w-5 h-5" />
         </IconButton>
       </div>
-      <div className="flex-1 overflow-y-auto bg-[var(--color-surface-subtle)] flex flex-col">
+      <div className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] flex flex-col">
         {children || (
           <div className="flex-1 p-4 flex flex-col justify-center items-center text-center gap-2">
             <p className="text-[var(--color-text-muted)] text-sm">{t('storefront.assistant.welcome')}</p>

@@ -32,7 +32,7 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({ replies: customRepli
         </h3>
         <IconButton icon={<X size={14} aria-hidden="true" />} variant="ghost" onClick={onClose} aria-label={t('common.close')} />
       </div>
-      <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--color-border)]">
+      <ul className="max-h-60 overflow-y-auto scroll-thin divide-y divide-[var(--color-border)]">
         {replies.map((reply) => (
           <li key={reply}>
             <button type="button" onClick={() => onSelect(reply)} className="w-full p-3 min-h-11 text-left text-sm text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]">

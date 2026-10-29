@@ -173,7 +173,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
         <span>{t('botForm.simulator.notice')}</span>
       </p>
 
-      <div ref={logRef} role="log" aria-live="polite" aria-label={t('botForm.simulator.title')} className="flex-1 overflow-y-auto bg-[var(--color-surface-subtle)] p-4 flex flex-col">
+      <div ref={logRef} role="log" aria-live="polite" aria-label={t('botForm.simulator.title')} className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 flex flex-col">
         <div className="mt-auto flex flex-col">
           {chat.messages.map((message) => (
             <React.Fragment key={message.id}>

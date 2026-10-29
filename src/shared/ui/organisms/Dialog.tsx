@@ -77,7 +77,7 @@ export const Dialog: React.FC<DialogProps> = ({
       onClick={handleBackdropClick}
       className={`w-[calc(100%-2rem)] ${DIALOG_MAX_WIDTH[maxWidth]} p-0 rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm transition-all overflow-hidden my-auto mx-auto inset-0`}
     >
-      <div className="p-5 sm:p-6 flex flex-col max-h-[85dvh] overflow-y-auto">
+      <div className="p-5 sm:p-6 flex flex-col max-h-[85dvh] overflow-y-auto scroll-thin">
         {(title || showCloseButton) && (
           <div className="flex items-start justify-between gap-4 mb-4 pb-2 border-b border-[var(--color-border-subtle)] shrink-0">
             <div>

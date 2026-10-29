@@ -45,7 +45,7 @@ export const BentoGridFeatures = () => {
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                   Bandeja Multicanal en vivo
                 </span>
-                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-hide max-w-full" role="tablist">
+                <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-hide snap-rail max-w-full" role="tablist">
                   <button
                     type="button"
                     role="tab"

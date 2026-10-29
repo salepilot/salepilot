@@ -32,7 +32,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({ context }) => {
         role="log"
         aria-live="polite"
         aria-label={t('storefront.assistant.messagesLabel')}
-        className="flex-1 overflow-y-auto p-4 space-y-4"
+        className="flex-1 overflow-y-auto scroll-thin p-4 space-y-4"
       >
         {messages.length === 0 && (
           <p className="text-center text-sm text-[var(--color-text-muted)]">{t('storefront.assistant.welcome')}</p>

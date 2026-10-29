@@ -103,7 +103,7 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
         </button>
       </div>
 
-      <div role="group" aria-label={t('conversations.views.label')} className="flex w-full gap-1 overflow-x-auto rounded-xl bg-[var(--color-surface-subtle)] p-1">
+      <div role="group" aria-label={t('conversations.views.label')} className="flex w-full gap-1 overflow-x-auto snap-rail rounded-xl bg-[var(--color-surface-subtle)] p-1">
         {views.map((item) => (
           <button
             type="button"
@@ -135,7 +135,7 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
             </button>
           )}
         </div>
-        <div role="group" aria-label={t('conversations.filters.label')} className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div role="group" aria-label={t('conversations.filters.label')} className="flex items-center gap-2 overflow-x-auto snap-rail pb-1">
           {filters.map((filter) => (
             <button
               type="button"

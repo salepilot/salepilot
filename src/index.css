@@ -348,6 +348,54 @@
   display: none;
 }
 
+/* Patrón de scroll común (panel y tienda): carril horizontal con snap; el
+   siguiente ítem asoma por el padding final y no se encadena el scroll al fondo. */
+.snap-rail {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.snap-rail > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* Scroll vertical interno: barra fina con tokens y sin encadenar al fondo. */
+.scroll-thin {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* Al estilo Shopify: la barra solo se ve al pasar el cursor o con foco dentro. */
+.scroll-thin:hover,
+.scroll-thin:focus-within {
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.scroll-thin:hover::-webkit-scrollbar-thumb,
+.scroll-thin:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snap-rail {
+    scroll-behavior: smooth;
+  }
+}
+
 .safe-padding-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
