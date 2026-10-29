@@ -61,3 +61,33 @@ export const SPINNER_SIZES = {
   md: 'w-6 h-6 border-2',
   lg: 'w-8 h-8 border-3',
 } as const;
+
+export const ICON_BASE = 'shrink-0 select-none transition-colors duration-150';
+export const ICON_DISPLAY_NAME = 'Icon';
+
+export const ICON_SIZES = {
+  xs: 'w-3.5 h-3.5',
+  sm: 'w-4 h-4',
+  md: 'w-5 h-5',
+  lg: 'w-6 h-6',
+  xl: 'w-8 h-8',
+} as const;
+
+export const ICON_NUMERIC_SIZES = {
+  xs: 14,
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 32,
+} as const;
+
+export const ICON_VARIANTS = {
+  default: 'text-current',
+  muted: 'text-[var(--color-text-muted)]',
+  primary: 'text-[var(--color-primary)]',
+  success: 'text-[var(--color-success-text)]',
+  warning: 'text-[var(--color-warning-text)]',
+  danger: 'text-[var(--color-danger)]',
+  inverse: 'text-[var(--color-text-inverse)]',
+} as const;
+

@@ -1,6 +1,6 @@
 import { ChevronsLeft } from 'lucide-react';
 import { panelPath } from '@/shared/navigation';
-import { BrandLogo, SmartLink, TrialStatus } from '@/shared/ui';
+import { BrandLogo, Icon, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { isNavItemActive, type NavItem } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
@@ -44,9 +44,11 @@ const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
           className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[var(--color-primary)]"
         />
       )}
-      <item.icon
-        className={`shrink-0 ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
-        aria-hidden
+      <Icon
+        icon={item.icon}
+        size={isOpen ? 'md' : 18}
+        variant={isActive ? 'primary' : 'muted'}
+        className={`shrink-0 transition-colors ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
       />
       {isOpen && <span className="truncate">{label}</span>}
     </SmartLink>
@@ -80,9 +82,9 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
               aria-expanded="true"
               aria-label={t('layout.collapseSidebar')}
               title={t('layout.collapseSidebar')}
-              className="ml-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] transition-colors"
+              className="ml-2 min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             >
-              <ChevronsLeft className="w-5 h-5" aria-hidden="true" />
+              <Icon icon={ChevronsLeft} size="md" />
             </button>
           </>
         ) : (
@@ -92,7 +94,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             aria-expanded="false"
             aria-label={t('layout.expandSidebar')}
             title={t('layout.expandSidebar')}
-            className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[var(--color-surface-hover)] transition-colors"
+            className="w-11 h-11 min-h-11 min-w-11 rounded-xl flex items-center justify-center hover:bg-[var(--color-surface-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             <BrandLogo variant="mark" className="h-10 w-10" />
           </button>

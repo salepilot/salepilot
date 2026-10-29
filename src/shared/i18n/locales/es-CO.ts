@@ -2839,6 +2839,13 @@ export const esCO = {
         avatars: 'Avatares',
         loaders: 'Cargadores',
       },
+      icons: {
+        title: 'Icon (Iconografía funcional)',
+        description: 'Átomo central para iconografía minimalista y funcional con Lucide, tamaños estandarizados y accesibilidad (WCAG 2.2 AA).',
+        sizes: 'Escala de tamaños',
+        variants: 'Variantes semánticas',
+        accessibleRole: 'Accesibilidad con role="img" y aria-label',
+      },
     },
     molecules: {
       title: 'Tooltip, EmptyState, ErrorState & Pagination',

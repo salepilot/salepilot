@@ -35,6 +35,13 @@
   System; sin duplicar componentes ni añadir librerías visuales.
 - WCAG 2.2 AA. Textos en español (es-CO) SIEMPRE desde el catálogo i18n (shared/i18n), nunca literales;
   formatos con Intl (COP sin decimales: maximumFractionDigits 0; America/Bogota).
+- Diseño basado en iconografía funcional (UI orientada a iconos): principio transversal de Clean UI y
+  minimalismo funcional en todas las páginas de la aplicación (panel y tienda). Se prioriza la claridad
+  cognitiva, la reducción de ruido visual y la acción directa mediante iconografía semántica consistente.
+  Todo elemento interactivo de solo icono debe cumplir accesibilidad estricta (WCAG 2.2 AA): etiqueta
+  accesible obligatoria (aria-label o título accesible descriptivo vía i18n), contraste adecuado, feedback
+  de interacción (hover/focus/active) y área táctil mínima de 44×44 px (usando IconButton y componentes de
+  shared/ui). La densidad visual se mantiene equilibrada, limpia y despejada en toda la jerarquía de componentes.
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.

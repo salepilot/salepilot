@@ -1,5 +1,5 @@
 import { ListChecks } from 'lucide-react';
-import { SmartLink } from '@/shared/ui';
+import { Icon, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSetupGuideStatus } from '../api/useSetupGuideStatus';
 import { ACTIVATION_GUIDE_PATH } from '../api/onboarding.constants';
@@ -17,7 +17,7 @@ export const SetupGuideMenuLink = ({ className, onNavigate }: SetupGuideMenuLink
 
   return (
     <SmartLink to={ACTIVATION_GUIDE_PATH} onClick={onNavigate} className={className}>
-      <ListChecks size={16} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+      <Icon icon={ListChecks} size="sm" variant="muted" />
       <span className="min-w-0 flex-1 truncate">{t('onboarding.setup.menuLink')}</span>
       <span className="shrink-0 text-[11px] font-bold text-[var(--color-primary)]">{done}/{total}</span>
     </SmartLink>

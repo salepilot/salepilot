@@ -1,7 +1,8 @@
 import React from 'react';
 import type { ChannelViewModel } from '../api/mappers';
 import { Card, Badge, Switch } from '@/shared/ui';
-import { MessageSquare, Instagram, Facebook, Globe, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { MessageSquare, Globe, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { InstagramIcon, FacebookIcon } from './channelIcons';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { CHANNEL_STATUSES } from '../channels.constants';
 
@@ -14,8 +15,8 @@ interface ChannelCardProps {
 
 const ICONS = {
   whatsapp: { Icon: MessageSquare, color: 'text-[var(--color-success-text)]' },
-  instagram: { Icon: Instagram, color: 'text-pink-600' },
-  messenger: { Icon: Facebook, color: 'text-[var(--color-primary)]' },
+  instagram: { Icon: InstagramIcon, color: 'text-pink-600' },
+  messenger: { Icon: FacebookIcon, color: 'text-[var(--color-primary)]' },
   web_chat: { Icon: Globe, color: 'text-indigo-600' },
 } as const;
 
@@ -53,7 +54,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatu
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-            <Icon aria-hidden="true" size={20} className={color} />
+            <Icon aria-hidden size={20} className={color} />
           </div>
           <div className="min-w-0">
             <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{channel.name}</h3>

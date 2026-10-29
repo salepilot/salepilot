@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Instagram, Facebook, Globe, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Globe, MessageSquare, ShieldCheck } from 'lucide-react';
+import { InstagramIcon, FacebookIcon } from './channelIcons';
 import { ApiError } from '@/shared/api';
 import { Button, Dialog, ErrorState, FormField, Input } from '@/shared/ui';
 import { t, useTranslation } from '@/shared/i18n';
@@ -21,8 +22,8 @@ const defaultNameFor = (selected: ChannelTypeValue): string => {
 
 const ICONS: Record<ChannelTypeValue, React.ElementType> = {
   whatsapp: MessageSquare,
-  instagram: Instagram,
-  messenger: Facebook,
+  instagram: InstagramIcon,
+  messenger: FacebookIcon,
   webchat: Globe,
 };
 

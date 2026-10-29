@@ -13,3 +13,4 @@ export * from './Skeleton';
 export * from './Spinner';
 export * from './SafeHtml';
 export * from './Table';
+export * from './Icon';

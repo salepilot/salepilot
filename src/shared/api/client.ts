@@ -100,26 +100,43 @@ export async function fallbackMockFetch(
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
   fetch: async (...args) => {
-    const response = await globalThis.fetch(...args);
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('text/html')) {
-      const input = args[0];
-      const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
-      const mockResponse = await fallbackMockFetch(input, init);
-      if (mockResponse) {
-        return mockResponse;
-      }
+    try {
+      const response = await globalThis.fetch(...args);
+      const contentType = response.headers.get('content-type');
+      const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
+      const isDevServer404 = response.status === 404;
 
-      const text = await response.clone().text();
-      throw new ApiError(
-        response.status || 502,
-        'html_response_error',
-        'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
-        `req_${Math.random().toString(36).substring(2, 9)}`,
-        { previewHtml: text.substring(0, 100) }
-      );
+      if (isHtmlResponse || isDevServer404) {
+        const input = args[0];
+        const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
+        const mockResponse = await fallbackMockFetch(input, init);
+        if (mockResponse) {
+          return mockResponse;
+        }
+
+        if (isHtmlResponse) {
+          const text = await response.clone().text();
+          throw new ApiError(
+            response.status || 502,
+            'html_response_error',
+            'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
+            `req_${Math.random().toString(36).substring(2, 9)}`,
+            { previewHtml: text.substring(0, 100) }
+          );
+        }
+      }
+      return response;
+    } catch (networkError) {
+      if (!(networkError instanceof ApiError)) {
+        const input = args[0];
+        const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
+        const mockResponse = await fallbackMockFetch(input, init);
+        if (mockResponse) {
+          return mockResponse;
+        }
+      }
+      throw networkError;
     }
-    return response;
   },
 });
 

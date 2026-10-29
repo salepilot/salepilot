@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Button,
   IconButton,
+  Icon,
   Input,
   Textarea,
   Select,
@@ -75,6 +76,9 @@ import {
   DS_MINI_CART_ITEM,
   DS_BREADCRUMBS,
   DS_SAMPLE,
+  DS_ICON_ACCESSIBILITY_DEMO,
+  DS_ICON_SIZES_LIST,
+  DS_ICON_VARIANTS_LIST,
 } from './designSystemShowcase.constants';
 
 type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
@@ -274,6 +278,55 @@ export const DesignSystemShowcase: React.FC = () => {
                             <Check className="w-5 h-5" />
                           </IconButton>
                           <IconButton aria-label={t('designSystem.atoms.buttons.loadingAction')} isLoading variant="primary" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Functional Iconography (Icon Atom) Section */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('designSystem.atoms.icons.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.atoms.icons.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">
+                          {t('designSystem.atoms.icons.sizes')}
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-6 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                          {DS_ICON_SIZES_LIST.map((item) => (
+                            <div key={item.size} className="flex flex-col items-center gap-1.5">
+                              <Icon icon={Sparkles} size={item.size} />
+                              <span className="text-[11px] text-[var(--color-text-muted)]">{item.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">
+                          {t('designSystem.atoms.icons.variants')}
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-6 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                          {DS_ICON_VARIANTS_LIST.map((item) => (
+                            <div key={item.variant} className="flex items-center gap-2">
+                              <Icon icon={Search} variant={item.variant} />
+                              <span className="text-xs font-medium">{item.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">
+                          {t('designSystem.atoms.icons.accessibleRole')}
+                        </h4>
+                        <div className="flex items-center gap-4 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                          <Icon icon={Package} size="md" variant="primary" aria-label={DS_ICON_ACCESSIBILITY_DEMO.label} />
+                          <span className="text-xs text-[var(--color-text-muted)]">
+                            {DS_ICON_ACCESSIBILITY_DEMO.description}
+                          </span>
                         </div>
                       </div>
                     </CardContent>

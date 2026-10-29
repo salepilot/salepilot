@@ -19,6 +19,16 @@ Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesion
 | Requisitos para publicar una tienda | Datos legales completos, políticas, 1 método de entrega, 1 método de pago y 1 producto visible | |
 | Tema visual por negocio | Sí, solo colores, tipografía permitida y logo | |
 | Tema oscuro en la primera versión (panel) | | |
+| Principio de diseño y UI global | Clean UI y minimalismo funcional con iconografía funcional / UI orientada a iconos | Principio transversal de Clean UI y minimalismo funcional en todas las páginas (panel y tienda), con diseño basado en iconografía funcional accesible (WCAG 2.2 AA) |
+
+## 1B. Principio de diseño global: UI orientada a iconos y minimalismo funcional (Clean UI)
+
+| Principio | Definición y aplicación en el front |
+|---|---|
+| **Clean UI y minimalismo funcional** | Reducción activa de la sobrecarga cognitiva y del ruido visual innecesario en todas las páginas que componen la aplicación (panel y tienda). Interfaces limpias, jerarquía visual directa y foco despejado en la tarea principal del usuario. |
+| **Iconografía funcional** | Los iconos tienen propósito semántico y operativo inequívoco (comunicar estado, filtrar, navegar, disparar acción contextual), no meramente decorativo. |
+| **Accesibilidad rigurosa (WCAG 2.2 AA)** | Todo botón o elemento interactivo de solo icono exige etiqueta accesible (`aria-label`, `title` accesible o tooltip descriptivo con textos del catálogo i18n), contraste conforme a norma y área táctil mínima de 44×44 px (`IconButton` de `shared/ui`). En acciones destructivas o críticas se preserva confirmación o texto explícito. |
+| **Estandarización en Design System** | Uso coherente de los átomos y moléculas de `shared/ui` (`IconButton`, `Badge`, `Card`, navegación, etc.) sin iconos heterogéneos ni estilos dispersos en las features. |
 
 ## 2. Librerías
 
@@ -241,3 +251,4 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | 2026-10-29 | Planes | La prueba en curso se muestra con el patrón de Shopify: tarjeta en el pie del menú lateral en escritorio (icono con los días si el menú está colapsado) y pill en el encabezado en móvil (`TrialStatus`, `shared/ui/organisms`). Tono neutro sin cierre; el último día solo cambia el texto. El botón «Elegir plan» sale solo si el rol puede gestionar el plan (`billing:manage`). La franja superior (`TrialBanner`) conserva `trial_expired`, `past_due`, `canceled`, cancelación programada y `free` | Un aviso fijo sin colores de alarma evita la urgencia artificial; el servidor decide el estado y el front lo refleja. |
 | 2026-10-29 | Herramientas | Se usa Node con npm (y `npx`) como gestor de paquetes; ya no pnpm. Sustituye la decisión del 2026-10-27 (Sesión 17). Los registros de las sesiones 12F a 19 conservan los comandos `pnpm` como historial | Decisión del equipo; `CLAUDE.md` y las guías vivas ya usan npm. Falta generar `package-lock.json` y retirar `pnpm-workspace.yaml` si existe. |
 | 2026-10-29 | Mocks | El panel de desarrollo se amplía con pestañas (Red, Escenarios, Datos, Registro, Sesión y Entorno), presets, overrides con código/demora y un registro en vivo de MSW en memoria (100 entradas, sin cuerpos) alimentado por sus eventos de ciclo de vida. El diagnóstico copiable excluye `storeSettings` y no se persiste nada nuevo: sigue valiendo solo `sessionStorage` para la configuración de escenarios | Acelera la verificación de estados de la plantilla de calidad y conserva la regla de no guardar datos de personas ni tokens; el panel sigue existiendo solo con MSW activo en modo desarrollo. |
+| 2026-10-29 | Diseño / UI | Diseño basado en iconografía funcional y UI orientada a iconos como estándar global en panel y tienda | Principio rector transversal de Clean UI y minimalismo funcional en todas las páginas de la app, reduciendo sobrecarga cognitiva y ruido visual, y optimizando la ergonomía de acción e interacción, cumpliendo WCAG 2.2 AA. |

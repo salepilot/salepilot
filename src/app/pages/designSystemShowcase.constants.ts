@@ -137,3 +137,26 @@ export const DS_SAMPLE = {
   productAlt: 'Producto de ejemplo',
   missingImageAlt: 'Imagen no disponible',
 } as const;
+
+export const DS_ICON_SIZES_LIST = [
+  { size: 'xs', label: 'xs (14px)' },
+  { size: 'sm', label: 'sm (16px)' },
+  { size: 'md', label: 'md (20px)' },
+  { size: 'lg', label: 'lg (24px)' },
+  { size: 'xl', label: 'xl (32px)' },
+] as const;
+
+export const DS_ICON_VARIANTS_LIST = [
+  { variant: 'default', label: 'Default' },
+  { variant: 'muted', label: 'Muted' },
+  { variant: 'primary', label: 'Primary' },
+  { variant: 'success', label: 'Success' },
+  { variant: 'warning', label: 'Warning' },
+  { variant: 'danger', label: 'Danger' },
+] as const;
+
+export const DS_ICON_ACCESSIBILITY_DEMO = {
+  label: 'Catálogo sincronizado',
+  description: 'Renderiza role="img" y aria-label accesible para tecnologías de asistencia.',
+} as const;
+
