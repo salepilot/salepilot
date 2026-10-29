@@ -165,6 +165,7 @@ export const StoreSettingsPage: React.FC = () => {
         <ReadinessChecklist readiness={settings.readiness} />
       </Card>
 
+      {/* Modelo vigente: una tienda por negocio, así que el tenant activo es el store_id. */}
       {user?.tenantId && (
         <Card className="p-6">
           <BrandingSection storeId={user.tenantId} canEdit={canEdit} />

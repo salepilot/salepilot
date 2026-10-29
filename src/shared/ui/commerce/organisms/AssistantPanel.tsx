@@ -64,7 +64,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
           variant="ghost"
           size="sm"
           onClick={onClose}
-          className="text-white hover:bg-[var(--color-surface)]/10 min-h-[44px] min-w-[44px]"
+          className="text-[var(--color-primary-contrast)] hover:bg-[var(--color-surface)]/10 min-h-[44px] min-w-[44px]"
         >
           <X aria-hidden="true" className="w-5 h-5" />
         </IconButton>

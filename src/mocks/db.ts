@@ -46,10 +46,23 @@ class MockDatabase {
     isCompleted: onboardingProgressFixture.isCompleted,
   };
   storeSettings: StoreSettingsState = createStoreSettingsFixture();
-  storeBranding: StoreBrandingState = createStoreBrandingFixture();
+  /** Branding por tienda: cada `store_id` tiene su propia versión y sus propios tokens. */
+  storeBrandings = new Map<string, StoreBrandingState>();
   carts = new Map<string, components['schemas']['Cart']>();
   checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
   idempotentOrders = new Map<string, Record<string, unknown>>();
+
+  getStoreBranding(storeId: string): StoreBrandingState {
+    const existing = this.storeBrandings.get(storeId);
+    if (existing) return existing;
+    const created = createStoreBrandingFixture();
+    this.storeBrandings.set(storeId, created);
+    return created;
+  }
+
+  setStoreBranding(storeId: string, branding: StoreBrandingState): void {
+    this.storeBrandings.set(storeId, branding);
+  }
 
   reset() {
     this.tenants = [...tenantsFixture];
@@ -77,7 +90,7 @@ class MockDatabase {
     this.carts.clear();
     this.checkouts.clear();
     this.storeSettings = createStoreSettingsFixture();
-    this.storeBranding = createStoreBrandingFixture();
+    this.storeBrandings.clear();
     this.idempotentOrders.clear();
   }
 }

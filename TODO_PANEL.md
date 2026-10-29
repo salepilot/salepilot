@@ -13,6 +13,7 @@ front: [`docs/decisiones.md`](docs/decisiones.md). Reglas de trabajo: [`CLAUDE.m
 
 | # | Módulo | Ruta del panel | Estado | Prioridad |
 |---|--------|----------------|--------|-----------|
+| 0 | Gestión multi-tienda | Selector de negocio/tienda | Pendiente | P1 |
 | 1 | Inicio / métricas | `/panel` | Parcial | P1 |
 | 2 | Catálogo | `/panel/catalogo` | Parcial | P0 |
 | 3 | Pedidos | `/panel/pedidos` | Parcial | P0 |
@@ -29,6 +30,25 @@ front: [`docs/decisiones.md`](docs/decisiones.md). Reglas de trabajo: [`CLAUDE.m
 | 14 | Legal y consentimiento | `/legal/*` | Parcial | P1 |
 
 ## 2. Módulos
+
+### 2.0 Gestión multi-tienda — Pendiente · P1
+
+**Objetivo:** que una persona con varios negocios/tiendas vea y administre el correcto sin mezclar
+datos ni branding.
+
+- [x] Sesión con `memberships` y `activeTenantId`; el panel lee el tenant activo del token.
+- [x] Branding aislado por `store_id` en el contrato y en los mocks (`db.getStoreBranding`).
+- [ ] `GET /stores` para listar las tiendas del tenant y resolver el `store_id` activo
+  (**falta contrato**). Hoy el panel usa `user.tenantId` como `store_id` porque el modelo vigente
+  es una tienda por negocio (ver `docs/decisiones.md`, 2026-10-28).
+- [ ] Selector de tienda en el panel cuando exista más de una; recordar la última solo como id
+  opaco en memoria o almacenamiento permitido.
+- [ ] Claves de caché por tienda (hoy `['store-config']` no incluye el host/slug).
+- [ ] Cambiar de tienda sin recargar y sin mostrar datos de la anterior (invalidar queries).
+- [ ] Aislamiento de datos de negocio en todos los módulos, no solo en branding.
+
+**Criterio de aceptación:** guardar el branding de una tienda no cambia otra; ninguna pantalla
+muestra datos de una tienda ajena; el `store_id` enviado siempre es el activo.
 
 ### 2.1 Inicio / métricas — Parcial · P1
 
@@ -143,7 +163,8 @@ inactivo por decisión del usuario.
 - [x] Requisitos de publicación calculados por el servidor.
 - [x] **Branding y apariencia** (`GET/PUT /stores/{store_id}/branding`):
   colores principal y de acento, tipografía permitida, URL del logo y vista previa aislada en
-  tiempo real. Archivos: `src/features/store-settings/components/BrandingSection.tsx`,
+  tiempo real. El guardado es por `store_id` y los mocks mantienen un estado por tienda.
+  Archivos: `src/features/store-settings/components/BrandingSection.tsx`,
   `src/features/store-settings/api/useStoreBranding.ts`, mocks en
   `src/mocks/storeBrandingHandlers.ts`.
 - [ ] Subida del logo desde el panel (hoy se usa URL; **falta endpoint**).
@@ -248,20 +269,22 @@ inventa. Sin revisión legal registrada no se publica.
 - [ ] **Accesibilidad:** WCAG 2.2 AA, foco visible, 44 px mínimos, usable a 360 px, `h1` por ruta.
 - [ ] **Pruebas:** cada módulo con pruebas de éxito, validación, error y rol restringido sobre MSW.
 - [ ] **Mocks:** los handlers respetan el contrato y comparten estado con la tienda pública.
-- [ ] **Calidad:** `pnpm typecheck && pnpm lint && pnpm test` en verde antes de cada commit.
+- [ ] **Calidad:** `pnpm typecheck && pnpm lint && pnpm test` en verde antes de cada commit (si
+  `pnpm` no está disponible, los mismos binarios con `node`).
 
 ## 4. Vacíos de contrato detectados
 
 Estos puntos están en el backlog pero no pueden implementarse sin ampliar `api/openapi.yaml`:
 
-1. Subida de imágenes de producto y logo de tienda (hoy solo URLs).
-2. Configuración de métodos de entrega y pago de la tienda desde el panel.
-3. Dominio propio/subdominio de la tienda.
-4. Facturas y métodos de pago de la suscripción.
-5. Adjuntos y plantillas en conversaciones.
-6. Sesiones activas, 2FA y auditoría de seguridad.
-7. Exportación de contactos y registro de consentimiento.
-8. Endpoints reales de salud por dependencia.
+1. Listado de tiendas del tenant y `store_id` activo (`GET /stores`).
+2. Subida de imágenes de producto y logo de tienda (hoy solo URLs).
+3. Configuración de métodos de entrega y pago de la tienda desde el panel.
+4. Dominio propio/subdominio de la tienda.
+5. Facturas y métodos de pago de la suscripción.
+6. Adjuntos y plantillas en conversaciones.
+7. Sesiones activas, 2FA y auditoría de seguridad.
+8. Exportación de contactos y registro de consentimiento.
+9. Endpoints reales de salud por dependencia.
 
 ## 5. Orden sugerido
 

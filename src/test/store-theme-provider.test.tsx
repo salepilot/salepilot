@@ -101,6 +101,21 @@ describe('StoreThemeProvider', () => {
     document.documentElement.style.removeProperty('--primary-color');
   });
 
+  it('applies the tenant typography only inside the store scope', async () => {
+    const { container } = render(
+      <StoreThemeProvider theme={{ typography: 'poppins' }}>
+        <ThemeProbe />
+      </StoreThemeProvider>
+    );
+    const scope = getScope(container);
+
+    expect(screen.getByRole('status')).toHaveTextContent('#4F46E5|#4338CA|poppins|false');
+    await waitFor(() => {
+      expect(scope.style.getPropertyValue('--font-family')).toContain('Poppins');
+    });
+    expect(document.documentElement.style.getPropertyValue('--font-family')).toBe('');
+  });
+
   it('exposes only validated https logos and falls back to null', () => {
     const { rerender } = render(
       <StoreThemeProvider theme={{ logoUrl: 'https://cdn.ejemplo.co/logo.png' }}>

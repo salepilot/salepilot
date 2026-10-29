@@ -15,26 +15,31 @@ const validationError = (fields: string[]) =>
     { status: 422 },
   );
 
-const toStoreBranding = (storeId: string): StoreBranding => ({
-  storeId,
-  version: db.storeBranding.version,
-  tokens: {
-    primaryColor: db.storeBranding.primaryColor,
-    accentColor: db.storeBranding.accentColor,
-    typography: db.storeBranding.typography,
-    logoUrl: db.storeBranding.logoUrl,
-  },
-  updatedAt: db.storeBranding.updatedAt,
-});
+const toStoreBranding = (storeId: string): StoreBranding => {
+  const branding = db.getStoreBranding(storeId);
+  return {
+    storeId,
+    version: branding.version,
+    tokens: {
+      primaryColor: branding.primaryColor,
+      accentColor: branding.accentColor,
+      typography: branding.typography,
+      logoUrl: branding.logoUrl,
+    },
+    updatedAt: branding.updatedAt,
+  };
+};
 
 export const storeBrandingHandlers = [
   http.get('/api/v1/stores/:storeId/branding', ({ params }) => HttpResponse.json(toStoreBranding(String(params.storeId)))),
 
   http.put('/api/v1/stores/:storeId/branding', async ({ params, request }) => {
+    const storeId = String(params.storeId);
     const body = (await request.json().catch(() => null)) as StoreBrandingUpdate | null;
-    if (!body) return validationError(['body']);
+    if (!body || !body.tokens) return validationError(['tokens']);
 
-    if (body.version !== db.storeBranding.version) {
+    const current = db.getStoreBranding(storeId);
+    if (body.version !== current.version) {
       return HttpResponse.json(
         { code: 'version_conflict', message: 'Otra persona modificó la apariencia. Recarga para ver los cambios.', requestId: 'req_409' },
         { status: 409 },
@@ -48,11 +53,11 @@ export const storeBrandingHandlers = [
     if (body.tokens.logoUrl !== null && !HTTPS_URL.test(body.tokens.logoUrl)) invalid.push('tokens.logoUrl');
     if (invalid.length > 0) return validationError(invalid);
 
-    db.storeBranding = {
+    db.setStoreBranding(storeId, {
       ...body.tokens,
-      version: db.storeBranding.version + 1,
+      version: current.version + 1,
       updatedAt: new Date().toISOString(),
-    };
-    return HttpResponse.json(toStoreBranding(String(params.storeId)));
+    });
+    return HttpResponse.json(toStoreBranding(storeId));
   }),
 ];

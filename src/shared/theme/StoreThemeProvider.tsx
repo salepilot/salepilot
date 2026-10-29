@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR, DEFAULT_TYPOGRAPHY } from './theme.constants';
 import {
   applyTenantStyles,
@@ -61,7 +61,8 @@ export const StoreThemeProvider: React.FC<StoreThemeProviderProps> = ({ theme, c
   const typography = validateTypography(theme?.typography);
   const logoUrl = validateHttpsUrl(theme?.logoUrl);
 
-  useEffect(() => {
+  // Antes de pintar: evita el destello del tema por defecto en la primera carga del tenant.
+  useLayoutEffect(() => {
     const scope = scopeRef.current;
     if (!scope) return;
 

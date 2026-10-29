@@ -58,7 +58,7 @@ describe('Feature: Branding y apariencia de la tienda', () => {
       expect(themeScope()?.style.getPropertyValue('--primary-color')).toBe('#FF0000');
       expect(themeScope()?.style.getPropertyValue('--secondary-color')).toBe('#00AA00');
     });
-    expect(db.storeBranding.primaryColor).toBe('#4F46E5');
+    expect(db.getStoreBranding('tenant_1').primaryColor).toBe('#4F46E5');
   });
 
   it('saves with PUT and the public store configuration reflects the new identity', async () => {
@@ -74,11 +74,11 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     saveBranding();
 
     expect(await screen.findByText(/apariencia guardada/i)).toBeInTheDocument();
-    expect(db.storeBranding.primaryColor).toBe('#10B981');
-    expect(db.storeBranding.accentColor).toBe('#047857');
-    expect(db.storeBranding.typography).toBe('poppins');
-    expect(db.storeBranding.logoUrl).toBe('https://cdn.ejemplo.co/logos/jugueteria.png');
-    expect(db.storeBranding.version).toBe(2);
+    expect(db.getStoreBranding('tenant_1').primaryColor).toBe('#10B981');
+    expect(db.getStoreBranding('tenant_1').accentColor).toBe('#047857');
+    expect(db.getStoreBranding('tenant_1').typography).toBe('poppins');
+    expect(db.getStoreBranding('tenant_1').logoUrl).toBe('https://cdn.ejemplo.co/logos/jugueteria.png');
+    expect(db.getStoreBranding('tenant_1').version).toBe(2);
 
     const res = await fetch('/api/v1/store/config', { headers: { 'x-forwarded-host': 'la-jugueteria.localhost' } });
     const config = (await res.json()) as {
@@ -101,7 +101,7 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     saveBranding();
 
     expect(await screen.findByText(/escribe un color hexadecimal válido/i)).toBeInTheDocument();
-    expect(db.storeBranding.version).toBe(1);
+    expect(db.getStoreBranding('tenant_1').version).toBe(1);
   });
 
   it('explains a version conflict and offers to reload', async () => {
@@ -119,7 +119,7 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     expect(await screen.findByText(/otra persona modificó la apariencia/i)).toBeInTheDocument();
     expect(screen.getByText(/req_brand_409/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
-    expect(db.storeBranding.primaryColor).toBe('#4F46E5');
+    expect(db.getStoreBranding('tenant_1').primaryColor).toBe('#4F46E5');
   });
 
   it('is read only for roles that cannot edit', async () => {
@@ -130,6 +130,28 @@ describe('Feature: Branding y apariencia de la tienda', () => {
     expect(primaryInput()).toBeDisabled();
     expect(screen.getByLabelText(/elegir el color principal/i)).toBeDisabled();
     expect(screen.queryByRole('button', { name: /guardar apariencia/i })).toBeNull();
+  });
+
+  it('keeps the branding isolated for each store_id', async () => {
+    const put = await fetch('/api/v1/stores/tenant_1/branding', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        version: 1,
+        tokens: { primaryColor: '#DC2626', accentColor: '#991B1B', typography: 'roboto', logoUrl: null },
+      }),
+    });
+    expect(put.status).toBe(200);
+
+    const otherRes = await fetch('/api/v1/stores/tenant_2/branding');
+    const other = (await otherRes.json()) as { storeId: string; version: number; tokens: { primaryColor: string } };
+    expect(other.storeId).toBe('tenant_2');
+    expect(other.version).toBe(1);
+    expect(other.tokens.primaryColor).toBe('#4F46E5');
+
+    const ownRes = await fetch('/api/v1/stores/tenant_1/branding');
+    const own = (await ownRes.json()) as { tokens: { primaryColor: string } };
+    expect(own.tokens.primaryColor).toBe('#DC2626');
   });
 
   it('shows an error with the request id and retry when the branding cannot be loaded', async () => {

@@ -82,9 +82,9 @@ const sortProducts = (items: ProductFixtureLike[], sort: string): ProductFixture
 const notFound = (message: string) =>
   HttpResponse.json({ code: 'not_found', message, requestId: 'req_404' }, { status: 404 });
 
-const buildStoreConfig = (businessName: string): StoreConfig => {
+const buildStoreConfig = (businessName: string, storeId: string): StoreConfig => {
   const settings = db.storeSettings;
-  const branding = db.storeBranding;
+  const branding = db.getStoreBranding(storeId);
   return {
     businessName,
     logoUrl: branding.logoUrl ?? '',
@@ -241,7 +241,7 @@ export const storeHandlers = [
     }
 
     // `slug`, `id` y `status` son extras para el panel y las pruebas; el contrato los admite como campos adicionales.
-    return HttpResponse.json({ ...buildStoreConfig(tenant.name), id: tenant.id, slug: tenant.slug, status: db.storeSettings.status });
+    return HttpResponse.json({ ...buildStoreConfig(tenant.name, tenant.id), id: tenant.id, slug: tenant.slug, status: db.storeSettings.status });
   }),
 
   // GET /store/categories
