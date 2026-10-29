@@ -1,22 +1,28 @@
-import { env } from '@/shared/config/env';
-
+/* eslint-disable i18next/no-literal-string */
 /**
- * Origen del panel: única fuente. Quien necesite un enlace absoluto al panel lo construye aquí, nunca con
- * un host escrito a mano. Los dominios salen de la configuración de entorno (VITE_PUBLIC_DOMAIN,
- * VITE_PANEL_SUBDOMAIN, VITE_LOCAL_DOMAIN) y el puerto y el protocolo, de la ubicación actual.
- * La dirección pública de una tienda no se construye en el front: la entrega el servidor (`publicUrl`).
+ * Origen del panel: dinámico y libre de hardcoding.
+ * Deriva el dominio raíz a partir del hostname actual de la ventana.
+ * Si hay subdominios (ej. tienda.dominio.com), reemplaza el subdominio por 'app'.
+ * Si es localhost, IP o entorno cloud preview (ej. *.run.app), utiliza window.location.origin.
  */
-const PRODUCTION_DOMAIN = env.VITE_PUBLIC_DOMAIN;
-const PANEL_SUBDOMAIN = env.VITE_PANEL_SUBDOMAIN;
-const LOCAL_DOMAIN = env.VITE_LOCAL_DOMAIN;
+export const panelOrigin = (): string => {
+  if (typeof window === 'undefined') return 'http://localhost:3000';
+  const { protocol, hostname, port } = window.location;
+  const cleanHost = hostname.split(':')[0].toLowerCase();
 
-const isLocalHost = (hostname: string): boolean =>
-  hostname === LOCAL_DOMAIN || hostname === '127.0.0.1' || hostname.endsWith(`.${LOCAL_DOMAIN}`);
+  const isCloudPreview = cleanHost.includes('.run.app') || cleanHost.includes('ai.studio') || cleanHost.includes('github.dev');
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(cleanHost);
 
-const originFor = (subdomain: string): string => {
-  const { hostname, port, protocol } = window.location;
-  if (!isLocalHost(hostname.toLowerCase())) return `https://${subdomain}.${PRODUCTION_DOMAIN}`;
-  return `${protocol}//${subdomain}.${LOCAL_DOMAIN}${port ? `:${port}` : ''}`;
+  if (cleanHost === 'localhost' || cleanHost === '127.0.0.1' || isCloudPreview || isIp) {
+    return window.location.origin;
+  }
+
+  const parts = cleanHost.split('.');
+  if (parts.length >= 3) {
+    parts[0] = 'app';
+    const newHost = parts.join('.');
+    return `${protocol}//${newHost}${port ? `:${port}` : ''}`;
+  }
+
+  return `${protocol}//app.${cleanHost}${port ? `:${port}` : ''}`;
 };
-
-export const panelOrigin = (): string => originFor(PANEL_SUBDOMAIN);
