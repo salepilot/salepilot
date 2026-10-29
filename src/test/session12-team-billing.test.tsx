@@ -95,6 +95,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     trialDays: 0,
     features: { 'bot.simulator': true },
     limits: {
+      import_rows_per_job: 50000,
       messages_month: 2500,
       channels: 4,
       seats: 5,

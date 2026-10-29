@@ -2224,6 +2224,189 @@ paths:
                     type: [string, "null"]
 
   # ---------------------------------------------------------------------------
+  # IMPORTACIONES Y EXPORTACIONES (solo CSV; decisiones en docs/decisiones.md, sección 7B)
+  # ---------------------------------------------------------------------------
+  /exports:
+    post:
+      summary: Crear un trabajo de exportación de datos del negocio en CSV
+      operationId: createExportJob
+      x-roles: [owner, admin]
+      description: |
+        Responde 402 `trial_expired` si la prueba terminó: no hay exportación tras vencer la prueba.
+        Exportar contactos exige la función de datos personales completos; sin ella el CSV sale enmascarado.
+        El archivo se borra a las 24 horas o tras la primera descarga correcta.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entity]
+              properties:
+                entity:
+                  $ref: '#/components/schemas/TransferEntity'
+                filters:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '202':
+          description: Trabajo creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    get:
+      summary: Historial de exportaciones (solo metadatos, nunca el contenido)
+      operationId: listExportJobs
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Exportaciones recientes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExportJob'
+                  nextCursor:
+                    type: [string, "null"]
+
+  /exports/{id}:
+    get:
+      summary: Estado de un trabajo de exportación
+      operationId: getExportJob
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Estado del trabajo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '404':
+          description: No existe o ya se borró
+
+  /imports:
+    post:
+      summary: Subir un CSV y validarlo en seco (no cambia datos)
+      operationId: createImportJob
+      x-roles: [owner, admin]
+      description: |
+        El servidor valida todo el archivo y no guarda nada hasta la confirmación.
+        Responde 402 `plan_limit_reached` si el archivo supera `import_rows_per_job` del plan.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [entity, file]
+              properties:
+                entity:
+                  $ref: '#/components/schemas/TransferEntity'
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Validación en curso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    get:
+      summary: Historial de importaciones (solo metadatos)
+      operationId: listImportJobs
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Importaciones recientes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ImportJob'
+                  nextCursor:
+                    type: [string, "null"]
+
+  /imports/{id}:
+    get:
+      summary: Estado y resultado de la validación o aplicación de una importación
+      operationId: getImportJob
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Estado del trabajo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+        '404':
+          description: No existe
+
+  /imports/{id}/confirm:
+    post:
+      summary: Aplicar una importación ya validada
+      operationId: confirmImportJob
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Aplicación en curso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+        '409':
+          description: El trabajo no está listo para confirmarse o ya se aplicó
+
+  # ---------------------------------------------------------------------------
   # ONBOARDING / ACTIVACIÓN
   # ---------------------------------------------------------------------------
   /onboarding/profile:
@@ -4461,7 +4644,7 @@ components:
           example: 3
         limits:
           type: object
-          required: [messages_month, channels, seats, connectors, ai_tokens]
+          required: [messages_month, channels, seats, connectors, ai_tokens, import_rows_per_job]
           properties:
             messages_month:
               type: integer
@@ -4478,6 +4661,10 @@ components:
             ai_tokens:
               type: integer
               example: 500000
+            import_rows_per_job:
+              type: integer
+              description: Filas máximas por archivo de importación.
+              example: 50000
         features:
           type: object
           additionalProperties:
@@ -4536,6 +4723,83 @@ components:
         serverTime:
           type: string
           example: "2026-10-22T12:00:00Z"
+
+    TransferEntity:
+      type: string
+      enum: [catalog_products, orders, contacts]
+      example: catalog_products
+
+    ExportJob:
+      type: object
+      required: [id, entity, status, createdAt]
+      properties:
+        id:
+          type: string
+          example: exp_20261029_01
+        entity:
+          $ref: '#/components/schemas/TransferEntity'
+        status:
+          type: string
+          enum: [queued, running, ready, failed, expired]
+          example: ready
+        rowCount:
+          type: [integer, "null"]
+          example: 1280
+        createdAt:
+          type: string
+          example: "2026-10-29T12:00:00Z"
+        downloadUrl:
+          type: [string, "null"]
+          description: URL firmada de corta vida; null si no está lista o ya se descargó o expiró.
+        expiresAt:
+          type: [string, "null"]
+          description: Cuándo se borra el archivo (24 horas, o al descargarlo).
+
+    ImportJob:
+      type: object
+      required: [id, entity, status, createdAt, totalRows, validRows, invalidRows, errors]
+      properties:
+        id:
+          type: string
+          example: imp_20261029_01
+        entity:
+          $ref: '#/components/schemas/TransferEntity'
+        status:
+          type: string
+          enum: [validating, ready, invalid, applying, completed, failed]
+          description: |
+            `ready`: validado sin errores, a la espera de confirmar. `invalid`: hay errores; se corrige el archivo y se sube de nuevo.
+          example: ready
+        createdAt:
+          type: string
+          example: "2026-10-29T12:00:00Z"
+        totalRows:
+          type: integer
+          example: 120
+        validRows:
+          type: integer
+          example: 118
+        invalidRows:
+          type: integer
+          example: 2
+        appliedRows:
+          type: [integer, "null"]
+          description: Filas aplicadas hasta ahora; null antes de confirmar.
+        errors:
+          type: array
+          description: Primeros errores por fila (el reporte completo va en `errorReportUrl`).
+          maxItems: 50
+          items:
+            type: object
+            required: [row, message]
+            properties:
+              row:
+                type: integer
+              message:
+                type: string
+        errorReportUrl:
+          type: [string, "null"]
+          description: URL firmada del CSV con todos los errores; null si no hay.
 
     Invoice:
       type: object

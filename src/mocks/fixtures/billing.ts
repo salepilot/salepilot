@@ -11,9 +11,9 @@ const FEATURES_ON = {
   'analytics.export': true,
   'store.assistant': true,
 };
-const FREE_LIMITS = { messages_month: 500, channels: 1, seats: 1, connectors: 1, ai_tokens: 1000000 };
-const PRO_LIMITS = { messages_month: 5000, channels: 5, seats: 5, connectors: 5, ai_tokens: 10000000 };
-const BUSINESS_LIMITS = { messages_month: 25000, channels: 20, seats: 20, connectors: 20, ai_tokens: 50000000 };
+const FREE_LIMITS = { messages_month: 500, channels: 1, seats: 1, connectors: 1, ai_tokens: 1000000, import_rows_per_job: 5000 };
+const PRO_LIMITS = { messages_month: 5000, channels: 5, seats: 5, connectors: 5, ai_tokens: 10000000, import_rows_per_job: 50000 };
+const BUSINESS_LIMITS = { messages_month: 25000, channels: 20, seats: 20, connectors: 20, ai_tokens: 50000000, import_rows_per_job: 200000 };
 const discounted = (total: number) => (total * (100 - ANNUAL_DISCOUNT_PERCENT)) / 100;
 const firstYear = (launchMonthly: number, regularMonthly: number) =>
   discounted(LAUNCH_MONTHS * launchMonthly + (12 - LAUNCH_MONTHS) * regularMonthly);

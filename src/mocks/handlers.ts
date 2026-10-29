@@ -17,6 +17,22 @@ import { conversationsHandlers } from './conversationsHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
 
+const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
+
+/** Lee los campos de un multipart/form-data como texto (el archivo CSV llega como texto en su campo). */
+const readMultipartFields = async (request: Request): Promise<Record<string, string>> => {
+  const boundary = /boundary=([^;]+)/.exec(request.headers.get('content-type') ?? '')?.[1];
+  const fields: Record<string, string> = {};
+  if (!boundary) return fields;
+  for (const part of (await request.text()).split(`--${boundary}`)) {
+    const separator = part.indexOf('\r\n\r\n');
+    const name = /name="([^"]+)"/.exec(part.slice(0, separator))?.[1];
+    if (separator === -1 || !name) continue;
+    fields[name] = part.slice(separator + 4).replace(/\r\n$/, '');
+  }
+  return fields;
+};
+
 export const handlers = [
   scenarioMiddleware,
   storeAvailabilityMiddleware,
@@ -159,6 +175,85 @@ export const handlers = [
     }
     db.billingSubscription = { ...db.billingSubscription, plan: target, pendingPlan: null, pendingChangeAt: null };
     return HttpResponse.json({ mode: 'immediate', effectiveAt: new Date().toISOString() });
+  }),
+
+  // POST /exports: sin exportación tras vencer la prueba (decisión 2026-10-29).
+  http.post('/api/v1/exports', async ({ request }) => {
+    if (getDevState().subscriptionStatus === 'trial_expired') {
+      return HttpResponse.json(
+        { code: 'trial_expired', message: 'Tu periodo de prueba terminó. Elige un plan para exportar tus datos.', requestId: 'req_export_trial' },
+        { status: 402 },
+      );
+    }
+    const body = (await request.json()) as { entity: 'catalog_products' | 'orders' | 'contacts' };
+    const id = `exp_${db.exportJobs.length + 1}`;
+    const job = {
+      id,
+      entity: body.entity,
+      status: 'ready' as const,
+      rowCount: 120,
+      createdAt: new Date().toISOString(),
+      downloadUrl: `https://files.salepilot.co/exports/${id}.csv?sig=mock`,
+      expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
+    };
+    db.exportJobs = [job, ...db.exportJobs];
+    return HttpResponse.json(job, { status: 202 });
+  }),
+
+  http.get('/api/v1/exports', () => HttpResponse.json({ items: db.exportJobs, nextCursor: null })),
+
+  http.get('/api/v1/exports/:id', ({ params }) => {
+    const job = db.exportJobs.find((item) => item.id === params.id);
+    return job ? HttpResponse.json(job) : HttpResponse.json({ code: 'not_found', message: 'No existe o ya se borró.', requestId: 'req_export_404' }, { status: 404 });
+  }),
+
+  // POST /imports: validación en seco; no cambia datos hasta confirmar.
+  http.post('/api/v1/imports', async ({ request }) => {
+    const form = await readMultipartFields(request);
+    const entity = TRANSFER_ENTITIES.find((item) => item === form.entity);
+    if (form.file === undefined || !entity) {
+      return HttpResponse.json({ code: 'validation_error', message: 'Archivo o entidad no válidos.', requestId: 'req_import_422' }, { status: 422 });
+    }
+    const rows = form.file.split(/\r?\n/).filter((line) => line.trim() !== '').slice(1);
+    const limit = db.billingEntitlements.limits.import_rows_per_job ?? 0;
+    if (rows.length > limit) {
+      return HttpResponse.json(
+        { code: 'plan_limit_reached', message: 'El archivo supera las filas permitidas por tu plan.', details: { metric: 'import_rows_per_job', currentUsage: rows.length, planLimit: limit }, requestId: 'req_import_402' },
+        { status: 402 },
+      );
+    }
+    const errors = rows.flatMap((line, index) => (line.split(',').length < 2 ? [{ row: index + 2, message: 'Faltan columnas.' }] : []));
+    const job = {
+      id: `imp_${db.importJobs.length + 1}`,
+      entity,
+      status: errors.length > 0 ? ('invalid' as const) : ('ready' as const),
+      createdAt: new Date().toISOString(),
+      totalRows: rows.length,
+      validRows: rows.length - errors.length,
+      invalidRows: errors.length,
+      appliedRows: null,
+      errors: errors.slice(0, 50),
+      errorReportUrl: errors.length > 0 ? `https://files.salepilot.co/imports/imp_${db.importJobs.length + 1}-errores.csv?sig=mock` : null,
+    };
+    db.importJobs = [job, ...db.importJobs];
+    return HttpResponse.json(job, { status: 202 });
+  }),
+
+  http.get('/api/v1/imports', () => HttpResponse.json({ items: db.importJobs, nextCursor: null })),
+
+  http.get('/api/v1/imports/:id', ({ params }) => {
+    const job = db.importJobs.find((item) => item.id === params.id);
+    return job ? HttpResponse.json(job) : HttpResponse.json({ code: 'not_found', message: 'No existe.', requestId: 'req_import_404' }, { status: 404 });
+  }),
+
+  http.post('/api/v1/imports/:id/confirm', ({ params }) => {
+    const job = db.importJobs.find((item) => item.id === params.id);
+    if (!job || job.status !== 'ready') {
+      return HttpResponse.json({ code: 'conflict', message: 'El trabajo no está listo para confirmarse o ya se aplicó.', requestId: 'req_import_409' }, { status: 409 });
+    }
+    const applied = { ...job, status: 'completed' as const, appliedRows: job.validRows };
+    db.importJobs = db.importJobs.map((item) => (item.id === job.id ? applied : item));
+    return HttpResponse.json(applied, { status: 202 });
   }),
 
   // 38. POST /billing/portal-sessions

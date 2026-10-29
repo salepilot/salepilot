@@ -39,6 +39,8 @@ class MockDatabase {
   billingSubscription: components['schemas']['Subscription'] = { ...billingSubscriptionFixture };
   billingEntitlements = { ...billingEntitlementsFixture };
   billingUsage = { ...billingUsageFixture };
+  exportJobs: components['schemas']['ExportJob'][] = [];
+  importJobs: components['schemas']['ImportJob'][] = [];
   botConfig = { ...botConfigFixture };
   onboardingProgress = {
     steps: [...onboardingProgressFixture.steps],
@@ -81,6 +83,8 @@ class MockDatabase {
     this.billingSubscription = { ...billingSubscriptionFixture };
     this.billingEntitlements = { ...billingEntitlementsFixture };
     this.billingUsage = { ...billingUsageFixture };
+    this.exportJobs = [];
+    this.importJobs = [];
     this.botConfig = { ...botConfigFixture };
     this.onboardingProgress = {
       steps: [...onboardingProgressFixture.steps],

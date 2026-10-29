@@ -1060,6 +1060,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de exportaciones (solo metadatos, nunca el contenido) */
+        get: operations["listExportJobs"];
+        put?: never;
+        /**
+         * Crear un trabajo de exportación de datos del negocio en CSV
+         * @description Responde 402 `trial_expired` si la prueba terminó: no hay exportación tras vencer la prueba.
+         *     Exportar contactos exige la función de datos personales completos; sin ella el CSV sale enmascarado.
+         *     El archivo se borra a las 24 horas o tras la primera descarga correcta.
+         */
+        post: operations["createExportJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado de un trabajo de exportación */
+        get: operations["getExportJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de importaciones (solo metadatos) */
+        get: operations["listImportJobs"];
+        put?: never;
+        /**
+         * Subir un CSV y validarlo en seco (no cambia datos)
+         * @description El servidor valida todo el archivo y no guarda nada hasta la confirmación.
+         *     Responde 402 `plan_limit_reached` si el archivo supera `import_rows_per_job` del plan.
+         */
+        post: operations["createImportJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado y resultado de la validación o aplicación de una importación */
+        get: operations["getImportJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar una importación ya validada */
+        post: operations["confirmImportJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/profile": {
         parameters: {
             query?: never;
@@ -2269,6 +2365,11 @@ export interface components {
                 connectors: number;
                 /** @example 500000 */
                 ai_tokens: number;
+                /**
+                 * @description Filas máximas por archivo de importación.
+                 * @example 50000
+                 */
+                import_rows_per_job: number;
             };
             features: {
                 [key: string]: boolean;
@@ -2324,6 +2425,57 @@ export interface components {
             pendingChangeAt?: string | null;
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
+        };
+        /**
+         * @example catalog_products
+         * @enum {string}
+         */
+        TransferEntity: "catalog_products" | "orders" | "contacts";
+        ExportJob: {
+            /** @example exp_20261029_01 */
+            id: string;
+            entity: components["schemas"]["TransferEntity"];
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            status: "queued" | "running" | "ready" | "failed" | "expired";
+            /** @example 1280 */
+            rowCount?: number | null;
+            /** @example 2026-10-29T12:00:00Z */
+            createdAt: string;
+            /** @description URL firmada de corta vida; null si no está lista o ya se descargó o expiró. */
+            downloadUrl?: string | null;
+            /** @description Cuándo se borra el archivo (24 horas, o al descargarlo). */
+            expiresAt?: string | null;
+        };
+        ImportJob: {
+            /** @example imp_20261029_01 */
+            id: string;
+            entity: components["schemas"]["TransferEntity"];
+            /**
+             * @description `ready`: validado sin errores, a la espera de confirmar. `invalid`: hay errores; se corrige el archivo y se sube de nuevo.
+             * @example ready
+             * @enum {string}
+             */
+            status: "validating" | "ready" | "invalid" | "applying" | "completed" | "failed";
+            /** @example 2026-10-29T12:00:00Z */
+            createdAt: string;
+            /** @example 120 */
+            totalRows: number;
+            /** @example 118 */
+            validRows: number;
+            /** @example 2 */
+            invalidRows: number;
+            /** @description Filas aplicadas hasta ahora; null antes de confirmar. */
+            appliedRows?: number | null;
+            /** @description Primeros errores por fila (el reporte completo va en `errorReportUrl`). */
+            errors: {
+                row: number;
+                message: string;
+            }[];
+            /** @description URL firmada del CSV con todos los errores; null si no hay. */
+            errorReportUrl?: string | null;
         };
         Invoice: {
             /** @example inv_20261022 */
@@ -5041,6 +5193,204 @@ export interface operations {
                         nextCursor: string | null;
                     };
                 };
+            };
+        };
+    };
+    listExportJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exportaciones recientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ExportJob"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    createExportJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entity: components["schemas"]["TransferEntity"];
+                    filters?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Trabajo creado */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJob"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    getExportJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado del trabajo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJob"];
+                };
+            };
+            /** @description No existe o ya se borró */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listImportJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Importaciones recientes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ImportJob"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    createImportJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    entity: components["schemas"]["TransferEntity"];
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Validación en curso */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getImportJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado del trabajo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+            /** @description No existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmImportJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aplicación en curso */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+            /** @description El trabajo no está listo para confirmarse o ya se aplicó */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
