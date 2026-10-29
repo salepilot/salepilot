@@ -47,6 +47,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
     'team:read',
     'team:manage',
     'billing:read',
+    'billing:manage',
   ],
   agent: [
     'orders:read',

@@ -78,6 +78,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     priceChangesAt: new Date('2027-01-25T00:00:00Z'),
     gracePeriodEndsAt: null,
     dataRetentionEndsAt: null,
+    pendingPlan: null,
+    pendingChangeAt: null,
     serverTime: new Date(),
   };
 
@@ -310,7 +312,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(can('viewer', 'team:manage')).toBe(false);
 
     expect(can('owner', 'billing:manage')).toBe(true);
-    expect(can('admin', 'billing:manage')).toBe(false);
+    expect(can('admin', 'billing:manage')).toBe(true);
 
     expect(can('agent', 'conversations:write')).toBe(true);
     expect(can('viewer', 'conversations:write')).toBe(false);
@@ -467,9 +469,10 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
               <ToastProvider>
                 <PlanCard
                   plan={mockPlan}
-                  current={isCurrent ? { subscription: mockSubscription, entitlements: { limits: mockPlan.limits, features: {}, usage: {} } } : undefined}
+                  current={isCurrent ? { subscription: mockSubscription, entitlements: { limits: mockPlan.limits, features: {}, usage: {}, usageResetsAt: null } } : undefined}
                   upgradeTarget={!isCurrent}
                   canManageBilling={true}
+                  changeMode="checkout"
                   interval={interval}
                 />
               </ToastProvider>

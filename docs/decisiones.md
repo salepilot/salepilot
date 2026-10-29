@@ -108,7 +108,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Decisión | Recomendación habitual | Su decisión |
 |---|---|---|
 | Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | La prueba ES el plan Gratuito y dura máximo 3 días, sin tarjeta (por ahora). No hay plan gratuito permanente: al terminar hay que elegir un plan de pago |
-| Acceso durante la prueba | Todas las funciones del plan Pro | Solo lo que trae el plan Gratuito (límites y funciones de la columna «Gratuito») |
+| Acceso durante la prueba | Todas las funciones del plan Pro | Todas las funciones de Pro con los límites del plan Gratuito (decisión 2026-10-29) |
 | Extensión | Una sola, de 7 días, a solicitud | Sin prórroga (se eliminó del front, de los mocks y del contrato) |
 | Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | Estado `trial_expired`: sin acceso de escritura hasta elegir Pro o Business; datos conservados 60 a 90 días y exportación siempre disponible (lo aplica el servidor) |
 | Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | Aviso un día antes del vencimiento (correo + dentro de la app), más el aviso del último día |
@@ -116,7 +116,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Antiabuso | Captcha en el registro + una prueba por empresa, dominio o teléfono (lo aplica el backend) | |
 | Activación | Canal conectado + catálogo sincronizado + una conversación atendida por el bot | |
 | Cobro | Checkout alojado por la pasarela de pagos | |
-| Quién gestiona el plan | Solo owner cambia plan y cancela; admin lo ve; agent y viewer no acceden | |
+| Quién gestiona el plan | Solo owner cambia plan y cancela; admin lo ve; agent y viewer no acceden | Owner y admin cambian plan y cancelan; agent y viewer solo ven (decisión 2026-10-29) |
 
 **Mapa de entitlements**
 
@@ -127,11 +127,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | `seats` | límite | 1 | 1 | 5 | 20 |
 | `connectors` | límite | 1 | 1 | 5 | 20 |
 | `ai_tokens` | límite | 1.000.000 (propuesta) | 1.000.000 (propuesta) | 10.000.000 (propuesta) | 50.000.000 (propuesta) |
-| `channels.instagram` | función | No | No | Sí | Sí |
-| `bot.simulator` | función | No | No | Sí | Sí |
-| `bot.simulator.ai` | función | No | No | Sí | Sí |
-| `analytics.export` | función | No | No | Sí | Sí |
-| `store.assistant` | función | No | No | Sí | Sí |
+| `channels.instagram` | función | Sí | No | Sí | Sí |
+| `bot.simulator` | función | Sí | No | Sí | Sí |
+| `bot.simulator.ai` | función | Sí | No | Sí | Sí |
+| `analytics.export` | función | Sí | No | Sí | Sí |
+| `store.assistant` | función | Sí | No | Sí | Sí |
 
 **Nota `ai_tokens` (propuesta, validar con medición real):** se calcula como `messages_month` × 2.000 tokens por respuesta del bot (supuesto, no medido). La prueba del simulador con IA gasta unos 3.000 a 5.000 tokens y no puede usar más del 15 % del cupo, para no dejar sin respuestas al bot con clientes. Medir el consumo real las dos primeras semanas y ajustar.
 
@@ -142,7 +142,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Lanzamiento: meses 1 a 3 desde que el cliente se suscribe | costo × 1,30 |
 | Desde el mes 4 | precio de lanzamiento × 1,50 (= costo × 1,95) |
 
-**Costo** = IA + infraestructura y soporte por cliente. **Los mensajes de WhatsApp los cobra Meta aparte, al costo y sin margen.** Pendiente: ¿con IVA incluido? (contabilidad).
+**Costo** = IA + infraestructura y soporte por cliente. **Los mensajes de WhatsApp los cobra Meta aparte, al costo y sin margen.** **No se cobra IVA** (decisión 2026-10-29: el negocio no es responsable de IVA). El precio del plan es el valor final que paga el cliente y el servidor no desglosa impuestos. Si el régimen cambia, hay que revisar precios, facturas y contrato. El margen real es el ×1,30 nominal menos la comisión de la pasarela; el texto legal sobre este punto lo aporta la gente.
 
 **Cálculo con SUPUESTOS que debe validar la gente (la infraestructura y el soporte por cliente NO están medidos; los pongo para poder dar números):**
 
@@ -152,7 +152,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | Pro | ≈ $10.000 | $60.000 | $70.000 | **$91.000/mes** | **$136.500/mes** |
 | Business | ≈ $50.000 | $150.000 | $200.000 | **$260.000/mes** | **$390.000/mes** |
 
-Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,50 de salida, hasta 100.000 tokens por petición; TRM ≈ 4.000): 10.000.000 de tokens ≈ USD 2 a 3; 50.000.000 ≈ USD 10 a 15. El cupo `ai_tokens` es 2.000 por mensaje y debe medirse (ver nota arriba). **Pago anual: 20 % de descuento** sobre 12 meses del precio vigente. El primer año se paga al precio de lanzamiento (Pro $873.600, Business $2.496.000) y en la renovación al precio regular (Pro $1.310.400, Business $3.744.000). Lo calcula el servidor (`priceCopYear`, `regularPriceCopYear`); el front muestra «Ahorra 20 %» y el equivalente mensual.
+Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,50 de salida, hasta 100.000 tokens por petición; TRM ≈ 4.000): 10.000.000 de tokens ≈ USD 2 a 3; 50.000.000 ≈ USD 10 a 15. El cupo `ai_tokens` es 2.000 por mensaje y debe medirse (ver nota arriba). **Pago anual: 20 % de descuento** sobre 12 meses del precio vigente. El primer año se calcula con 3 meses de lanzamiento + 9 regulares, menos 20 % (Pro $1.201.200, Business $3.432.000) y la renovación a 12 meses regulares, menos 20 % (Pro $1.310.400, Business $3.744.000). Lo calcula el servidor (`priceCopYear`, `regularPriceCopYear`); el front muestra «Ahorra 20 %» y el equivalente mensual.
 
 **Qué se muestra al cliente:** solo el valor que se cobra (en pesos, desde la API del servidor); nunca el costo, el margen ni los porcentajes. **El cliente sí debe ver, antes de pagar y en su plan, desde qué fecha cambia el valor y cuánto pasará a cobrarse** (suscripción de 3 meses a $91.000 y luego $136.500): ocultar un aumento ya pactado sería un cargo oculto y va contra las reglas de comercio del proyecto y la protección al consumidor. El servidor decide qué precio aplica a cada suscripción (lleva la cuenta de los 3 meses de cada cliente); el front solo lo refleja.
 
@@ -172,6 +172,7 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
 | 2026-10-29 | Planes | Contrato `Plan`: `priceCopMonth` (precio vigente), `regularPriceCopMonth`, `launchMonths`, `priceCopYear`, `regularPriceCopYear`, `annualDiscountPercent`; `Subscription`: `billingInterval`, `priceCop`, `nextPriceCop`, `priceChangesAt`; checkout con `interval` (`month`/`year`). Precios en pesos enteros (se corrigió la unidad: antes los mocks traían centavos y la pantalla mostraba $18.000.000) | Mostrar al cliente el valor cobrado y el cambio programado sin exponer costo ni margen; el servidor decide qué precio aplica. |
+| 2026-10-29 | Planes | Sin IVA: el vendedor no es responsable de IVA, el precio del plan es el valor final; anual del primer año = (3 meses de lanzamiento + 9 regulares) × 0,80; la prueba de 3 días da funciones de Pro con límites del Gratuito; owner y admin gestionan el plan; desde la prueba se puede elegir Pro o Business | Decisión de negocio. El anual con 12 meses de lanzamiento dejaba ≈4 % de margen sobre el costo. |
 | 2026-10-29 | Planes | Pago anual con 20 % de descuento sobre 12 meses del precio vigente (primer año al precio de lanzamiento, renovación al regular) | Decisión de negocio. |
 | 2026-10-29 | Planes | La prueba gratuita es el plan Gratuito y dura máximo 3 días; al terminar hay que elegir Pro o Business (no hay plan gratuito permanente por ahora) | Decisión de negocio. |
 | 2026-10-29 | Planes | PROPUESTA: precio = costo (IA + infraestructura y soporte) × 1,30 los 3 primeros meses de cada suscripción y luego × 1,50 sobre ese precio; Meta aparte al costo. Al cliente solo se le muestra el valor cobrado y la fecha y monto del cambio, nunca costo ni porcentajes | Decisión de negocio; los costos de infraestructura son supuestos por validar y el servidor decide qué precio aplica. |
@@ -215,5 +216,5 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | 2026-10-28 | Mocks | El estado de la tienda vive solo en los ajustes del panel (`db.storeSettings.status`); se eliminan `devState.storeStatus` y `storeStatus` del tenant. Para ver la tienda en borrador en otra pestaña en desarrollo: interruptor «Mostrar la tienda aunque esté en borrador» del panel o `?mock=storevisible` | Antes había tres fuentes que no coincidían; panel y tienda no comparten estado entre pestañas. En pruebas la tienda arranca visible. |
 | 2026-10-28 | Tienda | El departamento y el municipio del checkout se eligen de la DIVIPOLA del DANE (datos abiertos `datos.gov.co/resource/gdxc-w37w`, consulta del 28/10/2026: 33 departamentos y 1.122 entradas, en `features/storefront/hooks/colombia.constants.ts`, archivo generado). El municipio depende del departamento y se borra al cambiarlo; el formulario valida que el par exista. El backend debe validar lo mismo y la cobertura de envío | Evita direcciones inventadas y errores de escritura; la lista puede quedar desactualizada si el DANE cambia la división, por eso se regenera desde la fuente. Bogotá D.C. es departamento y municipio a la vez. |
 | 2026-10-28 | Tienda | PROPUESTA: `GET /store/products` añade el campo opcional `didYouMean` (texto corregido, o `null`) cuando `q` no tuvo resultados y hay una escritura cercana con resultados. La tienda lo muestra como enlace «¿Quisiste decir…?»; el servidor no cambia la búsqueda por su cuenta. Documentada en `api/openapi.yaml` y pendiente de aprobación | Antes la búsqueda con un error de tipeo daba cero resultados sin salida; mostrar resultados de otra palabra sin avisar confundiría. |
-| 2026-10-29 | Planes | La prueba en curso se muestra con el patrón de Shopify: tarjeta en el pie del menú lateral en escritorio (icono con los días si el menú está colapsado) y pill en el encabezado en móvil (`TrialStatus`, `shared/ui/organisms`). Tono neutro sin cierre; el último día solo cambia el texto. El botón «Elegir plan» sale solo si el rol puede gestionar el plan (`manage_billing`). La franja superior (`TrialBanner`) conserva `trial_expired`, `past_due`, `canceled`, cancelación programada y `free` | Un aviso fijo sin colores de alarma evita la urgencia artificial; el servidor decide el estado y el front lo refleja. |
+| 2026-10-29 | Planes | La prueba en curso se muestra con el patrón de Shopify: tarjeta en el pie del menú lateral en escritorio (icono con los días si el menú está colapsado) y pill en el encabezado en móvil (`TrialStatus`, `shared/ui/organisms`). Tono neutro sin cierre; el último día solo cambia el texto. El botón «Elegir plan» sale solo si el rol puede gestionar el plan (`billing:manage`). La franja superior (`TrialBanner`) conserva `trial_expired`, `past_due`, `canceled`, cancelación programada y `free` | Un aviso fijo sin colores de alarma evita la urgencia artificial; el servidor decide el estado y el front lo refleja. |
 | 2026-10-29 | Herramientas | Se usa Node con npm (y `npx`) como gestor de paquetes; ya no pnpm. Sustituye la decisión del 2026-10-27 (Sesión 17). Los registros de las sesiones 12F a 19 conservan los comandos `pnpm` como historial | Decisión del equipo; `CLAUDE.md` y las guías vivas ya usan npm. Falta generar `package-lock.json` y retirar `pnpm-workspace.yaml` si existe. |

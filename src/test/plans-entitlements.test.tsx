@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { resetDevState, updateDevState } from '@/mocks/devState';
 import { ToastProvider } from '@/shared/ui';
 import { TrialBanner } from '@/shared/ui/organisms/TrialManagerBanner';
 import { TrialStatus } from '@/shared/ui/organisms/TrialStatus';
@@ -39,7 +40,7 @@ const makeWrapper = () => {
 
 describe('Entitlements: permisos por rol y plan', () => {
   const allFeatures = () => true;
-  const actions = ['manage_team', 'manage_billing', 'billing:manage', 'manage_bots', 'edit_catalog', 'delete_product', 'reply_chats', 'take_conversations', 'see_full_pii', 'sync_odoo'] as const;
+  const actions = ['manage_team', 'billing:manage', 'manage_bots', 'edit_catalog', 'delete_product', 'reply_chats', 'take_conversations', 'see_full_pii', 'sync_odoo'] as const;
 
   it('denies every action when there is no confirmed role (least privilege)', () => {
     for (const action of actions) {
@@ -49,7 +50,7 @@ describe('Entitlements: permisos por rol y plan', () => {
 
   it('lets the owner and the admin manage the plan, but not an agent', () => {
     expect(evaluatePermission('owner', false, allFeatures, 'billing:manage').allowed).toBe(true);
-    expect(evaluatePermission('admin', false, allFeatures, 'manage_billing').allowed).toBe(true);
+    expect(evaluatePermission('admin', false, allFeatures, 'billing:manage').allowed).toBe(true);
     const agent = evaluatePermission('agent', false, allFeatures, 'billing:manage');
     expect(agent.allowed).toBe(false);
     expect(agent.reasonKey).toBe('entitlements.reasons.billingRole');
@@ -87,8 +88,8 @@ describe('Entitlements: el servidor es la fuente de verdad', { timeout: 20_000 }
   it('reflects features, limits and usage exactly as the server sends them', async () => {
     const { result } = renderHook(() => useSubscription(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.entitlements).not.toBeNull());
-    expect(result.current.hasFeature('bot.simulator')).toBe(false);
-    expect(result.current.hasFeature('analytics.export')).toBe(false);
+    expect(result.current.hasFeature('bot.simulator')).toBe(true);
+    expect(result.current.hasFeature('analytics.export')).toBe(true);
     expect(result.current.getLimit('messages_month')).toMatchObject({ limit: 500, used: 125, percentage: 25 });
     expect(result.current.getLimit('metrica_inexistente')).toBeNull();
   });
@@ -126,7 +127,10 @@ describe('Entitlements: el servidor es la fuente de verdad', { timeout: 20_000 }
 });
 
 describe('Aviso de plan', { timeout: 20_000 }, () => {
-  beforeEach(() => db.reset());
+  beforeEach(() => {
+    db.reset();
+    resetDevState();
+  });
 
   it('shows nothing until the server says which plan state applies', () => {
     const client = new QueryClient();
@@ -229,7 +233,9 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     );
     const link = await screen.findByRole('link', { name: /suscripción: activo/i });
     expect(link).toHaveAttribute('href', '/subscription');
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    // El menú desplegado muestra la misma tarjeta que en la prueba; el pill del header sigue sin aparecer.
+    expect(screen.getByRole('link', { name: 'Ver plan' })).toHaveAttribute('href', '/subscription');
+    expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 
   it('renders nothing for plans that are not in trial', async () => {
@@ -265,6 +271,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
 describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   beforeEach(() => {
     db.reset();
+    resetDevState();
     rbac.role = 'owner';
   });
 
@@ -294,6 +301,41 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     expect(screen.queryByText(/historial de consumo diario/i)).toBeNull();
   });
 
+  it('offers Pro and Business from the trial and shows the charge history to who manages billing', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    expect(await screen.findByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pasar al plan business/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /historial de cobros/i })).toBeInTheDocument();
+    expect(await screen.findAllByText(/pagado/i)).toHaveLength(2);
+  });
+
+  it('changes between paid plans through the server, with an idempotency key', async () => {
+    db.billingSubscription = { ...db.billingSubscription, plan: 'pro', trialEndsAt: null };
+    updateDevState({ subscriptionStatus: 'active' });
+    let key: string | null = null;
+    server.use(
+      http.post('/api/v1/billing/subscription/change-plan', ({ request }) => {
+        key = request.headers.get('Idempotency-Key');
+        return HttpResponse.json({ mode: 'immediate', effectiveAt: new Date().toISOString() });
+      }),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /pasar al plan business/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /cambiar a business/i }));
+    await waitFor(() => expect(key).toBeTruthy());
+  });
+
+  it('explains to who cannot manage billing why there is no button, and hides the charges', async () => {
+    rbac.role = 'agent';
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    expect(await screen.findByText(/solo el propietario o un administrador puede cambiar el plan/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /historial de cobros/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /pasar al plan/i })).toBeNull();
+  });
+
   it('shows launch and later prices, the annual discount and never the cost or margin', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
@@ -303,7 +345,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     expect(screen.getByText(/durante 3 meses.+390.000.mes/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /anual/i }));
-    expect(screen.getAllByText(/873.600/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1.201.200/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/renovación.+1.310.400.año/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('radio', { name: /ahorra 20 %/i })).toBeInTheDocument();
     expect(screen.queryByText(/costo|margen|1,30|1,5/i)).toBeNull();

@@ -2,7 +2,8 @@ import { ChevronsLeft } from 'lucide-react';
 import { panelPath } from '@/shared/navigation';
 import { BrandLogo, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { ALL_NAV_ITEMS, isNavItemActive, type NavItem } from './navigation';
+import { isNavItemActive, type NavItem } from './navigation';
+import { useVisibleNavItems } from './useVisibleNavItems';
 
 interface DesktopSidebarProps {
   isOpen: boolean;
@@ -54,7 +55,7 @@ const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
 
 export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: DesktopSidebarProps) => {
   const { t } = useTranslation();
-  const visibleItems = ALL_NAV_ITEMS.filter((item) => isRoleAllowed(item.roles));
+  const { items: visibleItems } = useVisibleNavItems(isRoleAllowed);
 
   return (
     <aside
@@ -101,7 +102,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
       {/* Navegación principal */}
       <nav
         aria-label={t('layout.desktopNavLabel')}
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 ${
+        className={`min-h-0 flex-1 overflow-y-auto scroll-thin overscroll-contain px-3 ${
           isOpen ? 'py-4' : 'py-2'
         }`}
       >

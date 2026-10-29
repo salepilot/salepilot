@@ -5,6 +5,7 @@ import { PLAN_KEY } from './billing.constants';
 type PlanDto = components['schemas']['Plan'];
 type SubscriptionDto = components['schemas']['Subscription'];
 type EntitlementsDto = components['schemas']['Entitlements'];
+type InvoiceDto = components['schemas']['Invoice'];
 export type BillingInterval = 'month' | 'year';
 
 export interface PlanViewModel {
@@ -36,6 +37,9 @@ export interface SubscriptionViewModel {
   priceChangesAt: Date | null;
   gracePeriodEndsAt: Date | null;
   dataRetentionEndsAt: Date | null;
+  /** Bajada programada: plan al que pasará y desde cuándo. */
+  pendingPlan: SubscriptionDto['plan'] | null;
+  pendingChangeAt: Date | null;
   serverTime: Date;
 }
 
@@ -43,6 +47,16 @@ export interface EntitlementsViewModel {
   limits: Record<string, number>;
   features: Record<string, boolean>;
   usage: Record<string, number>;
+  /** Fecha en que se reinicia el cupo mensual. */
+  usageResetsAt: Date | null;
+}
+
+export interface InvoiceViewModel {
+  id: string;
+  issuedAt: Date;
+  amount: Money;
+  status: InvoiceDto['status'];
+  documentUrl: string | null;
 }
 
 export interface UsageItemViewModel {
@@ -80,6 +94,8 @@ export const mapSubscriptionDtoToViewModel = (dto: SubscriptionDto): Subscriptio
   priceChangesAt: toDate(dto.priceChangesAt),
   gracePeriodEndsAt: toDate(dto.gracePeriodEndsAt),
   dataRetentionEndsAt: toDate(dto.dataRetentionEndsAt),
+  pendingPlan: dto.pendingPlan ?? null,
+  pendingChangeAt: toDate(dto.pendingChangeAt),
   serverTime: new Date(dto.serverTime),
 });
 
@@ -87,4 +103,13 @@ export const mapEntitlementsDtoToViewModel = (dto: EntitlementsDto): Entitlement
   limits: dto.limits,
   features: dto.features,
   usage: dto.usage,
+  usageResetsAt: toDate(dto.usageResetsAt),
+});
+
+export const mapInvoiceDtoToViewModel = (dto: InvoiceDto): InvoiceViewModel => ({
+  id: dto.id,
+  issuedAt: new Date(dto.issuedAt),
+  amount: createMoney(dto.amountCop),
+  status: dto.status,
+  documentUrl: dto.documentUrl ?? null,
 });

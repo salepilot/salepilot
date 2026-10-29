@@ -1018,6 +1018,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/subscription/change-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cambiar entre planes de pago sin pasar por un nuevo checkout
+         * @description Para quien ya tiene un plan de pago. La subida rige de inmediato y el servidor cobra la diferencia
+         *     del periodo; la bajada rige al final del periodo (`pendingPlan` y `pendingChangeAt` en la suscripción).
+         *     El servidor valida el cambio y los cupos del plan de destino.
+         */
+        post: operations["changeSubscriptionPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de cobros de la suscripción
+         * @description Valores finales en COP; sin desglose de impuestos porque el vendedor no es responsable de IVA.
+         */
+        get: operations["listBillingInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/profile": {
         parameters: {
             query?: never;
@@ -2170,7 +2212,7 @@ export interface components {
             changePercentage: number;
         };
         /**
-         * @description Precios en pesos colombianos (COP, sin decimales). Los define el servidor; el front solo los muestra.
+         * @description Precios en pesos colombianos (COP, sin decimales). El vendedor no es responsable de IVA: el valor del plan es el valor final que se cobra, sin impuestos adicionales. Los define el servidor; el front solo los muestra.
          *     Nunca se exponen costos ni márgenes: solo el valor que se cobra y el valor al que pasa después.
          */
         Plan: {
@@ -2187,8 +2229,8 @@ export interface components {
              */
             priceCopMonth: number;
             /**
-             * @description Valor del primer año pagado por adelantado, con el descuento anual aplicado al precio vigente (12 × `priceCopMonth` × (1 − `annualDiscountPercent`/100)).
-             * @example 873600
+             * @description Valor del primer año pagado por adelantado = (`launchMonths` × `priceCopMonth` + (12 − `launchMonths`) × `regularPriceCopMonth`) × (1 − `annualDiscountPercent`/100).
+             * @example 1201200
              */
             priceCopYear: number;
             /**
@@ -2212,7 +2254,7 @@ export interface components {
              */
             annualDiscountPercent: number;
             /**
-             * @description Días de prueba gratuita del plan (la prueba es el plan Gratuito; 0 en los planes de pago).
+             * @description Días de prueba gratuita del plan (la prueba es el plan Gratuito con las funciones de Pro y los límites del Gratuito; 0 en los planes de pago).
              * @example 3
              */
             trialDays: number;
@@ -2273,10 +2315,37 @@ export interface components {
              * @example 2027-01-22T23:59:59Z
              */
             priceChangesAt?: string | null;
+            /**
+             * @description Plan al que pasará al final del periodo (bajada programada); null si no hay cambio.
+             * @enum {string|null}
+             */
+            pendingPlan?: "pro" | "business" | null;
+            /** @description Fecha en que rige `pendingPlan`. */
+            pendingChangeAt?: string | null;
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
         };
+        Invoice: {
+            /** @example inv_20261022 */
+            id: string;
+            /** @example 2026-10-22T12:00:00Z */
+            issuedAt: string;
+            /** @example 91000 */
+            amountCop: number;
+            /**
+             * @example paid
+             * @enum {string}
+             */
+            status: "paid" | "open" | "failed";
+            /** @description Comprobante descargable emitido por el servidor; null si aún no existe. */
+            documentUrl?: string | null;
+        };
         Entitlements: {
+            /**
+             * @description Fecha en que se reinicia el cupo mensual (`messages_month`, `ai_tokens`); null si no aplica.
+             * @example 2026-11-22T00:00:00Z
+             */
+            usageResetsAt?: string | null;
             /**
              * @example {
              *       "channels.instagram": true,
@@ -4796,7 +4865,10 @@ export interface operations {
     createBillingCheckoutSession: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Misma clave para el mismo intento de pago; el servidor devuelve la sesión ya creada en vez de crear otra. */
+                "Idempotency-Key": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4897,6 +4969,76 @@ export interface operations {
                         message: string;
                         /** @example false */
                         cancelAtPeriodEnd: boolean;
+                    };
+                };
+            };
+        };
+    };
+    changeSubscriptionPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @example plan_business
+                     * @enum {string}
+                     */
+                    planId: "plan_pro" | "plan_business";
+                };
+            };
+        };
+        responses: {
+            /** @description Cambio aplicado o programado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @example period_end
+                         * @enum {string}
+                         */
+                        mode: "immediate" | "period_end";
+                        /** @example 2026-11-22T23:59:59Z */
+                        effectiveAt: string;
+                    };
+                };
+            };
+            /** @description El plan de destino no admite el uso actual (código `plan_limit_reached`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBillingInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cobros, del más reciente al más antiguo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Invoice"][];
+                        nextCursor: string | null;
                     };
                 };
             };

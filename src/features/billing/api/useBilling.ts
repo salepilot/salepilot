@@ -5,6 +5,8 @@ import {
   mapPlanDtoToViewModel,
   mapSubscriptionDtoToViewModel,
   mapEntitlementsDtoToViewModel,
+  mapInvoiceDtoToViewModel,
+  type InvoiceViewModel,
   type PlanViewModel,
   type SubscriptionViewModel,
   type EntitlementsViewModel,
@@ -59,6 +61,42 @@ export const useUsage = () =>
     },
     staleTime: 30_000,
   });
+
+/** Cobros de la suscripción, tal como los entrega el servidor. */
+export const useInvoices = (enabled: boolean) =>
+  useQuery<InvoiceViewModel[], Error>({
+    queryKey: billingKeys.invoices(),
+    queryFn: async () => {
+      const { data } = await apiClient.GET('/billing/invoices');
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return data.items.map(mapInvoiceDtoToViewModel);
+    },
+    enabled,
+    staleTime: ONE_MINUTE_MS,
+  });
+
+export interface ChangePlanResult {
+  mode: 'immediate' | 'period_end';
+  effectiveAt: Date;
+}
+
+/** Cambia entre planes de pago. El servidor decide si rige ya o al final del periodo. */
+export const useChangePlan = () => {
+  const queryClient = useQueryClient();
+  return useMutation<ChangePlanResult, Error, { planId: 'plan_pro' | 'plan_business'; idempotencyKey: string }>({
+    mutationFn: async ({ planId, idempotencyKey }) => {
+      const { data } = await apiClient.POST('/billing/subscription/change-plan', {
+        params: { header: { 'Idempotency-Key': idempotencyKey } },
+        body: { planId },
+      });
+      if (!data) throw new Error(EMPTY_BILLING_ERROR);
+      return { mode: data.mode, effectiveAt: new Date(data.effectiveAt) };
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: billingKeys.all });
+    },
+  });
+};
 
 const useBillingMutation = (call: () => Promise<unknown>) => {
   const queryClient = useQueryClient();

@@ -5,7 +5,7 @@ import { createMoney } from '@/shared/api/money';
 import { LimitMeter } from '@/shared/entitlements';
 import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
 import type { BillingInterval, EntitlementsViewModel, PlanViewModel, SubscriptionViewModel } from '../api/mappers';
-import { FEATURE_LABEL, INTERVAL, LIMIT_LABEL, LIMIT_UNIT, STATUS_LABEL } from '../api/billing.constants';
+import { type ChangeMode, PLAN_LABEL, FEATURE_LABEL, INTERVAL, LIMIT_LABEL, LIMIT_UNIT, STATUS_LABEL } from '../api/billing.constants';
 import { ChangePlanButton } from './ChangePlanButton';
 import { SubscriptionActions } from './SubscriptionActions';
 
@@ -16,11 +16,13 @@ interface PlanCardProps {
   /** Plan al que el usuario puede pasar desde esta tarjeta; el servidor valida el cambio. */
   upgradeTarget: boolean;
   canManageBilling: boolean;
+  /** Cómo se cambia de plan desde esta tarjeta (ver `ChangePlanButton`). */
+  changeMode: ChangeMode;
   /** Periodo de cobro que se está mirando (el servidor aplica el descuento anual). */
   interval: BillingInterval;
 }
 
-export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget, canManageBilling, interval }) => {
+export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget, canManageBilling, changeMode, interval }) => {
   const { t } = useTranslation();
   const subscription = current?.subscription;
   const isTrial = subscription?.status === 'trialing';
@@ -59,7 +61,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget
 
       <p className="text-3xl font-bold mt-3 text-[var(--color-primary)]">
         {isFree ? (
-          t('billing.free')
+          t('billing.freeTrialName')
         ) : (
           <>
             {price.formatted}
@@ -92,11 +94,19 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget
               })}
             </p>
           )}
+          {subscription.pendingPlan && subscription.pendingChangeAt && (
+            <p className="text-xs text-[var(--color-text)]">
+              {t('billing.pendingChange', { plan: t(`billing.planName`, { name: PLAN_LABEL[subscription.pendingPlan] }), date: formatDate(subscription.pendingChangeAt) })}
+            </p>
+          )}
           {subscription.cancelAtPeriodEnd && <p className="text-xs text-[var(--color-warning-text)]">{t('billing.cancelScheduled')}</p>}
         </div>
       )}
 
       <section aria-label={t('billing.limitsRegion', { plan: plan.name })} className="mt-6 space-y-4">
+        {current?.entitlements.usageResetsAt && (
+          <p className="text-xs text-[var(--color-text-muted)]">{t('billing.usageResets', { date: formatDate(current.entitlements.usageResetsAt) })}</p>
+        )}
         {limits.map(([metric, value]) => {
           const label = t(LIMIT_LABEL[metric]);
           if (!current) {
@@ -137,11 +147,13 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget
         ))}
       </ul>
 
-      {canManageBilling && (
+      {canManageBilling ? (
         <div className="mt-auto pt-6 space-y-3">
-          {upgradeTarget && <ChangePlanButton target={plan} interval={interval} />}
+          {upgradeTarget && <ChangePlanButton target={plan} interval={interval} mode={changeMode} />}
           {subscription && <SubscriptionActions subscription={subscription} />}
         </div>
+      ) : (
+        subscription && <p className="mt-auto pt-6 text-xs text-[var(--color-text-muted)]">{t('billing.managersOnly')}</p>
       )}
     </Card>
   );

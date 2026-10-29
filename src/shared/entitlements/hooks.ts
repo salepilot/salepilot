@@ -22,13 +22,13 @@ export const useEntitlements = () => {
 };
 
 export const useTrial = () => {
-  const { status, isTrialActive, trialDaysRemaining, trialUrgency, subscription, accessLevel } = useSubscription();
+  const { status, isTrialActive, trialDaysRemaining, periodDaysRemaining, subscription, accessLevel } = useSubscription();
 
   return {
     status,
     isTrialActive,
     daysRemaining: trialDaysRemaining,
-    urgency: trialUrgency,
+    periodDaysRemaining,
     accessLevel,
     trialEndsAt: subscription?.trialEndsAt,
     cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
@@ -49,16 +49,8 @@ export const useLimit = (metricKey: string): LimitCheckResult | null => {
 /** Verifica si la persona puede hacer una acción combinando su rol y el plan activo. */
 export const useCan = (action: PermissionAction): AccessCheckResult => {
   const rbac = useRBAC();
-  const sub = useSubscription();
 
-  const roleCheck = rbac.checkPermission(action);
-  if (!roleCheck.allowed) return roleCheck;
-
-  if (action === 'manage_billing' && sub.status === 'trial_expired' && rbac.role !== 'owner') {
-    return { allowed: false, isRoleRestricted: true, requiredRole: 'owner', reasonKey: 'entitlements.reasons.trialExpiredOwner' };
-  }
-
-  return { allowed: true };
+  return rbac.checkPermission(action);
 };
 
 export interface PlanCatalogItem {

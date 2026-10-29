@@ -5,8 +5,8 @@ import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
-import { DEFAULT_INTERVAL, NEXT_PLAN } from '../api/billing.constants';
-import { BillingIntervalToggle, PlanCard } from '../components';
+import { CHANGE_MODE, DEFAULT_INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
+import { BillingIntervalToggle, InvoiceList, PlanCard } from '../components';
 import { ShieldAlert } from 'lucide-react';
 
 export const SubscriptionPage = () => {
@@ -76,7 +76,8 @@ export const SubscriptionPage = () => {
   }
 
   const plans = plansQuery.data ?? [];
-  const nextPlanId = NEXT_PLAN[subscription.plan];
+  const changeMode = subscription.plan !== 'free' && subscription.status === 'active' ? CHANGE_MODE.change : CHANGE_MODE.checkout;
+  const upgradeTargets = UPGRADE_TARGETS[subscription.plan] ?? [];
   const paidPlans = plans.filter((plan) => plan.priceMonthly.amount > 0);
 
   return (
@@ -99,14 +100,17 @@ export const SubscriptionPage = () => {
               <PlanCard
                 plan={plan}
                 current={subscription.plan === plan.id ? { subscription, entitlements } : undefined}
-                upgradeTarget={plan.id === nextPlanId}
+                upgradeTarget={upgradeTargets.includes(plan.id)}
                 canManageBilling={canManageBilling}
+                changeMode={changeMode}
                 interval={interval}
               />
             </li>
           ))}
         </ul>
       )}
+
+      {canManageBilling && <InvoiceList />}
     </div>
   );
 };

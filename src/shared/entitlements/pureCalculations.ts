@@ -1,8 +1,6 @@
 import type {
   SubscriptionStatus,
-  AccessLevel,
-  TrialUrgency,
-  LimitCheckResult,
+  AccessLevel,  LimitCheckResult,
   PlanFeatures,
 } from './types';
 
@@ -37,20 +35,6 @@ export function calculateRemainingDays(
   if (msRemaining <= 0) return 0;
 
   return Math.ceil(msRemaining / (1000 * 60 * 60 * 24));
-}
-
-/**
- * Nivel de urgencia visual para avisos de fin de prueba:
- * - normal: > 7 días
- * - notice: <= 7 días (aviso 7 días)
- * - urgent: <= 3 días (urgente 3 días)
- * - critical: <= 1 día (último día)
- */
-export function getTrialUrgency(daysRemaining: number): TrialUrgency {
-  if (daysRemaining <= 1) return 'critical';
-  if (daysRemaining <= 3) return 'urgent';
-  if (daysRemaining <= 7) return 'notice';
-  return 'normal';
 }
 
 /**

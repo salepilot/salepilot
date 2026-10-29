@@ -9,8 +9,6 @@ export type PlanId = 'free' | 'pro' | 'business';
 
 export type AccessLevel = 'full' | 'limited' | 'read_only' | 'blocked';
 
-export type TrialUrgency = 'normal' | 'notice' | 'urgent' | 'critical';
-
 export type UserRole = 'owner' | 'admin' | 'manager' | 'agent' | 'viewer';
 
 export interface PlanLimits {
@@ -25,6 +23,7 @@ export interface PlanLimits {
 export interface PlanFeatures {
   'channels.instagram'?: boolean;
   'bot.simulator'?: boolean;
+  'bot.simulator.ai'?: boolean;
   'analytics.export'?: boolean;
   'store.assistant'?: boolean;
   [key: string]: boolean | undefined;
@@ -68,7 +67,6 @@ export interface FeatureAccessResult {
 }
 
 export type PermissionAction =
-  | 'manage_billing'
   | 'manage_team'
   | 'customize_permissions'
   | 'manage_bots'

@@ -6,3 +6,4 @@ export * from './Pagination';
 export * from './MaskedValue';
 export * from './SmartLink';
 export * from './AlertBanner';
+export * from './SubscriptionStatusChip';

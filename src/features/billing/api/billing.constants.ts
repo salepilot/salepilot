@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@/shared/i18n/types';
-import type { BillingInterval, SubscriptionViewModel } from './mappers';
+import type { BillingInterval, InvoiceViewModel, SubscriptionViewModel } from './mappers';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 export const EMPTY_BILLING_ERROR = 'Respuesta vacía del servidor (facturación)';
@@ -14,6 +14,22 @@ export const LIMIT_UNIT: Record<string, TranslationKey> = {
   channels: 'billing.unitChannels',
   connectors: 'billing.unitConnectors',
   ai_tokens: 'billing.unitTokens',
+};
+
+/** Nombre visible de cada plan por clave corta (el servidor entrega el nombre en el catálogo; esto sirve para avisos de cambio programado). */
+export const PLAN_LABEL = { free: 'Gratuito', pro: 'Pro', business: 'Business' } as const;
+
+/** Cómo se cambia de plan: primer pago en la pasarela o cambio aplicado por el servidor. */
+export const CHANGE_MODE = { checkout: 'checkout', change: 'change' } as const;
+export type ChangeMode = (typeof CHANGE_MODE)[keyof typeof CHANGE_MODE];
+
+/** Clave corta → identificador del contrato para los planes de pago. */
+export const PAID_PLAN_ID = { pro: 'plan_pro', business: 'plan_business' } as const;
+
+export const INVOICE_STATUS_LABEL: Record<InvoiceViewModel['status'], TranslationKey> = {
+  paid: 'billing.invoices.status.paid',
+  open: 'billing.invoices.status.open',
+  failed: 'billing.invoices.status.failed',
 };
 
 export const STATUS_LABEL: Record<SubscriptionViewModel['status'], TranslationKey> = {
@@ -46,8 +62,12 @@ export const USAGE_VIEW_STORAGE_KEY = 'salepilot.ui.billing.usage-history.view';
 export const USAGE_VIEW_MODES = ['chart', 'table'] as const;
 export const USAGE_VIEW_DEFAULT = 'chart' as const;
 
-/** Plan de pago al que se puede pasar desde cada plan (el servidor valida el cambio). */
-export const NEXT_PLAN: Partial<Record<SubscriptionViewModel['plan'], SubscriptionViewModel['plan']>> = { free: 'pro', pro: 'business' };
+/** Planes a los que se puede pasar desde cada plan (el servidor valida el cambio). Desde la prueba se elige cualquiera de pago. */
+export const UPGRADE_TARGETS: Partial<Record<SubscriptionViewModel['plan'], readonly SubscriptionViewModel['plan'][]>> = {
+  free: ['pro', 'business'],
+  pro: ['business'],
+  business: ['pro'],
+};
 
 /** Periodo de cobro. El valor viaja al contrato (`interval` del checkout). */
 export const INTERVAL = { month: 'month', year: 'year' } as const;

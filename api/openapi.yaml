@@ -2056,7 +2056,15 @@ paths:
     post:
       summary: Crear sesión de pago alojado para contratar o cambiar plan
       operationId: createBillingCheckoutSession
-      x-roles: [owner]
+      x-roles: [owner, admin]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Misma clave para el mismo intento de pago; el servidor devuelve la sesión ya creada en vez de crear otra.
+          schema:
+            type: string
+            example: idem_key_9988776655
       requestBody:
         required: true
         content:
@@ -2090,7 +2098,7 @@ paths:
     post:
       summary: Crear sesión para el portal de facturación
       operationId: createBillingPortalSession
-      x-roles: [owner]
+      x-roles: [owner, admin]
       responses:
         '200':
           description: URL del portal
@@ -2108,7 +2116,7 @@ paths:
     post:
       summary: Solicitar cancelación de la suscripción al final del periodo
       operationId: cancelSubscription
-      x-roles: [owner]
+      x-roles: [owner, admin]
       responses:
         '200':
           description: Cancelación programada
@@ -2129,7 +2137,7 @@ paths:
     post:
       summary: Reactivar una suscripción pendiente de cancelación
       operationId: reactivateSubscription
-      x-roles: [owner]
+      x-roles: [owner, admin]
       responses:
         '200':
           description: Suscripción reactivada
@@ -2145,6 +2153,75 @@ paths:
                   cancelAtPeriodEnd:
                     type: boolean
                     example: false
+
+  /billing/subscription/change-plan:
+    post:
+      summary: Cambiar entre planes de pago sin pasar por un nuevo checkout
+      operationId: changeSubscriptionPlan
+      x-roles: [owner, admin]
+      description: |
+        Para quien ya tiene un plan de pago. La subida rige de inmediato y el servidor cobra la diferencia
+        del periodo; la bajada rige al final del periodo (`pendingPlan` y `pendingChangeAt` en la suscripción).
+        El servidor valida el cambio y los cupos del plan de destino.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_5544332211
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [planId]
+              properties:
+                planId:
+                  type: string
+                  enum: [plan_pro, plan_business]
+                  example: plan_business
+      responses:
+        '200':
+          description: Cambio aplicado o programado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, effectiveAt]
+                properties:
+                  mode:
+                    type: string
+                    enum: [immediate, period_end]
+                    example: period_end
+                  effectiveAt:
+                    type: string
+                    example: "2026-11-22T23:59:59Z"
+        '409':
+          description: El plan de destino no admite el uso actual (código `plan_limit_reached`).
+
+  /billing/invoices:
+    get:
+      summary: Historial de cobros de la suscripción
+      operationId: listBillingInvoices
+      x-roles: [owner, admin]
+      description: Valores finales en COP; sin desglose de impuestos porque el vendedor no es responsable de IVA.
+      responses:
+        '200':
+          description: Cobros, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                  nextCursor:
+                    type: [string, "null"]
 
   # ---------------------------------------------------------------------------
   # ONBOARDING / ACTIVACIÓN
@@ -4344,7 +4421,7 @@ components:
       type: object
       required: [id, name, priceCopMonth, priceCopYear, regularPriceCopMonth, regularPriceCopYear, launchMonths, annualDiscountPercent, trialDays, limits, features]
       description: |
-        Precios en pesos colombianos (COP, sin decimales). Los define el servidor; el front solo los muestra.
+        Precios en pesos colombianos (COP, sin decimales). El vendedor no es responsable de IVA: el valor del plan es el valor final que se cobra, sin impuestos adicionales. Los define el servidor; el front solo los muestra.
         Nunca se exponen costos ni márgenes: solo el valor que se cobra y el valor al que pasa después.
       properties:
         id:
@@ -4360,8 +4437,8 @@ components:
           example: 91000
         priceCopYear:
           type: integer
-          description: Valor del primer año pagado por adelantado, con el descuento anual aplicado al precio vigente (12 × `priceCopMonth` × (1 − `annualDiscountPercent`/100)).
-          example: 873600
+          description: Valor del primer año pagado por adelantado = (`launchMonths` × `priceCopMonth` + (12 − `launchMonths`) × `regularPriceCopMonth`) × (1 − `annualDiscountPercent`/100).
+          example: 1201200
         regularPriceCopMonth:
           type: integer
           description: Valor mensual al que pasa el plan después de `launchMonths` meses. Igual a `priceCopMonth` si no hay periodo de lanzamiento.
@@ -4380,7 +4457,7 @@ components:
           example: 20
         trialDays:
           type: integer
-          description: Días de prueba gratuita del plan (la prueba es el plan Gratuito; 0 en los planes de pago).
+          description: Días de prueba gratuita del plan (la prueba es el plan Gratuito con las funciones de Pro y los límites del Gratuito; 0 en los planes de pago).
           example: 3
         limits:
           type: object
@@ -4449,14 +4526,46 @@ components:
           type: [string, "null"]
           description: Fecha desde la que rige `nextPriceCop`. El cliente debe verla.
           example: "2027-01-22T23:59:59Z"
+        pendingPlan:
+          type: [string, "null"]
+          enum: [pro, business, null]
+          description: Plan al que pasará al final del periodo (bajada programada); null si no hay cambio.
+        pendingChangeAt:
+          type: [string, "null"]
+          description: Fecha en que rige `pendingPlan`.
         serverTime:
           type: string
           example: "2026-10-22T12:00:00Z"
+
+    Invoice:
+      type: object
+      required: [id, issuedAt, amountCop, status]
+      properties:
+        id:
+          type: string
+          example: inv_20261022
+        issuedAt:
+          type: string
+          example: "2026-10-22T12:00:00Z"
+        amountCop:
+          type: integer
+          example: 91000
+        status:
+          type: string
+          enum: [paid, open, failed]
+          example: paid
+        documentUrl:
+          type: [string, "null"]
+          description: Comprobante descargable emitido por el servidor; null si aún no existe.
 
     Entitlements:
       type: object
       required: [features, limits, usage]
       properties:
+        usageResetsAt:
+          type: [string, "null"]
+          description: Fecha en que se reinicia el cupo mensual (`messages_month`, `ai_tokens`); null si no aplica.
+          example: "2026-11-22T00:00:00Z"
         features:
           type: object
           additionalProperties:

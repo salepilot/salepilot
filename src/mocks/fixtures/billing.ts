@@ -1,5 +1,9 @@
-/** Precios en COP (sin decimales). Anual = 12 × mensual × 0,80; el cambio de precio rige tras `launchMonths`. */
+/**
+ * Precios en COP con IVA incluido (sin decimales). Anual del primer año = (`launchMonths` × precio de lanzamiento
+ * + resto × precio regular) × 0,80; la renovación anual = 12 × precio regular × 0,80.
+ */
 const ANNUAL_DISCOUNT_PERCENT = 20;
+const LAUNCH_MONTHS = 3;
 const FEATURES_ON = {
   'channels.instagram': true,
   'bot.simulator': true,
@@ -7,17 +11,13 @@ const FEATURES_ON = {
   'analytics.export': true,
   'store.assistant': true,
 };
-const FEATURES_OFF = {
-  'channels.instagram': false,
-  'bot.simulator': false,
-  'bot.simulator.ai': false,
-  'analytics.export': false,
-  'store.assistant': false,
-};
 const FREE_LIMITS = { messages_month: 500, channels: 1, seats: 1, connectors: 1, ai_tokens: 1000000 };
 const PRO_LIMITS = { messages_month: 5000, channels: 5, seats: 5, connectors: 5, ai_tokens: 10000000 };
 const BUSINESS_LIMITS = { messages_month: 25000, channels: 20, seats: 20, connectors: 20, ai_tokens: 50000000 };
-const yearly = (monthly: number) => (monthly * 12 * (100 - ANNUAL_DISCOUNT_PERCENT)) / 100;
+const discounted = (total: number) => (total * (100 - ANNUAL_DISCOUNT_PERCENT)) / 100;
+const firstYear = (launchMonthly: number, regularMonthly: number) =>
+  discounted(LAUNCH_MONTHS * launchMonthly + (12 - LAUNCH_MONTHS) * regularMonthly);
+const renewalYear = (regularMonthly: number) => discounted(12 * regularMonthly);
 
 export const billingPlansFixture = [
   {
@@ -30,17 +30,17 @@ export const billingPlansFixture = [
     launchMonths: 0,
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
     trialDays: 3,
-    features: FEATURES_OFF,
+    features: FEATURES_ON,
     limits: FREE_LIMITS,
   },
   {
     id: 'plan_pro',
     name: 'Pro',
     priceCopMonth: 91000,
-    priceCopYear: yearly(91000),
+    priceCopYear: firstYear(91000, 136500),
     regularPriceCopMonth: 136500,
-    regularPriceCopYear: yearly(136500),
-    launchMonths: 3,
+    regularPriceCopYear: renewalYear(136500),
+    launchMonths: LAUNCH_MONTHS,
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
     trialDays: 0,
     features: FEATURES_ON,
@@ -50,10 +50,10 @@ export const billingPlansFixture = [
     id: 'plan_business',
     name: 'Business',
     priceCopMonth: 260000,
-    priceCopYear: yearly(260000),
+    priceCopYear: firstYear(260000, 390000),
     regularPriceCopMonth: 390000,
-    regularPriceCopYear: yearly(390000),
-    launchMonths: 3,
+    regularPriceCopYear: renewalYear(390000),
+    launchMonths: LAUNCH_MONTHS,
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
     trialDays: 0,
     features: FEATURES_ON,
@@ -61,7 +61,7 @@ export const billingPlansFixture = [
   },
 ];
 
-/** La prueba gratuita es el plan Gratuito durante 3 días. */
+/** La prueba gratuita es el plan Gratuito durante 3 días: funciones completas, límites del plan Gratuito. */
 export const billingSubscriptionFixture = {
   plan: 'free' as const,
   status: 'trialing' as const,
@@ -73,7 +73,16 @@ export const billingSubscriptionFixture = {
 
 export const billingEntitlementsFixture = {
   limits: { ...FREE_LIMITS },
-  features: { ...FEATURES_OFF },
+  features: { ...FEATURES_ON },
+};
+
+/** Cobros de ejemplo: valores finales, sin desglose de impuestos (el vendedor no es responsable de IVA). */
+export const billingInvoicesFixture = {
+  items: [
+    { id: 'inv_20260922', issuedAt: '2026-09-22T12:00:00Z', amountCop: 91000, status: 'paid', documentUrl: null },
+    { id: 'inv_20260822', issuedAt: '2026-08-22T12:00:00Z', amountCop: 91000, status: 'paid', documentUrl: null },
+  ],
+  nextCursor: null,
 };
 
 export const billingUsageFixture = {
@@ -85,19 +94,4 @@ export const billingUsageFixture = {
     { date: '2026-10-21', metric: 'ai_tokens', count: 4500000 },
   ],
   nextCursor: null,
-};
-
-export const billingFixture = {
-  planId: 'plan_pro',
-  status: 'trialing',
-  trialDaysLeft: 2,
-  renewalDate: new Date(Date.now() + 2 * 86400000).toISOString(),
-  usage: {
-    messages: { current: 1250, limit: 5000, percentage: 25 },
-    contacts: { current: 400, limit: 2000, percentage: 20 },
-    aiTokens: { current: 45000, limit: 100000, percentage: 45 },
-  },
-  history: [
-    { id: 'inv_1', date: '2026-10-01', amount: 18000000, currency: 'COP', status: 'paid', pdfUrl: '#' },
-  ],
 };

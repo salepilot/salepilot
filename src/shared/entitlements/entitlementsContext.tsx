@@ -36,7 +36,6 @@ export const evaluatePermission = (
       }
       return { allowed: true };
     }
-    case 'manage_billing':
     case 'billing:manage':
       return role === 'owner' || role === 'admin' ? { allowed: true } : roleDenied('entitlements.reasons.billingRole', 'admin');
     case 'billing:read':

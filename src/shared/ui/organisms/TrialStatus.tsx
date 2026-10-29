@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, CreditCard, AlertTriangle } from 'lucide-react';
+import { Clock } from 'lucide-react';
+import { SubscriptionStatusChip } from '../molecules/SubscriptionStatusChip';
 import type { SubscriptionStatus } from '@/shared/entitlements';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTrial, useCan, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
@@ -22,10 +23,26 @@ const SUBSCRIPTION_STATUS_KEY: Record<Exclude<SubscriptionStatus, 'trialing' | '
   free: 'billing.status.free',
 };
 
+const ACTIVE_STATUS = 'active' as const;
+
+const SUBSCRIPTION_DETAIL_KEY: Record<keyof typeof SUBSCRIPTION_STATUS_KEY, TranslationKey> = {
+  active: 'trialStatus.detail.active',
+  past_due: 'trialStatus.detail.past_due',
+  canceled: 'trialStatus.detail.canceled',
+  free: 'trialStatus.detail.free',
+};
+
+const SUBSCRIPTION_CTA_KEY: Record<keyof typeof SUBSCRIPTION_STATUS_KEY, TranslationKey> = {
+  active: 'trialStatus.cta.active',
+  past_due: 'trialStatus.cta.past_due',
+  canceled: 'trialStatus.cta.canceled',
+  free: 'trialStatus.cta.free',
+};
+
 const PILL_CLASS =
   'inline-flex items-center gap-1.5 min-h-11 px-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-xs font-bold text-[var(--color-text)] whitespace-nowrap lg:hidden';
 const COLLAPSED_CLASS =
-  'flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]';
+  'flex min-h-[30px] items-center justify-center rounded-lg hover:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 const CTA_CLASS =
   'inline-flex items-center justify-center min-h-11 px-3 text-xs font-bold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)]';
 
@@ -36,23 +53,49 @@ const CTA_CLASS =
  */
 export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = false }) => {
   const { t } = useTranslation();
-  const { status, daysRemaining, trialEndsAt } = useTrial();
-  const canManage = useCan('manage_billing').allowed;
+  const { status, daysRemaining, periodDaysRemaining, trialEndsAt } = useTrial();
+  const canManage = useCan('billing:manage').allowed;
 
   const isTrialing = status === 'trialing';
   if (!status) return null;
 
   // Menú colapsado fuera de la prueba: solo un icono de suscripción hacia Plan, con el estado.
   if (!isTrialing && status !== 'trial_expired') {
-    if (variant !== 'card' || !collapsed) return null;
-    const subscriptionText = `${t('trialStatus.subscription')}: ${t(SUBSCRIPTION_STATUS_KEY[status])}`;
-    const SubscriptionIcon = status === 'past_due' ? AlertTriangle : CreditCard;
-    const icon = (
-      <>
-        <SubscriptionIcon className="w-4 h-4" aria-hidden="true" />
-        <span className="sr-only">{subscriptionText}</span>
-      </>
-    );
+    if (variant !== 'card') return null;
+    // Cancelada con periodo pagado vigente: sigue como activa y se muestran los días que informa el servidor.
+    const inGracePeriod = status === 'canceled' && periodDaysRemaining > 0;
+    const displayStatus = inGracePeriod ? ACTIVE_STATUS : status;
+    const statusLabel = t(SUBSCRIPTION_STATUS_KEY[displayStatus]);
+    const statusDetail =
+      inGracePeriod
+        ? periodDaysRemaining <= 1
+          ? t('trialStatus.canceledLastDay')
+          : t('trialStatus.canceledRemaining', { days: periodDaysRemaining })
+        : t(SUBSCRIPTION_DETAIL_KEY[status]);
+    if (!collapsed) {
+      return (
+        <section aria-label={t('trialStatus.subscription')} className="shrink-0 border-t border-[var(--color-border)] p-3">
+          <div role="status" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
+              <SubscriptionStatusChip status={displayStatus} label="" size="expanded" />
+              <span>{statusLabel}</span>
+            </div>
+            <p className="text-xs text-[var(--color-text-muted)]">{statusDetail}</p>
+            {canManage && (
+              <Link
+                to={PLANS_PATH}
+                onClick={() => analytics.track(PLAN_EVENTS.upgradeClicked, { action: BANNER_ACTION.trialCard })}
+                className={`${CTA_CLASS} w-full`}
+              >
+                {t(SUBSCRIPTION_CTA_KEY[status])}
+              </Link>
+            )}
+          </div>
+        </section>
+      );
+    }
+    const subscriptionText = `${t('trialStatus.subscription')}: ${statusLabel}${inGracePeriod ? `. ${statusDetail}` : ''}`;
+    const icon = <SubscriptionStatusChip status={displayStatus} label={subscriptionText} />;
     return (
       <div className="shrink-0 border-t border-[var(--color-border)] p-2">
         {canManage ? (
@@ -104,15 +147,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
 
   if (collapsed) {
     const collapsedContent = (
-      <>
-        <Clock className="w-4 h-4" aria-hidden="true" />
-        {isTrialing && !isLastDay && (
-          <span aria-hidden="true" className="text-[10px] font-bold leading-none">
-            {daysRemaining}
-          </span>
-        )}
-        <span className="sr-only">{fullText}</span>
-      </>
+      <SubscriptionStatusChip status={status} daysRemaining={daysRemaining} label={fullText} />
     );
     return (
       <div className="shrink-0 border-t border-[var(--color-border)] p-2">
@@ -133,7 +168,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
     <section aria-label={t('trialStatus.label')} className="shrink-0 border-t border-[var(--color-border)] p-3">
       <div role="status" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 space-y-2">
         <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
-          <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <SubscriptionStatusChip status={status} daysRemaining={daysRemaining} label="" size="expanded" />
           <span>{title}</span>
         </div>
         <p className="text-xs text-[var(--color-text-muted)]">

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import { Button } from '../atoms/Button';
 import { ExternalLink, ShieldCheck, AlertCircle } from 'lucide-react';
 import { isAllowedCheckoutUrl, PLAN_ID_PREFIX, PLAN_EVENTS } from '@/shared/entitlements';
-import { apiClient } from '@/shared/api';
+import { apiClient, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { analytics } from '@/shared/analytics';
 import { useTranslation } from '@/shared/i18n';
@@ -24,6 +24,8 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Mismo intento = misma clave: un doble clic o un reintento no crea otra sesión de pago. */
+  const idempotencyKey = useRef(newIdempotencyKey());
 
   const handleProceed = async () => {
     setIsLoading(true);
@@ -31,7 +33,7 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
     analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan, interval });
 
     try {
-      const { data } = await apiClient.POST('/billing/checkout-sessions', { body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
+      const { data } = await apiClient.POST('/billing/checkout-sessions', { params: { header: { 'Idempotency-Key': idempotencyKey.current } }, body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
       const redirectUrl = data?.url;
       if (!redirectUrl) throw new Error(t('billing.checkout.sessionError'));
       if (!isAllowedCheckoutUrl(redirectUrl)) throw new Error(t('billing.checkout.domainError'));

@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, apiEvents } from '@/shared/api';
-import type { SubscriptionStatus, SubscriptionData, EntitlementsData, PlanFeatures, PlanFeature, PlanLimits, LimitCheckResult, TrialUrgency, FeatureAccessResult, AccessLevel } from './types';
-import { calculateRemainingDays, getTrialUrgency, getAccessLevel, checkUsageLimit, isFeatureGranted } from './pureCalculations';
+import type { SubscriptionStatus, SubscriptionData, EntitlementsData, PlanFeatures, PlanFeature, PlanLimits, LimitCheckResult, FeatureAccessResult, AccessLevel } from './types';
+import { calculateRemainingDays, getAccessLevel, checkUsageLimit, isFeatureGranted } from './pureCalculations';
 import { BILLING_QUERY_KEY, BILLING_STALE_MS, ENTITLEMENTS_QUERY_KEY, REQUIRED_PLAN, SUBSCRIPTION_QUERY_KEY } from './entitlements.constants';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
@@ -17,7 +17,8 @@ export interface SubscriptionContextValue {
   plan: string | null;
   isTrialActive: boolean;
   trialDaysRemaining: number;
-  trialUrgency: TrialUrgency;
+  /** Días que quedan del periodo pagado (solo para mostrar, p. ej. suscripción cancelada). */
+  periodDaysRemaining: number;
   accessLevel: AccessLevel;
   isLoading: boolean;
   error: Error | null;
@@ -84,7 +85,11 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [subscription?.trialEndsAt, subscription?.serverTime, dataUpdatedAt, now],
   );
 
-  const trialUrgency = useMemo(() => getTrialUrgency(trialDaysRemaining), [trialDaysRemaining]);
+  const periodDaysRemaining = useMemo(
+    () => calculateRemainingDays(subscription?.currentPeriodEnd, subscription?.serverTime, dataUpdatedAt, now),
+    [subscription?.currentPeriodEnd, subscription?.serverTime, dataUpdatedAt, now],
+  );
+
   const accessLevel = useMemo<AccessLevel>(() => (status ? getAccessLevel(status) : 'full'), [status]);
 
   const features = entitlements?.features;
@@ -123,7 +128,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       plan: subscription?.plan ?? null,
       isTrialActive,
       trialDaysRemaining,
-      trialUrgency,
+      periodDaysRemaining,
       accessLevel,
       isLoading: subscriptionQuery.isLoading || entitlementsQuery.isLoading,
       error: subscriptionQuery.error ?? entitlementsQuery.error ?? null,
@@ -135,7 +140,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       getLimit,
       isFeatureGated,
     }),
-    [subscription, entitlements, status, isTrialActive, trialDaysRemaining, trialUrgency, accessLevel, subscriptionQuery.isLoading, entitlementsQuery.isLoading, subscriptionQuery.error, entitlementsQuery.error, refetchSubscription, refetchEntitlements, hasFeature, getLimit, isFeatureGated],
+    [subscription, entitlements, status, isTrialActive, trialDaysRemaining, periodDaysRemaining, accessLevel, subscriptionQuery.isLoading, entitlementsQuery.isLoading, subscriptionQuery.error, entitlementsQuery.error, refetchSubscription, refetchEntitlements, hasFeature, getLimit, isFeatureGated],
   );
 
   return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;
@@ -149,7 +154,7 @@ const UNPROVIDED: SubscriptionContextValue = {
   plan: null,
   isTrialActive: false,
   trialDaysRemaining: 0,
-  trialUrgency: 'normal',
+  periodDaysRemaining: 0,
   accessLevel: 'full',
   isLoading: false,
   error: null,

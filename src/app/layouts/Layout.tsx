@@ -22,12 +22,15 @@ import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar } from '@/shared/ui';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
+import { isDevelopmentMode } from '@/shared/config/env';
+import { DEV_PANEL_SLOT_ID } from '@/shared/config/devPanelSlot';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { DesktopSidebar } from './DesktopSidebar';
 import { ALL_NAV_ITEMS, type NavItem } from './navigation';
+import { useVisibleNavItems } from './useVisibleNavItems';
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
   { path: panelPath.root(), labelKey: 'layout.nav.home', icon: LayoutDashboard },
@@ -102,10 +105,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     return false;
   };
 
-  const filteredNavItems = ALL_NAV_ITEMS.filter((item) => isRoleAllowed(item.roles));
+  const { items: filteredNavItems, isRestricted: isNavRestricted } = useVisibleNavItems(isRoleAllowed);
+  const primaryMobileItems = isNavRestricted ? filteredNavItems : PRIMARY_MOBILE_NAV;
 
   const secondaryMobileItems = filteredNavItems.filter(
-    (item) => !PRIMARY_MOBILE_NAV.some((p) => p.path === item.path)
+    (item) => !primaryMobileItems.some((p) => p.path === item.path)
   );
 
   const handleLogout = async () => {
@@ -174,6 +178,14 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             </div>
 
             <BusinessSwitcher />
+
+            {/* Hueco del panel de escenarios del mock (solo desarrollo): fila propia hasta xl, centrado en el header desde xl. */}
+            {isDevelopmentMode && (
+              <div
+                id={DEV_PANEL_SLOT_ID}
+                className="order-4 flex w-full justify-center xl:absolute xl:left-1/2 xl:top-1/2 xl:w-auto xl:-translate-x-1/2 xl:-translate-y-1/2"
+              />
+            )}
 
             {/* Header Right Actions: Theme Selector & User Menu */}
             <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">
@@ -266,7 +278,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
+            className="flex-1 overflow-y-auto scroll-thin p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
           >
             {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
             <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
@@ -346,7 +358,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         aria-label={t('layout.mobileNavLabel')}
         className="lg:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
       >
-        {PRIMARY_MOBILE_NAV.map((item) => {
+        {primaryMobileItems.map((item) => {
           const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
           return (
             <SmartLink

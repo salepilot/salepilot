@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { db } from './db';
 import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
+import { billingInvoicesFixture } from './fixtures/billing';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
 import { storeAvailabilityMiddleware } from './storeAvailability';
@@ -100,6 +101,9 @@ export const handlers = [
     return HttpResponse.json({
       ...db.billingSubscription,
       status: state.subscriptionStatus,
+      ...(state.subscriptionStatus === 'canceled'
+        ? { currentPeriodEnd: new Date(Date.now() + state.serverTimeOffsetMs + state.canceledDaysLeft * 86400000).toISOString(), cancelAtPeriodEnd: true }
+        : {}),
       serverTime: getServerTime(),
     });
   }),
@@ -110,6 +114,7 @@ export const handlers = [
     const { limits } = db.billingEntitlements;
     return HttpResponse.json({
       ...db.billingEntitlements,
+      usageResetsAt: new Date(Date.now() + 9 * 86400000).toISOString(),
       usage: {
         messages_month: Math.round((limits.messages_month * usagePercentage) / 100),
         channels: Math.min(limits.channels, 2),
@@ -138,6 +143,22 @@ export const handlers = [
   // 37. POST /billing/checkout-sessions
   http.post('/api/v1/billing/checkout-sessions', () => {
     return HttpResponse.json({ url: 'https://checkout.wompi.co/session_test_123' });
+  }),
+
+  // GET /billing/invoices
+  http.get('/api/v1/billing/invoices', () => HttpResponse.json(billingInvoicesFixture)),
+
+  // POST /billing/subscription/change-plan: la subida rige ya; la bajada, al final del periodo.
+  http.post('/api/v1/billing/subscription/change-plan', async ({ request }) => {
+    const body = (await request.json()) as { planId?: string };
+    const target = body.planId === 'plan_business' ? 'business' : 'pro';
+    const periodEnd = new Date(Date.now() + 9 * 86400000).toISOString();
+    if (target === 'pro' && db.billingSubscription.plan === 'business') {
+      db.billingSubscription = { ...db.billingSubscription, pendingPlan: 'pro', pendingChangeAt: periodEnd };
+      return HttpResponse.json({ mode: 'period_end', effectiveAt: periodEnd });
+    }
+    db.billingSubscription = { ...db.billingSubscription, plan: target, pendingPlan: null, pendingChangeAt: null };
+    return HttpResponse.json({ mode: 'immediate', effectiveAt: new Date().toISOString() });
   }),
 
   // 38. POST /billing/portal-sessions

@@ -1,5 +1,5 @@
 /** Nombres de plan que se muestran como "plan requerido" (los precios y límites vienen del servidor). */
-export const REQUIRED_PLAN = { pro: 'Pro', business: 'Negocios' } as const;
+export const REQUIRED_PLAN = { pro: 'Pro', business: 'Business' } as const;
 
 /** Ruta de planes dentro del panel (identificador, no texto visible). */
 export const PLANS_PATH = '/subscription';

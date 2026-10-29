@@ -21,6 +21,8 @@ export interface EndpointOverride {
 export interface DevState {
   subscriptionStatus: SubscriptionStatus;
   trialDay: number;
+  /** Días de servicio que quedan con la suscripción cancelada (fin del periodo pagado). */
+  canceledDaysLeft: number;
   usagePercentage: number;
   serverTimeOffsetMs: number;
   /** Ignora el estado de la tienda al visitarla. En pruebas es true; el navegador (pnpm dev) lo apaga al arrancar. */
@@ -57,6 +59,7 @@ export interface DevState {
 const defaultDevState: DevState = {
   subscriptionStatus: 'trialing',
   trialDay: 1,
+  canceledDaysLeft: 5,
   usagePercentage: 25,
   serverTimeOffsetMs: 18000000, // 5 horas de diferencia respecto al navegador
   storeVisibleOverride: true,

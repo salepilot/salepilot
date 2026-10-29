@@ -197,7 +197,7 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
     const roles: UserRole[] = ['owner', 'admin', 'agent', 'viewer'];
 
     expect(can('owner', 'billing:manage')).toBe(true);
-    expect(can('admin', 'billing:manage')).toBe(false);
+    expect(can('admin', 'billing:manage')).toBe(true);
     expect(can('agent', 'billing:manage')).toBe(false);
 
     expect(can('owner', 'team:manage')).toBe(true);

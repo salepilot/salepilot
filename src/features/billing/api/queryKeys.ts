@@ -7,5 +7,6 @@ export const billingKeys = {
   plans: () => [...billingKeys.all, 'view', 'plans'] as const,
   subscription: () => [...billingKeys.all, 'view', 'subscription'] as const,
   entitlements: () => [...billingKeys.all, 'view', 'entitlements'] as const,
+  invoices: () => [...billingKeys.all, 'view', 'invoices'] as const,
   usage: () => [...billingKeys.all, 'view', 'usage'] as const,
 };
