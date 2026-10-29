@@ -2157,6 +2157,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StoreConfig'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/categories:
     get:
@@ -2179,6 +2181,8 @@ paths:
                       $ref: '#/components/schemas/StoreCategory'
                   nextCursor:
                     type: [string, "null"]
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /catalog/products:
     get:
@@ -2550,6 +2554,8 @@ paths:
                         type: integer
                       maxCop:
                         type: integer
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/products/{slug}:
     get:
@@ -2572,7 +2578,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreProductDetail'
         '404':
-          $ref: '#/components/responses/404Error'
+          description: El producto no existe (code not_found) o la tienda no está publicada (code store_unavailable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/search/suggestions:
     get:
@@ -2624,6 +2634,8 @@ paths:
                           type: string
                         slug:
                           type: string
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   # CARRITO DE COMPRAS
   /store/carts:
@@ -2639,6 +2651,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/carts/{id}:
     get:
@@ -2661,7 +2675,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
         '404':
-          $ref: '#/components/responses/404Error'
+          description: El carrito no existe (code not_found) o la tienda no está publicada (code store_unavailable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/carts/{id}/items:
     post:
@@ -2700,6 +2718,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '422':
+          description: El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/carts/{id}/items/{itemId}:
     patch:
@@ -2738,6 +2764,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
     delete:
       summary: Eliminar item del carrito
@@ -2764,6 +2792,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   # CHECKOUT
   /store/checkouts:
@@ -2790,6 +2820,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts/{id}:
     patch:
@@ -2853,6 +2885,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts/{id}/delivery-options:
     get:
@@ -2896,6 +2930,8 @@ paths:
                           example: 2 a 4 días hábiles
                   nextCursor:
                     type: [string, "null"]
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts/{id}/payment-methods:
     get:
@@ -2939,6 +2975,8 @@ paths:
                           type: [string, "null"]
                   nextCursor:
                     type: [string, "null"]
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts/{id}/complete:
     post:
@@ -2981,6 +3019,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   # PEDIDOS DESDE LA TIENDA
   /store/orders/{id}/access-sessions:
@@ -3019,6 +3059,8 @@ paths:
                   message:
                     type: string
                     example: Sesión de consulta de pedido autorizada.
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/orders/{id}:
     get:
@@ -3042,6 +3084,8 @@ paths:
                 $ref: '#/components/schemas/Order'
         '401':
           $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   # ASISTENTE DE VENTAS
   /store/assistant/messages:
@@ -3078,6 +3122,8 @@ paths:
             text/event-stream:
               schema:
                 type: string
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/assistant/handoff:
     post:
@@ -3111,6 +3157,8 @@ paths:
                   status:
                     type: string
                     example: waiting_agent
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   /store/assistant/conversations/{id}/events:
     get:
@@ -3138,6 +3186,8 @@ paths:
             text/event-stream:
               schema:
                 type: string
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
 
   # ---------------------------------------------------------------------------
   # TIEMPO REAL (PANEL DE ADMINISTRACIÓN)
@@ -4629,6 +4679,17 @@ components:
           example: Te estamos comunicando con un asesor humano.
 
   responses:
+    StoreUnavailableError:
+      description: La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible».
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: store_unavailable
+            message: Esta tienda aún no está disponible.
+            requestId: req_store_unavailable
+
     AuthCodeInvalidError:
       description: Código incorrecto o vencido. El mensaje es idéntico en ambos casos.
       content:
