@@ -1,5 +1,4 @@
 import React from 'react';
-import { panelPath } from '@/shared/navigation';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
@@ -45,7 +44,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
                 <Link
-                  to={panelPath.conversations(order.orderNumber)}
+                  to={`/conversations?q=${encodeURIComponent(order.orderNumber)}`}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors"
                   aria-label={t('ordersUi.table.viewConversation', { number: order.orderNumber })}
                 >

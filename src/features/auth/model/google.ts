@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { getBaseUrl } from '@/shared/api/client';
 import { env, isMockingEnabled } from '@/shared/config/env';
-import { authPath, goToThisApp } from '@/shared/navigation';
+import { AUTH_PATHS } from '@/app/router/paths';
+import { goToThisApp } from '@/shared/navigation';
 import { GOOGLE_INTENT_PARAM, JSON_ACCEPT, MOCK_GOOGLE_START_PATH, PROVIDER_URL_PROTOCOL, RETURN_PARAMS } from './auth.constants';
 import { INVALID_PROVIDER_URL } from './auth.session.constants';
 
@@ -22,14 +23,14 @@ export const startGoogleAuth = (intent: GoogleIntent): void => {
   window.location.assign(`${getBaseUrl()}/auth/google/start?intent=${intent}`);
 };
 
-const mockStartSchema = z.object({ returnUrl: z.string().startsWith(authPath.accessReturn()) });
+const mockStartSchema = z.object({ returnUrl: z.string().startsWith(AUTH_PATHS.accessReturn) });
 
 /**
  * Con mocks activos una navegación completa a /api/v1 no pasa por MSW (llegaría al servidor de desarrollo).
  * Se pide el retorno con fetch, que sí intercepta el mock, y se vuelve a la pantalla de retorno de esta app.
  */
 const startMockGoogleAuth = async (intent: GoogleIntent): Promise<void> => {
-  const failedReturn = `${authPath.accessReturn()}?${RETURN_PARAMS.status}=error&${RETURN_PARAMS.reason}=oauth_failed`;
+  const failedReturn = `${AUTH_PATHS.accessReturn}?${RETURN_PARAMS.status}=error&${RETURN_PARAMS.reason}=oauth_failed`;
   try {
     const response = await fetch(`${getBaseUrl()}${MOCK_GOOGLE_START_PATH}?${GOOGLE_INTENT_PARAM}=${intent}`, {
       headers: { Accept: JSON_ACCEPT },

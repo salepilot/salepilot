@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import { panelPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
@@ -97,7 +96,7 @@ export const PanelEntryRoute = () => {
   const { isAuthenticated } = useAuth();
 
   return isAuthenticated ? (
-    <Navigate to={panelPath.dashboard()} replace />
+    <Navigate to={`/${PANEL_PATHS.dashboard}`} replace />
   ) : (
     <Suspense fallback={<MarketingLandingSkeleton />}>
       <MarketingLandingPage />

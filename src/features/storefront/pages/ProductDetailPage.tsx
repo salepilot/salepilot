@@ -1,5 +1,4 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { storePath } from '@/shared/navigation';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
@@ -232,7 +231,7 @@ export const ProductDetailPage: React.FC = () => {
           {t('storefront.product.notFoundDescription')}
         </p>
         <div className="flex justify-center gap-4">
-          <Button variant="primary" onClick={() => navigate(storePath.home())} className="flex items-center gap-2">
+          <Button variant="primary" onClick={() => navigate('/')} className="flex items-center gap-2">
             <ArrowLeft className="w-4 h-4" />
             <span>{t('storefront.product.backToHome')}</span>
           </Button>
@@ -254,7 +253,7 @@ export const ProductDetailPage: React.FC = () => {
       <Breadcrumbs
         items={[
           { label: t('storefront.product.backToHome'), href: '/' },
-          ...(product.category ? [{ label: product.category.name, href: storePath.category(product.category.slug) }] : []),
+          ...(product.category ? [{ label: product.category.name, href: `/c/${product.category.slug}` }] : []),
           { label: product.name },
         ]}
       />

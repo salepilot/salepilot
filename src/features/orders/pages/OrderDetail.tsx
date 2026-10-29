@@ -1,5 +1,4 @@
 import React from 'react';
-import { panelPath } from '@/shared/navigation';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, MapPin, CreditCard, ShoppingBag } from 'lucide-react';
 import { Card, Button, ErrorState, Skeleton } from '@/shared/ui';
@@ -62,7 +61,7 @@ export const OrderDetail: React.FC = () => {
         </div>
 
         <Link
-          to={panelPath.conversations(order.orderNumber)}
+          to={`/conversations?q=${encodeURIComponent(order.orderNumber)}`}
           className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
         >
           <MessageSquare aria-hidden="true" size={16} />

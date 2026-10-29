@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { storePath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button } from '@/shared/ui';
@@ -44,7 +43,7 @@ export const SearchPage: React.FC = () => {
             <Button variant="primary" onClick={clearFilters}>
               {t('storefront.catalog.clearFilters')}
             </Button>
-            <Button variant="outline" onClick={() => navigate(storePath.home())}>
+            <Button variant="outline" onClick={() => navigate('/')}>
               {t('storefront.catalog.goHome')}
             </Button>
           </div>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge } from '@/shared/ui';
@@ -62,7 +61,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
                 <Link
-                  to={panelPath.conversations(contact.phone)}
+                  to={`/conversations?q=${encodeURIComponent(contact.phone)}`}
                   className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg"
                   aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
                 >

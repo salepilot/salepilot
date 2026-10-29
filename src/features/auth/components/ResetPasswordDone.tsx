@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { authPath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { Button, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { AUTH_PATHS } from '@/app/router/paths';
 
 /** Pantalla final de la recuperación: confirma el cambio y lleva al acceso (no inicia sesión). */
 export const ResetPasswordDone = () => {
@@ -25,7 +25,7 @@ export const ResetPasswordDone = () => {
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.passwordResetAllReady')}</h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('auth.passwordResetSuccess')}</p>
         </div>
-        <Button variant="primary" fullWidth onClick={() => navigate(authPath.login())}>
+        <Button variant="primary" fullWidth onClick={() => navigate(AUTH_PATHS.login)}>
           {t('auth.goToLogin')}
         </Button>
       </Card>

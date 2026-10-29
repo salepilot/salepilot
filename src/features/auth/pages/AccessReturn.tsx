@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { authPath, panelPath } from '@/shared/navigation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { Card, Spinner } from '@/shared/ui';
 import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { AUTH_PATHS, PANEL_PATHS } from '@/app/router/paths';
 import { useAuth } from '../model/AuthContext';
 import { parseAccessReturn, type AccessReturnOutcome } from '../model/accessReturn';
 import { toSessionUser } from '../model/sessionUser';
@@ -54,13 +54,13 @@ export const AccessReturn = () => {
       // Vinculación: la sesión ya estaba activa (AuthProvider la restauró); solo se vuelve a Métodos de acceso.
       navigate(ACCESS_METHODS_PATH, { replace: true, state: { [IDENTITY_LINKED_STATE.key]: IDENTITY_LINKED_STATE.value } });
     } else if (outcome.status === 'new') {
-      navigate(authPath.signup(), { replace: true, state: googleSignupResumeState });
+      navigate(AUTH_PATHS.signup, { replace: true, state: googleSignupResumeState });
     } else if (outcome.status === 'error') {
       // Se limpia la URL para que un refresco no repita el mensaje.
-      navigate(authPath.accessReturn(), { replace: true });
+      navigate(AUTH_PATHS.accessReturn, { replace: true });
       setFailure(outcome.reason);
     } else {
-      void finishSignedIn(outcome.reason === 'welcome' ? panelPath.welcome() : panelPath.root());
+      void finishSignedIn(outcome.reason === 'welcome' ? `${PANEL_PATHS.root}${PANEL_PATHS.welcome}` : PANEL_PATHS.root);
     }
   }, [navigate, startSession]);
 
@@ -75,7 +75,7 @@ export const AccessReturn = () => {
           <p role="alert" className="text-sm text-[var(--color-text-muted)]">
             {failure === 'rate_limited' ? t('auth.access.returnRateLimited') : t('auth.accessError.providerFailed')}
           </p>
-          <Link to={authPath.login()} className="inline-block font-bold text-[var(--color-primary)] underline">
+          <Link to={AUTH_PATHS.login} className="inline-block font-bold text-[var(--color-primary)] underline">
             {t('auth.access.returnBackToLogin')}
           </Link>
         </Card>

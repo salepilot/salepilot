@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
         },
         closeBundle() {
           if (!isMocking) {
-            const swPath = path.resolve(__dirname, 'dist/mockServiceWorker.js');
+            const swPath = path.resolve(import.meta.dirname, 'dist/mockServiceWorker.js');
             if (fs.existsSync(swPath)) {
               fs.unlinkSync(swPath);
             }
@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
     build: {

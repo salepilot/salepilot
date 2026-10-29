@@ -1,5 +1,4 @@
 import React from 'react';
-import { authPath } from '@/shared/navigation';
 import { Navigate, useLocation } from 'react-router-dom';
 import { getInternalReturnPath, useAuth } from '@/features/auth';
 import type { UserRole } from '@/shared/entitlements';
@@ -16,7 +15,7 @@ export const RequireAuth = ({ children }: RequireAuthProps) => {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to={authPath.login()} state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   return <>{children}</>;

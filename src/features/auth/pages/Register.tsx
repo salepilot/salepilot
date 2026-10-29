@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { authPath, panelPath } from '@/shared/navigation';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { analytics } from '@/shared/analytics';
 import { AlertCircle } from 'lucide-react';
+import { AUTH_PATHS, PANEL_PATHS } from '@/app/router/paths';
 import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
 import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
 import { useAuth } from '../model/AuthContext';
@@ -97,7 +97,7 @@ export const Register = () => {
         acceptTerms: true,
         ...(values.password !== '' ? { password: values.password } : {}),
       });
-      const welcomePath = panelPath.welcome();
+      const welcomePath = `${PANEL_PATHS.root}${PANEL_PATHS.welcome}`;
       startSession(session.accessToken, toSessionUser(session.user), welcomePath);
       analytics.track(AUTH_EVENTS.signupCompleted);
       navigate(welcomePath, { replace: true });
@@ -152,7 +152,7 @@ export const Register = () => {
 
         <p className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.hasAccountLong')}</span>
-          <Link to={authPath.login()} className="font-bold text-[var(--color-primary)] underline">
+          <Link to={AUTH_PATHS.login} className="font-bold text-[var(--color-primary)] underline">
             {t('auth.hasAccount')}
           </Link>
         </p>

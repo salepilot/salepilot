@@ -2414,22 +2414,6 @@ export interface components {
         };
     };
     responses: {
-        /** @description La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible». */
-        StoreUnavailableError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "store_unavailable",
-                 *       "message": "Esta tienda aún no está disponible.",
-                 *       "requestId": "req_store_unavailable"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
         /** @description Código incorrecto o vencido. El mensaje es idéntico en ambos casos. */
         AuthCodeInvalidError: {
             headers: {
@@ -4746,7 +4730,6 @@ export interface operations {
                     "application/json": components["schemas"]["StoreConfig"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     listStoreCategories: {
@@ -4770,7 +4753,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     listCatalogProducts: {
@@ -5061,7 +5043,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     getStoreProductBySlug: {
@@ -5084,15 +5065,7 @@ export interface operations {
                     "application/json": components["schemas"]["StoreProductDetail"];
                 };
             };
-            /** @description El producto no existe (code not_found) o la tienda no está publicada (code store_unavailable). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            404: components["responses"]["404Error"];
         };
     };
     getStoreSearchSuggestions: {
@@ -5128,7 +5101,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     createCart: {
@@ -5149,7 +5121,6 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     getCart: {
@@ -5172,15 +5143,7 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            /** @description El carrito no existe (code not_found) o la tienda no está publicada (code store_unavailable). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            404: components["responses"]["404Error"];
         };
     };
     addCartItem: {
@@ -5214,16 +5177,6 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
-            /** @description El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
         };
     };
     removeCartItem: {
@@ -5247,7 +5200,6 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     updateCartItem: {
@@ -5278,7 +5230,6 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     createCheckoutDraft: {
@@ -5306,7 +5257,6 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     updateCheckoutDraft: {
@@ -5362,7 +5312,6 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     getCheckoutDeliveryOptions: {
@@ -5397,7 +5346,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     getCheckoutPaymentMethods: {
@@ -5434,7 +5382,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     completeCheckout: {
@@ -5464,7 +5411,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
             /** @description Conflicto de inventario, precio cambiado o cobertura no disponible */
             409: {
                 headers: {
@@ -5506,7 +5452,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     getStoreOrder: {
@@ -5530,7 +5475,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["401Error"];
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     sendAssistantMessage: {
@@ -5564,7 +5508,6 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     requestAssistantHandoff: {
@@ -5597,7 +5540,6 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     listenAssistantEvents: {
@@ -5622,7 +5564,6 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
         };
     };
     listenPanelEvents: {

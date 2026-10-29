@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { storePath } from '@/shared/navigation';
 import { useProducts, useStoreConfig, useCategories } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
@@ -67,8 +66,8 @@ export const StorefrontHome: React.FC = () => {
         <button
           onClick={() => {
             const firstCat = categories[0]?.slug;
-            if (firstCat) navigate(storePath.category(firstCat));
-            else navigate(storePath.search());
+            if (firstCat) navigate(`/c/${firstCat}`);
+            else navigate('/search');
           }}
           className="mt-2 bg-[var(--color-surface)] text-[var(--color-primary)] font-bold px-6 py-3 rounded-xl shadow hover:bg-[var(--color-primary-light)] transition-colors"
         >
@@ -84,7 +83,7 @@ export const StorefrontHome: React.FC = () => {
             {categories.map((cat) => (
               <button
                 key={cat.id}
-                onClick={() => navigate(storePath.category(cat.slug))}
+                onClick={() => navigate(`/c/${cat.slug}`)}
                 className="border rounded-2xl p-4 text-center bg-[var(--color-surface-subtle)] hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] transition-all flex flex-col items-center gap-2 group"
               >
                 <FolderOpen aria-hidden="true" className="w-7 h-7 group-hover:scale-110 transition-transform" />

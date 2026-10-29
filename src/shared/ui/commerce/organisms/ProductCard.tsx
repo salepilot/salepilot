@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { storePath } from '@/shared/navigation';
 import { ProductSummary } from '../../../commerce/types';
 import { Price } from '../atoms/Price';
 import { AvailabilityBadge } from '../atoms/AvailabilityBadge';
@@ -36,7 +35,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
   const handleQuickAdd = async () => {
     if (requiresVariants) {
-      navigate(storePath.product(product.slug));
+      navigate(`/p/${product.slug}`);
       return;
     }
 
@@ -48,7 +47,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
     } catch (error) {
       // El resumen del listado no trae las variantes: si el servidor pide elegir una, se lleva a la ficha.
       if (error instanceof ApiError && error.code === 'variant_required') {
-        navigate(storePath.product(product.slug));
+        navigate(`/p/${product.slug}`);
         return;
       }
       setAddStatus('error');
@@ -58,7 +57,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
   return (
     <article
-      onClick={() => navigate(storePath.product(product.slug))}
+      onClick={() => navigate(`/p/${product.slug}`)}
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
       className={`group cursor-pointer border rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:shadow-md transition-all ${
@@ -99,7 +98,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
           <button
             onClick={(e) => {
               e.stopPropagation();
-              navigate(storePath.product(product.slug));
+              navigate(`/p/${product.slug}`);
             }}
             className="w-full py-2.5 px-4 text-sm font-semibold text-[var(--color-primary)] bg-[var(--color-primary-light)] hover:bg-[var(--color-primary-light)] rounded-xl transition-colors border border-[var(--color-primary)]"
           >

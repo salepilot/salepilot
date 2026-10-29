@@ -92,6 +92,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
   // Suscripción (no render): cada cambio, incluido reset, publica el borrador completo.
   useEffect(() => {
     if (!onDraftChange) return;
+    // eslint-disable-next-line react-hooks/incompatible-library
     const subscription = watch(() => onDraftChange(getValues()));
     return () => subscription.unsubscribe();
   }, [watch, getValues, onDraftChange]);

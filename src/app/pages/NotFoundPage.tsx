@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { panelPath } from '@/shared/navigation';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Home, FileQuestion } from 'lucide-react';
 import { Button, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { PANEL_PATHS } from '@/app/router/paths';
 
 export const NotFoundPage = () => {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export const NotFoundPage = () => {
             <ArrowLeft size={16} aria-hidden="true" className="mr-1.5" />
             <span>{t('errorPages.notFound.back')}</span>
           </Button>
-          <Link to={panelPath.root()} className="w-full">
+          <Link to={PANEL_PATHS.root} className="w-full">
             <Button variant="primary" fullWidth>
               <Home size={16} aria-hidden="true" className="mr-1.5" />
               <span>{t('errorPages.notFound.home')}</span>

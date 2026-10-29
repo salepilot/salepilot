@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { storePath } from '@/shared/navigation';
 import { Link, useParams } from 'react-router-dom';
 import { useCategories } from '@/shared/commerce';
 import { Button } from '@/shared/ui/atoms/Button';
@@ -31,7 +30,7 @@ export const CategoryPage: React.FC = () => {
           {t('storefront.category.notFoundTitle')}
         </h1>
         <p className="text-[var(--color-text-muted)]">{t('storefront.category.notFoundDescription')}</p>
-        <Link to={storePath.home()}><Button variant="primary">{t('storefront.product.backToHome')}</Button></Link>
+        <Link to="/"><Button variant="primary">{t('storefront.product.backToHome')}</Button></Link>
       </div>
     );
   }
@@ -43,7 +42,7 @@ export const CategoryPage: React.FC = () => {
         <nav className="text-sm text-[var(--color-text-muted)]" aria-label={t('storefront.catalog.breadcrumbLabel')}>
           <ol className="flex items-center gap-2">
             <li>
-              <Link to={storePath.home()} className="hover:underline">
+              <Link to="/" className="hover:underline">
                 {t('storefront.catalog.home')}
               </Link>
             </li>

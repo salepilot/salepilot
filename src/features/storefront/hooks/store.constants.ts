@@ -1,8 +1,7 @@
-import { STORE_QUERY_PARAM } from '@/shared/navigation';
 /** Nombres de parámetros de URL y valores fijos de la tienda (identificadores, no texto visible). */
 export const STORE_SEARCH_PARAMS = {
   category: 'category',
-  query: STORE_QUERY_PARAM,
+  query: 'q',
   sort: 'sort',
   cursor: 'cursor',
   variant: 'variant',

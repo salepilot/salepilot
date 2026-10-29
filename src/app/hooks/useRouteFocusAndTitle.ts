@@ -1,43 +1,39 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { t } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
-import { authPath, panelPath } from '@/shared/navigation';
 import { MAIN_CONTENT_ID, MAIN_HEADING_SELECTOR, makeFocusable } from './focus.constants';
 
-/** Título de cada ruta: clave del catálogo i18n (routeTitles.*), indexada por la ruta absoluta. */
-const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
-  [panelPath.root()]: 'routeTitles.home',
-  [panelPath.conversations()]: 'routeTitles.conversations',
-  [panelPath.orders()]: 'routeTitles.orders',
-  [panelPath.catalog()]: 'routeTitles.catalog',
-  [panelPath.contacts()]: 'routeTitles.contacts',
-  [panelPath.bot()]: 'routeTitles.bot',
-  [panelPath.botConfig()]: 'routeTitles.botConfig',
-  [panelPath.billing()]: 'routeTitles.billing',
-  [panelPath.storeSettings()]: 'routeTitles.storeSettings',
-  [panelPath.channels()]: 'routeTitles.channels',
-  [panelPath.team()]: 'routeTitles.team',
-  [panelPath.help()]: 'routeTitles.help',
-  [panelPath.health()]: 'routeTitles.health',
-  [panelPath.designSystem()]: 'routeTitles.designSystem',
-  [panelPath.accessMethods()]: 'routeTitles.accessMethods',
-  [panelPath.onboarding()]: 'routeTitles.onboarding',
-  [panelPath.welcome()]: 'routeTitles.welcome',
-  [authPath.login()]: 'routeTitles.login',
-  [authPath.register()]: 'routeTitles.register',
-  [authPath.signup()]: 'routeTitles.register',
-  [authPath.forgotPassword()]: 'routeTitles.forgotPassword',
-  [authPath.resetPassword()]: 'routeTitles.resetPassword',
-  [authPath.acceptInvitation()]: 'routeTitles.acceptInvitation',
-  [authPath.accessReturn()]: 'routeTitles.accessReturn',
-  [authPath.terms()]: 'routeTitles.terms',
-  [authPath.privacy()]: 'routeTitles.privacy',
-};
-
-const routeTitle = (pathname: string): string | undefined => {
-  const key = ROUTE_TITLE_KEYS[pathname];
-  return key ? t('routeTitles.template', { page: t(key), app: t('common.appName') }) : undefined;
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Inicio | SalePilot',
+  '/conversations': 'Chats y Conversaciones | SalePilot',
+  '/orders': 'Pedidos | SalePilot',
+  '/catalog': 'Catálogo | SalePilot',
+  '/leads': 'Contactos y Prospectos | SalePilot',
+  '/contacts': 'Contactos y Prospectos | SalePilot',
+  '/bots': 'Configuración de Bots | SalePilot',
+  '/bot': 'Configuración del Bot | SalePilot',
+  '/billing': 'Plan y Consumo | SalePilot',
+  '/store-settings': 'Mi Tienda | SalePilot',
+  '/reset-password': 'Restablecer Contraseña | SalePilot',
+  '/accept-invitation': 'Aceptar Invitación | SalePilot',
+  '/bots/config': 'Detalle del Bot | SalePilot',
+  '/settings': 'Canales e Integraciones | SalePilot',
+  '/channels': 'Canales e Integraciones | SalePilot',
+  '/team': 'Gestión de Equipo | SalePilot',
+  '/subscription': 'Suscripción y Plan | SalePilot',
+  '/help': 'Centro de Ayuda | SalePilot',
+  '/health': 'Estado del Sistema | SalePilot',
+  '/ui': 'Design System | SalePilot',
+  '/login': 'Iniciar Sesión | SalePilot',
+  '/register': 'Registro de Cuenta | SalePilot',
+  '/signup': 'Registro de Cuenta | SalePilot',
+  '/acceso/metodos': 'Métodos de acceso | SalePilot',
+  '/acceso/retorno': 'Acceso con Google | SalePilot',
+  '/forgot-password': 'Recuperar Contraseña | SalePilot',
+  '/terminos': 'Términos y Condiciones | SalePilot',
+  '/privacidad': 'Política de Tratamiento de Datos | SalePilot',
+  '/onboarding': 'Bienvenido a SalePilot | SalePilot',
+  '/bienvenida': 'Bienvenida | SalePilot',
 };
 
 export function useRouteFocusAndTitle(
@@ -63,7 +59,7 @@ export function useRouteFocusAndTitle(
   useEffect(() => {
     // 1. Update document title
     const currentPath = location.pathname;
-    const title = customTitle || routeTitle(currentPath) || t('common.appName');
+    const title = customTitle || ROUTE_TITLES[currentPath] || t('common.appName');
     document.title = title;
 
     // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes

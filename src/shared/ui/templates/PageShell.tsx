@@ -29,8 +29,8 @@ export const PageShell: React.FC<PageShellProps> = ({
 
   useEffect(() => {
     h1Ref.current?.focus();
-    document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
-  }, [title, t]);
+    document.title = `${title} | SalePilot`;
+  }, [title]);
 
   const errorProps: {
     title: string;

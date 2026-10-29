@@ -1,5 +1,4 @@
 import React from 'react';
-import { storePath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { Trash2, Undo2, ShoppingBag } from 'lucide-react';
 import { QuantityStepper } from '../molecules/QuantityStepper';
@@ -65,7 +64,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
         const unitMoney = line.unitPriceCop ? mapToMoney(line.unitPriceCop) : line.price ? mapToMoney(line.price.amount) : mapToMoney(0);
         const totalMoney = line.totalPriceCop ? mapToMoney(line.totalPriceCop) : mapToMoney(unitMoney.amount * line.quantity);
         const maxStock = line.stock ?? 99;
-        const productUrl = line.productSlug ? storePath.product(line.productSlug) : '#';
+        const productUrl = line.productSlug ? `/p/${line.productSlug}` : '#';
 
         return (
           <div

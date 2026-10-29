@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { storePath } from '@/shared/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -139,7 +138,7 @@ export const CheckoutPage: React.FC = () => {
         window.location.assign(gatewayUrl);
         return;
       }
-      navigate(storePath.order(result.order.id));
+      navigate(`/order/${result.order.id}`);
     } catch (error: unknown) {
       setSubmitError(error);
     }
@@ -195,7 +194,7 @@ export const CheckoutPage: React.FC = () => {
           title={t('storefront.checkout.cartEmpty')}
           description={t('storefront.checkout.cartEmptyDesc')}
           actionLabel={t('storefront.checkout.backToStore')}
-          onAction={() => navigate(storePath.home())}
+          onAction={() => navigate('/')}
         />
       </CheckoutLayout>
     );
@@ -359,7 +358,7 @@ export const CheckoutPage: React.FC = () => {
                 error={submitError}
               />
               {isCartConflict(submitError) && (
-                <Link to={storePath.cart()} className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
+                <Link to="/cart" className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
                   {t('storefront.checkout.backToCart')}
                 </Link>
               )}

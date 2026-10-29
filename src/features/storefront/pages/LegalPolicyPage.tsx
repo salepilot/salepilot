@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { storePath } from '@/shared/navigation';
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
@@ -56,7 +55,7 @@ export const LegalPolicyPage: React.FC = () => {
         </div>
       )}
 
-      <Link to={storePath.home()} className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
+      <Link to="/" className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
         {t('storefront.legal.backToStore')}
       </Link>
     </div>

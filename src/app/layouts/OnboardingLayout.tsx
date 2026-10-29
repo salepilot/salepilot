@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { authPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { LogOut, WifiOff } from 'lucide-react';
@@ -30,7 +29,7 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
 
   const handleLogout = async () => {
     await logout();
-    navigate(authPath.login());
+    navigate('/login');
   };
 
   return (
