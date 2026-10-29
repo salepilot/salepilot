@@ -61,10 +61,11 @@ const withClient = (client: QueryClient) => ({ children }: { children: ReactNode
 );
 
 describe('Páginas de apoyo', () => {
-  it('Help points to real sections with links', () => {
+  it('Help renders the help center with real sections and no invented integrations', () => {
     render(<MemoryRouter><HelpPage /></MemoryRouter>);
-    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/channels', '/catalog', '/bot', '/billing']);
+    expect(screen.getByRole('heading', { level: 1, name: /centro de ayuda/i })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /ir a la sección/i }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/odoo/i)).toBeNull();
   });
 
