@@ -98,7 +98,7 @@ export default typescriptEslint.config(
   },
   {
     // Archivos que solo contienen identificadores (rutas, claves de caché, constantes), nunca texto visible.
-    files: ['src/app/router/paths.ts', 'src/**/queryKeys.ts', 'src/**/*.constants.ts', 'src/**/*.styles.ts', 'src/app/pages/DesignSystemShowcase.tsx'],
+    files: ['src/app/router/paths.ts', 'src/**/queryKeys.ts', 'src/**/*.constants.ts', 'src/**/*.styles.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

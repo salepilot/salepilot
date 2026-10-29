@@ -55,9 +55,27 @@ import { ResultStates } from '../../shared/ui/commerce/organisms/ResultStates';
 import { CatalogListingLayout } from '../../shared/ui/commerce/templates/CatalogListingLayout';
 import { useTheme } from '../../shared/theme/ThemeContext';
 import { StoreThemeProvider } from '../../shared/theme/StoreThemeProvider';
+import { useTranslation } from '../../shared/i18n';
 import { mapToMoney } from '../../shared/commerce/mappers';
-import type { Cart } from '../../shared/commerce/types';
 import { Check, Search, Bell, Heart, Sun, Moon, Monitor, Palette, Sparkles, Package, RefreshCw } from 'lucide-react';
+import {
+  DS_COMPONENTS,
+  DS_COMPONENT_TITLES,
+  DS_TAB_IDS,
+  DS_AVATAR_NAMES,
+  DS_CATEGORY_NAMES,
+  DS_OPTION_GROUP_NAME,
+  DS_TENANT_FONT_OPTIONS,
+  DS_SELECT_OPTIONS,
+  DS_SPEC_ROWS,
+  DS_DELIVERY_OPTIONS,
+  DS_CHECKOUT_CART,
+  DS_ORDER_ITEMS,
+  DS_ORDER_ADDRESS,
+  DS_MINI_CART_ITEM,
+  DS_BREADCRUMBS,
+  DS_SAMPLE,
+} from './designSystemShowcase.constants';
 
 type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
 
@@ -74,63 +92,24 @@ const toAllowedTypography = (value: string): AllowedShowcaseTypography => {
   }
 };
 
-const COMMERCE_COMPONENTS = [
-  { name: 'StoreLogo', layer: 'Átomo', usedIn: 'Cabecera y portada de la tienda', status: 'En uso' },
-  { name: 'Price / PriceBlock', layer: 'Átomo / Molécula', usedIn: 'Tarjetas, ficha y resúmenes', status: 'En uso' },
-  { name: 'AvailabilityBadge', layer: 'Átomo', usedIn: 'Ficha y tarjeta de producto', status: 'En uso' },
-  { name: 'ProductImage', layer: 'Átomo', usedIn: 'Tarjetas, galería, carrito y mini-carrito', status: 'En uso' },
-  { name: 'FilterChip', layer: 'Átomo', usedIn: 'Listado (categoría y búsqueda)', status: 'En uso' },
-  { name: 'QuantityStepper', layer: 'Molécula', usedIn: 'Ficha y carrito', status: 'En uso' },
-  { name: 'AddToCartButton', layer: 'Molécula', usedIn: 'Ficha y tarjeta de producto', status: 'En uso' },
-  { name: 'Breadcrumbs', layer: 'Molécula', usedIn: 'Categoría y ficha', status: 'En uso' },
-  { name: 'CartIndicator', layer: 'Molécula', usedIn: 'Cabecera de la tienda', status: 'En uso' },
-  { name: 'OptionCardGroup', layer: 'Molécula', usedIn: 'Checkout (envío y pago)', status: 'En uso' },
-  { name: 'SearchEmptyState', layer: 'Molécula', usedIn: 'Búsqueda sin resultados', status: 'En uso' },
-  { name: 'CategoryCard', layer: 'Molécula', usedIn: 'Inicio (categorías destacadas)', status: 'En uso' },
-  { name: 'PolicyHighlight', layer: 'Molécula', usedIn: 'Inicio y ficha (políticas)', status: 'En uso' },
-  { name: 'ProductSpecifications', layer: 'Molécula', usedIn: 'Ficha (especificaciones)', status: 'En uso' },
-  { name: 'AlertBanner', layer: 'Molécula', usedIn: 'Carrito (conflictos de stock y precio)', status: 'En uso' },
-  { name: 'EmptyState', layer: 'Molécula', usedIn: 'Carrito vacío', status: 'En uso' },
-] as const;
-
-const COMMERCE_DELIVERY_OPTIONS = [
-  { id: 'standard', value: 'standard', title: 'Envío nacional por transportadora', description: '3 a 5 días hábiles', trailing: '$ 12.000' },
-  { id: 'pickup', value: 'pickup', title: 'Recoger en tienda', description: 'Disponible hoy', trailing: 'Gratis' },
-] as const;
-
-const COMMERCE_CHECKOUT_CART = {
-  id: 'cart_demo',
-  subtotalCop: 8990000,
-  totalCop: 8990000,
-  taxAmountCop: 1436000,
-  lines: [
-    {
-      id: 'line_demo_1',
-      productId: 'prod_demo_1',
-      productSlug: 'torre-de-aros',
-      productName: 'Torre de aros',
-      quantity: 2,
-      unitPriceCop: 4495000,
-      totalPriceCop: 8990000,
-    },
-  ],
-} satisfies Cart;
-
 const CHECKOUT_DEMO_STATE = {
   cart: 'cart',
   pending: 'pending',
   server: 'server',
 } as const;
 
+const SORT_DEMO = 'popular';
+
 type CheckoutDemoState = (typeof CHECKOUT_DEMO_STATE)[keyof typeof CHECKOUT_DEMO_STATE];
 
 export const DesignSystemShowcase: React.FC = () => {
+  const { t } = useTranslation();
   const { themeMode, setThemeMode, primaryColor, setPrimaryColor, logo, setLogo, typography, setTypography } = useTheme();
   const { showSuccess, showError, showWarning, showInfo } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('atoms');
+  const [activeTab, setActiveTab] = useState<string>(DS_TAB_IDS.atoms);
   const [currentPage, setCurrentPage] = useState(1);
   const [inputValue, setInputValue] = useState('');
   const [inputError, setInputError] = useState('');
@@ -155,41 +134,41 @@ export const DesignSystemShowcase: React.FC = () => {
     setPrimaryColor(tenantHexInput);
     setLogo(tenantLogoInput || null);
     setTypography(tenantFontInput);
-    showSuccess('Configuración de marca/tenant aplicada con éxito', 'Sistema de Diseño');
+    showSuccess(t('designSystem.tenant.appliedMessage'), t('designSystem.tenant.appliedTitle'));
   };
 
   return (
     <PageShell
-      title="Catálogo del Sistema de Diseño (Mobile First & WCAG AA)"
-      description="Documentación interactiva de tokens, componentes atómicos, estados, accesibilidad y personalización por tenant."
+      title={t('designSystem.page.title')}
+      description={t('designSystem.page.description')}
       actions={
         <div className="flex items-center gap-2">
           <Button
             variant={themeMode === 'light' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setThemeMode('light')}
-            aria-label="Tema Claro"
+            aria-label={t('designSystem.page.themeLight')}
           >
             <Sun className="w-4 h-4 mr-1" />
-            Claro
+            {t('designSystem.page.themeLight')}
           </Button>
           <Button
             variant={themeMode === 'dark' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setThemeMode('dark')}
-            aria-label="Tema Oscuro"
+            aria-label={t('designSystem.page.themeDark')}
           >
             <Moon className="w-4 h-4 mr-1" />
-            Oscuro
+            {t('designSystem.page.themeDark')}
           </Button>
           <Button
             variant={themeMode === 'auto' ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setThemeMode('auto')}
-            aria-label="Tema Automático"
+            aria-label={t('designSystem.page.themeSystem')}
           >
             <Monitor className="w-4 h-4 mr-1" />
-            Sistema
+            {t('designSystem.page.themeSystem')}
           </Button>
         </div>
       }
@@ -200,47 +179,40 @@ export const DesignSystemShowcase: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Palette className="w-5 h-5 text-[var(--color-primary)]" />
-              <span>Personalización de Tenant (Tema por Negocio)</span>
+              <span>{t('designSystem.tenant.title')}</span>
             </CardTitle>
-            <CardDescription>
-              Valida los tokens seguros permitidos por tenant (colores hexadecimales, logo https y tipografías).
-            </CardDescription>
+            <CardDescription>{t('designSystem.tenant.description')}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleApplyTenant} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <FormField label="Color Primario (Hex)">
+              <FormField label={t('designSystem.tenant.colorLabel')}>
                 <Input
                   value={tenantHexInput}
                   onChange={(e) => setTenantHexInput(e.target.value)}
-                  placeholder="#4F46E5"
+                  placeholder={DS_SAMPLE.hexPlaceholder}
                 />
               </FormField>
 
-              <FormField label="URL del Logo (HTTPS)">
+              <FormField label={t('designSystem.tenant.logoLabel')}>
                 <Input
                   value={tenantLogoInput}
                   onChange={(e) => setTenantLogoInput(e.target.value)}
-                  placeholder="https://ejemplo.com/logo.png"
+                  placeholder={DS_SAMPLE.logoPlaceholder}
                 />
               </FormField>
 
-              <FormField label="Tipografía Permitida">
+              <FormField label={t('designSystem.tenant.typographyLabel')}>
                 <Select
                   value={tenantFontInput}
                   onChange={(e) => setTenantFontInput(e.target.value)}
-                  options={[
-                    { value: 'system', label: 'Sistema (Nativo)' },
-                    { value: 'inter', label: 'Inter' },
-                    { value: 'roboto', label: 'Roboto' },
-                    { value: 'poppins', label: 'Poppins' },
-                  ]}
+                  options={DS_TENANT_FONT_OPTIONS}
                 />
               </FormField>
 
               <div className="sm:col-span-3 flex justify-end">
                 <Button type="submit" variant="primary" size="md">
                   <Sparkles className="w-4 h-4 mr-1.5" />
-                  Aplicar Configuración de Tenant
+                  {t('designSystem.tenant.apply')}
                 </Button>
               </div>
             </form>
@@ -253,59 +225,55 @@ export const DesignSystemShowcase: React.FC = () => {
           onChange={setActiveTab}
           items={[
             {
-              id: 'atoms',
-              label: 'Átomos (Atoms)',
+              id: DS_TAB_IDS.atoms,
+              label: t('designSystem.tabs.atoms'),
               content: (
                 <div className="space-y-8 pt-2">
                   {/* Buttons Section */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>Button & IconButton</CardTitle>
-                      <CardDescription>
-                        <b>Responsabilidad:</b> Acciones primarias y secundarias con área táctil mínima de 44x44px.
-                        <br />
-                        <b>Accesibilidad:</b> Foco visible con anillo de contraste, soporte de estado ocupado (aria-busy) y deshabilitado.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.atoms.buttons.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.atoms.buttons.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Variantes de Botón</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.buttons.variants')}</h4>
                         <div className="flex flex-wrap items-center gap-3">
-                          <Button variant="primary">Primario</Button>
-                          <Button variant="secondary">Secundario</Button>
-                          <Button variant="outline">Borde (Outline)</Button>
-                          <Button variant="ghost">Fantasma (Ghost)</Button>
-                          <Button variant="danger">Peligro (Danger)</Button>
+                          <Button variant="primary">{t('designSystem.atoms.buttons.primary')}</Button>
+                          <Button variant="secondary">{t('designSystem.atoms.buttons.secondary')}</Button>
+                          <Button variant="outline">{t('designSystem.atoms.buttons.outline')}</Button>
+                          <Button variant="ghost">{t('designSystem.atoms.buttons.ghost')}</Button>
+                          <Button variant="danger">{t('designSystem.atoms.buttons.danger')}</Button>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Estados & Tamaños</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.buttons.states')}</h4>
                         <div className="flex flex-wrap items-center gap-3">
-                          <Button size="sm">Pequeño (sm)</Button>
-                          <Button size="md">Mediano (md)</Button>
-                          <Button size="lg">Grande (lg)</Button>
-                          <Button isLoading>Cargando</Button>
-                          <Button disabled>Deshabilitado</Button>
+                          <Button size="sm">{t('designSystem.atoms.buttons.small')}</Button>
+                          <Button size="md">{t('designSystem.atoms.buttons.medium')}</Button>
+                          <Button size="lg">{t('designSystem.atoms.buttons.large')}</Button>
+                          <Button isLoading>{t('designSystem.atoms.buttons.loading')}</Button>
+                          <Button disabled>{t('designSystem.atoms.buttons.disabled')}</Button>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Botones de Ícono (IconButton)</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.buttons.iconButtons')}</h4>
                         <div className="flex flex-wrap items-center gap-3">
-                          <IconButton aria-label="Buscar" variant="primary">
+                          <IconButton aria-label={t('designSystem.atoms.buttons.search')} variant="primary">
                             <Search className="w-5 h-5" />
                           </IconButton>
-                          <IconButton aria-label="Notificaciones" variant="secondary">
+                          <IconButton aria-label={t('designSystem.atoms.buttons.notifications')} variant="secondary">
                             <Bell className="w-5 h-5" />
                           </IconButton>
-                          <IconButton aria-label="Favorito" variant="outline">
+                          <IconButton aria-label={t('designSystem.atoms.buttons.favorite')} variant="outline">
                             <Heart className="w-5 h-5" />
                           </IconButton>
-                          <IconButton aria-label="Guardar" variant="ghost">
+                          <IconButton aria-label={t('designSystem.atoms.buttons.save')} variant="ghost">
                             <Check className="w-5 h-5" />
                           </IconButton>
-                          <IconButton aria-label="Cargando acción" isLoading variant="primary" />
+                          <IconButton aria-label={t('designSystem.atoms.buttons.loadingAction')} isLoading variant="primary" />
                         </div>
                       </div>
                     </CardContent>
@@ -314,62 +282,55 @@ export const DesignSystemShowcase: React.FC = () => {
                   {/* Inputs Section */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>Form Elements (Input, Textarea, Select, Checkbox, Switch)</CardTitle>
-                      <CardDescription>
-                        <b>Responsabilidad:</b> Captura de datos con tamaño tipográfico de 16px en móvil para evitar zoom automático.
-                        <br />
-                        <b>Accesibilidad:</b> Asociación de labels, indicación visual de error con aria-invalid.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.atoms.forms.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.atoms.forms.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField label="Input Estándar" hint="Escribe cualquier texto de prueba">
+                      <FormField
+                        label={t('designSystem.atoms.forms.inputLabel')}
+                        hint={t('designSystem.atoms.forms.inputHint')}
+                      >
                         <Input
                           value={inputValue}
                           onChange={(e) => setInputValue(e.target.value)}
-                          placeholder="Texto de ejemplo..."
+                          placeholder={t('designSystem.atoms.forms.inputPlaceholder')}
                         />
                       </FormField>
 
-                      <FormField label="Input con Ícono y Error" error={inputError || undefined}>
+                      <FormField label={t('designSystem.atoms.forms.inputErrorLabel')} error={inputError || undefined}>
                         <Input
                           startIcon={<Search className="w-5 h-5" />}
-                          placeholder="Buscar con error..."
-                          onChange={(e) => setInputError(e.target.value ? '' : 'Campo requerido')}
+                          placeholder={t('designSystem.atoms.forms.inputErrorPlaceholder')}
+                          onChange={(e) => setInputError(e.target.value ? '' : t('designSystem.atoms.forms.requiredError'))}
                         />
                       </FormField>
 
-                      <FormField label="Select Desplegable">
-                        <Select
-                          options={[
-                            { value: 'opcion1', label: 'Opción 1 - Bogotá' },
-                            { value: 'opcion2', label: 'Opción 2 - Medellín' },
-                            { value: 'opcion3', label: 'Opción 3 - Cali' },
-                          ]}
-                        />
+                      <FormField label={t('designSystem.atoms.forms.selectLabel')}>
+                        <Select options={DS_SELECT_OPTIONS} />
                       </FormField>
 
-                      <FormField label="Textarea de Múltiples Líneas">
-                        <Textarea placeholder="Escribe tus observaciones..." rows={3} />
+                      <FormField label={t('designSystem.atoms.forms.textareaLabel')}>
+                        <Textarea placeholder={t('designSystem.atoms.forms.textareaPlaceholder')} rows={3} />
                       </FormField>
 
                       <div className="space-y-3">
                         <Checkbox
-                          label="Acepto los Términos y Condiciones"
-                          description="Requerido para continuar con la suscripción"
+                          label={t('designSystem.atoms.forms.checkboxLabel')}
+                          description={t('designSystem.atoms.forms.checkboxDescription')}
                           checked={checkboxChecked}
                           onChange={(e) => setCheckboxChecked(e.target.checked)}
                         />
-                        <Checkbox label="Opción deshabilitada" disabled checked />
+                        <Checkbox label={t('designSystem.atoms.forms.checkboxDisabled')} disabled checked />
                       </div>
 
                       <div className="space-y-3">
                         <Switch
-                          label="Notificaciones Push"
-                          description="Recibir alertas de nuevos mensajes de clientes"
+                          label={t('designSystem.atoms.forms.switchLabel')}
+                          description={t('designSystem.atoms.forms.switchDescription')}
                           checked={switchChecked}
                           onChange={(e) => setSwitchChecked(e.target.checked)}
                         />
-                        <Switch label="Modo Mantenimiento" disabled />
+                        <Switch label={t('designSystem.atoms.forms.switchDisabled')} disabled />
                       </div>
                     </CardContent>
                   </Card>
@@ -377,36 +338,34 @@ export const DesignSystemShowcase: React.FC = () => {
                   {/* Badges, Avatars & Feedback Atoms */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>Badge, Avatar, Spinner & Skeleton</CardTitle>
-                      <CardDescription>
-                        <b>Responsabilidad:</b> Indicadores visuales de estado, carga e identidad de usuario.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.atoms.feedback.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.atoms.feedback.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Badges Semánticos</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.feedback.badges')}</h4>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="primary">Primario</Badge>
-                          <Badge variant="success">Éxito</Badge>
-                          <Badge variant="warning">Advertencia</Badge>
-                          <Badge variant="danger">Peligro</Badge>
-                          <Badge variant="info">Información</Badge>
-                          <Badge variant="neutral">Neutral</Badge>
+                          <Badge variant="primary">{t('designSystem.atoms.feedback.badgePrimary')}</Badge>
+                          <Badge variant="success">{t('designSystem.atoms.feedback.badgeSuccess')}</Badge>
+                          <Badge variant="warning">{t('designSystem.atoms.feedback.badgeWarning')}</Badge>
+                          <Badge variant="danger">{t('designSystem.atoms.feedback.badgeDanger')}</Badge>
+                          <Badge variant="info">{t('designSystem.atoms.feedback.badgeInfo')}</Badge>
+                          <Badge variant="neutral">{t('designSystem.atoms.feedback.badgeNeutral')}</Badge>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Avatares</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.feedback.avatars')}</h4>
                         <div className="flex items-center gap-3">
-                          <Avatar name="Carlos Mendoza" size="sm" />
-                          <Avatar name="Ana María" size="md" />
-                          <Avatar name="Tienda Colombia" size="lg" />
-                          <Avatar name="Julián Pérez" size="xl" />
+                          <Avatar name={DS_AVATAR_NAMES[0]} size="sm" />
+                          <Avatar name={DS_AVATAR_NAMES[1]} size="md" />
+                          <Avatar name={DS_AVATAR_NAMES[2]} size="lg" />
+                          <Avatar name={DS_AVATAR_NAMES[3]} size="xl" />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Cargadores (Spinners & Skeletons)</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.feedback.loaders')}</h4>
                         <div className="flex items-center gap-6">
                           <Spinner size="sm" />
                           <Spinner size="md" />
@@ -423,58 +382,48 @@ export const DesignSystemShowcase: React.FC = () => {
               ),
             },
             {
-              id: 'molecules',
-              label: 'Moléculas (Molecules)',
+              id: DS_TAB_IDS.molecules,
+              label: t('designSystem.tabs.molecules'),
               content: (
                 <div className="space-y-8 pt-2">
                   <Card>
                     <CardHeader>
-                      <CardTitle>Tooltip, EmptyState, ErrorState & Pagination</CardTitle>
-                      <CardDescription>
-                        <b>Responsabilidad:</b> Composiciones complejas que combinan varios átomos con lógica de interacción.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.molecules.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.molecules.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-8">
-                      {/* Tooltips */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Tooltips Accesibles</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.tooltip')}</h4>
                         <div className="flex items-center gap-4">
-                          <Tooltip content="Información útil al pasar el cursor o enfocar">
-                            <Button variant="outline" size="sm">Pasa el cursor aquí</Button>
+                          <Tooltip content={t('designSystem.molecules.tooltipContent')}>
+                            <Button variant="outline" size="sm">{t('designSystem.molecules.tooltipButton')}</Button>
                           </Tooltip>
                         </div>
                       </div>
 
-                      {/* Empty State */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Estado Vacío (EmptyState)</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.empty')}</h4>
                         <EmptyState
-                          title="No hay pedidos registrados"
-                          description="Los pedidos de la tienda aparecerán aquí cuando los clientes completen sus compras."
-                          actionLabel="Crear Pedido Manual"
-                          onAction={() => showInfo('Redirigiendo a creación de pedido...')}
+                          title={t('designSystem.molecules.emptyTitle')}
+                          description={t('designSystem.molecules.emptyDescription')}
+                          actionLabel={t('designSystem.molecules.emptyAction')}
+                          onAction={() => showInfo(t('designSystem.molecules.emptyToast'))}
                         />
                       </div>
 
-                      {/* Error State */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Estado de Error (ErrorState)</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.error')}</h4>
                         <ErrorState
-                          title="Error al sincronizar catálogo"
-                          message="El servidor remoto no respondió a tiempo."
-                          requestId="req_8f93a021b"
-                          onRetry={() => showWarning('Reintentando conexión con servidor...')}
+                          title={t('designSystem.molecules.errorTitle')}
+                          message={t('designSystem.molecules.errorMessage')}
+                          requestId={DS_SAMPLE.requestId}
+                          onRetry={() => showWarning(t('designSystem.molecules.errorRetryToast'))}
                         />
                       </div>
 
-                      {/* Pagination */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Paginación & Cargar Más</h4>
-                        <Pagination
-                          currentPage={currentPage}
-                          totalPages={5}
-                          onPageChange={setCurrentPage}
-                        />
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.pagination')}</h4>
+                        <Pagination currentPage={currentPage} totalPages={5} onPageChange={setCurrentPage} />
                       </div>
                     </CardContent>
                   </Card>
@@ -482,33 +431,29 @@ export const DesignSystemShowcase: React.FC = () => {
               ),
             },
             {
-              id: 'commerce',
-              label: 'Tienda (Commerce)',
+              id: DS_TAB_IDS.commerce,
+              label: t('designSystem.tabs.commerce'),
               content: (
                 <div className="space-y-8 pt-2">
                   <Card className="border-[var(--color-primary)]/30 bg-[var(--color-primary-light)]/20">
                     <CardHeader>
-                      <CardTitle>Monitoreo del Design System en la tienda</CardTitle>
-                      <CardDescription>
-                        Inventario vivo de los átomos y moléculas que consume la tienda pública. Cada ejemplo se
-                        renderiza con el tema del tenant que configures arriba: al cambiar el color, el logo o la
-                        tipografía, esta vista se actualiza en tiempo real.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.commerce.monitoringTitle')}</CardTitle>
+                      <CardDescription>{t('designSystem.commerce.monitoringDescription')}</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                          <caption className="sr-only">Componentes de comercio y su uso en la tienda</caption>
+                          <caption className="sr-only">{t('designSystem.commerce.tableCaption')}</caption>
                           <thead>
                             <tr className="border-b border-[var(--color-border)] text-xs uppercase text-[var(--color-text-muted)]">
-                              <th scope="col" className="py-2 pr-4">Componente</th>
-                              <th scope="col" className="py-2 pr-4">Capa</th>
-                              <th scope="col" className="py-2 pr-4">Dónde se usa</th>
-                              <th scope="col" className="py-2">Estado</th>
+                              <th scope="col" className="py-2 pr-4">{t('designSystem.commerce.component')}</th>
+                              <th scope="col" className="py-2 pr-4">{t('designSystem.commerce.layer')}</th>
+                              <th scope="col" className="py-2 pr-4">{t('designSystem.commerce.where')}</th>
+                              <th scope="col" className="py-2">{t('designSystem.commerce.status')}</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {COMMERCE_COMPONENTS.map((component) => (
+                            {DS_COMPONENTS.map((component) => (
                               <tr key={component.name} className="border-b border-[var(--color-border)] last:border-b-0">
                                 <th scope="row" className="py-2 pr-4 font-semibold text-[var(--color-text)]">{component.name}</th>
                                 <td className="py-2 pr-4 text-[var(--color-text-muted)]">{component.layer}</td>
@@ -534,21 +479,19 @@ export const DesignSystemShowcase: React.FC = () => {
                   >
                     <section aria-labelledby="commerce-atoms" className="space-y-4">
                       <div>
-                        <h2 id="commerce-atoms" className="text-xl font-bold text-[var(--color-text)]">Átomos de comercio</h2>
-                        <p className="text-sm text-[var(--color-text-muted)]">
-                          Piezas mínimas: precio, disponibilidad, imagen, filtro y logotipo del negocio.
-                        </p>
+                        <h2 id="commerce-atoms" className="text-xl font-bold text-[var(--color-text)]">{t('designSystem.commerce.atomsTitle')}</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.commerce.atomsDescription')}</p>
                       </div>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card>
-                          <CardHeader><CardTitle>Price</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.price}</CardTitle></CardHeader>
                           <CardContent>
                             <Price currentPrice={mapToMoney(8990000)} previousPrice={mapToMoney(11990000)} />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>AvailabilityBadge</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.availability}</CardTitle></CardHeader>
                           <CardContent className="flex flex-wrap gap-2">
                             <AvailabilityBadge status="in_stock" />
                             <AvailabilityBadge status="low_stock" quantity={3} />
@@ -558,28 +501,26 @@ export const DesignSystemShowcase: React.FC = () => {
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>ProductImage</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.productImage}</CardTitle></CardHeader>
                           <CardContent className="grid grid-cols-2 gap-3">
-                            <ProductImage src="/assets/brand/salepilot-mark-light.png" alt="Producto de ejemplo" className="rounded-xl" />
-                            <ProductImage src="" alt="Imagen no disponible" className="rounded-xl" />
+                            <ProductImage src="/assets/brand/salepilot-mark-light.png" alt={DS_SAMPLE.productAlt} className="rounded-xl" />
+                            <ProductImage src="" alt={DS_SAMPLE.missingImageAlt} className="rounded-xl" />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>FilterChip</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.filterChip}</CardTitle></CardHeader>
                           <CardContent className="flex flex-wrap items-center gap-2">
-                            <FilterChip label="Talla: M" onRemove={() => showInfo('Filtro quitado (demostración)')} />
-                            <FilterChip label="Disponible" onRemove={() => showInfo('Filtro quitado (demostración)')} />
+                            <FilterChip label={t('designSystem.commerce.filterSize')} onRemove={() => showInfo(t('designSystem.commerce.filterRemoved'))} />
+                            <FilterChip label={t('designSystem.commerce.filterAvailable')} onRemove={() => showInfo(t('designSystem.commerce.filterRemoved'))} />
                           </CardContent>
                         </Card>
 
                         <Card className="lg:col-span-2">
-                          <CardHeader><CardTitle>StoreLogo</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.storeLogo}</CardTitle></CardHeader>
                           <CardContent className="flex flex-wrap items-center gap-6">
-                            <StoreLogo businessName="Tienda de ejemplo" fallbackLabel="Mi tienda" />
-                            <span className="text-xs text-[var(--color-text-muted)]">
-                              Usa el logo validado del tema; si no hay logo, muestra el nombre del negocio.
-                            </span>
+                            <StoreLogo businessName={DS_SAMPLE.businessName} fallbackLabel={DS_SAMPLE.fallbackLabel} />
+                            <span className="text-xs text-[var(--color-text-muted)]">{t('designSystem.commerce.storeLogoNote')}</span>
                           </CardContent>
                         </Card>
                       </div>
@@ -587,24 +528,22 @@ export const DesignSystemShowcase: React.FC = () => {
 
                     <section aria-labelledby="commerce-molecules" className="space-y-4">
                       <div>
-                        <h2 id="commerce-molecules" className="text-xl font-bold text-[var(--color-text)]">Moléculas de comercio</h2>
-                        <p className="text-sm text-[var(--color-text-muted)]">
-                          Composiciones con estado e interacción: compra, carrito, navegación, opciones y estados vacíos.
-                        </p>
+                        <h2 id="commerce-molecules" className="text-xl font-bold text-[var(--color-text)]">{t('designSystem.commerce.moleculesTitle')}</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.commerce.moleculesDescription')}</p>
                       </div>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card>
-                          <CardHeader><CardTitle>PriceBlock</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.priceBlock}</CardTitle></CardHeader>
                           <CardContent>
                             <PriceBlock price={mapToMoney(8990000)} originalPrice={mapToMoney(11990000)} />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>QuantityStepper + AddToCartButton</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.quantity}</CardTitle></CardHeader>
                           <CardContent className="space-y-3">
                             <QuantityStepper quantity={commerceQuantity} min={1} max={10} onChange={setCommerceQuantity} />
-                            <AddToCartButton status="idle" onClick={() => showSuccess('Producto agregado (demostración)')} />
+                            <AddToCartButton status="idle" onClick={() => showSuccess(t('designSystem.commerce.productAdded'))} />
                             <div className="flex flex-wrap items-center gap-2">
                               <AddToCartButton status="loading" onClick={() => undefined} hideIcon />
                               <AddToCartButton status="success" onClick={() => undefined} hideIcon />
@@ -614,92 +553,99 @@ export const DesignSystemShowcase: React.FC = () => {
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>Breadcrumbs</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.breadcrumbs}</CardTitle></CardHeader>
                           <CardContent>
-                            <Breadcrumbs items={[{ label: 'Inicio', href: '#' }, { label: 'Juguetes' }, { label: 'Torre de aros' }]} />
+                            <Breadcrumbs items={DS_BREADCRUMBS} />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>CartIndicator + CategoryCard</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.cartIndicator}</CardTitle></CardHeader>
                           <CardContent className="space-y-4">
                             <div className="flex items-center gap-3">
                               <CartIndicator count={commerceCartCount} onClick={() => setCommerceCartCount((count) => count + 1)} />
-                              <span className="text-xs text-[var(--color-text-muted)]">Toca el carrito: el contador se actualiza en vivo.</span>
+                              <span className="text-xs text-[var(--color-text-muted)]">{t('designSystem.commerce.cartHint')}</span>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
-                              <CategoryCard name="Juguetes" count={12} onClick={() => showInfo('Categoría seleccionada (demostración)')} />
-                              <CategoryCard name="Construcción" count={8} onClick={() => showInfo('Categoría seleccionada (demostración)')} />
+                              <CategoryCard name={DS_CATEGORY_NAMES.toys} count={12} onClick={() => showInfo(t('designSystem.commerce.categorySelected'))} />
+                              <CategoryCard name={DS_CATEGORY_NAMES.construction} count={8} onClick={() => showInfo(t('designSystem.commerce.categorySelected'))} />
                             </div>
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>OptionCardGroup</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.optionCardGroup}</CardTitle></CardHeader>
                           <CardContent>
                             <OptionCardGroup
-                              name="commerceDeliveryDemo"
-                              legend="Método de envío"
-                              options={COMMERCE_DELIVERY_OPTIONS}
+                              name={DS_OPTION_GROUP_NAME}
+                              legend={t('designSystem.commerce.deliveryLegend')}
+                              options={DS_DELIVERY_OPTIONS}
                               selectedValue={commerceOption}
                               onSelect={setCommerceOption}
-                              emptyMessage="Sin métodos de envío"
-                              loadingMessage="Cargando métodos de envío"
+                              emptyMessage={t('designSystem.commerce.deliveryEmpty')}
+                              loadingMessage={t('designSystem.commerce.deliveryLoading')}
                             />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>SearchEmptyState</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.searchEmpty}</CardTitle></CardHeader>
                           <CardContent>
                             <SearchEmptyState
-                              query="tractr"
-                              onClearFilters={() => showInfo('Filtros limpios (demostración)')}
-                              onGoHome={() => showInfo('Volver al inicio (demostración)')}
+                              query={DS_SAMPLE.searchQuery}
+                              onClearFilters={() => showInfo(t('designSystem.commerce.filtersCleared'))}
+                              onGoHome={() => showInfo(t('designSystem.commerce.goHome'))}
                             />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>PolicyHighlight</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.policy}</CardTitle></CardHeader>
                           <CardContent className="space-y-3">
-                            <PolicyHighlight icon={<Package className="w-6 h-6" />} title="Envío seguro" text="Envíos nacionales en 2 a 5 días hábiles." />
-                            <PolicyHighlight variant="inline" icon={<RefreshCw className="w-5 h-5" />} title="Devoluciones" text="Sin costo en los primeros 30 días." />
+                            <PolicyHighlight
+                              icon={<Package className="w-6 h-6" />}
+                              title={t('designSystem.commerce.policyShippingTitle')}
+                              text={t('designSystem.commerce.policyShippingText')}
+                            />
+                            <PolicyHighlight
+                              variant="inline"
+                              icon={<RefreshCw className="w-5 h-5" />}
+                              title={t('designSystem.commerce.policyReturnsTitle')}
+                              text={t('designSystem.commerce.policyReturnsText')}
+                            />
                           </CardContent>
                         </Card>
 
                         <Card>
-                          <CardHeader><CardTitle>ProductSpecifications</CardTitle></CardHeader>
+                          <CardHeader><CardTitle>{DS_COMPONENT_TITLES.specifications}</CardTitle></CardHeader>
                           <CardContent>
-                            <ProductSpecifications
-                              title="Especificaciones técnicas"
-                              rows={[
-                                { name: 'Material', value: 'Madera certificada' },
-                                { name: 'Edad recomendada', value: '3 a 6 años' },
-                              ]}
-                            />
+                            <ProductSpecifications title={t('designSystem.commerce.specsTitle')} rows={DS_SPEC_ROWS} />
                           </CardContent>
                         </Card>
 
                         <Card className="lg:col-span-2">
                           <CardHeader>
-                            <CardTitle>AlertBanner</CardTitle>
-                            <CardDescription>Usado por el carrito para avisar conflictos de stock o de precio.</CardDescription>
+                            <CardTitle>{DS_COMPONENT_TITLES.alert}</CardTitle>
+                            <CardDescription>{t('designSystem.commerce.alertCardDescription')}</CardDescription>
                           </CardHeader>
                           <CardContent className="space-y-3">
                             <AlertBanner
                               variant="warning"
-                              title="Uno o más productos superan el inventario disponible"
-                              description="Ajusta la cantidad o quita el producto para continuar."
-                              onDismiss={() => showInfo('Aviso cerrado (demostración)')}
-                              dismissLabel="Cerrar aviso"
+                              title={t('designSystem.commerce.alertTitle')}
+                              description={t('designSystem.commerce.alertDescription')}
+                              onDismiss={() => showInfo(t('designSystem.commerce.alertClosed'))}
+                              dismissLabel={t('designSystem.commerce.alertDismiss')}
                             >
-                              <Button size="sm" variant="outline" onClick={() => showInfo('Carrito actualizado (demostración)')}>
+                              <Button size="sm" variant="outline" onClick={() => showInfo(t('designSystem.commerce.alertRefreshed'))}>
                                 <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
-                                Actualizar carrito
+                                {t('designSystem.commerce.alertRefresh')}
                               </Button>
                             </AlertBanner>
-                            <AlertBanner variant="info" title="Los totales los calcula el servidor" description="El front solo refleja el valor vigente." />
+                            <AlertBanner
+                              variant="info"
+                              title={t('designSystem.commerce.alertInfoTitle')}
+                              description={t('designSystem.commerce.alertInfoDescription')}
+                            />
                           </CardContent>
                         </Card>
                       </div>
@@ -707,18 +653,14 @@ export const DesignSystemShowcase: React.FC = () => {
 
                     <section aria-labelledby="commerce-organisms" className="space-y-4">
                       <div>
-                        <h2 id="commerce-organisms" className="text-xl font-bold text-[var(--color-text)]">Organismos de comercio</h2>
-                        <p className="text-sm text-[var(--color-text-muted)]">
-                          Resumen del checkout: muestra solo valores del servidor y «Pendiente» mientras llega el total
-                          del envío elegido. El front no suma nada.
-                        </p>
+                        <h2 id="commerce-organisms" className="text-xl font-bold text-[var(--color-text)]">{t('designSystem.commerce.organismsTitle')}</h2>
+                        <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.commerce.organismsDescription')}</p>
                       </div>
+
                       <Card>
                         <CardHeader>
-                          <CardTitle>CheckoutSummary</CardTitle>
-                          <CardDescription>
-                            Tres estados: carrito sin envío, esperando el total del servidor y total confirmado.
-                          </CardDescription>
+                          <CardTitle>{DS_COMPONENT_TITLES.checkoutSummary}</CardTitle>
+                          <CardDescription>{t('designSystem.commerce.checkoutDescription')}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                           <div className="flex flex-wrap gap-2">
@@ -727,30 +669,30 @@ export const DesignSystemShowcase: React.FC = () => {
                               size="sm"
                               onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.cart)}
                             >
-                              Sin envío
+                              {t('designSystem.commerce.checkoutCartState')}
                             </Button>
                             <Button
                               variant={checkoutDemoState === CHECKOUT_DEMO_STATE.pending ? 'primary' : 'outline'}
                               size="sm"
                               onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.pending)}
                             >
-                              Esperando total del servidor
+                              {t('designSystem.commerce.checkoutPendingState')}
                             </Button>
                             <Button
                               variant={checkoutDemoState === CHECKOUT_DEMO_STATE.server ? 'primary' : 'outline'}
                               size="sm"
                               onClick={() => setCheckoutDemoState(CHECKOUT_DEMO_STATE.server)}
                             >
-                              Total confirmado
+                              {t('designSystem.commerce.checkoutServerState')}
                             </Button>
                           </div>
                           <div className="max-w-md">
                             <CheckoutSummary
-                              cart={COMMERCE_CHECKOUT_CART}
+                              cart={DS_CHECKOUT_CART}
                               shippingCostCop={checkoutDemoShipping}
                               totalCop={checkoutDemoTotal}
                               {...(checkoutDemoState !== CHECKOUT_DEMO_STATE.cart
-                                ? { deliveryEta: '3 a 5 días hábiles' }
+                                ? { deliveryEta: DS_SAMPLE.deliveryEta }
                                 : {})}
                             />
                           </div>
@@ -759,27 +701,18 @@ export const DesignSystemShowcase: React.FC = () => {
 
                       <Card>
                         <CardHeader>
-                          <CardTitle>OrderSummary</CardTitle>
-                          <CardDescription>
-                            Confirmación del pedido: productos, impuestos, envío, total, estado del pago y dirección.
-                            Solo refleja los valores del servidor.
-                          </CardDescription>
+                          <CardTitle>{DS_COMPONENT_TITLES.orderSummary}</CardTitle>
+                          <CardDescription>{t('designSystem.commerce.orderDescription')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                           <div className="max-w-md">
                             <OrderSummary
-                              items={[
-                                { id: 'item_demo_1', name: 'Torre de aros', quantity: 2, totalPriceCop: 8990000 },
-                              ]}
+                              items={DS_ORDER_ITEMS}
                               taxAmountCop={1436000}
                               shippingCostCop={12000}
                               totalCop={9002000}
-                              paymentStatusLabel="Pago aprobado"
-                              shippingAddress={{
-                                addressLine: 'Calle 100 # 15-20',
-                                city: 'Bogotá D.C.',
-                                department: 'Bogotá D.C.',
-                              }}
+                              paymentStatusLabel={t('designSystem.commerce.orderPayment')}
+                              shippingAddress={DS_ORDER_ADDRESS}
                             />
                           </div>
                         </CardContent>
@@ -787,20 +720,15 @@ export const DesignSystemShowcase: React.FC = () => {
 
                       <Card>
                         <CardHeader>
-                          <CardTitle>CatalogListingLayout</CardTitle>
-                          <CardDescription>
-                            Plantilla del listado (categoría y búsqueda): filtros, orden, resultados, paginación y
-                            estado vacío. Aquí se muestra sin productos para no disparar consultas de catálogo.
-                          </CardDescription>
+                          <CardTitle>{DS_COMPONENT_TITLES.catalogListing}</CardTitle>
+                          <CardDescription>{t('designSystem.commerce.listingDescription')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                           <CatalogListingLayout
-                            title="Juguetes"
-                            breadcrumb={
-                              <Breadcrumbs items={[{ label: 'Inicio', href: '#' }, { label: 'Juguetes' }]} />
-                            }
-                            loadingLabel="Cargando categoría"
-                            errorTitle="No pudimos cargar la categoría"
+                            title={t('designSystem.commerce.listingTitle')}
+                            breadcrumb={<Breadcrumbs items={DS_BREADCRUMBS} />}
+                            loadingLabel={t('designSystem.commerce.listingLoading')}
+                            errorTitle={t('designSystem.commerce.listingError')}
                             products={[]}
                             facets={[]}
                             isLoading={false}
@@ -809,7 +737,7 @@ export const DesignSystemShowcase: React.FC = () => {
                             isFetchingNextPage={false}
                             onRetry={() => undefined}
                             onLoadMore={() => undefined}
-                            sort="popular"
+                            sort={SORT_DEMO}
                             onSortChange={() => undefined}
                             activeFilters={{}}
                             onFilterChange={() => undefined}
@@ -818,8 +746,8 @@ export const DesignSystemShowcase: React.FC = () => {
                             emptyState={
                               <ResultStates
                                 type="no-results"
-                                title="No hay productos en esta categoría"
-                                description="La plantilla muestra el estado vacío cuando el servidor no devuelve productos."
+                                title={t('designSystem.commerce.listingEmptyTitle')}
+                                description={t('designSystem.commerce.listingEmptyDescription')}
                               />
                             }
                           />
@@ -828,15 +756,12 @@ export const DesignSystemShowcase: React.FC = () => {
 
                       <Card>
                         <CardHeader>
-                          <CardTitle>MiniCartDrawer</CardTitle>
-                          <CardDescription>
-                            Confirmación de producto agregado en un panel lateral sobre `Sheet` nativo: el foco queda
-                            atrapado, `Esc` cierra y no hay overlay propio.
-                          </CardDescription>
+                          <CardTitle>{DS_COMPONENT_TITLES.miniCart}</CardTitle>
+                          <CardDescription>{t('designSystem.commerce.miniCartDescription')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                           <Button variant="primary" onClick={() => setMiniCartDemoOpen(true)}>
-                            Abrir mini-carrito
+                            {t('designSystem.commerce.openMiniCart')}
                           </Button>
                         </CardContent>
                       </Card>
@@ -844,25 +769,16 @@ export const DesignSystemShowcase: React.FC = () => {
                       <MiniCartDrawer
                         isOpen={miniCartDemoOpen}
                         onClose={() => setMiniCartDemoOpen(false)}
-                        addedItem={{
-                          name: 'Torre de aros',
-                          imageUrl: '/assets/brand/salepilot-mark-light.png',
-                          variantName: 'Multicolor',
-                          quantity: 2,
-                          price: mapToMoney(8990000),
-                        }}
+                        addedItem={DS_MINI_CART_ITEM}
                         cartTotal={mapToMoney(8990000)}
                         totalItemsCount={2}
-                        onViewCart={() => showInfo('Ir al carrito (demostración)')}
+                        onViewCart={() => showInfo(t('designSystem.commerce.miniCartView'))}
                       />
 
                       <Card>
                         <CardHeader>
-                          <CardTitle>StoreUnavailableState</CardTitle>
-                          <CardDescription>
-                            Tienda en borrador o suspendida. En la tienda reemplaza toda la pantalla; aquí se muestra
-                            en línea para revisar el estado sin salir del catálogo.
-                          </CardDescription>
+                          <CardTitle>{DS_COMPONENT_TITLES.unavailable}</CardTitle>
+                          <CardDescription>{t('designSystem.commerce.unavailableDescription')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                           <StoreUnavailableState variant="inline" headingLevel="h2" />
@@ -874,94 +790,99 @@ export const DesignSystemShowcase: React.FC = () => {
               ),
             },
             {
-              id: 'organisms',
-              label: 'Organismos (Organisms)',
+              id: DS_TAB_IDS.organisms,
+              label: t('designSystem.tabs.organisms'),
               content: (
                 <div className="space-y-8 pt-2">
                   <Card>
                     <CardHeader>
-                      <CardTitle>Dialog, Sheet (Bottom Sheet) & Toasts</CardTitle>
-                      <CardDescription>
-                        <b>Responsabilidad:</b> Paneles emergentes, notificaciones flotantes y diálogos nativos.
-                        <br />
-                        <b>Accesibilidad:</b> Uso de &lt;dialog&gt; nativo con trampa de foco y tecla Esc compatible con CSP estricta.
-                      </CardDescription>
+                      <CardTitle>{t('designSystem.organisms.title')}</CardTitle>
+                      <CardDescription>{t('designSystem.organisms.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <div className="flex flex-wrap items-center gap-4">
                         <Button variant="primary" onClick={() => setDialogOpen(true)}>
-                          Abrir Modal (&lt;dialog&gt; Nativo)
+                          {t('designSystem.organisms.openDialog')}
                         </Button>
-
                         <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-                          Abrir Panel Inferior Móvil (Sheet)
+                          {t('designSystem.organisms.openSheet')}
                         </Button>
                       </div>
 
                       <div className="space-y-2 pt-4 border-t border-[var(--color-border)]">
-                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">Probar Notificaciones Toast (aria-live)</h4>
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.organisms.toastHeading')}</h4>
                         <div className="flex flex-wrap items-center gap-3">
-                          <Button variant="outline" size="sm" onClick={() => showSuccess('Operación completada con éxito', 'Éxito')}>
-                            Toast Éxito
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => showSuccess(t('designSystem.organisms.toastSuccessMessage'), t('designSystem.organisms.toastSuccessTitle'))}
+                          >
+                            {t('designSystem.organisms.toastSuccessButton')}
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => showError('No se pudo guardar el archivo', 'Error')}>
-                            Toast Error
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => showError(t('designSystem.organisms.toastErrorMessage'), t('designSystem.organisms.toastErrorTitle'))}
+                          >
+                            {t('designSystem.organisms.toastErrorButton')}
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => showWarning('La sesión expirará pronto', 'Advertencia')}>
-                            Toast Advertencia
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => showWarning(t('designSystem.organisms.toastWarningMessage'), t('designSystem.organisms.toastWarningTitle'))}
+                          >
+                            {t('designSystem.organisms.toastWarningButton')}
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => showInfo('Tienes 3 mensajes sin leer', 'Información')}>
-                            Toast Info
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => showInfo(t('designSystem.organisms.toastInfoMessage'), t('designSystem.organisms.toastInfoTitle'))}
+                          >
+                            {t('designSystem.organisms.toastInfoButton')}
                           </Button>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Native Dialog Modal */}
                   <Dialog
                     isOpen={dialogOpen}
                     onClose={() => setDialogOpen(false)}
-                    title="Modal Accesible Nativo"
-                    description="Implementado con la etiqueta HTML <dialog> sin scripts en línea"
+                    title={t('designSystem.organisms.dialogTitle')}
+                    description={t('designSystem.organisms.dialogDescription')}
                   >
                     <div className="space-y-4 py-2">
-                      <p className="text-sm text-[var(--color-text-muted)]">
-                        Este diálogo captura automáticamente el foco de teclado, permite cerrarse con la tecla ESC o haciendo clic en el fondo transparente y cumple con las reglas estrictas de CSP.
-                      </p>
-                      <FormField label="Observaciones">
-                        <Input placeholder="Escribe algo aquí..." />
+                      <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.organisms.dialogBody')}</p>
+                      <FormField label={t('designSystem.organisms.dialogFieldLabel')}>
+                        <Input placeholder={t('designSystem.organisms.dialogFieldPlaceholder')} />
                       </FormField>
                       <div className="flex justify-end gap-2 pt-4">
                         <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                          Cancelar
+                          {t('designSystem.organisms.cancel')}
                         </Button>
                         <Button variant="primary" onClick={() => setDialogOpen(false)}>
-                          Aceptar y Guardar
+                          {t('designSystem.organisms.accept')}
                         </Button>
                       </div>
                     </div>
                   </Dialog>
 
-                  {/* Bottom Sheet Mobile Overlay */}
                   <Sheet
                     isOpen={sheetOpen}
                     onClose={() => setSheetOpen(false)}
-                    title="Opciones del Cliente"
+                    title={t('designSystem.organisms.sheetTitle')}
                   >
                     <div className="space-y-4">
-                      <p className="text-sm text-[var(--color-text-muted)]">
-                        Sheet desplegable optimizado para teléfonos móviles con barra táctil y zonas de toque superiores a 44px.
-                      </p>
+                      <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.organisms.sheetBody')}</p>
                       <div className="space-y-2">
                         <Button fullWidth variant="outline" onClick={() => setSheetOpen(false)}>
-                          Ver Historial de Pedidos
+                          {t('designSystem.organisms.sheetHistory')}
                         </Button>
                         <Button fullWidth variant="outline" onClick={() => setSheetOpen(false)}>
-                          Enviar Mensaje por WhatsApp
+                          {t('designSystem.organisms.sheetWhatsApp')}
                         </Button>
                         <Button fullWidth variant="danger" onClick={() => setSheetOpen(false)}>
-                          Bloquear Contacto
+                          {t('designSystem.organisms.sheetBlock')}
                         </Button>
                       </div>
                     </div>

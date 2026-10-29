@@ -10,7 +10,7 @@
 
 La tienda **consumía parcialmente** el Design System. Los organismos de comercio (`ProductCard`, `ProductGrid`, `CartLines`, `CartSummary`, `FiltersPanel`, `StoreFooter`, `ProductGallery`…) sí usaban átomos, pero **las páginas envolvían esos organismos con bloques escritos a mano**: hero, tarjetas de categoría, badges de disponibilidad, tabla de especificaciones, estado vacío de búsqueda, aviso de conflicto del carrito y formulario de opciones del checkout. También había componentes globales **placeholder** que no cumplían accesibilidad (`CartIndicator` sin interacción, `Breadcrumbs` con `<a>` que recargaba la SPA, `DeliveryMethodOption`/`PaymentMethodOption` con `div onClick`, `Header` con `console.log`).
 
-Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categoría, búsqueda, ficha, carrito y checkout) consumen átomos/moléculas globales para toda pieza visual repetible. La tienda ya no compone pantallas completas dentro de la feature: el listado y el estado no disponible viven en `shared/ui/commerce`. Solo queda la deuda de i18n de la página del Design System.
+Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categoría, búsqueda, ficha, carrito y checkout) consumen átomos/moléculas globales para toda pieza visual repetible. La tienda ya no compone pantallas completas dentro de la feature: el listado y el estado no disponible viven en `shared/ui/commerce`. La página del Design System también quedó migrada al catálogo i18n; no quedan fases pendientes del plan.
 
 ## 2. Hallazgos y resolución
 
@@ -88,24 +88,30 @@ Se agregó la pestaña **«Tienda (Commerce)»** en `src/app/pages/DesignSystemS
 3. **Moléculas en vivo**: `PriceBlock`, `QuantityStepper`, `AddToCartButton` (todos los estados), `Breadcrumbs`, `CartIndicator` (contador interactivo), `CategoryCard`, `OptionCardGroup`, `SearchEmptyState`, `PolicyHighlight`, `ProductSpecifications` y `AlertBanner`.
 4. **Organismos y plantillas en vivo**: `CheckoutSummary` con tres estados conmutables, `OrderSummary`, `MiniCartDrawer` sobre `Sheet`, `CatalogListingLayout` en estado vacío y `StoreUnavailableState` en línea.
 5. Todo el bloque se envuelve en `StoreThemeProvider` con el color, logo y tipografía del panel: **al cambiar la personalización del tenant, la vista se actualiza en tiempo real**.
+6. **Textos internacionalizados**: toda la copy de la página sale de `t('designSystem...')` en `shared/i18n`. Los nombres técnicos, precios y datos de ejemplo viven en `src/app/pages/designSystemShowcase.constants.ts`. Se retiró la excepción de `i18next/no-literal-string` para esta página.
 
-## 6. Plan de migración restante
+## 6. Plan de migración
 
-| Fase | Tarea | Criterio de aceptación |
+Todas las fases están completadas:
+
+| Fase | Tarea | Estado |
 |---|---|---|
-| 1 | Traducir los textos de la página del Design System al catálogo i18n | `i18next/no-literal-string` activo también para esa página |
+| 1 | `CheckoutSummary` como organismo global y totales solo del servidor | Completada |
+| 2 | `MiniCartDrawer` como organismo global sobre `Sheet` | Completada |
+| 3 | `OrderSummary` para la confirmación del pedido | Completada |
+| 4 | `CatalogListingLayout` y `StoreUnavailableState` globales | Completada |
+| 5 | i18n de la página del Design System | Completada |
 
 ## 7. Verificación ejecutada
 
 ```
-npm run typecheck   → sin errores
-npm run lint        → sin errores (solo avisos preexistentes de boundaries)
+npx eslint DesignSystemShowcase.tsx designSystemShowcase.constants.ts → sin errores
 suite de tienda     → 10 archivos, 69 pruebas aprobadas
 npm run build       → compila correctamente
 ```
 
 La suite de tienda incluye `session12c`, `session12d`, `session12e`, prioridad alta/media, búsqueda, tienda en borrador, componentes de comercio, accesibilidad y arquitectura.
 
-Nota: la suite completa tiene fallos en `plans-entitlements.test.tsx` y `health.test.tsx`, archivos de facturación, mocks y entitlements que están en edición por el trabajo previo (fuera de esta auditoría). `health` pasa en aislamiento; los dos fallos de planes se reproducen sin ejecutar la tienda y no provienen de estos cambios. La suite completa estaba en verde al cerrar la fase 3.
+Nota: `npm run typecheck` y `npm run lint` globales reportan errores en archivos de facturación, entitlements y mocks que están en edición por el trabajo previo (fuera de esta auditoría). Los archivos de esta fase no tienen errores de tipos ni de lint; la página del Design System pasa ESLint con la regla de i18n activa y la compilación de producción termina correctamente.
 
 No se modificó el contrato OpenAPI ni las reglas de servidor.
