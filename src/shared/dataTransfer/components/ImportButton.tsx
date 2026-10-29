@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload } from 'lucide-react';
-import { AlertBanner, Badge, Button, Dialog, Skeleton } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Checkbox, Dialog, Skeleton } from '@/shared/ui';
 import { ApiError, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useSession } from '@/shared/session';
@@ -12,6 +12,8 @@ import { formatNumber, useTranslation } from '@/shared/i18n';
 import { downloadCsv } from '../csv';
 import {
   CSV_ACCEPT,
+  ENTITIES_WITH_AUTHORIZATION,
+  ENTITY_IMPORT_HINT,
   ENTITY_LABEL,
   ENTITY_TEMPLATE,
   IMPORT_ACTIVE_STATUSES,
@@ -42,11 +44,13 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
   const confirmImport = useConfirmImport();
   const [isOpen, setIsOpen] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [authorized, setAuthorized] = useState(false);
   const job = useImportJob(jobId).data;
   /** Mismo intento de confirmación = misma clave; se renueva con cada archivo. */
   const idempotencyKey = useRef(newIdempotencyKey());
   const notified = useRef(false);
   const template = ENTITY_TEMPLATE[entity];
+  const needsAuthorization = ENTITIES_WITH_AUTHORIZATION.includes(entity);
 
   useEffect(() => {
     if (job?.status === 'completed' && !notified.current) {
@@ -66,6 +70,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
 
   const close = () => {
     setIsOpen(false);
+    setAuthorized(false);
     reset();
   };
 
@@ -75,7 +80,10 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
     if (!file) return;
     reset();
     idempotencyKey.current = newIdempotencyKey();
-    createImport.mutate({ entity, file }, { onSuccess: (created) => setJobId(created.id) });
+    createImport.mutate(
+      needsAuthorization ? { entity, file, authorizationConfirmed: authorized } : { entity, file },
+      { onSuccess: (created) => setJobId(created.id) },
+    );
   };
 
   const uploadError = createImport.error;
@@ -96,9 +104,20 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
             <li>{t('dataTransfer.import.step3')}</li>
           </ol>
 
+          <p className="text-sm text-[var(--color-text-muted)]">{t(ENTITY_IMPORT_HINT[entity])}</p>
+
+          {needsAuthorization && (
+            <Checkbox
+              checked={authorized}
+              onChange={(event) => setAuthorized(event.target.checked)}
+              label={t('dataTransfer.import.authorizationLabel')}
+              description={t('dataTransfer.import.authorizationPending')}
+            />
+          )}
+
           <input type="file" ref={fileInputRef} accept={CSV_ACCEPT} onChange={handleFile} className="hidden" tabIndex={-1} aria-hidden="true" />
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button onClick={() => fileInputRef.current?.click()} isLoading={createImport.isPending} disabled={!isOnline || isWorking}>
+            <Button onClick={() => fileInputRef.current?.click()} isLoading={createImport.isPending} disabled={!isOnline || isWorking || (needsAuthorization && !authorized)}>
               <Upload size={16} aria-hidden="true" className="mr-1.5" /> {t('dataTransfer.import.chooseFile')}
             </Button>
             {template && (
@@ -153,6 +172,17 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
                     <dd className="font-semibold text-[var(--color-text)]">{formatNumber(job.invalidRows)}</dd>
                   </div>
                 </dl>
+              )}
+
+              {job.skippedRows > 0 && (
+                <div className="mt-3">
+                  <p className="text-sm font-medium text-[var(--color-warning-text)]">{t('dataTransfer.import.skippedTitle', { count: formatNumber(job.skippedRows) })}</p>
+                  <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-auto pl-5 text-xs text-[var(--color-text-muted)]">
+                    {job.warnings.map((warning) => (
+                      <li key={`${warning.row}-${warning.message}`}>{t('dataTransfer.import.rowError', { row: warning.row, message: warning.message })}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
 
               {job.errors.length > 0 && (

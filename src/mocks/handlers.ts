@@ -3,6 +3,7 @@ import { db } from './db';
 import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 import { billingInvoicesFixture } from './fixtures/billing';
+import { validateContactsCsv, validateOrdersCsv, type ImportValidation } from './importValidation';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
 import { storeAvailabilityMiddleware } from './storeAvailability';
@@ -18,6 +19,16 @@ import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
+
+/** Cambios pendientes de cada importación validada; se aplican solo al confirmar. */
+const pendingImports = new Map<string, () => number>();
+
+/** El catálogo conserva una validación simple: cada fila necesita al menos dos columnas. */
+const validateCatalogCsv = (text: string): ImportValidation => {
+  const rows = text.split(/\r?\n/).filter((line) => line.trim() !== '').slice(1);
+  const errors = rows.flatMap((line, index) => (line.split(',').length < 2 ? [{ row: index + 2, message: 'Faltan columnas.' }] : []));
+  return { totalRows: rows.length, validRows: rows.length - errors.length, skippedRows: 0, errors, warnings: [], apply: () => rows.length - errors.length };
+};
 
 /** Lee los campos de un multipart/form-data como texto (el archivo CSV llega como texto en su campo). */
 const readMultipartFields = async (request: Request): Promise<Record<string, string>> => {
@@ -214,26 +225,41 @@ export const handlers = [
     if (form.file === undefined || !entity) {
       return HttpResponse.json({ code: 'validation_error', message: 'Archivo o entidad no válidos.', requestId: 'req_import_422' }, { status: 422 });
     }
-    const rows = form.file.split(/\r?\n/).filter((line) => line.trim() !== '').slice(1);
-    const limit = db.billingEntitlements.limits.import_rows_per_job ?? 0;
-    if (rows.length > limit) {
+    if (entity === 'contacts' && form.authorizationConfirmed !== 'true') {
       return HttpResponse.json(
-        { code: 'plan_limit_reached', message: 'El archivo supera las filas permitidas por tu plan.', details: { metric: 'import_rows_per_job', currentUsage: rows.length, planLimit: limit }, requestId: 'req_import_402' },
+        { code: 'authorization_required', message: 'Confirma que tienes la autorización de las personas para importar sus datos.', requestId: 'req_import_authorization' },
+        { status: 422 },
+      );
+    }
+    const dataRows = form.file.split(/\r?\n/).filter((line) => line.trim() !== '').length - 1;
+    const limit = db.billingEntitlements.limits.import_rows_per_job ?? 0;
+    if (dataRows > limit) {
+      return HttpResponse.json(
+        { code: 'plan_limit_reached', message: 'El archivo supera las filas permitidas por tu plan.', details: { metric: 'import_rows_per_job', currentUsage: dataRows, planLimit: limit }, requestId: 'req_import_402' },
         { status: 402 },
       );
     }
-    const errors = rows.flatMap((line, index) => (line.split(',').length < 2 ? [{ row: index + 2, message: 'Faltan columnas.' }] : []));
+    const validation =
+      entity === 'contacts'
+        ? validateContactsCsv(form.file)
+        : entity === 'orders'
+          ? validateOrdersCsv(form.file)
+          : validateCatalogCsv(form.file);
+    const id = `imp_${db.importJobs.length + 1}`;
+    pendingImports.set(id, validation.apply);
     const job = {
-      id: `imp_${db.importJobs.length + 1}`,
+      id,
       entity,
-      status: errors.length > 0 ? ('invalid' as const) : ('ready' as const),
+      status: validation.errors.length > 0 ? ('invalid' as const) : ('ready' as const),
       createdAt: new Date().toISOString(),
-      totalRows: rows.length,
-      validRows: rows.length - errors.length,
-      invalidRows: errors.length,
+      totalRows: validation.totalRows,
+      validRows: validation.validRows,
+      invalidRows: validation.errors.length,
+      skippedRows: validation.skippedRows,
       appliedRows: null,
-      errors: errors.slice(0, 50),
-      errorReportUrl: errors.length > 0 ? `https://files.salepilot.co/imports/imp_${db.importJobs.length + 1}-errores.csv?sig=mock` : null,
+      errors: validation.errors.slice(0, 50),
+      warnings: validation.warnings.slice(0, 50),
+      errorReportUrl: validation.errors.length > 0 ? `https://files.salepilot.co/imports/${id}-errores.csv?sig=mock` : null,
     };
     db.importJobs = [job, ...db.importJobs];
     return HttpResponse.json(job, { status: 202 });
@@ -251,7 +277,9 @@ export const handlers = [
     if (!job || job.status !== 'ready') {
       return HttpResponse.json({ code: 'conflict', message: 'El trabajo no está listo para confirmarse o ya se aplicó.', requestId: 'req_import_409' }, { status: 409 });
     }
-    const applied = { ...job, status: 'completed' as const, appliedRows: job.validRows };
+    const appliedRows = pendingImports.get(job.id)?.() ?? job.validRows;
+    pendingImports.delete(job.id);
+    const applied = { ...job, status: 'completed' as const, appliedRows };
     db.importJobs = db.importJobs.map((item) => (item.id === job.id ? applied : item));
     return HttpResponse.json(applied, { status: 202 });
   }),

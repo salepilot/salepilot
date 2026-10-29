@@ -170,6 +170,11 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | Exportación tras vencer la prueba | No hay exportación de datos del negocio en `trial_expired`. Los datos se conservan 60 a 90 días (lo aplica el servidor) |
 | Reportes de analítica | `analytics.export`, solo Pro y Business |
 | Límites por importación (PROPUESTA, sin medir) | Prueba 5.000 filas, Pro 50.000, Business 200.000 |
+| Importar contactos | Plantilla: `full_name` y `phone` obligatorias; `email`, `channel`, `tags`, `notes` opcionales. Teléfono en formato internacional (+57…). Si el teléfono ya existe, la fila se omite y se avisa (no es error) |
+| Autorización de datos personales (Ley 1581) | Casilla de declaración en el diálogo antes de subir el archivo; el servidor la exige (`authorizationConfirmed`) y la deja en auditoría. **El texto de la declaración es provisional y lo debe aprobar la gente con asesoría legal** |
+| Importar pedidos | Solo históricos: una fila por producto, agrupadas por número de pedido. No descuentan inventario, no cobran, no envían mensajes ni activan al bot. El contacto debe existir (se busca por teléfono); un número de pedido que ya existe se omite con aviso |
+| Totales de pedidos importados | Los precios unitarios ya incluyen el impuesto indicado; el servidor calcula subtotal (productos − impuesto) y total (productos + envío) |
+| Validación | La hace el servidor; el front solo muestra las filas con error (fila 1 = encabezado), los avisos y el reporte descargable. Reglas completas en la descripción de `POST /imports` del contrato |
 | Interfaz | Sin pantalla propia: botones Exportar CSV e Importar CSV (`shared/dataTransfer`) en cada lista que los necesita, con un diálogo para el avance y el resultado. Solo propietario y administrador |
 | Archivos generados | Se borran a las 24 horas o tras la primera descarga correcta (PROPUESTA). El historial guarda solo metadatos, nunca el contenido |
 | Datos personales | Exportar contactos exige `see_full_pii`; las exportaciones y respaldos quedan en auditoría |

@@ -25,17 +25,20 @@ vi.mock('@/shared/dataTransfer/api/useDataTransfer', async (importOriginal) => {
     ...actual,
     useCreateImport: () =>
       useMutation({
-        mutationFn: async ({ file }: { entity: 'catalog_products' | 'orders' | 'contacts'; file: File }) => {
+        mutationFn: async ({ entity, file, authorizationConfirmed }: { entity: 'catalog_products' | 'orders' | 'contacts'; file: File; authorizationConfirmed?: boolean }) => {
           const boundary = 'b';
           const body = [
             `--${boundary}`,
             'Content-Disposition: form-data; name="entity"',
             '',
-            'catalog_products',
+            entity,
             `--${boundary}`,
             'Content-Disposition: form-data; name="file"; filename="p.csv"',
             '',
             await file.text(),
+            ...(authorizationConfirmed === undefined
+              ? []
+              : [`--${boundary}`, 'Content-Disposition: form-data; name="authorizationConfirmed"', '', String(authorizationConfirmed)]),
             `--${boundary}--`,
             '',
           ].join('\r\n');
@@ -136,5 +139,46 @@ describe('Botón Importar CSV', () => {
     pickFile(`title,sku\n${rows}`);
     expect(await screen.findByText(/supera las filas que permite tu plan/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /elegir plan/i })).toBeInTheDocument();
+  });
+});
+
+describe('Botón Importar CSV: contactos y pedidos', () => {
+  beforeEach(() => {
+    db.reset();
+    resetDevState();
+    rbac.role = 'owner';
+  });
+
+  it('en contactos no deja subir el archivo hasta declarar la autorización', async () => {
+    renderWith(<ImportButton entity="contacts" />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    const chooseFile = await screen.findByRole('button', { name: /elegir archivo csv/i });
+    expect(chooseFile).toBeDisabled();
+    expect(screen.getByText(/texto provisional/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /descargar plantilla csv/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /tiene la autorización de las personas/i }));
+    expect(chooseFile).toBeEnabled();
+    pickFile('full_name,phone\nAna Pérez,+573001112233\nLuis Gómez,+573004445566');
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar e importar 2 filas/i }));
+    expect(await screen.findByText(/se importaron 2 filas/i)).toBeInTheDocument();
+  });
+
+  it('avisa las filas omitidas porque el contacto ya existe, sin tratarlas como error', async () => {
+    renderWith(<ImportButton entity="contacts" />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /tiene la autorización de las personas/i }));
+    pickFile(`full_name,phone\nAna Pérez,${db.contacts[0]?.phone ?? ''}`);
+    expect(await screen.findByText(/1 filas omitidas/i)).toBeInTheDocument();
+    expect(screen.getByText(/ya existe un contacto con este teléfono/i)).toBeInTheDocument();
+  });
+
+  it('en pedidos explica que son históricos y no pide la declaración de autorización', async () => {
+    renderWith(<ImportButton entity="orders" />);
+    fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
+    expect(await screen.findByText(/solo pedidos históricos/i)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('button', { name: /elegir archivo csv/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /descargar plantilla csv/i })).toBeInTheDocument();
   });
 });

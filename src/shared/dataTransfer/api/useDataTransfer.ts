@@ -11,6 +11,7 @@ import {
   EMPTY_TRANSFER_ERROR,
   EXPORT_ACTIVE_STATUSES,
   IMPORT_ACTIVE_STATUSES,
+  AUTHORIZATION_FORM_FIELD,
   IMPORT_FORM_FIELD,
   TRANSFER_POLL_MS,
 } from './dataTransfer.constants';
@@ -63,8 +64,8 @@ export const useImportJob = (id: string | null) =>
 /** Sube el CSV; el servidor lo valida en seco y no guarda nada hasta confirmar. */
 export const useCreateImport = () => {
   const queryClient = useQueryClient();
-  return useMutation<ImportJobViewModel, Error, { entity: TransferEntity; file: File }>({
-    mutationFn: async ({ entity, file }) => {
+  return useMutation<ImportJobViewModel, Error, { entity: TransferEntity; file: File; authorizationConfirmed?: boolean }>({
+    mutationFn: async ({ entity, file, authorizationConfirmed }) => {
       const { data } = await apiClient.POST('/imports', {
         body: { entity, file: '' },
         // El navegador pone el Content-Type multipart con su límite.
@@ -73,6 +74,7 @@ export const useCreateImport = () => {
           const form = new FormData();
           form.set(IMPORT_FORM_FIELD.entity, entity);
           form.set(IMPORT_FORM_FIELD.file, file);
+          if (authorizationConfirmed !== undefined) form.set(AUTHORIZATION_FORM_FIELD, String(authorizationConfirmed));
           return form;
         },
       });

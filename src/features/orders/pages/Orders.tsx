@@ -4,8 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, LayoutGrid, List } from 'lucide-react';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { orderKeys } from '../api/queryKeys';
 import { useOrdersList } from '../api/useOrders';
-import { ExportButton, compactFilters } from '@/shared/dataTransfer';
+import { useQueryClient } from '@tanstack/react-query';
+import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { OrderFilters, OrderTable, OrderCard } from '../components';
 import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
@@ -19,6 +21,7 @@ const firstMatch = <T extends string>(values: readonly T[], candidate: string | 
 export const Orders: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = usePersistentSelection(
     'salepilot.ui.orders.view',
@@ -54,7 +57,10 @@ export const Orders: React.FC = () => {
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('orders.managementSubtitle')}</p>
         </div>
-        <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <ImportButton entity="orders" onCompleted={() => void queryClient.invalidateQueries({ queryKey: orderKeys.all })} className="w-full sm:w-auto" />
+          <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
+        </div>
       </div>
 
       <OrderFilters />

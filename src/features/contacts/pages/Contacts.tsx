@@ -4,15 +4,18 @@ import { useSearchParams } from 'react-router-dom';
 import { Users, LayoutGrid, List } from 'lucide-react';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
 import { CONTACT_PARAMS } from '../api/contacts.constants';
-import { ExportButton, compactFilters } from '@/shared/dataTransfer';
+import { useQueryClient } from '@tanstack/react-query';
+import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { ContactFilters, ContactTable, ContactCard } from '../components';
 import { usePersistentSelection } from '@/shared/hooks';
 
 export const Contacts: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const [viewMode, setViewMode] = usePersistentSelection(
     'salepilot.ui.contacts.view',
     ['table', 'cards'],
@@ -38,7 +41,10 @@ export const Contacts: React.FC = () => {
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
         </div>
-        <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <ImportButton entity="contacts" onCompleted={() => void queryClient.invalidateQueries({ queryKey: contactKeys.all })} className="w-full sm:w-auto" />
+          <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
+        </div>
       </div>
 
       <ContactFilters />

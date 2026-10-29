@@ -1112,8 +1112,36 @@ export interface paths {
         put?: never;
         /**
          * Subir un CSV y validarlo en seco (no cambia datos)
-         * @description El servidor valida todo el archivo y no guarda nada hasta la confirmación.
+         * @description El servidor valida todo el archivo y no guarda nada hasta la confirmación. El front no interpreta el CSV.
          *     Responde 402 `plan_limit_reached` si el archivo supera `import_rows_per_job` del plan.
+         *     Archivo: CSV UTF-8 con encabezados en la primera fila; los encabezados se leen sin distinguir mayúsculas.
+         *     Las filas con error se reportan por número de fila (la fila 1 es el encabezado); una columna obligatoria
+         *     ausente se reporta en la fila 1. Si hay errores el trabajo queda `invalid` y no se puede confirmar.
+         *
+         *     **contacts** (obligatorias: `full_name`, `phone`; opcionales: `email`, `channel`, `tags`, `notes`)
+         *     - `full_name`: 2 a 120 caracteres.
+         *     - `phone`: formato internacional con `+` y código de país, por ejemplo `+573001234567` (8 a 15 dígitos).
+         *     - `email`: correo válido.
+         *     - `channel`: `whatsapp`, `instagram`, `messenger` o `webchat`; por defecto `whatsapp`.
+         *     - `tags`: separadas por `|`; máximo 10 de hasta 30 caracteres.
+         *     - `notes`: hasta 500 caracteres.
+         *     - Un teléfono que ya existe, o repetido dentro del archivo, **no es error**: la fila se omite y se informa en `warnings`.
+         *     - Exige `authorizationConfirmed=true`; sin ello responde 422 `authorization_required`. El servidor registra quién la confirmó y cuándo (auditoría).
+         *
+         *     **orders** (históricos; una fila por producto, agrupadas por `order_number`).
+         *     Obligatorias: `order_number`, `contact_phone`, `order_status`, `payment_status`, `payment_method`, `created_at`,
+         *     `shipping_address_line`, `shipping_city`, `shipping_department`, `item_name`, `item_quantity`, `item_unit_price_cop`.
+         *     Opcionales: `paid_at` (obligatoria si `payment_status` es `paid`), `shipping_notes`, `shipping_cost_cop`, `tax_amount_cop`, `tracking_number`, `carrier`.
+         *     - Importar pedidos **no** descuenta inventario, no cobra, no envía mensajes y no activa al bot.
+         *     - `order_number`: letras, números y guiones, 3 a 30 caracteres. Uno que ya existe se omite con un aviso.
+         *     - `contact_phone`: debe pertenecer a un contacto existente; si no, error "el contacto no existe" (se importa primero).
+         *     - `order_status`, `payment_status`, `payment_method`: valores del esquema `Order`.
+         *     - `created_at`, `paid_at`: fecha pasada (`AAAA-MM-DD` o ISO 8601).
+         *     - `item_quantity`: entero mayor que 0. `item_unit_price_cop`, `shipping_cost_cop`, `tax_amount_cop`: enteros en pesos, sin decimales.
+         *     - Los precios unitarios ya incluyen el impuesto indicado en `tax_amount_cop` (que no puede superar el valor de los productos).
+         *       El servidor calcula `subtotalCop` = productos − impuesto y `totalCop` = productos + envío.
+         *     - Todas las columnas que describen el pedido (todas menos `item_*`) deben ser iguales en las filas del mismo pedido.
+         *     - Al confirmar, el servidor recalcula los totales (`totalOrdersCount`, `totalSpentCop`) de los contactos afectados; el archivo no trae totales.
          */
         post: operations["createImportJob"];
         delete?: never;
@@ -2059,9 +2087,17 @@ export interface components {
             tags: string[];
             /** @example Prefiere atención por las mañanas */
             notes?: string | null;
-            /** @example 3 */
+            /**
+             * @description Dato derivado: lo calcula el servidor desde los pedidos del contacto que cuentan (ver docs/backend/decisiones.md, sección 5C).
+             *     El front solo lo muestra; nunca lo calcula ni lo envía.
+             * @example 3
+             */
             totalOrdersCount: number;
-            /** @example 59700000 */
+            /**
+             * @description Dato derivado en pesos COP, calculado por el servidor con la misma regla que `totalOrdersCount`.
+             *     Se recalcula completo (no se incrementa) cuando cambia un pedido del contacto o termina una importación de pedidos.
+             * @example 59700000
+             */
             totalSpentCop: number;
             /** @example 2026-09-01T10:00:00Z */
             createdAt: string;
@@ -2433,10 +2469,20 @@ export interface components {
             validRows: number;
             /** @example 2 */
             invalidRows: number;
+            /**
+             * @description Filas omitidas sin ser un error (por ejemplo, un contacto que ya existe).
+             * @example 0
+             */
+            skippedRows: number;
             /** @description Filas aplicadas hasta ahora; null antes de confirmar. */
             appliedRows?: number | null;
             /** @description Primeros errores por fila (el reporte completo va en `errorReportUrl`). */
             errors: {
+                row: number;
+                message: string;
+            }[];
+            /** @description Primeros avisos por fila (filas omitidas que no impiden confirmar). */
+            warnings: {
                 row: number;
                 message: string;
             }[];
@@ -5283,6 +5329,8 @@ export interface operations {
                     entity: components["schemas"]["TransferEntity"];
                     /** Format: binary */
                     file: string;
+                    /** @description Obligatoria y verdadera para `contacts`. La persona declara que el negocio tiene la autorización de las personas cuyos datos importa. */
+                    authorizationConfirmed?: boolean;
                 };
             };
         };
@@ -5297,7 +5345,15 @@ export interface operations {
                 };
             };
             402: components["responses"]["402Error"];
-            422: components["responses"]["422Error"];
+            /** @description Archivo o entidad no válidos, o falta la autorización (código `authorization_required`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getImportJob: {

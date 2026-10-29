@@ -27,8 +27,10 @@ export interface ImportJobViewModel {
   totalRows: number;
   validRows: number;
   invalidRows: number;
+  skippedRows: number;
   appliedRows: number | null;
   errors: ImportRowError[];
+  warnings: ImportRowError[];
   errorReportUrl: string | null;
 }
 
@@ -52,7 +54,9 @@ export const mapImportJobDto = (dto: ImportJobDto): ImportJobViewModel => ({
   totalRows: dto.totalRows,
   validRows: dto.validRows,
   invalidRows: dto.invalidRows,
+  skippedRows: dto.skippedRows,
   appliedRows: dto.appliedRows ?? null,
   errors: dto.errors.map(({ row, message }) => ({ row, message })),
+  warnings: dto.warnings.map(({ row, message }) => ({ row, message })),
   errorReportUrl: dto.errorReportUrl ?? null,
 });

@@ -77,6 +77,27 @@ Wompi y Meta cobran por uso, no por mensualidad: verificar tarifas vigentes. El 
 
 Decisiones y límites en `docs/decisiones.md` (sección 7B). Lo que el backend debe ofrecer: trabajos asíncronos de exportación (CSV) con URL firmada de corta vida, importación con validación en seco y confirmación, reporte de errores, auditoría, bloqueo de exportación en `trial_expired` y límites por plan.
 
+## 5C. Totales del contacto (decisión 2026-10-29)
+
+`totalOrdersCount` y `totalSpentCop` del contacto son **datos derivados**: la fuente de verdad son los pedidos.
+
+| Tema | Decisión |
+|---|---|
+| Cálculo | Se **recalculan** desde los pedidos del contacto (consulta agregada `count` + `sum`); nunca se incrementan con `+= 1` o `+= total`. Repetir la operación da el mismo resultado, así que un reintento, un webhook repetido o una importación reintentada no duplican |
+| Cuándo | Con un evento por cambio de pedido (crear, cambiar estado, reembolso, importación confirmada), fuera de la petición de la persona. Una importación recalcula una vez cada contacto afectado, no una vez por fila |
+| Red de seguridad | Trabajo periódico de conciliación (cron de Railway, `POST /internal/jobs/:name`) que recalcula y repara diferencias |
+| Quién | Solo el servidor. El front lo muestra; no lo calcula ni lo envía (tampoco las importaciones) |
+| Pedidos importados | Cuentan igual que los demás y con su fecha de creación original |
+| Supresión de datos | Pendiente: qué se conserva de los totales tras suprimir un contacto (`/contacts/{id}/erasure`) lo define la gente con asesoría legal |
+
+**Qué pedidos cuentan (PROPUESTA aceptada el 2026-10-29, pendiente de validar con negocio y contabilidad):**
+- Cuentan los pedidos con pago confirmado (`paid`) y los de pago contra entrega ya entregados (`pay_on_delivery` con estado `delivered`).
+- No cuentan los cancelados (`cancelled`), los devueltos (`returned`) ni los reembolsados totalmente (`refunded`).
+- Un pedido con reembolso parcial (`partially_refunded`) cuenta en `totalOrdersCount` y aporta a `totalSpentCop` lo pagado menos lo devuelto.
+- `totalOrdersCount` cuenta pedidos que generaron ingreso, no intentos.
+
+**Mocks:** usan una regla simplificada (todo pedido no cancelado) para sus datos de ejemplo y recalculan, no incrementan, los contactos afectados por una importación de pedidos. Ajustarlos a la regla real cuando se defina en el servidor.
+
 ## 6. Pendientes antes de cerrar B0
 
 - [x] Confirmar `api/openapi.yaml` en "0.1 acordada" y las firmas en `contrato-insumos.md`.

@@ -2313,8 +2313,36 @@ paths:
       operationId: createImportJob
       x-roles: [owner, admin]
       description: |
-        El servidor valida todo el archivo y no guarda nada hasta la confirmación.
+        El servidor valida todo el archivo y no guarda nada hasta la confirmación. El front no interpreta el CSV.
         Responde 402 `plan_limit_reached` si el archivo supera `import_rows_per_job` del plan.
+        Archivo: CSV UTF-8 con encabezados en la primera fila; los encabezados se leen sin distinguir mayúsculas.
+        Las filas con error se reportan por número de fila (la fila 1 es el encabezado); una columna obligatoria
+        ausente se reporta en la fila 1. Si hay errores el trabajo queda `invalid` y no se puede confirmar.
+
+        **contacts** (obligatorias: `full_name`, `phone`; opcionales: `email`, `channel`, `tags`, `notes`)
+        - `full_name`: 2 a 120 caracteres.
+        - `phone`: formato internacional con `+` y código de país, por ejemplo `+573001234567` (8 a 15 dígitos).
+        - `email`: correo válido.
+        - `channel`: `whatsapp`, `instagram`, `messenger` o `webchat`; por defecto `whatsapp`.
+        - `tags`: separadas por `|`; máximo 10 de hasta 30 caracteres.
+        - `notes`: hasta 500 caracteres.
+        - Un teléfono que ya existe, o repetido dentro del archivo, **no es error**: la fila se omite y se informa en `warnings`.
+        - Exige `authorizationConfirmed=true`; sin ello responde 422 `authorization_required`. El servidor registra quién la confirmó y cuándo (auditoría).
+
+        **orders** (históricos; una fila por producto, agrupadas por `order_number`).
+        Obligatorias: `order_number`, `contact_phone`, `order_status`, `payment_status`, `payment_method`, `created_at`,
+        `shipping_address_line`, `shipping_city`, `shipping_department`, `item_name`, `item_quantity`, `item_unit_price_cop`.
+        Opcionales: `paid_at` (obligatoria si `payment_status` es `paid`), `shipping_notes`, `shipping_cost_cop`, `tax_amount_cop`, `tracking_number`, `carrier`.
+        - Importar pedidos **no** descuenta inventario, no cobra, no envía mensajes y no activa al bot.
+        - `order_number`: letras, números y guiones, 3 a 30 caracteres. Uno que ya existe se omite con un aviso.
+        - `contact_phone`: debe pertenecer a un contacto existente; si no, error "el contacto no existe" (se importa primero).
+        - `order_status`, `payment_status`, `payment_method`: valores del esquema `Order`.
+        - `created_at`, `paid_at`: fecha pasada (`AAAA-MM-DD` o ISO 8601).
+        - `item_quantity`: entero mayor que 0. `item_unit_price_cop`, `shipping_cost_cop`, `tax_amount_cop`: enteros en pesos, sin decimales.
+        - Los precios unitarios ya incluyen el impuesto indicado en `tax_amount_cop` (que no puede superar el valor de los productos).
+          El servidor calcula `subtotalCop` = productos − impuesto y `totalCop` = productos + envío.
+        - Todas las columnas que describen el pedido (todas menos `item_*`) deben ser iguales en las filas del mismo pedido.
+        - Al confirmar, el servidor recalcula los totales (`totalOrdersCount`, `totalSpentCop`) de los contactos afectados; el archivo no trae totales.
       requestBody:
         required: true
         content:
@@ -2328,6 +2356,9 @@ paths:
                 file:
                   type: string
                   format: binary
+                authorizationConfirmed:
+                  type: boolean
+                  description: Obligatoria y verdadera para `contacts`. La persona declara que el negocio tiene la autorización de las personas cuyos datos importa.
       responses:
         '202':
           description: Validación en curso
@@ -2338,7 +2369,11 @@ paths:
         '402':
           $ref: '#/components/responses/402Error'
         '422':
-          $ref: '#/components/responses/422Error'
+          description: Archivo o entidad no válidos, o falta la autorización (código `authorization_required`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
     get:
       summary: Historial de importaciones (solo metadatos)
       operationId: listImportJobs
@@ -4197,9 +4232,15 @@ components:
           example: Prefiere atención por las mañanas
         totalOrdersCount:
           type: integer
+          description: |
+            Dato derivado: lo calcula el servidor desde los pedidos del contacto que cuentan (ver docs/backend/decisiones.md, sección 5C).
+            El front solo lo muestra; nunca lo calcula ni lo envía.
           example: 3
         totalSpentCop:
           type: integer
+          description: |
+            Dato derivado en pesos COP, calculado por el servidor con la misma regla que `totalOrdersCount`.
+            Se recalcula completo (no se incrementa) cuando cambia un pedido del contacto o termina una importación de pedidos.
           example: 59700000
         createdAt:
           type: string
@@ -4679,7 +4720,7 @@ components:
 
     ImportJob:
       type: object
-      required: [id, entity, status, createdAt, totalRows, validRows, invalidRows, errors]
+      required: [id, entity, status, createdAt, totalRows, validRows, invalidRows, skippedRows, errors, warnings]
       properties:
         id:
           type: string
@@ -4704,12 +4745,28 @@ components:
         invalidRows:
           type: integer
           example: 2
+        skippedRows:
+          type: integer
+          description: Filas omitidas sin ser un error (por ejemplo, un contacto que ya existe).
+          example: 0
         appliedRows:
           type: [integer, "null"]
           description: Filas aplicadas hasta ahora; null antes de confirmar.
         errors:
           type: array
           description: Primeros errores por fila (el reporte completo va en `errorReportUrl`).
+          maxItems: 50
+          items:
+            type: object
+            required: [row, message]
+            properties:
+              row:
+                type: integer
+              message:
+                type: string
+        warnings:
+          type: array
+          description: Primeros avisos por fila (filas omitidas que no impiden confirmar).
           maxItems: 50
           items:
             type: object
