@@ -31,6 +31,7 @@ export const persistedScenariosSchema = z.object({
   simulateError429: z.boolean(),
   offline: z.boolean(),
   multiBusiness: z.boolean(),
+  storeVisibleOverride: z.boolean().default(false),
   forbidden: z.boolean(),
   overrides: z.array(overrideSchema).max(30),
   latencyMs: z.number().int().min(0).max(30000),
@@ -46,6 +47,7 @@ const pickPersisted = (state: DevState): PersistedScenarios => ({
   simulateError429: state.simulateError429,
   offline: state.offline,
   multiBusiness: state.multiBusiness,
+  storeVisibleOverride: state.storeVisibleOverride,
   forbidden: state.forbidden,
   overrides: state.overrides,
   latencyMs: state.latencyMs,
@@ -72,12 +74,13 @@ export const clearStoredScenarios = (): void => {
   }
 };
 
-/** Atajos de URL para compartir un caso: `?mock=offline,forbidden,error500,error429`. */
+/** Atajos de URL para compartir un caso: `?mock=offline,forbidden,error500,error429,storevisible`. */
 const applyQueryFlags = (search: string): Partial<DevState> => {
   const flags = new Set((new URLSearchParams(search).get('mock') ?? '').split(',').map((flag) => flag.trim()));
   return {
     ...(flags.has('offline') ? { offline: true } : {}),
     ...(flags.has('forbidden') ? { forbidden: true } : {}),
+    ...(flags.has('storevisible') ? { storeVisibleOverride: true } : {}),
     ...(flags.has('error500') ? { simulateError500: true } : {}),
     ...(flags.has('error429') ? { simulateError429: true } : {}),
   };

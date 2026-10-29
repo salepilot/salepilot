@@ -73,6 +73,10 @@ export const storeSettingsHandlers = [
       legalReviewedDate: body.legalReviewedDate,
       version: db.storeSettings.version + 1,
     };
+    // Una tienda publicada que deja de cumplir los requisitos vuelve a borrador y deja de ser visitable.
+    if (db.storeSettings.status === 'published' && !computeReadiness().isReady) {
+      db.storeSettings = { ...db.storeSettings, status: 'draft' };
+    }
     return HttpResponse.json(toStoreSettings());
   }),
 

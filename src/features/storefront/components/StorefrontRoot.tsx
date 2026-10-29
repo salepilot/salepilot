@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
+import { ApiError } from '@/shared/api';
+import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { Search, ShoppingCart } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
@@ -30,7 +32,7 @@ interface StorefrontRootProps {
 
 export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
   const { t } = useTranslation();
-  const { data: config } = useStoreConfig();
+  const { data: config, error: configError } = useStoreConfig();
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
@@ -48,6 +50,11 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const itemsLabel = totalCartItems === 1 ? t('storefront.header.cartItemsOne') : t('storefront.header.cartItemsMany', { count: totalCartItems });
   const cartAria = totalCartItems === 1 ? t('storefront.header.cartAriaOne') : t('storefront.header.cartAriaMany', { count: totalCartItems });
   const cartStatus = totalCartItems === 1 ? t('storefront.header.cartStatusOne') : t('storefront.header.cartStatusMany', { count: totalCartItems });
+
+  // Tienda en borrador o suspendida: no se muestra nada de ella.
+  if (configError instanceof ApiError && configError.code === 'store_unavailable') {
+    return <StoreUnavailable />;
+  }
 
   return (
     <>

@@ -23,7 +23,8 @@ export interface DevState {
   trialDay: number;
   usagePercentage: number;
   serverTimeOffsetMs: number;
-  storeStatus: 'draft' | 'published' | 'suspended';
+  /** Ignora el estado de la tienda al visitarla. En pruebas es true; el navegador (pnpm dev) lo apaga al arrancar. */
+  storeVisibleOverride: boolean;
   storeSettings: {
     legalName: string;
     nit: string;
@@ -58,7 +59,7 @@ const defaultDevState: DevState = {
   trialDay: 1,
   usagePercentage: 25,
   serverTimeOffsetMs: 18000000, // 5 horas de diferencia respecto al navegador
-  storeStatus: 'published',
+  storeVisibleOverride: true,
   storeSettings: {
     legalName: 'La Juguetería S.A.S.',
     nit: '900123456-1',

@@ -169,6 +169,14 @@ export const DevPanel = () => {
             </ul>
           </Section>
 
+          <Section title="Tienda">
+            <Toggle
+              label="Mostrar la tienda aunque esté en borrador"
+              checked={state.storeVisibleOverride}
+              onChange={(value) => updateDevState({ storeVisibleOverride: value })}
+            />
+          </Section>
+
           <Section title="Negocio">
             <Toggle label="Persona con dos negocios (selector)" checked={state.multiBusiness} onChange={(value) => updateDevState({ multiBusiness: value })} />
           </Section>

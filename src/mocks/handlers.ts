@@ -4,6 +4,7 @@ import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
+import { storeAvailabilityMiddleware } from './storeAvailability';
 import { storeHandlers } from './storeHandlers';
 import { catalogHandlers } from './catalogHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
@@ -16,6 +17,7 @@ import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from 
 
 export const handlers = [
   scenarioMiddleware,
+  storeAvailabilityMiddleware,
   ...storeHandlers,
   ...catalogHandlers,
   ...storeSettingsHandlers,

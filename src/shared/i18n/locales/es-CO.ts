@@ -1461,6 +1461,10 @@ export const esCO = {
       returnsTitle: 'Devoluciones',
       warrantyTitle: 'Garantía Total',
     },
+    unavailable: {
+      title: 'Esta tienda no está disponible',
+      description: 'Por ahora no se puede visitar ni comprar aquí. Vuelve más tarde.',
+    },
     category: {
       title: 'Categoría: {{name}}',
       noProducts: 'No hay productos en esta categoría',
