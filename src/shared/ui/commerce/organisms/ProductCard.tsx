@@ -8,6 +8,7 @@ import { mapToMoney } from '../../../commerce/mappers';
 import { useCart, useProduct } from '../../../commerce/hooks';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
+import { ApiError } from '@/shared/api';
 
 /** El catálogo puede indicar que el producto exige elegir variante (talla, color…) antes de agregarlo. */
 type ProductWithVariantInfo = ProductSummary & { hasVariants?: boolean; requiresVariantSelection?: boolean };
@@ -32,7 +33,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
   const requiresVariants = product.hasVariants || product.requiresVariantSelection;
 
-  const handleQuickAdd = () => {
+  const handleQuickAdd = async () => {
     if (requiresVariants) {
       navigate(`/p/${product.slug}`);
       return;
@@ -40,10 +41,15 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
     setAddStatus('loading');
     try {
-      addToCart({ productId: product.id, quantity: 1 });
+      await addToCart({ productId: product.id, quantity: 1 });
       setAddStatus('success');
       setTimeout(() => setAddStatus('idle'), 2000);
-    } catch {
+    } catch (error) {
+      // El resumen del listado no trae las variantes: si el servidor pide elegir una, se lleva a la ficha.
+      if (error instanceof ApiError && error.code === 'variant_required') {
+        navigate(`/p/${product.slug}`);
+        return;
+      }
       setAddStatus('error');
       setTimeout(() => setAddStatus('idle'), 3000);
     }
@@ -103,6 +109,8 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
             status={addStatus}
             reason={!product.isAvailable ? t('storefront.product.outOfStock') : undefined}
             onClick={handleQuickAdd}
+            hideIcon
+            className="px-2 text-sm whitespace-normal leading-tight"
           />
         )}
       </div>

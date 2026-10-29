@@ -227,7 +227,7 @@ export default function App() {
     surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
 
   return (
-    <AppProviders>
+    <AppProviders restoreSession={surface !== 'store'}>
       <RouterProvider router={activeRouter} />
     </AppProviders>
   );

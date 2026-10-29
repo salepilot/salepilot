@@ -9,6 +9,8 @@ interface AddToCartButtonProps {
   reason?: string;
   onClick: () => void;
   className?: string;
+  /** Sin icono: para tarjetas angostas donde el texto no cabe junto a él. */
+  hideIcon?: boolean;
 }
 
 export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
@@ -16,6 +18,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
   reason,
   onClick,
   className,
+  hideIcon = false,
 }) => {
   const { t } = useTranslation();
   const isLoading = status === 'loading';
@@ -53,7 +56,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
             </>
           ) : (
             <>
-              <ShoppingCart aria-hidden="true" className="w-5 h-5" />
+              {!hideIcon && <ShoppingCart aria-hidden="true" className="w-5 h-5" />}
               {t('storefront.ui.addToCart')}
             </>
           )}

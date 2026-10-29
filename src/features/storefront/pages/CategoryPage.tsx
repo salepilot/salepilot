@@ -1,6 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCategories } from '@/shared/commerce';
+import { Button } from '@/shared/ui/atoms/Button';
+import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { useTranslation } from '@/shared/i18n';
 import { useCatalogListing } from '../hooks/useCatalogListing';
@@ -10,15 +12,28 @@ import { CatalogListingView } from '../components/CatalogListingView';
 export const CategoryPage: React.FC = () => {
   const { t } = useTranslation();
   const { slug = '' } = useParams<{ slug: string }>();
-  const { data: categories = [] } = useCategories();
+  const { data: categories = [], isSuccess: categoriesLoaded } = useCategories();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const { sort, filters, setSort, toggleFilter, clearFilters } = useListingSearchParams();
 
   const categoryName = categories.find((category) => category.slug === slug)?.name ?? (slug || t('storefront.catalog.categoryFallback'));
   const listing = useCatalogListing({ category: slug, sort, filters }, { category: slug });
 
-  useEffect(() => {
-    document.title = t('storefront.catalog.pageTitle', { name: categoryName });
-  }, [categoryName, t]);
+  // Con la lista de categorías cargada, un slug que no está en ella no existe.
+  const isUnknownCategory = categoriesLoaded && !categories.some((category) => category.slug === slug);
+  useRouteFocusAndTitle(isUnknownCategory ? t('storefront.category.notFoundTitle') : t('storefront.catalog.pageTitle', { name: categoryName }), headingRef);
+
+  if (isUnknownCategory) {
+    return (
+      <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-4">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] focus:outline-none">
+          {t('storefront.category.notFoundTitle')}
+        </h1>
+        <p className="text-[var(--color-text-muted)]">{t('storefront.category.notFoundDescription')}</p>
+        <Link to="/"><Button variant="primary">{t('storefront.product.backToHome')}</Button></Link>
+      </div>
+    );
+  }
 
   return (
     <CatalogListingView

@@ -4,13 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, EmptyState, ErrorState, FormField, Input, Skeleton } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useCheckout } from '../hooks/useCheckout';
+import { COLOMBIA_DEPARTMENTS, DEPARTMENT_AUTOCOMPLETE } from '../hooks/departments.constants';
 import { checkoutErrorKey, isCartConflict } from '../hooks/checkoutErrors';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
 import { CheckoutSummary } from '../components/CheckoutSummary';
@@ -260,7 +261,12 @@ export const CheckoutPage: React.FC = () => {
             </FormField>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField label={t('storefront.checkout.departmentLabel')} error={errors.department?.message} required>
-                <Input id="department" {...register('department')} placeholder={t('storefront.checkout.departmentPlaceholder')} autoComplete="address-level1" />
+                <Select id="department" {...register('department')} autoComplete={DEPARTMENT_AUTOCOMPLETE} defaultValue="">
+                  <option value="">{t('storefront.checkout.departmentPlaceholder')}</option>
+                  {COLOMBIA_DEPARTMENTS.map((department) => (
+                    <option key={department} value={department}>{department}</option>
+                  ))}
+                </Select>
               </FormField>
               <FormField label={t('storefront.checkout.cityLabel')} error={errors.city?.message} required>
                 <Input id="city" {...register('city')} placeholder={t('storefront.checkout.cityPlaceholder')} autoComplete="address-level2" />

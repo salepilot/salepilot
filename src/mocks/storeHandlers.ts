@@ -259,6 +259,9 @@ export const storeHandlers = [
     if (variantId && !variant) {
       return HttpResponse.json({ code: 'variant_not_found', message: 'La variante no está disponible.', requestId: 'req_variant_404' }, { status: 404 });
     }
+    if (!variantId && product.variants.length > 1) {
+      return HttpResponse.json({ code: 'variant_required', message: 'Elige una opción del producto.', requestId: 'req_variant_422' }, { status: 422 });
+    }
     const availableStock = variant?.stock ?? product.stock;
     if (product.trackInventory && availableStock < quantity + (existing?.quantity ?? 0)) {
       return HttpResponse.json({

@@ -38,7 +38,7 @@ const EntitlementsBridge: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 };
 
-export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppProviders: React.FC<{ children: React.ReactNode; restoreSession?: boolean }> = ({ children, restoreSession = true }) => {
   return (
     <ErrorBoundary>
       <QueryProvider>
@@ -47,7 +47,7 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children
             <ToastProvider>
               <RealtimeProvider>
                 <RealtimeSyncBridge>
-                  <AuthProvider>
+                  <AuthProvider restoreSession={restoreSession}>
                     <SubscriptionProvider>
                       <SessionBridge>
                         <EntitlementsBridge>{children}</EntitlementsBridge>

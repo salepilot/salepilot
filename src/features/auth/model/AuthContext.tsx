@@ -35,9 +35,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 const WARNING_OFFSET_MS = 2 * 60 * 1000; // Warn 2 minutes before
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+/** `restoreSession` = false en la tienda pública: no hay sesión del panel que restaurar ni pantalla de espera. */
+export const AuthProvider = ({ children, restoreSession = true }: { children: React.ReactNode; restoreSession?: boolean }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [isLoadingSession, setIsLoadingSession] = useState(restoreSession);
   const [inactivityWarning, setInactivityWarning] = useState(false);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const profileUserIdRef = useRef<string | null>(null);
@@ -75,6 +76,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Session initialization / restore on startup via /auth/refresh & /auth/me
   useEffect(() => {
+    if (!restoreSession) return;
     let isMounted = true;
     (async () => {
       try {
@@ -110,7 +112,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [restoreSession]);
 
   // BroadcastChannel for cross-tab logout synchronization
   useEffect(() => {

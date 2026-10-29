@@ -244,7 +244,7 @@ export const CartPage: React.FC = () => {
             {t('storefront.cart.title')}
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1">
-            {t('storefront.cart.items_hint', { count: lines.reduce((a, b) => a + b.quantity, 0) })}
+            {t(lines.reduce((a, b) => a + b.quantity, 0) === 1 ? 'storefront.cart.items_hint_one' : 'storefront.cart.items_hint_other', { count: lines.reduce((a, b) => a + b.quantity, 0) })}
           </p>
         </div>
 
@@ -329,7 +329,7 @@ export const CartPage: React.FC = () => {
       {/* Mobile Sticky Bottom Bar for Checkout */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--color-surface)] border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4">
         <div className="flex flex-col">
-          <span className="text-xs text-[var(--color-text-muted)] font-medium">{t('storefront.cart.total_count', { count: lines.length })}</span>
+          <span className="text-xs text-[var(--color-text-muted)] font-medium">{t(lines.length === 1 ? 'storefront.cart.total_count_one' : 'storefront.cart.total_count_other', { count: lines.length })}</span>
           <span className="text-xl font-extrabold text-[var(--color-primary)] tracking-tight">
             {totalMoney.formatted}
           </span>

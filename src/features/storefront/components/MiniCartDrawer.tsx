@@ -94,7 +94,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
         {/* Cart Total Summary */}
         <div className="mt-auto border-t pt-4 space-y-4">
           <div className="flex justify-between items-center text-sm">
-            <span className="text-[var(--color-text-muted)]">{t('auth.cartTotalItems', { count: totalItemsCount })}</span>
+            <span className="text-[var(--color-text-muted)]">{t(totalItemsCount === 1 ? 'auth.cartTotalItems_one' : 'auth.cartTotalItems_other', { count: totalItemsCount })}</span>
             <span className="font-bold text-lg text-[var(--color-text)]">
               {cartTotal ? cartTotal.formatted : formatCurrencyCOP(0)}
             </span>
