@@ -9,6 +9,8 @@ export * from './StoreHeader';
 export * from './HeroBanner';
 export * from './CheckoutSummary';
 export * from './MiniCartDrawer';
+export * from './OrderSummary';
+export * from './StoreUnavailableState';
 export * from './ResultStates';
 export * from './FiltersPanel';
 export * from './ProductGallery';

@@ -6,10 +6,10 @@ import { Button } from '@/shared/ui/atoms/Button';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
+import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import { useTranslation } from '@/shared/i18n';
 import { useCatalogListing } from '../hooks/useCatalogListing';
 import { useListingSearchParams } from '../hooks/useListingSearchParams';
-import { CatalogListingView } from '../components/CatalogListingView';
 
 export const CategoryPage: React.FC = () => {
   const { t } = useTranslation();
@@ -38,7 +38,7 @@ export const CategoryPage: React.FC = () => {
   }
 
   return (
-    <CatalogListingView
+    <CatalogListingLayout
       title={categoryName}
       breadcrumb={
         <Breadcrumbs
@@ -50,7 +50,14 @@ export const CategoryPage: React.FC = () => {
       }
       loadingLabel={t('storefront.catalog.loadingCategory')}
       errorTitle={t('storefront.category.loadError')}
-      listing={listing}
+      products={listing.products}
+      facets={listing.facets}
+      isLoading={listing.isLoading}
+      error={listing.error}
+      hasNextPage={listing.hasNextPage}
+      isFetchingNextPage={listing.isFetchingNextPage}
+      onRetry={() => void listing.refetch()}
+      onLoadMore={() => void listing.fetchNextPage()}
       sort={sort}
       onSortChange={setSort}
       activeFilters={filters}

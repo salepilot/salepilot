@@ -48,7 +48,11 @@ import {
   ProductSpecifications,
 } from '../../shared/ui/commerce/molecules';
 import { CheckoutSummary } from '../../shared/ui/commerce/organisms/CheckoutSummary';
+import { OrderSummary } from '../../shared/ui/commerce/organisms/OrderSummary';
 import { MiniCartDrawer } from '../../shared/ui/commerce/organisms/MiniCartDrawer';
+import { StoreUnavailableState } from '../../shared/ui/commerce/organisms/StoreUnavailableState';
+import { ResultStates } from '../../shared/ui/commerce/organisms/ResultStates';
+import { CatalogListingLayout } from '../../shared/ui/commerce/templates/CatalogListingLayout';
 import { useTheme } from '../../shared/theme/ThemeContext';
 import { StoreThemeProvider } from '../../shared/theme/StoreThemeProvider';
 import { mapToMoney } from '../../shared/commerce/mappers';
@@ -755,6 +759,75 @@ export const DesignSystemShowcase: React.FC = () => {
 
                       <Card>
                         <CardHeader>
+                          <CardTitle>OrderSummary</CardTitle>
+                          <CardDescription>
+                            Confirmación del pedido: productos, impuestos, envío, total, estado del pago y dirección.
+                            Solo refleja los valores del servidor.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="max-w-md">
+                            <OrderSummary
+                              items={[
+                                { id: 'item_demo_1', name: 'Torre de aros', quantity: 2, totalPriceCop: 8990000 },
+                              ]}
+                              taxAmountCop={1436000}
+                              shippingCostCop={12000}
+                              totalCop={9002000}
+                              paymentStatusLabel="Pago aprobado"
+                              shippingAddress={{
+                                addressLine: 'Calle 100 # 15-20',
+                                city: 'Bogotá D.C.',
+                                department: 'Bogotá D.C.',
+                              }}
+                            />
+                          </div>
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>CatalogListingLayout</CardTitle>
+                          <CardDescription>
+                            Plantilla del listado (categoría y búsqueda): filtros, orden, resultados, paginación y
+                            estado vacío. Aquí se muestra sin productos para no disparar consultas de catálogo.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <CatalogListingLayout
+                            title="Juguetes"
+                            breadcrumb={
+                              <Breadcrumbs items={[{ label: 'Inicio', href: '#' }, { label: 'Juguetes' }]} />
+                            }
+                            loadingLabel="Cargando categoría"
+                            errorTitle="No pudimos cargar la categoría"
+                            products={[]}
+                            facets={[]}
+                            isLoading={false}
+                            error={null}
+                            hasNextPage={false}
+                            isFetchingNextPage={false}
+                            onRetry={() => undefined}
+                            onLoadMore={() => undefined}
+                            sort="popular"
+                            onSortChange={() => undefined}
+                            activeFilters={{}}
+                            onFilterChange={() => undefined}
+                            onClearFilters={() => undefined}
+                            focusHeading={false}
+                            emptyState={
+                              <ResultStates
+                                type="no-results"
+                                title="No hay productos en esta categoría"
+                                description="La plantilla muestra el estado vacío cuando el servidor no devuelve productos."
+                              />
+                            }
+                          />
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
                           <CardTitle>MiniCartDrawer</CardTitle>
                           <CardDescription>
                             Confirmación de producto agregado en un panel lateral sobre `Sheet` nativo: el foco queda
@@ -782,6 +855,19 @@ export const DesignSystemShowcase: React.FC = () => {
                         totalItemsCount={2}
                         onViewCart={() => showInfo('Ir al carrito (demostración)')}
                       />
+
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>StoreUnavailableState</CardTitle>
+                          <CardDescription>
+                            Tienda en borrador o suspendida. En la tienda reemplaza toda la pantalla; aquí se muestra
+                            en línea para revisar el estado sin salir del catálogo.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <StoreUnavailableState variant="inline" headingLevel="h2" />
+                        </CardContent>
+                      </Card>
                     </section>
                   </StoreThemeProvider>
                 </div>

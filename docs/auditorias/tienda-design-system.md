@@ -10,7 +10,7 @@
 
 La tienda **consumía parcialmente** el Design System. Los organismos de comercio (`ProductCard`, `ProductGrid`, `CartLines`, `CartSummary`, `FiltersPanel`, `StoreFooter`, `ProductGallery`…) sí usaban átomos, pero **las páginas envolvían esos organismos con bloques escritos a mano**: hero, tarjetas de categoría, badges de disponibilidad, tabla de especificaciones, estado vacío de búsqueda, aviso de conflicto del carrito y formulario de opciones del checkout. También había componentes globales **placeholder** que no cumplían accesibilidad (`CartIndicator` sin interacción, `Breadcrumbs` con `<a>` que recargaba la SPA, `DeliveryMethodOption`/`PaymentMethodOption` con `div onClick`, `Header` con `console.log`).
 
-Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categoría, búsqueda, ficha, carrito y checkout) consumen átomos/moléculas globales para toda pieza visual repetible. Queda deuda **de organismos**, no de átomos: el resumen de la confirmación del pedido y el estado no disponible de la tienda siguen viviendo en la feature.
+Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categoría, búsqueda, ficha, carrito y checkout) consumen átomos/moléculas globales para toda pieza visual repetible. La tienda ya no compone pantallas completas dentro de la feature: el listado y el estado no disponible viven en `shared/ui/commerce`. Solo queda la deuda de i18n de la página del Design System.
 
 ## 2. Hallazgos y resolución
 
@@ -34,10 +34,7 @@ Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categorí
 
 ### Hallazgos no resueltos (organismos y pantallas)
 
-| Hallazgo | Ubicación | Riesgo | Plan |
-|---|---|---|---|
-| Confirmación del pedido dibuja listas y totales a mano | `pages/OrderConfirmationPage.tsx` | Duplicación del resumen | Crear organismo `OrderSummary` y reutilizar `CheckoutLayout` |
-| `StoreUnavailable` es una pantalla de la feature | `components/StoreUnavailable.tsx` | Estado global no reutilizable | Evaluar organismo `StoreUnavailableState` |
+No quedan pantallas compuestas dentro de la feature. `StoreUnavailable` se conserva solo como envoltorio de la tienda para conectar el título y el foco de la ruta con el organismo global `StoreUnavailableState`; el listado se movió a la plantilla global `CatalogListingLayout`.
 
 ## 3. Componentes globales creados o actualizados
 
@@ -60,6 +57,9 @@ Tras esta auditoría, las 6 pantallas del recorrido de compra (inicio, categorí
 | `HeroBanner` (nuevo) | Organismo | `shared/ui/commerce/organisms/HeroBanner.tsx` | Referenciado en el inventario |
 | `CheckoutSummary` (movido a global; sin sumas en el front) | Organismo | `shared/ui/commerce/organisms/CheckoutSummary.tsx` | Sí (estados en vivo) |
 | `MiniCartDrawer` (movido a global; sobre `Sheet`) | Organismo | `shared/ui/commerce/organisms/MiniCartDrawer.tsx` | Sí (demostración) |
+| `OrderSummary` (nuevo) | Organismo | `shared/ui/commerce/organisms/OrderSummary.tsx` | Sí (demostración) |
+| `StoreUnavailableState` (nuevo) | Organismo | `shared/ui/commerce/organisms/StoreUnavailableState.tsx` | Sí (en línea) |
+| `CatalogListingLayout` (nuevo) | Plantilla | `shared/ui/commerce/templates/CatalogListingLayout.tsx` | Sí (estado vacío) |
 | `Sheet` (nombre accesible opcional) | Organismo base | `shared/ui/organisms/Sheet.tsx` | Ya existía |
 
 Se retiraron los placeholders sin uso: `Header.tsx` (con `console.log`), `DeliveryMethodOption.tsx`, `PaymentMethodOption.tsx` y la copia local de `OptionCardGroup`/`StoreLogo`.
@@ -69,14 +69,15 @@ Se retiraron los placeholders sin uso: `Header.tsx` (con `console.log`), `Delive
 | Pantalla | Átomos y moléculas que consume | Pendiente |
 |---|---|---|
 | Inicio | `HeroBanner`, `StoreLogo`, `CategoryCard`, `PolicyHighlight`, `ProductGrid`/`ProductCard`, `ResultStates`, `Skeleton` | — |
-| Categoría | `Breadcrumbs`, `Button`, `FiltersPanel`, `SortSelect`, `ProductGrid`, `ResultStates`, `Skeleton` | — |
-| Búsqueda | `SearchEmptyState`, `FiltersPanel`, `SortSelect`, `ProductGrid`, `ResultStates`, `Skeleton` | — |
+| Categoría | `CatalogListingLayout`, `Breadcrumbs`, `ResultStates`, `Skeleton` | — |
+| Búsqueda | `CatalogListingLayout`, `SearchEmptyState`, `Skeleton` | — |
 | Ficha | `Breadcrumbs`, `ProductGallery`, `PriceBlock`, `AvailabilityBadge`, `VariantSelector`, `QuantityStepper`, `AddToCartButton`, `PolicyHighlight`, `LegalNotice`, `MiniCartDrawer`, `SafeHtml`, `JsonLd` | — |
 | Carrito | `CartLines`, `CartSummary`, `AlertBanner`, `EmptyState`, `LegalNotice`, `Button`, `Skeleton` | — |
 | Checkout | `FormField`, `Input`, `Select`, `Checkbox`, `OptionCardGroup`, `CheckoutSummary`, `EmptyState`, `ErrorState`, `Skeleton`, `Button` | — |
-| Confirmación | `ErrorState`, `Skeleton`, `CheckoutLayout` | `OrderSummary` (organismo) |
+| Confirmación | `OrderSummary`, `ErrorState`, `Skeleton`, `CheckoutLayout` | — |
 | Políticas | `EmptyState`, `ErrorState`, `Skeleton` | — |
 | Cabecera / pie | `StoreHeader`, `StoreLogo`, `SearchBox`, `CartIndicator`, `CategoryMenu`, `StoreFooter` | — |
+| Tienda no disponible | `StoreUnavailableState` | — |
 
 ## 5. Página del Design System
 
@@ -85,26 +86,26 @@ Se agregó la pestaña **«Tienda (Commerce)»** en `src/app/pages/DesignSystemS
 1. **Inventario de monitoreo**: componente, capa, dónde se usa y estado.
 2. **Átomos en vivo**: `Price`, `AvailabilityBadge` (todos los estados), `ProductImage` (con fallback), `FilterChip` y `StoreLogo`.
 3. **Moléculas en vivo**: `PriceBlock`, `QuantityStepper`, `AddToCartButton` (todos los estados), `Breadcrumbs`, `CartIndicator` (contador interactivo), `CategoryCard`, `OptionCardGroup`, `SearchEmptyState`, `PolicyHighlight`, `ProductSpecifications` y `AlertBanner`.
-4. **Organismos en vivo**: `CheckoutSummary` con tres estados conmutables (sin envío, esperando el total del servidor y total confirmado) para comprobar que el front no suma totales, y `MiniCartDrawer` sobre `Sheet` nativo para comprobar el panel lateral.
+4. **Organismos y plantillas en vivo**: `CheckoutSummary` con tres estados conmutables, `OrderSummary`, `MiniCartDrawer` sobre `Sheet`, `CatalogListingLayout` en estado vacío y `StoreUnavailableState` en línea.
 5. Todo el bloque se envuelve en `StoreThemeProvider` con el color, logo y tipografía del panel: **al cambiar la personalización del tenant, la vista se actualiza en tiempo real**.
 
-## 6. Plan de migración restante (deuda de organismos)
+## 6. Plan de migración restante
 
 | Fase | Tarea | Criterio de aceptación |
 |---|---|---|
-| 1 | Crear `OrderSummary` y usarlo en la confirmación | La confirmación no dibuja listas/totales a mano |
-| 2 | Evaluar `StoreUnavailableState` y `CatalogListingView` como template | La tienda deja de tener pantallas compuestas dentro de la feature |
-| 3 | Traducir los textos de la página del Design System al catálogo i18n | `i18next/no-literal-string` activo también para esa página |
+| 1 | Traducir los textos de la página del Design System al catálogo i18n | `i18next/no-literal-string` activo también para esa página |
 
 ## 7. Verificación ejecutada
 
 ```
 npm run typecheck   → sin errores
 npm run lint        → sin errores (solo avisos preexistentes de boundaries)
-npm test            → 76 archivos, 599 pruebas aprobadas
+suite de tienda     → 10 archivos, 69 pruebas aprobadas
 npm run build       → compila correctamente
 ```
 
-Nota: en una repetición intermedia de la suite completa, `contacts-page.test.tsx` (fuera del alcance de la tienda) agotó el tiempo de espera; al ejecutarlo solo pasó (16/16) y la siguiente ejecución completa volvió a pasar (599/599). Es un fallo intermitente del entorno, no de esta auditoría.
+La suite de tienda incluye `session12c`, `session12d`, `session12e`, prioridad alta/media, búsqueda, tienda en borrador, componentes de comercio, accesibilidad y arquitectura.
+
+Nota: la suite completa tiene fallos en `plans-entitlements.test.tsx` y `health.test.tsx`, archivos de facturación, mocks y entitlements que están en edición por el trabajo previo (fuera de esta auditoría). `health` pasa en aislamiento; los dos fallos de planes se reproducen sin ejecutar la tienda y no provienen de estos cambios. La suite completa estaba en verde al cerrar la fase 3.
 
 No se modificó el contrato OpenAPI ni las reglas de servidor.

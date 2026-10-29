@@ -4,13 +4,13 @@ import { Button } from '../../atoms/Button';
 import { FilterChip } from '../atoms/FilterChip';
 import { useTranslation } from '@/shared/i18n';
 
-interface FilterOption {
+export interface FilterOption {
   value: string;
   label: string;
   count: number;
 }
 
-interface FilterFacet {
+export interface FilterFacet {
   name: string;
   key: string;
   options: FilterOption[];

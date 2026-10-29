@@ -1,50 +1,69 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Skeleton } from '@/shared/ui';
-import { FiltersPanel } from '@/shared/ui/commerce/organisms/FiltersPanel';
-import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
-import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-import { SortSelect } from '@/shared/ui/commerce/organisms/SortSelect';
+import { Button } from '../../atoms/Button';
+import { Skeleton } from '../../atoms/Skeleton';
+import { FiltersPanel, type FilterFacet } from '../organisms/FiltersPanel';
+import { ProductGrid } from '../organisms/ProductGrid';
+import { ResultStates } from '../organisms/ResultStates';
+import { SortSelect } from '../organisms/SortSelect';
 import { useTranslation } from '@/shared/i18n';
-import type { useCatalogListing } from '../hooks/useCatalogListing';
-import type { SortValue } from '../hooks/store.constants';
+import type { ProductSummary } from '../../../commerce/types';
 
-interface CatalogListingViewProps {
+export interface CatalogListingLayoutProps {
   title: string;
   breadcrumb?: React.ReactNode;
   loadingLabel: string;
   errorTitle: string;
-  listing: ReturnType<typeof useCatalogListing>;
-  sort: SortValue;
+  products: ProductSummary[];
+  facets: FilterFacet[];
+  isLoading: boolean;
+  error: unknown;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onRetry: () => void;
+  onLoadMore: () => void;
+  sort: string;
   onSortChange: (value: string) => void;
   activeFilters: Record<string, string[]>;
   onFilterChange: (key: string, value: string) => void;
   onClearFilters: () => void;
   /** Contenido cuando no hay productos. */
   emptyState: React.ReactNode;
+  /** En la tienda mueve el foco al `h1`; en el catálogo del DS se desactiva. */
+  focusHeading?: boolean;
 }
 
-/** Pantalla de listado compartida por categoría y búsqueda: carga, error, filtros, orden y paginación. */
-export const CatalogListingView: React.FC<CatalogListingViewProps> = ({
+/**
+ * Plantilla de listado del catálogo compartida por categoría y búsqueda:
+ * carga, error, filtros, orden, resultados y paginación.
+ */
+export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   title,
   breadcrumb,
   loadingLabel,
   errorTitle,
-  listing,
+  products,
+  facets,
+  isLoading,
+  error,
+  hasNextPage,
+  isFetchingNextPage,
+  onRetry,
+  onLoadMore,
   sort,
   onSortChange,
   activeFilters,
   onFilterChange,
   onClearFilters,
   emptyState,
+  focusHeading = true,
 }) => {
   const { t } = useTranslation();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
-  const { products, isLoading } = listing;
 
   useEffect(() => {
-    if (!isLoading) h1Ref.current?.focus();
-  }, [title, isLoading]);
+    if (focusHeading && !isLoading) h1Ref.current?.focus();
+  }, [title, isLoading, focusHeading]);
 
   if (isLoading) {
     return (
@@ -63,8 +82,8 @@ export const CatalogListingView: React.FC<CatalogListingViewProps> = ({
     );
   }
 
-  if (listing.error) {
-    return <ResultStates type="error" title={errorTitle} error={listing.error} onRetry={() => void listing.refetch()} />;
+  if (error) {
+    return <ResultStates type="error" title={errorTitle} error={error} onRetry={onRetry} />;
   }
 
   const foundLabel =
@@ -94,7 +113,7 @@ export const CatalogListingView: React.FC<CatalogListingViewProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
         <FiltersPanel
-          facets={listing.facets}
+          facets={facets}
           activeFilters={activeFilters}
           onFilterChange={onFilterChange}
           onClearFilters={onClearFilters}
@@ -109,10 +128,10 @@ export const CatalogListingView: React.FC<CatalogListingViewProps> = ({
           ) : (
             <>
               <ProductGrid products={products} />
-              {listing.hasNextPage && (
+              {hasNextPage && (
                 <div className="flex justify-center mt-8">
-                  <Button variant="outline" onClick={() => void listing.fetchNextPage()} isLoading={listing.isFetchingNextPage}>
-                    {listing.isFetchingNextPage ? t('storefront.catalog.loadingMore') : t('storefront.catalog.loadMore')}
+                  <Button variant="outline" onClick={onLoadMore} isLoading={isFetchingNextPage}>
+                    {isFetchingNextPage ? t('storefront.catalog.loadingMore') : t('storefront.catalog.loadMore')}
                   </Button>
                 </div>
               )}
