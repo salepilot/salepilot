@@ -1,75 +1,54 @@
-import type { components } from '@/shared/api';
-import { MOCK_CUSTOMERS } from './contacts';
-import { productsFixture } from './products';
-
-/** Pedidos del panel tal como los define el contrato (api/openapi.yaml: Order). Importes en pesos COP. */
-export type OrderFixture = components['schemas']['Order'];
-
-const STATUSES: OrderFixture['orderStatus'][] = ['pending_confirmation', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'];
-const PAYMENT_BY_STATUS: Record<OrderFixture['orderStatus'], OrderFixture['paymentStatus']> = {
-  pending_confirmation: 'pending',
-  confirmed: 'paid',
-  preparing: 'paid',
-  shipped: 'paid',
-  delivered: 'paid',
-  cancelled: 'refunded',
-  returned: 'refunded',
-};
-const METHODS: OrderFixture['paymentMethodKind'][] = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer'];
-const IVA_RATE = 1.19;
-
-/** Pedidos sobre productos reales del catálogo (activos y con inventario). */
-const SELLABLE = productsFixture.filter((product) => product.status === 'active' && product.stock > 0);
+export interface OrderFixture {
+  id: string;
+  orderNumber: string;
+  tenantId: string;
+  customerName: string;
+  customerEmail: string;
+  total: number;
+  totalCop: number;
+  currency: string;
+  status: 'pending_confirmation' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+  orderStatus: 'pending_confirmation' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+  paymentStatus: 'pending' | 'authorized' | 'paid' | 'failed' | 'expired' | 'pay_on_delivery' | 'refunded' | 'partially_refunded';
+  items: Array<{ productId: string; title: string; quantity: number; price: number }>;
+  createdAt: string;
+}
 
 export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, index) => {
-  const orderStatus = STATUSES[index % STATUSES.length] ?? 'confirmed';
-  const method = METHODS[index % METHODS.length] ?? 'hosted_redirect';
-  const paymentStatus: OrderFixture['paymentStatus'] =
-    method === 'cash_on_delivery' && orderStatus !== 'delivered' && orderStatus !== 'cancelled'
-      ? 'pay_on_delivery'
-      : PAYMENT_BY_STATUS[orderStatus];
-  const quantity = 1 + (index % 3);
-  const product = SELLABLE[index % SELLABLE.length] ?? productsFixture[0];
-  const unitPriceCop = product?.priceCop ?? 0;
-  const customer = MOCK_CUSTOMERS[index % MOCK_CUSTOMERS.length] ?? 'Cliente';
-  const itemsTotal = unitPriceCop * quantity;
-  const shippingCostCop = 12000;
-  const totalCop = itemsTotal + shippingCostCop;
-  const taxAmountCop = Math.round(itemsTotal - itemsTotal / IVA_RATE);
-  const createdAt = new Date(Date.now() - index * 86400000).toISOString();
-  const shipped = orderStatus === 'shipped' || orderStatus === 'delivered';
+  const id = `ord_${2000 + index}`;
+  const statuses: OrderFixture['status'][] = [
+    'pending_confirmation',
+    'confirmed',
+    'preparing',
+    'shipped',
+    'delivered',
+  ];
+  const paymentStatuses: OrderFixture['paymentStatus'][] = ['pending', 'paid', 'pay_on_delivery'];
+
+  const status = statuses[index % statuses.length] ?? 'confirmed';
+  const paymentStatus = paymentStatuses[index % paymentStatuses.length] ?? 'paid';
+  const total = 120000 + (index * 7500) % 500000;
 
   return {
-    id: `ord_${2000 + index}`,
+    id,
     orderNumber: `PED-${String(100000 + index)}`,
-    contactId: `con_${3000 + index}`,
-    contactName: customer,
-    contactPhone: `+57300${String(1000000 + index * 137).slice(0, 7)}`,
-    orderStatus,
+    tenantId: index % 2 === 0 ? 'tenant_1' : 'tenant_2',
+    customerName: `Cliente Pedido ${index + 1}`,
+    customerEmail: `cliente.pedido${index + 1}@ejemplo.co`,
+    total,
+    totalCop: total,
+    currency: 'COP',
+    status,
+    orderStatus: status,
     paymentStatus,
     items: [
       {
-        id: product?.id ?? 'prod_1000',
-        name: product?.name ?? 'Producto',
-        quantity,
-        unitPriceCop,
-        totalPriceCop: itemsTotal,
+        productId: 'prod_1000',
+        title: 'Producto de Ejemplo 1',
+        quantity: 2,
+        price: total / 2,
       },
     ],
-    subtotalCop: itemsTotal - taxAmountCop,
-    taxAmountCop,
-    shippingCostCop,
-    totalCop,
-    shippingAddress: {
-      addressLine: `Calle ${10 + index} # ${5 + (index % 40)}-${10 + (index % 80)}`,
-      city: 'Medellín',
-      department: 'Antioquia',
-      notes: null,
-    },
-    paymentMethodKind: method,
-    trackingNumber: shipped ? `TCK-${700000 + index}` : null,
-    carrier: shipped ? 'Servientrega' : null,
-    createdAt,
-    paidAt: paymentStatus === 'paid' ? createdAt : null,
+    createdAt: new Date(Date.now() - index * 86400000).toISOString(),
   };
 });

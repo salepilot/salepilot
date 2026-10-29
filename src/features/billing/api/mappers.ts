@@ -1,71 +1,101 @@
-import type { components } from '@/shared/api';
+import type { Plan, SubscriptionSchema, Entitlements } from '@/shared/api';
 import { createMoney, type Money } from '@/shared/api/money';
-import { PLAN_KEY } from './billing.constants';
-
-type PlanDto = components['schemas']['Plan'];
-type SubscriptionDto = components['schemas']['Subscription'];
-type EntitlementsDto = components['schemas']['Entitlements'];
 
 export interface PlanViewModel {
-  id: SubscriptionDto['plan'];
+  id: 'free' | 'pro' | 'business';
   name: string;
+  description: string;
   priceMonthly: Money;
   priceAnnually: Money;
-  trialDays: number;
-  limits: PlanDto['limits'];
-  /** Funciones del plan: clave del contrato → incluida o no. */
-  features: Record<string, boolean>;
+  currency: string;
+  features: string[];
+  limits: {
+    messages_month: number;
+    channels: number;
+    seats: number;
+    connectors: number;
+    ai_tokens: number;
+  };
 }
 
 export interface SubscriptionViewModel {
-  plan: SubscriptionDto['plan'];
-  status: SubscriptionDto['status'];
-  trialEndsAt: Date | null;
-  currentPeriodEnd: Date | null;
-  cancelAtPeriodEnd: boolean;
-  gracePeriodEndsAt: Date | null;
-  dataRetentionEndsAt: Date | null;
+  plan: 'free' | 'pro' | 'business';
+  status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired' | 'free';
+  trialEndsAt?: Date | undefined;
+  currentPeriodEnd?: Date | undefined;
+  cancelAtPeriodEnd?: boolean | undefined;
+  gracePeriodEndsAt?: Date | undefined;
+  dataRetentionEndsAt?: Date | undefined;
+  trialExtensionAvailable?: boolean | undefined;
   serverTime: Date;
 }
 
 export interface EntitlementsViewModel {
-  limits: Record<string, number>;
-  features: Record<string, boolean>;
-  usage: Record<string, number>;
+  limits: {
+    messages_month: number;
+    channels: number;
+    seats: number;
+    connectors: number;
+    ai_tokens: number;
+  };
+  features: {
+    'channels.instagram': boolean;
+    'bot.simulator': boolean;
+    'analytics.export': boolean;
+    'store.assistant': boolean;
+  };
 }
 
-export interface UsageItemViewModel {
-  date: string;
-  metric: string;
-  count: number;
+export interface UsageMetricViewModel {
+  used: number;
+  limit: number;
+  percentage: number;
 }
 
-const toDate = (value: string | null | undefined): Date | null => (value ? new Date(value) : null);
+export const mapPlanDtoToViewModel = (dto: Plan): PlanViewModel => {
+  const planId = dto.id.replace('plan_', '') as 'free' | 'pro' | 'business';
+  const featuresList = Object.entries(dto.features)
+    .filter(([, enabled]) => enabled)
+    .map(([key]) => key);
 
-export const mapPlanDtoToViewModel = (dto: PlanDto): PlanViewModel => ({
-  // El contrato identifica los planes como "plan_pro"; la interfaz usa la clave corta.
-  id: PLAN_KEY[dto.id],
-  name: dto.name,
-  priceMonthly: createMoney(dto.priceCopMonth),
-  priceAnnually: createMoney(dto.priceCopYear),
-  trialDays: dto.trialDays,
-  limits: dto.limits,
-  features: dto.features,
-});
+  return {
+    id: planId,
+    name: dto.name,
+    description: '', // API Plan missing description
+    priceMonthly: createMoney(dto.priceCopMonth, 'COP'),
+    priceAnnually: createMoney(dto.priceCopYear, 'COP'),
+    currency: 'COP',
+    features: featuresList,
+    limits: dto.limits,
+  };
+};
 
-export const mapSubscriptionDtoToViewModel = (dto: SubscriptionDto): SubscriptionViewModel => ({
+export const mapSubscriptionDtoToViewModel = (dto: SubscriptionSchema): SubscriptionViewModel => ({
   plan: dto.plan,
   status: dto.status,
-  trialEndsAt: toDate(dto.trialEndsAt),
-  currentPeriodEnd: toDate(dto.currentPeriodEnd),
-  cancelAtPeriodEnd: dto.cancelAtPeriodEnd,
-  gracePeriodEndsAt: toDate(dto.gracePeriodEndsAt),
-  dataRetentionEndsAt: toDate(dto.dataRetentionEndsAt),
+  ...(dto.trialEndsAt ? { trialEndsAt: new Date(dto.trialEndsAt) } : {}),
+  ...(dto.currentPeriodEnd ? { currentPeriodEnd: new Date(dto.currentPeriodEnd) } : {}),
+  ...(dto.cancelAtPeriodEnd !== undefined ? { cancelAtPeriodEnd: dto.cancelAtPeriodEnd } : {}),
+  ...(dto.gracePeriodEndsAt ? { gracePeriodEndsAt: new Date(dto.gracePeriodEndsAt) } : {}),
+  ...(dto.dataRetentionEndsAt ? { dataRetentionEndsAt: new Date(dto.dataRetentionEndsAt) } : {}),
+  ...(dto.trialExtensionAvailable !== undefined ? { trialExtensionAvailable: dto.trialExtensionAvailable } : {}),
   serverTime: new Date(dto.serverTime),
 });
 
-export const mapEntitlementsDtoToViewModel = (dto: EntitlementsDto): EntitlementsViewModel => ({
-  limits: dto.limits,
-  features: dto.features,
-  usage: dto.usage,
-});
+export const mapEntitlementsDtoToViewModel = (dto: Entitlements): EntitlementsViewModel => {
+  return {
+    limits: {
+      messages_month: dto.limits?.messages_month ?? 0,
+      channels: dto.limits?.channels ?? 0,
+      seats: dto.limits?.seats ?? 0,
+      connectors: dto.limits?.connectors ?? 0,
+      ai_tokens: dto.limits?.ai_tokens ?? 0,
+    },
+    features: {
+      'channels.instagram': !!dto.features?.['channels.instagram'],
+      'bot.simulator': !!dto.features?.['bot.simulator'],
+      'analytics.export': !!dto.features?.['analytics.export'],
+      'store.assistant': !!dto.features?.['store.assistant'],
+    },
+  };
+};

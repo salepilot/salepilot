@@ -1,89 +1,86 @@
 import React from 'react';
-import { Mail, RefreshCw, Trash2, Clock } from 'lucide-react';
+import { Mail, RefreshCw, Trash2, Clock, AlertCircle } from 'lucide-react';
 import { Button, Card, Badge } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamInvitationViewModel } from '../api/mappers';
-import { INVITATION_STATUS_LABEL, ROLE_LABEL } from '../api/team.constants';
 
 interface InvitationListProps {
   invitations: TeamInvitationViewModel[];
-  /** Sin permiso de gestión no se muestran las acciones. */
-  canManage: boolean;
-  onResend: (invitation: TeamInvitationViewModel) => void;
-  onRevoke: (invitation: TeamInvitationViewModel) => void;
+  onResend: (id: string) => void;
+  onRevoke: (id: string) => void;
 }
 
-export const InvitationList: React.FC<InvitationListProps> = ({ invitations, canManage, onResend, onRevoke }) => {
-  const { t } = useTranslation();
-
-  if (invitations.length === 0) {
+export const InvitationList: React.FC<InvitationListProps> = ({ invitations, onResend, onRevoke }) => {
+  if (!invitations || invitations.length === 0) {
     return (
-      <Card className="p-6 text-center border-dashed">
-        <p className="text-sm text-[var(--color-text-muted)]">{t('team.invitations.empty')}</p>
+      <Card className="p-6 text-center bg-gray-50/50 border-dashed border-gray-200">
+        <p className="text-sm text-gray-500">No hay invitaciones pendientes en este momento.</p>
       </Card>
     );
   }
 
+  const roleLabels: Record<string, string> = {
+    owner: 'Propietario',
+    admin: 'Administrador',
+    agent: 'Agente / Ventas',
+    viewer: 'Solo Lectura',
+  };
+
   return (
-    <section aria-labelledby="team-invitations-title" className="space-y-3">
-      <h2 id="team-invitations-title" className="text-sm font-bold text-[var(--color-text)]">
-        {t('team.invitations.title', { count: invitations.length })}
-      </h2>
+    <div className="space-y-3">
+      <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
+        Invitaciones Pendientes ({invitations.length})
+      </h3>
 
-      <ul className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {invitations.map((inv) => {
-          const isClosed = inv.status === 'accepted' || inv.status === 'revoked';
-          return (
-            <li key={inv.id}>
-              <Card className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] flex items-center justify-center shrink-0">
-                    <Mail size={18} aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-[var(--color-text)] text-sm break-all">{inv.email}</span>
-                      <Badge variant="neutral" className="text-[11px]">
-                        {t(ROLE_LABEL[inv.role])}
-                      </Badge>
-                      <Badge variant={inv.status === 'expired' ? 'danger' : 'info'} className="text-[11px]">
-                        {t(INVITATION_STATUS_LABEL[inv.status])}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-[var(--color-text-muted)] mt-0.5 flex items-center gap-1 flex-wrap">
-                      <Clock size={11} aria-hidden="true" />
-                      {t('team.invitations.meta', { name: inv.invitedBy, date: formatDate(inv.expiresAt) })}
-                    </p>
-                  </div>
-                </div>
+          const isExpired = new Date() > inv.expiresAt;
 
-                {canManage && !isClosed && (
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onResend(inv)}
-                      aria-label={t('team.invitations.resendAria', { email: inv.email })}
-                    >
-                      <RefreshCw size={13} className="mr-1.5" aria-hidden="true" /> {t('team.invitations.resend')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onRevoke(inv)}
-                      className="text-[var(--color-danger)]"
-                      aria-label={t('team.invitations.revokeAria', { email: inv.email })}
-                    >
-                      <Trash2 size={13} className="mr-1.5" aria-hidden="true" /> {t('team.invitations.revoke')}
-                    </Button>
+          return (
+            <Card key={inv.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-amber-100 bg-amber-50/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0">
+                  <Mail size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-gray-900 text-sm truncate">{inv.email}</span>
+                    <Badge variant="neutral" className="text-[10px]">
+                      {roleLabels[inv.role] || inv.role}
+                    </Badge>
+                    {isExpired && (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100 font-medium">
+                        <AlertCircle size={10} /> Expirada
+                      </span>
+                    )}
                   </div>
-                )}
-              </Card>
-            </li>
+                  <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                    <Clock size={11} /> Invitado por {inv.invitedBy} · Expira el {inv.expiresAt.toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onResend(inv.id)}
+                  className="text-xs h-8"
+                >
+                  <RefreshCw size={13} className="mr-1.5" /> Reenviar
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onRevoke(inv.id)}
+                  className="text-xs h-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Trash2 size={13} className="mr-1.5" /> Revocar
+                </Button>
+              </div>
+            </Card>
           );
         })}
-      </ul>
-    </section>
+      </div>
+    </div>
   );
 };

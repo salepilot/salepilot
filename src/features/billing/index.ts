@@ -1,3 +1,16 @@
 export * from './pages';
-export { useSubscription } from '@/shared/entitlements';
-export { PaymentCheckoutModal, PlanGateModal, TrialManagerBanner } from '@/shared/ui';
+export {
+  useSubscription,
+  PLAN_CONFIGS,
+  isPlanFeature,
+  type PlanConfig,
+  type PlanFeature,
+  type FeatureUsageMetric,
+} from '@/shared/entitlements';
+export {
+  PaymentCheckoutModal,
+  PlanGateModal,
+  PlanUsageCounter,
+  TrialManagerBanner,
+  TrialPopup,
+} from '@/shared/ui';

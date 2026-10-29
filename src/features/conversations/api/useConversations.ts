@@ -7,75 +7,99 @@ import {
   type ConversationViewModel,
   type MessageViewModel,
 } from './mappers';
-import { CONVERSATIONS_PAGE_SIZE, EMPTY_CONVERSATION_ERROR, MESSAGES_PAGE_SIZE } from './conversations.constants';
 
 export interface ConversationsPage {
   items: ConversationViewModel[];
-  nextCursor: string | null;
+  nextCursor?: string | null | undefined;
 }
 
 export interface MessagesPage {
   items: MessageViewModel[];
-  nextCursor: string | null;
+  nextCursor?: string | null | undefined;
 }
 
-export const useConversationsList = (filters: ConversationListFilters = {}, enabled = true) =>
-  useInfiniteQuery<ConversationsPage, Error, { pages: ConversationsPage[]; pageParams: (string | null)[] }, ReturnType<typeof conversationKeys.list>, string | null>({
+export const useConversationsList = (filters: ConversationListFilters = {}) => {
+  return useInfiniteQuery<ConversationsPage, Error>({
     queryKey: conversationKeys.list(filters),
-    initialPageParam: null,
+    initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      const { data } = await apiClient.GET('/conversations', {
+      const response = await apiClient.GET('/conversations', {
         params: {
           query: {
-            ...(filters.status ? { status: filters.status } : {}),
-            ...(filters.channel ? { channel: filters.channel } : {}),
-            ...(filters.assignee ? { assignee: filters.assignee } : {}),
-            ...(filters.sort ? { sort: filters.sort } : {}),
-            ...(filters.unreplied ? { unreplied: true } : {}),
-            ...(filters.q ? { q: filters.q } : {}),
-            ...(pageParam ? { cursor: pageParam } : {}),
-            limit: CONVERSATIONS_PAGE_SIZE,
+            status: filters.status,
+            channel: filters.channel,
+            cursor: (pageParam as string | null) || undefined,
+            limit: 20,
           },
         },
       });
-      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
-      return { items: data.items.map(mapConversationDtoToViewModel), nextCursor: data.nextCursor };
-    },
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    staleTime: 15_000,
-    enabled,
-  });
 
-export const useConversation = (id: string | undefined) =>
-  useQuery<ConversationViewModel, Error>({
-    queryKey: conversationKeys.detail(id ?? ''),
+      if (response.error || !response.data) {
+        throw new Error('Error al cargar conversaciones');
+      }
+
+      return {
+        items: response.data.items.map(mapConversationDtoToViewModel),
+        nextCursor: response.data.nextCursor ?? null,
+      };
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
+    staleTime: 15_000,
+  });
+};
+
+export const useConversation = (id: string | undefined) => {
+  return useQuery<ConversationViewModel | null, Error>({
+    queryKey: conversationKeys.detail(id || ''),
     queryFn: async () => {
-      if (!id) throw new Error(EMPTY_CONVERSATION_ERROR);
-      const { data } = await apiClient.GET('/conversations/{id}', { params: { path: { id } } });
-      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
-      return mapConversationDtoToViewModel(data);
+      if (!id) return null;
+      const response = await apiClient.GET('/conversations/{id}', {
+        params: {
+          path: { id },
+        },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error('Error al cargar conversación');
+      }
+
+      return mapConversationDtoToViewModel(response.data);
     },
     enabled: Boolean(id),
     staleTime: 30_000,
   });
+};
 
-/** La primera página es la más reciente y `nextCursor` apunta a mensajes anteriores. */
-export const useConversationMessages = (conversationId: string | undefined) =>
-  useInfiniteQuery<MessagesPage, Error, { pages: MessagesPage[]; pageParams: (string | null)[] }, ReturnType<typeof conversationKeys.messages>, string | null>({
-    queryKey: conversationKeys.messages(conversationId ?? ''),
-    initialPageParam: null,
+export const useConversationMessages = (conversationId: string | undefined) => {
+  return useInfiniteQuery<MessagesPage, Error>({
+    queryKey: conversationKeys.messages(conversationId || ''),
+    initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      if (!conversationId) throw new Error(EMPTY_CONVERSATION_ERROR);
-      const { data } = await apiClient.GET('/conversations/{id}/messages', {
+      if (!conversationId) {
+        return { items: [], nextCursor: null };
+      }
+
+      const response = await apiClient.GET('/conversations/{id}/messages', {
         params: {
           path: { id: conversationId },
-          query: { ...(pageParam ? { cursor: pageParam } : {}), limit: MESSAGES_PAGE_SIZE },
+          query: {
+            cursor: (pageParam as string | null) || undefined,
+            limit: 30,
+          },
         },
       });
-      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
-      return { items: data.items.map(mapMessageDtoToViewModel), nextCursor: data.nextCursor };
+
+      if (response.error || !response.data) {
+        throw new Error('Error al cargar mensajes');
+      }
+
+      return {
+        items: response.data.items.map(mapMessageDtoToViewModel),
+        nextCursor: response.data.nextCursor ?? null,
+      };
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
     enabled: Boolean(conversationId),
     staleTime: 10_000,
   });
+};

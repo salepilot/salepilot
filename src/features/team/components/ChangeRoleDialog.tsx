@@ -1,28 +1,22 @@
 import React from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { Button, Dialog } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
+import { ShieldCheck } from 'lucide-react';
+import { Button } from '@/shared/ui';
 import type { TeamMemberViewModel } from '../api/mappers';
-
-type DialogRole = 'owner' | 'admin' | 'agent' | 'viewer';
 
 interface ChangeRoleDialogProps {
   isOpen: boolean;
   member: TeamMemberViewModel;
-  newRole: DialogRole;
+  newRole: 'owner' | 'admin' | 'agent' | 'viewer';
   onClose: () => void;
   onConfirm: () => void;
 }
 
-const ROLE_LABEL_KEYS: Record<DialogRole, TranslationKey> = {
-  owner: 'teamDialogs.roleOwner',
-  admin: 'teamDialogs.roleAdmin',
-  agent: 'teamDialogs.roleAgent',
-  viewer: 'teamDialogs.roleViewer',
+const roleNames: Record<string, string> = {
+  owner: 'Propietario',
+  admin: 'Administrador',
+  agent: 'Agente / Ventas',
+  viewer: 'Solo Lectura',
 };
-
-const isDialogRole = (value: string): value is DialogRole => value in ROLE_LABEL_KEYS;
 
 export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
   isOpen,
@@ -31,50 +25,54 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
   onClose,
   onConfirm,
 }) => {
-  const { t } = useTranslation();
-  const roleLabel = (role: string): string => (isDialogRole(role) ? t(ROLE_LABEL_KEYS[role]) : role);
+  if (!isOpen) return null;
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidth="md"
-      title={
-        <span className="flex items-center gap-3">
-          <span className="p-3 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
-            <ShieldCheck size={24} aria-hidden="true" />
-          </span>
-          <span>{t('teamDialogs.changeRoleTitle')}</span>
-        </span>
-      }
-      description={t('teamDialogs.changeRoleSubtitle')}
-    >
-      <div className="space-y-3">
-        <p className="text-sm text-[var(--color-text)]">
-          {t('teamDialogs.changeRoleQuestion', { name: member.name, email: member.email })}
-        </p>
-
-        <div className="p-3 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center justify-between gap-2 text-xs">
-          <span className="text-[var(--color-text-muted)]">
-            {t('teamDialogs.currentRole', { role: roleLabel(member.role) })}
-          </span>
-          <ArrowRight size={14} className="text-[var(--color-primary)]" aria-hidden="true" />
-          <span className="font-bold text-[var(--color-primary)]">
-            {t('teamDialogs.newRole', { role: roleLabel(newRole) })}
-          </span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl flex-shrink-0">
+            <ShieldCheck size={24} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">Confirmar Cambio de Rol</h2>
+            <p className="text-xs text-gray-500">Gestión de permisos del colaborador</p>
+          </div>
         </div>
 
-        <p className="text-xs text-[var(--color-text-muted)]">{t('teamDialogs.changeRoleNote')}</p>
-      </div>
+        <div className="space-y-3">
+          <p className="text-sm text-gray-700">
+            ¿Estás seguro de que deseas cambiar el rol de <strong className="text-gray-900">{member.name}</strong> ({member.email})?
+          </p>
 
-      <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-[var(--color-border)]">
-        <Button variant="outline" onClick={onClose} className="text-xs">
-          {t('teamDialogs.cancel')}
-        </Button>
-        <Button variant="primary" onClick={onConfirm} className="text-xs">
-          {t('teamDialogs.changeRoleTitle')}
-        </Button>
+          <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between text-xs">
+            <span className="text-gray-500">
+              Rol actual: <strong className="text-gray-800">{roleNames[member.role] || member.role}</strong>
+            </span>
+            <span className="text-indigo-600 font-bold">→</span>
+            <span className="text-indigo-700 font-bold">
+              Nuevo rol: {roleNames[newRole] || newRole}
+            </span>
+          </div>
+
+          <p className="text-xs text-gray-500">
+            Los permisos asociados al nuevo rol se aplicarán de inmediato.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <Button variant="outline" onClick={onClose} className="text-xs">
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            onClick={onConfirm}
+            className="text-xs"
+          >
+            Confirmar Cambio de Rol
+          </Button>
+        </div>
       </div>
-    </Dialog>
+    </div>
   );
 };

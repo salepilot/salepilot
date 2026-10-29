@@ -1,27 +1,37 @@
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
-import { DASHBOARD_RANGES, RANGE_LABEL, RANGE_PARAM, parseRange, type DashboardRange } from '../api/dashboard.constants';
 
 export const RangeSelector = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentRange = parseRange(searchParams.get(RANGE_PARAM));
+  const currentRange = searchParams.get('range') || '7d';
 
-  const setRange = (range: DashboardRange) => setSearchParams({ [RANGE_PARAM]: range });
+  const setRange = (range: string) => {
+    setSearchParams({ range });
+  };
+
+  const ranges = [
+    { label: t('dashboard.range.last7Days'), value: '7d' },
+    { label: t('dashboard.range.last30Days'), value: '30d' },
+    { label: t('dashboard.range.last90Days'), value: '90d' },
+  ];
 
   return (
-    <div role="group" aria-label={t('dashboard.rangeLabel')} className="flex bg-[var(--color-surface-subtle)] p-1 rounded-xl border border-[var(--color-border-subtle)] w-full sm:w-auto">
-      {DASHBOARD_RANGES.map((range) => (
+    <div className="flex bg-[var(--color-surface-subtle)] p-1 rounded-xl border border-[var(--color-border-subtle)] w-full sm:w-auto">
+      {ranges.map((range) => (
         <Button
-          key={range}
-          variant={currentRange === range ? 'primary' : 'ghost'}
+          key={range.value}
+          variant={currentRange === range.value ? 'primary' : 'ghost'}
           size="sm"
-          aria-pressed={currentRange === range}
-          onClick={() => setRange(range)}
-          className={`flex-1 sm:flex-none text-xs min-h-11 px-3 ${currentRange === range ? 'shadow-sm' : 'text-[var(--color-text-muted)]'}`}
+          onClick={() => setRange(range.value)}
+          className={`flex-1 sm:flex-none text-[11px] sm:text-xs h-8 px-3 ${
+            currentRange === range.value 
+              ? 'shadow-sm' 
+              : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+          }`}
         >
-          {t(RANGE_LABEL[range])}
+          {range.label}
         </Button>
       ))}
     </div>

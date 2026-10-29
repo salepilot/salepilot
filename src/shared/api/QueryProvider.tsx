@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { t } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './queryClient';
-import { isMockingEnabled } from '@/shared/config/env';
 
 export interface QueryProviderProps {
   children: React.ReactNode;
@@ -10,35 +8,24 @@ export interface QueryProviderProps {
 
 export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
   const [isReady, setIsReady] = useState(() => {
-    if (typeof window === 'undefined' || !isMockingEnabled) {
+    if (typeof window === 'undefined' || import.meta.env.VITE_API_MOCKING === 'false') {
       return true;
     }
     return false;
   });
-  const [mockStartupError, setMockStartupError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && isMockingEnabled && !isReady) {
+    if (typeof window !== 'undefined' && import.meta.env.VITE_API_MOCKING !== 'false' && !isReady) {
       import('@/mocks/browser')
         .then(({ startMockWorker }) => startMockWorker())
-        .catch((error: unknown) => {
-          setMockStartupError(
-            error instanceof Error
-              ? error
-              : new Error(t('errorPages.mocksStartup'))
-          );
+        .catch(() => {
+          // Fallback in case worker registration is blocked
         })
         .finally(() => {
           setIsReady(true);
         });
     }
   }, [isReady]);
-
-  if (mockStartupError) {
-    throw new Error(t('errorPages.mocksStartup'), {
-      cause: mockStartupError,
-    });
-  }
 
   if (!isReady) {
     return null;

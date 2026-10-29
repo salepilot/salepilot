@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/ban-ts-comment, i18next/no-literal-string, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/consistent-type-assertions */
 // @ts-nocheck
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, cleanup } from '@testing-library/react';
-import { DashboardRoute as Dashboard } from '../app/pages/DashboardRoute';
+import { Dashboard } from '../features/dashboard/pages/Dashboard';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -42,10 +42,13 @@ describe('Dashboard Error Isolation', () => {
         return {
           data: {
             kpis: {
-              totalConversations: { current: 100, previous: 90, changePercentage: 10 },
-              closedSales: { current: 35, previous: 28, changePercentage: 25 },
-              totalRevenueCop: { current: 5000000, previous: 4000000, changePercentage: 25 },
-              avgResponseTimeSeconds: { current: 30, previous: 35, changePercentage: -14 },
+              totalConversations: { current: 100, previous: 90, variation: 10, formattedValue: '100' },
+              avgResponseTimeSeconds: { current: 30, previous: 35, variation: -14, formattedValue: '30s' },
+              botResolutionRate: { current: 70, previous: 65, variation: 7, formattedValue: '70%' },
+              handoverRate: { current: 20, previous: 25, variation: -20, formattedValue: '20%' },
+              orderConversion: { current: 15, previous: 12, variation: 25, formattedValue: '15%' },
+              totalRevenueCop: { current: 5000000, previous: 4000000, variation: 25, formattedValue: '$5.0M' },
+              avgTicketCop: { current: 150000, previous: 140000, variation: 7, formattedValue: '$150k' },
             },
             dailySeries: [],
           },

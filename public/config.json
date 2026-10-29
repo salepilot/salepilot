@@ -5,11 +5,6 @@
     "localhost",
     "127.0.0.1"
   ],
-  "marketingHosts": [
-    "salepilot.co",
-    "www.salepilot.co",
-    "salepilot.localhost"
-  ],
   "storeHostPatterns": [
     "*.salepilot.co",
     "*.localhost"

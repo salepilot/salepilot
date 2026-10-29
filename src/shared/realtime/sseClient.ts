@@ -1,5 +1,4 @@
 import { getBaseUrl, getAccessToken } from '@/shared/api/client';
-import { DEFAULT_EVENT, SSE_PARAMS } from './realtime.constants';
 import type { RealtimeClient, ConnectionStatus, RealtimeSubscriber, RealtimeMessage } from './types';
 
 export class SseRealtimeClient implements RealtimeClient {
@@ -27,10 +26,10 @@ export class SseRealtimeClient implements RealtimeClient {
     const token = getAccessToken();
     const url = new URL(`${baseUrl}/events`);
     if (token) {
-      url.searchParams.set(SSE_PARAMS.token, token);
+      url.searchParams.set('token', token);
     }
     if (this.lastEventId) {
-      url.searchParams.set(SSE_PARAMS.lastEventId, this.lastEventId);
+      url.searchParams.set('lastEventId', this.lastEventId);
     }
 
     try {
@@ -47,7 +46,7 @@ export class SseRealtimeClient implements RealtimeClient {
             this.lastEventId = event.lastEventId;
           }
           const parsed = JSON.parse(event.data) as { event?: string; data?: unknown };
-          const eventType = parsed.event || DEFAULT_EVENT;
+          const eventType = parsed.event || 'message';
           const msg: RealtimeMessage = {
             event: eventType,
             data: parsed.data ?? parsed,

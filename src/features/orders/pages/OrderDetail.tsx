@@ -1,177 +1,214 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, MapPin, CreditCard, ShoppingBag } from 'lucide-react';
-import { Card, Button, ErrorState, Skeleton } from '@/shared/ui';
-import { MaskedValue } from '@/shared/ui/molecules';
-import { useTranslation } from '@/shared/i18n';
-import { formatDate } from '@/shared/i18n/formatters';
 import { useOrder } from '../api/useOrders';
+import { Card, Button } from '@/shared/ui';
+import { MaskedValue } from '@/shared/ui/molecules';
 import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline } from '../components';
-import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
-import { ORDERS_PATH } from './orders.paths';
+import { ArrowLeft, MessageSquare, Copy, Check, MapPin, CreditCard, ShoppingBag } from 'lucide-react';
 
 export const OrderDetail: React.FC = () => {
-  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: order, isLoading, error, refetch } = useOrder(id);
+  const [copiedPaymentLink, setCopiedPaymentLink] = useState(false);
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-4xl mx-auto">
-        <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-48 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+      <div className="space-y-6 max-w-4xl mx-auto p-4 animate-pulse">
+        <div className="h-8 bg-gray-200 rounded-xl w-48" />
+        <div className="h-64 bg-gray-200 rounded-2xl w-full" />
       </div>
     );
   }
 
   if (error || !order) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
-        <h1 className="text-xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.notFoundTitle')}</h1>
-        <ErrorState
-          title={t('ordersUi.detail.notFoundTitle')}
-          message={t('ordersUi.detail.notFoundDesc')}
-          error={error}
-          {...(error ? { onRetry: () => void refetch() } : {})}
-        />
-        <Button variant="outline" onClick={() => navigate(ORDERS_PATH)}>
-          {t('ordersUi.detail.backToOrders')}
-        </Button>
+      <div className="max-w-4xl mx-auto p-4 text-center space-y-4">
+        <Card className="p-8 text-center space-y-4">
+          <h2 className="text-xl font-bold text-gray-800">Pedido no encontrado</h2>
+          <p className="text-sm text-gray-500">
+            No se pudo encontrar la información del pedido especificado.
+          </p>
+          <Button variant="outline" onClick={() => navigate('/orders')}>
+            Volver a pedidos
+          </Button>
+        </Card>
       </div>
     );
   }
 
+  const handleCopyPaymentLink = () => {
+    const fakeLink = `${window.location.origin}/checkout/pay/${order.orderNumber}`;
+    void navigator.clipboard.writeText(fakeLink);
+    setCopiedPaymentLink(true);
+    setTimeout(() => setCopiedPaymentLink(false), 2000);
+  };
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-20">
+      {/* Header & Back Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => navigate(ORDERS_PATH)} className="p-2 rounded-xl" aria-label={t('ordersUi.detail.backAria')}>
-            <ArrowLeft aria-hidden="true" size={18} />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/orders')}
+            className="p-2 rounded-xl"
+            aria-label="Volver a la lista de pedidos"
+          >
+            <ArrowLeft size={18} />
           </Button>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.title', { number: order.orderNumber })}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold text-gray-900">Pedido {order.orderNumber}</h1>
               <OrderStatusBadge status={order.orderStatus} />
               <PaymentStatusBadge status={order.paymentStatus} />
             </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('ordersUi.detail.registered', { date: formatDate(order.createdAt) })}</p>
+            <p className="text-xs text-gray-500">
+              Registrado el {new Date(order.createdAt).toLocaleDateString('es-CO')}
+            </p>
           </div>
         </div>
 
-        <Link
-          to={`/conversations?q=${encodeURIComponent(order.orderNumber)}`}
-          className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
-        >
-          <MessageSquare aria-hidden="true" size={16} />
-          <span>{t('ordersUi.detail.viewConversation')}</span>
-        </Link>
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Link
+            to={`/conversations?q=${encodeURIComponent(order.orderNumber)}`}
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
+          >
+            <MessageSquare size={16} />
+            <span>Ver conversación</span>
+          </Link>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyPaymentLink}
+            className="flex items-center gap-1.5"
+            aria-label="Copiar enlace de pago"
+          >
+            {copiedPaymentLink ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
+            <span>{copiedPaymentLink ? 'Enlace copiado' : 'Copiar enlace de pago'}</span>
+          </Button>
+        </div>
       </div>
 
+      {/* Main Order Info Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Left Column: Customer & Delivery Info */}
         <div className="md:col-span-2 space-y-6">
+          {/* Customer & Shipping */}
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <MapPin aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
-              <span>{t('ordersUi.detail.customerSection')}</span>
+            <h2 className="font-semibold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-2">
+              <MapPin size={18} className="text-primary" />
+              <span>Cliente y Datos de Entrega</span>
             </h2>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-xs text-[var(--color-text-subtle)] block font-medium">{t('ordersUi.detail.customer')}</span>
-                <span className="font-semibold text-[var(--color-text)]">{order.customerName}</span>
+                <span className="text-xs text-gray-400 block font-medium">Cliente</span>
+                <span className="font-semibold text-gray-900">{order.customerName}</span>
               </div>
+
               {order.customerPhone && (
                 <div>
-                  <span className="text-xs text-[var(--color-text-subtle)] block font-medium">{t('ordersUi.detail.phone')}</span>
+                  <span className="text-xs text-gray-400 block font-medium">Teléfono</span>
                   <MaskedValue value={order.customerPhone} type="phone" />
                 </div>
               )}
-              <div className="sm:col-span-2 bg-[var(--color-surface-subtle)] p-3 rounded-xl border border-[var(--color-border)] space-y-1">
-                <span className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block">
-                  {t('ordersUi.detail.address')}
-                </span>
-                <p className="text-[var(--color-text)] font-medium">{order.shippingAddress.address}</p>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {order.shippingAddress.city}, {order.shippingAddress.department}
-                </p>
-                {order.shippingAddress.notes && (
-                  <p className="text-xs text-[var(--color-text-muted)]">{t('ordersUi.detail.addressNotes', { notes: order.shippingAddress.notes })}</p>
-                )}
+
+              {order.shippingAddress && (
+                <div className="sm:col-span-2 bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">
+                    Dirección de Envío
+                  </span>
+                  <p className="text-gray-900 font-medium">{order.shippingAddress.address}</p>
+                  <p className="text-xs text-gray-500">
+                    {order.shippingAddress.city}
+                    {order.shippingAddress.department ? `, ${order.shippingAddress.department}` : ''},{' '}
+                    {order.shippingAddress.country}
+                  </p>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {/* Order Items Table */}
+          <Card className="p-5 space-y-4">
+            <h2 className="font-semibold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-2">
+              <ShoppingBag size={18} className="text-primary" />
+              <span>Productos del Pedido</span>
+            </h2>
+
+            <div className="divide-y divide-gray-100">
+              {order.items.length === 0 ? (
+                <p className="text-sm text-gray-400 italic py-2">No hay items registrados.</p>
+              ) : (
+                order.items.map((item, idx) => (
+                  <div key={item.productId || idx} className="py-3 flex justify-between items-center text-sm">
+                    <div>
+                      <p className="font-semibold text-gray-900">{item.productName}</p>
+                      <p className="text-xs text-gray-400 font-mono">SKU: {item.sku}</p>
+                      <p className="text-xs text-gray-500">
+                        Cantidad: <span className="font-bold text-gray-900">{item.quantity}</span> x{' '}
+                        {item.unitPrice.formatted}
+                      </p>
+                    </div>
+                    <span className="font-bold text-gray-900">{item.subtotal.formatted}</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Totals Summary */}
+            <div className="bg-gray-50 p-4 rounded-xl space-y-2 border border-gray-100 text-sm">
+              <div className="flex justify-between text-gray-600">
+                <span>Subtotal:</span>
+                <span>{order.subtotal.formatted}</span>
+              </div>
+              <div className="flex justify-between text-gray-600">
+                <span>Impuestos / IVA:</span>
+                <span>{order.tax.formatted}</span>
+              </div>
+              <div className="flex justify-between text-base font-bold text-gray-900 pt-2 border-t border-gray-200">
+                <span>Total Final (COP):</span>
+                <span className="text-primary text-lg">{order.total.formatted}</span>
               </div>
             </div>
           </Card>
 
-          <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <ShoppingBag aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
-              <span>{t('ordersUi.detail.itemsSection')}</span>
-            </h2>
-
-            <ul className="divide-y divide-[var(--color-border)]">
-              {order.items.length === 0 ? (
-                <li className="text-sm text-[var(--color-text-subtle)] italic py-2">{t('ordersUi.detail.noItems')}</li>
-              ) : (
-                order.items.map((item) => (
-                  <li key={item.id} className="py-3 flex justify-between items-center gap-3 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[var(--color-text)]">{item.name}</p>
-                      <p className="text-xs text-[var(--color-text-muted)]">
-                        {t('ordersUi.detail.quantityLine', { quantity: item.quantity, price: item.unitPrice.formatted })}
-                      </p>
-                    </div>
-                    <span className="font-bold text-[var(--color-text)] shrink-0">{item.subtotal.formatted}</span>
-                  </li>
-                ))
-              )}
-            </ul>
-
-            <dl className="bg-[var(--color-surface-subtle)] p-4 rounded-xl space-y-2 border border-[var(--color-border)] text-sm">
-              <div className="flex justify-between text-[var(--color-text-muted)]">
-                <dt>{t('ordersUi.detail.subtotal')}</dt>
-                <dd>{order.subtotal.formatted}</dd>
-              </div>
-              <div className="flex justify-between text-[var(--color-text-muted)]">
-                <dt>{t('ordersUi.detail.tax')}</dt>
-                <dd>{order.tax.formatted}</dd>
-              </div>
-              <div className="flex justify-between text-[var(--color-text-muted)]">
-                <dt>{t('ordersUi.detail.shipping')}</dt>
-                <dd>{order.shipping.formatted}</dd>
-              </div>
-              <div className="flex justify-between text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
-                <dt>{t('ordersUi.detail.total')}</dt>
-                <dd className="text-[var(--color-primary)] text-lg">{order.total.formatted}</dd>
-              </div>
-            </dl>
-          </Card>
-
+          {/* Status Transitions Section */}
           <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-base text-[var(--color-text)] border-b border-[var(--color-border)] pb-2">
-              {t('ordersUi.detail.statusSection')}
+            <h2 className="font-semibold text-base text-gray-900 border-b border-gray-100 pb-2">
+              Gestión de Estado
             </h2>
             <OrderStatusAction order={order} onRefreshNeeded={() => void refetch()} />
           </Card>
         </div>
 
+        {/* Right Column: Payment & Timeline */}
         <div className="space-y-6">
+          {/* Payment Details */}
           <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <CreditCard aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
-              <span>{t('ordersUi.detail.paymentSection')}</span>
+            <h2 className="font-semibold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-2">
+              <CreditCard size={18} className="text-primary" />
+              <span>Información de Pago</span>
             </h2>
+
             <div className="space-y-2 text-sm">
               <div>
-                <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.detail.paymentMethod')}</span>
-                <span className="font-medium text-[var(--color-text)]">{t(PAYMENT_METHOD_LABEL[order.paymentMethod])}</span>
+                <span className="text-xs text-gray-400 block">Método de Pago</span>
+                <span className="font-medium text-gray-800 capitalize">
+                  {order.paymentMethod.replace(/_/g, ' ')}
+                </span>
               </div>
               <div>
-                <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.detail.paymentState')}</span>
+                <span className="text-xs text-gray-400 block">Estado del Pago</span>
                 <PaymentStatusBadge status={order.paymentStatus} />
               </div>
             </div>
           </Card>
 
+          {/* Timeline */}
           <Card className="p-5">
             <OrderTimeline order={order} />
           </Card>

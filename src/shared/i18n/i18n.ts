@@ -1,8 +1,5 @@
 import { esCO } from './locales/es-CO';
 import type { TranslationKey } from './types';
-import { LOCALE } from './format.constants';
-
-const REGEX_FLAGS = 'g';
 
 function getNestedValue(obj: Record<string, unknown>, path: string): string | undefined {
   const parts = path.split('.');
@@ -19,20 +16,24 @@ function getNestedValue(obj: Record<string, unknown>, path: string): string | un
 
 /**
  * Función de traducción tipada en base al catálogo es-CO.
- * Si la clave no existe en tiempo de compilación, falla el typecheck.
+ * Permite autocompletado con TranslationKey y fallback opcional en texto plano.
  */
-export function t(key: TranslationKey, params?: Record<string, string | number>): string {
+export function t(
+  key: TranslationKey | (string & {}),
+  paramsOrDefault?: Record<string, string | number> | string
+): string {
   const raw = getNestedValue(esCO as unknown as Record<string, unknown>, key);
-  const text = raw ?? key;
-  if (!params) {
+  const fallback = typeof paramsOrDefault === 'string' ? paramsOrDefault : key;
+  const text = raw ?? fallback;
+  if (!paramsOrDefault || typeof paramsOrDefault === 'string') {
     return text;
   }
-  return Object.entries(params).reduce(
-    (acc, [k, v]) => acc.replace(new RegExp(`{{${k}}}`, REGEX_FLAGS), String(v)),
+  return Object.entries(paramsOrDefault).reduce(
+    (acc, [k, v]) => acc.replace(new RegExp(`{{${k}}}`, 'g'), String(v)),
     text
   );
 }
 
 export function useTranslation() {
-  return { t, locale: LOCALE };
+  return { t, locale: 'es-CO' as const };
 }

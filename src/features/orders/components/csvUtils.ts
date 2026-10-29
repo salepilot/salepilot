@@ -1,4 +1,3 @@
-import { CSV_BOM, CSV_MIME } from '../api/orders.constants';
 export function sanitizeCsvField(value: unknown): string {
   if (value === null || value === undefined) {
     return '';
@@ -29,7 +28,7 @@ export function generateCsv<T extends object>(
   const dataRows = data.map((row) => {
     return columns
       .map((col) => {
-        const rawVal = col.getValue ? col.getValue(row) : Reflect.get(row, col.key);
+        const rawVal = col.getValue ? col.getValue(row) : (row as Record<string, unknown>)[col.key as string];
         return sanitizeCsvField(rawVal);
       })
       .join(',');
@@ -39,11 +38,11 @@ export function generateCsv<T extends object>(
 }
 
 export function downloadCsv(filename: string, csvContent: string) {
-  const blob = new Blob([CSV_BOM + csvContent], { type: CSV_MIME });
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

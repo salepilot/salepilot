@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import type { RealtimeClient, ConnectionStatus } from './types';
 import { SseRealtimeClient } from './sseClient';
 import { MockRealtimeClient } from './mockClient';
-import { isMockingEnabled } from '@/shared/config/env';
 
 type RealtimeContextType = {
   client: RealtimeClient;
@@ -13,7 +12,8 @@ const RealtimeContext = createContext<RealtimeContextType | undefined>(undefined
 
 export const RealtimeProvider = ({ children }: { children: React.ReactNode }) => {
   const client = useMemo(() => {
-    return isMockingEnabled ? new MockRealtimeClient() : new SseRealtimeClient();
+    const useMock = import.meta.env.VITE_API_MOCKING !== 'false';
+    return useMock ? new MockRealtimeClient() : new SseRealtimeClient();
   }, []);
 
   const [status, setStatus] = useState<ConnectionStatus>(client.status);
@@ -21,7 +21,9 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
   useEffect(() => {
     client.connect();
     const interval = window.setInterval(() => {
-      setStatus((current) => (client.status !== current ? client.status : current));
+      if (client.status !== status) {
+        setStatus(client.status);
+      }
     }, 1000);
 
     // Pause connection when tab hidden for a while, reconcile on return
@@ -57,10 +59,8 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
   );
 };
 
-const MISSING_PROVIDER = 'useRealtime requiere RealtimeProvider';
-
 export const useRealtime = () => {
   const context = useContext(RealtimeContext);
-  if (!context) throw new Error(MISSING_PROVIDER);
+  if (!context) throw new Error('useRealtime must be used within RealtimeProvider');
   return context;
 };

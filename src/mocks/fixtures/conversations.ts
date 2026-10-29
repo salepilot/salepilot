@@ -1,94 +1,74 @@
-import type { components } from '@/shared/api';
-import { contactsFixture } from './contacts';
+export interface MessageFixture {
+  id: string;
+  conversationId: string;
+  sender: 'client' | 'bot' | 'agent';
+  author: 'client' | 'bot' | 'agent';
+  text: string;
+  timestamp: string;
+  createdAt: string;
+}
 
-/** Conversaciones y mensajes tal como los define el contrato (api/openapi.yaml). */
-export type ConversationFixture = components['schemas']['Conversation'];
-export type MessageFixture = components['schemas']['Message'];
+export interface ConversationFixture {
+  id: string;
+  contactId: string;
+  contactName: string;
+  channel: 'whatsapp' | 'instagram';
+  status: 'bot_active' | 'waiting_agent' | 'agent_active' | 'closed';
+  assignee?: string;
+  assigneeId?: string;
+  unreadCount: number;
+  lastMessageAt: string;
+  lastActivityAt: string;
+  messages: MessageFixture[];
+}
 
-/** Persona con sesión en los mocks (ver POST /auth/login). */
-const CURRENT_AGENT_ID = 'usr_12345';
-const STATUSES: ConversationFixture['status'][] = ['bot_active', 'waiting_agent', 'agent_active', 'closed'];
-const CHANNELS: ConversationFixture['channel'][] = ['whatsapp', 'instagram', 'messenger', 'webchat'];
+export const conversationsFixture: ConversationFixture[] = Array.from({ length: 60 }, (_, index) => {
+  const id = `conv_${1000 + index}`;
+  const contactId = `con_${5000 + (index % 40)}`;
+  const statuses: Array<'bot_active' | 'waiting_agent' | 'agent_active' | 'closed'> = [
+    'bot_active',
+    'waiting_agent',
+    'agent_active',
+    'closed',
+  ];
+  const status = statuses[index % statuses.length] ?? 'bot_active';
+  const now = Date.now();
+  const time1 = new Date(now - index * 600000 - 300000).toISOString();
+  const time2 = new Date(now - index * 600000 - 150000).toISOString();
+  const lastTime = new Date(now - index * 600000).toISOString();
 
-/** Preguntas típicas de una juguetería: edad, regalo, stock y envío. */
-const QUESTIONS = [
-  '¿Este juguete sirve para un niño de 4 años?',
-  'Busco un regalo para una niña de 6 años, ¿qué me recomiendan?',
-  '¿Tienen disponible el set de bloques de madera?',
-  '¿Hacen envíos a Envigado y Sabaneta? ¿Cuánto demora?',
-  '¿La pista de carreras trae pilas incluidas?',
-  'Quiero cambiar un peluche que me llegó, ¿cómo lo hago?',
-] as const;
-const REPLIES = [
-  'Sí, está recomendado desde los 3 años. ¿Te cuento más detalles?',
-  'Con gusto. ¿Cuál es tu presupuesto aproximado?',
-  'Sí tenemos unidades disponibles. ¿Te comparto el enlace?',
-  'Enviamos a todo el Valle de Aburrá; el plazo lo ves antes de pagar.',
-  'Te confirmo con un asesor y te respondo enseguida.',
-  'Claro, te explico el proceso de cambio.',
-] as const;
+  const messages: MessageFixture[] = [
+    {
+      id: `msg_${id}_1`,
+      conversationId: id,
+      sender: 'client',
+      author: 'client',
+      text: 'Hola, ¿tienen disponibilidad de este producto en color negro?',
+      timestamp: time1,
+      createdAt: time1,
+    },
+    {
+      id: `msg_${id}_2`,
+      conversationId: id,
+      sender: 'bot',
+      author: 'bot',
+      text: '¡Hola! Sí, tenemos stock disponible para envío inmediato en Medellín y todo el país.',
+      timestamp: time2,
+      createdAt: time2,
+    },
+  ];
 
-const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
-
-const buildMessages = (id: string, index: number): MessageFixture[] => {
-  const inbound: MessageFixture = {
-    id: `msg_${id}_inbound`,
-    conversationId: id,
-    direction: 'inbound',
-    author: 'customer',
-    type: 'text',
-    content: QUESTIONS[index % QUESTIONS.length] ?? '',
-    deliveryStatus: null,
-    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 3 : 5)),
+  return {
+    id,
+    contactId,
+    contactName: `Cliente ${index + 1}`,
+    channel: index % 2 === 0 ? 'whatsapp' : 'instagram',
+    status,
+    assignee: status === 'agent_active' ? 'usr_12345' : undefined,
+    assigneeId: status === 'agent_active' ? 'usr_12345' : undefined,
+    unreadCount: index % 2 === 0 ? 1 : 0,
+    lastMessageAt: lastTime,
+    lastActivityAt: lastTime,
+    messages,
   };
-  const outbound: MessageFixture = {
-    id: `msg_${id}_outbound`,
-    conversationId: id,
-    direction: 'outbound',
-    author: 'bot',
-    type: 'text',
-    content: REPLIES[index % REPLIES.length] ?? '',
-    deliveryStatus: 'read',
-    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 5 : 3)),
-  };
-
-  // El último mensaje alterna por bloques de 4: así las conversaciones asignadas a la misma persona
-  // (índices 2, 6, 10…) incluyen entrantes pendientes y salientes ya respondidos.
-  return Math.floor(index / 4) % 2 === 0 ? [outbound, inbound] : [inbound, outbound];
-};
-
-const build = () => {
-  const messages: Record<string, MessageFixture[]> = {};
-  const conversations: ConversationFixture[] = Array.from({ length: 60 }, (_, index) => {
-    const id = `conv_${1000 + index}`;
-    const contact = contactsFixture[index % contactsFixture.length];
-    const status = STATUSES[index % STATUSES.length] ?? 'bot_active';
-    const channel = CHANNELS[index % CHANNELS.length] ?? 'whatsapp';
-    const list = buildMessages(id, index);
-    messages[id] = list;
-    const last = list[list.length - 1];
-    // Una de cada ocho conversaciones de WhatsApp tiene la ventana de 24 h vencida.
-    const windowEnds = channel === 'whatsapp' ? new Date(Date.now() + (index % 8 === 0 ? -1 : 1) * 3600000 * 5).toISOString() : null;
-    return {
-      id,
-      contactId: contact?.id ?? 'con_5000',
-      contactName: contact?.fullName ?? 'Contacto',
-      contactPhone: contact?.phone ?? '',
-      channel,
-      status,
-      assigneeId: status === 'agent_active' ? CURRENT_AGENT_ID : null,
-      unreadCount: index % 2 === 0 ? 1 : 0,
-      lastMessageAt: last?.createdAt ?? minutesAgo(index * 10),
-      lastMessagePreview: last?.content ?? '',
-      lastMessageDirection: last?.direction ?? 'inbound',
-      handoffReason: status === 'waiting_agent' ? 'customer_request' : null,
-      whatsappWindowEndsAt: windowEnds,
-      tags: contact?.tags ?? [],
-    };
-  });
-  return { conversations, messages };
-};
-
-const built = build();
-export const conversationsFixture: ConversationFixture[] = built.conversations;
-export const conversationMessagesFixture: Record<string, MessageFixture[]> = built.messages;
+});

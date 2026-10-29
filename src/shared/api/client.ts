@@ -3,10 +3,6 @@ import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
 import { apiEvents } from './events';
 
-/** Cabecera anti-CSRF que exige el contrato 0.2 en toda mutación basada en cookie. */
-export const CSRF_HEADER_NAME = 'X-Requested-With';
-export const CSRF_HEADER_VALUE = 'salepilot';
-
 let accessTokenInMemory: string | null = null;
 
 export const getAccessToken = (): string | null => accessTokenInMemory;
@@ -19,15 +15,13 @@ export class ApiError extends Error {
   readonly status: number;
   readonly requestId: string;
   readonly details?: Record<string, unknown> | undefined;
-  readonly retryAfterSeconds?: number | undefined;
 
   constructor(
     status: number,
     code: string,
     message: string,
     requestId: string,
-    details?: Record<string, unknown> | undefined,
-    retryAfterSeconds?: number | undefined
+    details?: Record<string, unknown> | undefined
   ) {
     super(message);
     this.name = 'ApiError';
@@ -36,9 +30,6 @@ export class ApiError extends Error {
     this.requestId = requestId;
     if (details !== undefined) {
       this.details = details;
-    }
-    if (retryAfterSeconds !== undefined) {
-      this.retryAfterSeconds = retryAfterSeconds;
     }
   }
 }
@@ -50,61 +41,12 @@ export const getBaseUrl = (): string => {
   return 'http://localhost:3000/api/v1';
 };
 
-export async function fallbackMockFetch(
-  input: RequestInfo | URL,
-  init?: RequestInit
-): Promise<Response | null> {
-  try {
-    const { handlers } = await import('@/mocks/handlers');
-    if (!Array.isArray(handlers) || handlers.length === 0) {
-      return null;
-    }
-
-    const origin =
-      typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')
-        ? window.location.origin
-        : 'http://localhost:3000';
-
-    let req: Request;
-    if (input instanceof Request) {
-      req = input.clone();
-    } else {
-      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
-      const fullUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
-        ? rawUrl
-        : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      req = new Request(fullUrl, init);
-    }
-
-    for (const handler of handlers) {
-      const result = await handler.run({
-        request: req,
-        requestId: `req_${Math.random().toString(36).substring(2, 9)}`,
-        resolutionContext: { baseUrl: origin },
-      });
-      if (result && result.response) {
-        return result.response;
-      }
-    }
-  } catch {
-    // If mocking handlers are unavailable or throw, fall back to null
-  }
-  return null;
-}
-
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
   fetch: async (...args) => {
     const response = await globalThis.fetch(...args);
     const contentType = response.headers.get('content-type');
     if (contentType && contentType.includes('text/html')) {
-      const input = args[0];
-      const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
-      const mockResponse = await fallbackMockFetch(input, init);
-      if (mockResponse) {
-        return mockResponse;
-      }
-
       const text = await response.clone().text();
       throw new ApiError(
         response.status || 502,
@@ -127,29 +69,14 @@ export async function attemptTokenRefresh(): Promise<string | null> {
 
   refreshPromise = (async () => {
     try {
-      let response = await fetch(`${getBaseUrl()}/auth/refresh`, {
+      const response = await fetch(`${getBaseUrl()}/auth/refresh`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+          'X-Requested-With': 'XMLHttpRequest',
         },
         credentials: 'include',
       });
-
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/html')) {
-        const mockResponse = await fallbackMockFetch(`${getBaseUrl()}/auth/refresh`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
-          },
-          credentials: 'include',
-        });
-        if (mockResponse) {
-          response = mockResponse;
-        }
-      }
 
       if (!response.ok) {
         setAccessToken(null);
@@ -180,7 +107,7 @@ export async function attemptTokenRefresh(): Promise<string | null> {
 
 const apiMiddleware: Middleware = {
   onRequest({ request, schemaPath }) {
-    request.headers.set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE);
+    request.headers.set('X-Requested-With', 'XMLHttpRequest');
 
     if (accessTokenInMemory) {
       request.headers.set('Authorization', `Bearer ${accessTokenInMemory}`);
@@ -254,15 +181,7 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
-      const retryAfterValue = parseInt(response.headers.get('Retry-After') ?? '', 10);
-      throw new ApiError(
-        response.status,
-        code,
-        message,
-        requestId,
-        details,
-        Number.isNaN(retryAfterValue) ? undefined : retryAfterValue
-      );
+      throw new ApiError(response.status, code, message, requestId, details);
     }
   },
 };
@@ -284,4 +203,33 @@ export async function loadSurfaceConfig(): Promise<any | null> {
     // ignore
   }
   return null;
+}
+
+export async function streamAssistantMessage(
+  conversationId: string | null,
+  text: string,
+  onChunk: (chunk: string) => void
+): Promise<void> {
+  const token = getAccessToken();
+  const response = await fetch(`${getBaseUrl()}/store/assistant/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify({ conversationId, text }),
+  });
+
+  if (!response.body) return;
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value);
+    onChunk(chunk);
+  }
 }

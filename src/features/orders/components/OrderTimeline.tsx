@@ -1,93 +1,73 @@
 import React from 'react';
+import { OrderViewModel } from '../api/mappers';
 import { Clock, CheckCircle2, Truck, PackageCheck, AlertCircle } from 'lucide-react';
-import { useTranslation } from '@/shared/i18n';
-import { formatDate } from '@/shared/i18n/formatters';
-import type { OrderViewModel } from '../api/mappers';
-import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
 
 interface OrderTimelineProps {
   order: OrderViewModel;
 }
 
-interface TimelineEvent {
-  id: string;
-  title: string;
-  /** Solo se muestra fecha cuando el servidor la informa; no se inventan fechas. */
-  date?: Date | undefined;
-  description: string;
-  icon: React.ReactNode;
-}
-
-const TIMELINE_IDS = { created: 'created', payment: 'payment', shipped: 'shipped', delivered: 'delivered' } as const;
-
 export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
-  const { t } = useTranslation();
-  const isPaid = order.paymentStatus === 'paid';
-  const isShipped = order.orderStatus === 'shipped' || order.orderStatus === 'delivered';
-  const isDelivered = order.orderStatus === 'delivered';
-
-  const events: TimelineEvent[] = [
+  const events = [
     {
-      id: TIMELINE_IDS.created,
-      title: t('ordersUi.timeline.created'),
+      id: 'created',
+      title: 'Pedido Creado',
       date: order.createdAt,
-      description: t('ordersUi.timeline.createdDesc', { number: order.orderNumber }),
-      icon: <Clock aria-hidden="true" size={16} className="text-[var(--color-primary)]" />,
+      status: 'completed',
+      icon: <Clock size={16} className="text-primary" />,
+      description: `Pedido ${order.orderNumber} registrado por el canal ${order.channel || 'web'}.`,
     },
     {
-      id: TIMELINE_IDS.payment,
-      title: `${t('ordersUi.timeline.payment')}: ${t(PAYMENT_STATUS_LABEL[order.paymentStatus])}`,
-      date: order.paidAt,
-      description: [
-        t('ordersUi.timeline.paymentMethodDesc', { method: t(PAYMENT_METHOD_LABEL[order.paymentMethod]) }),
-        order.paidAt ? t('ordersUi.timeline.paymentPaidOn', { date: formatDate(order.paidAt) }) : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      icon: isPaid ? (
-        <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-600" />
-      ) : (
-        <AlertCircle aria-hidden="true" size={16} className="text-amber-500" />
-      ),
+      id: 'payment',
+      title: `Pago: ${order.paymentStatus}`,
+      date: order.createdAt,
+      status: order.paymentStatus === 'paid' ? 'completed' : 'pending',
+      icon:
+        order.paymentStatus === 'paid' ? (
+          <CheckCircle2 size={16} className="text-emerald-600" />
+        ) : (
+          <AlertCircle size={16} className="text-amber-500" />
+        ),
+      description: `Método de pago: ${order.paymentMethod}. Estado actual: ${order.paymentStatus}.`,
     },
     {
-      id: TIMELINE_IDS.shipped,
-      title: t('ordersUi.timeline.shipping'),
-      description: [
-        t('ordersUi.timeline.shippingTo', { address: order.shippingAddress.address, city: order.shippingAddress.city }),
-        isShipped && order.trackingNumber
-          ? t('ordersUi.timeline.shippingTracking', { tracking: order.trackingNumber, carrier: order.carrier ?? '' })
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      icon: <Truck aria-hidden="true" size={16} className={isShipped ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'} />,
+      id: 'shipped',
+      title: 'Envío',
+      date: order.updatedAt,
+      status: ['shipped', 'delivered'].includes(order.orderStatus) ? 'completed' : 'pending',
+      icon: <Truck size={16} className="text-indigo-600" />,
+      description: order.shippingAddress
+        ? `Dirección de entrega: ${order.shippingAddress.address}, ${order.shippingAddress.city}.`
+        : 'Entrega pendiente de programar.',
     },
     {
-      id: TIMELINE_IDS.delivered,
-      title: t('ordersUi.timeline.delivered'),
-      description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
-      icon: <PackageCheck aria-hidden="true" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,
+      id: 'delivered',
+      title: 'Entrega Final',
+      date: order.updatedAt,
+      status: order.orderStatus === 'delivered' ? 'completed' : 'pending',
+      icon: <PackageCheck size={16} className="text-emerald-600" />,
+      description: order.orderStatus === 'delivered' ? 'Pedido completado con éxito.' : 'En espera de entrega al cliente.',
     },
   ];
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-[var(--color-text)] text-sm">{t('ordersUi.timeline.title')}</h3>
-      <ol className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-[var(--color-border)]">
-        {events.map((event) => (
-          <li key={event.id} className="relative flex flex-col gap-0.5">
-            <div className="absolute -left-6 top-0.5 p-1 bg-[var(--color-surface)] rounded-full border border-[var(--color-border)]">
-              {event.icon}
+      <h3 className="font-semibold text-gray-900 text-sm">Línea de Tiempo del Pedido</h3>
+      <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">
+        {events.map((evt) => (
+          <div key={evt.id} className="relative flex flex-col gap-0.5">
+            <div className="absolute -left-6 top-0.5 p-1 bg-white rounded-full border border-gray-200 shadow-xs">
+              {evt.icon}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-sm text-[var(--color-text)]">{event.title}</span>
-              {event.date && <span className="text-xs text-[var(--color-text-subtle)]">{formatDate(event.date)}</span>}
+              <span className="font-medium text-sm text-gray-900">{evt.title}</span>
+              <span className="text-xs text-gray-400">
+                {evt.date ? new Date(evt.date).toLocaleDateString('es-CO') : ''}
+              </span>
             </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{event.description}</p>
-          </li>
+            <p className="text-xs text-gray-500">{evt.description}</p>
+          </div>
         ))}
-      </ol>
+      </div>
     </div>
   );
 };

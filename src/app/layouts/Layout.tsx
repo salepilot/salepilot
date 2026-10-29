@@ -1,78 +1,89 @@
-import { Fragment, useState, useRef, useEffect } from 'react';
-import type { ReactNode } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BrandLogo, SmartLink } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
+import { SmartLink } from '@/shared/ui';
 import {
   LayoutDashboard,
   MessageSquareText,
   ShoppingBag,
+  Users,
+  Bot,
+  Settings,
   CreditCard,
   HelpCircle,
+  Activity,
   Menu,
   LogOut,
+  Palette,
   Sun,
   Moon,
+  ChevronLeft,
+  ChevronRight,
   WifiOff,
-  KeyRound,
+  UserCheck,
+  Store,
 } from 'lucide-react';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, Sheet, Button, Avatar } from '@/shared/ui';
-import { BusinessSwitcher, useAuth } from '@/features/auth';
-import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
+import { useAuth } from '@/features/auth';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { DesktopSidebar } from './DesktopSidebar';
-import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 
-const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: '/', labelKey: 'layout.nav.home', icon: LayoutDashboard },
-  { path: '/conversations', labelKey: 'layout.nav.chats', icon: MessageSquareText },
-  { path: '/orders', labelKey: 'layout.nav.orders', icon: ShoppingBag },
-];
-
-const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
-  owner: 'layout.roles.owner',
-  admin: 'layout.roles.admin',
-  agent: 'layout.roles.agent',
-  manager: 'layout.roles.manager',
-  viewer: 'layout.roles.viewer',
-};
-
-interface AppLayoutProps {
-  children?: ReactNode;
+interface NavItem {
+  path: string;
+  name: string;
+  label: string;
+  icon: React.ElementType;
+  roles?: string[]; // Allowed roles (if omitted, accessible by all)
 }
 
-export const AppLayout = ({ children }: AppLayoutProps) => {
-  const { t } = useTranslation();
+const PRIMARY_MOBILE_NAV: NavItem[] = [
+  { path: '/', name: 'navigation.dashboard', label: 'Inicio', icon: LayoutDashboard },
+  { path: '/conversations', name: 'navigation.conversations', label: 'Chats', icon: MessageSquareText },
+  { path: '/catalog', name: 'navigation.catalog', label: 'Pedidos', icon: ShoppingBag },
+];
+
+const ALL_SIDEBAR_NAV: NavItem[] = [
+  { path: '/', name: 'navigation.dashboard', label: 'Inicio', icon: LayoutDashboard },
+  { path: '/conversations', name: 'navigation.conversations', label: 'Chats', icon: MessageSquareText },
+  { path: '/catalog', name: 'navigation.catalog', label: 'Pedidos', icon: ShoppingBag },
+  { path: '/contacts', name: 'navigation.contacts', label: 'Contactos', icon: Users },
+  { path: '/bots', name: 'navigation.bots', label: 'Bot', icon: Bot, roles: ['owner', 'admin'] },
+  { path: '/settings', name: 'navigation.settings', label: 'Canales', icon: Settings, roles: ['owner', 'admin'] },
+  { path: '/team', name: 'navigation.team', label: 'Equipo', icon: UserCheck, roles: ['owner', 'admin'] },
+  { path: '/store-settings', name: 'navigation.store_settings', label: 'Tienda', icon: Store, roles: ['owner', 'admin', 'viewer'] },
+  { path: '/subscription', name: 'navigation.subscription', label: 'Plan', icon: CreditCard, roles: ['owner', 'admin'] },
+  { path: '/help', name: 'navigation.help', label: 'Ayuda', icon: HelpCircle },
+  { path: '/health', name: 'navigation.health', label: 'Estado', icon: Activity, roles: ['owner', 'admin'] },
+  { path: '/ui', name: 'navigation.design_system', label: 'Design System', icon: Palette },
+];
+
+const ROLE_DISPLAY_NAMES: Record<string, string> = {
+  owner: 'Propietario',
+  admin: 'Administrador',
+  agent: 'Agente',
+  manager: 'Gerente',
+  viewer: 'Visualizador',
+};
+
+export const Layout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { resolvedTheme, setThemeMode } = useTheme();
-  const { logout, user, clearPostAuthPath } = useAuth();
+  const { themeMode, setThemeMode } = useTheme();
+  const { logout, user } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const { isOffline } = useRouteFocusAndTitle();
   useRealtimeSync();
-
-  // Ya se llegó al panel: el destino «justo después de iniciar sesión» deja de aplicar.
-  useEffect(() => {
-    clearPostAuthPath();
-  }, [clearPostAuthPath]);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // eslint-disable-next-line i18next/no-literal-string -- identificador de rol (mínimo privilegio), no es texto visible
-  const currentUserRole: string = user?.role ?? 'viewer';
-  const roleLabelKey = ROLE_LABEL_KEYS[currentUserRole];
-  const roleLabel = roleLabelKey ? t(roleLabelKey) : currentUserRole;
-  const userName = user?.fullName || t('layout.userFallback');
+  const currentUserRole = (user?.role || 'admin') as string;
 
   const toggleTheme = () => {
-    setThemeMode(resolvedTheme === 'light' ? 'dark' : 'light');
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light');
   };
 
   // Close user dropdown on outside click
@@ -82,15 +93,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         setIsUserMenuOpen(false);
       }
     };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsUserMenuOpen(false);
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const isRoleAllowed = (allowedRoles?: string[]) => {
@@ -101,7 +105,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     return false;
   };
 
-  const filteredNavItems = ALL_NAV_ITEMS.filter((item) => isRoleAllowed(item.roles));
+  const filteredNavItems = ALL_SIDEBAR_NAV.filter((item) => isRoleAllowed(item.roles));
 
   const secondaryMobileItems = filteredNavItems.filter(
     (item) => !PRIMARY_MOBILE_NAV.some((p) => p.path === item.path)
@@ -115,18 +119,18 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   };
 
   const getPageTitle = (path: string) => {
-    const match = ALL_NAV_ITEMS.find((item) => item.path === path || (item.path !== '/' && path.startsWith(item.path)));
-    return t(match ? match.labelKey : 'layout.nav.home');
+    const match = ALL_SIDEBAR_NAV.find((item) => item.path === path || (item.path !== '/' && path.startsWith(item.path)));
+    return match ? match.label : 'Inicio';
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
+    <div className="flex flex-col min-h-[100dvh] bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
       {/* Accessible Skip to Content Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[var(--color-primary)] focus:text-[var(--color-primary-contrast)] focus:rounded-xl focus:font-bold focus:shadow-2xl focus:outline-none"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[var(--color-primary)] focus:text-white focus:rounded-xl focus:font-bold focus:shadow-2xl focus:outline-none"
       >
-        {t('layout.skipToContent')}
+        Saltar al contenido principal
       </a>
 
       {/* Account Status & Offline Banners (Reserved Top Banner Slot) */}
@@ -134,34 +138,111 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         {isOffline && (
           <div
             role="alert"
-            className="bg-amber-700 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
+            className="bg-amber-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
           >
-            <WifiOff size={16} aria-hidden="true" />
-            <span>{t('layout.offlineBanner')}</span>
+            <WifiOff size={16} />
+            <span>Sin conexión a Internet. Operando en modo fuera de línea.</span>
           </div>
         )}
         <RealtimeStatusBanner />
         <TrialManagerBanner />
-        <SetupProgressBanner />
       </div>
 
-      <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
+      <div className="flex flex-1 w-full min-h-0 relative">
         {/* Desktop Sidebar (>= 1024px) */}
-        <DesktopSidebar
-          isOpen={isSidebarOpen}
-          onToggle={toggleSidebar}
-          pathname={location.pathname}
-          isRoleAllowed={isRoleAllowed}
-        />
+        <aside
+          aria-label="Navegación lateral"
+          className={`hidden lg:flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] transition-all duration-300 z-20 shrink-0 ${
+            isSidebarOpen ? 'w-64' : 'w-20'
+          }`}
+        >
+          {/* Sidebar Header */}
+          <div className="h-16 px-4 border-b border-[var(--color-border)] flex items-center justify-between">
+            <SmartLink to="/" className="flex items-center gap-3 overflow-hidden">
+              <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] text-white font-black flex items-center justify-center shrink-0 shadow-md">
+                SP
+              </div>
+              {isSidebarOpen && (
+                <div className="min-w-0">
+                  <span className="font-extrabold text-base tracking-tight text-[var(--color-text)] block truncate">
+                    SalePilot
+                  </span>
+                  <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block truncate">
+                    Panel de Ventas
+                  </span>
+                </div>
+              )}
+            </SmartLink>
+
+            <button
+              onClick={toggleSidebar}
+              aria-label={isSidebarOpen ? 'Colapsar menú lateral' : 'Expandir menú lateral'}
+              className="p-2 rounded-xl hover:bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] transition-colors"
+            >
+              {isSidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+            </button>
+          </div>
+
+          {/* User Role Badge in Sidebar */}
+          {isSidebarOpen && (
+            <div className="mx-3 mt-3 p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">Rol activo:</span>
+              <span className="px-2 py-0.5 bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold text-[11px] rounded-full">
+                {ROLE_DISPLAY_NAMES[currentUserRole] || currentUserRole}
+              </span>
+            </div>
+          )}
+
+          {/* Sidebar Navigation Items */}
+          <nav aria-label="Navegación principal de escritorio" className="flex-1 overflow-y-auto p-3 space-y-1">
+            {filteredNavItems.map((item) => {
+              const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
+              return (
+                <SmartLink
+                  key={item.path}
+                  to={item.path}
+                  title={!isSidebarOpen ? item.label : undefined}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all min-h-[44px] ${
+                    isActive
+                      ? 'bg-[var(--color-primary)] text-white font-bold shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <item.icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-[var(--color-text-muted)]'}`} />
+                  {isSidebarOpen && <span className="truncate">{item.label}</span>}
+                </SmartLink>
+              );
+            })}
+          </nav>
+
+          {/* Sidebar Footer Logout */}
+          <div className="p-3 border-t border-[var(--color-border)]">
+            <button
+              onClick={handleLogout}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors min-h-[44px] ${
+                !isSidebarOpen ? 'justify-center' : ''
+              }`}
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-5 h-5 shrink-0" />
+              {isSidebarOpen && <span>Cerrar sesión</span>}
+            </button>
+          </div>
+        </aside>
 
         {/* Main Section */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Header Bar */}
-          <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
+          <header className="h-16 bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-20 shadow-xs">
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
-                <BrandLogo variant="full" className="h-8 w-[132px]" alt={t('common.appName')} />
+                <div className="w-8 h-8 rounded-lg bg-[var(--color-primary)] text-white font-black flex items-center justify-center text-sm shadow-xs">
+                  SP
+                </div>
+                <span className="font-extrabold text-sm text-[var(--color-text)] truncate">
+                  SalePilot
+                </span>
               </div>
 
               <div className="hidden lg:block min-w-0">
@@ -171,18 +252,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               </div>
             </div>
 
-            <BusinessSwitcher />
-
             {/* Header Right Actions: Theme Selector & User Menu */}
-            <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
-                aria-label={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
-                aria-pressed={resolvedTheme === 'dark'}
+                aria-label={`Cambiar a tema ${themeMode === 'light' ? 'oscuro' : 'claro'}`}
                 className="p-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
-                {resolvedTheme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+                {themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}
               </button>
 
               {/* Desktop User Dropdown Menu */}
@@ -190,17 +268,16 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   aria-expanded={isUserMenuOpen}
-                  aria-label={t('layout.userMenu')}
-                  aria-haspopup="true"
+                  aria-label="Menú de usuario"
                   className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] bg-[var(--color-surface)]"
                 >
-                  <Avatar name={userName} size="sm" />
+                  <Avatar name={user?.name || user?.fullName || 'Usuario'} size="sm" />
                   <div className="hidden sm:block text-left min-w-0 pr-1">
                     <p className="text-xs font-bold text-[var(--color-text)] truncate max-w-[120px]">
-                      {userName}
+                      {user?.name || user?.fullName || 'Usuario'}
                     </p>
                     <p className="text-[10px] font-semibold text-[var(--color-primary)] capitalize">
-                      {roleLabel}
+                      {ROLE_DISPLAY_NAMES[currentUserRole] || currentUserRole}
                     </p>
                   </div>
                 </button>
@@ -209,31 +286,17 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 {isUserMenuOpen && (
                   <div className="absolute right-0 mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl p-2 z-50 space-y-1">
                     <div className="p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] mb-1">
-                      <p className="text-xs font-bold text-[var(--color-text)] truncate">{user?.fullName}</p>
+                      <p className="text-xs font-bold text-[var(--color-text)] truncate">{user?.name || user?.fullName}</p>
                       <p className="text-[11px] text-[var(--color-text-muted)] truncate">{user?.email}</p>
                     </div>
 
                     <SmartLink
-                      to="/billing"
+                      to="/subscription"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
                       <CreditCard size={16} className="text-[var(--color-text-muted)]" />
-                      <span>{t('layout.planAndBilling')}</span>
-                    </SmartLink>
-
-                    <SetupGuideMenuLink
-                      onNavigate={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    />
-
-                    <SmartLink
-                      to="/acceso/metodos"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    >
-                      <KeyRound size={16} className="text-[var(--color-text-muted)]" />
-                      <span>{t('layout.accessMethods')}</span>
+                      <span>Plan y suscripción</span>
                     </SmartLink>
 
                     <SmartLink
@@ -242,7 +305,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
                       <HelpCircle size={16} className="text-[var(--color-text-muted)]" />
-                      <span>{t('layout.helpCenter')}</span>
+                      <span>Centro de ayuda</span>
                     </SmartLink>
 
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
@@ -251,7 +314,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors"
                       >
                         <LogOut size={16} />
-                        <span>{t('layout.logout')}</span>
+                        <span>Cerrar sesión</span>
                       </button>
                     </div>
                   </div>
@@ -266,8 +329,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             tabIndex={-1}
             className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
           >
-            {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
-            <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
+            <Outlet />
           </main>
         </div>
       </div>
@@ -276,20 +338,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       <Sheet
         isOpen={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
-        title={t('layout.moreOptions')}
+        title="Más Opciones"
       >
         <div className="space-y-4 pt-1">
           {/* User Profile Card inside Mobile Sheet */}
           <div className="p-3.5 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
-              <Avatar name={userName} size="md" />
+              <Avatar name={user?.name || user?.fullName || 'Usuario'} size="md" />
               <div className="min-w-0">
-                <p className="font-bold text-sm text-[var(--color-text)] truncate">{userName}</p>
-                <p className="text-xs text-[var(--color-text-muted)] truncate">{user?.email}</p>
+                <p className="font-bold text-sm text-[var(--color-text)] truncate">{user?.name || user?.fullName || 'Usuario'}</p>
+                <p className="text-xs text-[var(--color-text-muted)] truncate">{user?.email || 'admin@salepilot.com'}</p>
               </div>
             </div>
             <span className="px-2.5 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-full text-xs font-bold shrink-0">
-              {roleLabel}
+              {ROLE_DISPLAY_NAMES[currentUserRole] || currentUserRole}
             </span>
           </div>
 
@@ -309,31 +371,17 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   }`}
                 >
                   <item.icon className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" />
-                  <span className="text-xs font-semibold truncate">{t(item.labelKey)}</span>
+                  <span className="text-xs font-semibold truncate">{item.label}</span>
                 </SmartLink>
               );
             })}
           </div>
 
-          <SetupGuideMenuLink
-            onNavigate={() => setIsMoreOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
-          />
-
-          <SmartLink
-            to="/acceso/metodos"
-            onClick={() => setIsMoreOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px]"
-          >
-            <KeyRound className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
-            <span className="text-xs font-semibold truncate">{t('layout.accessMethods')}</span>
-          </SmartLink>
-
           {/* Logout Action */}
           <div className="pt-2 border-t border-[var(--color-border)]">
             <Button fullWidth variant="danger" size="md" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-1.5" />
-              <span>{t('layout.logout')}</span>
+              <span>Cerrar sesión</span>
             </Button>
           </div>
         </div>
@@ -341,7 +389,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Mobile Fixed Bottom Navigation Bar (< 1024px) */}
       <nav
-        aria-label={t('layout.mobileNavLabel')}
+        aria-label="Navegación inferior móvil"
         className="lg:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
       >
         {PRIMARY_MOBILE_NAV.map((item) => {
@@ -357,7 +405,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               }`}
             >
               <item.icon className="w-5 h-5" />
-              <span className="text-[11px] leading-none">{t(item.labelKey)}</span>
+              <span className="text-[11px] leading-none">{item.label}</span>
             </SmartLink>
           );
         })}
@@ -371,35 +419,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           }`}
         >
           <Menu className="w-5 h-5" />
-          <span className="text-[11px] leading-none">{t('layout.more')}</span>
+          <span className="text-[11px] leading-none">Más</span>
         </button>
       </nav>
     </div>
   );
 };
-
-interface AuthLayoutProps {
-  children?: ReactNode;
-}
-
-export const AuthLayout = ({ children }: AuthLayoutProps) => {
-  const { t } = useTranslation();
-  useRouteFocusAndTitle();
-
-  return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
-      <header className="flex justify-center px-4 py-8">
-        <SmartLink to="/" className="flex items-center gap-3" aria-label={t('common.appName')}>
-          <BrandLogo variant="full" className="h-12 w-[200px]" />
-        </SmartLink>
-      </header>
-      <main className="flex w-full flex-1 items-start justify-center px-4 pb-8">
-        <div className="w-full max-w-[480px]">
-          {children ?? <Outlet />}
-        </div>
-      </main>
-    </div>
-  );
-};
-
-export const Layout = AppLayout;

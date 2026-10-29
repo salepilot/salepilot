@@ -11,7 +11,6 @@ export default defineConfig((env) =>
         setupFiles: ['./src/test/setup.ts'],
         include: ['src/test/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
         isolate: true,
-        testTimeout: 15000,
         coverage: {
           provider: 'v8',
           reporter: ['text', 'json-summary', 'html'],

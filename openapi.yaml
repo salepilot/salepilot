@@ -1,0 +1,136 @@
+openapi: 3.0.3
+info:
+  title: SalePilot Multi-Tenant WhatsApp Bot SaaS API
+  version: 1.0.0
+  description: OpenAPI contract for SalePilot conversational sales bot platform.
+paths:
+  /api/leads:
+    get:
+      summary: List conversation leads
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Lead'
+  /api/products:
+    get:
+      summary: List catalog products
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+  /api/bots/config:
+    get:
+      summary: Get bot configuration
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfig'
+    post:
+      summary: Update bot configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotConfig'
+      responses:
+        '200':
+          description: Updated successfully
+  /api/billing/subscription:
+    get:
+      summary: Get current subscription
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+  /api/billing/upgrade:
+    post:
+      summary: Upgrade subscription plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plan:
+                  type: string
+                  enum: [starter, pro, business]
+              required: [plan]
+      responses:
+        '200':
+          description: Upgraded successfully
+  /api/system/archive:
+    post:
+      summary: Archive old conversations
+      responses:
+        '200':
+          description: Archived successfully
+
+components:
+- schemas:
+  Lead:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      lastMessage:
+        type: string
+      status:
+        type: string
+        enum: [active, closed]
+    required: [id, name, lastMessage, status]
+  Product:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      sku:
+        type: string
+      price:
+        type: number
+      stock:
+        type: number
+    required: [id, name, sku, price, stock]
+  BotConfig:
+    type: object
+    properties:
+      welcomeMessage:
+        type: string
+      aiTone:
+        type: string
+      autoReplyEnabled:
+        type: boolean
+    required: [welcomeMessage]
+  Subscription:
+    type: object
+    properties:
+      plan:
+        type: string
+        enum: [starter, pro, business]
+      status:
+        type: string
+        enum: [active, past_due, canceled]
+      nextBillingDate:
+        type: string
+    required: [plan, status, nextBillingDate]

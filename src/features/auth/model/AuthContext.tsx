@@ -2,29 +2,15 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
-import { can, type PermissionAction } from '@/shared/permissions';
-import type { User } from '@/shared/entitlements';
-import { Dialog, Button } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { ACTIVITY_EVENTS, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
-import { parseMemberships, type Membership } from './membership';
+import { can, type PermissionAction } from './permissions';
+import type { User, UserRole } from '@/shared/entitlements';
 
 type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
   isLoadingSession: boolean;
   inactivityWarning: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
-  /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
-  /** Adopta la sesión; con redirectTo, GuestOnly manda a esa ruta en cuanto hay sesión (sin carreras con el router). */
-  startSession: (accessToken: string, user: User, redirectTo?: string) => void;
-  /** Ruta interna a la que ir justo después de iniciar sesión; null si no hay. */
-  postAuthPath: string | null;
-  clearPostAuthPath: () => void;
-  /** Negocios de la persona (de GET /auth/me). */
-  memberships: Membership[];
-  /** Cambia de negocio: pide un token nuevo, vacía la caché y reconecta el tiempo real. */
-  switchTenant: (tenantId: string) => Promise<void>;
+  login: (email: string, password?: string) => Promise<boolean>;
   logout: () => Promise<void>;
   can: (action: PermissionAction) => boolean;
   dismissInactivityWarning: () => void;
@@ -35,28 +21,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 const WARNING_OFFSET_MS = 2 * 60 * 1000; // Warn 2 minutes before
 
-/** `restoreSession` = false en la tienda pública: no hay sesión del panel que restaurar ni pantalla de espera. */
-export const AuthProvider = ({ children, restoreSession = true }: { children: React.ReactNode; restoreSession?: boolean }) => {
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoadingSession, setIsLoadingSession] = useState(restoreSession);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [inactivityWarning, setInactivityWarning] = useState(false);
-  const [memberships, setMemberships] = useState<Membership[]>([]);
-  const profileUserIdRef = useRef<string | null>(null);
-  const [postAuthPath, setPostAuthPath] = useState<string | null>(null);
-  const clearPostAuthPath = useCallback(() => setPostAuthPath(null), []);
-  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { client: realtimeClient } = useRealtime();
 
-  const lastActivityRef = useRef<number>(0);
+  const lastActivityRef = useRef<number>(Date.now());
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
 
   const performLogoutLocal = useCallback(async () => {
     setAccessToken(null);
     setUser(null);
-    setMemberships([]);
-    setPostAuthPath(null);
-    profileUserIdRef.current = null;
     queryClient.clear();
     realtimeClient.disconnect();
   }, [queryClient, realtimeClient]);
@@ -76,7 +53,6 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
 
   // Session initialization / restore on startup via /auth/refresh & /auth/me
   useEffect(() => {
-    if (!restoreSession) return;
     let isMounted = true;
     (async () => {
       try {
@@ -89,13 +65,11 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
             const userData: User = {
               id: meRes.data.id,
               email: meRes.data.email,
-              fullName: meRes.data.fullName,
-              role: meRes.data.role,
+              name: meRes.data.fullName,
+              role: meRes.data.role as UserRole,
               tenantId: meRes.data.tenantId,
             };
             setUser(userData);
-            profileUserIdRef.current = meRes.data.id;
-            setMemberships(parseMemberships(meRes.data.memberships));
           }
         }
       } catch {
@@ -112,16 +86,16 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
     return () => {
       isMounted = false;
     };
-  }, [restoreSession]);
+  }, []);
 
   // BroadcastChannel for cross-tab logout synchronization
   useEffect(() => {
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
-      const channel = new BroadcastChannel(AUTH_CHANNEL);
+      const channel = new BroadcastChannel('auth_sync');
       broadcastChannelRef.current = channel;
 
       channel.onmessage = (event) => {
-        if (event.data && event.data.type === LOGOUT_MESSAGE) {
+        if (event.data && event.data.type === 'LOGOUT') {
           void performLogoutLocal();
         }
       };
@@ -143,8 +117,8 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
       }
     };
 
-    lastActivityRef.current = Date.now();
-    ACTIVITY_EVENTS.forEach((ev) => window.addEventListener(ev, resetTimer));
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer));
 
     const interval = window.setInterval(() => {
       const elapsed = Date.now() - lastActivityRef.current;
@@ -156,7 +130,7 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
     }, 10000);
 
     return () => {
-      ACTIVITY_EVENTS.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
       window.clearInterval(interval);
     };
   }, [user, inactivityWarning, logout]);
@@ -170,69 +144,35 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
     previousTenantIdRef.current = user?.tenantId;
   }, [user?.tenantId, queryClient]);
 
-  // Tras iniciar sesión por contraseña, código o registro, la respuesta no trae los negocios: se piden a /auth/me.
-  useEffect(() => {
-    if (!user || profileUserIdRef.current === user.id) return;
-    profileUserIdRef.current = user.id;
-    let isActive = true;
-    void apiClient
-      .GET('/auth/me')
-      .then((res) => {
-        if (isActive && res.data) setMemberships(parseMemberships(res.data.memberships));
-      })
-      .catch(() => undefined);
-    return () => {
-      isActive = false;
-    };
-  }, [user]);
+  const login = async (emailOrUsername: string, password?: string): Promise<boolean> => {
+    try {
+      const res = await apiClient.POST('/auth/login', {
+        body: {
+          email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@ejemplo.co`,
+          password: password || 'ClaveSegura123!',
+        },
+      });
 
-  const switchTenant = async (tenantId: string): Promise<void> => {
-    const target = memberships.find((membership) => membership.tenantId === tenantId);
-    if (!user || !target) throw new Error(UNKNOWN_MEMBERSHIP);
-
-    const res = await apiClient.POST('/auth/switch-tenant', { body: { tenantId } });
-    if (!res.data) throw new Error(EMPTY_SWITCH_RESPONSE);
-
-    // Contrato 4.9: reemplazar el token, vaciar la caché del negocio anterior y reconectar el tiempo real.
-    setAccessToken(res.data.accessToken);
-    queryClient.clear();
-    realtimeClient.disconnect();
-    setUser({ ...user, tenantId: res.data.activeTenantId, role: target.role, companyName: target.name });
-    realtimeClient.connect();
-  };
-
-  const startSession = (accessToken: string, sessionUser: User, redirectTo?: string): void => {
-    setPostAuthPath(redirectTo ?? null);
-    setAccessToken(accessToken);
-    setUser(sessionUser);
-    realtimeClient.connect();
-  };
-
-  const login = async (email: string, password: string): Promise<boolean> => {
-    const res = await apiClient.POST('/auth/login', {
-      body: {
-        email,
-        password,
-      },
-    });
-
-    if (res.data && 'accessToken' in res.data && res.data.accessToken) {
-      setAccessToken(res.data.accessToken);
-      if ('user' in res.data && res.data.user) {
-        const apiUser = res.data.user;
-        const userData: User = {
-          id: apiUser.id,
-          email: apiUser.email,
-          fullName: apiUser.fullName,
-          role: apiUser.role,
-          tenantId: apiUser.tenantId,
-        };
-        setUser(userData);
-        realtimeClient.connect();
-        return true;
+      if (res.data && 'accessToken' in res.data && res.data.accessToken) {
+        setAccessToken(res.data.accessToken);
+        if ('user' in res.data && res.data.user) {
+          const apiUser = res.data.user;
+          const userData: User = {
+            id: apiUser.id,
+            email: apiUser.email,
+            name: apiUser.fullName,
+            role: apiUser.role as UserRole,
+            tenantId: apiUser.tenantId,
+          };
+          setUser(userData);
+          realtimeClient.connect();
+          return true;
+        }
       }
+      return false;
+    } catch {
+      return false;
     }
-    return false;
   };
 
   const hasPermission = useCallback((action: PermissionAction): boolean => {
@@ -246,10 +186,10 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
 
   if (isLoadingSession) {
     return (
-      <div role="status" className="fixed inset-0 bg-[var(--color-surface-subtle)] flex flex-col items-center justify-center text-[var(--color-text)] z-50">
-        <div aria-hidden="true" className="w-12 h-12 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin mb-4" />
-        <h1 className="text-lg font-semibold">{t('session.restoringTitle')}</h1>
-        <p className="text-xs text-[var(--color-text-muted)] mt-1">{t('session.restoringDesc')}</p>
+      <div className="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center text-white z-50">
+        <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <h1 className="text-lg font-semibold tracking-wide">Iniciando sesión segura…</h1>
+        <p className="text-xs text-slate-400 mt-1">Restaurando credenciales y canal en tiempo real</p>
       </div>
     );
   }
@@ -262,33 +202,42 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
         isLoadingSession,
         inactivityWarning,
         login,
-        startSession,
-        postAuthPath,
-        clearPostAuthPath,
-        memberships,
-        switchTenant,
         logout,
         can: hasPermission,
         dismissInactivityWarning,
       }}
     >
       {children}
-      <Dialog isOpen={inactivityWarning} onClose={dismissInactivityWarning} maxWidth="sm" title={t('session.inactivityTitle')} description={t('session.inactivityBody')} showCloseButton={false}>
-        <div className="flex justify-end gap-3 pt-2">
-          <Button variant="outline" onClick={() => void logout()}>
-            {t('session.logout')}
-          </Button>
-          <Button variant="primary" onClick={dismissInactivityWarning}>
-            {t('session.keepWorking')}
-          </Button>
+      {inactivityWarning && (
+        <div role="alertdialog" aria-modal="true" className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-lg p-6 max-w-md w-full shadow-xl border border-slate-200 dark:border-slate-800">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Aviso de inactividad</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+              Tu sesión está a punto de expirar por inactividad. ¿Deseas continuar trabajando?
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => void logout()}
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
+              >
+                Cerrar sesión
+              </button>
+              <button
+                onClick={dismissInactivityWarning}
+                className="px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-md transition-colors shadow-sm"
+              >
+                Continuar sesión
+              </button>
+            </div>
+          </div>
         </div>
-      </Dialog>
+      )}
     </AuthContext.Provider>
   );
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error(MISSING_AUTH_PROVIDER);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 };

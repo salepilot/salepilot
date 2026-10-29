@@ -5,7 +5,6 @@ export interface FormFieldProps {
   hint?: React.ReactNode;
   error?: string | React.ReactNode;
   required?: boolean;
-  /** Id del control hijo; si se omite se usa el id del hijo o uno generado. */
   htmlFor?: string;
   children: React.ReactElement<{
     id?: string | undefined;

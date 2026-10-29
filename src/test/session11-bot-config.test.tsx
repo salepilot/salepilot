@@ -8,7 +8,7 @@ expect.extend(matchers);
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
-import { SimulatorHarness } from './botSimulatorHarness';
+import { BotSimulator } from '@/features/bot/components/BotSimulator';
 import { CharCounter } from '@/features/bot/components/CharCounter';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
 
@@ -53,7 +53,6 @@ describe('Sesión 11 - Configuración del Bot', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
-    localStorage.clear();
     queryClient = createTestQueryClient();
     vi.clearAllMocks();
   });
@@ -78,19 +77,19 @@ describe('Sesión 11 - Configuración del Bot', () => {
     expect(screen.getByDisplayValue('Asistente Test')).toBeInTheDocument();
 
     // Switch tab using tab button
-    const tab2 = screen.getByRole('tab', { name: /2. Reglas del negocio/i });
+    const tab2 = screen.getByRole('tab', { name: /2. Reglas del Negocio/i });
     fireEvent.click(tab2);
     expect(screen.getByDisplayValue('Envíos en 2-4 días hábiles.')).toBeInTheDocument();
 
-    const tab3 = screen.getByRole('tab', { name: /3. Traspaso a una persona/i });
+    const tab3 = screen.getByRole('tab', { name: /3. Traspaso a Humano/i });
     fireEvent.click(tab3);
     expect(screen.getByText('asesor')).toBeInTheDocument();
 
-    const tab4 = screen.getByRole('tab', { name: /4. Respuestas y plantillas/i });
+    const tab4 = screen.getByRole('tab', { name: /4. Respuestas y Plantillas/i });
     fireEvent.click(tab4);
     expect(screen.getByText('/envio')).toBeInTheDocument();
 
-    const tab5 = screen.getByRole('tab', { name: /5. Límites/i });
+    const tab5 = screen.getByRole('tab', { name: /5. Guardrails/i });
     fireEvent.click(tab5);
     expect(screen.getByText('política')).toBeInTheDocument();
   });
@@ -124,13 +123,13 @@ describe('Sesión 11 - Configuración del Bot', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText(/Modo de solo lectura/i)).toBeInTheDocument();
+    expect(screen.getByText(/Modo Solo Lectura/i)).toBeInTheDocument();
     expect(screen.getByDisplayValue('Asistente Test')).toBeDisabled();
   });
 
   it('BotSimulator processes user messages and triggers handoff/discount logic', async () => {
     render(
-      <SimulatorHarness
+      <BotSimulator
         config={{
           botName: 'Bot Demo',
           tone: 'cercano',
@@ -139,7 +138,6 @@ describe('Sesión 11 - Configuración del Bot', () => {
           shippingPolicy: 'Envíos gratis.',
           returnPolicy: '30 días.',
           outsideHoursMessage: 'Fuera de horario.',
-          businessHours: { enabled: true, timezone: 'America/Bogota', schedule: [] },
           autoHandoffEnabled: true,
           maxUnansweredMessages: 2,
           handoffTriggers: ['asesor', 'reclamo'],
@@ -154,11 +152,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
     expect(screen.getByText('Bienvenido al simulador.')).toBeInTheDocument();
 
-    const input = screen.getByLabelText(/escribir mensaje/i);
+    const input = screen.getByLabelText('Mensaje para el simulador de bot');
 
     // 1. Send handoff trigger
     fireEvent.change(input, { target: { value: 'Quiero hablar con un asesor' } });
-    const sendBtn = screen.getByRole('button', { name: /enviar/i });
+    const sendBtn = screen.getByLabelText('Enviar mensaje simulado');
     fireEvent.click(sendBtn);
 
     await waitFor(() => {

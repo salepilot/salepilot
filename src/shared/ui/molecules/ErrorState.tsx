@@ -3,16 +3,12 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '../atoms/Button';
 
 import { useTranslation } from '@/shared/i18n';
-import { getRequestId } from '@/shared/api/errors';
-import { ApiError } from '@/shared/api/client';
-import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
 
 export interface ErrorStateProps {
   title?: string;
   message?: string;
+  description?: string;
   requestId?: string;
-  /** Error de la consulta: de aquí se toma el requestId si no se pasa uno explícito. */
-  error?: unknown;
   onRetry?: () => void;
   className?: string;
 }
@@ -20,26 +16,14 @@ export interface ErrorStateProps {
 export const ErrorState: React.FC<ErrorStateProps> = ({
   title,
   message,
+  description,
   requestId,
-  error,
   onRetry,
   className = '',
 }) => {
   const { t } = useTranslation();
-  const isOnline = useOnlineStatus();
-  const status = error instanceof ApiError ? error.status : undefined;
-  const isServerError = status !== undefined && status >= 500;
-  const displayTitle = title || (!isOnline ? t('errors.offlineTitle') : isServerError ? t('errors.serverTitle') : t('errors.generic'));
-  // El texto depende de la causa: sin conexión, servidor, permiso, límite o fallo de red.
-  const causeMessage = isServerError
-    ? t('errors.server')
-    : status === 403
-      ? t('errors.forbidden')
-      : status === 429
-        ? t('errors.rateLimited')
-        : t('errors.network');
-  const displayMessage = !isOnline ? t('errors.offline') : message || causeMessage;
-  const displayRequestId = requestId ?? getRequestId(error);
+  const displayTitle = title || t('errors.generic');
+  const displayMessage = message || description || t('errors.network');
 
   return (
     <div
@@ -52,9 +36,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       <h3 className="text-base font-semibold text-[var(--color-text)] mb-1">{displayTitle}</h3>
       <p className="text-sm text-[var(--color-text-muted)] max-w-md mb-3">{displayMessage}</p>
 
-      {displayRequestId && (
+      {requestId && (
         <p className="text-xs font-mono text-[var(--color-text-subtle)] bg-[var(--color-surface)] px-2.5 py-1 rounded-md border border-[var(--color-border)] mb-4">
-          {t('errors.requestId')}: {displayRequestId}
+          {t('errors.requestId')}: {requestId}
         </p>
       )}
 

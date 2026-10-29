@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/ban-ts-comment, i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 // @ts-nocheck
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -32,10 +32,6 @@ const mockStoreConfig = {
     phone: '+576013000000',
     supportEmail: 'soporte@tiendamoda.co',
   },
-  pqrChannelUrl: 'https://tiendamoda.co/pqr',
-  termsUrl: 'https://tiendamoda.co/terminos',
-  privacyUrl: 'https://tiendamoda.co/privacidad',
-  assistant: { enabled: true },
 };
 
 const mockProductDetail = {
@@ -327,8 +323,7 @@ describe('Sesión 12D - Ficha de Producto y Carrito', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Carrito de compras' })).toBeDefined();
     expect(screen.getByText('Chaqueta de Cuero Negra')).toBeDefined();
-    // El contrato no trae el nombre de la variante en la línea del carrito: no se inventa uno
-    expect(screen.queryByText(/Opción:/)).toBeNull();
+    expect(screen.getByText('Opción: Talla M')).toBeDefined();
     expect(screen.getAllByText('Ir a pagar').length).toBeGreaterThan(0);
 
     const removeBtn = screen.getByRole('button', { name: /Eliminar Chaqueta de Cuero Negra/i });

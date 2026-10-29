@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { getInternalReturnPath, useAuth } from '@/features/auth';
+import { useAuth } from '@/features/auth';
 import type { UserRole } from '@/shared/entitlements';
 import { ForbiddenPage } from '@/app/pages/ForbiddenPage';
 
@@ -16,22 +16,6 @@ export const RequireAuth = ({ children }: RequireAuthProps) => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  return <>{children}</>;
-};
-
-export const GuestOnly = ({ children }: RequireAuthProps) => {
-  const { isAuthenticated, postAuthPath } = useAuth();
-  const location = useLocation();
-
-  if (isAuthenticated) {
-    return (
-      <Navigate
-        to={postAuthPath ?? getInternalReturnPath(location.state, location.pathname)}
-        replace
-      />
-    );
   }
 
   return <>{children}</>;

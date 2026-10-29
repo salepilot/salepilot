@@ -1,9 +1,8 @@
 openapi: 3.1.0
 info:
   title: Panel de Bots de Ventas y Tienda API
-  version: 0.2 aprobada
-  description: Propuesta aprobada de negocio y técnica para el panel de gestión de bots de ventas, suscripciones y superficie pública de comercio.
-  x-contract-status: aprobada
+  version: 0.1.0
+  description: Contrato de API como fuente de verdad para el panel de gestión de bots de ventas, suscripciones y superficie pública de comercio.
 servers:
   - url: /api/v1
     description: Servidor de API v1
@@ -19,7 +18,6 @@ paths:
       summary: Iniciar sesión con correo y contraseña
       operationId: authLogin
       x-roles: [public]
-      x-consumer: "Front: pantalla Acceso, paso contraseña; API: autentica correo y contraseña."
       security: []
       requestBody:
         required: true
@@ -32,7 +30,7 @@ paths:
                 email:
                   type: string
                   format: email
-                  example: invitado@ejemplo.co
+                  example: carlos.mendoza@ejemplo.co
                 password:
                   type: string
                   format: password
@@ -52,460 +50,174 @@ paths:
                   user:
                     $ref: '#/components/schemas/User'
         '401':
-          description: Credenciales inválidas; el mismo error se usa para correo inexistente y contraseña incorrecta.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: unauthenticated
-                message: No fue posible iniciar sesión con esos datos.
-                requestId: req_auth_401_example
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /auth/otp/request:
-    post:
-      summary: Solicitar un código de acceso por correo
-      operationId: authRequestOtp
-      x-roles: [public]
-      x-consumer: "Front: pantalla Código de acceso; API: valida captcha, límites y entrega de correo."
-      security: []
-      description: >
-        Responde 202 con el mismo cuerpo para correos existentes e inexistentes.
-        El código tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos,
-        admite reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, purpose, captchaToken]
-              properties:
-                email:
-                  type: string
-                  format: email
-                  example: invitado@ejemplo.co
-                purpose:
-                  type: string
-                  const: login
-                  example: login
-                captchaToken:
-                  type: string
-                  example: captcha_token_abc123
-            example:
-              email: invitado@ejemplo.co
-              purpose: login
-              captchaToken: captcha_token_abc123
-      responses:
-        '202':
-          description: Respuesta neutral; no indica si existe una cuenta.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NeutralAuthResponse'
-              example:
-                message: Si el correo puede recibir un código, lo enviaremos.
-        '400':
-          $ref: '#/components/responses/CaptchaFailedError'
-        '429':
-          $ref: '#/components/responses/AuthRateLimitedError'
-        '503':
-          $ref: '#/components/responses/AuthCodeUnavailableError'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /auth/otp/verify:
-    post:
-      summary: Verificar código e iniciar sesión
-      operationId: authVerifyOtp
-      x-roles: [public]
-      x-consumer: "Front: pantalla Código de acceso; API: verifica el código y crea sesión."
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, code, purpose]
-              properties:
-                email:
-                  type: string
-                  format: email
-                  example: invitado@ejemplo.co
-                code:
-                  type: string
-                  pattern: '^[0-9]{6}$'
-                  example: "123456"
-                purpose:
-                  type: string
-                  const: login
-                  example: login
-            example:
-              email: invitado@ejemplo.co
-              code: "123456"
-              purpose: login
-      responses:
-        '200':
-          description: Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly).
-          headers:
-            Set-Cookie:
-              description: Cookie __Secure-refresh (HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth, sin Domain).
-              schema:
-                type: string
-                example: __Secure-refresh=<opaque>; Max-Age=604800; Path=/api/v1/auth; Secure; HttpOnly; SameSite=Lax
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthSession'
-              example:
-                accessToken: <access-token>
-                user:
-                  id: usr_1001
-                  email: invitado@ejemplo.co
-                  fullName: Invitado
-                  role: owner
-                  tenantId: ten_8811
-                  companyName: Modas Medellín
-        '400':
-          $ref: '#/components/responses/AuthCodeInvalidError'
-        '429':
-          $ref: '#/components/responses/AuthRateLimitedError'
+          $ref: '#/components/responses/401Error'
         '422':
           $ref: '#/components/responses/422Error'
 
   /auth/signup:
     post:
-      summary: Solicitar código para registro
+      summary: Registro de nueva empresa / usuario
       operationId: authSignup
       x-roles: [public]
-      x-consumer: "Front: pantalla Registro, paso correo; API: valida captcha y límites, y envía el código. Los términos se aceptan al completar el alta."
       security: []
-      description: >
-        Respuesta 202 neutral; no revela si el correo ya tiene una cuenta. Los códigos de acceso,
-        registro y recuperación tienen 6 dígitos, vencen a los 10 minutos, permiten 5 intentos,
-        admiten reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora. La cuota
-        se aplica igual a correos existentes e inexistentes.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SignupRequest'
-            example:
-              email: invitado@ejemplo.co
-              captchaToken: captcha_token_abc123
-      responses:
-        '202':
-          description: Respuesta neutral; no indica si existe una cuenta.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NeutralAuthResponse'
-              example:
-                message: Si el correo puede recibir un código, lo enviaremos.
-        '400':
-          $ref: '#/components/responses/CaptchaFailedError'
-        '429':
-          $ref: '#/components/responses/AuthRateLimitedError'
-        '503':
-          $ref: '#/components/responses/AuthCodeUnavailableError'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /auth/signup/verify:
-    post:
-      summary: Verificar el código de registro
-      operationId: authVerifySignupCode
-      x-roles: [public]
-      x-consumer: "Front: pantalla Registro, paso Código; API: verifica el código y emite una sesión de registro de un solo uso."
-      security: []
-      description: Código de 6 dígitos, con 10 minutos de vigencia y hasta 5 intentos; un error de código conserva el mismo mensaje para valores incorrectos o vencidos. Emite __Host-signup_session (Max-Age=900, Path=/, Secure, HttpOnly, SameSite=Lax, sin Domain), que se consume al completar el alta.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, code]
+              required: [companyName, fullName, email, password, acceptedTerms, captchaToken]
               properties:
+                companyName:
+                  type: string
+                  example: Modas Medellín S.A.S.
+                fullName:
+                  type: string
+                  example: Carlos Mendoza
                 email:
                   type: string
                   format: email
-                  example: invitado@ejemplo.co
-                code:
-                  type: string
-                  pattern: '^[0-9]{6}$'
-                  example: "123456"
-            example:
-              email: invitado@ejemplo.co
-              code: "123456"
-      responses:
-        '204':
-          description: Código válido; emite cookie HttpOnly de registro, corta y de un solo uso.
-          headers:
-            Set-Cookie:
-              description: Cookie de registro de 15 minutos. El prefijo __Host- requiere Secure, Path=/ y ausencia de Domain.
-              schema:
-                type: string
-                example: __Host-signup_session=<opaque>; Max-Age=900; Path=/; Secure; HttpOnly; SameSite=Lax
-        '400':
-          $ref: '#/components/responses/AuthCodeInvalidError'
-        '429':
-          $ref: '#/components/responses/AuthRateLimitedError'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /auth/signup/complete:
-    post:
-      summary: Completar registro y crear el primer negocio
-      operationId: authCompleteSignup
-      x-roles: [public]
-      x-consumer: "Front: pantalla Registro, paso Datos del negocio; API: crea usuario, negocio, owner y prueba, y crea sesión."
-      security:
-        - SignupSession: []
-      description: >
-        El negocio y el owner se crean solo después de verificar el correo o validar una identidad
-        Google nueva. En ambos casos se requiere aceptación explícita de términos. La cookie de
-        registro se consume únicamente al completar el alta correctamente; la API debe evitar crear
-        registros duplicados si se repite una solicitud con la misma sesión de alta.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [fullName, businessName, acceptTerms]
-              properties:
-                fullName:
-                  type: string
-                  minLength: 1
-                  maxLength: 120
-                  example: Invitado
-                businessName:
-                  type: string
-                  minLength: 1
-                  maxLength: 160
-                  example: Modas Medellín
-                acceptTerms:
-                  type: boolean
-                  const: true
-                  description: Consentimiento explícito; la API registra la versión aceptada y su fecha.
-                  example: true
+                  example: carlos.mendoza@ejemplo.co
                 password:
                   type: string
                   format: password
-                  description: Opcional; puede configurarse luego desde Métodos de acceso.
                   example: ClaveSegura123!
-            example:
-              fullName: Invitado
-              businessName: Modas Medellín
-              acceptTerms: true
-              password: ClaveSegura123!
+                acceptedTerms:
+                  type: boolean
+                  example: true
+                captchaToken:
+                  type: string
+                  example: captcha_token_abc123
       responses:
-        '201':
-          description: Registro completado y sesión iniciada.
-          headers:
-            Set-Cookie:
-              description: Cookie refresh HttpOnly para la sesión creada.
-              schema:
-                type: string
-                example: __Secure-refresh=<opaque>; Max-Age=604800; Path=/api/v1/auth; Secure; HttpOnly; SameSite=Lax
+        '200':
+          description: Respuesta neutral para prevenir enumeración de correos
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthSession'
-              example:
-                accessToken: <access-token>
-                user:
-                  id: usr_1001
-                  email: invitado@ejemplo.co
-                  fullName: Invitado
-                  role: owner
-                  tenantId: ten_8811
-                  companyName: Modas Medellín
-        '401':
-          $ref: '#/components/responses/AuthSignupSessionExpiredError'
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si el correo es válido y no está registrado, recibirás un enlace de verificación.
         '422':
           $ref: '#/components/responses/422Error'
 
-  /auth/google/start:
-    get:
-      summary: Iniciar autenticación con Google
-      operationId: authGoogleStart
-      x-roles: [public]
-      x-consumer: "Front: pantalla Acceso o Registro, acción Continuar con Google; API: inicia OAuth con intent."
-      security: []
-      parameters:
-        - name: intent
-          in: query
-          required: true
-          schema:
-            type: string
-            enum: [login, signup]
-          example: login
-      responses:
-        '302':
-          description: Redirección a Google; no incluye tokens de SalePilot.
-          headers:
-            Location:
-              schema:
-                type: string
-                format: uri
-                example: https://accounts.google.com/o/oauth2/v2/auth?client_id=example
-        '502':
-          $ref: '#/components/responses/AuthProviderError'
-
-  /auth/google/callback:
-    get:
-      summary: Recibir el retorno de autenticación de Google
-      operationId: authGoogleCallback
-      x-roles: [public]
-      x-consumer: "Front: pantalla Retorno de acceso (/acceso/retorno); API: valida OAuth y redirige sin tokens en URL."
-      security: []
-      parameters:
-        - name: code
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Código OAuth de Google, validado únicamente por la API.
-        - name: state
-          in: query
-          required: false
-          schema:
-            type: string
-          description: >
-            State aleatorio, opaco, de corta duración y un solo uso, vinculado a la intención y
-            al retorno permitido. La API valida state antes de aceptar el callback.
-        - name: error
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Error devuelto por el proveedor.
-      responses:
-        '302':
-          description: >
-            Redirige al front con el catálogo cerrado: ok/login, ok/welcome,
-            ok/identity_linked, new/google_signup_required, error/oauth_failed o
-            error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL.
-          headers:
-            Location:
-              schema:
-                type: string
-                example: https://app.ejemplo.co/acceso/retorno?status=ok&reason=login
-            Set-Cookie:
-              description: >
-                En login existente establece cookie refresh HttpOnly; para link conserva la sesión
-                activa. Para identidad Google nueva emite __Host-signup_session de 15 minutos,
-                HttpOnly, Secure, SameSite=Lax, Path=/ y sin Domain; la creación de la cuenta
-                requiere luego aceptación de términos en /auth/signup/complete. El front obtiene
-                el access token tras login por /auth/refresh.
-              schema:
-                type: string
-                example: __Host-signup_session=<opaque>; Max-Age=900; Path=/; Secure; HttpOnly; SameSite=Lax
-        '502':
-          $ref: '#/components/responses/AuthProviderError'
-
-  /auth/forgot-password:
+  /auth/verify-email:
     post:
-      summary: Solicitar recuperación de contraseña por correo
-      operationId: authForgotPassword
+      summary: Verificación de correo electrónico con token
+      operationId: authVerifyEmail
       x-roles: [public]
-      x-consumer: "Front: pantalla Olvidé mi contraseña; API: solicita instrucciones o código sin revelar si existe la cuenta."
       security: []
-      description: >
-        Respuesta 202 neutral para cuentas existentes e inexistentes. Envía en el mismo correo
-        un enlace y un código alternativo de 6 dígitos; el mismo mensaje se devuelve en ambos
-        casos. El código
-        tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos, admite reenvío cada 30 segundos
-        y un máximo de 5 envíos por correo por hora. La cuota se aplica igual a correos existentes
-        e inexistentes.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, captchaToken]
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  example: vtok_9876543210
+      responses:
+        '200':
+          description: Correo verificado correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Correo verificado exitosamente.
+        '400':
+          $ref: '#/components/responses/400Error'
+
+  /auth/resend-verification:
+    post:
+      summary: Reenviar correo de verificación
+      operationId: authResendVerification
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
               properties:
                 email:
                   type: string
                   format: email
                   example: carlos.mendoza@ejemplo.co
-                captchaToken:
-                  type: string
-                  example: captcha_token_abc123
-            example:
-              email: carlos.mendoza@ejemplo.co
-              captchaToken: captcha_token_abc123
       responses:
-        '202':
-          description: Respuesta neutral; no indica si existe una cuenta.
+        '200':
+          description: Respuesta neutral
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NeutralAuthResponse'
-              example:
-                message: Si el correo puede recibir instrucciones, las enviaremos.
-        '400':
-          $ref: '#/components/responses/CaptchaFailedError'
-        '429':
-          $ref: '#/components/responses/AuthRateLimitedError'
-        '503':
-          $ref: '#/components/responses/AuthCodeUnavailableError'
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si la cuenta requiere verificación, se ha reenviado el mensaje.
 
-  /auth/reset-password:
+  /auth/forgot-password:
     post:
-      summary: Establecer nueva contraseña con enlace o código
-      operationId: authResetPassword
+      summary: Solicitar enlace de recuperación de contraseña
+      operationId: authForgotPassword
       x-roles: [public]
-      x-consumer: "Front: pantalla Restablecer contraseña; API: valida enlace o código y actualiza la contraseña."
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              oneOf:
-                - type: object
-                  required: [token, newPassword]
-                  properties:
-                    token:
-                      type: string
-                      example: rtok_1234567890
-                    newPassword:
-                      type: string
-                      format: password
-                      example: NuevaClave2026!
-                - type: object
-                  required: [email, code, newPassword]
-                  properties:
-                    email:
-                      type: string
-                      format: email
-                      example: carlos.mendoza@ejemplo.co
-                    code:
-                      type: string
-                      pattern: '^[0-9]{6}$'
-                      example: "123456"
-                    newPassword:
-                      type: string
-                      format: password
-                      example: NuevaClave2026!
-            examples:
-              resetByLink:
-                value:
-                  token: rtok_1234567890
-                  newPassword: NuevaClave2026!
-              resetByCode:
-                value:
-                  email: carlos.mendoza@ejemplo.co
-                  code: "123456"
-                  newPassword: NuevaClave2026!
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+      responses:
+        '200':
+          description: Respuesta neutral
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Si el correo está registrado, se enviarán las instrucciones.
+
+  /auth/reset-password:
+    post:
+      summary: Establecer nueva contraseña con token
+      operationId: authResetPassword
+      x-roles: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  example: rtok_1234567890
+                newPassword:
+                  type: string
+                  format: password
+                  example: NuevaClave2026!
       responses:
         '200':
           description: Contraseña restablecida
@@ -518,17 +230,12 @@ paths:
                   message:
                     type: string
                     example: Contraseña actualizada correctamente.
-        '400':
-          $ref: '#/components/responses/AuthCodeInvalidError'
-        '422':
-          $ref: '#/components/responses/422Error'
 
   /auth/refresh:
     post:
       summary: Renovar el token de acceso mediante cookie HttpOnly
       operationId: authRefresh
       x-roles: [public]
-      x-consumer: "Front: inicialización de sesión o retorno Google; API: rota refresh y emite access token."
       security: []
       responses:
         '200':
@@ -537,15 +244,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [accessToken, expiresIn]
+                required: [accessToken]
                 properties:
                   accessToken:
                     type: string
                     example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-                  expiresIn:
-                    type: integer
-                    description: Segundos de vigencia del access token desde que se emite.
-                    example: 900
         '401':
           $ref: '#/components/responses/401Error'
 
@@ -554,7 +257,6 @@ paths:
       summary: Cerrar sesión (invalida cookie y token)
       operationId: authLogout
       x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: menú de cuenta; API: invalida la sesión actual."
       responses:
         '200':
           description: Sesión cerrada
@@ -573,194 +275,15 @@ paths:
       summary: Obtener perfil del usuario autenticado
       operationId: authMe
       x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: inicialización de sesión y selector de negocio; API: devuelve perfil, memberships, métodos y onboarding."
       responses:
         '200':
-          description: Perfil actual con pertenencias, métodos de acceso y estado de onboarding.
+          description: Perfil de usuario actual
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthProfile'
-              example:
-                id: usr_1001
-                email: invitado@ejemplo.co
-                fullName: Invitado
-                role: owner
-                tenantId: ten_8811
-                companyName: Modas Medellín
-                memberships:
-                  - tenantId: ten_8811
-                    name: Modas Medellín
-                    role: owner
-                activeTenantId: ten_8811
-                methods:
-                  password: true
-                  google: false
-                  identities: []
-                onboarding:
-                  status: in_progress
+                $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/401Error'
-
-  /auth/switch-tenant:
-    post:
-      summary: Cambiar de negocio activo
-      operationId: authSwitchTenant
-      x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: selector de negocio; API: valida membership y emite un access token para ese tenant."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [tenantId]
-              properties:
-                tenantId:
-                  type: string
-                  example: ten_8811
-            example:
-              tenantId: ten_8811
-      responses:
-        '200':
-          description: Nuevo access token para el negocio activo.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [accessToken, expiresIn, activeTenantId]
-                properties:
-                  accessToken:
-                    type: string
-                    example: <access-token>
-                  expiresIn:
-                    type: integer
-                    description: Segundos de vigencia del access token desde que se emite.
-                    example: 900
-                  activeTenantId:
-                    type: string
-                    example: ten_8811
-              example:
-                accessToken: <access-token>
-                activeTenantId: ten_8811
-        '403':
-          $ref: '#/components/responses/403Error'
-        '401':
-          $ref: '#/components/responses/401Error'
-
-  /auth/password:
-    put:
-      summary: Establecer o cambiar contraseña
-      operationId: authSetPassword
-      x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: pantalla Métodos de acceso; API: establece o cambia contraseña tras reautenticación."
-      description: Para una cuenta autenticada sin contraseña, reauthCode es el código de 6 dígitos solicitado por /auth/forgot-password para el correo de la sesión.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - type: object
-                  required: [newPassword, currentPassword]
-                  properties:
-                    newPassword:
-                      type: string
-                      format: password
-                    currentPassword:
-                      type: string
-                      format: password
-                - type: object
-                  required: [newPassword, reauthCode]
-                  properties:
-                    newPassword:
-                      type: string
-                      format: password
-                    reauthCode:
-                      type: string
-                      pattern: '^[0-9]{6}$'
-                      example: "123456"
-            examples:
-              changeExisting:
-                value:
-                  currentPassword: ClaveActual123!
-                  newPassword: NuevaClave2026!
-              setWithoutPassword:
-                value:
-                  reauthCode: "123456"
-                  newPassword: NuevaClave2026!
-      responses:
-        '204':
-          description: Contraseña establecida o actualizada.
-        '400':
-          $ref: '#/components/responses/AuthCodeInvalidError'
-        '401':
-          $ref: '#/components/responses/401Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /auth/google/link:
-    post:
-      summary: Iniciar vinculación de Google
-      operationId: authGoogleLink
-      x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: pantalla Métodos de acceso, acción Vincular Google; API: genera URL OAuth de vinculación."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [returnTo]
-              properties:
-                returnTo:
-                  type: string
-                  enum: [/acceso/metodos]
-                  example: /acceso/metodos
-            example:
-              returnTo: /acceso/metodos
-      responses:
-        '200':
-          description: URL de autorización para navegar al proveedor; no es un token de SalePilot.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [authorizationUrl]
-                properties:
-                  authorizationUrl:
-                    type: string
-                    format: uri
-                    example: https://accounts.google.com/o/oauth2/v2/auth?client_id=example
-              example:
-                authorizationUrl: https://accounts.google.com/o/oauth2/v2/auth?client_id=example
-        '401':
-          $ref: '#/components/responses/401Error'
-        '502':
-          $ref: '#/components/responses/AuthProviderError'
-
-  /auth/identities/{id}:
-    delete:
-      summary: Desvincular método de acceso
-      operationId: authDeleteIdentity
-      x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: pantalla Métodos de acceso, acción Desconectar; API: elimina identidad si queda otro método de acceso."
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: idn_1001
-      responses:
-        '204':
-          description: Identidad desvinculada.
-        '409':
-          $ref: '#/components/responses/AuthLastMethodError'
-        '401':
-          $ref: '#/components/responses/401Error'
-        '404':
-          $ref: '#/components/responses/404Error'
 
   # ---------------------------------------------------------------------------
   # CONVERSACIONES Y MENSAJES
@@ -780,24 +303,9 @@ paths:
         - name: assignee
           in: query
           required: false
-          description: Identificador del asesor asignado o "unassigned" para conversaciones sin asignación.
           schema:
             type: string
             example: usr_12345
-        - name: sort
-          in: query
-          required: false
-          description: Orden por fecha del último mensaje.
-          schema:
-            type: string
-            enum: [newest, oldest]
-            default: newest
-        - name: unreplied
-          in: query
-          required: false
-          description: Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta.
-          schema:
-            type: boolean
         - name: q
           in: query
           required: false
@@ -953,47 +461,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
-  /conversations/{id}/assignment:
-    patch:
-      summary: Asignar o desasignar una conversación
-      description: Al asignar pasa a agent_active; al desasignar pasa a waiting_agent.
-      operationId: updateConversationAssignment
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: conv_1001
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [assigneeId]
-              properties:
-                assigneeId:
-                  type: [string, "null"]
-                  minLength: 1
-                  example: usr_1002
-      responses:
-        '200':
-          description: Conversación con la asignación actualizada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Conversation'
-        '404':
-          $ref: '#/components/responses/404Error'
-        '409':
-          description: El integrante no está activo o la conversación ya no puede asignarse
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-
   /conversations/{id}/release:
     post:
       summary: Liberar conversación para que vuelva al bot o a la cola
@@ -1037,57 +504,6 @@ paths:
   # ---------------------------------------------------------------------------
   # CONTACTOS
   # ---------------------------------------------------------------------------
-  /orders/{id}/status:
-    patch:
-      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
-      description: >
-        Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled;
-        preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra
-        transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
-      operationId: updateOrderStatus
-      x-roles: [owner, admin, agent]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: ord_9001
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [orderStatus, fromStatus]
-              properties:
-                orderStatus:
-                  type: string
-                  enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
-                fromStatus:
-                  type: string
-                  enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
-                  description: Estado que la persona vio al abrir el pedido; si ya cambió, el servidor responde 409 order_conflict.
-                cancelReason:
-                  type: [string, "null"]
-                trackingNumber:
-                  type: [string, "null"]
-                carrier:
-                  type: [string, "null"]
-      responses:
-        '200':
-          description: Pedido actualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '409':
-          $ref: '#/components/responses/409Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
   /contacts:
     get:
       summary: Listar contactos
@@ -1127,42 +543,6 @@ paths:
                   nextCursor:
                     type: [string, "null"]
 
-    post:
-      summary: Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
-      operationId: createContact
-      x-roles: [owner, admin, agent]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [fullName, phone]
-              properties:
-                fullName:
-                  type: string
-                  maxLength: 120
-                phone:
-                  type: string
-                  example: "+573001234567"
-                email:
-                  type: [string, "null"]
-                  format: email
-                channel:
-                  type: string
-                  enum: [whatsapp, instagram, messenger, webchat]
-      responses:
-        '201':
-          description: Contacto creado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Contact'
-        '409':
-          $ref: '#/components/responses/409Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
   /contacts/{id}:
     get:
       summary: Obtener información detallada del contacto
@@ -1182,70 +562,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contact'
-        '404':
-          $ref: '#/components/responses/404Error'
-
-    patch:
-      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
-      operationId: updateContact
-      x-roles: [owner, admin, agent]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: con_5001
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                tags:
-                  type: array
-                  maxItems: 20
-                  items:
-                    type: string
-                    maxLength: 30
-                notes:
-                  type: [string, "null"]
-                  maxLength: 2000
-      responses:
-        '200':
-          description: Contacto actualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Contact'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '404':
-          $ref: '#/components/responses/404Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /contacts/{id}/erasure:
-    post:
-      summary: Suprimir los datos personales de un contacto (Ley 1581 de 2012) (PROPUESTA 0.2.0)
-      description: >
-        Anonimiza el contacto: borra nombre, teléfono, correo, notas y etiquetas. Los pedidos y mensajes
-        conservan solo lo exigido por ley. No se puede deshacer. Solo owner y admin.
-      operationId: eraseContactData
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: con_5001
-      responses:
-        '204':
-          description: Datos suprimidos
-        '403':
-          $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
 
@@ -1362,119 +678,6 @@ paths:
           $ref: '#/components/responses/403Error'
 
   # ---------------------------------------------------------------------------
-  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
-  # ---------------------------------------------------------------------------
-  /bot-config/simulate:
-    post:
-      summary: Probar el bot con una configuración sin guardar y respuestas de IA con datos reales de la tienda
-      description: >
-        El servidor arma la respuesta con el borrador recibido y el catálogo real; no guarda la configuración, no
-        escribe a clientes y descuenta del límite `ai_tokens`. Requiere la función `bot.simulator.ai` del plan.
-      operationId: simulateBotReply
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BotSimulationRequest'
-      responses:
-        '200':
-          description: Respuesta de prueba del bot
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BotSimulationReply'
-        '402':
-          $ref: '#/components/responses/402Error'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '429':
-          description: Demasiadas pruebas seguidas
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-
-  # ---------------------------------------------------------------------------
-  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
-  # ---------------------------------------------------------------------------
-  /store-settings:
-    get:
-      summary: Obtener la configuración de la tienda pública y su estado de publicación
-      operationId: getStoreSettings
-      x-roles: [owner, admin, viewer]
-      responses:
-        '200':
-          description: Configuración actual de la tienda
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StoreSettings'
-        '403':
-          $ref: '#/components/responses/403Error'
-
-    put:
-      summary: Actualizar datos legales, políticas y enlaces de la tienda
-      operationId: updateStoreSettings
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StoreSettingsUpdate'
-      responses:
-        '200':
-          description: Configuración guardada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StoreSettings'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '409':
-          $ref: '#/components/responses/409Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /store-settings/publish:
-    post:
-      summary: Publicar la tienda (solo si cumple todos los requisitos)
-      operationId: publishStore
-      x-roles: [owner, admin]
-      responses:
-        '200':
-          description: Tienda publicada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StoreSettings'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '422':
-          description: La tienda no cumple los requisitos (code store_not_ready, details.missing con las claves pendientes)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-
-  /store-settings/unpublish:
-    post:
-      summary: Despublicar la tienda (vuelve a borrador)
-      operationId: unpublishStore
-      x-roles: [owner, admin]
-      responses:
-        '200':
-          description: Tienda en borrador
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StoreSettings'
-        '403':
-          $ref: '#/components/responses/403Error'
-
-  # ---------------------------------------------------------------------------
   # CANALES E INTEGRACIONES
   # ---------------------------------------------------------------------------
   /channels:
@@ -1497,54 +700,6 @@ paths:
                       $ref: '#/components/schemas/Channel'
                   nextCursor:
                     type: [string, "null"]
-
-  /channels/connect-sessions:
-    post:
-      summary: Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
-      description: >
-        El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor.
-        El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor
-        vuelve a /channels?connected={channelId} o /channels?error={code}.
-      operationId: createChannelConnectSession
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [type, name]
-              properties:
-                type:
-                  type: string
-                  enum: [whatsapp, instagram, messenger, webchat]
-                name:
-                  type: string
-                  maxLength: 80
-                  example: WhatsApp Ventas
-      responses:
-        '201':
-          description: Sesión creada
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [authorizationUrl]
-                properties:
-                  authorizationUrl:
-                    type: string
-                    format: uri
-                    example: https://www.facebook.com/dialog/oauth?client_id=1
-        '402':
-          description: El plan no permite más canales (code plan_limit_reached)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '422':
-          $ref: '#/components/responses/422Error'
 
   /channels/{id}:
     patch:
@@ -1652,26 +807,6 @@ paths:
                     type: [string, "null"]
 
   /team/invitations:
-    get:
-      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación)
-      operationId: listTeamInvitations
-      x-roles: [owner, admin]
-      responses:
-        '200':
-          description: Invitaciones
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items, nextCursor]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/TeamInvitation'
-                  nextCursor:
-                    type: [string, "null"]
-
     post:
       summary: Invitar a un nuevo colaborador
       operationId: createTeamInvitation
@@ -1710,48 +845,6 @@ paths:
                     type: string
                   createdAt:
                     type: string
-
-  /team/invitations/{id}:
-    delete:
-      summary: Revocar una invitación pendiente (PROPUESTA 0.2.0)
-      operationId: revokeTeamInvitation
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: inv_9001
-      responses:
-        '204':
-          description: Invitación revocada
-        '404':
-          $ref: '#/components/responses/404Error'
-
-  /team/invitations/{id}/resend:
-    post:
-      summary: Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
-      operationId: resendTeamInvitation
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            example: inv_9001
-      responses:
-        '200':
-          description: Invitación reenviada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TeamInvitation'
-        '404':
-          $ref: '#/components/responses/404Error'
-        '409':
-          $ref: '#/components/responses/409Error'
 
   /team/members/{id}:
     patch:
@@ -1951,6 +1044,33 @@ paths:
                   nextCursor:
                     type: [string, "null"]
 
+  /billing/trial/extension-requests:
+    post:
+      summary: Solicitar extensión de prueba de 7 días (máximo una vez)
+      operationId: requestTrialExtension
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Extensión otorgada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, newTrialEndsAt]
+                properties:
+                  message:
+                    type: string
+                    example: Extensión de prueba concedida por 7 días.
+                  newTrialEndsAt:
+                    type: string
+                    example: "2026-11-05T23:59:59Z"
+        '409':
+          description: La extensión ya fue utilizada previamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /billing/checkout-sessions:
     post:
       summary: Crear sesión de pago alojado para contratar o cambiar plan
@@ -2043,55 +1163,6 @@ paths:
   # ---------------------------------------------------------------------------
   # ONBOARDING / ACTIVACIÓN
   # ---------------------------------------------------------------------------
-  /onboarding/profile:
-    put:
-      summary: Guardar el perfil inicial del negocio
-      operationId: updateOnboardingProfile
-      x-roles: [owner, admin]
-      x-consumer: "Front: onboarding, paso Perfil del negocio; API: persiste perfil de venta y preferencias iniciales."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              minProperties: 1
-              properties:
-                sells:
-                  type: string
-                  maxLength: 120
-                  description: Descripción opcional de lo que vende el negocio; no se define taxonomía cerrada en esta versión.
-                  example: ropa
-                alreadySelling:
-                  type: boolean
-                  example: true
-                country:
-                  type: string
-                  description: País disponible en v1. Código ISO 3166-1 alpha-2.
-                  enum: [CO]
-                  default: CO
-                  example: CO
-                currency:
-                  type: string
-                  description: Única moneda disponible en v1. Código ISO 4217.
-                  enum: [COP]
-                  default: COP
-                  example: COP
-            example:
-              sells: ropa
-              alreadySelling: true
-              country: CO
-              currency: COP
-      responses:
-        '204':
-          description: Perfil de onboarding guardado.
-        '401':
-          $ref: '#/components/responses/401Error'
-        '403':
-          $ref: '#/components/responses/403Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
   /onboarding/progress:
     get:
       summary: Obtener checklist de activación inicial
@@ -2179,301 +1250,6 @@ paths:
                       $ref: '#/components/schemas/StoreCategory'
                   nextCursor:
                     type: [string, "null"]
-
-  /catalog/products:
-    get:
-      summary: Listar productos administrables del catálogo
-      operationId: listCatalogProducts
-      x-roles: [owner, admin, viewer]
-      parameters:
-        - name: q
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: status
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/CatalogProductStatus'
-        - name: categoryId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: collectionId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: cursor
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 50
-      responses:
-        '200':
-          description: Productos del catálogo para administración
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items, nextCursor, total]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/CatalogProduct'
-                  nextCursor:
-                    type: [string, "null"]
-                  total:
-                    type: integer
-                    minimum: 0
-    post:
-      summary: Crear producto
-      operationId: createCatalogProduct
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CatalogProductInput'
-      responses:
-        '201':
-          description: Producto creado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogProduct'
-        '409':
-          $ref: '#/components/responses/409Error'
-
-  /catalog/products/taxonomy:
-    get:
-      summary: Obtener categorías y colecciones disponibles
-      operationId: getCatalogTaxonomy
-      x-roles: [owner, admin, viewer]
-      responses:
-        '200':
-          description: Categorías y colecciones del catálogo
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [categories, collections]
-                properties:
-                  categories:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/CatalogCategory'
-                  collections:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/CatalogCollection'
-
-  /catalog/products/{id}:
-    patch:
-      summary: Actualizar producto
-      operationId: updateCatalogProduct
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CatalogProductInput'
-      responses:
-        '200':
-          description: Producto actualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogProduct'
-        '404':
-          $ref: '#/components/responses/404Error'
-        '409':
-          $ref: '#/components/responses/409Error'
-    delete:
-      summary: Eliminar producto
-      operationId: deleteCatalogProduct
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '204':
-          description: Producto eliminado
-        '404':
-          $ref: '#/components/responses/404Error'
-
-  /catalog/products/bulk:
-    post:
-      summary: Aplicar una acción a varios productos
-      operationId: bulkUpdateCatalogProducts
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [productIds, action]
-              properties:
-                productIds:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: string
-                action:
-                  type: string
-                  enum: [activate, draft, archive]
-      responses:
-        '200':
-          description: Productos actualizados
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [updatedCount]
-                properties:
-                  updatedCount:
-                    type: integer
-
-  /catalog/products/{id}/inventory-adjustments:
-    post:
-      summary: Ajustar inventario de una variante
-      operationId: adjustCatalogInventory
-      x-roles: [owner, admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [variantId, delta, reason]
-              properties:
-                variantId:
-                  type: string
-                delta:
-                  type: integer
-                  description: Unidades que se suman o restan al inventario disponible.
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 240
-      responses:
-        '200':
-          description: Inventario ajustado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogProduct'
-        '404':
-          $ref: '#/components/responses/404Error'
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /catalog/products/import:
-    post:
-      summary: Importar productos desde un CSV validado
-      operationId: importCatalogProducts
-      x-roles: [owner, admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [items]
-              properties:
-                items:
-                  type: array
-                  minItems: 1
-                  maxItems: 500
-                  items:
-                    $ref: '#/components/schemas/CatalogProductInput'
-      responses:
-        '200':
-          description: Resultado de la importación
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [importedCount, errors]
-                properties:
-                  importedCount:
-                    type: integer
-                  errors:
-                    type: array
-                    items:
-                      type: object
-                      required: [row, message]
-                      properties:
-                        row:
-                          type: integer
-                        message:
-                          type: string
-        '422':
-          $ref: '#/components/responses/422Error'
-
-  /catalog/products/export:
-    get:
-      summary: Exportar productos filtrados en CSV
-      operationId: exportCatalogProducts
-      x-roles: [owner, admin, viewer]
-      parameters:
-        - name: q
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: status
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/CatalogProductStatus'
-        - name: categoryId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: collectionId
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Archivo CSV de productos
-          content:
-            text/csv:
-              schema:
-                type: string
-                format: binary
 
   /store/products:
     get:
@@ -3164,450 +1940,8 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-    SignupSession:
-      type: apiKey
-      in: cookie
-      name: __Host-signup_session
-      description: Cookie HttpOnly, Secure, SameSite=Lax y de un solo uso. Usa Max-Age=900, Path=/ y no Domain; se consume al completar el alta.
 
   schemas:
-    CatalogProductStatus:
-      type: string
-      enum: [draft, active, archived]
-
-    CatalogCategory:
-      type: object
-      required: [id, name]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-
-    CatalogCollection:
-      type: object
-      required: [id, name, productCount]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        productCount:
-          type: integer
-          minimum: 0
-
-    CatalogProductImage:
-      type: object
-      required: [url, altText]
-      properties:
-        url:
-          type: string
-          format: uri
-        altText:
-          type: string
-          maxLength: 250
-
-    CatalogProductVariant:
-      type: object
-      required: [id, title, sku, priceCop, compareAtPriceCop, quantity, options]
-      properties:
-        id:
-          type: string
-        title:
-          type: string
-          minLength: 1
-          maxLength: 100
-        sku:
-          type: string
-          maxLength: 100
-        priceCop:
-          type: integer
-          minimum: 0
-        compareAtPriceCop:
-          type: [integer, "null"]
-          minimum: 0
-        quantity:
-          type: integer
-          minimum: 0
-        options:
-          type: array
-          maxItems: 3
-          items:
-            type: string
-            maxLength: 100
-
-    CatalogProductVariantInput:
-      type: object
-      required: [title, sku, priceCop, compareAtPriceCop, quantity, options]
-      properties:
-        title:
-          type: string
-          minLength: 1
-          maxLength: 100
-        sku:
-          type: string
-          maxLength: 100
-        priceCop:
-          type: integer
-          minimum: 0
-        compareAtPriceCop:
-          type: [integer, "null"]
-          minimum: 0
-        quantity:
-          type: integer
-          minimum: 0
-        options:
-          type: array
-          maxItems: 3
-          items:
-            type: string
-            maxLength: 100
-
-    CatalogProductInput:
-      type: object
-      required: [title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory]
-      properties:
-        title:
-          type: string
-          minLength: 2
-          maxLength: 180
-        slug:
-          type: string
-          minLength: 2
-          maxLength: 180
-          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
-        descriptionHtml:
-          type: string
-          maxLength: 20000
-        status:
-          $ref: '#/components/schemas/CatalogProductStatus'
-        categoryId:
-          type: [string, "null"]
-        collectionIds:
-          type: array
-          items:
-            type: string
-        tags:
-          type: array
-          maxItems: 50
-          items:
-            type: string
-            maxLength: 80
-        images:
-          type: array
-          maxItems: 20
-          items:
-            $ref: '#/components/schemas/CatalogProductImage'
-        seoTitle:
-          type: string
-          maxLength: 70
-        seoDescription:
-          type: string
-          maxLength: 320
-        optionNames:
-          type: array
-          maxItems: 3
-          items:
-            type: string
-            minLength: 1
-            maxLength: 50
-        variants:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/CatalogProductVariantInput'
-        trackInventory:
-          type: boolean
-
-    CatalogProduct:
-      type: object
-      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, createdAt, updatedAt]
-      properties:
-        id:
-          type: string
-        title:
-          type: string
-        slug:
-          type: string
-        descriptionHtml:
-          type: string
-        status:
-          $ref: '#/components/schemas/CatalogProductStatus'
-        categoryId:
-          type: [string, "null"]
-        collectionIds:
-          type: array
-          items:
-            type: string
-        tags:
-          type: array
-          items:
-            type: string
-        images:
-          type: array
-          items:
-            $ref: '#/components/schemas/CatalogProductImage'
-        seoTitle:
-          type: string
-        seoDescription:
-          type: string
-        optionNames:
-          type: array
-          items:
-            type: string
-        variants:
-          type: array
-          items:
-            $ref: '#/components/schemas/CatalogProductVariant'
-        trackInventory:
-          type: boolean
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-
-    StoreSettings:
-      type: object
-      required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness]
-      properties:
-        status:
-          type: string
-          enum: [draft, published, suspended]
-          example: draft
-        suspendedReason:
-          type: [string, "null"]
-        slug:
-          type: string
-          example: modas-medellin
-        publicUrl:
-          type: string
-          example: https://modas-medellin.salepilot.co
-        version:
-          type: integer
-          description: Versión para control de concurrencia; se envía de vuelta al guardar.
-          example: 3
-        legalData:
-          $ref: '#/components/schemas/StoreLegalData'
-        policies:
-          $ref: '#/components/schemas/StorePolicies'
-        pqrChannelUrl:
-          type: string
-          example: https://modaestilo.co/pqr
-        termsUrl:
-          type: string
-          example: https://modaestilo.co/terminos
-        privacyUrl:
-          type: string
-          example: https://modaestilo.co/privacidad
-        assistantEnabled:
-          type: boolean
-          example: true
-        legalReviewedDate:
-          type: [string, "null"]
-          format: date
-          description: Fecha en que un asesor legal validó los textos (YYYY-MM-DD). Sin fecha no se puede publicar.
-          example: 2026-10-20
-        readiness:
-          $ref: '#/components/schemas/StoreReadiness'
-
-    StoreLegalData:
-      type: object
-      required: [companyName, nit, address, phone, supportEmail]
-      properties:
-        companyName:
-          type: string
-          example: Moda & Estilo Colombia S.A.S.
-        nit:
-          type: string
-          example: 900.123.456-7
-        address:
-          type: string
-          example: Carrera 7 # 71-21, Bogotá D.C.
-        phone:
-          type: string
-          example: "+576013000000"
-        supportEmail:
-          type: string
-          format: email
-          example: atencion@modaestilo.co
-
-    StorePolicies:
-      type: object
-      required: [shipping, returns, warranty, rightOfWithdrawal]
-      properties:
-        shipping:
-          type: string
-          maxLength: 8000
-        returns:
-          type: string
-          maxLength: 8000
-        warranty:
-          type: string
-          maxLength: 8000
-        rightOfWithdrawal:
-          type: string
-          maxLength: 8000
-
-    StoreReadiness:
-      type: object
-      required: [isReady, items]
-      properties:
-        isReady:
-          type: boolean
-        items:
-          type: array
-          items:
-            type: object
-            required: [key, isMet]
-            properties:
-              key:
-                type: string
-                enum: [legal_data, legal_review, policies, delivery_method, payment_method, visible_product]
-              isMet:
-                type: boolean
-
-    StoreSettingsUpdate:
-      type: object
-      required: [version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate]
-      properties:
-        version:
-          type: integer
-          example: 3
-        legalData:
-          $ref: '#/components/schemas/StoreLegalData'
-        policies:
-          $ref: '#/components/schemas/StorePolicies'
-        pqrChannelUrl:
-          type: string
-        termsUrl:
-          type: string
-        privacyUrl:
-          type: string
-        assistantEnabled:
-          type: boolean
-        legalReviewedDate:
-          type: [string, "null"]
-          format: date
-
-    TeamInvitation:
-      type: object
-      required: [id, email, role, status, invitedByName, createdAt, expiresAt]
-      properties:
-        id:
-          type: string
-          example: inv_9001
-        email:
-          type: string
-          format: email
-        role:
-          type: string
-          enum: [admin, agent, viewer]
-        status:
-          type: string
-          enum: [pending, accepted, expired, revoked]
-        invitedByName:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
-        expiresAt:
-          type: string
-          format: date-time
-
-    SignupRequest:
-      type: object
-      required: [email, captchaToken]
-      properties:
-        email:
-          type: string
-          format: email
-          example: invitado@ejemplo.co
-        captchaToken:
-          type: string
-          example: captcha_token_abc123
-
-    NeutralAuthResponse:
-      type: object
-      required: [message]
-      properties:
-        message:
-          type: string
-          example: Si el correo puede recibir un código, lo enviaremos.
-
-    AuthSession:
-      type: object
-      required: [accessToken, expiresIn, user]
-      properties:
-        accessToken:
-          type: string
-          example: <access-token>
-        expiresIn:
-          type: integer
-          description: Segundos de vigencia del access token desde que se emite.
-          example: 900
-        user:
-          $ref: '#/components/schemas/User'
-
-    AuthProfile:
-      allOf:
-        - $ref: '#/components/schemas/User'
-        - type: object
-          required: [memberships, activeTenantId, methods, onboarding]
-          properties:
-            memberships:
-              type: array
-              items:
-                type: object
-                required: [tenantId, name, role]
-                properties:
-                  tenantId:
-                    type: string
-                    example: ten_8811
-                  name:
-                    type: string
-                    example: Modas Medellín
-                  role:
-                    type: string
-                    enum: [owner, admin, agent, viewer]
-                    example: owner
-            activeTenantId:
-              type: string
-              example: ten_8811
-            methods:
-              type: object
-              required: [password, google, identities]
-              properties:
-                password:
-                  type: boolean
-                  example: true
-                google:
-                  type: boolean
-                  example: false
-                identities:
-                  type: array
-                  description: Identidades vinculadas; id es opaco e interno, nunca el subject del proveedor.
-                  items:
-                    type: object
-                    required: [id, provider]
-                    properties:
-                      id:
-                        type: string
-                        example: idn_1001
-                      provider:
-                        type: string
-                        enum: [google]
-                        example: google
-            onboarding:
-              type: object
-              required: [status]
-              properties:
-                status:
-                  type: string
-                  enum: [not_started, in_progress, completed]
-                  example: in_progress
-
     ApiError:
       type: object
       required: [code, message, requestId]
@@ -3639,10 +1973,10 @@ components:
         email:
           type: string
           format: email
-          example: invitado@ejemplo.co
+          example: carlos.mendoza@ejemplo.co
         fullName:
           type: string
-          example: Invitado
+          example: Carlos Mendoza
         role:
           type: string
           enum: [owner, admin, agent, viewer]
@@ -3658,7 +1992,7 @@ components:
 
     Conversation:
       type: object
-      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, tags]
+      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, tags]
       properties:
         id:
           type: string
@@ -3692,11 +2026,6 @@ components:
         lastMessagePreview:
           type: string
           example: ¿Tienen envíos disponibles para Cali?
-        lastMessageDirection:
-          type: string
-          enum: [inbound, outbound]
-          description: Dirección del último mensaje; inbound identifica conversaciones pendientes de respuesta.
-          example: inbound
         handoffReason:
           type: [string, "null"]
           enum: [keyword, repeated_failure, complaint, customer_request]
@@ -3920,95 +2249,6 @@ components:
           type: string
           example: Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo.
 
-    BotSimulationRequest:
-      type: object
-      required: [draft, messages, outsideHours]
-      properties:
-        draft:
-          type: object
-          description: Configuración del formulario, aún sin guardar
-          required: [botName, tone, language, welcomeMessage, shippingPolicy, returnPolicy, outsideHoursMessage, businessHoursEnabled, autoHandoffEnabled, maxUnansweredMessages, handoffTriggers, handoffMessage, forbiddenTopics, maxDiscountPercentage]
-          properties:
-            botName:
-              type: string
-            tone:
-              type: string
-              enum: [formal, cercano, neutro]
-            language:
-              type: string
-              example: es-CO
-            welcomeMessage:
-              type: string
-            shippingPolicy:
-              type: string
-            returnPolicy:
-              type: string
-            outsideHoursMessage:
-              type: string
-            businessHoursEnabled:
-              type: boolean
-            autoHandoffEnabled:
-              type: boolean
-            maxUnansweredMessages:
-              type: integer
-            handoffTriggers:
-              type: array
-              items:
-                type: string
-            handoffMessage:
-              type: string
-            forbiddenTopics:
-              type: array
-              items:
-                type: string
-            maxDiscountPercentage:
-              type: number
-        messages:
-          type: array
-          description: Conversación de prueba hasta ahora; el último es el del cliente
-          minItems: 1
-          maxItems: 30
-          items:
-            type: object
-            required: [author, text]
-            properties:
-              author:
-                type: string
-                enum: [customer, bot]
-              text:
-                type: string
-                maxLength: 4096
-        outsideHours:
-          type: boolean
-          description: Simula que el cliente escribe fuera del horario de atención
-
-    BotSimulationReply:
-      type: object
-      required: [text, handoff, sources]
-      properties:
-        text:
-          type: string
-          example: Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido.
-        handoff:
-          type: boolean
-          description: El bot traspasaría la conversación a una persona
-        sources:
-          type: array
-          description: Datos reales de la tienda que se usaron para responder
-          items:
-            type: object
-            required: [type, id, label]
-            properties:
-              type:
-                type: string
-                enum: [product, policy]
-              id:
-                type: string
-              label:
-                type: string
-        requestId:
-          type: string
-
     Channel:
       type: object
       required: [id, name, type, status]
@@ -4146,7 +2386,7 @@ components:
 
     Subscription:
       type: object
-      required: [plan, status, cancelAtPeriodEnd, serverTime]
+      required: [plan, status, cancelAtPeriodEnd, trialExtensionAvailable, serverTime]
       properties:
         plan:
           type: string
@@ -4170,6 +2410,9 @@ components:
         dataRetentionEndsAt:
           type: [string, "null"]
           example: "2027-01-22T23:59:59Z"
+        trialExtensionAvailable:
+          type: boolean
+          example: true
         serverTime:
           type: string
           example: "2026-10-22T12:00:00Z"
@@ -4185,7 +2428,6 @@ components:
           example:
             channels.instagram: true
             bot.simulator: true
-            bot.simulator.ai: true
             analytics.export: true
             store.assistant: true
         limits:
@@ -4349,7 +2591,7 @@ components:
 
     StoreProductDetail:
       type: object
-      required: [id, name, slug, descriptionHtml, seoTitle, seoDescription, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
+      required: [id, name, slug, descriptionHtml, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
       properties:
         id:
           type: string
@@ -4363,12 +2605,6 @@ components:
         descriptionHtml:
           type: string
           example: <p>Chaqueta en 100% cuero ovino con forro térmico interno.</p>
-        seoTitle:
-          type: string
-          maxLength: 70
-        seoDescription:
-          type: string
-          maxLength: 320
         priceCop:
           type: integer
           example: 19900000
@@ -4629,97 +2865,6 @@ components:
           example: Te estamos comunicando con un asesor humano.
 
   responses:
-    AuthCodeInvalidError:
-      description: Código incorrecto o vencido. El mensaje es idéntico en ambos casos.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_CODE_INVALID
-            message: El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.
-            requestId: req_auth_code_invalid
-
-    AuthRateLimitedError:
-      description: Límite de solicitudes alcanzado. Retry-After indica segundos hasta poder reintentar.
-      headers:
-        Retry-After:
-          description: Segundos antes de que se permita un nuevo intento.
-          schema:
-            type: integer
-            minimum: 1
-            example: 30
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_RATE_LIMITED
-            message: Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.
-            requestId: req_auth_rate_limited
-
-    CaptchaFailedError:
-      description: El captcha no pudo validarse.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: CAPTCHA_FAILED
-            message: No fue posible validar la solicitud. Inténtalo otra vez.
-            requestId: req_captcha_failed
-
-    AuthSignupSessionExpiredError:
-      description: La cookie de registro venció o ya fue utilizada.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_SIGNUP_SESSION_EXPIRED
-            message: La sesión de registro venció. Vuelve a verificar tu correo.
-            requestId: req_signup_session_expired
-
-    AuthProviderError:
-      description: El proveedor de autenticación no pudo completar la operación.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_PROVIDER_ERROR
-            message: No fue posible completar el acceso con el proveedor. Inténtalo otra vez.
-            requestId: req_auth_provider_error
-
-    AuthLastMethodError:
-      description: No se puede eliminar el último método de acceso disponible.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_LAST_METHOD
-            message: Agrega otro método de acceso antes de quitar este.
-            requestId: req_auth_last_method
-
-    AuthCodeUnavailableError:
-      description: El presupuesto disponible para enviar códigos se agotó temporalmente.
-      headers:
-        Retry-After:
-          description: Segundos antes de volver a intentar; propuesta inicial de 30 segundos.
-          schema:
-            type: integer
-            minimum: 1
-            example: 30
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: AUTH_CODE_UNAVAILABLE
-            message: Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.
-            requestId: req_auth_code_unavailable
-
     400Error:
       description: Solicitud incorrecta o malformada
       content:
@@ -4763,7 +2908,7 @@ components:
               summary: Periodo de prueba finalizado
               value:
                 code: trial_expired
-                message: Tu periodo de prueba de 3 días ha expirado. Por favor adquiere un plan para continuar.
+                message: Tu periodo de prueba de 14 días ha expirado. Por favor adquiere un plan para continuar.
                 details:
                   trialEndedAt: "2026-10-22T23:59:59Z"
                   gracePeriodEndsAt: "2026-10-25T23:59:59Z"

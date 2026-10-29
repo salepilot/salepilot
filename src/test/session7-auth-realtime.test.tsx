@@ -1,10 +1,10 @@
- 
+/* eslint-disable i18next/no-literal-string, @typescript-eslint/consistent-type-assertions, @typescript-eslint/unbound-method */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { can, type UserRole } from '@/shared/permissions';
+import { can, type UserRole } from '@/features/auth/model/permissions';
 import { setAccessToken, getAccessToken, apiEvents, attemptTokenRefresh } from '@/shared/api';
 import { SseRealtimeClient } from '@/shared/realtime/sseClient';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
@@ -137,10 +137,10 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
   // ---------------------------------------------------------------------------
   it('Punto 6: Logout en una pestaña emite mensaje por BroadcastChannel para sincronizar', () => {
     const postMessageSpy = vi.fn();
-    const mockChannel: { postMessage: typeof postMessageSpy; close: () => void; onmessage: ((event: MessageEvent) => void) | null } = {
+    const mockChannel = {
       postMessage: postMessageSpy,
       close: vi.fn(),
-      onmessage: null,
+      onmessage: null as any,
     };
 
     mockChannel.postMessage({ type: 'LOGOUT' });
@@ -169,7 +169,7 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
 
     let warningTriggered = false;
     let logoutTriggered = false;
-    const lastActivity = Date.now();
+    let lastActivity = Date.now();
 
     const checkInactivity = () => {
       const elapsed = Date.now() - lastActivity;
@@ -263,13 +263,13 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
     };
 
     act(() => {
-      queryClient.setQueryData(['messages', 'conv_1001'], (oldData: { items: unknown[] } | undefined) => ({
+      queryClient.setQueryData(['messages', 'conv_1001'], (oldData: any) => ({
         ...oldData,
-        items: [...(oldData?.items ?? []), newMsgEvent.data],
+        items: [...oldData.items, newMsgEvent.data],
       }));
     });
 
-    const cacheData = queryClient.getQueryData<{ items: Array<{ id: string; text?: string }> }>(['messages', 'conv_1001']);
+    const cacheData = queryClient.getQueryData<{ items: any[] }>(['messages', 'conv_1001']);
     expect(cacheData?.items).toHaveLength(2);
     expect(cacheData?.items[1].id).toBe('msg_2');
     expect(cacheData?.items[1].text).toBe('Nuevo mensaje en tiempo real');

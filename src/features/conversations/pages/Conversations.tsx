@@ -1,255 +1,237 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { MessageSquareText } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
-import { useRBAC } from '@/shared/entitlements';
-import { getRequestId } from '@/shared/api/errors';
-import { Sheet, Dialog, Button, ErrorState, useToast } from '@/shared/ui';
-import { can } from '@/shared/permissions';
-import { ConversationDetailSkeleton, ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
-import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
-import { useSendMessage, useTakeConversation, useReleaseConversation, useCloseConversation } from '../api/useConversationMutations';
-import { useCreateLead } from '../api/useCreateLead';
-import { parseConversationSort, parseStatusFilter } from '../api/queryKeys';
+import { Sheet } from '@/shared/ui';
 import {
-  CONVERSATIONS_PATH,
-  SORT_PARAM,
-  STATUS_PARAM,
-  UNREPLIED_PARAM,
-  VIEW_PARAM,
-  conversationPath,
-  parseConversationView,
-  ACTIVE_PARAM,
-  UNASSIGNED_ASSIGNEE,
-} from '../api/conversations.constants';
-import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
-
-const DESKTOP_QUERY = '(min-width: 1024px)';
-const CONTACT_PANEL_STATES = ['open', 'closed'] as const;
-const DESKTOP_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.desktop';
-const MOBILE_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.mobile';
+  ConversationList,
+  ChatView,
+  ContactPanel,
+  NewLeadModal,
+} from '../components';
+import {
+  useConversationsList,
+  useConversation,
+  useConversationMessages,
+} from '../api/useConversations';
+import {
+  useSendMessage,
+  useTakeConversation,
+  useReleaseConversation,
+  useCloseConversation,
+} from '../api/useConversationMutations';
+import { type ConversationStatusFilter } from '../api/queryKeys';
 
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { search } = useLocation();
   const { t } = useTranslation();
-  const { user } = useRBAC();
-  const { showSuccess, showError } = useToast();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
-
+  
+  // Real-time synchronization
   useRealtimeSync();
 
-  const { getParam, setParam, setMultipleParams, query, setQuery } = useUrlFilters();
-  const statusFilter = parseStatusFilter(getParam(STATUS_PARAM));
-  const view = parseConversationView(getParam(VIEW_PARAM));
-  const sort = parseConversationSort(getParam(SORT_PARAM));
-  const unreplied = getParam(UNREPLIED_PARAM) === 'true';
-  const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
+  // URL Filters for search and status
+  const { getParam, setParam, query, setQuery } = useUrlFilters();
+  const statusFilter = (getParam('status') as ConversationStatusFilter | 'all') || 'all';
 
-  const [desktopPanelState, setDesktopPanelState] = usePersistentSelection(
-    DESKTOP_CONTACT_PANEL_STORAGE_KEY,
-    CONTACT_PANEL_STATES,
-    'open',
-  );
-  const [mobilePanelState, setMobilePanelState] = usePersistentSelection(
-    MOBILE_CONTACT_PANEL_STORAGE_KEY,
-    CONTACT_PANEL_STATES,
-    'closed',
-  );
-  const desktopPanelOpen = desktopPanelState === 'open';
-  const mobilePanelOpen = mobilePanelState === 'open';
+  // State for secondary UI elements
+  const [showContactPanel, setShowContactPanel] = useState(true);
   const [showNewLeadModal, setShowNewLeadModal] = useState(false);
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
-  const listQuery = useConversationsList(
-    {
-      status: statusFilter === 'all' ? undefined : statusFilter,
-      assignee: view === 'mine' ? user?.id : view === 'unassigned' ? UNASSIGNED_ASSIGNEE : undefined,
-      sort,
-      unreplied,
-      q: query,
-    },
-    view !== 'mine' || Boolean(user?.id),
-  );
-  const detailQuery = useConversation(id);
-  const messagesQuery = useConversationMessages(id);
-  const assigneesQuery = useConversationAssignees(canManageAssignment);
+  // Data fetching
+  const {
+    data: conversationsData,
+    isLoading: isLoadingList,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useConversationsList({
+    status: statusFilter === 'all' ? undefined : statusFilter,
+    q: query,
+  });
 
-  const sendMessageMutation = useSendMessage(id ?? '');
+  const { data: activeConversation } = useConversation(id);
+  const { 
+    data: messagesData, 
+    isLoading: isLoadingMessages,
+    hasNextPage: hasNextPageMessages,
+    isFetchingNextPage: isFetchingNextPageMessages,
+    fetchNextPage: fetchNextPageMessages,
+  } = useConversationMessages(id);
+
+  // Mutations
+  const sendMessageMutation = useSendMessage(id || '');
   const takeMutation = useTakeConversation();
   const releaseMutation = useReleaseConversation();
   const closeMutation = useCloseConversation();
-  const assignMutation = useAssignConversation();
-  const createLead = useCreateLead();
 
+  // Focus management
   const chatViewRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (id) chatViewRef.current?.focus();
+    if (id && chatViewRef.current) {
+      chatViewRef.current.focus();
+    }
   }, [id]);
 
-  const allConversations = useMemo(() => listQuery.data?.pages.flatMap((page) => page.items) ?? [], [listQuery.data]);
-  // La primera página es la más reciente: se invierte el orden de páginas para leer de antiguo a nuevo.
-  const allMessages = useMemo(() => [...(messagesQuery.data?.pages ?? [])].reverse().flatMap((page) => page.items), [messagesQuery.data]);
+  // Flattened conversations for the list
+  const allConversations = useMemo(() => 
+    conversationsData?.pages.flatMap(page => page.items) || [], 
+    [conversationsData]
+  );
 
-  const reportError = (error: unknown) => {
-    const requestId = getRequestId(error);
-    showError(requestId ? `${t('conversations.actions.error')} (${t('errors.requestId')}: ${requestId})` : t('conversations.actions.error'));
+  const allMessages = useMemo(() => 
+    messagesData?.pages.flatMap(page => page.items) || [], 
+    [messagesData]
+  );
+
+  // Handlers
+  const handleSelectChat = (chatId: string) => {
+    navigate(`/conversations/${chatId}${window.location.search}`);
+  };
+
+  const handleSendMessage = (text: string) => {
+    if (!id) return;
+    sendMessageMutation.mutate(text);
+  };
+
+  const handleRetryMessage = (messageId: string) => {
+    const msg = allMessages.find(m => m.id === messageId);
+    if (msg && id) {
+      sendMessageMutation.mutate(msg.text);
+    }
   };
 
   const handleTake = () => {
-    if (id) takeMutation.mutate(id, { onError: reportError });
+    if (!id) return;
+    takeMutation.mutate(id);
   };
+
   const handleRelease = () => {
-    if (id) releaseMutation.mutate(id, { onError: reportError });
-  };
-  const handleAssign = (assigneeId: string | null) => {
     if (!id) return;
-    assignMutation.mutate(
-      { id, assigneeId },
-      {
-        onSuccess: () => showSuccess(t('conversations.assignment.saved')),
-        onError: reportError,
-      },
-    );
-  };
-  const confirmClose = () => {
-    if (!id) return;
-    setShowCloseConfirm(false);
-    closeMutation.mutate(id, { onError: reportError });
+    releaseMutation.mutate(id);
   };
 
-  const handleCreateLead = async (input: Parameters<typeof createLead.mutateAsync>[0]) => {
-    const contact = await createLead.mutateAsync(input);
-    showSuccess(t('conversations.newLead.saved'));
-    // Si el contacto ya escribió, su conversación aparece al buscar por teléfono.
-    setQuery(contact.phone);
+  const handleClose = () => {
+    if (!id) return;
+    if (window.confirm(t('conversations.confirm_close'))) {
+      closeMutation.mutate(id);
+    }
   };
-
-  const togglePanel = () => {
-    if (isDesktop) setDesktopPanelState(desktopPanelOpen ? 'closed' : 'open');
-    else setMobilePanelState(mobilePanelOpen ? 'closed' : 'open');
-  };
-  const panelOpen = isDesktop ? desktopPanelOpen : mobilePanelOpen;
-  const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
-  const activeConversation = detailQuery.data;
 
   return (
-    <div className="h-[calc(100dvh-8rem)] lg:h-[calc(100dvh-10rem)] flex flex-col lg:flex-row bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] overflow-hidden">
+    <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] flex flex-col lg:flex-row bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+      {/* 1. Conversations List (Left Panel) */}
       <div className={`w-full lg:w-auto h-full ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
           conversations={allConversations}
-          isLoading={listQuery.isLoading || (view === 'mine' && !user?.id)}
-          error={listQuery.error}
-          onRetry={() => void listQuery.refetch()}
-          activeChatId={id ?? null}
-          onSelectChat={(chatId) => navigate(`${conversationPath(chatId)}${search}`)}
+          isLoading={isLoadingList}
+          activeChatId={id || null}
+          onSelectChat={handleSelectChat}
           searchTerm={query}
           onSearchChange={setQuery}
-          view={view}
-          onViewChange={(value) => setParam(VIEW_PARAM, value === 'all' ? null : value)}
           statusFilter={statusFilter}
-          onStatusFilterChange={(value) => setParam(STATUS_PARAM, value === 'all' ? null : value)}
-          sort={sort}
-          onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
-          unreplied={unreplied}
-          onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
-          onClearFilters={() => setMultipleParams({
-            [STATUS_PARAM]: null,
-            [SORT_PARAM]: null,
-            [UNREPLIED_PARAM]: null,
-          })}
+          onStatusFilterChange={(val) => setParam('status', val === 'all' ? null : val)}
           onNewLeadClick={() => setShowNewLeadModal(true)}
-          canCreateLead={canCreateLead}
-          hasNextPage={Boolean(listQuery.hasNextPage)}
-          isFetchingNextPage={listQuery.isFetchingNextPage}
-          onLoadMore={() => void listQuery.fetchNextPage()}
+          hasNextPage={!!hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          onLoadMore={fetchNextPage}
         />
       </div>
 
-      <div ref={chatViewRef} tabIndex={-1} className={`flex-1 h-full flex flex-col outline-none ${!id ? 'hidden lg:flex' : 'flex'}`}>
+      {/* 2. Chat View (Central Panel) */}
+      <div 
+        ref={chatViewRef}
+        tabIndex={-1}
+        className={`flex-1 h-full flex flex-col focus:outline-hidden ${!id ? 'hidden lg:flex' : 'flex'}`}
+      >
         {id && activeConversation ? (
           <ChatView
             conversation={activeConversation}
             messages={allMessages}
-            isLoadingMessages={messagesQuery.isLoading}
-            messagesError={messagesQuery.error}
-            onRetryMessages={() => void messagesQuery.refetch()}
-            hasNextPage={Boolean(messagesQuery.hasNextPage)}
-            isFetchingNextPage={messagesQuery.isFetchingNextPage}
-            onLoadMoreMessages={() => void messagesQuery.fetchNextPage()}
-            onSendMessage={(text) => sendMessageMutation.mutate({ text })}
-            onRetryMessage={(messageId) => {
-              const failed = allMessages.find((message) => message.id === messageId);
-              if (failed) sendMessageMutation.mutate({ text: failed.text, retryOf: failed.id });
-            }}
+            isLoadingMessages={isLoadingMessages}
+            hasNextPage={!!hasNextPageMessages}
+            isFetchingNextPage={isFetchingNextPageMessages}
+            onLoadMoreMessages={fetchNextPageMessages}
+            onSendMessage={handleSendMessage}
             onTake={handleTake}
             onRelease={handleRelease}
-            onClose={() => setShowCloseConfirm(true)}
-            assignees={assigneesQuery.data}
-            assigneesError={assigneesQuery.error}
-            isLoadingAssignees={assigneesQuery.isLoading}
-            onRetryAssignees={() => void assigneesQuery.refetch()}
-            onAssign={handleAssign}
-            canManageAssignment={canManageAssignment}
-            isAssigning={assignMutation.isPending}
+            onClose={handleClose}
+            onRetryMessage={handleRetryMessage}
             isMutating={{
               taking: takeMutation.isPending,
               releasing: releaseMutation.isPending,
               closing: closeMutation.isPending,
               sending: sendMessageMutation.isPending,
             }}
-            onBack={() => navigate(`${CONVERSATIONS_PATH}${search}`)}
-            onToggleContactPanel={togglePanel}
-            showContactPanel={panelOpen}
+            onBack={() => navigate(`/conversations${window.location.search}`)}
+            onToggleContactPanel={() => setShowContactPanel(!showContactPanel)}
+            showContactPanel={showContactPanel}
           />
-        ) : id && detailQuery.isLoading ? (
-          <ConversationDetailSkeleton showContactPanel={isDesktop && desktopPanelOpen} />
-        ) : id ? (
-          <div className="flex-1 p-4">
-            <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
-            <Button variant="outline" onClick={() => navigate(`${CONVERSATIONS_PATH}${search}`)}>
-              {t('conversations.detail.back')}
-            </Button>
-          </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] gap-4 p-8 text-center">
-            <MessageSquareText size={40} aria-hidden="true" />
+          <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 text-gray-400 gap-4 p-8 text-center">
+            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center border border-gray-100 shadow-sm text-gray-200">
+              <MessageSquareText size={40} />
+            </div>
             <div>
-              <p className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</p>
-              <p className="text-sm max-w-xs mx-auto mt-1">{t('conversations.select.description')}</p>
+              <p className="text-gray-900 font-semibold text-lg">{t('conversations.select.title')}</p>
+              <p className="text-sm max-w-xs mx-auto mt-1">
+                {t('conversations.select.description')}
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      {id && activeConversation && isDesktop && desktopPanelOpen && (
-        <div className="h-full border-l border-[var(--color-border)]">
+      {/* 3. Contact Panel (Right Panel - Desktop) */}
+      {id && activeConversation && showContactPanel && (
+        <div className="hidden lg:block h-full border-l border-gray-100">
           <ContactPanel conversation={activeConversation} />
         </div>
       )}
 
-      {id && activeConversation && !isDesktop && (
-        <Sheet isOpen={mobilePanelOpen} onClose={() => setMobilePanelState('closed')} title={t('conversations.contactPanel.title')} position="right">
-          <ContactPanel conversation={activeConversation} />
+      {/* 3b. Contact Panel (Mobile - Sheet) */}
+      {id && activeConversation && (
+        <Sheet
+          isOpen={showContactPanel}
+          onClose={() => setShowContactPanel(false)}
+          title={t('contacts.detail.title')}
+          position="right"
+        >
+          <div className="h-full -mx-5 -my-5">
+            <ContactPanel conversation={activeConversation} />
+          </div>
         </Sheet>
       )}
 
-      <Dialog isOpen={showCloseConfirm} onClose={() => setShowCloseConfirm(false)} maxWidth="sm" title={t('conversations.actions.closeTitle')} description={t('conversations.confirm_close')}>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => setShowCloseConfirm(false)}>
-            {t('conversations.actions.closeCancel')}
-          </Button>
-          <Button variant="danger" onClick={confirmClose}>
-            {t('conversations.actions.closeConfirm')}
-          </Button>
-        </div>
-      </Dialog>
-
-      {showNewLeadModal && <NewLeadModal isOpen onClose={() => setShowNewLeadModal(false)} onCreate={handleCreateLead} />}
+      {/* Modals */}
+      <NewLeadModal
+        isOpen={showNewLeadModal}
+        onClose={() => setShowNewLeadModal(false)}
+        form={{ name: '', phone: '', channel: 'WhatsApp', notes: '' }}
+        onFormChange={() => {}} // Integration with real API needed
+        onSubmit={(e) => e.preventDefault()} // Integration with real API needed
+        error={null}
+      />
     </div>
   );
 };
+
+// Internal icon for empty state
+const MessageSquareText = ({ size }: { size: number }) => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    <path d="M13 8H7"/>
+    <path d="M17 12H7"/>
+  </svg>
+);

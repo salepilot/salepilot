@@ -2,11 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, setAccessToken } from '@/shared/api';
 import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
-import { parseAccessMethods } from '../model/accessMethods';
-import { ACCESS_METHODS_PATH } from '../model/auth.constants';
-
-/** Mensaje técnico interno (la UI usa el catálogo i18n). */
-const EMPTY_AUTH_ERROR = 'Respuesta vacía del servidor (autenticación)';
 
 export const useCurrentUser = () => {
   return useQuery<UserViewModel | null, Error>({
@@ -33,7 +28,7 @@ export const useLoginMutation = () => {
       });
 
       if (response.error || !response.data) {
-        throw new Error(EMPTY_AUTH_ERROR);
+        throw new Error('Credenciales incorrectas');
       }
 
       setAccessToken(response.data.accessToken);
@@ -45,75 +40,24 @@ export const useLoginMutation = () => {
   });
 };
 
-/** Credencial para restablecer la contraseña: enlace del correo o correo + código de 6 dígitos. */
-export type ResetCredential = { token: string } | { email: string; code: string };
-
-/** No inicia sesión: la persona entra después con contraseña o código. */
-export const useResetPasswordMutation = () => {
+export const useSignupMutation = () => {
   return useMutation({
-    mutationFn: async ({ credential, password }: { credential: ResetCredential; password: string }) => {
-      const response = await apiClient.POST('/auth/reset-password', {
-        body: { ...credential, newPassword: password },
+    mutationFn: async (body: {
+      companyName: string;
+      fullName: string;
+      email: string;
+      password: string;
+      acceptedTerms: boolean;
+      captchaToken: string;
+    }) => {
+      const response = await apiClient.POST('/auth/signup', {
+        body,
       });
 
       if (response.error || !response.data) {
-        throw new Error(EMPTY_AUTH_ERROR);
+        throw new Error('Error al registrar usuario');
       }
 
-      return response.data;
-    },
-  });
-};
-
-/** Acceso con código, paso 1: respuesta neutra (no revela si el correo tiene cuenta). */
-export const useRequestLoginCodeMutation = () => {
-  return useMutation({
-    mutationFn: async (body: { email: string; captchaToken: string }) => {
-      await apiClient.POST('/auth/otp/request', { body: { ...body, purpose: 'login' } });
-      return true;
-    },
-  });
-};
-
-/** Acceso con código, paso 2: devuelve la sesión (el refresh queda en cookie HttpOnly). */
-export const useVerifyLoginCodeMutation = () => {
-  return useMutation({
-    mutationFn: async (body: { email: string; code: string }) => {
-      const response = await apiClient.POST('/auth/otp/verify', { body: { ...body, purpose: 'login' } });
-
-      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
-      return response.data;
-    },
-  });
-};
-
-/** Registro paso 1: pide el código. La respuesta es neutra (no revela si el correo ya tiene cuenta). */
-export const useRequestSignupCodeMutation = () => {
-  return useMutation({
-    mutationFn: async (body: { email: string; captchaToken: string }) => {
-      await apiClient.POST('/auth/signup', { body });
-      return true;
-    },
-  });
-};
-
-/** Registro paso 2: valida el código; el servidor deja la cookie de registro (HttpOnly). */
-export const useVerifySignupCodeMutation = () => {
-  return useMutation({
-    mutationFn: async (body: { email: string; code: string }) => {
-      await apiClient.POST('/auth/signup/verify', { body });
-      return true;
-    },
-  });
-};
-
-/** Registro paso 3: crea el negocio y la sesión. */
-export const useCompleteSignupMutation = () => {
-  return useMutation({
-    mutationFn: async (body: { fullName: string; businessName: string; acceptTerms: true; password?: string }) => {
-      const response = await apiClient.POST('/auth/signup/complete', { body });
-
-      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;
     },
   });
@@ -137,13 +81,13 @@ export const useLogoutMutation = () => {
 
 export const useForgotPasswordMutation = () => {
   return useMutation({
-    mutationFn: async ({ email, captchaToken }: { email: string; captchaToken: string }) => {
+    mutationFn: async (email: string) => {
       const response = await apiClient.POST('/auth/forgot-password', {
-        body: { email, captchaToken },
+        body: { email },
       });
 
       if (response.error || !response.data) {
-        throw new Error(EMPTY_AUTH_ERROR);
+        throw new Error('Error al solicitar recuperación');
       }
 
       return response.data;
@@ -151,56 +95,34 @@ export const useForgotPasswordMutation = () => {
   });
 };
 
-
-/** Métodos de acceso de la sesión actual (GET /auth/me → methods). */
-export const useAccessMethods = () => {
-  return useQuery({
-    queryKey: authKeys.methods(),
-    queryFn: async () => {
-      const response = await apiClient.GET('/auth/me');
-      const methods = parseAccessMethods(response.data?.methods);
-      if (!methods) throw new Error(EMPTY_AUTH_ERROR);
-      return methods;
-    },
-    staleTime: 0,
-    retry: false,
-  });
-};
-
-/** Credencial de reautenticación: contraseña actual, o el código que llegó al correo si no hay contraseña. */
-export type PasswordProof = { currentPassword: string } | { reauthCode: string };
-
-/** Pone o cambia la contraseña (204 sin cuerpo). */
-export const useSetPasswordMutation = () => {
-  const queryClient = useQueryClient();
+export const useResetPasswordMutation = () => {
   return useMutation({
-    mutationFn: async ({ proof, newPassword }: { proof: PasswordProof; newPassword: string }) => {
-      await apiClient.PUT('/auth/password', { body: { ...proof, newPassword } });
-      return true;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.methods() }),
-  });
-};
+    mutationFn: async ({ token, password }: { token: string; password: string }) => {
+      const response = await apiClient.POST('/auth/reset-password', {
+        body: { token, newPassword: password },
+      });
 
-/** Pide la URL de autorización para vincular Google a la sesión actual. */
-export const useLinkGoogleMutation = () => {
-  return useMutation({
-    mutationFn: async () => {
-      const response = await apiClient.POST('/auth/google/link', { body: { returnTo: ACCESS_METHODS_PATH } });
-      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
-      return response.data.authorizationUrl;
+      if (response.error || !response.data) {
+        throw new Error('Error al restablecer contraseña');
+      }
+
+      return response.data;
     },
   });
 };
 
-/** Quita una identidad; el servidor responde 409 AUTH_LAST_METHOD si era el último método. */
-export const useUnlinkIdentityMutation = () => {
-  const queryClient = useQueryClient();
+export const useVerifyEmailMutation = () => {
   return useMutation({
-    mutationFn: async (identityId: string) => {
-      await apiClient.DELETE('/auth/identities/{id}', { params: { path: { id: identityId } } });
-      return true;
+    mutationFn: async (token: string) => {
+      const response = await apiClient.POST('/auth/verify-email', {
+        body: { token },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error('Error al verificar correo');
+      }
+
+      return response.data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.methods() }),
   });
 };

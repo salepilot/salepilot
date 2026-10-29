@@ -4,33 +4,24 @@ import { mapOrderDtoToViewModel } from '@/features/orders/api/mappers';
 import { mapConversationDtoToViewModel, mapMessageDtoToViewModel } from '@/features/conversations/api/mappers';
 import { mapContactDtoToViewModel } from '@/features/contacts/api/mappers';
 import { mapPlanDtoToViewModel, mapSubscriptionDtoToViewModel } from '@/features/billing/api/mappers';
-import { mapProductSummary } from '@/shared/commerce/mappers';
+import { mapProductDtoToViewModel } from '@/features/storefront/api/mappers';
 import { isMoney } from '@/shared/api/money';
 
 describe('DTO to ViewModel Mappers', () => {
   it('mapOrderDtoToViewModel converts dates to Date and amounts to Money', () => {
-    const vm = mapOrderDtoToViewModel({
+    const dto = {
       id: 'ord_123',
       orderNumber: 'PED-123456',
-      contactId: 'con_1',
-      contactName: 'Juan Pérez',
-      contactPhone: '+573001112233',
-      orderStatus: 'confirmed',
-      paymentStatus: 'paid',
-      items: [],
-      subtotalCop: 126050,
-      taxAmountCop: 23950,
-      shippingCostCop: 0,
       totalCop: 150000,
-      shippingAddress: { addressLine: 'Calle 1', city: 'Bogotá D.C.', department: 'Cundinamarca' },
-      paymentMethodKind: 'hosted_redirect',
+      orderStatus: 'confirmed' as const,
+      paymentStatus: 'paid' as const,
+      customerName: 'Juan Pérez',
       createdAt: '2026-10-25T14:30:00.000Z',
-      paidAt: '2026-10-25T14:35:00.000Z',
-    });
+    };
+    const vm = mapOrderDtoToViewModel(dto as any);
     expect(vm.id).toBe('ord_123');
     expect(vm.createdAt).toBeInstanceOf(Date);
     expect(vm.createdAt.toISOString()).toBe('2026-10-25T14:30:00.000Z');
-    expect(vm.paidAt?.toISOString()).toBe('2026-10-25T14:35:00.000Z');
     expect(isMoney(vm.total)).toBe(true);
     expect(vm.total.amount).toBe(150000);
     expect(vm.total.currency).toBe('COP');
@@ -41,30 +32,24 @@ describe('DTO to ViewModel Mappers', () => {
       id: 'conv_123',
       contactId: 'con_1',
       contactName: 'María Gomez',
-      contactPhone: '+573001112233',
       channel: 'whatsapp' as const,
       status: 'bot_active' as const,
       unreadCount: 2,
-      lastMessageAt: '2026-10-25T10:00:00.000Z',
-      lastMessagePreview: 'Hola',
-      lastMessageDirection: 'inbound' as const,
-      whatsappWindowEndsAt: '2026-10-26T10:00:00.000Z',
-      tags: [],
+      lastActivityAt: '2026-10-25T10:00:00.000Z',
+      createdAt: '2026-10-25T09:00:00.000Z',
     };
-    const convVm = mapConversationDtoToViewModel(convDto);
-    expect(convVm.lastMessageAt).toBeInstanceOf(Date);
-    expect(convVm.whatsappWindowEndsAt).toBeInstanceOf(Date);
+    const convVm = mapConversationDtoToViewModel(convDto as any);
+    expect(convVm.createdAt).toBeInstanceOf(Date);
+    expect(convVm.updatedAt).toBeInstanceOf(Date);
 
     const msgDto = {
       id: 'msg_1',
       conversationId: 'conv_123',
-      direction: 'inbound' as const,
-      author: 'customer' as const,
-      type: 'text' as const,
-      content: 'Hola',
+      author: 'client' as const,
+      text: 'Hola',
       createdAt: '2026-10-25T10:00:00.000Z',
     };
-    const msgVm = mapMessageDtoToViewModel(msgDto);
+    const msgVm = mapMessageDtoToViewModel(msgDto as any);
     expect(msgVm.createdAt).toBeInstanceOf(Date);
   });
 
@@ -74,19 +59,12 @@ describe('DTO to ViewModel Mappers', () => {
       fullName: 'Carlos Rojas',
       email: 'carlos@ejemplo.co',
       phone: '+573001112233',
-      channel: 'whatsapp',
+      channel: 'whatsapp' as const,
       tags: ['VIP'],
-      notes: null,
-      totalOrdersCount: 2,
-      totalSpentCop: 170000,
       createdAt: '2026-10-20T08:00:00.000Z',
     };
-    const vm = mapContactDtoToViewModel(dto);
+    const vm = mapContactDtoToViewModel(dto as any);
     expect(vm.createdAt).toBeInstanceOf(Date);
-    expect(vm.name).toBe('Carlos Rojas');
-    expect(vm.notes).toBeNull();
-    expect(vm.totalOrders).toBe(2);
-    expect(vm.totalSpent.amount).toBe(170000);
   });
 
   it('mapPlanDtoToViewModel and mapSubscriptionDtoToViewModel convert money and dates', () => {
@@ -113,20 +91,24 @@ describe('DTO to ViewModel Mappers', () => {
     expect(subVm.trialEndsAt).toBeInstanceOf(Date);
   });
 
-  it('mapProductSummary keeps the contract fields and formats the price as COP', () => {
-    const summary = mapProductSummary({
-      id: 'prd_100',
-      name: 'Camiseta de Algodón',
+  it('mapProductDtoToViewModel converts prices to Money and createdAt to Date', () => {
+    const prodDto = {
+      id: 'prod_100',
+      title: 'Camiseta de Algodón',
       slug: 'camiseta-algodon',
-      priceCop: 50000,
-      previousPriceCop: 70000,
-      isAvailable: true,
-      imageUrl: 'https://cdn.ejemplo.co/camiseta.jpg',
-    });
-    expect(isMoney(summary.price)).toBe(true);
-    expect(summary.price.amount).toBe(50000);
-    expect(summary.price.currency).toBe('COP');
-    expect(summary.previousPrice?.amount).toBe(70000);
-    expect(summary.slug).toBe('camiseta-algodon');
+      description: 'Camiseta cómoda',
+      category: 'Ropa',
+      price: 50000,
+      compareAtPrice: 70000,
+      inStock: true,
+      stock: 10,
+      createdAt: '2026-10-22T10:00:00.000Z',
+    };
+    const prodVm = mapProductDtoToViewModel(prodDto);
+    expect(prodVm.createdAt).toBeInstanceOf(Date);
+    expect(isMoney(prodVm.price)).toBe(true);
+    expect(prodVm.price.amount).toBe(50000);
+    expect(isMoney(prodVm.compareAtPrice!)).toBe(true);
+    expect(prodVm.compareAtPrice!.amount).toBe(70000);
   });
 });

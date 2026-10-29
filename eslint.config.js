@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import typescriptEslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import boundaries from 'eslint-plugin-boundaries';
+import importX from 'eslint-plugin-import-x';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import i18next from 'eslint-plugin-i18next';
 
@@ -12,6 +13,7 @@ export default typescriptEslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'boundaries': boundaries,
+      'import-x': importX,
       'jsx-a11y': jsxA11y,
       'i18next': i18next,
     },
@@ -21,6 +23,9 @@ export default typescriptEslint.config(
       },
     },
     settings: {
+      'import-x/resolver': {
+        typescript: true,
+      },
       'boundaries/elements': [
         {
           type: 'app',
@@ -75,12 +80,8 @@ export default typescriptEslint.config(
         'error',
         {
           mode: 'all',
-          // Rutas internas y símbolos no son texto visible; el resto de cadenas sigue en modo estricto.
-          words: { exclude: [/^[0-9!-/:-@[-`{-~]+$/, /^\/[\w\-/:.?=&#]*$/] },
-          ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track', 'setAttribute', 'getAttribute', 'removeAttribute', 'hasAttribute', 'querySelector', 'setProperty', 'removeProperty', 'matchMedia', 'getEntriesByType', 'Intl.NumberFormat', 'Intl.DateTimeFormat', 'Intl.RelativeTimeFormat', 'Intl.PluralRules', 'classList.toggle', 'sessionStorage.getItem', 'queryClient.invalidateQueries', 'queryClient.setQueryData', 'queryClient.getQueryData', /.(setAttribute|getAttribute|removeAttribute|hasAttribute|querySelector|setProperty|removeProperty|createPolicy|subscribe)$/],
-          // Nombres técnicos (DOM, URL, Intl, Query): no son texto visible. Los textos de interfaz siguen en modo estricto.
-          ignoreCallee2: [],
-          ignoreAttribute: ['aria-hidden', 'className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
+          ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track'],
+          ignoreAttribute: ['className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
           ignoreProperty: ['className', 'style', 'type', 'method', 'role', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'contentType', 'to'],
         },
       ],
@@ -97,14 +98,7 @@ export default typescriptEslint.config(
     },
   },
   {
-    // Archivos que solo contienen identificadores (rutas, claves de caché, constantes), nunca texto visible.
-    files: ['src/app/router/paths.ts', 'src/**/queryKeys.ts', 'src/**/*.constants.ts', 'src/**/*.styles.ts', 'src/app/pages/DesignSystemShowcase.tsx'],
-    rules: {
-      'i18next/no-literal-string': 'off',
-    },
-  },
-  {
-    files: ['src/shared/i18n/locales/*.ts','src/shared/commerce/legal.ts', 'src/shared/realtime/mockClient.ts', 'src/shared/api/excludeMswPlugin.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
+    files: ['src/shared/i18n/locales/*.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

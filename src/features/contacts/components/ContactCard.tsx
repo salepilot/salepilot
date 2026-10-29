@@ -1,86 +1,78 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, MessageSquare, Tag } from 'lucide-react';
-import { Card, Badge } from '@/shared/ui';
+import { Card, Button, Badge } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
-import { useTranslation } from '@/shared/i18n';
-import type { ContactViewModel } from '../api/mappers';
-import { contactDetailPath } from '../api/contacts.constants';
-import { useContactChannelLabel } from '../api/useContactChannelLabel';
+import { ContactViewModel } from '../api/mappers';
+import { ChevronRight, MessageSquare, Tag } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface ContactCardProps {
   contact: ContactViewModel;
+  onSelect?: (contact: ContactViewModel) => void;
 }
 
-export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
-  const { t } = useTranslation();
-  const channelLabel = useContactChannelLabel();
-
+export const ContactCard: React.FC<ContactCardProps> = ({ contact, onSelect }) => {
   return (
-    <Card className="p-4 flex flex-col justify-between space-y-3">
+    <Card className="p-4 flex flex-col justify-between space-y-3 hover:shadow-md transition-shadow">
       <div className="flex justify-between items-start gap-2">
-        <div className="min-w-0">
-          <h3 className="font-semibold text-[var(--color-text)] text-sm break-words">{contact.name}</h3>
-          <span className="text-xs text-[var(--color-text-muted)]">{channelLabel(contact.channel)}</span>
+        <div>
+          <h3 className="font-semibold text-gray-900 text-sm">{contact.name}</h3>
+          <span className="text-xs text-gray-400 capitalize">{contact.channel || 'WhatsApp'}</span>
         </div>
-        <Badge variant="neutral" className="text-xs shrink-0">
-          {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', { count: contact.totalOrders })}
+        <Badge variant="neutral" className="text-xs font-mono">
+          {contact.totalOrders} {contact.totalOrders === 1 ? 'pedido' : 'pedidos'}
         </Badge>
       </div>
 
-      <dl className="space-y-1 text-xs">
+      <div className="space-y-1 text-xs">
         <div className="flex items-center gap-2">
-          <dt className="text-[var(--color-text-muted)] w-16 shrink-0">{t('contacts.card.phone')}</dt>
-          <dd>
-            <MaskedValue value={contact.phone} type="phone" />
-          </dd>
+          <span className="text-gray-400 w-16">Teléfono:</span>
+          <MaskedValue value={contact.phone || ''} type="phone" />
         </div>
         {contact.email && (
           <div className="flex items-center gap-2">
-            <dt className="text-[var(--color-text-muted)] w-16 shrink-0">{t('contacts.card.email')}</dt>
-            <dd className="min-w-0">
-              <MaskedValue value={contact.email} type="email" />
-            </dd>
+            <span className="text-gray-400 w-16">Correo:</span>
+            <MaskedValue value={contact.email} type="email" />
           </div>
         )}
-      </dl>
+      </div>
 
-      {contact.tags.length > 0 && (
-        <ul className="flex flex-wrap gap-1 items-center pt-1" aria-label={t('contacts.tags.title')}>
-          <Tag size={12} aria-hidden="true" className="text-[var(--color-text-subtle)]" />
-          {contact.tags.map((tag) => (
-            <li key={tag}>
-              <Badge variant="neutral" className="text-[11px] font-normal">
-                {tag}
-              </Badge>
-            </li>
+      {contact.tags && contact.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1 items-center pt-1">
+          <Tag size={12} className="text-gray-400" />
+          {contact.tags.map((t) => (
+            <span key={t} className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-md">
+              {t}
+            </span>
           ))}
-        </ul>
+        </div>
       )}
 
-      <div className="flex justify-between items-center pt-2 border-t border-[var(--color-border)] gap-2">
+      <div className="flex justify-between items-center pt-2 border-t border-gray-100">
         <div>
-          <span className="text-xs text-[var(--color-text-muted)] block">{t('contacts.card.spent')}</span>
-          <span className="font-bold text-sm text-[var(--color-text)]">{contact.totalSpent.formatted}</span>
+          <span className="text-xs text-gray-400 block">Total consumido</span>
+          <span className="font-bold text-sm text-gray-900">{contact.totalSpent.formatted}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <Link
-            to={`/conversations?q=${encodeURIComponent(contact.phone)}`}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg bg-[var(--color-surface-subtle)]"
-            aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
+            to={`/conversations?q=${encodeURIComponent(contact.phone || contact.name)}`}
+            className="p-2 text-gray-500 hover:text-primary rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+            title="Ir a chat con el contacto"
+            aria-label={`Ver chat con ${contact.name}`}
           >
-            <MessageSquare size={16} aria-hidden="true" />
+            <MessageSquare size={16} />
           </Link>
 
-          <Link
-            to={contactDetailPath(contact.id)}
-            className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)]"
-            aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onSelect?.(contact)}
+            className="flex items-center gap-1 text-xs"
+            aria-label={`Ver detalle de contacto ${contact.name}`}
           >
-            <span>{t('contacts.card.detail')}</span>
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
+            <span>Detalle</span>
+            <ChevronRight size={14} />
+          </Button>
         </div>
       </div>
     </Card>

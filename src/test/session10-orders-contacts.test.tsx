@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { ApiError } from '@/shared/api';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, waitFor } from './test-utils';
+import { AppProviders } from '@/app/providers';
+import { MemoryRouter } from 'react-router-dom';
 import { sanitizeCsvField, generateCsv } from '@/features/orders/components/csvUtils';
-import { can } from '@/shared/permissions';
+import { can } from '@/features/auth/model/permissions';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { DeleteContactDataDialog } from '@/features/contacts/components/DeleteContactDataDialog';
 import { OrderStatusAction } from '@/features/orders/components/OrderStatusAction';
@@ -37,11 +38,6 @@ const { mockAuthValue } = vi.hoisted(() => ({
   }
 }));
 
-vi.mock('@/shared/session', () => ({
-  useSession: () => mockAuthValue,
-  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
-}));
-
 vi.mock('@/features/auth/model/AuthContext', () => ({
   useAuth: () => mockAuthValue,
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -64,7 +60,7 @@ vi.mock('@/features/orders/api/useOrderMutations', () => ({
 // Mock useDeleteContact mutation
 const mockDeleteMutateAsync = vi.fn().mockResolvedValue(true);
 vi.mock('@/features/contacts/api/useContactMutations', () => ({
-  useEraseContactData: () => ({
+  useDeleteContact: () => ({
     mutateAsync: mockDeleteMutateAsync,
     isPending: false,
   }),
@@ -79,16 +75,17 @@ const mockOrder: OrderViewModel = {
   orderNumber: 'PED-1001',
   customerName: 'María Rodríguez',
   customerPhone: '+573001234567',
-  shippingAddress: { address: 'Calle 1 # 2-3', city: 'Bogotá D.C.', department: 'Cundinamarca' },
-  orderStatus: 'pending_confirmation',
+  customerEmail: 'maria@ejemplo.com',
+  orderStatus: 'pending',
   paymentStatus: 'pending',
   paymentMethod: 'cash_on_delivery',
   total: createMoney(150000, 'COP'),
-  subtotal: createMoney(126050, 'COP'),
-  shipping: createMoney(0, 'COP'),
-  tax: createMoney(23950, 'COP'),
+  subtotal: createMoney(150000, 'COP'),
+  tax: createMoney(0, 'COP'),
+  currency: 'COP',
   items: [],
   createdAt: new Date(),
+  updatedAt: new Date(),
 };
 
 const mockContact: ContactViewModel = {
@@ -97,8 +94,6 @@ const mockContact: ContactViewModel = {
   phone: '+573109876543',
   email: 'juan@ejemplo.com',
   tags: ['VIP', 'Cliente Frecuente'],
-  channel: 'whatsapp',
-  notes: null,
   totalOrders: 3,
   totalSpent: createMoney(450000, 'COP'),
   createdAt: new Date(),
@@ -176,7 +171,7 @@ describe('Sesión 10: Pedidos y Contactos - Integration Test Suite', () => {
   describe('4. Manejo del Escenario de Conflicto 409 al cambiar estado de pedido', () => {
     it('debe mostrar mensaje de conflicto y opción de recargar cuando ocurre un error 409', async () => {
       // Setup mutation mock to reject with a 409 status error
-      mockMutateAsync.mockRejectedValueOnce(new ApiError(409, 'order_conflict', 'Conflict status', 'req_conf'));
+      mockMutateAsync.mockRejectedValueOnce({ status: 409, message: 'Conflict status' });
       const onRefreshNeeded = vi.fn();
 
       render(<OrderStatusAction order={mockOrder} onRefreshNeeded={onRefreshNeeded} />);
@@ -192,7 +187,7 @@ describe('Sesión 10: Pedidos y Contactos - Integration Test Suite', () => {
       // Wait for error 409 message to be rendered
       await waitFor(() => {
         expect(
-          screen.getByText(/Otra persona cambió este pedido mientras lo veías/i)
+          screen.getByText(/Conflicto de estado \(409\): Este pedido fue modificado recientemente/i)
         ).toBeInTheDocument();
       });
 

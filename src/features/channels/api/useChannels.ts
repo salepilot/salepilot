@@ -1,9 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
-import { t } from '@/shared/i18n';
 import { channelKeys } from './queryKeys';
-import { CHANNEL_STATUSES, EMPTY_CONNECT_ERROR, INTEGRATION_STATUSES } from '../channels.constants';
-import type { components } from '@/shared/api';
 import {
   mapChannelDtoToViewModel,
   mapIntegrationDtoToViewModel,
@@ -17,7 +14,7 @@ export const useChannelsList = () => {
     queryFn: async () => {
       const response = await apiClient.GET('/channels');
       if (response.error || !response.data) {
-        throw new Error(t('settings.loadError'));
+        throw new Error('Error al cargar la lista de canales');
       }
       return response.data.items.map(mapChannelDtoToViewModel);
     },
@@ -31,7 +28,7 @@ export const useIntegrationsList = () => {
     queryFn: async () => {
       const response = await apiClient.GET('/integrations');
       if (response.error || !response.data) {
-        throw new Error(t('settings.loadError'));
+        throw new Error('Error al cargar la lista de integraciones');
       }
       return response.data.items.map(mapIntegrationDtoToViewModel);
     },
@@ -44,16 +41,14 @@ export const useToggleChannel = () => {
 
   return useMutation({
     mutationFn: async ({ id, newStatus }: { id: string; newStatus: 'active' | 'inactive' }) => {
-      const mappedStatus = newStatus === 'active'
-        ? CHANNEL_STATUSES.connected
-        : CHANNEL_STATUSES.disconnected;
+      const mappedStatus = newStatus === 'active' ? 'connected' : 'disconnected';
       const response = await apiClient.PATCH('/channels/{id}', {
         params: { path: { id } },
         body: { status: mappedStatus },
       });
 
       if (response.error || !response.data) {
-        throw new Error(t('settings.channelToggleError'));
+        throw new Error('Error al actualizar el estado del canal');
       }
 
       return mapChannelDtoToViewModel(response.data);
@@ -89,11 +84,11 @@ export const useSyncIntegration = () => {
     mutationFn: async (id: string) => {
       const response = await apiClient.PATCH('/integrations/{id}', {
         params: { path: { id } },
-        body: { status: INTEGRATION_STATUSES.connected },
+        body: { status: 'connected' },
       });
 
       if (response.error || !response.data) {
-        throw new Error(t('settings.syncError'));
+        throw new Error('Error al sincronizar la integración');
       }
 
       return mapIntegrationDtoToViewModel(response.data);
@@ -111,30 +106,17 @@ export const useDisconnectIntegration = () => {
     mutationFn: async (id: string) => {
       const response = await apiClient.PATCH('/integrations/{id}', {
         params: { path: { id } },
-        body: { status: INTEGRATION_STATUSES.disconnected },
+        body: { status: 'disconnected' },
       });
 
       if (response.error || !response.data) {
-        throw new Error(t('settings.disconnectError'));
+        throw new Error('Error al desconectar la integración');
       }
 
       return mapIntegrationDtoToViewModel(response.data);
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: channelKeys.integrations() });
-    },
-  });
-};
-
-export type ChannelTypeValue = components['schemas']['Channel']['type'];
-
-/** Pide al servidor iniciar la conexión y devuelve la dirección de autorización del proveedor. */
-export const useConnectChannel = () => {
-  return useMutation<string, Error, { type: ChannelTypeValue; name: string }>({
-    mutationFn: async (body) => {
-      const { data } = await apiClient.POST('/channels/connect-sessions', { body });
-      if (!data) throw new Error(EMPTY_CONNECT_ERROR);
-      return data.authorizationUrl;
     },
   });
 };

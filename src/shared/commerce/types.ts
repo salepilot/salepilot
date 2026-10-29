@@ -35,8 +35,6 @@ export type Product = {
   name: string;
   slug: string;
   descriptionHtml: string;
-  seoTitle: string;
-  seoDescription: string;
   priceCop: number;
   price: Money;
   previousPriceCop?: number | null;
@@ -81,7 +79,7 @@ export type CartLine = {
   productId: string;
   productSlug: string;
   productName: string;
-  imageUrl?: string;
+  imageUrl: string;
   variantId?: string | null;
   variantName?: string | null;
   quantity: number;

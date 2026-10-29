@@ -1,93 +1,43 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useStoreConfig } from '../../../commerce/hooks';
-import { policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
-import { useTranslation } from '@/shared/i18n';
-import { FOOTER_LINK_CLASS } from './storeFooter.styles';
-import type { TranslationKey } from '@/shared/i18n/types';
 
-const POLICY_LINKS: { key: PolicyKey; label: TranslationKey }[] = [
-  { key: 'shipping', label: 'storefront.footer.shipping' },
-  { key: 'returns', label: 'storefront.footer.returns' },
-  { key: 'warranty', label: 'storefront.footer.warranty' },
-  { key: 'withdrawal', label: 'storefront.footer.withdrawal' },
-];
-
-/**
- * Pie de la tienda. Los datos del vendedor y los enlaces legales salen SOLO de la
- * configuración del negocio: si falta un dato no se muestra uno inventado.
- */
 export const StoreFooter: React.FC = () => {
-  const { t } = useTranslation();
   const { data: config } = useStoreConfig();
 
   if (!config) return null;
 
-  const { legalData } = config;
-  const terms = safeExternalUrl(config.termsUrl);
-  const privacy = safeExternalUrl(config.privacyUrl);
-  const pqr = safeExternalUrl(config.pqrChannelUrl);
-  const companyName = legalData.companyName || config.businessName;
-
-  const external = (href: string, label: TranslationKey) => (
-    <li key={label}>
-      <a href={href} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK_CLASS}>
-        {t(label)}
-        <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-      </a>
-    </li>
-  );
-
   return (
-    <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-10 px-4 sm:px-6 mt-12">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-        <section aria-labelledby="footer-seller" className="space-y-2">
-          <h2 id="footer-seller" className="font-bold text-[var(--color-text)]">
-            {t('storefront.footer.sellerData')}
-          </h2>
-          <p className="text-sm font-semibold text-[var(--color-text)]">{companyName}</p>
-          <ul className="space-y-1 text-sm text-[var(--color-text-muted)]">
-            {legalData.nit && <li>{t('storefront.footer.nit', { nit: legalData.nit })}</li>}
-            {legalData.address && <li>{t('storefront.footer.address', { address: legalData.address })}</li>}
+    <footer className="border-t bg-gray-50 py-12 px-6 mt-12">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
+        <div className="flex flex-col gap-4">
+          <h3 className="font-bold text-gray-900">{config.legalData?.companyName || config.businessName}</h3>
+          <p className="text-sm text-gray-600 leading-relaxed">
+            {config.policies?.shipping || 'Ventas seguras con despacho a todo el territorio nacional.'}
+          </p>
+        </div>
+        
+        <div className="flex flex-col gap-4">
+          <h4 className="font-bold text-sm uppercase tracking-wider text-gray-400">Atención al cliente</h4>
+          <ul className="flex flex-col gap-2 text-sm text-gray-600">
+            <li>Teléfono: {config.legalData?.phone || '+57 (601) 000-0000'}</li>
+            <li>Email: {config.legalData?.supportEmail || 'soporte@tienda.co'}</li>
+            <li>Dirección: {config.legalData?.address || 'Bogotá, Colombia'}</li>
           </ul>
-        </section>
+        </div>
 
-        <section aria-labelledby="footer-care" className="space-y-2">
-          <h2 id="footer-care" className="font-bold text-[var(--color-text)]">
-            {t('storefront.footer.customerCare')}
-          </h2>
-          <ul className="space-y-1 text-sm text-[var(--color-text-muted)]">
-            {legalData.phone && <li>{t('storefront.footer.phone', { phone: legalData.phone })}</li>}
-            {legalData.supportEmail && <li>{t('storefront.footer.email', { email: legalData.supportEmail })}</li>}
+        <div className="flex flex-col gap-4">
+          <h4 className="font-bold text-sm uppercase tracking-wider text-gray-400">Legal</h4>
+          <ul className="flex flex-col gap-2 text-sm text-blue-600">
+            <li><a href="/terminos" className="hover:underline">Términos y condiciones</a></li>
+            <li><a href="/privacidad" className="hover:underline">Aviso de privacidad</a></li>
+            <li><a href="/envios" className="hover:underline">Políticas de envío y devoluciones</a></li>
           </ul>
-          {pqr && (
-            <ul>
-              {external(pqr, 'storefront.footer.pqr')}
-            </ul>
-          )}
-        </section>
-
-        <nav aria-labelledby="footer-legal" className="space-y-2">
-          <h2 id="footer-legal" className="font-bold text-[var(--color-text)]">
-            {t('storefront.footer.legal')}
-          </h2>
-          <ul className="text-sm">
-            {terms && external(terms, 'storefront.footer.terms')}
-            {privacy && external(privacy, 'storefront.footer.privacy')}
-            {POLICY_LINKS.map(({ key, label }) => (
-              <li key={key}>
-                <Link to={policyPath(key)} className={FOOTER_LINK_CLASS}>
-                  {t(label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        </div>
       </div>
-
-      <p className="max-w-7xl mx-auto border-t border-[var(--color-border)] mt-8 pt-6 text-center text-xs text-[var(--color-text-muted)]">
-        {t('storefront.footer.copyright', { year: new Date().getFullYear(), name: companyName })}
-      </p>
+      
+      <div className="max-w-7xl mx-auto border-t mt-12 pt-8 text-center text-xs text-gray-400">
+        &copy; {new Date().getFullYear()} {config.legalData?.companyName || config.businessName}. Todos los derechos reservados.
+      </div>
     </footer>
   );
 };

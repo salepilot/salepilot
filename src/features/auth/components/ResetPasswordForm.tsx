@@ -1,10 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createResetPasswordSchema, type ResetPasswordFormValues } from '../model/validation';
+import { resetPasswordSchema, type ResetPasswordFormValues } from '../model/validation';
 import { FormField, Input, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Eye, EyeOff } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 interface ResetPasswordFormProps {
   onSubmit: (data: ResetPasswordFormValues) => void;
@@ -14,18 +14,17 @@ interface ResetPasswordFormProps {
 export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProps) => {
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
-  const schema = useMemo(() => createResetPasswordSchema(t), [t]);
   
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<ResetPasswordFormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(resetPasswordSchema),
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <FormField 
         label={t('auth.password')} 
         error={errors.password?.message}

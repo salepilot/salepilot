@@ -1,4 +1,3 @@
-import { CONTEXT_ERROR } from './assistantContext.constants';
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 interface AssistantContextType {
@@ -25,6 +24,6 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
 
 export const useAssistantContext = () => {
   const context = useContext(AssistantContext);
-  if (!context) throw new Error(CONTEXT_ERROR);
+  if (!context) throw new Error('useAssistantContext must be used within AssistantProvider');
   return context;
 };

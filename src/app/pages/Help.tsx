@@ -1,51 +1,59 @@
-import { Link } from 'react-router-dom';
 import { Card, PageShell } from '@/shared/ui';
-import { MessageSquare, ShoppingBag, Bot, CreditCard, ArrowRight, type LucideIcon } from 'lucide-react';
-import { useTranslation } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
-import { PANEL_PATHS } from '@/app/router/paths';
+import { MessageSquare, ShoppingBag, Database, CreditCard } from 'lucide-react';
 
-interface HelpStep {
-  icon: LucideIcon;
-  title: TranslationKey;
-  body: TranslationKey;
-  section: TranslationKey;
-  to: string;
-}
+export const HelpPage = () => (
+  <PageShell
+    title="Centro de Ayuda"
+    description="Guía rápida de integración y configuración de SalePilot"
+  >
+    <div className="space-y-4 max-w-2xl mx-auto pb-12">
+      <Card className="flex items-start gap-4">
+        <div className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
+          <MessageSquare className="w-5 h-5" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-bold text-base text-[var(--color-text)]">1. Conecta tus Canales</h3>
+          <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">
+            Ve a la sección de <span className="font-semibold text-[var(--color-primary)]">Bots</span>. Selecciona el canal (WhatsApp, Facebook o Instagram) y sigue los pasos para vincular tu cuenta oficial de Meta.
+          </p>
+        </div>
+      </Card>
 
-const STEPS: readonly HelpStep[] = [
-  { icon: MessageSquare, title: 'help.channels.title', body: 'help.channels.body', section: 'help.channels.section', to: `/${PANEL_PATHS.channels}` },
-  { icon: ShoppingBag, title: 'help.catalog.title', body: 'help.catalog.body', section: 'help.catalog.section', to: `/${PANEL_PATHS.catalog}` },
-  { icon: Bot, title: 'help.bot.title', body: 'help.bot.body', section: 'help.bot.section', to: `/${PANEL_PATHS.bot}` },
-  { icon: CreditCard, title: 'help.plan.title', body: 'help.plan.body', section: 'help.plan.section', to: `/${PANEL_PATHS.billing}` },
-];
+      <Card className="flex items-start gap-4">
+        <div className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
+          <ShoppingBag className="w-5 h-5" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-bold text-base text-[var(--color-text)]">2. Importa tu Catálogo</h3>
+          <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">
+            En la sección de <span className="font-semibold text-[var(--color-primary)]">Catálogo</span>, utiliza el botón "CSV" para cargar tus productos y stock de forma masiva, o añade artículos individuales.
+          </p>
+        </div>
+      </Card>
 
-export const HelpPage = () => {
-  const { t } = useTranslation();
+      <Card className="flex items-start gap-4">
+        <div className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
+          <Database className="w-5 h-5" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-bold text-base text-[var(--color-text)]">3. Vincula Odoo ERP</h3>
+          <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">
+            Sincroniza tus órdenes e inventario en tiempo real conectando tus credenciales de Odoo desde el catálogo o los ajustes de la plataforma.
+          </p>
+        </div>
+      </Card>
 
-  return (
-    <PageShell title={t('help.title')} description={t('help.description')}>
-      <ol className="space-y-4 max-w-2xl mx-auto pb-12">
-        {STEPS.map((step, index) => (
-          <li key={step.title}>
-            <Card className="flex items-start gap-4">
-              <div aria-hidden="true" className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
-                <step.icon className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="font-bold text-base text-[var(--color-text)]">
-                  {index + 1}. {t(step.title)}
-                </h2>
-                <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">{t(step.body)}</p>
-                <Link to={step.to} className="inline-flex items-center gap-1 min-h-11 text-sm font-medium text-[var(--color-primary)] underline">
-                  {t('help.goTo', { section: t(step.section) })}
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ol>
-    </PageShell>
-  );
-};
+      <Card className="flex items-start gap-4">
+        <div className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
+          <CreditCard className="w-5 h-5" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-bold text-base text-[var(--color-text)]">4. Activa tu Suscripción</h3>
+          <p className="text-[var(--color-text-muted)] text-sm leading-relaxed">
+            Elige el plan ideal según tu volumen de ventas y cantidad de bots en la sección <span className="font-semibold text-[var(--color-primary)]">Suscripción</span>.
+          </p>
+        </div>
+      </Card>
+    </div>
+  </PageShell>
+);

@@ -1,20 +1,16 @@
-import type { components } from '@/shared/api';
-
-type ConversationDto = components['schemas']['Conversation'];
-type MessageDto = components['schemas']['Message'];
-
-export type MessageDeliveryStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+import type { Conversation, Message } from '@/shared/api';
 
 export interface MessageViewModel {
   id: string;
   conversationId: string;
-  author: MessageDto['author'];
-  type: MessageDto['type'];
+  sender: 'customer' | 'agent' | 'bot';
+  senderName: string;
   text: string;
-  mediaUrl: string | null;
-  /** Solo mensajes salientes traen estado; `sending` es local (aún sin respuesta del servidor). */
-  status: MessageDeliveryStatus | null;
   createdAt: Date;
+  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | undefined;
+  type?: 'text' | 'image' | 'audio' | 'video' | 'location' | 'interactive' | undefined;
+  mediaUrl?: string | undefined;
+  metadata?: any;
 }
 
 export interface ConversationViewModel {
@@ -22,48 +18,81 @@ export interface ConversationViewModel {
   contactId: string;
   contactName: string;
   contactPhone: string;
-  channel: ConversationDto['channel'];
-  status: ConversationDto['status'];
-  assigneeId: string | null;
-  unreadCount: number;
-  lastMessagePreview: string;
-  lastMessageDirection: ConversationDto['lastMessageDirection'];
-  lastMessageAt: Date;
-  handoffReason: ConversationDto['handoffReason'] | null;
-  /** Fin de la ventana de 24 h de WhatsApp; lo calcula el servidor, no el reloj del navegador. */
-  whatsappWindowEndsAt: Date | null;
-  tags: string[];
+  channel: 'whatsapp' | 'instagram' | 'messenger' | 'web_chat';
+  status: 'open' | 'pending' | 'closed';
+  unreadCount?: number | undefined;
+  assigneeId?: string | undefined;
+  assigneeName?: string | undefined;
+  lastMessage?: {
+    text: string;
+    sender: 'customer' | 'agent' | 'bot';
+    createdAt: Date;
+  } | undefined;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-const mapDeliveryStatus = (status: MessageDto['deliveryStatus']): MessageDeliveryStatus | null => {
-  if (!status) return null;
-  return status === 'pending' ? 'sending' : status;
+export const mapMessageDtoToViewModel = (dto: Message): MessageViewModel => {
+  const d = dto as any;
+  const authorMap: Record<string, MessageViewModel['sender']> = {
+    customer: 'customer',
+    agent: 'agent',
+    bot: 'bot',
+    system: 'bot',
+  };
+
+  return {
+    id: dto.id,
+    conversationId: dto.conversationId,
+    sender: authorMap[d.author as string] || 'customer',
+    senderName: d.senderName || d.author || 'Desconocido',
+    text: d.text || d.content || '',
+    createdAt: new Date(dto.createdAt),
+    status: d.status,
+    type: d.type || 'text',
+    mediaUrl: d.mediaUrl,
+    metadata: d.metadata,
+  };
 };
 
-export const mapMessageDtoToViewModel = (dto: MessageDto): MessageViewModel => ({
-  id: dto.id,
-  conversationId: dto.conversationId,
-  author: dto.author,
-  type: dto.type,
-  text: dto.content,
-  mediaUrl: dto.mediaUrl ?? null,
-  status: mapDeliveryStatus(dto.deliveryStatus),
-  createdAt: new Date(dto.createdAt),
-});
+export const mapConversationDtoToViewModel = (dto: Conversation): ConversationViewModel => {
+  const d = dto as any;
+  const statusMap: Record<string, ConversationViewModel['status']> = {
+    closed: 'closed',
+    bot_active: 'open',
+    waiting_agent: 'pending',
+    agent_active: 'open',
+  };
 
-export const mapConversationDtoToViewModel = (dto: ConversationDto): ConversationViewModel => ({
-  id: dto.id,
-  contactId: dto.contactId,
-  contactName: dto.contactName,
-  contactPhone: dto.contactPhone,
-  channel: dto.channel,
-  status: dto.status,
-  assigneeId: dto.assigneeId ?? null,
-  unreadCount: dto.unreadCount,
-  lastMessagePreview: dto.lastMessagePreview,
-  lastMessageDirection: dto.lastMessageDirection,
-  lastMessageAt: new Date(dto.lastMessageAt),
-  handoffReason: dto.handoffReason ?? null,
-  whatsappWindowEndsAt: dto.whatsappWindowEndsAt ? new Date(dto.whatsappWindowEndsAt) : null,
-  tags: dto.tags,
-});
+  const channelMap: Record<string, ConversationViewModel['channel']> = {
+    whatsapp: 'whatsapp',
+    instagram: 'instagram',
+    messenger: 'messenger',
+    webchat: 'web_chat',
+    web_chat: 'web_chat',
+    store_assistant: 'web_chat',
+  };
+
+  return {
+    id: dto.id,
+    contactId: d.contactId || '',
+    contactName: d.contactName || 'Desconocido',
+    contactPhone: d.contactPhone || '',
+    channel: channelMap[d.channel as string] || 'whatsapp',
+    status: statusMap[d.status as string] || 'open',
+    ...(d.unreadCount !== undefined ? { unreadCount: d.unreadCount } : {}),
+    ...(d.assigneeId ? { assigneeId: d.assigneeId } : {}),
+    ...(d.assigneeName ? { assigneeName: d.assigneeName } : {}),
+    ...(d.lastMessageAt
+      ? {
+          lastMessage: {
+            text: d.lastMessageText || 'Mensaje...',
+            sender: 'customer',
+            createdAt: new Date(d.lastMessageAt),
+          },
+        }
+      : {}),
+    createdAt: new Date(d.createdAt || Date.now()),
+    updatedAt: new Date(d.updatedAt || Date.now()),
+  };
+};

@@ -126,6 +126,7 @@ export const ESSENTIAL_ALWAYS_ALLOWED_ROUTES = [
   '/help',
   '/login',
   '/register',
+  '/verify-email',
   '/forgot-password',
   '/reset-password',
   '/ui',

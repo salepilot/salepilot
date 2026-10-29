@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from '@/shared/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
 import { Button } from '../atoms/Button';
@@ -25,7 +24,6 @@ export const Pagination: React.FC<PaginationProps> = ({
   mode = 'pagination',
   className = '',
 }) => {
-  const { t } = useTranslation();
   if (mode === 'load-more') {
     if (!hasMore && !isLoading) return null;
     return (
@@ -37,7 +35,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={!hasMore || isLoading}
           onClick={onLoadMore}
         >
-          {t('ui.loadMore')}
+          Cargar más
         </Button>
       </div>
     );
@@ -47,15 +45,15 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <nav
-      aria-label={t('ui.pagination')}
+      aria-label="Paginación"
       className={`flex items-center justify-between gap-2 py-4 ${className}`}
     >
       <div className="text-xs text-[var(--color-text-muted)]">
-        {t('ui.pageOf', { current: currentPage, total: totalPages })}
+        Página {currentPage} de {totalPages}
       </div>
       <div className="flex items-center gap-1.5">
         <IconButton
-          aria-label={t('ui.previousPage')}
+          aria-label="Página anterior"
           variant="outline"
           size="sm"
           disabled={currentPage <= 1 || isLoading}
@@ -65,7 +63,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         </IconButton>
 
         <IconButton
-          aria-label={t('ui.nextPage')}
+          aria-label="Página siguiente"
           variant="outline"
           size="sm"
           disabled={currentPage >= totalPages || isLoading}

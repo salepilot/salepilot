@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -16,11 +15,11 @@
 
     --color-text: #111827;
     --color-text-muted: #4b5563;
-    --color-text-subtle: #6b7280;
+    --color-text-subtle: #9ca3af;
     --color-text-inverse: #ffffff;
 
-    --color-border: #8b95a1;
-    --color-border-strong: #6b7280;
+    --color-border: #e5e7eb;
+    --color-border-strong: #d1d5db;
     --color-border-subtle: #f3f4f6;
 
     --color-success: #16a34a;
@@ -97,10 +96,10 @@
 
   /* Dark Theme Override */
   [data-theme="dark"] {
-    --color-primary: #a5b4fc;
-    --color-primary-hover: #c7d2fe;
+    --color-primary: #6366f1;
+    --color-primary-hover: #818cf8;
     --color-primary-light: #312e81;
-    --color-primary-contrast: #111827;
+    --color-primary-contrast: #ffffff;
 
     --color-surface: #111827;
     --color-surface-subtle: #1f2937;
@@ -109,11 +108,11 @@
 
     --color-text: #f9fafb;
     --color-text-muted: #9ca3af;
-    --color-text-subtle: #9ca3af;
+    --color-text-subtle: #6b7280;
     --color-text-inverse: #111827;
 
-    --color-border: #6b7280;
-    --color-border-strong: #9ca3af;
+    --color-border: #374151;
+    --color-border-strong: #4b5563;
     --color-border-subtle: #1f2937;
 
     --color-success: #22c55e;
@@ -140,10 +139,10 @@
   /* Auto Theme support via system media query when attribute is auto */
   @media (prefers-color-scheme: dark) {
     [data-theme="auto"] {
-      --color-primary: #a5b4fc;
-      --color-primary-hover: #c7d2fe;
+      --color-primary: #6366f1;
+      --color-primary-hover: #818cf8;
       --color-primary-light: #312e81;
-      --color-primary-contrast: #111827;
+      --color-primary-contrast: #ffffff;
 
       --color-surface: #111827;
       --color-surface-subtle: #1f2937;
@@ -152,11 +151,11 @@
 
       --color-text: #f9fafb;
       --color-text-muted: #9ca3af;
-      --color-text-subtle: #9ca3af;
+      --color-text-subtle: #6b7280;
       --color-text-inverse: #111827;
 
-      --color-border: #6b7280;
-      --color-border-strong: #9ca3af;
+      --color-border: #374151;
+      --color-border-strong: #4b5563;
       --color-border-subtle: #1f2937;
 
       --color-success: #22c55e;
@@ -181,17 +180,6 @@
   html {
     scroll-padding-top: 5rem;
     scroll-behavior: smooth;
-    color-scheme: light;
-  }
-
-  [data-theme="dark"] {
-    color-scheme: dark;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    [data-theme="auto"] {
-      color-scheme: dark;
-    }
   }
 
   html, body {
@@ -211,10 +199,6 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
-  }
-
-  h1:focus-visible {
-    outline: none;
   }
 
   /* High Contrast Mode (forced-colors) adjustments */
@@ -250,15 +234,6 @@
 .touch-target-lg {
   min-width: 44px;
   min-height: 44px;
-}
-
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
 }
 
 .safe-padding-bottom {

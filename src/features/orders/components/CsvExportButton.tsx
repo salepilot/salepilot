@@ -1,11 +1,8 @@
 import React from 'react';
 import { Button } from '@/shared/ui';
 import { Download } from 'lucide-react';
-import { useTranslation } from '@/shared/i18n';
 import { downloadCsv, generateCsv } from './csvUtils';
-import type { OrderViewModel } from '../api/mappers';
-import { CSV_FILENAME } from '../api/orders.constants';
-import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
+import { OrderViewModel } from '../api/mappers';
 
 interface CsvExportButtonProps {
   orders: OrderViewModel[];
@@ -13,39 +10,62 @@ interface CsvExportButtonProps {
   className?: string;
 }
 
-const CSV_KEYS = { orderNumber: 'orderNumber', customerName: 'customerName', customerPhone: 'customerPhone', orderStatus: 'orderStatus', paymentStatus: 'paymentStatus', total: 'total', createdAt: 'createdAt' } as const;
-
-/** Exporta lo que se ve en pantalla. Sin filas, el botón queda deshabilitado (no hay alertas del navegador). */
-export const CsvExportButton: React.FC<CsvExportButtonProps> = ({ orders, filename = CSV_FILENAME, className }) => {
-  const { t } = useTranslation();
-  const isEmpty = orders.length === 0;
-
+export const CsvExportButton: React.FC<CsvExportButtonProps> = ({
+  orders,
+  filename = 'pedidos.csv',
+  className,
+}) => {
   const handleExport = () => {
-    if (isEmpty) return;
+    if (!orders || orders.length === 0) {
+      alert('No hay filas para exportar.');
+      return;
+    }
+
     const columns = [
-      { key: CSV_KEYS.orderNumber, header: t('ordersUi.csv.colNumber') },
-      { key: CSV_KEYS.customerName, header: t('ordersUi.csv.colCustomer') },
-      { key: CSV_KEYS.customerPhone, header: t('ordersUi.csv.colPhone') },
+      { key: 'orderNumber', header: 'Número de Pedido' },
+      { key: 'customerName', header: 'Cliente' },
       {
-        key: CSV_KEYS.orderStatus,
-        header: t('ordersUi.csv.colOrderStatus'),
-        getValue: (row: OrderViewModel) => t(ORDER_STATUS_LABEL[row.orderStatus]),
+        key: 'customerPhone',
+        header: 'Teléfono',
+        getValue: (row: OrderViewModel) => row.customerPhone || '',
       },
       {
-        key: CSV_KEYS.paymentStatus,
-        header: t('ordersUi.csv.colPaymentStatus'),
-        getValue: (row: OrderViewModel) => t(PAYMENT_STATUS_LABEL[row.paymentStatus]),
+        key: 'orderStatus',
+        header: 'Estado Pedido',
+        getValue: (row: OrderViewModel) => row.orderStatus,
       },
-      { key: CSV_KEYS.total, header: t('ordersUi.csv.colTotal'), getValue: (row: OrderViewModel) => row.total.amount },
-      { key: CSV_KEYS.createdAt, header: t('ordersUi.csv.colCreated'), getValue: (row: OrderViewModel) => row.createdAt.toISOString() },
+      {
+        key: 'paymentStatus',
+        header: 'Estado Pago',
+        getValue: (row: OrderViewModel) => row.paymentStatus,
+      },
+      {
+        key: 'total',
+        header: 'Total COP',
+        getValue: (row: OrderViewModel) => row.total.formatted,
+      },
+      {
+        key: 'createdAt',
+        header: 'Fecha Creación',
+        getValue: (row: OrderViewModel) =>
+          row.createdAt ? new Date(row.createdAt).toISOString() : '',
+      },
     ];
-    downloadCsv(filename, generateCsv(orders, columns));
+
+    const csvContent = generateCsv(orders, columns);
+    downloadCsv(filename, csvContent);
   };
 
   return (
-    <Button variant="outline" onClick={handleExport} className={className} disabled={isEmpty}>
-      <Download aria-hidden="true" size={16} className="mr-1.5" />
-      <span>{t('ordersUi.csv.export')}</span>
+    <Button
+      variant="outline"
+      onClick={handleExport}
+      className={className}
+      disabled={!orders || orders.length === 0}
+      aria-label="Exportar CSV"
+    >
+      <Download size={16} className="mr-1.5" />
+      <span>Exportar CSV</span>
     </Button>
   );
 };

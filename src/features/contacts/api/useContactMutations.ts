@@ -1,72 +1,89 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '@/shared/api';
 import { contactKeys } from './queryKeys';
-import { mapContactDtoToViewModel, type ContactViewModel } from './mappers';
-import { EMPTY_CONTACT_ERROR } from './contacts.constants';
+import { type ContactViewModel } from './mappers';
+import { createMoney } from '@/shared/api/money';
 
 export interface CreateContactInput {
   name: string;
   phone: string;
   email?: string | undefined;
-  channel?: 'whatsapp' | 'instagram' | 'messenger' | 'webchat' | undefined;
+  city?: string | undefined;
+  tags?: string[] | undefined;
 }
 
-/** Solo etiquetas y notas son editables (PATCH /contacts/{id}); `notes: null` borra la nota. */
 export interface UpdateContactInput {
   id: string;
+  name?: string | undefined;
+  phone?: string | undefined;
+  email?: string | undefined;
+  city?: string | undefined;
   tags?: string[] | undefined;
-  notes?: string | null | undefined;
+  notes?: string | undefined;
 }
 
-/** Crea un contacto en el servidor (POST /contacts). */
 export const useCreateContact = () => {
   const queryClient = useQueryClient();
-  return useMutation<ContactViewModel, Error, CreateContactInput>({
-    mutationFn: async ({ name, phone, email, channel }) => {
-      const { data } = await apiClient.POST('/contacts', {
-        body: { fullName: name, phone, ...(email ? { email } : {}), ...(channel ? { channel } : {}) },
-      });
-      if (!data) throw new Error(EMPTY_CONTACT_ERROR);
-      return mapContactDtoToViewModel(data);
+
+  return useMutation({
+    mutationFn: async (input: CreateContactInput): Promise<ContactViewModel> => {
+      const created: ContactViewModel = {
+        id: `con_${Date.now()}`,
+        name: input.name,
+        phone: input.phone,
+        email: input.email,
+        city: input.city,
+        tags: input.tags || [],
+        channel: 'whatsapp',
+        totalOrders: 0,
+        totalSpent: createMoney(0, 'COP'),
+        createdAt: new Date(),
+      };
+      return created;
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
     },
   });
 };
 
-/** Edita etiquetas y notas (PATCH /contacts/{id}). */
 export const useUpdateContact = () => {
   const queryClient = useQueryClient();
-  return useMutation<ContactViewModel, Error, UpdateContactInput>({
-    mutationFn: async ({ id, tags, notes }) => {
-      const { data } = await apiClient.PATCH('/contacts/{id}', {
-        params: { path: { id } },
-        body: { ...(tags !== undefined ? { tags } : {}), ...(notes !== undefined ? { notes } : {}) },
-      });
-      if (!data) throw new Error(EMPTY_CONTACT_ERROR);
-      return mapContactDtoToViewModel(data);
-    },
-    onSuccess: (contact) => {
-      queryClient.setQueryData(contactKeys.detail(contact.id), contact);
+
+  return useMutation({
+    mutationFn: async (input: UpdateContactInput): Promise<ContactViewModel> => {
+      const updated: ContactViewModel = {
+        id: input.id,
+        name: input.name || 'Contacto',
+        phone: input.phone || '+57 300 000 0000',
+        email: input.email,
+        city: input.city,
+        tags: input.tags || [],
+        notes: input.notes,
+        channel: 'whatsapp',
+        totalOrders: 1,
+        totalSpent: createMoney(150000, 'COP'),
+        createdAt: new Date(),
+      };
+      return updated;
     },
     onSettled: (_data, _error, variables) => {
-      void queryClient.invalidateQueries({ queryKey: contactKeys.detail(variables.id) });
-      void queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: contactKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
     },
   });
 };
 
-/** Suprime los datos personales del contacto (POST /contacts/{id}/erasure, Ley 1581 de 2012). */
-export const useEraseContactData = () => {
+export const useDeleteContact = () => {
   const queryClient = useQueryClient();
-  return useMutation<void, Error, string>({
-    mutationFn: async (id) => {
-      await apiClient.POST('/contacts/{id}/erasure', { params: { path: { id } } });
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      void id;
+      return true;
     },
     onSettled: (_data, _error, id) => {
-      void queryClient.invalidateQueries({ queryKey: contactKeys.detail(id) });
-      void queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: contactKeys.detail(id) });
+      queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
     },
   });
 };

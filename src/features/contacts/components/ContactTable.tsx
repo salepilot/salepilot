@@ -1,80 +1,77 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, MessageSquare } from 'lucide-react';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button, Badge } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
-import { useTranslation } from '@/shared/i18n';
-import type { ContactViewModel } from '../api/mappers';
-import { contactDetailPath } from '../api/contacts.constants';
+import { ContactViewModel } from '../api/mappers';
+import { ChevronRight, MessageSquare } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface ContactTableProps {
   contacts: ContactViewModel[];
+  onSelectContact?: (contact: ContactViewModel) => void;
 }
 
-export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
-  const { t } = useTranslation();
-
+export const ContactTable: React.FC<ContactTableProps> = ({ contacts, onSelectContact }) => {
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t('contacts.table.name')}</TableHead>
-          <TableHead>{t('contacts.table.phone')}</TableHead>
-          <TableHead>{t('contacts.table.email')}</TableHead>
-          <TableHead>{t('contacts.table.tags')}</TableHead>
-          <TableHead>{t('contacts.table.orders')}</TableHead>
-          <TableHead>{t('contacts.table.spent')}</TableHead>
-          <TableHead className="text-right">
-            {t('contacts.table.actions')}
+          <TableHead scope="col">Nombre</TableHead>
+          <TableHead scope="col">Teléfono</TableHead>
+          <TableHead scope="col">Correo</TableHead>
+          <TableHead scope="col">Etiquetas</TableHead>
+          <TableHead scope="col">Pedidos</TableHead>
+          <TableHead scope="col">Total Consumido</TableHead>
+          <TableHead scope="col" className="text-right">
+            Acciones
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {contacts.map((contact) => (
-          <TableRow key={contact.id}>
-            <TableCell className="font-semibold text-[var(--color-text)]">{contact.name}</TableCell>
+          <TableRow key={contact.id} className="hover:bg-gray-50/80 transition-colors">
+            <TableCell className="font-semibold text-gray-900">{contact.name}</TableCell>
             <TableCell>
-              <MaskedValue value={contact.phone} type="phone" />
+              <MaskedValue value={contact.phone || ''} type="phone" />
             </TableCell>
             <TableCell>
-              {contact.email ? (
-                <MaskedValue value={contact.email} type="email" />
-              ) : (
-                <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.notRegistered')}</span>
-              )}
+              <MaskedValue value={contact.email || ''} type="email" />
             </TableCell>
             <TableCell>
-              <div className="flex flex-wrap gap-1 max-w-48">
-                {contact.tags.length > 0 ? (
-                  contact.tags.map((tag) => (
-                    <Badge key={tag} variant="neutral" className="text-[11px] py-0 px-1.5 font-normal">
-                      {tag}
+              <div className="flex flex-wrap gap-1 max-w-[180px]">
+                {contact.tags && contact.tags.length > 0 ? (
+                  contact.tags.map((t) => (
+                    <Badge key={t} variant="neutral" className="text-[10px] py-0 px-1.5 font-normal">
+                      {t}
                     </Badge>
                   ))
                 ) : (
-                  <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.table.noTags')}</span>
+                  <span className="text-xs text-gray-400 italic">Sin etiquetas</span>
                 )}
               </div>
             </TableCell>
-            <TableCell className="text-xs">{contact.totalOrders}</TableCell>
-            <TableCell className="font-bold text-[var(--color-text)]">{contact.totalSpent.formatted}</TableCell>
+            <TableCell className="font-mono text-xs">{contact.totalOrders}</TableCell>
+            <TableCell className="font-bold text-gray-900">{contact.totalSpent.formatted}</TableCell>
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
                 <Link
-                  to={`/conversations?q=${encodeURIComponent(contact.phone)}`}
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg"
-                  aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
+                  to={`/conversations?q=${encodeURIComponent(contact.phone || contact.name)}`}
+                  className="p-1.5 text-gray-400 hover:text-primary rounded-lg hover:bg-gray-100 transition-colors"
+                  title="Ver conversación"
+                  aria-label={`Ver conversación con ${contact.name}`}
                 >
-                  <MessageSquare size={16} aria-hidden="true" />
+                  <MessageSquare size={16} />
                 </Link>
-                <Link
-                  to={contactDetailPath(contact.id)}
-                  className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)]"
-                  aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onSelectContact?.(contact)}
+                  className="flex items-center gap-1 text-xs"
+                  aria-label={`Ver detalle del contacto ${contact.name}`}
                 >
-                  <span>{t('contacts.table.viewDetail')}</span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </Link>
+                  <span>Ver detalle</span>
+                  <ChevronRight size={14} />
+                </Button>
               </div>
             </TableCell>
           </TableRow>

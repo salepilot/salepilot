@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { useTranslation } from '@/shared/i18n';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
 
@@ -24,7 +23,6 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { t } = useTranslation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const removeToast = useCallback((id: string) => {
@@ -104,7 +102,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 </p>
               </div>
               <IconButton
-                aria-label={t('ui.closeNotification')}
+                aria-label="Cerrar notificación"
                 variant="ghost"
                 size="sm"
                 className="shrink-0 -mr-1 -mt-1"
@@ -120,11 +118,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
-const MISSING_PROVIDER = 'useToast requiere ToastProvider';
-
 export const useToast = () => {
   const context = useContext(ToastContext);
-  if (!context) throw new Error(MISSING_PROVIDER);
+  if (!context) throw new Error('useToast must be used within a ToastProvider');
   return context;
 };
 
@@ -136,7 +132,6 @@ export interface ToastProps {
 }
 
 export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }) => {
-  const { t } = useTranslation();
   return (
     <div
       role={variant === 'danger' ? 'alert' : 'status'}
@@ -155,7 +150,7 @@ export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }
           type="button"
           onClick={onClose}
           className="text-gray-400 hover:text-white p-1 rounded-lg shrink-0"
-          aria-label={t('ui.closeNotification')}
+          aria-label="Cerrar notificación"
         >
           <X size={14} />
         </button>

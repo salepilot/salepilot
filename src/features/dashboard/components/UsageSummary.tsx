@@ -1,41 +1,36 @@
-import { LimitMeter, useSubscription } from '@/shared/entitlements';
-import { Card, Skeleton } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { USAGE_METRIC_KEY } from '../api/dashboard.constants';
+import { LimitMeter } from '@/shared/entitlements';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api';
+import { Card } from '@/shared/ui';
 
-/** Consumo de mensajes del mes, leído de los entitlements que entrega el servidor. */
 export const UsageSummary = () => {
-  const { t } = useTranslation();
-  const { entitlements, isLoading } = useSubscription();
+  const { data: entitlements, isLoading } = useQuery({
+    queryKey: ['billing', 'entitlements'],
+    queryFn: async () => {
+      const res = await apiClient.GET('/billing/entitlements');
+      return res.data;
+    },
+    staleTime: 30_000,
+  });
 
   if (isLoading) {
     return (
-      <Card className="p-4" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-4 w-40 mb-3" />
-        <Skeleton className="h-3 w-full" />
+      <Card className="p-4 h-28 animate-pulse bg-[var(--color-border)]/20">
+        <div className="h-full w-full bg-[var(--color-border)]/20 rounded-xl" />
       </Card>
     );
   }
 
-  const limit = entitlements?.limits[USAGE_METRIC_KEY];
-  if (limit === undefined) {
-    return (
-      <Card className="p-4">
-        <p role="status" className="text-xs text-[var(--color-text-muted)]">
-          {t('dashboard.usage.error')}
-        </p>
-      </Card>
-    );
-  }
+  const current = entitlements?.usage?.messages_month || 0;
+  const limit = entitlements?.limits?.messages_month || 2500;
 
   return (
     <LimitMeter
-      metricKey={USAGE_METRIC_KEY}
-      label={t('dashboard.usage.title')}
-      used={entitlements?.usage?.[USAGE_METRIC_KEY] ?? 0}
+      metricKey="messages_month"
+      label="Consumo de Mensajes este Mes"
+      used={current}
       limit={limit}
-      unit={t('dashboard.usage.unit')}
+      unit="mensajes"
     />
   );
 };

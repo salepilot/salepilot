@@ -18,13 +18,6 @@ export type StoreConfig = components['schemas']['StoreConfig'];
 export type StoreCategory = components['schemas']['StoreCategory'];
 export type StoreProductSummary = components['schemas']['StoreProductSummary'];
 export type StoreProductDetail = components['schemas']['StoreProductDetail'];
-export type CatalogProduct = components['schemas']['CatalogProduct'];
-export type CatalogProductInput = components['schemas']['CatalogProductInput'];
-export type CatalogProductStatus = components['schemas']['CatalogProductStatus'];
-export type CatalogProductVariant = components['schemas']['CatalogProductVariant'];
-export type CatalogCategory = components['schemas']['CatalogCategory'];
-export type CatalogCollection = components['schemas']['CatalogCollection'];
-export type CatalogProductImage = components['schemas']['CatalogProductImage'];
 export type Cart = components['schemas']['Cart'];
 export type CheckoutDraft = components['schemas']['CheckoutDraft'];
 export type ApiErrorSchema = components['schemas']['ApiError'];
@@ -35,6 +28,14 @@ export type ContractPlan = components['schemas']['Subscription']['plan'];
 
 // Plan de suscripción para compatibilidad con componentes y mocks existentes
 export type SubscriptionPlan = 'starter' | 'pro' | 'business';
+
+export type Product = {
+  id: string;
+  name: string;
+  sku: string;
+  price: number;
+  stock: number;
+};
 
 // Tipos de compatibilidad para datos existentes del front
 export type Lead = {
@@ -65,6 +66,7 @@ export type Subscription = {
   cancelAtPeriodEnd?: boolean;
   gracePeriodEndsAt?: string | null;
   dataRetentionEndsAt?: string | null;
+  trialExtensionAvailable?: boolean;
   serverTime?: string;
   nextBillingDate?: string;
 };

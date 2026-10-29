@@ -1,23 +1,31 @@
 import React, { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button, PaymentCheckoutModal } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import type { PlanViewModel } from '../api/mappers';
+import type { SubscriptionPlan } from '@/shared/api';
 
 interface ChangePlanButtonProps {
-  /** Plan al que se pasa; el pago lo completa la pasarela alojada. */
-  target: PlanViewModel;
+  currentPlanId: string;
 }
 
-export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target }) => {
-  const { t } = useTranslation();
+export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ currentPlanId }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const targetPlan: SubscriptionPlan = currentPlanId === 'pro' ? 'business' : 'pro';
 
   return (
     <>
-      <PaymentCheckoutModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} targetPlan={target.id} />
-      <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)} className="w-full sm:w-auto text-xs">
-        <Sparkles size={14} aria-hidden="true" className="mr-1.5" /> {t('billing.changePlanTo', { plan: target.name })}
+      <PaymentCheckoutModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        targetPlan={targetPlan}
+      />
+
+      <Button
+        variant="primary"
+        size="sm"
+        onClick={() => setIsModalOpen(true)}
+        className="w-full sm:w-auto text-xs whitespace-nowrap shadow-sm"
+      >
+        <Sparkles size={14} className="mr-1.5" /> Cambiar / Actualizar Plan
       </Button>
     </>
   );

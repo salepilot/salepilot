@@ -6,5 +6,3 @@ export * from './money';
 export * from './events';
 export * from './queryClient';
 export * from './QueryProvider';
-export * from './errors';
-export * from './assistantStream';

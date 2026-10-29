@@ -6,6 +6,8 @@ export * from './CartSummary';
 export * from './StoreFooter';
 export * from './LegalNotice';
 export * from './Header';
+export * from './CheckoutForm';
+export * from './OrderSummary';
 export * from './ResultStates';
 export * from './FiltersPanel';
 export * from './ProductGallery';

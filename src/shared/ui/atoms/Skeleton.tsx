@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { SKELETON_BASE, SKELETON_VARIANTS } from './atoms.styles';
 
 export interface SkeletonProps {
   className?: string;
@@ -17,6 +16,13 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   height,
 }) => {
   const { t } = useTranslation();
+  const base = "animate-pulse bg-[var(--color-border)]";
+  const variants = {
+    text: "h-4 w-full rounded",
+    circular: "rounded-full",
+    rectangular: "rounded-xl",
+  };
+
   const style: React.CSSProperties = {
     width: width !== undefined ? width : undefined,
     height: height !== undefined ? height : undefined,
@@ -26,7 +32,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
     <div
       role="status"
       aria-label={t('common.loading')}
-      className={`${SKELETON_BASE} ${SKELETON_VARIANTS[variant]} ${className}`}
+      className={`${base} ${variants[variant]} ${className}`}
       style={style}
     />
   );

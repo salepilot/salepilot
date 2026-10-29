@@ -1,65 +1,57 @@
-import { Card, Skeleton } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { toneClass } from './dashboard.styles';
+import { Card } from '@/shared/ui';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 interface KpiCardProps {
   title: string;
   value: string | number;
-  /** Variación porcentual frente al periodo anterior. */
-  variation?: number | undefined;
-  /** true cuando bajar es bueno (p. ej. tiempo de respuesta): invierte el color. */
-  lowerIsBetter?: boolean;
+  variation?: number;
   icon: React.ReactNode;
   iconColorClass?: string;
   isLoading?: boolean;
 }
 
-export const KpiCard = ({ title, value, variation, lowerIsBetter = false, icon, iconColorClass, isLoading }: KpiCardProps) => {
-  const { t } = useTranslation();
+export const KpiCard = ({ title, value, variation, icon, iconColorClass, isLoading }: KpiCardProps) => {
 
   if (isLoading) {
     return (
-      <Card className="p-5" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-3 w-24 mb-2" />
-        <Skeleton className="h-7 w-28 mb-2" />
-        <Skeleton className="h-3 w-20" />
+      <Card className="p-5 animate-pulse">
+        <div className="flex justify-between items-start">
+          <div className="space-y-2">
+            <div className="h-3 w-20 bg-[var(--color-border)] rounded" />
+            <div className="h-6 w-24 bg-[var(--color-border)] rounded" />
+            <div className="h-3 w-16 bg-[var(--color-border)] rounded" />
+          </div>
+          <div className="w-10 h-10 bg-[var(--color-border)] rounded-xl" />
+        </div>
       </Card>
     );
   }
 
-  const isUp = variation !== undefined && variation > 0;
-  const isDown = variation !== undefined && variation < 0;
-  const isGood = (isUp && !lowerIsBetter) || (isDown && lowerIsBetter);
-  const isBad = (isUp && lowerIsBetter) || (isDown && !lowerIsBetter);
-  const tone = toneClass(isGood, isBad);
-  const magnitude = variation === undefined ? 0 : Math.abs(variation);
-  const variationLabel = isUp
-    ? t('dashboard.variation.up', { value: magnitude })
-    : isDown
-      ? t('dashboard.variation.down', { value: magnitude })
-      : t('dashboard.variation.flat');
+  const isPositive = variation !== undefined && variation > 0;
+  const isNegative = variation !== undefined && variation < 0;
 
   return (
-    <Card className="p-5 flex items-center justify-between gap-3">
+    <Card className="p-5 flex items-center justify-between group hover:shadow-lg transition-all duration-300">
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-[var(--color-text-muted)] mb-1">{title}</p>
-        <p className="text-xl sm:text-2xl font-bold text-[var(--color-text)] break-words">{value}</p>
+        <p className="text-[10px] sm:text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-1 truncate">
+          {title}
+        </p>
+        <h3 className="text-xl sm:text-2xl font-bold text-[var(--color-text)] truncate">
+          {value}
+        </h3>
         {variation !== undefined && (
-          <p className={`flex items-center gap-1 mt-1 text-xs font-medium ${tone}`}>
-            {isUp && <TrendingUp size={14} aria-hidden="true" />}
-            {isDown && <TrendingDown size={14} aria-hidden="true" />}
-            {!isUp && !isDown && <Minus size={14} aria-hidden="true" />}
-            <span aria-hidden="true">{magnitude} %</span>
-            <span className="text-[var(--color-text-muted)] font-normal" aria-hidden="true">
-              {t('dashboard.variation.vsPrevious')}
-            </span>
-            <span className="sr-only">{variationLabel}</span>
-          </p>
+          <div className={`flex items-center gap-1 mt-1 text-[10px] sm:text-xs font-medium ${
+            isPositive ? 'text-[var(--color-success)]' : isNegative ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'
+          }`}>
+            {isPositive && <TrendingUp size={14} aria-hidden="true" />}
+            {isNegative && <TrendingDown size={14} aria-hidden="true" />}
+            {!isPositive && !isNegative && <Minus size={14} aria-hidden="true" />}
+            <span>{Math.abs(variation)}%</span>
+            <span className="text-[var(--color-text-subtle)] font-normal ml-0.5">vs prev</span>
+          </div>
         )}
       </div>
-      <div aria-hidden="true" className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 ${iconColorClass || 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'}`}>
+      <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 ${iconColorClass || 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'}`}>
         {icon}
       </div>
     </Card>

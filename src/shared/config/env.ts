@@ -1,34 +1,40 @@
 import { z } from 'zod';
 
-/** Modo de Vite en desarrollo local (en pruebas es 'test'). Solo ahí se muestran todas las funciones para controlarlas. */
-export const isDevelopmentMode: boolean = import.meta.env.MODE === 'development';
-
 const envSchema = z.object({
-  VITE_API_BASE_URL: z.string().default('/api/v1'),
-  VITE_API_MOCKING: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((val) => val === 'true'),
-  VITE_APP_ENV: z
-    .enum(['development', 'test', 'staging', 'production'])
-    .default('development'),
-  /** Muestra «Próximamente» para passkeys y verificación en dos pasos en Métodos de acceso (fase 2). */
-  VITE_AUTH_UPCOMING_METHODS_VISIBLE: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((val) => val === 'true'),
-  /** Clave pública de Cloudflare Turnstile (la secreta vive solo en el backend). */
-  VITE_TURNSTILE_SITE_KEY: z.string().optional(),
-  VITE_TRIAL_DAYS: z.string().optional().default('14'),
-  /** Muestra «Continuar con Google». Sin valor: visible en desarrollo y oculto fuera de él (solo se enciende si el backend ya tiene el proveedor). */
-  VITE_AUTH_GOOGLE_ENABLED: z
-    .enum(['true', 'false'])
+  VITE_API_BASE_URL: z
+    .string()
     .optional()
-    .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),
+    .transform((val) => (val && val.trim() ? val : '/api/v1')),
+  VITE_API_MOCKING: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((val) => {
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'string') {
+        const trimmed = val.trim().toLowerCase();
+        if (trimmed === 'false' || trimmed === '0') return false;
+        if (trimmed === 'true' || trimmed === '1') return true;
+      }
+      return true;
+    }),
+  VITE_APP_ENV: z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (val && ['development', 'test', 'staging', 'production'].includes(val.trim().toLowerCase())) {
+        return val.trim().toLowerCase() as 'development' | 'test' | 'staging' | 'production';
+      }
+      return 'development';
+    }),
+  VITE_TRIAL_DAYS: z
+    .string()
+    .optional()
+    .transform((val) => (val && val.trim() ? val : '14')),
 });
 
 const parseEnv = () => {
-  const result = envSchema.safeParse(import.meta.env);
+  const rawEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
+  const result = envSchema.safeParse(rawEnv);
   if (!result.success) {
     const issues = result.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
@@ -43,6 +49,3 @@ const parseEnv = () => {
 
 export const env = parseEnv();
 export type EnvConfig = z.infer<typeof envSchema>;
-
-/** Los mocks (MSW) se activan según la configuración de entorno (VITE_API_MOCKING). */
-export const isMockingEnabled: boolean = env.VITE_API_MOCKING;

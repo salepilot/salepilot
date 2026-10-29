@@ -34,7 +34,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
       }}
     >
       {/* Main Image */}
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-[var(--color-surface-subtle)] group">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-gray-100 group">
         <ProductImage
           src={images[activeIndex].url}
           alt={images[activeIndex].alt}
@@ -49,8 +49,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 variant="secondary"
                 size="sm"
                 onClick={handlePrev}
-                aria-label={t('storefront.ui.previousImage')}
-                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-opacity min-h-[44px] min-w-[44px]"
+                aria-label="Imagen anterior"
+                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-600 transition-opacity min-h-[44px] min-w-[44px]"
               >
                 <ChevronLeft className="w-6 h-6" />
               </IconButton>
@@ -60,8 +60,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 variant="secondary"
                 size="sm"
                 onClick={handleNext}
-                aria-label={t('storefront.ui.nextImage')}
-                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-opacity min-h-[44px] min-w-[44px]"
+                aria-label="Imagen siguiente"
+                className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-600 transition-opacity min-h-[44px] min-w-[44px]"
               >
                 <ChevronRight className="w-6 h-6" />
               </IconButton>
@@ -74,7 +74,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
       {images.length > 1 && (
         <div
           role="region"
-          aria-label={t('storefront.ui.thumbnails')}
+          aria-label="Miniaturas de producto"
           className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
         >
           {images.map((img, index) => (
@@ -83,8 +83,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
               onClick={() => setActiveIndex(index)}
               aria-label={`Ver imagen ${index + 1} de ${images.length}: ${img.alt}`}
               aria-current={activeIndex === index ? 'true' : undefined}
-              className={`relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
-                activeIndex === index ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]' : 'border-[var(--color-border)] hover:border-[var(--color-border)]'
+              className={`relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+                activeIndex === index ? 'border-blue-600 ring-2 ring-blue-100' : 'border-gray-200 hover:border-gray-400'
               }`}
             >
               <ProductImage src={img.url} alt={img.alt} className="w-full h-full object-cover" />

@@ -1,10 +1,6 @@
-import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { firstParagraph } from '@/shared/commerce/policies';
-import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
-import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, ArrowLeft, MessageSquare, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ShoppingBag, ArrowLeft, MessageSquare, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
@@ -24,11 +20,6 @@ import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
-import { ApiError } from '@/shared/api';
-import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-
-const DESCRIPTION_NAME = 'description';
-const DESCRIPTION_META = 'meta[name=description]';
 
 export const ProductDetailPage: React.FC = () => {
   const { t } = useTranslation();
@@ -36,15 +27,12 @@ export const ProductDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const { data: product, isLoading, error, refetch } = useProduct(slug || '');
+  const { data: product, isLoading, error } = useProduct(slug || '');
   const { data: config } = useStoreConfig();
   const { cart, addToCart, isAddingToCart } = useCart();
 
-  const selectedVariantIdFromUrl = searchParams.get(STORE_SEARCH_PARAMS.variant) || undefined;
-  // Con una sola variante (producto simple) no hay nada que elegir: se usa esa.
-  const soleVariantId = product?.variants?.length === 1 ? product.variants[0]?.id : undefined;
-  // La variante elegida vive en la URL: es la única fuente de verdad.
-  const selectedVariantId = selectedVariantIdFromUrl ?? soleVariantId;
+  const selectedVariantIdFromUrl = searchParams.get('variant') || undefined;
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(selectedVariantIdFromUrl);
   const [quantity, setQuantity] = useState<number>(1);
   const [variantError, setVariantError] = useState<string | null>(null);
 
@@ -62,33 +50,20 @@ export const ProductDetailPage: React.FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isSubmittingRef = useRef<boolean>(false);
 
-  const title = product
-    ? `${product.seoTitle || product.name} | ${config?.businessName || t('storefront.header.title')}`
-    : t('storefront.product.notFound');
+  const title = product ? `${product.name} | ${config?.businessName || t('storefront.header.title')}` : t('storefront.product.notFound');
   useRouteFocusAndTitle(title, headingRef);
 
+  // Sync state with URL variant param
   useEffect(() => {
-    if (!product?.seoDescription) return;
-    let descriptionMeta = document.querySelector<HTMLMetaElement>(DESCRIPTION_META);
-    const createdMeta = descriptionMeta === null;
-    if (!descriptionMeta) {
-      descriptionMeta = document.createElement('meta');
-      descriptionMeta.name = DESCRIPTION_NAME;
-      document.head.append(descriptionMeta);
+    if (selectedVariantIdFromUrl) {
+      setSelectedVariantId(selectedVariantIdFromUrl);
     }
-    const previousDescription = descriptionMeta.content;
-    descriptionMeta.content = product.seoDescription;
-    return () => {
-      if (createdMeta) descriptionMeta?.remove();
-      else if (descriptionMeta) descriptionMeta.content = previousDescription;
-    };
-  }, [product?.seoDescription]);
-
+  }, [selectedVariantIdFromUrl]);
 
   // Track view_item analytics
   useEffect(() => {
     if (product) {
-      analytics.track(STORE_EVENTS.viewItem, {
+      analytics.track('view_item', {
         product_id: product.id,
         product_name: product.name,
       });
@@ -101,8 +76,7 @@ export const ProductDetailPage: React.FC = () => {
   const relatedProducts = (relatedData?.items || []).filter((p) => p.id !== product?.id).slice(0, 4);
 
   // Determine active variant & pricing
-  // Solo hay elección cuando hay más de una variante.
-  const hasVariants = Boolean(product?.variants && product.variants.length > 1);
+  const hasVariants = Boolean(product?.variants && product.variants.length > 0);
   const activeVariant = product?.variants?.find((v) => v.id === selectedVariantId);
 
   const currentPriceAmount = activeVariant?.price?.amount ?? product?.priceCop ?? 0;
@@ -121,10 +95,11 @@ export const ProductDetailPage: React.FC = () => {
     : Boolean(product?.isAvailable);
 
   const handleSelectVariant = (vId: string) => {
+    setSelectedVariantId(vId);
     setVariantError(null);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      next.set(STORE_SEARCH_PARAMS.variant, vId);
+      next.set('variant', vId);
       return next;
     });
   };
@@ -167,23 +142,20 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   // 1. Loading State
-  const policyBadges = config
-    ? [
-        { Icon: RotateCcw, text: firstParagraph(config.policies.returns) },
-        { Icon: ShieldCheck, text: firstParagraph(config.policies.warranty) },
-      ].filter((badge) => badge.text !== '')
-    : [];
-
-  const productLd = product
-    ? buildProductJsonLd({
-        name: product.name,
-        descriptionHtml: product.descriptionHtml,
-        image: product.imageUrl || product.images?.[0]?.url,
-        sku: product.id,
-        price: currentPriceAmount,
-        isAvailable,
-      })
-    : null;
+  const productLd = product ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.descriptionHtml?.replace(/<[^>]*>?/gm, ''),
+    image: product.imageUrl || product.images?.[0]?.url,
+    sku: product.id,
+    offers: {
+      '@type': 'Offer',
+      price: currentPriceAmount,
+      priceCurrency: 'COP',
+      availability: isAvailable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  } : null;
 
   if (isLoading) {
     return (
@@ -205,29 +177,17 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  // 2. Error de carga (servidor o red): se distingue de un producto que no existe.
-  if (error && !(error instanceof ApiError && error.status === 404)) {
-    return (
-      <div className="max-w-3xl mx-auto py-10 px-4">
-        <h1 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">
-          {t('storefront.product.loadError')}
-        </h1>
-        <ResultStates type="error" title={t('storefront.product.loadError')} error={error} onRetry={() => void refetch()} />
-      </div>
-    );
-  }
-
-  // 3. 404 / producto inexistente
+  // 2. 404 / Error State
   if (error || !product) {
     return (
       <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
-        <div className="w-20 h-20 bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] rounded-full flex items-center justify-center mx-auto">
+        <div className="w-20 h-20 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto">
           <ShoppingBag className="w-10 h-10" />
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] focus:outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 focus:outline-none">
           {t('storefront.product.notFound')}
         </h1>
-        <p className="text-[var(--color-text-muted)] max-w-md mx-auto">
+        <p className="text-gray-600 max-w-md mx-auto">
           {t('storefront.product.notFoundDescription')}
         </p>
         <div className="flex justify-center gap-4">
@@ -269,21 +229,21 @@ export const ProductDetailPage: React.FC = () => {
         <div className="flex flex-col gap-6">
           <div>
             {product.category && (
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
                 {product.category.name}
               </span>
             )}
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text)] tracking-tight mt-1 focus:outline-none"
+              className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight mt-1 focus:outline-none"
             >
               {product.name}
             </h1>
           </div>
 
           {/* Pricing */}
-          <div className="bg-[var(--color-surface-subtle)] border rounded-2xl p-4 flex items-center justify-between">
+          <div className="bg-gray-50 border rounded-2xl p-4 flex items-center justify-between">
             <PriceBlock
               price={currentPriceMoney}
               originalPrice={previousPriceMoney}
@@ -293,12 +253,12 @@ export const ProductDetailPage: React.FC = () => {
             {/* Availability */}
             <div className="text-right">
               {isAvailable ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-success-bg)] text-[var(--color-success-text)]">
-                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                  <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse" />
                   {t('storefront.product.available')}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
                   {t('storefront.product.outOfStock')}
                 </span>
               )}
@@ -320,7 +280,7 @@ export const ProductDetailPage: React.FC = () => {
           {/* Quantity & Add To Cart */}
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[var(--color-text)]">{t('storefront.product.quantity')}</span>
+              <span className="text-sm font-semibold text-gray-900">{t('storefront.product.quantity')}</span>
               <QuantityStepper
                 quantity={quantity}
                 onChange={setQuantity}
@@ -342,24 +302,28 @@ export const ProductDetailPage: React.FC = () => {
               variant="outline"
               size="lg"
               onClick={() => setIsAssistantOpen(true)}
-              className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
+              className="w-full flex items-center justify-center gap-2 border-blue-200 text-blue-700 hover:bg-blue-50 py-3"
             >
               <MessageSquare className="w-5 h-5" />
               <span>{t('storefront.product.askAssistant')}</span>
             </Button>
           </div>
 
-          {/* Políticas del negocio (solo si las configuró) */}
-          {policyBadges.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]">
-              {policyBadges.map(({ Icon, text }, index) => (
-                <div key={index} className="flex items-center gap-2.5 p-2 bg-[var(--color-surface-subtle)] rounded-xl">
-                  <Icon aria-hidden="true" className="w-5 h-5 text-[var(--color-primary)] shrink-0" />
-                  <span>{text}</span>
-                </div>
-              ))}
+          {/* Policy Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t pt-6 text-xs text-gray-600">
+            <div className="flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl">
+              <Truck className="w-5 h-5 text-blue-600 shrink-0" />
+              <span>{config?.policies?.shipping || t('storefront.product.policies.shipping')}</span>
             </div>
-          )}
+            <div className="flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl">
+              <RotateCcw className="w-5 h-5 text-blue-600 shrink-0" />
+              <span>{config?.policies?.returns || t('storefront.product.policies.returns')}</span>
+            </div>
+            <div className="flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl">
+              <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0" />
+              <span>{config?.policies?.warranty || t('storefront.product.policies.warranty')}</span>
+            </div>
+          </div>
 
           {/* Legal Notice */}
           <LegalNotice />
@@ -368,26 +332,26 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Description & Specifications */}
       <div className="border-t pt-10 space-y-6">
-        <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.description')}</h2>
+        <h2 className="text-xl font-bold text-gray-900">{t('storefront.product.description')}</h2>
         {product.descriptionHtml ? (
-          <div className="prose prose-blue max-w-none text-[var(--color-text)] bg-[var(--color-surface)] p-6 rounded-2xl border">
+          <div className="prose prose-blue max-w-none text-gray-700 bg-white p-6 rounded-2xl border">
             <SafeHtml html={product.descriptionHtml} />
           </div>
         ) : (
-          <p className="text-[var(--color-text-muted)] italic">{t('storefront.product.noDescription')}</p>
+          <p className="text-gray-600 italic">{t('storefront.product.noDescription')}</p>
         )}
 
         {/* Specs Table if exists */}
         {product.specifications && product.specifications.length > 0 && (
           <div className="space-y-4 pt-4">
-            <h3 className="text-lg font-bold text-[var(--color-text)]">{t('storefront.product.specifications')}</h3>
-            <div className="border border-[var(--color-border)] rounded-2xl overflow-hidden bg-[var(--color-surface)]">
+            <h3 className="text-lg font-bold text-gray-900">{t('storefront.product.specifications')}</h3>
+            <div className="border rounded-2xl overflow-hidden bg-white">
               <table className="w-full text-sm text-left">
                 <tbody>
                   {product.specifications.map((spec, idx) => (
-                    <tr key={spec.name || idx} className={`${idx % 2 === 0 ? 'bg-[var(--color-surface-subtle)]' : 'bg-[var(--color-surface)]'} border-b border-[var(--color-border)] last:border-b-0`}>
-                      <td className="px-6 py-3.5 font-semibold text-[var(--color-text)] w-1/3 border-r border-[var(--color-border)]">{spec.name}</td>
-                      <td className="px-6 py-3.5 text-[var(--color-text)]">{spec.value}</td>
+                    <tr key={spec.name || idx} className={idx % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
+                      <td className="px-6 py-3.5 font-semibold text-gray-900 w-1/3 border-r">{spec.name}</td>
+                      <td className="px-6 py-3.5 text-gray-700">{spec.value}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -400,7 +364,7 @@ export const ProductDetailPage: React.FC = () => {
       {/* Related Products Section */}
       {relatedProducts.length > 0 && (
         <div className="border-t pt-10 space-y-6">
-          <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
+          <h2 className="text-xl font-bold text-gray-900">{t('storefront.product.relatedProducts')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {relatedProducts.map((relProd) => (
               <ProductCard key={relProd.id} product={relProd} />

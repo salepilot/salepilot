@@ -1,6 +1,4 @@
-/* eslint-disable i18next/no-literal-string */
-import { createContext, useContext } from 'react';
-import { usePersistentSelection } from '@/shared/hooks';
+import { createContext, useContext, useState } from 'react';
 
 type AppContextType = {
   isSidebarOpen: boolean;
@@ -10,13 +8,8 @@ type AppContextType = {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
-  const [sidebarState, setSidebarState] = usePersistentSelection(
-    'salepilot.ui.sidebar',
-    ['open', 'closed'],
-    'open',
-  );
-  const isSidebarOpen = sidebarState === 'open';
-  const toggleSidebar = () => setSidebarState(isSidebarOpen ? 'closed' : 'open');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
   return (
     <AppContext.Provider value={{ isSidebarOpen, toggleSidebar }}>
       {children}
@@ -24,10 +17,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const MISSING_PROVIDER = 'useApp requiere AppProvider';
-
 export const useApp = () => {
   const context = useContext(AppContext);
-  if (!context) throw new Error(MISSING_PROVIDER);
+  if (!context) throw new Error('useApp must be used within AppProvider');
   return context;
 };

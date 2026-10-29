@@ -1,9 +1,6 @@
 import React, { forwardRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { Variant } from '../../../commerce/types';
-import { useTranslation } from '@/shared/i18n';
-import { CHECK_MARK } from './symbols.constants';
-import { VARIANT_SELECTOR_NAME } from './variantSelector.constants';
+import { Price } from '../atoms/Price';
 
 interface VariantSelectorProps {
   variants: Variant[];
@@ -22,7 +19,6 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
   errorMessage,
   className = '',
 }, ref) => {
-  const { t } = useTranslation();
   if (!variants || variants.length === 0) return null;
 
   return (
@@ -30,17 +26,17 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
       ref={ref}
       tabIndex={-1}
       className={`flex flex-col gap-3 p-3 rounded-xl transition-all ${
-        hasError ? 'ring-2 ring-[var(--color-danger)] bg-[var(--color-danger-bg)]/50' : ''
+        hasError ? 'ring-2 ring-red-500 bg-red-50/50' : ''
       } ${className}`}
       role="group"
       aria-labelledby="variant-selector-label"
     >
       <div className="flex items-center justify-between">
-        <span id="variant-selector-label" className="text-sm font-semibold text-[var(--color-text)]">
-          {t('storefront.ui.selectOption')} <span className="text-[var(--color-danger)]" aria-hidden="true">*</span>
+        <span id="variant-selector-label" className="text-sm font-semibold text-gray-900">
+          Selecciona una opción <span className="text-red-500" aria-hidden="true">*</span>
         </span>
         {selectedVariantId && (
-          <span className="text-xs text-[var(--color-primary)] font-medium">
+          <span className="text-xs text-blue-600 font-medium">
             {variants.find((v) => v.id === selectedVariantId)?.name}
           </span>
         )}
@@ -59,29 +55,29 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
               disabled={isOutOfStock}
               aria-disabled={isOutOfStock}
               aria-pressed={isSelected}
-              className={`p-3 rounded-xl border text-left text-sm font-medium transition-all min-h-[52px] flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
+              className={`p-3 rounded-xl border text-left text-sm font-medium transition-all min-h-[52px] flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-blue-600 ${
                 isSelected
-                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]'
+                  ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                   : isOutOfStock
-                  ? 'border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] cursor-not-allowed opacity-60'
-                  : 'border-[var(--color-border)] hover:border-[var(--color-border)] text-[var(--color-text)] bg-[var(--color-surface)]'
+                  ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-60'
+                  : 'border-gray-200 hover:border-gray-300 text-gray-800 bg-white'
               }`}
             >
               <div className="flex justify-between items-center w-full gap-1">
                 <span className="truncate">{variant.name}</span>
-                {isSelected && <span className="text-[var(--color-primary)] font-bold text-xs">{CHECK_MARK}</span>}
+                {isSelected && <span className="text-blue-600 font-bold text-xs">✓</span>}
               </div>
               
               <div className="flex items-center justify-between text-xs mt-1 w-full">
                 {variant.price && variant.price.formatted ? (
-                  <span className={isSelected ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'}>
+                  <span className={isSelected ? 'text-blue-700 font-semibold' : 'text-gray-500'}>
                     {variant.price.formatted}
                   </span>
                 ) : null}
                 {isOutOfStock && (
                   <>
-                    <span className="text-[10px] text-[var(--color-danger)] font-bold uppercase tracking-wider">{t('storefront.ui.outOfStock')}</span>
-                    <span className="sr-only">{t('storefront.ui.unavailableOption')}</span>
+                    <span className="text-[10px] text-red-600 font-bold uppercase tracking-wider">Agotado</span>
+                    <span className="sr-only"> - Opción no disponible</span>
                   </>
                 )}
               </div>
@@ -91,12 +87,12 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
       </div>
 
       {hasError && errorMessage && (
-        <p className="text-xs font-semibold text-[var(--color-danger)] flex items-center gap-1" role="alert">
-          <AlertTriangle aria-hidden="true" className="w-4 h-4" /> {errorMessage}
+        <p className="text-xs font-semibold text-red-600 flex items-center gap-1" role="alert">
+          <span>⚠️</span> {errorMessage}
         </p>
       )}
     </div>
   );
 });
 
-VariantSelector.displayName = VARIANT_SELECTOR_NAME;
+VariantSelector.displayName = 'VariantSelector';

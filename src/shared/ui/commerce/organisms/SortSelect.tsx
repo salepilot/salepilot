@@ -1,15 +1,5 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Select } from '../../atoms/Select';
-import { useTranslation } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
-import { SORT_KEYS } from './sort.constants';
-
-const SORT_OPTIONS: { value: string; label: TranslationKey }[] = [
-  { value: SORT_KEYS.popular, label: 'storefront.sort.popular' },
-  { value: SORT_KEYS.newest, label: 'storefront.sort.newest' },
-  { value: SORT_KEYS.priceAsc, label: 'storefront.sort.priceAsc' },
-  { value: SORT_KEYS.priceDesc, label: 'storefront.sort.priceDesc' },
-];
 
 interface SortSelectProps {
   value: string;
@@ -17,15 +7,17 @@ interface SortSelectProps {
 }
 
 export const SortSelect: React.FC<SortSelectProps> = ({ value, onChange }) => {
-  const { t } = useTranslation();
-  const selectId = useId();
-  const options = SORT_OPTIONS.map(({ value: optionValue, label }) => ({ value: optionValue, label: t(label) }));
+  const options = [
+    { value: 'popular', label: 'Más populares' },
+    { value: 'newest', label: 'Más nuevos' },
+    { value: 'price_asc', label: 'Menor precio' },
+    { value: 'price_desc', label: 'Mayor precio' },
+  ];
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={selectId} className="text-sm text-[var(--color-text-muted)] whitespace-nowrap">{t('storefront.sort.label')}</label>
+      <span className="text-sm text-gray-500 whitespace-nowrap">Ordenar por:</span>
       <Select
-        id={selectId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         options={options}

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
-import { BUTTON_VARIANTS, ICON_BUTTON_BASE, ICON_BUTTON_SIZES } from './atoms.styles';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   'aria-label'?: string;
@@ -22,11 +21,33 @@ export const IconButton: React.FC<IconButtonProps> = ({
   type = 'button',
   ...props
 }) => {
+  const baseStyles =
+    "inline-flex items-center justify-center rounded-xl transition-colors duration-200 min-h-[44px] min-w-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.96]";
+
+  const sizes = {
+    sm: "w-11 h-11 text-xs",
+    md: "w-11 h-11 text-sm",
+    lg: "w-12 h-12 text-base",
+  };
+
+  const variants = {
+    primary:
+      "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:opacity-90 shadow-sm",
+    secondary:
+      "bg-[var(--color-surface-subtle)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)]",
+    danger:
+      "bg-[var(--color-danger)] text-white hover:opacity-90 shadow-sm",
+    outline:
+      "bg-transparent border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]",
+    ghost:
+      "bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]",
+  };
+
   return (
     <button
       type={type}
       aria-label={ariaLabel}
-      className={`${ICON_BUTTON_BASE} ${ICON_BUTTON_SIZES[size]} ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`${baseStyles} ${sizes[size]} ${variants[variant]} ${className}`}
       disabled={disabled || isLoading}
       aria-busy={isLoading}
       {...props}

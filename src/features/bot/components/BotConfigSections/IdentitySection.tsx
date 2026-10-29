@@ -1,13 +1,8 @@
 import React from 'react';
 import type { UseFormRegister, FieldErrors, UseFormWatch } from 'react-hook-form';
 import type { BotConfigFormValues } from '../../model/validation';
-import { BOT_LIMITS } from '../../model/validation';
-import { BOT_TONES } from '../../api/bot.constants';
 import { FormField, Input, Textarea, Select } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
-import { botFieldProps } from '../../model/botFields.constants';
 
 interface IdentitySectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -16,63 +11,74 @@ interface IdentitySectionProps {
   readOnly?: boolean;
 }
 
-const TONE_LABEL: Record<(typeof BOT_TONES)[number], TranslationKey> = {
-  cercano: 'botForm.identity.toneClose',
-  formal: 'botForm.identity.toneFormal',
-  neutro: 'botForm.identity.toneNeutral',
-};
-
-const LANGUAGES: readonly { value: string; label: TranslationKey }[] = [
-  { value: 'es-CO', label: 'botForm.identity.langCo' },
-  { value: 'es-MX', label: 'botForm.identity.langMx' },
-  { value: 'es-ES', label: 'botForm.identity.langEs' },
-];
-
-export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, errors, watch, readOnly = false }) => {
-  const { t } = useTranslation();
+export const IdentitySection: React.FC<IdentitySectionProps> = ({
+  register,
+  errors,
+  watch,
+  readOnly = false,
+}) => {
   const welcomeMessage = watch('welcomeMessage') || '';
 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-base font-bold text-[var(--color-text)]">{t('botForm.identity.title')}</h2>
-        <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.identity.desc')}</p>
+        <h3 className="text-base font-bold text-gray-900">Identidad del Bot</h3>
+        <p className="text-xs text-gray-500">Define cómo se presentará el asistente virtual ante tus clientes.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FormField label={t('botForm.identity.name')} error={errors.botName?.message} hint={t('botForm.identity.nameHint')}>
-          <Input {...register('botName')} disabled={readOnly} placeholder={t('botForm.identity.namePlaceholder')} />
+        <FormField
+          label="Nombre del Bot"
+          error={errors.botName?.message}
+          hint="Nombre público visible en chats y encabezados"
+        >
+          <Input
+            {...register('botName')}
+            disabled={readOnly}
+            placeholder="Ej: Asistente SalePilot"
+          />
         </FormField>
 
-        <FormField label={t('botForm.identity.language')} error={errors.language?.message} hint={t('botForm.identity.languageHint')}>
+        <FormField
+          label="Idioma de Atención"
+          error={errors.language?.message}
+          hint="Región y dialecto principal"
+        >
           <Select {...register('language')} disabled={readOnly}>
-            {LANGUAGES.map((language) => (
-              <option key={language.value} value={language.value}>
-                {t(language.label)}
-              </option>
-            ))}
+            <option value="es-CO">Español (Colombia - es-CO)</option>
+            <option value="es-MX">Español (México - es-MX)</option>
+            <option value="es-ES">Español (España - es-ES)</option>
           </Select>
         </FormField>
       </div>
 
-      <div {...botFieldProps('tone')}>
-      <FormField label={t('botForm.identity.tone')} error={errors.tone?.message} hint={t('botForm.identity.toneHint')}>
+      <FormField
+        label="Tono de Conversación"
+        error={errors.tone?.message}
+        hint="Determina la cercanía y formalidad del vocabulario"
+      >
         <Select {...register('tone')} disabled={readOnly}>
-          {BOT_TONES.map((tone) => (
-            <option key={tone} value={tone}>
-              {t(TONE_LABEL[tone])}
-            </option>
-          ))}
+          <option value="cercano">Cercano y Amigable (Recomendado para retail)</option>
+          <option value="formal">Formal y Corporativo</option>
+          <option value="neutro">Neutro e Informativo</option>
         </Select>
       </FormField>
-      </div>
 
-      <div {...botFieldProps('welcomeMessage')}>
-        <FormField label={t('botForm.identity.welcome')} error={errors.welcomeMessage?.message} hint={t('botForm.identity.welcomeHint')}>
-          <Textarea {...register('welcomeMessage')} rows={3} disabled={readOnly} placeholder={t('botForm.identity.welcomePlaceholder')} />
+      <div>
+        <FormField
+          label="Saludo Inicial / Mensaje de Bienvenida"
+          error={errors.welcomeMessage?.message}
+          hint="Primer mensaje que recibe el cliente al abrir una conversación"
+        >
+          <Textarea
+            {...register('welcomeMessage')}
+            rows={3}
+            disabled={readOnly}
+            placeholder="¡Hola! Bienvenid@ a nuestra tienda..."
+          />
         </FormField>
         <div className="mt-1">
-          <CharCounter current={welcomeMessage.length} max={BOT_LIMITS.welcomeMax} />
+          <CharCounter current={welcomeMessage.length} max={300} />
         </div>
       </div>
     </div>

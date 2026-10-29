@@ -1,5 +1,6 @@
 export * from './types';
 export * from './pureCalculations';
+export * from './plans';
 export * from './paymentConfig';
 export * from './SubscriptionContext';
 export * from './entitlementsContext';
@@ -7,4 +8,3 @@ export * from './hooks';
 export * from './Gate';
 export * from './LimitMeter';
 export * from './UpgradePrompt';
-export * from './entitlements.constants';

@@ -1,9 +1,6 @@
-import type { OrderStatus, PaymentStatus } from './orders.constants';
-
 export interface OrderListFilters {
-  orderStatus?: OrderStatus | undefined;
-  paymentStatus?: PaymentStatus | undefined;
-  q?: string | undefined;
+  orderStatus?: string | undefined;
+  paymentStatus?: string | undefined;
 }
 
 export const orderKeys = {

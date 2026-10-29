@@ -1,6 +1,6 @@
 export const botConfigFixture = {
-  botName: 'Asistente de La Juguetería',
-  welcomeMessage: '¡Hola! Bienvenido a La Juguetería. Cuéntame la edad de quien recibirá el juguete y te recomiendo opciones.',
+  botName: 'Asistente SalesPilot',
+  welcomeMessage: '¡Hola! Bienvenido a nuestra tienda de WhatsApp.',
   autoHandoffEnabled: true,
   tone: 'cercano' as const,
   outsideHoursMessage: 'Nuestro horario de atención es de lunes a viernes de 8am a 6pm.',
@@ -8,7 +8,7 @@ export const botConfigFixture = {
   returnPolicy: '30 días para cambios y devoluciones según ley de retracto.',
   handoffTriggers: ['humano', 'asesor', 'persona', 'ayuda'],
   quickReplies: [
-    { id: 'qr_1', shortcut: '/edad', text: '¿Para qué edad es el regalo?' },
+    { id: 'qr_1', shortcut: '/catalogo', text: 'Quiero ver el catálogo de productos.' },
     { id: 'qr_2', shortcut: '/pedido', text: '¿Cómo va mi pedido?' },
   ],
 };

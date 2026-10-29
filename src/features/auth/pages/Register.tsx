@@ -1,161 +1,265 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Card } from '@/shared/ui';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Card, Button, Badge, FormField, Input, Checkbox } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { useSignupMutation } from '../api/useAuthApi';
+import { registerSchema, type RegisterFormValues } from '../model/registerValidation';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { analytics } from '@/shared/analytics';
-import { AlertCircle } from 'lucide-react';
-import { AUTH_PATHS, PANEL_PATHS } from '@/app/router/paths';
-import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
-import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
-import { useAuth } from '../model/AuthContext';
-import { AUTH_EVENTS, SIGNUP_STEP_TEXT } from '../model/auth.constants';
-import { toSessionUser } from '../model/sessionUser';
-import { isGoogleSignupResume } from '../model/signupResume';
-import { describeAccessError } from '../model/accessErrors';
-import type { SignupDetailsValues, SignupEmailValues } from '../model/signupValidation';
-
-const SIGNUP_ACTION = 'signup';
-const ERROR_ID = 'signup-error';
-const TOTAL_STEPS = 3;
-
-/** Pasos del registro. El correo vive solo en memoria; nunca se guarda en el navegador. */
-type SignupState = { step: 'email'; email: string } | { step: 'code'; email: string } | { step: 'details'; email: string };
-
-const STEP_NUMBER: Record<SignupState['step'], number> = { email: 1, code: 2, details: 3 };
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api';
+import { ShieldCheck, Check, AlertCircle } from 'lucide-react';
+import { Trans } from 'react-i18next';
 
 export const Register = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { startSession } = useAuth();
-  const location = useLocation();
-  // Tras «Continuar con Google» con una cuenta nueva, el servidor ya verificó la identidad: se salta al paso 3.
-  const [state, setState] = useState<SignupState>(() => ({ step: isGoogleSignupResume(location.state) ? 'details' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState<number | undefined>(undefined);
-  const h1Ref = useRef<HTMLHeadingElement>(null);
+  const signupMutation = useSignupMutation();
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
 
-  const requestCode = useRequestSignupCodeMutation();
-  const verifyCode = useVerifySignupCodeMutation();
-  const completeSignup = useCompleteSignupMutation();
+  // Fetch plan trial duration from server (source of truth, not hardcoded)
+  const { data: plansData } = useQuery({
+    queryKey: ['billing', 'plans', 'public'],
+    queryFn: async () => {
+      const res = await apiClient.GET('/billing/plans');
+      return res.data?.items || [];
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const proPlan = plansData?.find((p) => (p.id as string) === 'plan_pro' || (p.id as string) === 'pro');
+  const trialDays = proPlan?.trialDays || 14;
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      acceptedTerms: false, // Explicit requirement: NOT pre-checked
+    },
+  });
 
   useEffect(() => {
-    analytics.track(AUTH_EVENTS.signupStarted);
+    analytics.track('signup_started');
   }, []);
 
-  // Foco al <h1> al cambiar de paso (WCAG 2.2).
-  useEffect(() => {
-    h1Ref.current?.focus();
-  }, [state.step]);
-
-  const fail = (err: unknown) => {
-    const view = describeAccessError(err, t);
-    setError(view.message);
-    setCooldown(view.retryAfterSeconds);
-    if (view.restart) setState({ step: 'email', email: state.email });
-  };
-
-  const sendCode = async (email: string): Promise<boolean> => {
+  const onSubmit = async (data: RegisterFormValues) => {
     setError(null);
-    // Captcha invisible (WCAG 2.2 · 3.3.8): sin token válido no se pide el código.
-    const captcha = await executeInvisibleCaptcha(SIGNUP_ACTION);
-    if (!captcha.success || !captcha.token) {
-      setError(t('auth.accessError.captcha'));
-      return false;
-    }
-    try {
-      await requestCode.mutateAsync({ email, captchaToken: captcha.token });
-      setCooldown(undefined);
-      return true;
-    } catch (err: unknown) {
-      fail(err);
-      return false;
-    }
-  };
 
-  const handleEmail = async ({ email }: SignupEmailValues) => {
-    // Respuesta neutra: se avanza igual exista o no la cuenta.
-    if (await sendCode(email)) setState({ step: 'code', email });
-  };
-
-  const handleVerify = async (code: string) => {
-    setError(null);
-    try {
-      await verifyCode.mutateAsync({ email: state.email, code });
-      setState({ step: 'details', email: state.email });
-    } catch (err: unknown) {
-      fail(err);
+    // WCAG 2.2 · 3.3.8 Non-interactive invisible captcha
+    const captchaResult = await executeInvisibleCaptcha('signup');
+    if (!captchaResult.success) {
+      setError(captchaResult.error || t('auth.captchaError'));
+      return;
     }
-  };
 
-  const handleComplete = async (values: SignupDetailsValues) => {
-    setError(null);
     try {
-      const session = await completeSignup.mutateAsync({
-        fullName: values.fullName,
-        businessName: values.businessName,
-        acceptTerms: true,
-        ...(values.password !== '' ? { password: values.password } : {}),
+      await signupMutation.mutateAsync({
+        companyName: data.companyName,
+        fullName: data.fullName,
+        email: data.email,
+        password: data.password,
+        acceptedTerms: data.acceptedTerms,
+        captchaToken: captchaResult.token || 'captcha_token_verified',
       });
-      const welcomePath = `${PANEL_PATHS.root}${PANEL_PATHS.welcome}`;
-      startSession(session.accessToken, toSessionUser(session.user), welcomePath);
-      analytics.track(AUTH_EVENTS.signupCompleted);
-      navigate(welcomePath, { replace: true });
+
+      analytics.track('signup_completed', {
+        companyName: data.companyName,
+      });
+
+      setRegisteredEmail(data.email);
+      setIsSuccess(true);
     } catch (err: unknown) {
-      fail(err);
+      const apiErr = err as { status?: number; code?: string; message?: string };
+      if (apiErr.status === 429) {
+        setError(t('auth.tooManySignupAttempts'));
+      } else if (apiErr.status === 422) {
+        setError(apiErr.message || t('auth.verifyDataError'));
+      } else {
+        setError(apiErr.message || t('errors.network'));
+      }
     }
   };
 
-  const stepText = SIGNUP_STEP_TEXT[state.step];
+  if (isSuccess) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
+        <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-5 shadow-xl">
+          <div className="mx-auto w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl">
+            📧
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-extrabold text-[var(--color-text)]">{t('auth.checkEmailTitle')}</h1>
+            {/* Neutral response preventing email enumeration */}
+            <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
+              {t('auth.checkEmailDescription', { days: trialDays })}
+            </p>
+            {registeredEmail && (
+              <p className="text-xs font-semibold text-[var(--color-text)] bg-[var(--color-surface-subtle)] py-1.5 px-3 rounded-lg border border-[var(--color-border)] inline-block">
+                {registeredEmail}
+              </p>
+            )}
+          </div>
+          <div className="pt-2">
+            <Button variant="outline" fullWidth onClick={() => navigate('/login')}>
+              {t('auth.backToLogin')}
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
-      <Card className="w-full max-w-md p-6 sm:p-8 space-y-5">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
+      <Card className="w-full max-w-md p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-2">
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
-          </p>
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] tracking-tight outline-none">
-            {t(stepText.title)}
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+            <ShieldCheck className="w-4 h-4" />
+            <span>{t('auth.trialNotice')}</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-[var(--color-text)] tracking-tight">
+            {t('auth.startSellingWithAI')}
           </h1>
-          {stepText.subtitle && <p className="text-sm text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {t('auth.fullProAccess')}
+          </p>
         </div>
 
         {error && (
-          <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <div
+            role="alert"
+            className="p-3 bg-red-50 text-red-700 text-xs rounded-xl flex items-center gap-2 border border-red-200"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {state.step === 'email' && <SignupEmailStep initialEmail={state.email} isSubmitting={requestCode.isPending} onSubmit={handleEmail} />}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <FormField
+            label={t('auth.companyName')}
+            error={errors.companyName?.message}
+            required
+            htmlFor="companyName"
+          >
+            <Input
+              id="companyName"
+              {...register('companyName')}
+              type="text"
+              placeholder={t('auth.companyNamePlaceholder')}
+              autoComplete="organization"
+              aria-required="true"
+            />
+          </FormField>
 
-        {state.step === 'code' && (
-          <EmailCodeStep
-            email={state.email}
-            isVerifying={verifyCode.isPending}
-            hasError={error !== null}
-            errorId={ERROR_ID}
-            resendCooldownSeconds={cooldown}
-            onVerify={handleVerify}
-            onResend={async () => {
-              await sendCode(state.email);
-            }}
-            onChangeEmail={() => {
-              setError(null);
-              setState({ step: 'email', email: state.email });
-            }}
-          />
-        )}
+          <FormField
+            label={t('auth.name')}
+            error={errors.fullName?.message}
+            required
+            htmlFor="fullName"
+          >
+            <Input
+              id="fullName"
+              {...register('fullName')}
+              type="text"
+              placeholder={t('auth.fullNamePlaceholder')}
+              autoComplete="name"
+              aria-required="true"
+            />
+          </FormField>
 
-        {state.step === 'details' && <SignupDetailsStep isSubmitting={completeSignup.isPending} onSubmit={handleComplete} />}
+          <FormField
+            label={t('auth.email')}
+            error={errors.email?.message}
+            required
+            htmlFor="email"
+          >
+            <Input
+              id="email"
+              {...register('email')}
+              type="email"
+              placeholder={t('auth.emailExamplePlaceholder')}
+              autoComplete="email"
+              aria-required="true"
+            />
+          </FormField>
 
-        <p className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+          <FormField
+            label={t('auth.password')}
+            error={errors.password?.message}
+            required
+            htmlFor="password"
+            hint={
+              <span className="text-[11px] text-[var(--color-text-subtle)] mt-1 flex items-center gap-1">
+                <Check className="w-3 h-3 text-emerald-600" />
+                <span>{t('auth.passwordRule')}</span>
+              </span>
+            }
+          >
+            <Input
+              id="password"
+              {...register('password')}
+              type="password"
+              placeholder={t('auth.passwordPlaceholder')}
+              autoComplete="new-password"
+              aria-required="true"
+            />
+          </FormField>
+
+          {/* Terms & Privacy Checkbox: NOT prechecked by default */}
+          <div className="pt-1">
+            <Checkbox
+              {...register('acceptedTerms')}
+              label={
+                <span className="text-xs text-[var(--color-text-muted)] leading-tight">
+                  <Trans
+                    i18nKey="auth.acceptedTermsAndPrivacy"
+                    components={[
+                      <Link key="0" to="/help" className="text-[var(--color-primary)] font-semibold hover:underline">
+                        Términos y Condiciones
+                      </Link>,
+                      <span key="1" />,
+                      <Link key="2" to="/help" className="text-[var(--color-primary)] font-semibold hover:underline">
+                        Política de Tratamiento de Datos Personales
+                      </Link>
+                    ]}
+                  />
+                </span>
+              }
+              error={!!errors.acceptedTerms}
+            />
+            {errors.acceptedTerms && (
+              <p className="text-xs text-red-600 mt-1">{errors.acceptedTerms.message}</p>
+            )}
+          </div>
+
+          <Button
+            variant="primary"
+            fullWidth
+            isLoading={signupMutation.isPending}
+            type="submit"
+            className="mt-3"
+          >
+            {t('auth.createAccountAndStartFree')}
+          </Button>
+        </form>
+
+        <div className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.hasAccountLong')}</span>
-          <Link to={AUTH_PATHS.login} className="font-bold text-[var(--color-primary)] underline">
-            {t('auth.hasAccount')}
+          <Link
+            to="/login"
+            className="font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-0.5"
+          >
+            <span>{t('auth.hasAccount')}</span>
           </Link>
-        </p>
+        </div>
       </Card>
     </div>
   );

@@ -2,43 +2,57 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { contactKeys, type ContactListFilters } from './queryKeys';
 import { mapContactDtoToViewModel, type ContactViewModel } from './mappers';
-import { CONTACTS_PAGE_SIZE, EMPTY_CONTACT_ERROR } from './contacts.constants';
 
 export interface ContactsPage {
   items: ContactViewModel[];
-  nextCursor: string | null;
+  nextCursor?: string | null | undefined;
 }
 
-export const useContactsList = (filters: ContactListFilters = {}) =>
-  useInfiniteQuery<ContactsPage, Error, { pages: ContactsPage[]; pageParams: (string | null)[] }, ReturnType<typeof contactKeys.list>, string | null>({
+export const useContactsList = (filters: ContactListFilters = {}) => {
+  return useInfiniteQuery<ContactsPage, Error>({
     queryKey: contactKeys.list(filters),
-    initialPageParam: null,
+    initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      const { data } = await apiClient.GET('/contacts', {
+      const response = await apiClient.GET('/contacts', {
         params: {
           query: {
             ...(filters.q ? { q: filters.q } : {}),
-            ...(pageParam ? { cursor: pageParam } : {}),
-            limit: CONTACTS_PAGE_SIZE,
+            ...(pageParam ? { cursor: pageParam as string } : {}),
+            limit: 20,
           },
         },
       });
-      if (!data) throw new Error(EMPTY_CONTACT_ERROR);
-      return { items: data.items.map(mapContactDtoToViewModel), nextCursor: data.nextCursor };
+
+      if (response.error || !response.data) {
+        throw new Error('Error al cargar contactos');
+      }
+
+      return {
+        items: response.data.items.map(mapContactDtoToViewModel),
+        nextCursor: response.data.nextCursor ?? null,
+      };
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
     staleTime: 60_000,
   });
+};
 
-export const useContact = (id: string | undefined) =>
-  useQuery<ContactViewModel, Error>({
-    queryKey: contactKeys.detail(id ?? ''),
+export const useContact = (id: string | undefined) => {
+  return useQuery<ContactViewModel | null, Error>({
+    queryKey: contactKeys.detail(id || ''),
     queryFn: async () => {
-      if (!id) throw new Error(EMPTY_CONTACT_ERROR);
-      const { data } = await apiClient.GET('/contacts/{id}', { params: { path: { id } } });
-      if (!data) throw new Error(EMPTY_CONTACT_ERROR);
-      return mapContactDtoToViewModel(data);
+      if (!id) return null;
+      const response = await apiClient.GET('/contacts/{id}', {
+        params: { path: { id } },
+      });
+
+      if (response.error || !response.data) {
+        throw new Error('Error al cargar detalle del contacto');
+      }
+
+      return mapContactDtoToViewModel(response.data);
     },
     enabled: Boolean(id),
     staleTime: 60_000,
   });
+};

@@ -21,43 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/otp/request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Solicitar un código de acceso por correo
-         * @description Responde 202 con el mismo cuerpo para correos existentes e inexistentes. El código tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos, admite reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora.
-         */
-        post: operations["authRequestOtp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/otp/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verificar código e iniciar sesión */
-        post: operations["authVerifyOtp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -67,10 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Solicitar código para registro
-         * @description Respuesta 202 neutral; no revela si el correo ya tiene una cuenta. Los códigos de acceso, registro y recuperación tienen 6 dígitos, vencen a los 10 minutos, permiten 5 intentos, admiten reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora. La cuota se aplica igual a correos existentes e inexistentes.
-         */
+        /** Registro de nueva empresa / usuario */
         post: operations["authSignup"];
         delete?: never;
         options?: never;
@@ -78,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/signup/verify": {
+    "/auth/verify-email": {
         parameters: {
             query?: never;
             header?: never;
@@ -87,18 +47,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Verificar el código de registro
-         * @description Código de 6 dígitos, con 10 minutos de vigencia y hasta 5 intentos; un error de código conserva el mismo mensaje para valores incorrectos o vencidos. Emite __Host-signup_session (Max-Age=900, Path=/, Secure, HttpOnly, SameSite=Lax, sin Domain), que se consume al completar el alta.
-         */
-        post: operations["authVerifySignupCode"];
+        /** Verificación de correo electrónico con token */
+        post: operations["authVerifyEmail"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/signup/complete": {
+    "/auth/resend-verification": {
         parameters: {
             query?: never;
             header?: never;
@@ -107,45 +64,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Completar registro y crear el primer negocio
-         * @description El negocio y el owner se crean solo después de verificar el correo o validar una identidad Google nueva. En ambos casos se requiere aceptación explícita de términos. La cookie de registro se consume únicamente al completar el alta correctamente; la API debe evitar crear registros duplicados si se repite una solicitud con la misma sesión de alta.
-         */
-        post: operations["authCompleteSignup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/google/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Iniciar autenticación con Google */
-        get: operations["authGoogleStart"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/google/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recibir el retorno de autenticación de Google */
-        get: operations["authGoogleCallback"];
-        put?: never;
-        post?: never;
+        /** Reenviar correo de verificación */
+        post: operations["authResendVerification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -161,10 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Solicitar recuperación de contraseña por correo
-         * @description Respuesta 202 neutral para cuentas existentes e inexistentes. Envía en el mismo correo un enlace y un código alternativo de 6 dígitos; el mismo mensaje se devuelve en ambos casos. El código tiene 6 dígitos, vence a los 10 minutos, permite 5 intentos, admite reenvío cada 30 segundos y un máximo de 5 envíos por correo por hora. La cuota se aplica igual a correos existentes e inexistentes.
-         */
+        /** Solicitar enlace de recuperación de contraseña */
         post: operations["authForgotPassword"];
         delete?: never;
         options?: never;
@@ -181,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Establecer nueva contraseña con enlace o código */
+        /** Establecer nueva contraseña con token */
         post: operations["authResetPassword"];
         delete?: never;
         options?: never;
@@ -235,77 +152,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/switch-tenant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cambiar de negocio activo */
-        post: operations["authSwitchTenant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Establecer o cambiar contraseña
-         * @description Para una cuenta autenticada sin contraseña, reauthCode es el código de 6 dígitos solicitado por /auth/forgot-password para el correo de la sesión.
-         */
-        put: operations["authSetPassword"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/google/link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Iniciar vinculación de Google */
-        post: operations["authGoogleLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/identities/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Desvincular método de acceso */
-        delete: operations["authDeleteIdentity"];
         options?: never;
         head?: never;
         patch?: never;
@@ -380,26 +226,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/conversations/{id}/assignment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Asignar o desasignar una conversación
-         * @description Al asignar pasa a agent_active; al desasignar pasa a waiting_agent.
-         */
-        patch: operations["updateConversationAssignment"];
-        trace?: never;
-    };
     "/conversations/{id}/release": {
         parameters: {
             query?: never;
@@ -434,26 +260,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/orders/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
-         * @description Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled; preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
-         */
-        patch: operations["updateOrderStatus"];
-        trace?: never;
-    };
     "/contacts": {
         parameters: {
             query?: never;
@@ -464,8 +270,7 @@ export interface paths {
         /** Listar contactos */
         get: operations["listContacts"];
         put?: never;
-        /** Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
-        post: operations["createContact"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -483,27 +288,6 @@ export interface paths {
         get: operations["getContact"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
-        patch: operations["updateContact"];
-        trace?: never;
-    };
-    "/contacts/{id}/erasure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Suprimir los datos personales de un contacto (Ley 1581 de 2012) (PROPUESTA 0.2.0)
-         * @description Anonimiza el contacto: borra nombre, teléfono, correo, notas y etiquetas. Los pedidos y mensajes conservan solo lo exigido por ley. No se puede deshacer. Solo owner y admin.
-         */
-        post: operations["eraseContactData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -562,78 +346,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/bot-config/simulate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Probar el bot con una configuración sin guardar y respuestas de IA con datos reales de la tienda
-         * @description El servidor arma la respuesta con el borrador recibido y el catálogo real; no guarda la configuración, no escribe a clientes y descuenta del límite `ai_tokens`. Requiere la función `bot.simulator.ai` del plan.
-         */
-        post: operations["simulateBotReply"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/store-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Obtener la configuración de la tienda pública y su estado de publicación */
-        get: operations["getStoreSettings"];
-        /** Actualizar datos legales, políticas y enlaces de la tienda */
-        put: operations["updateStoreSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/store-settings/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Publicar la tienda (solo si cumple todos los requisitos) */
-        post: operations["publishStore"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/store-settings/unpublish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Despublicar la tienda (vuelve a borrador) */
-        post: operations["unpublishStore"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/channels": {
         parameters: {
             query?: never;
@@ -645,26 +357,6 @@ export interface paths {
         get: operations["listChannels"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/channels/connect-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
-         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}.
-         */
-        post: operations["createChannelConnectSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -746,45 +438,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación) */
-        get: operations["listTeamInvitations"];
+        get?: never;
         put?: never;
         /** Invitar a un nuevo colaborador */
         post: operations["createTeamInvitation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/team/invitations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revocar una invitación pendiente (PROPUESTA 0.2.0) */
-        delete: operations["revokeTeamInvitation"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/team/invitations/{id}/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0) */
-        post: operations["resendTeamInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -894,6 +551,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/trial/extension-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Solicitar extensión de prueba de 7 días (máximo una vez) */
+        post: operations["requestTrialExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/checkout-sessions": {
         parameters: {
             query?: never;
@@ -962,23 +636,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/onboarding/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Guardar el perfil inicial del negocio */
-        put: operations["updateOnboardingProfile"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/onboarding/progress": {
         parameters: {
             query?: never;
@@ -1039,127 +696,6 @@ export interface paths {
         };
         /** Árbol de categorías públicas de la tienda */
         get: operations["listStoreCategories"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar productos administrables del catálogo */
-        get: operations["listCatalogProducts"];
-        put?: never;
-        /** Crear producto */
-        post: operations["createCatalogProduct"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/taxonomy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Obtener categorías y colecciones disponibles */
-        get: operations["getCatalogTaxonomy"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Eliminar producto */
-        delete: operations["deleteCatalogProduct"];
-        options?: never;
-        head?: never;
-        /** Actualizar producto */
-        patch: operations["updateCatalogProduct"];
-        trace?: never;
-    };
-    "/catalog/products/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Aplicar una acción a varios productos */
-        post: operations["bulkUpdateCatalogProducts"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/{id}/inventory-adjustments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ajustar inventario de una variante */
-        post: operations["adjustCatalogInventory"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Importar productos desde un CSV validado */
-        post: operations["importCatalogProducts"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/catalog/products/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Exportar productos filtrados en CSV */
-        get: operations["exportCatalogProducts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1479,225 +1015,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        CatalogProductStatus: "draft" | "active" | "archived";
-        CatalogCategory: {
-            id: string;
-            name: string;
-        };
-        CatalogCollection: {
-            id: string;
-            name: string;
-            productCount: number;
-        };
-        CatalogProductImage: {
-            /** Format: uri */
-            url: string;
-            altText: string;
-        };
-        CatalogProductVariant: {
-            id: string;
-            title: string;
-            sku: string;
-            priceCop: number;
-            compareAtPriceCop: number | null;
-            quantity: number;
-            options: string[];
-        };
-        CatalogProductVariantInput: {
-            title: string;
-            sku: string;
-            priceCop: number;
-            compareAtPriceCop: number | null;
-            quantity: number;
-            options: string[];
-        };
-        CatalogProductInput: {
-            title: string;
-            slug: string;
-            descriptionHtml: string;
-            status: components["schemas"]["CatalogProductStatus"];
-            categoryId: string | null;
-            collectionIds: string[];
-            tags: string[];
-            images: components["schemas"]["CatalogProductImage"][];
-            seoTitle: string;
-            seoDescription: string;
-            optionNames: string[];
-            variants: components["schemas"]["CatalogProductVariantInput"][];
-            trackInventory: boolean;
-        };
-        CatalogProduct: {
-            id: string;
-            title: string;
-            slug: string;
-            descriptionHtml: string;
-            status: components["schemas"]["CatalogProductStatus"];
-            categoryId: string | null;
-            collectionIds: string[];
-            tags: string[];
-            images: components["schemas"]["CatalogProductImage"][];
-            seoTitle: string;
-            seoDescription: string;
-            optionNames: string[];
-            variants: components["schemas"]["CatalogProductVariant"][];
-            trackInventory: boolean;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        StoreSettings: {
-            /**
-             * @example draft
-             * @enum {string}
-             */
-            status: "draft" | "published" | "suspended";
-            suspendedReason?: string | null;
-            /** @example modas-medellin */
-            slug: string;
-            /** @example https://modas-medellin.salepilot.co */
-            publicUrl: string;
-            /**
-             * @description Versión para control de concurrencia; se envía de vuelta al guardar.
-             * @example 3
-             */
-            version: number;
-            legalData: components["schemas"]["StoreLegalData"];
-            policies: components["schemas"]["StorePolicies"];
-            /** @example https://modaestilo.co/pqr */
-            pqrChannelUrl: string;
-            /** @example https://modaestilo.co/terminos */
-            termsUrl: string;
-            /** @example https://modaestilo.co/privacidad */
-            privacyUrl: string;
-            /** @example true */
-            assistantEnabled: boolean;
-            /**
-             * Format: date
-             * @description Fecha en que un asesor legal validó los textos (YYYY-MM-DD). Sin fecha no se puede publicar.
-             * @example 2026-10-20
-             */
-            legalReviewedDate: string | null;
-            readiness: components["schemas"]["StoreReadiness"];
-        };
-        StoreLegalData: {
-            /** @example Moda & Estilo Colombia S.A.S. */
-            companyName: string;
-            /** @example 900.123.456-7 */
-            nit: string;
-            /** @example Carrera 7 */
-            address: string;
-            /** @example +576013000000 */
-            phone: string;
-            /**
-             * Format: email
-             * @example atencion@modaestilo.co
-             */
-            supportEmail: string;
-        };
-        StorePolicies: {
-            shipping: string;
-            returns: string;
-            warranty: string;
-            rightOfWithdrawal: string;
-        };
-        StoreReadiness: {
-            isReady: boolean;
-            items: {
-                /** @enum {string} */
-                key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
-                isMet: boolean;
-            }[];
-        };
-        StoreSettingsUpdate: {
-            /** @example 3 */
-            version: number;
-            legalData: components["schemas"]["StoreLegalData"];
-            policies: components["schemas"]["StorePolicies"];
-            pqrChannelUrl: string;
-            termsUrl: string;
-            privacyUrl: string;
-            assistantEnabled: boolean;
-            /** Format: date */
-            legalReviewedDate: string | null;
-        };
-        TeamInvitation: {
-            /** @example inv_9001 */
-            id: string;
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            role: "admin" | "agent" | "viewer";
-            /** @enum {string} */
-            status: "pending" | "accepted" | "expired" | "revoked";
-            invitedByName: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        SignupRequest: {
-            /**
-             * Format: email
-             * @example invitado@ejemplo.co
-             */
-            email: string;
-            /** @example captcha_token_abc123 */
-            captchaToken: string;
-        };
-        NeutralAuthResponse: {
-            /** @example Si el correo puede recibir un código, lo enviaremos. */
-            message: string;
-        };
-        AuthSession: {
-            /** @example <access-token> */
-            accessToken: string;
-            /**
-             * @description Segundos de vigencia del access token desde que se emite.
-             * @example 900
-             */
-            expiresIn: number;
-            user: components["schemas"]["User"];
-        };
-        AuthProfile: components["schemas"]["User"] & {
-            memberships: {
-                /** @example ten_8811 */
-                tenantId: string;
-                /** @example Modas Medellín */
-                name: string;
-                /**
-                 * @example owner
-                 * @enum {string}
-                 */
-                role: "owner" | "admin" | "agent" | "viewer";
-            }[];
-            /** @example ten_8811 */
-            activeTenantId: string;
-            methods: {
-                /** @example true */
-                password: boolean;
-                /** @example false */
-                google: boolean;
-                /** @description Identidades vinculadas; id es opaco e interno, nunca el subject del proveedor. */
-                identities: {
-                    /** @example idn_1001 */
-                    id: string;
-                    /**
-                     * @example google
-                     * @enum {string}
-                     */
-                    provider: "google";
-                }[];
-            };
-            onboarding: {
-                /**
-                 * @example in_progress
-                 * @enum {string}
-                 */
-                status: "not_started" | "in_progress" | "completed";
-            };
-        };
         ApiError: {
             /** @example plan_limit_reached */
             code: string;
@@ -1721,10 +1038,10 @@ export interface components {
             id: string;
             /**
              * Format: email
-             * @example invitado@ejemplo.co
+             * @example carlos.mendoza@ejemplo.co
              */
             email: string;
-            /** @example Invitado */
+            /** @example Carlos Mendoza */
             fullName: string;
             /**
              * @example owner
@@ -1764,12 +1081,6 @@ export interface components {
             lastMessageAt: string;
             /** @example ¿Tienen envíos disponibles para Cali? */
             lastMessagePreview: string;
-            /**
-             * @description Dirección del último mensaje; inbound identifica conversaciones pendientes de respuesta.
-             * @example inbound
-             * @enum {string}
-             */
-            lastMessageDirection: "inbound" | "outbound";
             /** @enum {string|null} */
             handoffReason?: "keyword" | "repeated_failure" | "complaint" | "customer_request" | null;
             /** @example 2026-10-23T14:30:00Z */
@@ -1930,49 +1241,6 @@ export interface components {
             /** @example Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo. */
             promptInstructions: string;
         };
-        BotSimulationRequest: {
-            /** @description Configuración del formulario, aún sin guardar */
-            draft: {
-                botName: string;
-                /** @enum {string} */
-                tone: "formal" | "cercano" | "neutro";
-                /** @example es-CO */
-                language: string;
-                welcomeMessage: string;
-                shippingPolicy: string;
-                returnPolicy: string;
-                outsideHoursMessage: string;
-                businessHoursEnabled: boolean;
-                autoHandoffEnabled: boolean;
-                maxUnansweredMessages: number;
-                handoffTriggers: string[];
-                handoffMessage: string;
-                forbiddenTopics: string[];
-                maxDiscountPercentage: number;
-            };
-            /** @description Conversación de prueba hasta ahora; el último es el del cliente */
-            messages: {
-                /** @enum {string} */
-                author: "customer" | "bot";
-                text: string;
-            }[];
-            /** @description Simula que el cliente escribe fuera del horario de atención */
-            outsideHours: boolean;
-        };
-        BotSimulationReply: {
-            /** @example Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido. */
-            text: string;
-            /** @description El bot traspasaría la conversación a una persona */
-            handoff: boolean;
-            /** @description Datos reales de la tienda que se usaron para responder */
-            sources: {
-                /** @enum {string} */
-                type: "product" | "policy";
-                id: string;
-                label: string;
-            }[];
-            requestId?: string;
-        };
         Channel: {
             /** @example chn_wa01 */
             id: string;
@@ -2097,6 +1365,8 @@ export interface components {
             gracePeriodEndsAt?: string | null;
             /** @example 2027-01-22T23:59:59Z */
             dataRetentionEndsAt?: string | null;
+            /** @example true */
+            trialExtensionAvailable: boolean;
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
         };
@@ -2105,7 +1375,6 @@ export interface components {
              * @example {
              *       "channels.instagram": true,
              *       "bot.simulator": true,
-             *       "bot.simulator.ai": true,
              *       "analytics.export": true,
              *       "store.assistant": true
              *     }
@@ -2230,8 +1499,6 @@ export interface components {
             slug: string;
             /** @example <p>Chaqueta en 100% cuero ovino con forro térmico interno.</p> */
             descriptionHtml: string;
-            seoTitle: string;
-            seoDescription: string;
             /** @example 19900000 */
             priceCop: number;
             /** @example 24900000 */
@@ -2414,122 +1681,6 @@ export interface components {
         };
     };
     responses: {
-        /** @description Código incorrecto o vencido. El mensaje es idéntico en ambos casos. */
-        AuthCodeInvalidError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_CODE_INVALID",
-                 *       "message": "El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.",
-                 *       "requestId": "req_auth_code_invalid"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Límite de solicitudes alcanzado. Retry-After indica segundos hasta poder reintentar. */
-        AuthRateLimitedError: {
-            headers: {
-                /** @description Segundos antes de que se permita un nuevo intento. */
-                "Retry-After"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_RATE_LIMITED",
-                 *       "message": "Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.",
-                 *       "requestId": "req_auth_rate_limited"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description El captcha no pudo validarse. */
-        CaptchaFailedError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "CAPTCHA_FAILED",
-                 *       "message": "No fue posible validar la solicitud. Inténtalo otra vez.",
-                 *       "requestId": "req_captcha_failed"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description La cookie de registro venció o ya fue utilizada. */
-        AuthSignupSessionExpiredError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_SIGNUP_SESSION_EXPIRED",
-                 *       "message": "La sesión de registro venció. Vuelve a verificar tu correo.",
-                 *       "requestId": "req_signup_session_expired"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description El proveedor de autenticación no pudo completar la operación. */
-        AuthProviderError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_PROVIDER_ERROR",
-                 *       "message": "No fue posible completar el acceso con el proveedor. Inténtalo otra vez.",
-                 *       "requestId": "req_auth_provider_error"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description No se puede eliminar el último método de acceso disponible. */
-        AuthLastMethodError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_LAST_METHOD",
-                 *       "message": "Agrega otro método de acceso antes de quitar este.",
-                 *       "requestId": "req_auth_last_method"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description El presupuesto disponible para enviar códigos se agotó temporalmente. */
-        AuthCodeUnavailableError: {
-            headers: {
-                /** @description Segundos antes de volver a intentar; propuesta inicial de 30 segundos. */
-                "Retry-After"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "code": "AUTH_CODE_UNAVAILABLE",
-                 *       "message": "Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.",
-                 *       "requestId": "req_auth_code_unavailable"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
         /** @description Solicitud incorrecta o malformada */
         "400Error": {
             headers: {
@@ -2684,7 +1835,7 @@ export interface operations {
                 "application/json": {
                     /**
                      * Format: email
-                     * @example invitado@ejemplo.co
+                     * @example carlos.mendoza@ejemplo.co
                      */
                     email: string;
                     /**
@@ -2709,138 +1860,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Credenciales inválidas; el mismo error se usa para correo inexistente y contraseña incorrecta. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "unauthenticated",
-                     *       "message": "No fue posible iniciar sesión con esos datos.",
-                     *       "requestId": "req_auth_401_example"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["401Error"];
             422: components["responses"]["422Error"];
-        };
-    };
-    authRequestOtp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "email": "invitado@ejemplo.co",
-                 *       "purpose": "login",
-                 *       "captchaToken": "captcha_token_abc123"
-                 *     }
-                 */
-                "application/json": {
-                    /**
-                     * Format: email
-                     * @example invitado@ejemplo.co
-                     */
-                    email: string;
-                    /**
-                     * @example login
-                     * @constant
-                     */
-                    purpose: "login";
-                    /** @example captcha_token_abc123 */
-                    captchaToken: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Respuesta neutral; no indica si existe una cuenta. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "message": "Si el correo puede recibir un código, lo enviaremos."
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NeutralAuthResponse"];
-                };
-            };
-            400: components["responses"]["CaptchaFailedError"];
-            422: components["responses"]["422Error"];
-            429: components["responses"]["AuthRateLimitedError"];
-            503: components["responses"]["AuthCodeUnavailableError"];
-        };
-    };
-    authVerifyOtp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "email": "invitado@ejemplo.co",
-                 *       "code": "123456",
-                 *       "purpose": "login"
-                 *     }
-                 */
-                "application/json": {
-                    /**
-                     * Format: email
-                     * @example invitado@ejemplo.co
-                     */
-                    email: string;
-                    /** @example 123456 */
-                    code: string;
-                    /**
-                     * @example login
-                     * @constant
-                     */
-                    purpose: "login";
-                };
-            };
-        };
-        responses: {
-            /** @description Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly). */
-            200: {
-                headers: {
-                    /** @description Cookie __Secure-refresh (HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth, sin Domain). */
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "accessToken": "<access-token>",
-                     *       "user": {
-                     *         "id": "usr_1001",
-                     *         "email": "invitado@ejemplo.co",
-                     *         "fullName": "Invitado",
-                     *         "role": "owner",
-                     *         "tenantId": "ten_8811",
-                     *         "companyName": "Modas Medellín"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["AuthSession"];
-                };
-            };
-            400: components["responses"]["AuthCodeInvalidError"];
-            422: components["responses"]["422Error"];
-            429: components["responses"]["AuthRateLimitedError"];
         };
     };
     authSignup: {
@@ -2852,37 +1873,45 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "email": "invitado@ejemplo.co",
-                 *       "captchaToken": "captcha_token_abc123"
-                 *     }
-                 */
-                "application/json": components["schemas"]["SignupRequest"];
+                "application/json": {
+                    /** @example Modas Medellín S.A.S. */
+                    companyName: string;
+                    /** @example Carlos Mendoza */
+                    fullName: string;
+                    /**
+                     * Format: email
+                     * @example carlos.mendoza@ejemplo.co
+                     */
+                    email: string;
+                    /**
+                     * Format: password
+                     * @example ClaveSegura123!
+                     */
+                    password: string;
+                    /** @example true */
+                    acceptedTerms: boolean;
+                    /** @example captcha_token_abc123 */
+                    captchaToken: string;
+                };
             };
         };
         responses: {
-            /** @description Respuesta neutral; no indica si existe una cuenta. */
-            202: {
+            /** @description Respuesta neutral para prevenir enumeración de correos */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "message": "Si el correo puede recibir un código, lo enviaremos."
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NeutralAuthResponse"];
+                    "application/json": {
+                        /** @example Si el correo es válido y no está registrado, recibirás un enlace de verificación. */
+                        message: string;
+                    };
                 };
             };
-            400: components["responses"]["CaptchaFailedError"];
             422: components["responses"]["422Error"];
-            429: components["responses"]["AuthRateLimitedError"];
-            503: components["responses"]["AuthCodeUnavailableError"];
         };
     };
-    authVerifySignupCode: {
+    authVerifyEmail: {
         parameters: {
             query?: never;
             header?: never;
@@ -2891,154 +1920,59 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "email": "invitado@ejemplo.co",
-                 *       "code": "123456"
-                 *     }
-                 */
+                "application/json": {
+                    /** @example vtok_9876543210 */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correo verificado correctamente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Correo verificado exitosamente. */
+                        message: string;
+                    };
+                };
+            };
+            400: components["responses"]["400Error"];
+        };
+    };
+    authResendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
                 "application/json": {
                     /**
                      * Format: email
-                     * @example invitado@ejemplo.co
+                     * @example carlos.mendoza@ejemplo.co
                      */
                     email: string;
-                    /** @example 123456 */
-                    code: string;
                 };
             };
         };
         responses: {
-            /** @description Código válido; emite cookie HttpOnly de registro, corta y de un solo uso. */
-            204: {
+            /** @description Respuesta neutral */
+            200: {
                 headers: {
-                    /** @description Cookie de registro de 15 minutos. El prefijo __Host- requiere Secure, Path=/ y ausencia de Domain. */
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["AuthCodeInvalidError"];
-            422: components["responses"]["422Error"];
-            429: components["responses"]["AuthRateLimitedError"];
-        };
-    };
-    authCompleteSignup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "fullName": "Invitado",
-                 *       "businessName": "Modas Medellín",
-                 *       "acceptTerms": true,
-                 *       "password": "ClaveSegura123!"
-                 *     }
-                 */
-                "application/json": {
-                    /** @example Invitado */
-                    fullName: string;
-                    /** @example Modas Medellín */
-                    businessName: string;
-                    /**
-                     * @description Consentimiento explícito; la API registra la versión aceptada y su fecha.
-                     * @example true
-                     * @constant
-                     */
-                    acceptTerms: true;
-                    /**
-                     * Format: password
-                     * @description Opcional; puede configurarse luego desde Métodos de acceso.
-                     * @example ClaveSegura123!
-                     */
-                    password?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Registro completado y sesión iniciada. */
-            201: {
-                headers: {
-                    /** @description Cookie refresh HttpOnly para la sesión creada. */
-                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "accessToken": "<access-token>",
-                     *       "user": {
-                     *         "id": "usr_1001",
-                     *         "email": "invitado@ejemplo.co",
-                     *         "fullName": "Invitado",
-                     *         "role": "owner",
-                     *         "tenantId": "ten_8811",
-                     *         "companyName": "Modas Medellín"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["AuthSession"];
+                    "application/json": {
+                        /** @example Si la cuenta requiere verificación, se ha reenviado el mensaje. */
+                        message: string;
+                    };
                 };
             };
-            401: components["responses"]["AuthSignupSessionExpiredError"];
-            422: components["responses"]["422Error"];
-        };
-    };
-    authGoogleStart: {
-        parameters: {
-            query: {
-                /** @example login */
-                intent: "login" | "signup";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Redirección a Google; no incluye tokens de SalePilot. */
-            302: {
-                headers: {
-                    Location?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            502: components["responses"]["AuthProviderError"];
-        };
-    };
-    authGoogleCallback: {
-        parameters: {
-            query?: {
-                /** @description Código OAuth de Google, validado únicamente por la API. */
-                code?: string;
-                /** @description State aleatorio, opaco, de corta duración y un solo uso, vinculado a la intención y al retorno permitido. La API valida state antes de aceptar el callback. */
-                state?: string;
-                /** @description Error devuelto por el proveedor. */
-                error?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Redirige al front con el catálogo cerrado: ok/login, ok/welcome, ok/identity_linked, new/google_signup_required, error/oauth_failed o error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL. */
-            302: {
-                headers: {
-                    Location?: string;
-                    /** @description En login existente establece cookie refresh HttpOnly; para link conserva la sesión activa. Para identidad Google nueva emite __Host-signup_session de 15 minutos, HttpOnly, Secure, SameSite=Lax, Path=/ y sin Domain; la creación de la cuenta requiere luego aceptación de términos en /auth/signup/complete. El front obtiene el access token tras login por /auth/refresh. */
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            502: components["responses"]["AuthProviderError"];
         };
     };
     authForgotPassword: {
@@ -3050,41 +1984,28 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "email": "carlos.mendoza@ejemplo.co",
-                 *       "captchaToken": "captcha_token_abc123"
-                 *     }
-                 */
                 "application/json": {
                     /**
                      * Format: email
                      * @example carlos.mendoza@ejemplo.co
                      */
                     email: string;
-                    /** @example captcha_token_abc123 */
-                    captchaToken: string;
                 };
             };
         };
         responses: {
-            /** @description Respuesta neutral; no indica si existe una cuenta. */
-            202: {
+            /** @description Respuesta neutral */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "message": "Si el correo puede recibir instrucciones, las enviaremos."
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NeutralAuthResponse"];
+                    "application/json": {
+                        /** @example Si el correo está registrado, se enviarán las instrucciones. */
+                        message: string;
+                    };
                 };
             };
-            400: components["responses"]["CaptchaFailedError"];
-            429: components["responses"]["AuthRateLimitedError"];
-            503: components["responses"]["AuthCodeUnavailableError"];
         };
     };
     authResetPassword: {
@@ -3099,19 +2020,6 @@ export interface operations {
                 "application/json": {
                     /** @example rtok_1234567890 */
                     token: string;
-                    /**
-                     * Format: password
-                     * @example NuevaClave2026!
-                     */
-                    newPassword: string;
-                } | {
-                    /**
-                     * Format: email
-                     * @example carlos.mendoza@ejemplo.co
-                     */
-                    email: string;
-                    /** @example 123456 */
-                    code: string;
                     /**
                      * Format: password
                      * @example NuevaClave2026!
@@ -3133,8 +2041,6 @@ export interface operations {
                     };
                 };
             };
-            400: components["responses"]["AuthCodeInvalidError"];
-            422: components["responses"]["422Error"];
         };
     };
     authRefresh: {
@@ -3155,11 +2061,6 @@ export interface operations {
                     "application/json": {
                         /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
                         accessToken: string;
-                        /**
-                         * @description Segundos de vigencia del access token desde que se emite.
-                         * @example 900
-                         */
-                        expiresIn: number;
                     };
                 };
             };
@@ -3198,210 +2099,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Perfil actual con pertenencias, métodos de acceso y estado de onboarding. */
+            /** @description Perfil de usuario actual */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "id": "usr_1001",
-                     *       "email": "invitado@ejemplo.co",
-                     *       "fullName": "Invitado",
-                     *       "role": "owner",
-                     *       "tenantId": "ten_8811",
-                     *       "companyName": "Modas Medellín",
-                     *       "memberships": [
-                     *         {
-                     *           "tenantId": "ten_8811",
-                     *           "name": "Modas Medellín",
-                     *           "role": "owner"
-                     *         }
-                     *       ],
-                     *       "activeTenantId": "ten_8811",
-                     *       "methods": {
-                     *         "password": true,
-                     *         "google": false,
-                     *         "identities": []
-                     *       },
-                     *       "onboarding": {
-                     *         "status": "in_progress"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["AuthProfile"];
+                    "application/json": components["schemas"]["User"];
                 };
             };
             401: components["responses"]["401Error"];
-        };
-    };
-    authSwitchTenant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "tenantId": "ten_8811"
-                 *     }
-                 */
-                "application/json": {
-                    /** @example ten_8811 */
-                    tenantId: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Nuevo access token para el negocio activo. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "accessToken": "<access-token>",
-                     *       "activeTenantId": "ten_8811"
-                     *     }
-                     */
-                    "application/json": {
-                        /** @example <access-token> */
-                        accessToken: string;
-                        /**
-                         * @description Segundos de vigencia del access token desde que se emite.
-                         * @example 900
-                         */
-                        expiresIn: number;
-                        /** @example ten_8811 */
-                        activeTenantId: string;
-                    };
-                };
-            };
-            401: components["responses"]["401Error"];
-            403: components["responses"]["403Error"];
-        };
-    };
-    authSetPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: password */
-                    newPassword: string;
-                    /** Format: password */
-                    currentPassword: string;
-                } | {
-                    /** Format: password */
-                    newPassword: string;
-                    /** @example 123456 */
-                    reauthCode: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Contraseña establecida o actualizada. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["AuthCodeInvalidError"];
-            401: components["responses"]["401Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
-    authGoogleLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "returnTo": "/acceso/metodos"
-                 *     }
-                 */
-                "application/json": {
-                    /**
-                     * @example /acceso/metodos
-                     * @enum {string}
-                     */
-                    returnTo: "/acceso/metodos";
-                };
-            };
-        };
-        responses: {
-            /** @description URL de autorización para navegar al proveedor; no es un token de SalePilot. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth?client_id=example"
-                     *     }
-                     */
-                    "application/json": {
-                        /**
-                         * Format: uri
-                         * @example https://accounts.google.com/o/oauth2/v2/auth?client_id=example
-                         */
-                        authorizationUrl: string;
-                    };
-                };
-            };
-            401: components["responses"]["401Error"];
-            502: components["responses"]["AuthProviderError"];
-        };
-    };
-    authDeleteIdentity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Identidad desvinculada. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["401Error"];
-            404: components["responses"]["404Error"];
-            409: components["responses"]["AuthLastMethodError"];
         };
     };
     listConversations: {
         parameters: {
             query?: {
                 status?: "bot_active" | "waiting_agent" | "agent_active" | "closed";
-                /** @description Identificador del asesor asignado o "unassigned" para conversaciones sin asignación. */
                 assignee?: string;
-                /** @description Orden por fecha del último mensaje. */
-                sort?: "newest" | "oldest";
-                /** @description Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta. */
-                unreplied?: boolean;
                 q?: string;
                 cursor?: string;
                 limit?: number;
@@ -3540,45 +2254,6 @@ export interface operations {
             };
         };
     };
-    updateConversationAssignment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example usr_1002 */
-                    assigneeId: string | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Conversación con la asignación actualizada */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Conversation"];
-                };
-            };
-            404: components["responses"]["404Error"];
-            /** @description El integrante no está activo o la conversación ya no puede asignarse */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
     releaseConversation: {
         parameters: {
             query?: never;
@@ -3623,46 +2298,6 @@ export interface operations {
             };
         };
     };
-    updateOrderStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    orderStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
-                    /**
-                     * @description Estado que la persona vio al abrir el pedido; si ya cambió, el servidor responde 409 order_conflict.
-                     * @enum {string}
-                     */
-                    fromStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
-                    cancelReason?: string | null;
-                    trackingNumber?: string | null;
-                    carrier?: string | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Pedido actualizado */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Order"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            409: components["responses"]["409Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
     listContacts: {
         parameters: {
             query?: {
@@ -3690,40 +2325,6 @@ export interface operations {
             };
         };
     };
-    createContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    fullName: string;
-                    /** @example +573001234567 */
-                    phone: string;
-                    /** Format: email */
-                    email?: string | null;
-                    /** @enum {string} */
-                    channel?: "whatsapp" | "instagram" | "messenger" | "webchat";
-                };
-            };
-        };
-        responses: {
-            /** @description Contacto creado */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Contact"];
-                };
-            };
-            409: components["responses"]["409Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
     getContact: {
         parameters: {
             query?: never;
@@ -3744,60 +2345,6 @@ export interface operations {
                     "application/json": components["schemas"]["Contact"];
                 };
             };
-            404: components["responses"]["404Error"];
-        };
-    };
-    updateContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    tags?: string[];
-                    notes?: string | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Contacto actualizado */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Contact"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            404: components["responses"]["404Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
-    eraseContactData: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Datos suprimidos */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
         };
     };
@@ -3898,140 +2445,6 @@ export interface operations {
             403: components["responses"]["403Error"];
         };
     };
-    simulateBotReply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BotSimulationRequest"];
-            };
-        };
-        responses: {
-            /** @description Respuesta de prueba del bot */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BotSimulationReply"];
-                };
-            };
-            402: components["responses"]["402Error"];
-            403: components["responses"]["403Error"];
-            /** @description Demasiadas pruebas seguidas */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getStoreSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Configuración actual de la tienda */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreSettings"];
-                };
-            };
-            403: components["responses"]["403Error"];
-        };
-    };
-    updateStoreSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StoreSettingsUpdate"];
-            };
-        };
-        responses: {
-            /** @description Configuración guardada */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreSettings"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            409: components["responses"]["409Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
-    publishStore: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Tienda publicada */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreSettings"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            /** @description La tienda no cumple los requisitos (code store_not_ready, details.missing con las claves pendientes) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    unpublishStore: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Tienda en borrador */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreSettings"];
-                };
-            };
-            403: components["responses"]["403Error"];
-        };
-    };
     listChannels: {
         parameters: {
             query?: never;
@@ -4053,52 +2466,6 @@ export interface operations {
                     };
                 };
             };
-        };
-    };
-    createChannelConnectSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    type: "whatsapp" | "instagram" | "messenger" | "webchat";
-                    /** @example WhatsApp Ventas */
-                    name: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Sesión creada */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * Format: uri
-                         * @example https://www.facebook.com/dialog/oauth?client_id=1
-                         */
-                        authorizationUrl: string;
-                    };
-                };
-            };
-            /** @description El plan no permite más canales (code plan_limit_reached) */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            422: components["responses"]["422Error"];
         };
     };
     updateChannel: {
@@ -4205,29 +2572,6 @@ export interface operations {
             };
         };
     };
-    listTeamInvitations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Invitaciones */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["TeamInvitation"][];
-                        nextCursor: string | null;
-                    };
-                };
-            };
-        };
-    };
     createTeamInvitation: {
         parameters: {
             query?: never;
@@ -4267,51 +2611,6 @@ export interface operations {
                     };
                 };
             };
-        };
-    };
-    revokeTeamInvitation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Invitación revocada */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["404Error"];
-        };
-    };
-    resendTeamInvitation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Invitación reenviada */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamInvitation"];
-                };
-            };
-            404: components["responses"]["404Error"];
-            409: components["responses"]["409Error"];
         };
     };
     deleteTeamMember: {
@@ -4504,6 +2803,40 @@ export interface operations {
             };
         };
     };
+    requestTrialExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensión otorgada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Extensión de prueba concedida por 7 días. */
+                        message: string;
+                        /** @example 2026-11-05T23:59:59Z */
+                        newTrialEndsAt: string;
+                    };
+                };
+            };
+            /** @description La extensión ya fue utilizada previamente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     createBillingCheckoutSession: {
         parameters: {
             query?: never;
@@ -4607,61 +2940,6 @@ export interface operations {
             };
         };
     };
-    updateOnboardingProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "sells": "ropa",
-                 *       "alreadySelling": true,
-                 *       "country": "CO",
-                 *       "currency": "COP"
-                 *     }
-                 */
-                "application/json": {
-                    /**
-                     * @description Descripción opcional de lo que vende el negocio; no se define taxonomía cerrada en esta versión.
-                     * @example ropa
-                     */
-                    sells?: string;
-                    /** @example true */
-                    alreadySelling?: boolean;
-                    /**
-                     * @description País disponible en v1. Código ISO 3166-1 alpha-2.
-                     * @default CO
-                     * @example CO
-                     * @enum {string}
-                     */
-                    country?: "CO";
-                    /**
-                     * @description Única moneda disponible en v1. Código ISO 4217.
-                     * @default COP
-                     * @example COP
-                     * @enum {string}
-                     */
-                    currency?: "COP";
-                };
-            };
-        };
-        responses: {
-            /** @description Perfil de onboarding guardado. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["401Error"];
-            403: components["responses"]["403Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
     getOnboardingProgress: {
         parameters: {
             query?: never;
@@ -4751,255 +3029,6 @@ export interface operations {
                         items: components["schemas"]["StoreCategory"][];
                         nextCursor: string | null;
                     };
-                };
-            };
-        };
-    };
-    listCatalogProducts: {
-        parameters: {
-            query?: {
-                q?: string;
-                status?: components["schemas"]["CatalogProductStatus"];
-                categoryId?: string;
-                collectionId?: string;
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Productos del catálogo para administración */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["CatalogProduct"][];
-                        nextCursor: string | null;
-                        total: number;
-                    };
-                };
-            };
-        };
-    };
-    createCatalogProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogProductInput"];
-            };
-        };
-        responses: {
-            /** @description Producto creado */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogProduct"];
-                };
-            };
-            409: components["responses"]["409Error"];
-        };
-    };
-    getCatalogTaxonomy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Categorías y colecciones del catálogo */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        categories: components["schemas"]["CatalogCategory"][];
-                        collections: components["schemas"]["CatalogCollection"][];
-                    };
-                };
-            };
-        };
-    };
-    deleteCatalogProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Producto eliminado */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["404Error"];
-        };
-    };
-    updateCatalogProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogProductInput"];
-            };
-        };
-        responses: {
-            /** @description Producto actualizado */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogProduct"];
-                };
-            };
-            404: components["responses"]["404Error"];
-            409: components["responses"]["409Error"];
-        };
-    };
-    bulkUpdateCatalogProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    productIds: string[];
-                    /** @enum {string} */
-                    action: "activate" | "draft" | "archive";
-                };
-            };
-        };
-        responses: {
-            /** @description Productos actualizados */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        updatedCount: number;
-                    };
-                };
-            };
-        };
-    };
-    adjustCatalogInventory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    variantId: string;
-                    /** @description Unidades que se suman o restan al inventario disponible. */
-                    delta: number;
-                    reason: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Inventario ajustado */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogProduct"];
-                };
-            };
-            404: components["responses"]["404Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
-    importCatalogProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    items: components["schemas"]["CatalogProductInput"][];
-                };
-            };
-        };
-        responses: {
-            /** @description Resultado de la importación */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        importedCount: number;
-                        errors: {
-                            row: number;
-                            message: string;
-                        }[];
-                    };
-                };
-            };
-            422: components["responses"]["422Error"];
-        };
-    };
-    exportCatalogProducts: {
-        parameters: {
-            query?: {
-                q?: string;
-                status?: components["schemas"]["CatalogProductStatus"];
-                categoryId?: string;
-                collectionId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Archivo CSV de productos */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/csv": string;
                 };
             };
         };

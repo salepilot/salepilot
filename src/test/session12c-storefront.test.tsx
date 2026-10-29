@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/ban-ts-comment, i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 // @ts-nocheck
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -228,7 +228,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
     );
 
     expect(await screen.findByText(/No encontramos resultados para/i)).toBeDefined();
-    expect(screen.getAllByText('Limpiar filtros').length).toBeGreaterThan(0);
+    expect(screen.getByText('Limpiar filtros y búsqueda')).toBeDefined();
     expect(screen.getByText('Ver inicio')).toBeDefined();
   });
 

@@ -4,43 +4,42 @@ import { MessageSquare, X } from 'lucide-react';
 import { IconButton } from '@/shared/ui';
 
 interface QuickRepliesProps {
-  /** Textos a ofrecer; sin esto se usan los neutros de Conversaciones. */
-  replies?: readonly string[];
   onSelect: (text: string) => void;
   onClose: () => void;
 }
 
-export const QuickReplies: React.FC<QuickRepliesProps> = ({ replies: customReplies, onSelect, onClose }) => {
+export const QuickReplies: React.FC<QuickRepliesProps> = ({ onSelect, onClose }) => {
   const { t } = useTranslation();
 
-  // Textos neutros: no prometen precios, planes ni ofertas que no estén en el catálogo.
-  const replies = customReplies ?? [
-    t('conversations.replies.greeting'),
-    t('conversations.replies.thanks'),
-    t('conversations.replies.info'),
-    t('conversations.replies.product'),
-    t('conversations.replies.waiting'),
-    t('conversations.replies.closing'),
+  const replies = [
+    { id: '1', text: t('conversations.replies.greeting') },
+    { id: '2', text: t('conversations.replies.thanks') },
+    { id: '3', text: t('conversations.replies.demo') },
+    { id: '4', text: t('conversations.replies.prices') },
+    { id: '5', text: t('conversations.replies.waiting') },
+    { id: '6', text: t('conversations.replies.closing') },
   ];
 
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden flex flex-col">
-      <div className="p-3 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)] flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)]">
-          <MessageSquare size={14} aria-hidden="true" />
+    <div className="bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+      <div className="p-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-tight">
+          <MessageSquare size={14} className="text-primary" />
           {t('conversations.quick_replies_title')}
-        </h3>
-        <IconButton icon={<X size={14} aria-hidden="true" />} variant="ghost" onClick={onClose} aria-label={t('common.close')} />
+        </div>
+        <IconButton icon={<X size={14} />} variant="ghost" onClick={onClose} className="h-6 w-6 p-0" />
       </div>
-      <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--color-border)]">
+      <div className="max-h-60 overflow-y-auto divide-y divide-gray-50 no-scrollbar">
         {replies.map((reply) => (
-          <li key={reply}>
-            <button type="button" onClick={() => onSelect(reply)} className="w-full p-3 min-h-11 text-left text-sm text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]">
-              {reply}
-            </button>
-          </li>
+          <button
+            key={reply.id}
+            onClick={() => onSelect(reply.text)}
+            className="w-full p-3 text-left text-sm hover:bg-primary/5 transition-colors text-gray-700 active:bg-primary/10"
+          >
+            {reply.text}
+          </button>
         ))}
-      </ul>
+      </div>
     </div>
   );
 };

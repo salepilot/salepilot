@@ -2,7 +2,6 @@
 
 Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesiones.
 - Las tablas de arriba son la foto actual de cada decisión: si cambia, se edita la fila y se anota el cambio en el **Registro** del final.
-- Esta es la **única fuente de verdad de decisiones del front y del producto**. Las de APIs y backend viven solo en `docs/backend/decisiones.md`; no se repiten en otros documentos.
 - La columna "Recomendación" es una práctica habitual, no una obligación.
 - En ramas paralelas, las decisiones nuevas van primero en `docs/sesiones/<N>.md` y se copian aquí al fusionar.
 
@@ -15,7 +14,7 @@ Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesion
 | Una app o dos | Monorepo: `apps/admin` + `apps/store` + `packages/*` (ui, commerce, api, i18n, analytics) | |
 | Tienda SPA o SSR | SSR si las fichas deben posicionar en buscadores; SPA si casi todo el tráfico llega por WhatsApp o QR | |
 | Dominios de la tienda | Subdominio por negocio al inicio; dominio propio después, con certificados automáticos | |
-| Mapa de superficies | Landing pública en `salepilot.co` ("/" = marketing); panel en `app.salepilot.co` ("/" = dashboard o login); tienda en `<slug>.salepilot.co` ("/" = inicio de la tienda). En local: `salepilot.localhost` = landing y `localhost/landing` = alternativa si no resuelven subdominios; `app.localhost` = panel, `<slug>.localhost` = tienda | |
+| Mapa de superficies | Panel en `app.<dominio>` ("/" = dashboard o login); tienda en `<slug>.<dominio>` ("/" = inicio de la tienda). En local: `localhost` = panel, `<slug>.localhost` = tienda | |
 | Requisitos para publicar una tienda | Datos legales completos, políticas, 1 método de entrega, 1 método de pago y 1 producto visible | |
 | Tema visual por negocio | Sí, solo colores, tipografía permitida y logo | |
 | Tema oscuro en la primera versión (panel) | | |
@@ -107,11 +106,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Decisión | Recomendación habitual | Su decisión |
 |---|---|---|
-| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | Prueba de máximo 3 días sin tarjeta y plan gratuito al terminar |
+| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | |
 | Acceso durante la prueba | Todas las funciones del plan Pro | |
-| Extensión | Una sola, de 7 días, a solicitud | Sin prórroga (se eliminó del front, de los mocks y del contrato) |
+| Extensión | Una sola, de 7 días, a solicitud | |
 | Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | |
-| Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | Aviso un día antes del vencimiento (correo + dentro de la app), más el aviso del último día |
+| Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | |
 | Tarjeta | No se pide durante la prueba | |
 | Antiabuso | Captcha en el registro + una prueba por empresa, dominio o teléfono (lo aplica el backend) | |
 | Activación | Canal conectado + catálogo sincronizado + una conversación atendida por el bot | |
@@ -126,14 +125,11 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 | `channels` | límite | | | | |
 | `seats` | límite | | | | |
 | `connectors` | límite | | | | |
-| `ai_tokens` | límite | 10.000.000 (propuesta) | 1.000.000 (propuesta) | 10.000.000 (propuesta) | 50.000.000 (propuesta) |
+| `ai_tokens` | límite | | | | |
 | `channels.instagram` | función | | | | |
 | `bot.simulator` | función | | | | |
-| `bot.simulator.ai` | función | Sí (la prueba da acceso a las funciones de Pro) | No | Sí | Sí |
 | `analytics.export` | función | | | | |
 | `store.assistant` | función | | | | |
-
-**Nota `ai_tokens` (propuesta, validar con medición real):** se calcula como `messages_month` × 2.000 tokens por respuesta del bot (supuesto, no medido). La prueba del simulador con IA gasta unos 3.000 a 5.000 tokens y no puede usar más del 15 % del cupo, para no dejar sin respuestas al bot con clientes. Medir el consumo real las dos primeras semanas y ajustar.
 
 **Precios por plan (COP):** Pro ____ · Business ____ · ¿con impuestos incluidos? ____
 
@@ -148,39 +144,7 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
-| 2026-10-28 | 19 | La configuración del bot se prueba en una copia del chat real, en vivo y con guardado explícito | Ver cada ajuste respondido por el bot sin alterar al bot de clientes. |
-| 2026-10-28 | 19 | Si un dato del bot no está configurado, el chat de prueba lo dice ("Sin configurar") | Nunca se inventan textos que el bot pueda prometer a clientes. |
-| 2026-10-28 | 19 | El simulador puede responder con IA mediante `POST /bot-config/simulate` (contrato 0.2.0, propuesta), solo si el plan trae `bot.simulator.ai` | El servidor es la fuente de verdad del plan y del catálogo; el front envía el borrador y refleja. Pendiente de aprobación de negocio y técnica. |
-| 2026-10-28 | 19 | La prueba gratuita dura máximo 3 días y no tiene prórroga; se eliminó `POST /billing/trial/extension-requests` y el campo `trialExtensionAvailable` | Decisión de negocio; el servidor informa `trialDays`. |
-| 2026-10-28 | 19 | El aviso de fin de prueba es un día antes del vencimiento (correo + aviso fijo en la app) y el último día | Con 3 días de prueba no caben los avisos de 7 y 3 días. |
-| 2026-10-28 | Landing | La landing pública de SalePilot se sirve en un host independiente del panel y las tiendas | Mantener las rutas públicas de marketing aisladas de las superficies de administración y comercio. |
 | 2026-10-27 | 4 | Aislamiento por host mediante `resolveSurface` (PANEL vs TIENDA) | Garantizar la separación de superficies en local y producción sin acoplar estado de URL. |
 | 2026-10-27 | 5 | Contrato OpenAPI 3.1 como única fuente de verdad y cliente tipado con openapi-fetch | Garantizar tipado estricto extremo a extremo, contrato validado por linter y erradicación de fetch/axios manuales. |
-| 2026-10-27 | 18 | Los textos legales de la tienda salen solo de `GET /store/config` | La IA no inventa texto legal; si falta un dato no se muestra uno por defecto. |
-| 2026-10-27 | 18 | Los totales del checkout los calcula el servidor | El front solo muestra; evita diferencias de impuestos o envío. |
-| 2026-10-27 | 18 | Contrato 0.2.0 propone `/store-settings` (leer, guardar, publicar, despublicar) con requisitos calculados por el servidor | Mi tienda no tenía contrato y su lista de requisitos estaba fija en "cumplido". Pendiente de aprobación de negocio y técnica. |
-| 2026-10-27 | 18 | Contrato 0.2.0 propone `PATCH /orders/{id}/status` con `fromStatus` | El cambio de estado de pedidos no tenía endpoint y el front fingía guardarlo. Pendiente de aprobación. |
-| 2026-10-27 | 18 | Valores por defecto del bot son neutros (vacío, 0, desactivado) | Nunca se inventan políticas, plantillas ni descuentos que el bot pueda prometer a clientes. |
-| 2026-10-27 | 18 | Contrato 0.2.0 propone `POST /channels/connect-sessions`: el servidor crea la sesión y el state, el front solo redirige | Sin secretos en el navegador; el state de OAuth deja de generarse en el cliente. Pendiente de aprobación. |
-| 2026-10-27 | 18 | Contrato 0.2.0 propone crear/editar/suprimir contactos y gestionar invitaciones del equipo | Los hooks fingian el exito sin llamar al servidor. Pendiente de aprobacion. |
-| 2026-10-27 | 18 | La pantalla de contacto no afirma autorizacion de datos si el servidor no la entrega | Mostrar "Autorizado (Habeas Data)" sin dato era una afirmacion legal inventada. |
-| 2026-10-27 | 18 | Rol ausente o desconocido = sin permiso en Equipo | Privilegio minimo; antes el valor por defecto dejaba gestionar el equipo. |
-| 2026-10-27 | 18 | La ventana de 24 h de WhatsApp la decide el servidor (`whatsappWindowEndsAt`) | El reloj del navegador no decide si se puede responder; el servidor sigue validando el envio. |
-| 2026-10-27 | 18 | Las respuestas rapidas del panel no incluyen precios, planes ni ofertas | Eran promesas comerciales inventadas; los textos comerciales los aporta el negocio. |
-| 2026-10-27 | 18 | Los planes, precios y límites se muestran solo como los entrega el servidor | El catálogo escrito en el front tenía precios sin decidir; sin respuesta no se asume plan ni funciones. |
-| 2026-10-27 | 18 | Rol ausente o desconocido no habilita ninguna acción; propietario y administrador gestionan equipo y plan | El valor por defecto "admin" daba permisos de más y el propietario quedaba fuera. |
-| 2026-10-27 | 18 | El front no inicia pruebas ni cambia el plan localmente | Solo el servidor crea la prueba, la extiende o cobra; el front pide y refleja. |
-| 2026-10-27 | 18 | El registro no se envía sin token de captcha válido y no promete días de prueba que el servidor no define | Un token inventado anulaba el captcha; las promesas comerciales deben venir del plan. |
-| 2026-10-27 | 18 | Las features se componen en la capa de aplicación (slots) y comparten la sesión por `@/shared/session`; una prueba de arquitectura lo vigila | CLAUDE.md prohíbe que una feature importe de otra; el lint solo avisaba y había 10 excepciones. |
-| 2026-10-27 | 18 | El front no inventa credenciales ni correos al iniciar sesión | Un valor por defecto de contraseña y un correo fabricado eran un riesgo de seguridad. |
-| 2026-10-28 | Acceso | Contrato de acceso 0.2 aprobado (ver `docs/acceso/contrato-acceso.md`): correo primero, código de 6 dígitos, Google, registro en pasos, selector de negocio y métodos de acceso | Aprobación confirmada por la persona responsable del proyecto. Quedan abiertos `GET /legal/documents`, las invitaciones (D10) y los textos legales y de correo. |
-| 2026-10-28 | Acceso | En desarrollo local (modo Vite `development`) todas las funciones se ven para control: las banderas VITE_* sin valor se encienden y las de fase 2 (passkey) salen desactivadas con la marca «Solo desarrollo»; fuera de desarrollo rige la bandera explícita | Permite revisar de un vistazo qué falta en la interfaz sin exponer funciones de fases futuras a clientes. Regla en CLAUDE.md. |
+| 2026-10-27 | 11B | Uso de Zod y versionado optimista por sección | Garantizar consistencia multiusuario en la configuración de la tienda. |
 
-| 2026-10-28 | Mocks | Los mocks aplican escenarios de UX en el borde de red (`src/mocks/scenarios.ts`): sin conexión, 403, 500, 429, vacío y lento, globales o por endpoint | Probar los estados de la plantilla de calidad en cualquier pantalla sin ramas "si es mock" en la app. |
-| 2026-10-28 | Mocks | Excepción de almacenamiento autorizada: el panel «Mock · Solo desarrollo» guarda en sessionStorage (`salepilot.mock.scenarios.v1`) solo la configuración de escenarios, validada con Zod | Que recargar conserve el escenario; sin datos de personas, tokens ni base simulada, y solo en `pnpm dev`. |
-| 2026-10-28 | Mocks | Datos reales en desarrollo con `VITE_DEV_PROXY_TARGET` (proxy de Vite hacia staging, nunca producción); con `VITE_API_MOCKING=true` queda modo híbrido | Verificar integración sin tocar el código de la app; el panel de escenarios solo existe cuando MSW está activo. |
-| 2026-10-28 | Mocks | El mock tiene una sola tienda, «La Juguetería» (`la-jugueteria`, `tenant_1`), con 48 productos activos hechos a mano (`src/mocks/fixtures/jugueteria/`); el segundo negocio solo aparece con el interruptor «Persona con dos negocios» del panel | Un solo dato coherente para probar la tienda; el selector de negocio sigue probable sin ensuciar el caso común. |
-| 2026-10-28 | Mocks | Las fotos del catálogo mock son URLs de Pexels (licencia libre); la CSP permite `images.pexels.com` solo en desarrollo con mocks (plugin de `vite.config.ts`). La CSP de producción no cambia y la fila «CDN de imágenes del catálogo» de la sec. 6 sigue pendiente | Evita binarios en el repo; el CDN real del catálogo se decide aparte. |
-| 2026-10-28 | Mocks | La edad recomendada se guarda como etiqueta `edad:<rango>` en el producto mock; filtrarla en la tienda exige ampliar el contrato (facetas) | El contrato actual solo tiene la faceta de disponibilidad. |
-| 2026-10-28 | Tienda | PROPUESTA: añadir al carrito un producto con más de una variante sin indicar `variantId` responde `422 variant_required`; el listado lleva a la ficha. Hoy solo lo hace el mock | El resumen del listado no trae las variantes; el contrato debe documentar el código antes de que el backend lo implemente. |
-| 2026-10-28 | Tienda | La tienda pública no restaura sesión del panel (`AuthProvider restoreSession={false}`); el departamento del checkout se elige de una lista fija y la ciudad sigue siendo texto libre hasta decidir el catálogo DIVIPOLA | Evita una espera y un 401 por visita; una lista de municipios exige el catálogo oficial completo. |

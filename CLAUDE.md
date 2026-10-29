@@ -45,18 +45,9 @@
   React, element.style.setProperty) solo para valores calculados (virtualización, variables de tema).
 - Almacenamiento del navegador: solo ids opacos (cartId, checkoutId y su clave de idempotencia,
   conversationId) con caducidad; nunca datos personales, borradores de mensajes, tokens,
-  entitlements ni estado de suscripción. Única excepción: el panel de escenarios del mock (solo
-  `pnpm dev`, sessionStorage, clave `salepilot.mock.scenarios.v1`) guarda la configuración de escenarios
-  (banderas de red, overrides, plan simulado), nunca datos de personas, tokens ni la base simulada.
+  entitlements ni estado de suscripción.
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
-- Modo desarrollo (solo `pnpm dev`, modo Vite `development`): todas las funciones, incluidas las de fases
-  futuras y las que dependen de banderas, DEBEN verse para control de desarrollo; las no disponibles
-  salen desactivadas y marcadas «Solo desarrollo». Las banderas VITE_* sin valor se encienden en
-  desarrollo. Fuera de desarrollo (pruebas, staging y producción) rige la bandera explícita y nada de
-  fase futura se muestra. Se detecta con `isDevelopmentMode` (shared/config/env), nunca con el reloj ni
-  con datos del usuario. Esto es solo visibilidad: no cambia permisos ni acceso, que decide el servidor.
 - Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
 - Verificación: pnpm typecheck && pnpm lint && pnpm test (mostrar solo errores).
-- Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.

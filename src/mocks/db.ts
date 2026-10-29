@@ -1,13 +1,9 @@
-import type { components } from '@/shared/api';
-import { createStoreSettingsFixture, type StoreSettingsState } from './fixtures/storeSettings';
 import {
   tenantsFixture,
   productsFixture,
   categoriesFixture,
-  collectionsFixture,
   contactsFixture,
   conversationsFixture,
-  conversationMessagesFixture,
   ordersFixture,
   teamFixture,
   teamInvitationsFixture,
@@ -25,17 +21,15 @@ class MockDatabase {
   tenants = [...tenantsFixture];
   products = [...productsFixture];
   categories = [...categoriesFixture];
-  collections = [...collectionsFixture];
   contacts = [...contactsFixture];
   conversations = [...conversationsFixture];
-  conversationMessages: Record<string, (typeof conversationMessagesFixture)[string]> = structuredClone(conversationMessagesFixture);
   orders = [...ordersFixture];
   team = [...teamFixture];
   teamInvitations = [...teamInvitationsFixture];
   channels = [...channelsFixture];
   integrations = [...integrationsFixture];
   billingPlans = [...billingPlansFixture];
-  billingSubscription: components['schemas']['Subscription'] = { ...billingSubscriptionFixture };
+  billingSubscription = { ...billingSubscriptionFixture };
   billingEntitlements = { ...billingEntitlementsFixture };
   billingUsage = { ...billingUsageFixture };
   botConfig = { ...botConfigFixture };
@@ -44,20 +38,16 @@ class MockDatabase {
     percentage: onboardingProgressFixture.percentage,
     isCompleted: onboardingProgressFixture.isCompleted,
   };
-  storeSettings: StoreSettingsState = createStoreSettingsFixture();
-  carts = new Map<string, components['schemas']['Cart']>();
-  checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
-  storeOrders = new Map<string, components['schemas']['Order']>();
-  idempotentOrders = new Map<string, Record<string, unknown>>();
+  carts = new Map<string, any>();
+  checkouts = new Map<string, any>();
+  idempotentOrders = new Map<string, any>();
 
   reset() {
     this.tenants = [...tenantsFixture];
     this.products = [...productsFixture];
     this.categories = [...categoriesFixture];
-    this.collections = [...collectionsFixture];
     this.contacts = [...contactsFixture];
     this.conversations = [...conversationsFixture];
-    this.conversationMessages = structuredClone(conversationMessagesFixture);
     this.orders = [...ordersFixture];
     this.team = [...teamFixture];
     this.teamInvitations = [...teamInvitationsFixture];
@@ -75,8 +65,6 @@ class MockDatabase {
     };
     this.carts.clear();
     this.checkouts.clear();
-    this.storeSettings = createStoreSettingsFixture();
-    this.storeOrders.clear();
     this.idempotentOrders.clear();
   }
 }

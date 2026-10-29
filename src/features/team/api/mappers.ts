@@ -1,44 +1,49 @@
-import type { components } from '@/shared/api';
-
-type TeamMemberDto = components['schemas']['TeamMember'];
-type TeamInvitationDto = components['schemas']['TeamInvitation'];
+import type { TeamMember } from '@/shared/api';
+import type { TeamInvitation } from '@/mocks/fixtures/team';
 
 export interface TeamMemberViewModel {
   id: string;
   name: string;
   email: string;
-  role: TeamMemberDto['role'];
-  status: TeamMemberDto['status'];
-  availability: TeamMemberDto['availability'];
+  role: 'owner' | 'admin' | 'agent' | 'viewer';
+  status: 'active' | 'suspended';
+  availability: 'available' | 'busy' | 'offline';
   joinedAt: Date;
+  lastActiveAt?: Date | undefined;
+  avatarUrl?: string | undefined;
 }
 
 export interface TeamInvitationViewModel {
   id: string;
   email: string;
-  role: TeamInvitationDto['role'];
+  role: 'admin' | 'agent' | 'viewer';
   invitedBy: string;
   invitedAt: Date;
   expiresAt: Date;
-  status: TeamInvitationDto['status'];
+  status: 'pending' | 'accepted' | 'expired';
 }
 
-export const mapTeamMemberDtoToViewModel = (dto: TeamMemberDto): TeamMemberViewModel => ({
-  id: dto.id,
-  name: dto.fullName,
-  email: dto.email,
-  role: dto.role,
-  status: dto.status,
-  availability: dto.availability,
-  joinedAt: new Date(dto.createdAt),
-});
+export const mapTeamMemberDtoToViewModel = (dto: TeamMember): TeamMemberViewModel => {
+  const d = dto as unknown as { name?: string; joinedAt?: string; lastActiveAt?: string; avatarUrl?: string; availability?: 'available' | 'busy' | 'offline' };
+  return {
+    id: dto.id,
+    name: dto.fullName || d.name || 'Miembro',
+    email: dto.email,
+    role: dto.role,
+    status: dto.status === 'active' ? 'active' : 'suspended',
+    availability: (dto as unknown as { availability?: 'available' | 'busy' | 'offline' }).availability || d.availability || 'available',
+    joinedAt: new Date(dto.createdAt || d.joinedAt || Date.now()),
+    ...(d.lastActiveAt ? { lastActiveAt: new Date(d.lastActiveAt) } : {}),
+    ...(d.avatarUrl ? { avatarUrl: d.avatarUrl } : {}),
+  };
+};
 
-export const mapTeamInvitationDtoToViewModel = (dto: TeamInvitationDto): TeamInvitationViewModel => ({
+export const mapTeamInvitationDtoToViewModel = (dto: TeamInvitation): TeamInvitationViewModel => ({
   id: dto.id,
   email: dto.email,
   role: dto.role,
-  invitedBy: dto.invitedByName,
-  invitedAt: new Date(dto.createdAt),
+  invitedBy: dto.invitedBy,
+  invitedAt: new Date(dto.invitedAt),
   expiresAt: new Date(dto.expiresAt),
   status: dto.status,
 });

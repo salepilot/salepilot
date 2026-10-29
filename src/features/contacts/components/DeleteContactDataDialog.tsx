@@ -1,127 +1,128 @@
 import React, { useState } from 'react';
-import { Dialog, Button, FormField, Input } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { withRequestId } from '@/shared/api/errors';
+import { Dialog, Button, Input } from '@/shared/ui';
+import { useDeleteContact } from '../api/useContactMutations';
+import { ContactViewModel } from '../api/mappers';
 import { AlertTriangle, Trash2, CheckCircle2 } from 'lucide-react';
-import { useEraseContactData } from '../api/useContactMutations';
-import type { ContactViewModel } from '../api/mappers';
 
 interface DeleteContactDataDialogProps {
   contact: ContactViewModel;
   isOpen: boolean;
   onClose: () => void;
-  /** Se llama al cerrar tras una supresión exitosa (p. ej. volver a la lista). */
   onDeleted?: () => void;
 }
 
-export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = ({ contact, isOpen, onClose, onDeleted }) => {
-  const { t } = useTranslation();
-  const eraseMutation = useEraseContactData();
+export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = ({
+  contact,
+  isOpen,
+  onClose,
+  onDeleted,
+}) => {
+  const deleteMutation = useDeleteContact();
   const [step, setStep] = useState<1 | 2>(1);
   const [confirmationInput, setConfirmationInput] = useState('');
-  const [isDone, setIsDone] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const keyword = t('contacts.erasure.keyword');
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const resetState = () => {
     setStep(1);
     setConfirmationInput('');
-    setIsDone(false);
-    setErrorMsg(null);
+    setStatusMsg(null);
   };
 
   const handleClose = () => {
-    const wasDone = isDone;
     resetState();
     onClose();
-    if (wasDone) onDeleted?.();
   };
 
-  const handleErase = async () => {
-    if (confirmationInput.trim() !== keyword) return;
-    setErrorMsg(null);
+  const handleDelete = async () => {
+    if (confirmationInput.trim() !== 'ELIMINAR') return;
+
     try {
-      await eraseMutation.mutateAsync(contact.id);
-      setIsDone(true);
-    } catch (error) {
-      setErrorMsg(withRequestId(t('contacts.erasure.error'), error, t('errors.requestId')));
+      await deleteMutation.mutateAsync(contact.id);
+      setStatusMsg('Supresión de datos ejecutada y registrada correctamente.');
+      setTimeout(() => {
+        handleClose();
+        onDeleted?.();
+      }, 1500);
+    } catch {
+      setStatusMsg('Error al ejecutar la supresión de datos.');
     }
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={handleClose} title={t('contacts.erasure.title')}>
-      <div className="space-y-4 text-sm text-[var(--color-text)]">
-        {isDone ? (
-          <>
-            <div role="status" className="p-4 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-xl flex items-center gap-2">
-              <CheckCircle2 size={18} aria-hidden="true" />
-              <p className="font-medium text-xs">{t('contacts.erasure.done')}</p>
-            </div>
-            <div className="flex justify-end pt-3 border-t border-[var(--color-border)]">
-              <Button variant="primary" size="sm" onClick={handleClose}>
-                {t('common.close')}
-              </Button>
-            </div>
-          </>
+    <Dialog
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Supresión de Datos Personales (Derecho ARCO / Habeas Data)"
+    >
+      <div className="space-y-4 text-sm text-gray-700">
+        {statusMsg ? (
+          <div className="p-4 bg-green-50 text-green-800 rounded-xl flex items-center gap-2">
+            <CheckCircle2 size={18} />
+            <p className="font-medium text-xs">{statusMsg}</p>
+          </div>
         ) : step === 1 ? (
           <>
-            <div className="p-3 bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] rounded-xl flex items-start gap-2.5">
-              <AlertTriangle size={20} aria-hidden="true" className="shrink-0 mt-0.5" />
+            <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl flex items-start gap-2.5">
+              <AlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
-                <p className="font-semibold">{t('contacts.erasure.warningTitle')}</p>
-                <p>{t('contacts.erasure.warningBody', { name: contact.name })}</p>
+                <p className="font-semibold">Advertencia de Supresión Permanente</p>
+                <p>
+                  Esta acción anonimizará y eliminará permanentemente la información personal
+                  asociada a <strong>{contact.name}</strong> (teléfono, correo, notas internas) en cumplimiento de la Ley 1581 de 2012.
+                </p>
               </div>
             </div>
 
-            <p className="text-xs text-[var(--color-text-muted)]">{t('contacts.erasure.retention')}</p>
+            <p className="text-xs text-gray-500">
+              Los registros contables de transacciones anteriores se mantendrán anonimizados únicamente para fines legales y tributarios.
+            </p>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
               <Button variant="outline" size="sm" onClick={handleClose}>
-                {t('contacts.erasure.cancel')}
+                Cancelar
               </Button>
-              <Button variant="danger" size="sm" onClick={() => setStep(2)}>
-                {t('contacts.erasure.next')}
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setStep(2)}
+                className="flex items-center gap-1"
+              >
+                <span>Continuar a confirmación</span>
               </Button>
             </div>
           </>
         ) : (
           <>
-            <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs space-y-2">
-              <p className="font-semibold">{t('contacts.erasure.step2Title')}</p>
-              <p>{t('contacts.erasure.step2Body', { name: contact.name, keyword })}</p>
+            <div className="p-3 bg-red-50 border border-red-200 text-red-900 rounded-xl text-xs space-y-2">
+              <p className="font-semibold">Confirmación requerida (Paso 2 de 2)</p>
+              <p>
+                Para confirmar la supresión definitiva de los datos de <strong>{contact.name}</strong>,
+                escribe la palabra <strong>ELIMINAR</strong> a continuación:
+              </p>
             </div>
 
-            <FormField label={t('contacts.erasure.inputLabel')}>
-              <Input
-                value={confirmationInput}
-                onChange={(event) => setConfirmationInput(event.target.value)}
-                placeholder={t('contacts.erasure.placeholder')}
-                className="text-xs"
-                autoComplete="off"
-                autoFocus
-              />
-            </FormField>
+            <Input
+              value={confirmationInput}
+              onChange={(e) => setConfirmationInput(e.target.value)}
+              placeholder='Escribe "ELIMINAR"'
+              className="text-xs"
+              autoFocus
+            />
 
-            {errorMsg && (
-              <p role="alert" className="text-xs text-[var(--color-danger-text)]">
-                {errorMsg}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
               <Button variant="outline" size="sm" onClick={() => setStep(1)}>
-                {t('contacts.erasure.back')}
+                Atrás
               </Button>
               <Button
                 variant="danger"
                 size="sm"
-                disabled={confirmationInput.trim() !== keyword}
-                isLoading={eraseMutation.isPending}
-                onClick={() => void handleErase()}
+                disabled={confirmationInput.trim() !== 'ELIMINAR'}
+                isLoading={deleteMutation.isPending}
+                onClick={() => void handleDelete()}
                 className="flex items-center gap-1"
               >
-                <Trash2 size={14} aria-hidden="true" />
-                <span>{t('contacts.erasure.confirm')}</span>
+                <Trash2 size={14} />
+                <span>Confirmar Supresión Definitiva</span>
               </Button>
             </div>
           </>

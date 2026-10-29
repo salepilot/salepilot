@@ -2,66 +2,81 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, Button } from '@/shared/ui';
 import { apiEvents, type PaymentRequiredDetails } from '@/shared/api';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
 import { analytics } from '@/shared/analytics';
-import { useTranslation } from '@/shared/i18n';
-import { DEFAULT_PAYMENT_REASON, PLANS_PATH, PLAN_EVENTS } from './entitlements.constants';
 
-/** Aviso global cuando el servidor responde 402: explica el motivo y lleva a los planes. */
 export const UpgradePrompt: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
+  const [isOpen, setIsOpen] = useState(false);
   const [details, setDetails] = useState<PaymentRequiredDetails | null>(null);
 
   useEffect(() => {
     const unsubscribe = apiEvents.on('payment_required', (data) => {
       setDetails(data);
-      analytics.track(PLAN_EVENTS.upgradeClicked, { reason: data.code || DEFAULT_PAYMENT_REASON, requestId: data.requestId });
+      setIsOpen(true);
+      analytics.track('upgrade_cta_clicked', {
+        reason: data.code || 'payment_required',
+        requestId: data.requestId,
+      });
     });
     return unsubscribe;
   }, []);
 
-  const close = () => setDetails(null);
-
-  const goToPlans = () => {
-    close();
-    navigate(PLANS_PATH);
+  const handleGoToPlans = () => {
+    setIsOpen(false);
+    navigate('/subscription');
   };
 
-  const code = details?.code;
+  const code = details?.code || 'feature_not_in_plan';
+  const message = details?.message || 'Para acceder a esta función, actualiza tu plan de suscripción.';
+
   const title =
     code === 'trial_expired'
-      ? t('entitlements.upgrade.trialExpiredTitle')
+      ? 'Tu periodo de prueba ha concluido'
       : code === 'plan_limit_reached'
-        ? t('entitlements.upgrade.limitTitle')
-        : t('entitlements.upgrade.featureTitle');
+      ? 'Límite de consumo alcanzado'
+      : 'Función no incluida en tu plan actual';
 
   return (
-    <Dialog isOpen={details !== null} onClose={close} title={title} description={details?.message || t('entitlements.upgrade.defaultMessage')}>
+    <Dialog
+      isOpen={isOpen}
+      onClose={() => setIsOpen(false)}
+      title={title}
+      description={message}
+    >
       <div className="space-y-4 py-2">
-        <div className="p-4 bg-[var(--color-primary-light)] rounded-2xl flex items-start gap-3">
-          <Sparkles className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="p-4 bg-[var(--color-primary-light)]/20 border border-[var(--color-primary)]/20 rounded-2xl flex items-start gap-3">
+          <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] text-white flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
+          </div>
           <div className="text-xs text-[var(--color-text)] space-y-1">
-            <p className="font-bold">{t('entitlements.upgrade.lead')}</p>
+            <p className="font-bold">Continúa automatizando tus ventas sin interrupciones</p>
             <p className="text-[var(--color-text-muted)]">
-              {code === 'trial_expired' ? t('entitlements.upgrade.trialExpiredBody') : t('entitlements.upgrade.otherBody')}
+              {code === 'trial_expired'
+                ? 'Puedes elegir un plan de pago para conservar todas las funciones de IA, o continuar con nuestro plan gratuito con límites básicos.'
+                : 'Mejora a un plan superior para aumentar tus capacidades, canales de mensajería y asesores simultáneos.'}
             </p>
           </div>
         </div>
 
         {details?.requestId && (
-          <p className="text-xs text-[var(--color-text-muted)] text-right">
-            {t('errors.requestId')}: {details.requestId}
+          <p className="text-[10px] text-[var(--color-text-subtle)] text-right">
+            ID de solicitud: {details.requestId}
           </p>
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={close}>
-            {t('entitlements.upgrade.close')}
+          <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>
+            Cerrar
           </Button>
-          <Button variant="primary" size="sm" onClick={goToPlans} className="flex items-center gap-1.5">
-            <span>{t('entitlements.upgrade.viewPlans')}</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleGoToPlans}
+            className="flex items-center gap-1.5 shadow-xs"
+          >
+            <span>Ver planes disponibles</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Button>
         </div>
       </div>

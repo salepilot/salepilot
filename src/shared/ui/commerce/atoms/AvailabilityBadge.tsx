@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from '@/shared/i18n';
 
 interface AvailabilityBadgeProps {
   status: 'in_stock' | 'low_stock' | 'out_of_stock' | 'on_order';
@@ -7,15 +6,14 @@ interface AvailabilityBadgeProps {
 }
 
 export const AvailabilityBadge: React.FC<AvailabilityBadgeProps> = ({ status, quantity }) => {
-  const { t } = useTranslation();
   const getLabel = () => {
     switch (status) {
-      case 'in_stock': return t('storefront.ui.inStock');
-      case 'low_stock': return t('storefront.ui.lowStock', { quantity: quantity ?? 0 });
-      case 'out_of_stock': return t('storefront.ui.outOfStock');
-      case 'on_order': return t('storefront.ui.onOrder');
+      case 'in_stock': return 'En stock';
+      case 'low_stock': return `Pocas unidades (${quantity})`;
+      case 'out_of_stock': return 'Agotado';
+      case 'on_order': return 'Bajo pedido';
     }
   };
 
-  return <span className="text-sm font-medium text-[var(--color-text)]">{getLabel()}</span>;
+  return <span className="text-sm font-medium text-gray-700">{getLabel()}</span>;
 };

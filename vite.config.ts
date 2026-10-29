@@ -2,14 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'node:fs';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const isMocking = env.VITE_API_MOCKING
-    ? env.VITE_API_MOCKING === 'true'
-    : mode !== 'production';
+  const isMocking = process.env.VITE_API_MOCKING === 'true';
 
   return {
     plugins: [
@@ -18,18 +15,6 @@ export default defineConfig(({ mode }) => {
       visualizer({ open: false, filename: 'dist/stats.html' }),
       {
         name: 'remove-msw-in-prod',
-        transformIndexHtml(html: string) {
-          if (!isMocking || mode === 'production') {
-            return html;
-          }
-
-          // Solo desarrollo con mocks: las fotos del catálogo de ejemplo salen de Pexels. La CSP de producción no cambia.
-          return html.replace(
-            /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(" \/>)/,
-            (_match, prefix: string, policy: string, suffix: string) =>
-              `${prefix}worker-src 'self' blob:; ${policy.replace(/img-src ([^;]*)/, 'img-src $1 https://images.pexels.com')}${suffix}`
-          );
-        },
         transform(code, id) {
           const isTest = process.env.NODE_ENV === 'test' || mode === 'test';
           if (!isMocking && !isTest && (id.includes('/mocks/') || id.includes('mockServiceWorker'))) {
@@ -100,11 +85,6 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true,
-      // Datos reales en desarrollo: define VITE_DEV_PROXY_TARGET (staging, nunca producción). Con
-      // VITE_API_MOCKING=false todo pasa al backend; con true, solo lo que MSW no maneja (modo híbrido).
-      ...(env.VITE_DEV_PROXY_TARGET
-        ? { proxy: { '/api': { target: env.VITE_DEV_PROXY_TARGET, changeOrigin: true, cookieDomainRewrite: '' } } }
-        : {}),
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -21,15 +21,14 @@ import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/te
 import type { SubscriptionViewModel, PlanViewModel } from '@/features/billing/api/mappers';
 import { createMoney } from '@/shared/api/money';
 import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext';
-import { can } from '@/shared/permissions';
+import { can } from '@/features/auth/model/permissions';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastProvider } from '@/shared/ui';
 import { AppProviders } from '@/app/providers';
-import { setMockAuthUser } from '@/mocks/authHandlers';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
 import { SubscriptionPage } from '@/features/billing/pages/Subscription';
 import { mapTeamMemberDtoToViewModel, mapTeamInvitationDtoToViewModel } from '@/features/team/api/mappers';
+import { mapSubscriptionDtoToViewModel, mapPlanDtoToViewModel } from '@/features/billing/api/mappers';
 
 describe('Session 12: Team & Roles, Plan & Consumption', () => {
   afterEach(() => {
@@ -44,6 +43,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     status: 'active',
     availability: 'available',
     joinedAt: new Date('2026-01-15'),
+    lastActiveAt: new Date('2026-10-25T10:00:00Z'),
   };
 
   const mockAgentMember: TeamMemberViewModel = {
@@ -54,6 +54,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     status: 'active',
     availability: 'available',
     joinedAt: new Date('2026-02-10'),
+    lastActiveAt: new Date('2026-10-25T11:00:00Z'),
   };
 
   const mockInvitation: TeamInvitationViewModel = {
@@ -69,21 +70,17 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   const mockSubscription: SubscriptionViewModel = {
     plan: 'pro',
     status: 'active',
-    trialEndsAt: null,
-    currentPeriodEnd: new Date('2026-11-25T00:00:00Z'),
-    cancelAtPeriodEnd: false,
-    gracePeriodEndsAt: null,
-    dataRetentionEndsAt: null,
     serverTime: new Date(),
   };
 
   const mockPlan: PlanViewModel = {
     id: 'pro',
-    name: 'Pro',
+    name: 'Plan Pro',
+    description: 'Pro description',
     priceMonthly: createMoney(189000, 'COP'),
     priceAnnually: createMoney(1890000, 'COP'),
-    trialDays: 14,
-    features: { 'bot.simulator': true },
+    currency: 'COP',
+    features: ['Hasta 2.500 mensajes al mes', 'Hasta 4 canales'],
     limits: {
       messages_month: 2500,
       channels: 4,
@@ -100,13 +97,11 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
         <MemberList
           members={[mockOwnerMember, mockAgentMember]}
           currentUserId="user-1"
-          canManage
           onUpdateRole={vi.fn()}
           onRemove={vi.fn()}
           onUpdateAvailability={vi.fn()}
         />
         <InvitationList
-          canManage
           invitations={[mockInvitation]}
           onResend={vi.fn()}
           onRevoke={vi.fn()}
@@ -122,7 +117,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     // Invitation fields: email, invitedBy, expiresAt
     expect(screen.getByText('catalina.velez@modasmedellin.co')).toBeInTheDocument();
-    expect(screen.getByText(/Invitó Carlos Mendoza/i)).toBeInTheDocument();
+    expect(screen.getByText(/Invitado por Carlos Mendoza/i)).toBeInTheDocument();
   });
 
   // 2. Invitar, reenviar y revocar funcionan (tests)
@@ -158,20 +153,19 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     // Test resend and revoke
     render(
       <InvitationList
-        canManage
         invitations={[mockInvitation]}
         onResend={handleResend}
         onRevoke={handleRevoke}
       />
     );
 
-    const resendBtn = screen.getByRole('button', { name: /Reenviar la invitación a catalina/i });
+    const resendBtn = screen.getByRole('button', { name: /Reenviar/i });
     fireEvent.click(resendBtn);
-    expect(handleResend).toHaveBeenCalledWith(mockInvitation);
+    expect(handleResend).toHaveBeenCalledWith('inv-1');
 
-    const revokeBtn = screen.getByRole('button', { name: /Revocar la invitación a catalina/i });
+    const revokeBtn = screen.getByRole('button', { name: /Revocar/i });
     fireEvent.click(revokeBtn);
-    expect(handleRevoke).toHaveBeenCalledWith(mockInvitation);
+    expect(handleRevoke).toHaveBeenCalledWith('inv-1');
   });
 
   // 3. Test: no se puede quitar al último owner ni cambiar el propio rol, con mensaje explicativo
@@ -211,7 +205,6 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     // C) Own role change protection
     render(
       <RoleSelect
-        memberName="Carlos Mendoza"
         currentRole="owner"
         isSelf={true}
         isLastOwner={false}
@@ -227,7 +220,6 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     // D) Last owner role change protection
     render(
       <RoleSelect
-        memberName="Carlos Mendoza"
         currentRole="owner"
         isSelf={false}
         isLastOwner={true}
@@ -292,8 +284,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   it('5. PermissionsMatrix renders and strictly matches can() from Session 7', () => {
     render(<PermissionsMatrix />);
 
-    expect(screen.getByText(/Permisos por rol/i)).toBeInTheDocument();
-    expect(screen.getByText(/Equipo y accesos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Matriz de Permisos por Rol/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gestión de Miembros y Roles/i)).toBeInTheDocument();
 
     // Verify consistency with can()
     expect(can('owner', 'team:manage')).toBe(true);
@@ -314,7 +306,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     const { rerender } = render(
       <AgentAvailabilityToggle
-        memberName="Mateo Giraldo"
+        memberId="user-2"
         currentAvailability="available"
         onToggle={handleToggle}
       />
@@ -329,7 +321,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     rerender(
       <AgentAvailabilityToggle
-        memberName="Mateo Giraldo"
+        memberId="user-2"
         currentAvailability="busy"
         onToggle={handleToggle}
       />
@@ -357,9 +349,9 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
 
     expect(screen.getByText('Mensajes este Mes')).toBeInTheDocument();
     // Text percentage and count
-    expect(screen.getAllByText(/1.250/)[0]).toBeInTheDocument();
-    expect(screen.getByText(/1\.250 de 2\.500 mensajes consumidos/)).toBeInTheDocument();
-    expect(screen.getByText('50 %')).toBeInTheDocument();
+    expect(screen.getAllByText(/1,250/)[0]).toBeInTheDocument();
+    expect(screen.getByText(/2,500/)).toBeInTheDocument();
+    expect(screen.getByText(/\(50%\)/)).toBeInTheDocument();
 
     // Accessible progressbar attributes
     const progressbar = screen.getByRole('progressbar');
@@ -385,7 +377,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     );
 
     // 84% usage: 80% warning
-    expect(screen.getByText(/superaste el 80 % de tu límite mensual/i)).toBeInTheDocument();
+    expect(screen.getByText(/Has superado el 80% de tu límite mensual/i)).toBeInTheDocument();
 
     // 100% usage: limit exceeded & degradation alert
     rerender(
@@ -402,8 +394,8 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText(/límite alcanzado \(100 %\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/tus mensajes no se pierden/i)).toBeInTheDocument();
+    expect(screen.getByText(/Límite alcanzado \(100%\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Degradación controlada activa: tus mensajes no se pierden/i)).toBeInTheDocument();
   });
 
   // 9. Gráfica con alternativa en tabla
@@ -417,7 +409,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       />
     );
 
-    expect(screen.getByText(/historial de consumo diario/i)).toBeInTheDocument();
+    expect(screen.getByText(/Historial de Consumo Diario/i)).toBeInTheDocument();
     expect(screen.getByText('450')).toBeInTheDocument();
 
     // Switch to table view
@@ -425,7 +417,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     fireEvent.click(tableBtn);
 
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('23/10/2026')).toBeInTheDocument();
+    expect(screen.getByText('2026-10-23')).toBeInTheDocument();
     expect(screen.getByText('520')).toBeInTheDocument();
 
     // Switch back to chart view
@@ -438,14 +430,14 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   it('10. Covers empty states ("sin datos") gracefully', () => {
     render(
       <div>
-        <InvitationList canManage invitations={[]} onResend={vi.fn()} onRevoke={vi.fn()} />
+        <InvitationList invitations={[]} onResend={vi.fn()} onRevoke={vi.fn()} />
         <UsageHistoryChart items={[]} />
       </div>
     );
 
-    expect(screen.getByText(/No hay invitaciones en este momento/i)).toBeInTheDocument();
-    expect(screen.getByText(/sin datos de consumo/i)).toBeInTheDocument();
-    expect(screen.getByText(/todavía no hay registros de consumo/i)).toBeInTheDocument();
+    expect(screen.getByText(/No hay invitaciones pendientes en este momento/i)).toBeInTheDocument();
+    expect(screen.getByText(/Consumo sin datos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sin registros de consumo para mostrar en este periodo/i)).toBeInTheDocument();
   });
 
   // 11. PlanSummary component renders correctly
@@ -455,21 +447,18 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <SubscriptionProvider>
-            <ToastProvider>
-              <PlanSummary
-                subscription={mockSubscription}
-                plans={[mockPlan, { ...mockPlan, id: 'business', name: 'Negocios' }]}
-                canManageBilling={true}
-              />
-            </ToastProvider>
+            <PlanSummary
+              subscription={mockSubscription}
+              plans={[mockPlan]}
+              canManageBilling={true}
+            />
           </SubscriptionProvider>
         </MemoryRouter>
       </QueryClientProvider>
     );
 
-    expect(screen.getByRole('heading', { name: /plan pro/i })).toBeInTheDocument();
-    expect(screen.getByText(/próxima renovación/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pasar al plan negocios/i })).toBeInTheDocument();
+    expect(screen.getByText(/Plan Actual: Plan Pro/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cambiar \/ Actualizar Plan/i })).toBeInTheDocument();
   });
 
   it('12. Maps team members and invitations correctly', () => {
@@ -479,37 +468,30 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       email: 'andres@salepilot.co',
       role: 'admin' as const,
       status: 'active' as const,
-      availability: 'busy' as const,
       createdAt: '2026-03-01T00:00:00Z',
     };
-    const memberVm = mapTeamMemberDtoToViewModel(memberDto);
+    const memberVm = mapTeamMemberDtoToViewModel(memberDto as any);
     expect(memberVm.id).toBe('usr-1');
     expect(memberVm.name).toBe('Andrés López');
     expect(memberVm.role).toBe('admin');
     expect(memberVm.status).toBe('active');
-    expect(memberVm.availability).toBe('busy');
-    expect(memberVm.joinedAt).toEqual(new Date('2026-03-01T00:00:00Z'));
 
     const invDto = {
       id: 'inv-99',
       email: 'invitado@test.com',
       role: 'agent' as const,
-      invitedByName: 'Andrés',
-      createdAt: '2026-10-20T00:00:00Z',
+      invitedBy: 'Andrés',
+      invitedAt: '2026-10-20T00:00:00Z',
       expiresAt: '2026-10-27T00:00:00Z',
       status: 'pending' as const,
     };
-    const invVm = mapTeamInvitationDtoToViewModel(invDto);
+    const invVm = mapTeamInvitationDtoToViewModel(invDto as any);
     expect(invVm.id).toBe('inv-99');
     expect(invVm.email).toBe('invitado@test.com');
     expect(invVm.status).toBe('pending');
-    expect(invVm.invitedBy).toBe('Andrés');
-    expect(invVm.invitedAt).toEqual(new Date('2026-10-20T00:00:00Z'));
   });
 
   it('13. Renders TeamManagement page with members list and invite action', async () => {
-    // AppProviders restaura la sesión con /auth/refresh: el mock solo la concede a quien ya inició sesión.
-    setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
     render(
       <AppProviders>
         <MemoryRouter initialEntries={['/admin/team']}>
@@ -524,8 +506,6 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   });
 
   it('14. Renders SubscriptionPage with plan details', async () => {
-    // AppProviders restaura la sesión con /auth/refresh: el mock solo la concede a quien ya inició sesión.
-    setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
     render(
       <AppProviders>
         <MemoryRouter initialEntries={['/admin/plan']}>

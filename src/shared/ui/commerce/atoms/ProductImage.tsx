@@ -1,6 +1,4 @@
 import React from 'react';
-import { ImageOff } from 'lucide-react';
-import { ASPECT_RATIO_CLASSES } from './productImage.constants';
 
 interface ProductImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
@@ -26,13 +24,20 @@ export const ProductImage: React.FC<ProductImageProps> = ({
 }) => {
   const [hasError, setHasError] = React.useState(false);
 
+  const aspectRatioClasses = {
+    square: 'aspect-square',
+    video: 'aspect-video',
+    portrait: 'aspect-[3/4]',
+    landscape: 'aspect-[4/3]',
+  };
+
   if (hasError || !src) {
     return (
       <div 
-        className={`${ASPECT_RATIO_CLASSES[aspectRatio]} w-full bg-[var(--color-surface-subtle)] flex flex-col items-center justify-center p-4 text-center gap-2 ${className}`}
+        className={`${aspectRatioClasses[aspectRatio]} w-full bg-gray-100 flex flex-col items-center justify-center p-4 text-center gap-2 ${className}`}
       >
-        <ImageOff aria-hidden="true" className="w-7 h-7 opacity-50" />
-        <span className="text-[10px] text-[var(--color-text-subtle)] font-medium truncate max-w-full px-2">
+        <span className="text-2xl opacity-50">🖼️</span>
+        <span className="text-[10px] text-gray-400 font-medium truncate max-w-full px-2">
           {alt}
         </span>
       </div>
@@ -40,7 +45,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   }
 
   return (
-    <div className={`${ASPECT_RATIO_CLASSES[aspectRatio]} overflow-hidden bg-[var(--color-surface-subtle)] ${className}`}>
+    <div className={`${aspectRatioClasses[aspectRatio]} overflow-hidden bg-gray-50 ${className}`}>
       <img
         src={src}
         alt={alt}

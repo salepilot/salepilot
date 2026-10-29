@@ -1,14 +1,10 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { useMediaQuery } from '@/shared/hooks';
-import { DARK_CLASS, DARK_SCHEME_QUERY, DEFAULT_CURRENCY, DEFAULT_PRIMARY_COLOR, DEFAULT_TYPOGRAPHY } from './theme.constants';
 import { applyTenantStyles, validateHexColor, validateHttpsUrl, validateTypography, TenantCustomization } from './tenant';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
-export type ResolvedTheme = 'light' | 'dark';
 
 type ThemeContextType = {
   themeMode: ThemeMode;
-  resolvedTheme: ResolvedTheme;
   setThemeMode: (mode: ThemeMode) => void;
   primaryColor: string;
   setPrimaryColor: (color: string) => void;
@@ -34,16 +30,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
     return 'auto';
   });
-  const systemPrefersDark = useMediaQuery(DARK_SCHEME_QUERY);
-  const resolvedTheme: ResolvedTheme = themeMode === 'auto'
-    ? systemPrefersDark ? 'dark' : 'light'
-    : themeMode;
 
-  const [primaryColor, setPrimaryColorState] = useState(DEFAULT_PRIMARY_COLOR);
+  const [primaryColor, setPrimaryColorState] = useState('#4F46E5');
   const [logo, setLogoState] = useState<string | null>(null);
-  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
+  const [currency, setCurrency] = useState('COP');
   const [exchangeRate, setExchangeRate] = useState(4100);
-  const [typography, setTypographyState] = useState<string>(DEFAULT_TYPOGRAPHY);
+  const [typography, setTypographyState] = useState<string>('system');
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
@@ -51,9 +43,8 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = themeMode;
-    document.documentElement.classList.toggle(DARK_CLASS, resolvedTheme === 'dark');
-  }, [themeMode, resolvedTheme]);
+    document.documentElement.setAttribute('data-theme', themeMode);
+  }, [themeMode]);
 
   const setPrimaryColor = useCallback((color: string) => {
     const valid = validateHexColor(color);
@@ -117,7 +108,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
   const value = useMemo(() => ({
     themeMode,
-    resolvedTheme,
     setThemeMode,
     primaryColor,
     setPrimaryColor,
@@ -131,7 +121,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     updateTenantConfig,
   }), [
     themeMode,
-    resolvedTheme,
     setThemeMode,
     primaryColor,
     setPrimaryColor,
@@ -152,10 +141,8 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const MISSING_PROVIDER = 'useTheme requiere ThemeProvider';
-
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error(MISSING_PROVIDER);
+  if (!context) throw new Error('useTheme must be used within ThemeProvider');
   return context;
 };

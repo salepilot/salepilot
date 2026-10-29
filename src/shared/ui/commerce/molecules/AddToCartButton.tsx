@@ -1,16 +1,12 @@
 import React from 'react';
 import { ShoppingCart, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '../../atoms/Button';
-import { useTranslation } from '@/shared/i18n';
-import { BUTTON_VARIANT } from './addToCart.constants';
 
 interface AddToCartButtonProps {
   status: 'idle' | 'loading' | 'success' | 'error' | 'disabled';
   reason?: string;
   onClick: () => void;
   className?: string;
-  /** Sin icono: para tarjetas angostas donde el texto no cabe junto a él. */
-  hideIcon?: boolean;
 }
 
 export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
@@ -18,18 +14,16 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
   reason,
   onClick,
   className,
-  hideIcon = false,
 }) => {
-  const { t } = useTranslation();
   const isLoading = status === 'loading';
   const isSuccess = status === 'success';
   const isError = status === 'error';
   const isDisabled = status === 'disabled' || isLoading;
 
   const getVariant = () => {
-    if (isSuccess) return BUTTON_VARIANT.success;
-    if (isError) return BUTTON_VARIANT.error;
-    return BUTTON_VARIANT.idle;
+    if (isSuccess) return 'secondary'; // or a green variant if available
+    if (isError) return 'outline';
+    return 'primary';
   };
 
   return (
@@ -39,25 +33,25 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         onClick={onClick}
         disabled={isDisabled}
         className={`w-full relative transition-all duration-300 ${
-          isSuccess ? 'bg-[var(--color-success)] hover:bg-[var(--color-success)] text-white border-[var(--color-success)]' : ''
-        } ${isError ? 'border-[var(--color-danger)] text-[var(--color-danger)]' : ''} ${className}`}
+          isSuccess ? 'bg-green-600 hover:bg-green-700 text-white border-green-600' : ''
+        } ${isError ? 'border-red-500 text-red-600' : ''} ${className}`}
         aria-busy={isLoading}
       >
         <span className={`flex items-center justify-center gap-2 ${isLoading ? 'opacity-0' : 'opacity-100'}`}>
           {isSuccess ? (
             <>
-              <Check aria-hidden="true" className="w-5 h-5" />
-              {t('storefront.ui.added')}
+              <Check className="w-5 h-5" />
+              ¡Agregado!
             </>
           ) : isError ? (
             <>
-              <AlertCircle aria-hidden="true" className="w-5 h-5" />
-              {t('storefront.ui.addError')}
+              <AlertCircle className="w-5 h-5" />
+              Error
             </>
           ) : (
             <>
-              {!hideIcon && <ShoppingCart aria-hidden="true" className="w-5 h-5" />}
-              {t('storefront.ui.addToCart')}
+              <ShoppingCart className="w-5 h-5" />
+              Agregar al carrito
             </>
           )}
         </span>
@@ -69,7 +63,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         )}
       </Button>
       {status === 'disabled' && reason && (
-        <span className="text-[10px] text-[var(--color-danger)] font-medium text-center">
+        <span className="text-[10px] text-red-500 font-medium text-center">
           {reason}
         </span>
       )}

@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { Textarea, Button } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { withRequestId } from '@/shared/api/errors';
-import { FileText, Save, CheckCircle2 } from 'lucide-react';
 import { useUpdateContact } from '../api/useContactMutations';
-import type { ContactViewModel } from '../api/mappers';
-import { MAX_NOTES_LENGTH } from '../api/contacts.constants';
+import { ContactViewModel } from '../api/mappers';
+import { FileText, Save, CheckCircle2 } from 'lucide-react';
 
 interface NotesEditorProps {
   contact: ContactViewModel;
@@ -13,97 +10,100 @@ interface NotesEditorProps {
 }
 
 export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = true }) => {
-  const { t } = useTranslation();
   const updateMutation = useUpdateContact();
-  const [savedNotes, setSavedNotes] = useState(contact.notes ?? '');
-  const [draft, setDraft] = useState(savedNotes);
+  const [notes, setNotes] = useState(contact.notes || '');
   const [isEditing, setIsEditing] = useState(false);
-  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const handleSave = async () => {
-    setStatus(null);
-    const next = draft.trim();
+  const handleSaveNotes = async () => {
+    const previousNotes = contact.notes || '';
+    setStatusMsg(null);
+
     try {
-      const saved = await updateMutation.mutateAsync({ id: contact.id, notes: next === '' ? null : next });
-      const persisted = saved.notes ?? '';
-      setSavedNotes(persisted);
-      setDraft(persisted);
+      await updateMutation.mutateAsync({
+        id: contact.id,
+        notes,
+      });
       setIsEditing(false);
-      setStatus({ type: 'success', text: t('contacts.notes.saved') });
-    } catch (error) {
-      setStatus({ type: 'error', text: withRequestId(t('contacts.notes.saveError'), error, t('errors.requestId')) });
+      setStatusMsg({ type: 'success', text: 'Notas guardadas correctamente.' });
+      setTimeout(() => setStatusMsg(null), 3000);
+    } catch {
+      // Rollback
+      setNotes(previousNotes);
+      setStatusMsg({
+        type: 'error',
+        text: 'Error al guardar las notas. Se han restaurado las notas anteriores.',
+      });
     }
   };
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-1">
-          <FileText size={14} aria-hidden="true" />
-          <span>{t('contacts.notes.title')}</span>
-        </h3>
+        <span className="text-xs font-semibold text-gray-500 flex items-center gap-1">
+          <FileText size={14} />
+          <span>Notas Internas</span>
+        </span>
         {canEdit && !isEditing && (
-          <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)} aria-label={t('contacts.notes.editAria')} className="text-xs">
-            {t('contacts.notes.edit')}
-          </Button>
+          <button
+            onClick={() => setIsEditing(true)}
+            className="text-xs text-primary hover:underline"
+            aria-label="Editar notas internas"
+          >
+            Editar
+          </button>
         )}
       </div>
 
-      {status && (
+      {statusMsg && (
         <p
-          role={status.type === 'error' ? 'alert' : 'status'}
           className={`text-xs p-2 rounded-lg flex items-center gap-1 ${
-            status.type === 'success'
-              ? 'bg-[var(--color-success-bg)] text-[var(--color-success-text)]'
-              : 'bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]'
+            statusMsg.type === 'success'
+              ? 'bg-green-50 text-green-700'
+              : 'bg-red-50 text-red-700'
           }`}
         >
-          {status.type === 'success' && <CheckCircle2 size={12} aria-hidden="true" />}
-          <span>{status.text}</span>
+          {statusMsg.type === 'success' && <CheckCircle2 size={12} />}
+          <span>{statusMsg.text}</span>
         </p>
       )}
 
       {isEditing ? (
         <div className="space-y-2">
           <Textarea
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('contacts.notes.placeholder')}
-            aria-label={t('contacts.notes.label')}
-            maxLength={MAX_NOTES_LENGTH}
-            className="text-xs min-h-20"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Escribe notas sobre las preferencias del cliente, detalles de pedidos, etc."
+            className="text-xs min-h-[80px]"
             rows={3}
           />
-          <p className="text-xs text-[var(--color-text-muted)] text-right">
-            {draft.length}/{MAX_NOTES_LENGTH}
-          </p>
           <div className="flex justify-end gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
-                setDraft(savedNotes);
+                setNotes(contact.notes || '');
                 setIsEditing(false);
               }}
               className="text-xs"
             >
-              {t('contacts.notes.cancel')}
+              Cancelar
             </Button>
             <Button
               variant="primary"
               size="sm"
-              onClick={() => void handleSave()}
+              onClick={() => void handleSaveNotes()}
               isLoading={updateMutation.isPending}
               className="text-xs flex items-center gap-1"
             >
-              <Save size={12} aria-hidden="true" />
-              <span>{t('contacts.notes.save')}</span>
+              <Save size={12} />
+              <span>Guardar</span>
             </Button>
           </div>
         </div>
       ) : (
-        <p className="text-xs text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-2.5 rounded-xl border border-[var(--color-border)] whitespace-pre-wrap">
-          {savedNotes || <span className="text-[var(--color-text-muted)]">{t('contacts.notes.empty')}</span>}
+        <p className="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-xl border border-gray-100 whitespace-pre-wrap">
+          {notes || <span className="text-gray-400 italic">Sin notas registradas.</span>}
         </p>
       )}
     </div>
