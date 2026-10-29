@@ -58,9 +58,9 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
         <p className="text-xs text-[var(--color-text-muted)]">{t('legalDocs.lastUpdate')}</p>
       </header>
 
-      <div role="note" className="rounded-xl border border-amber-300 bg-[var(--color-warning-bg)] p-3 text-xs text-[var(--color-warning-text)]">
-        <p className="font-bold">{t('legalDocs.devNoticeTitle')}</p>
-        <p>{t('legalDocs.devNotice')}</p>
+      <div role="note" className="rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4 text-xs text-[var(--color-text)] space-y-1">
+        <p className="font-bold text-[var(--color-primary)]">{t('legalDocs.devNoticeTitle')}</p>
+        <p className="text-[var(--color-text-muted)] leading-relaxed">{t('legalDocs.devNotice')}</p>
       </div>
 
       <Card className="space-y-4 p-4 sm:p-6">

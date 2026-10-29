@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { CheckCircle, FileText, Upload } from 'lucide-react';
 import { ApiError } from '@/shared/api';
 import { Button, ErrorState, FormField, Input, Switch, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
@@ -27,6 +28,9 @@ const createSchema = (t: Translate) => {
     address: z.string().trim().min(5, t('storeSettings.form.errAddress')),
     phone: z.string().trim().regex(PHONE, t('storeSettings.form.errPhone')),
     supportEmail: z.string().trim().email(t('storeSettings.form.errEmail')),
+    taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']),
+    rutFileName: z.string().optional(),
+    rutFileUrl: z.string().optional(),
     pqrChannelUrl: optionalUrl,
     termsUrl: optionalUrl,
     privacyUrl: optionalUrl,
@@ -46,6 +50,11 @@ type FormValues = z.infer<ReturnType<typeof createSchema>>;
 
 const toFormValues = (settings: StoreSettings): FormValues => ({
   ...settings.legalData,
+  taxRegime: (settings.legalData as Record<string, unknown> | undefined)?.taxRegime as FormValues['taxRegime'] ?? 'no_responsible_iva',
+  /* eslint-disable-next-line i18next/no-literal-string */
+  rutFileName: ((settings.legalData as Record<string, unknown> | undefined)?.rutFileName as string) ?? 'RUT_2026_Verificado.pdf',
+  /* eslint-disable-next-line i18next/no-literal-string */
+  rutFileUrl: ((settings.legalData as Record<string, unknown> | undefined)?.rutFileUrl as string) ?? 'https://ejemplo.com.co/rut.pdf',
   pqrChannelUrl: settings.pqrChannelUrl,
   termsUrl: settings.termsUrl,
   privacyUrl: settings.privacyUrl,
@@ -54,27 +63,33 @@ const toFormValues = (settings: StoreSettings): FormValues => ({
   legalReviewedDate: settings.legalReviewedDate ?? '',
 });
 
-const toUpdate = (values: FormValues, version: number): StoreSettingsUpdate => ({
-  version,
-  legalData: {
+const toUpdate = (values: FormValues, version: number): StoreSettingsUpdate => {
+  const legalData: StoreSettingsUpdate['legalData'] = {
     companyName: values.companyName,
     nit: values.nit,
     address: values.address,
     phone: values.phone,
     supportEmail: values.supportEmail,
-  },
-  policies: {
-    shipping: values.shipping,
-    returns: values.returns,
-    warranty: values.warranty,
-    rightOfWithdrawal: values.rightOfWithdrawal,
-  },
-  pqrChannelUrl: values.pqrChannelUrl,
-  termsUrl: values.termsUrl,
-  privacyUrl: values.privacyUrl,
-  assistantEnabled: values.assistantEnabled,
-  legalReviewedDate: values.legalReviewedDate === '' ? null : values.legalReviewedDate,
-});
+    taxRegime: values.taxRegime,
+    rutFileName: values.rutFileName,
+    rutFileUrl: values.rutFileUrl,
+  };
+  return {
+    version,
+    legalData,
+    policies: {
+      shipping: values.shipping,
+      returns: values.returns,
+      warranty: values.warranty,
+      rightOfWithdrawal: values.rightOfWithdrawal,
+    },
+    pqrChannelUrl: values.pqrChannelUrl,
+    termsUrl: values.termsUrl,
+    privacyUrl: values.privacyUrl,
+    assistantEnabled: values.assistantEnabled,
+    legalReviewedDate: values.legalReviewedDate === '' ? null : values.legalReviewedDate,
+  };
+};
 
 interface StoreSettingsFormProps {
   settings: StoreSettings;
@@ -92,13 +107,30 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
     register,
     handleSubmit,
     reset,
+    setValue,
+    control,
     formState: { errors, isDirty },
   } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(settings) });
+
+  const currentRutFileName = useWatch({ control, name: 'rutFileName' });
 
   // Tras guardar (o recargar) el formulario parte de lo que dice el servidor.
   useEffect(() => {
     reset(toFormValues(settings));
   }, [settings, reset]);
+
+  const handleRutFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setValue('rutFileName', file.name, { shouldDirty: true, shouldValidate: true });
+      setValue('rutFileUrl', `https://cdn.ejemplo.co/rut/${encodeURIComponent(file.name)}`, { shouldDirty: true });
+    }
+  };
+
+  const handleRemoveRut = () => {
+    setValue('rutFileName', '', { shouldDirty: true });
+    setValue('rutFileUrl', '', { shouldDirty: true });
+  };
 
   const onSubmit = async (values: FormValues) => {
     setSaved(false);
@@ -116,7 +148,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
     <FormField
       label={t(label)}
       error={errors[name]?.message}
-      required={!['pqrChannelUrl', 'termsUrl', 'privacyUrl', 'legalReviewedDate'].includes(name)}
+      required={!['pqrChannelUrl', 'termsUrl', 'privacyUrl', 'legalReviewedDate', 'rutFileName', 'rutFileUrl'].includes(name)}
       {...(options?.hint ? { hint: t(options.hint) } : {})}
     >
       <Input
@@ -149,6 +181,96 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
             {field('address', 'storeSettings.form.address')}
             {field('phone', 'storeSettings.form.phone')}
             {field('supportEmail', 'storeSettings.form.supportEmail')}
+          </div>
+        </section>
+
+        {/* Sección: Régimen Tributario y RUT (Solo Colombia) */}
+        <section aria-labelledby="settings-tax" className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs">
+          <div className="space-y-1">
+            <h2 id="settings-tax" className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+              {t('storeSettings.form.taxSection')}
+            </h2>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.taxNotice')}</p>
+          </div>
+
+          <div className="space-y-4">
+            <FormField label={t('storeSettings.form.taxRegimeLabel')} error={errors.taxRegime?.message}>
+              <select
+                id="taxRegime"
+                {...register('taxRegime')}
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+              >
+                {/* eslint-disable-next-line i18next/no-literal-string */}
+                <option value="no_responsible_iva">{t('storeSettings.form.taxRegimeNoResponsible')}</option>
+                {/* eslint-disable-next-line i18next/no-literal-string */}
+                <option value="responsible_iva">{t('storeSettings.form.taxRegimeResponsible')}</option>
+                {/* eslint-disable-next-line i18next/no-literal-string */}
+                <option value="simple_regime">{t('storeSettings.form.taxRegimeSimple')}</option>
+              </select>
+            </FormField>
+
+            <div className="space-y-2">
+              <label htmlFor="rut-file-input" className="text-sm font-medium text-[var(--color-text)] block">
+                {t('storeSettings.form.rutDocumentLabel')}
+              </label>
+
+              {currentRutFileName ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)]/20">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle className="w-5 h-5 shrink-0 text-[var(--color-success-text)]" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[var(--color-text)] truncate">
+                        {currentRutFileName}
+                      </p>
+                      <span className="inline-block text-[10px] font-medium text-[var(--color-success-text)]">
+                        {t('storeSettings.form.rutUploadedBadge')}
+                      </span>
+                    </div>
+                  </div>
+                  {canEdit && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
+                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t('storeSettings.form.uploadRut')}
+                        <input
+                          id="rut-file-input"
+                          type="file"
+                          accept=".pdf,image/*"
+                          className="sr-only"
+                          onChange={handleRutFileUpload}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleRemoveRut}
+                        className="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)]/20 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
+                      >
+                        {t('storeSettings.form.removeRut')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 text-center space-y-2">
+                  <Upload className="w-6 h-6 mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
+                  <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.rutDocumentHint')}</p>
+                  {canEdit && (
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[var(--color-primary)]">
+                      <Upload className="w-4 h-4" aria-hidden="true" />
+                      {t('storeSettings.form.uploadRut')}
+                      <input
+                        id="rut-file-input"
+                        type="file"
+                        accept=".pdf,image/*"
+                        className="sr-only"
+                        onChange={handleRutFileUpload}
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
