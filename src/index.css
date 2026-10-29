@@ -3,14 +3,26 @@
 
 @layer base {
   :root {
-    /* Color Palette - Light Theme Default */
-    --color-primary: #4f46e5;
-    --color-primary-hover: #4338ca;
-    --color-primary-light: #e0e7ff;
-    --color-primary-contrast: #ffffff;
+    /* Design Tokens - fuente única de verdad visual.
+       Los valores por defecto reproducen la paleta vigente de La Juguetería. */
+    --primary-color: #4f46e5;
+    --primary-color-hover: #4338ca;
+    --primary-color-light: #e0e7ff;
+    --primary-color-contrast: #ffffff;
+    --secondary-color: #4338ca;
+    --background-color: #f9fafb;
+    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --border-radius: 0.5rem;
+
+    /* Color Palette - alias semánticos de los Design Tokens (Light Theme Default) */
+    --color-primary: var(--primary-color);
+    --color-primary-hover: var(--primary-color-hover);
+    --color-primary-light: var(--primary-color-light);
+    --color-primary-contrast: var(--primary-color-contrast);
+    --color-secondary: var(--secondary-color);
 
     --color-surface: #ffffff;
-    --color-surface-subtle: #f9fafb;
+    --color-surface-subtle: var(--background-color);
     --color-surface-card: #ffffff;
     --color-surface-hover: #f3f4f6;
 
@@ -42,7 +54,7 @@
     /* Interactive States */
     --state-hover-opacity: 0.9;
     --state-disabled-opacity: 0.5;
-    --state-focus-ring-color: var(--color-primary);
+    --state-focus-ring-color: var(--primary-color);
     --state-focus-ring-width: 2px;
 
     /* Typography Scale */
@@ -66,7 +78,7 @@
     /* Border Radii */
     --radius-xs: 0.25rem;
     --radius-sm: 0.375rem;
-    --radius-md: 0.5rem;
+    --radius-md: var(--border-radius);
     --radius-lg: 0.75rem;
     --radius-full: 9999px;
 
@@ -95,15 +107,40 @@
     --touch-target-min: 44px;
   }
 
+  /* Store theme scope: base de cada tienda, aislada del tema propio de la app.
+     Los alias se redeclaran aquí para que los overrides inline del negocio
+     resuelvan dentro de este contenedor y no en :root. */
+  [data-store-theme] {
+    font-family: var(--font-family);
+    --primary-color: #4f46e5;
+    --primary-color-hover: #4338ca;
+    --primary-color-light: #e0e7ff;
+    --primary-color-contrast: #ffffff;
+    --secondary-color: #4338ca;
+    --background-color: #f9fafb;
+    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --border-radius: 0.5rem;
+
+    --color-primary: var(--primary-color);
+    --color-primary-hover: var(--primary-color-hover);
+    --color-primary-light: var(--primary-color-light);
+    --color-primary-contrast: var(--primary-color-contrast);
+    --color-secondary: var(--secondary-color);
+    --color-surface-subtle: var(--background-color);
+    --radius-md: var(--border-radius);
+  }
+
   /* Dark Theme Override */
   [data-theme="dark"] {
-    --color-primary: #a5b4fc;
-    --color-primary-hover: #c7d2fe;
-    --color-primary-light: #312e81;
-    --color-primary-contrast: #111827;
+    --primary-color: #a5b4fc;
+    --primary-color-hover: #c7d2fe;
+    --primary-color-light: #312e81;
+    --primary-color-contrast: #111827;
+    --secondary-color: #c7d2fe;
+    --background-color: #1f2937;
 
     --color-surface: #111827;
-    --color-surface-subtle: #1f2937;
+    --color-surface-subtle: var(--background-color);
     --color-surface-card: #1f2937;
     --color-surface-hover: #374151;
 
@@ -137,16 +174,28 @@
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
   }
 
+  /* Dark theme applies inside the store scope without touching the app theme. */
+  [data-theme="dark"] [data-store-theme] {
+    --primary-color: #a5b4fc;
+    --primary-color-hover: #c7d2fe;
+    --primary-color-light: #312e81;
+    --primary-color-contrast: #111827;
+    --secondary-color: #c7d2fe;
+    --background-color: #1f2937;
+  }
+
   /* Auto Theme support via system media query when attribute is auto */
   @media (prefers-color-scheme: dark) {
     [data-theme="auto"] {
-      --color-primary: #a5b4fc;
-      --color-primary-hover: #c7d2fe;
-      --color-primary-light: #312e81;
-      --color-primary-contrast: #111827;
+      --primary-color: #a5b4fc;
+      --primary-color-hover: #c7d2fe;
+      --primary-color-light: #312e81;
+      --primary-color-contrast: #111827;
+      --secondary-color: #c7d2fe;
+      --background-color: #1f2937;
 
       --color-surface: #111827;
-      --color-surface-subtle: #1f2937;
+      --color-surface-subtle: var(--background-color);
       --color-surface-card: #1f2937;
       --color-surface-hover: #374151;
 
@@ -175,6 +224,21 @@
       --color-info-bg: #082f49;
       --color-info-text: #7dd3fc;
     }
+
+    [data-theme="auto"] [data-store-theme] {
+      --primary-color: #a5b4fc;
+      --primary-color-hover: #c7d2fe;
+      --primary-color-light: #312e81;
+      --primary-color-contrast: #111827;
+      --secondary-color: #c7d2fe;
+      --background-color: #1f2937;
+    }
+  }
+
+  /* Cuando la tienda trae un color propio, el tinte suave se deriva de ese color
+     y de la superficie vigente (clara u oscura) sin alterar el tema base. */
+  [data-store-theme][data-custom-theme] {
+    --primary-color-light: color-mix(in srgb, var(--primary-color) 16%, var(--color-surface));
   }
 
   /* Base Body Settings for Mobile-First & Ergonomics */
@@ -195,21 +259,21 @@
   }
 
   html, body {
-    background-color: var(--color-surface-subtle);
+    background-color: var(--background-color);
     color: var(--color-text);
     min-height: 100dvh;
     margin: 0;
     padding: 0;
     font-size: 16px; /* Prevents auto-zoom on iOS inputs */
     line-height: 1.5;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: var(--font-family);
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 
   /* Focus ring outline enhancement ensuring visibility over sticky headers & high contrast */
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
 

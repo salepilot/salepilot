@@ -8,10 +8,11 @@ export const DEFAULT_TYPOGRAPHY = 'system';
 
 /** Variables CSS que personaliza cada negocio. */
 export const CSS_VARS = {
-  primary: '--color-primary',
-  primaryHover: '--color-primary-hover',
-  primaryContrast: '--color-primary-contrast',
-  fontFamily: 'font-family',
+  primary: '--primary-color',
+  primaryHover: '--primary-color-hover',
+  primaryContrast: '--primary-color-contrast',
+  secondary: '--secondary-color',
+  fontFamily: '--font-family',
 } as const;
 
 export const FONT_STACKS = {

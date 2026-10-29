@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { validateHexColor, validateHttpsUrl, validateTypography } from '@/shared/theme/tenant';
+import {
+  applyTenantStyles,
+  resetTenantStyles,
+  validateHexColor,
+  validateHttpsUrl,
+  validateTypography,
+} from '@/shared/theme/tenant';
 
 describe('Tenant Customization Validation Tests', () => {
   it('accepts valid 6-digit and 3-digit hex colors', () => {
@@ -28,5 +34,25 @@ describe('Tenant Customization Validation Tests', () => {
     expect(validateTypography('poppins')).toBe('poppins');
     expect(validateTypography('comic-sans')).toBe('system');
     expect(validateTypography('Times New Roman')).toBe('system');
+  });
+
+  it('applies primary and accent colors to the store scope without touching the app theme', () => {
+    const storeTheme = document.createElement('div');
+
+    applyTenantStyles(
+      { primaryColor: '#ff0000', secondaryColor: '#00ff00', typography: 'system' },
+      storeTheme
+    );
+
+    expect(storeTheme.style.getPropertyValue('--primary-color')).toBe('#ff0000');
+    expect(storeTheme.style.getPropertyValue('--secondary-color')).toBe('#00ff00');
+    expect(storeTheme.style.getPropertyValue('--primary-color-hover')).not.toBe('');
+    expect(storeTheme.style.getPropertyValue('--primary-color-contrast')).not.toBe('');
+    expect(document.documentElement.style.getPropertyValue('--primary-color')).not.toBe('#ff0000');
+
+    resetTenantStyles(storeTheme);
+
+    expect(storeTheme.style.getPropertyValue('--primary-color')).toBe('');
+    expect(storeTheme.style.getPropertyValue('--secondary-color')).toBe('');
   });
 });

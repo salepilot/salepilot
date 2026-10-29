@@ -32,6 +32,7 @@ Estados: **Decidido** (confirmado por ti) · **Recomendado** (propuesto, falta t
 | 20 | Cola de trabajos | Colección `jobs` en Mongo con índices, sin Redis | Recomendado | Agregar Redis solo cuando la cola sature. |
 | 21 | Cuentas y correo | Correo del proyecto `salepilot.admin@gmail.com`; GitHub: organización `salepilot` (propietario: tu cuenta personal) | Decidido | Registro de cuentas sin contraseñas. Pasar al correo del dominio cuando se compre. Railway sigue en otro correo: mover el proyecto a un workspace propio. |
 | 22 | Dónde se desarrolla | Claude Code en la nube desde la app de Claude (plan Pro) sobre el repositorio de GitHub; Codespaces como alternativa gratuita; AI Studio solo para prototipar el front | Decidido (plan Pro) | Sin laptop ni Docker. El repositorio es la fuente de verdad. Verificar que la red de las sesiones permita lo que necesiten (por ejemplo, descargar dependencias). |
+| 23 | Precios y facturación (contrato) | El servidor entrega por plan el precio vigente, el precio regular, los meses de lanzamiento y los precios anuales con 20 % de descuento (pesos enteros); la suscripción trae el valor que paga, el próximo valor y la fecha del cambio; el checkout recibe `interval`. La regla de costo y margen vive solo en el backend y nunca se expone | Propuesto | Los 3 meses de lanzamiento se cuentan por suscripción. La prueba es el plan Gratuito de 3 días (`trial_expired` al vencer). Ver `docs/decisiones.md` sec. 7. |
 
 ## 2. Riesgos aceptados
 

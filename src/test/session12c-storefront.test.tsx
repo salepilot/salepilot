@@ -189,7 +189,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
       </TestWrapper>
     );
 
-    const allCategoriesButton = await screen.findByRole('button', { name: 'Todas' });
+    const allCategoriesButton = await screen.findByRole('button', { name: 'Todos' });
     expect(allCategoriesButton).toHaveAttribute('aria-current', 'page');
 
     const categoryButton = await screen.findByRole('button', { name: 'Pantalones' });

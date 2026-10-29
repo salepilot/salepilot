@@ -1967,6 +1967,11 @@ paths:
                 planId:
                   type: string
                   example: plan_pro
+                interval:
+                  type: string
+                  enum: [month, year]
+                  default: month
+                  description: Periodo de cobro. `year` aplica el descuento anual del plan.
       responses:
         '200':
           description: Sesión de checkout creada
@@ -4156,7 +4161,10 @@ components:
 
     Plan:
       type: object
-      required: [id, name, priceCopMonth, priceCopYear, trialDays, limits, features]
+      required: [id, name, priceCopMonth, priceCopYear, regularPriceCopMonth, regularPriceCopYear, launchMonths, annualDiscountPercent, trialDays, limits, features]
+      description: |
+        Precios en pesos colombianos (COP, sin decimales). Los define el servidor; el front solo los muestra.
+        Nunca se exponen costos ni márgenes: solo el valor que se cobra y el valor al que pasa después.
       properties:
         id:
           type: string
@@ -4167,13 +4175,32 @@ components:
           example: Plan Pro
         priceCopMonth:
           type: integer
-          example: 19900000
+          description: Valor mensual que se cobra al contratar hoy (precio de lanzamiento durante los primeros `launchMonths` meses).
+          example: 91000
         priceCopYear:
           type: integer
-          example: 199000000
+          description: Valor del primer año pagado por adelantado, con el descuento anual aplicado al precio vigente (12 × `priceCopMonth` × (1 − `annualDiscountPercent`/100)).
+          example: 873600
+        regularPriceCopMonth:
+          type: integer
+          description: Valor mensual al que pasa el plan después de `launchMonths` meses. Igual a `priceCopMonth` si no hay periodo de lanzamiento.
+          example: 136500
+        regularPriceCopYear:
+          type: integer
+          description: Valor anual en la renovación (12 × `regularPriceCopMonth` × (1 − `annualDiscountPercent`/100)).
+          example: 1310400
+        launchMonths:
+          type: integer
+          description: Meses, contados desde que el cliente se suscribe, en que rige `priceCopMonth`. 0 si no hay periodo de lanzamiento.
+          example: 3
+        annualDiscountPercent:
+          type: integer
+          description: Descuento por pagar el año por adelantado.
+          example: 20
         trialDays:
           type: integer
-          example: 14
+          description: Días de prueba gratuita del plan (la prueba es el plan Gratuito; 0 en los planes de pago).
+          example: 3
         limits:
           type: object
           required: [messages_month, channels, seats, connectors, ai_tokens]
@@ -4223,6 +4250,23 @@ components:
           type: [string, "null"]
         dataRetentionEndsAt:
           type: [string, "null"]
+          example: "2027-01-22T23:59:59Z"
+        billingInterval:
+          type: [string, "null"]
+          enum: [month, year, null]
+          description: Periodo de cobro contratado; null sin plan de pago.
+          example: month
+        priceCop:
+          type: [integer, "null"]
+          description: Valor que paga hoy en cada periodo (COP); null sin plan de pago.
+          example: 91000
+        nextPriceCop:
+          type: [integer, "null"]
+          description: Valor al que pasará en `priceChangesAt`; null si no hay un cambio programado.
+          example: 136500
+        priceChangesAt:
+          type: [string, "null"]
+          description: Fecha desde la que rige `nextPriceCop`. El cliente debe verla.
           example: "2027-01-22T23:59:59Z"
         serverTime:
           type: string

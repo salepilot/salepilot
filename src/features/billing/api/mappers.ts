@@ -5,12 +5,18 @@ import { PLAN_KEY } from './billing.constants';
 type PlanDto = components['schemas']['Plan'];
 type SubscriptionDto = components['schemas']['Subscription'];
 type EntitlementsDto = components['schemas']['Entitlements'];
+export type BillingInterval = 'month' | 'year';
 
 export interface PlanViewModel {
   id: SubscriptionDto['plan'];
   name: string;
   priceMonthly: Money;
   priceAnnually: Money;
+  /** Valor mensual y anual al que pasa el plan después de `launchMonths` meses. */
+  regularPriceMonthly: Money;
+  regularPriceAnnually: Money;
+  launchMonths: number;
+  annualDiscountPercent: number;
   trialDays: number;
   limits: PlanDto['limits'];
   /** Funciones del plan: clave del contrato → incluida o no. */
@@ -23,6 +29,11 @@ export interface SubscriptionViewModel {
   trialEndsAt: Date | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  billingInterval: BillingInterval | null;
+  /** Lo que paga hoy en cada periodo y, si hay un cambio programado, el nuevo valor y desde cuándo. */
+  price: Money | null;
+  nextPrice: Money | null;
+  priceChangesAt: Date | null;
   gracePeriodEndsAt: Date | null;
   dataRetentionEndsAt: Date | null;
   serverTime: Date;
@@ -48,6 +59,10 @@ export const mapPlanDtoToViewModel = (dto: PlanDto): PlanViewModel => ({
   name: dto.name,
   priceMonthly: createMoney(dto.priceCopMonth),
   priceAnnually: createMoney(dto.priceCopYear),
+  regularPriceMonthly: createMoney(dto.regularPriceCopMonth),
+  regularPriceAnnually: createMoney(dto.regularPriceCopYear),
+  launchMonths: dto.launchMonths,
+  annualDiscountPercent: dto.annualDiscountPercent,
   trialDays: dto.trialDays,
   limits: dto.limits,
   features: dto.features,
@@ -59,6 +74,10 @@ export const mapSubscriptionDtoToViewModel = (dto: SubscriptionDto): Subscriptio
   trialEndsAt: toDate(dto.trialEndsAt),
   currentPeriodEnd: toDate(dto.currentPeriodEnd),
   cancelAtPeriodEnd: dto.cancelAtPeriodEnd,
+  billingInterval: dto.billingInterval ?? null,
+  price: dto.priceCop == null ? null : createMoney(dto.priceCop),
+  nextPrice: dto.nextPriceCop == null ? null : createMoney(dto.nextPriceCop),
+  priceChangesAt: toDate(dto.priceChangesAt),
   gracePeriodEndsAt: toDate(dto.gracePeriodEndsAt),
   dataRetentionEndsAt: toDate(dto.dataRetentionEndsAt),
   serverTime: new Date(dto.serverTime),

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
@@ -10,7 +10,7 @@ import { TENANT_TYPOGRAPHY } from '../hooks/store.constants';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { CategoryMenu } from '@/shared/ui/commerce/organisms/CategoryMenu';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
-import { applyTenantStyles, validateHexColor } from '@/shared/theme/tenant';
+import { applyTenantStyles, resetTenantStyles, validateHexColor } from '@/shared/theme/tenant';
 import { useMatch, useNavigate, Outlet, ScrollRestoration } from 'react-router-dom';
 import { STORE_ROUTE } from '@/shared/navigation';
 
@@ -40,11 +40,36 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const navigate = useNavigate();
   const categoryMatch = useMatch(`/${STORE_ROUTE.category}`);
   const activeCategory = categoryMatch?.params.slug;
+  const storeThemeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (config) {
-      const primary = validateHexColor(config.allowedThemeTokens?.primaryColor);
-      if (primary) applyTenantStyles({ primaryColor: primary, typography: TENANT_TYPOGRAPHY });
+    const themeRoot = storeThemeRef.current;
+    if (!themeRoot) return;
+
+    resetTenantStyles(themeRoot);
+    if (!config) {
+      delete themeRoot.dataset.customTheme;
+      return;
+    }
+
+    const primary = validateHexColor(config.allowedThemeTokens?.primaryColor);
+    const secondary = validateHexColor(config.allowedThemeTokens?.accentColor);
+
+    if (primary) {
+      themeRoot.dataset.customTheme = '';
+    } else {
+      delete themeRoot.dataset.customTheme;
+    }
+
+    if (primary || secondary) {
+      applyTenantStyles(
+        {
+          ...(primary ? { primaryColor: primary } : {}),
+          ...(secondary ? { secondaryColor: secondary } : {}),
+          typography: TENANT_TYPOGRAPHY,
+        },
+        themeRoot
+      );
     }
   }, [config]);
 
@@ -67,7 +92,11 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
       >
         {t('storefront.header.skipToContent')}
       </a>
-      <div className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] font-sans">
+      <div
+        ref={storeThemeRef}
+        data-store-theme=""
+        className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]"
+      >
         {/* Policy Announcement Banner */}
         {config?.policies?.shipping && (
           <div className="bg-[var(--color-primary-hover)] text-white text-xs py-2 px-4 text-center font-medium" role="region" aria-label={t('storefront.header.shippingRegion')}>

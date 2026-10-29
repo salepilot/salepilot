@@ -110,9 +110,9 @@ export const handlers = [
       ...db.billingEntitlements,
       usage: {
         messages_month: Math.round((limits.messages_month * usagePercentage) / 100),
-        channels: 2,
-        seats: 3,
-        connectors: 1,
+        channels: Math.min(limits.channels, 2),
+        seats: Math.min(limits.seats, 3),
+        connectors: Math.min(limits.connectors, 1),
         ai_tokens: Math.round((limits.ai_tokens * usagePercentage) / 100),
       },
     });

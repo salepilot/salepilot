@@ -107,10 +107,10 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Decisión | Recomendación habitual | Su decisión |
 |---|---|---|
-| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | Prueba de máximo 3 días sin tarjeta y plan gratuito al terminar |
-| Acceso durante la prueba | Todas las funciones del plan Pro | |
+| Modelo | Prueba de 14 días sin tarjeta y plan gratuito al terminar | La prueba ES el plan Gratuito y dura máximo 3 días, sin tarjeta (por ahora). No hay plan gratuito permanente: al terminar hay que elegir un plan de pago |
+| Acceso durante la prueba | Todas las funciones del plan Pro | Solo lo que trae el plan Gratuito (límites y funciones de la columna «Gratuito») |
 | Extensión | Una sola, de 7 días, a solicitud | Sin prórroga (se eliminó del front, de los mocks y del contrato) |
-| Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | |
+| Al vencer | Pasa al plan gratuito con límites bajos; datos conservados 60 a 90 días; exportación siempre disponible | Estado `trial_expired`: sin acceso de escritura hasta elegir Pro o Business; datos conservados 60 a 90 días y exportación siempre disponible (lo aplica el servidor) |
 | Recordatorios | 7, 3 y 1 días antes y el día del vencimiento (correo + dentro de la app) | Aviso un día antes del vencimiento (correo + dentro de la app), más el aviso del último día |
 | Tarjeta | No se pide durante la prueba | |
 | Antiabuso | Captcha en el registro + una prueba por empresa, dominio o teléfono (lo aplica el backend) | |
@@ -120,22 +120,45 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 **Mapa de entitlements**
 
-| Clave | Tipo | Prueba | Gratuito | Pro | Business |
+| Clave | Tipo | Prueba (= Gratuito, 3 días) | Gratuito | Pro | Business |
 |---|---|---|---|---|---|
-| `messages_month` | límite | | | | |
-| `channels` | límite | | | | |
-| `seats` | límite | | | | |
-| `connectors` | límite | | | | |
-| `ai_tokens` | límite | 10.000.000 (propuesta) | 1.000.000 (propuesta) | 10.000.000 (propuesta) | 50.000.000 (propuesta) |
-| `channels.instagram` | función | | | | |
-| `bot.simulator` | función | | | | |
-| `bot.simulator.ai` | función | Sí (la prueba da acceso a las funciones de Pro) | No | Sí | Sí |
-| `analytics.export` | función | | | | |
-| `store.assistant` | función | | | | |
+| `messages_month` | límite | 500 | 500 | 5.000 | 25.000 |
+| `channels` | límite | 1 | 1 | 5 | 20 |
+| `seats` | límite | 1 | 1 | 5 | 20 |
+| `connectors` | límite | 1 | 1 | 5 | 20 |
+| `ai_tokens` | límite | 1.000.000 (propuesta) | 1.000.000 (propuesta) | 10.000.000 (propuesta) | 50.000.000 (propuesta) |
+| `channels.instagram` | función | No | No | Sí | Sí |
+| `bot.simulator` | función | No | No | Sí | Sí |
+| `bot.simulator.ai` | función | No | No | Sí | Sí |
+| `analytics.export` | función | No | No | Sí | Sí |
+| `store.assistant` | función | No | No | Sí | Sí |
 
 **Nota `ai_tokens` (propuesta, validar con medición real):** se calcula como `messages_month` × 2.000 tokens por respuesta del bot (supuesto, no medido). La prueba del simulador con IA gasta unos 3.000 a 5.000 tokens y no puede usar más del 15 % del cupo, para no dejar sin respuestas al bot con clientes. Medir el consumo real las dos primeras semanas y ajustar.
 
-**Precios por plan (COP):** Pro ____ · Business ____ · ¿con impuestos incluidos? ____
+**Precios por plan (COP, PROPUESTA 2026-10-29, pendiente de aprobación de negocio):** el precio sale de una regla interna, no de un número fijo.
+
+| Periodo | Regla (interna, no se muestra al cliente) |
+|---|---|
+| Lanzamiento: meses 1 a 3 desde que el cliente se suscribe | costo × 1,30 |
+| Desde el mes 4 | precio de lanzamiento × 1,50 (= costo × 1,95) |
+
+**Costo** = IA + infraestructura y soporte por cliente. **Los mensajes de WhatsApp los cobra Meta aparte, al costo y sin margen.** Pendiente: ¿con IVA incluido? (contabilidad).
+
+**Cálculo con SUPUESTOS que debe validar la gente (la infraestructura y el soporte por cliente NO están medidos; los pongo para poder dar números):**
+
+| Plan | IA (cupo de tokens) | Infra + soporte (supuesto) | Costo | Meses 1–3 (×1,30) | Desde el mes 4 (×1,50 sobre lanzamiento) |
+|---|---|---|---|---|---|
+| Gratuito (3 días) | ≈ $1.000 | — | lo asume SalePilot | $0 | $0 |
+| Pro | ≈ $10.000 | $60.000 | $70.000 | **$91.000/mes** | **$136.500/mes** |
+| Business | ≈ $50.000 | $150.000 | $200.000 | **$260.000/mes** | **$390.000/mes** |
+
+Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,50 de salida, hasta 100.000 tokens por petición; TRM ≈ 4.000): 10.000.000 de tokens ≈ USD 2 a 3; 50.000.000 ≈ USD 10 a 15. El cupo `ai_tokens` es 2.000 por mensaje y debe medirse (ver nota arriba). **Pago anual: 20 % de descuento** sobre 12 meses del precio vigente. El primer año se paga al precio de lanzamiento (Pro $873.600, Business $2.496.000) y en la renovación al precio regular (Pro $1.310.400, Business $3.744.000). Lo calcula el servidor (`priceCopYear`, `regularPriceCopYear`); el front muestra «Ahorra 20 %» y el equivalente mensual.
+
+**Qué se muestra al cliente:** solo el valor que se cobra (en pesos, desde la API del servidor); nunca el costo, el margen ni los porcentajes. **El cliente sí debe ver, antes de pagar y en su plan, desde qué fecha cambia el valor y cuánto pasará a cobrarse** (suscripción de 3 meses a $91.000 y luego $136.500): ocultar un aumento ya pactado sería un cargo oculto y va contra las reglas de comercio del proyecto y la protección al consumidor. El servidor decide qué precio aplica a cada suscripción (lleva la cuenta de los 3 meses de cada cliente); el front solo lo refleja.
+
+**Referencia de mercado (investigación del 29/10/2026; fuentes de terceros, confirmar en las páginas oficiales):** respond.io Starter ≈ USD 79, Growth ≈ 159 (por contactos activos y usuarios); ManyChat Pro ≈ 29 a 39 y Business ≈ 69; Botmaker 150 y 250; un proveedor colombiano de chat con IA desde $290.000 COP/mes. Pro a $91.000 (≈ USD 23) y a $136.500 (≈ USD 34) queda en el rango bajo de ManyChat; Business a $260.000 y $390.000 (≈ USD 65 y 97) queda por debajo de Botmaker. Las tarifas de WhatsApp de Meta para Colombia varían mucho según la fuente: confirmar en la tarifa oficial.
+
+**Reglas de límites:** Business se diferencia de Pro solo por cupos (decisión abierta: soporte prioritario, más historial o dejarlo así). Al exceder un límite el servidor bloquea o avisa (`plan_limit_reached`); no hay excedentes automáticos ni cambio de plan sin acción del dueño.
 
 ## 8. Contrato
 
@@ -148,6 +171,10 @@ Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
 
 | Fecha | Sesión | Decisión | Motivo |
 |---|---|---|---|
+| 2026-10-29 | Planes | Contrato `Plan`: `priceCopMonth` (precio vigente), `regularPriceCopMonth`, `launchMonths`, `priceCopYear`, `regularPriceCopYear`, `annualDiscountPercent`; `Subscription`: `billingInterval`, `priceCop`, `nextPriceCop`, `priceChangesAt`; checkout con `interval` (`month`/`year`). Precios en pesos enteros (se corrigió la unidad: antes los mocks traían centavos y la pantalla mostraba $18.000.000) | Mostrar al cliente el valor cobrado y el cambio programado sin exponer costo ni margen; el servidor decide qué precio aplica. |
+| 2026-10-29 | Planes | Pago anual con 20 % de descuento sobre 12 meses del precio vigente (primer año al precio de lanzamiento, renovación al regular) | Decisión de negocio. |
+| 2026-10-29 | Planes | La prueba gratuita es el plan Gratuito y dura máximo 3 días; al terminar hay que elegir Pro o Business (no hay plan gratuito permanente por ahora) | Decisión de negocio. |
+| 2026-10-29 | Planes | PROPUESTA: precio = costo (IA + infraestructura y soporte) × 1,30 los 3 primeros meses de cada suscripción y luego × 1,50 sobre ese precio; Meta aparte al costo. Al cliente solo se le muestra el valor cobrado y la fecha y monto del cambio, nunca costo ni porcentajes | Decisión de negocio; los costos de infraestructura son supuestos por validar y el servidor decide qué precio aplica. |
 | 2026-10-28 | 19 | La configuración del bot se prueba en una copia del chat real, en vivo y con guardado explícito | Ver cada ajuste respondido por el bot sin alterar al bot de clientes. |
 | 2026-10-28 | 19 | Si un dato del bot no está configurado, el chat de prueba lo dice ("Sin configurar") | Nunca se inventan textos que el bot pueda prometer a clientes. |
 | 2026-10-28 | 19 | El simulador puede responder con IA mediante `POST /bot-config/simulate` (contrato 0.2.0, propuesta), solo si el plan trae `bot.simulator.ai` | El servidor es la fuente de verdad del plan y del catálogo; el front envía el borrador y refleja. Pendiente de aprobación de negocio y técnica. |

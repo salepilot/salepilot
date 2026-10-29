@@ -2047,6 +2047,10 @@ export interface components {
             /** @example 20 */
             changePercentage: number;
         };
+        /**
+         * @description Precios en pesos colombianos (COP, sin decimales). Los define el servidor; el front solo los muestra.
+         *     Nunca se exponen costos ni márgenes: solo el valor que se cobra y el valor al que pasa después.
+         */
         Plan: {
             /**
              * @example plan_pro
@@ -2055,11 +2059,40 @@ export interface components {
             id: "plan_free" | "plan_pro" | "plan_business";
             /** @example Plan Pro */
             name: string;
-            /** @example 19900000 */
+            /**
+             * @description Valor mensual que se cobra al contratar hoy (precio de lanzamiento durante los primeros `launchMonths` meses).
+             * @example 91000
+             */
             priceCopMonth: number;
-            /** @example 199000000 */
+            /**
+             * @description Valor del primer año pagado por adelantado, con el descuento anual aplicado al precio vigente (12 × `priceCopMonth` × (1 − `annualDiscountPercent`/100)).
+             * @example 873600
+             */
             priceCopYear: number;
-            /** @example 14 */
+            /**
+             * @description Valor mensual al que pasa el plan después de `launchMonths` meses. Igual a `priceCopMonth` si no hay periodo de lanzamiento.
+             * @example 136500
+             */
+            regularPriceCopMonth: number;
+            /**
+             * @description Valor anual en la renovación (12 × `regularPriceCopMonth` × (1 − `annualDiscountPercent`/100)).
+             * @example 1310400
+             */
+            regularPriceCopYear: number;
+            /**
+             * @description Meses, contados desde que el cliente se suscribe, en que rige `priceCopMonth`. 0 si no hay periodo de lanzamiento.
+             * @example 3
+             */
+            launchMonths: number;
+            /**
+             * @description Descuento por pagar el año por adelantado.
+             * @example 20
+             */
+            annualDiscountPercent: number;
+            /**
+             * @description Días de prueba gratuita del plan (la prueba es el plan Gratuito; 0 en los planes de pago).
+             * @example 3
+             */
             trialDays: number;
             limits: {
                 /** @example 5000 */
@@ -2097,6 +2130,27 @@ export interface components {
             gracePeriodEndsAt?: string | null;
             /** @example 2027-01-22T23:59:59Z */
             dataRetentionEndsAt?: string | null;
+            /**
+             * @description Periodo de cobro contratado; null sin plan de pago.
+             * @example month
+             * @enum {string|null}
+             */
+            billingInterval?: "month" | "year" | null;
+            /**
+             * @description Valor que paga hoy en cada periodo (COP); null sin plan de pago.
+             * @example 91000
+             */
+            priceCop?: number | null;
+            /**
+             * @description Valor al que pasará en `priceChangesAt`; null si no hay un cambio programado.
+             * @example 136500
+             */
+            nextPriceCop?: number | null;
+            /**
+             * @description Fecha desde la que rige `nextPriceCop`. El cliente debe verla.
+             * @example 2027-01-22T23:59:59Z
+             */
+            priceChangesAt?: string | null;
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
         };
@@ -4532,6 +4586,12 @@ export interface operations {
                 "application/json": {
                     /** @example plan_pro */
                     planId: string;
+                    /**
+                     * @description Periodo de cobro. `year` aplica el descuento anual del plan.
+                     * @default month
+                     * @enum {string}
+                     */
+                    interval?: "month" | "year";
                 };
             };
         };

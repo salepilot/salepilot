@@ -4,6 +4,8 @@ export type AllowedTenantTypography = 'system' | 'inter' | 'roboto' | 'poppins';
 
 export interface TenantCustomization {
   primaryColor?: string | undefined;
+  /** Color de acento del negocio; se expone como --secondary-color. */
+  secondaryColor?: string | undefined;
   logoUrl?: string | undefined;
   typography?: AllowedTenantTypography | undefined;
 }
@@ -83,8 +85,8 @@ export function validateTypography(font: string | undefined): AllowedTenantTypog
   return ALLOWED_TYPOGRAPHIES.find((allowed) => allowed === font) ?? 'system';
 }
 
-export function applyTenantStyles(customization: TenantCustomization) {
-  const root = document.documentElement;
+export function applyTenantStyles(customization: TenantCustomization, target?: HTMLElement) {
+  const root = target ?? document.documentElement;
 
   const validColor = validateHexColor(customization.primaryColor);
   if (validColor) {
@@ -94,10 +96,25 @@ export function applyTenantStyles(customization: TenantCustomization) {
     root.style.setProperty(CSS_VARS.primaryContrast, foregroundColor);
   }
 
+  const validSecondaryColor = validateHexColor(customization.secondaryColor);
+  if (validSecondaryColor) {
+    root.style.setProperty(CSS_VARS.secondary, validSecondaryColor);
+  }
+
   const validFont = validateTypography(customization.typography);
   if (validFont === 'inter' || validFont === 'roboto' || validFont === 'poppins') {
     root.style.setProperty(CSS_VARS.fontFamily, FONT_STACKS[validFont]);
   } else {
     root.style.removeProperty(CSS_VARS.fontFamily);
   }
+}
+
+/** Limpia los overrides de un negocio para volver al tema base del scope. */
+export function resetTenantStyles(target?: HTMLElement) {
+  const root = target ?? document.documentElement;
+  root.style.removeProperty(CSS_VARS.primary);
+  root.style.removeProperty(CSS_VARS.primaryHover);
+  root.style.removeProperty(CSS_VARS.primaryContrast);
+  root.style.removeProperty(CSS_VARS.secondary);
+  root.style.removeProperty(CSS_VARS.fontFamily);
 }

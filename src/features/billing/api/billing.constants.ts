@@ -1,20 +1,20 @@
 import type { TranslationKey } from '@/shared/i18n/types';
-import type { SubscriptionViewModel } from './mappers';
+import type { BillingInterval, SubscriptionViewModel } from './mappers';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 export const EMPTY_BILLING_ERROR = 'Respuesta vacía del servidor (facturación)';
 
 /** Identificador del contrato → clave corta que usa la interfaz. */
 export const PLAN_KEY = { plan_free: 'free', plan_pro: 'pro', plan_business: 'business' } as const;
-export const USAGE_MESSAGES_METRIC = 'messages_month';
 
-/** Métricas con límite que se muestran como barras de consumo. */
-export const USAGE_BARS: readonly { metric: string; label: TranslationKey; unit: TranslationKey }[] = [
-  { metric: 'messages_month', label: 'billing.messagesMonth', unit: 'billing.unitMessages' },
-  { metric: 'seats', label: 'billing.seats', unit: 'billing.unitAgents' },
-  { metric: 'channels', label: 'billing.channels', unit: 'billing.unitChannels' },
-  { metric: 'connectors', label: 'billing.connectors', unit: 'billing.unitConnectors' },
-];
+/** Unidad con la que se muestra el consumo de cada límite del plan. */
+export const LIMIT_UNIT: Record<string, TranslationKey> = {
+  messages_month: 'billing.unitMessages',
+  seats: 'billing.unitAgents',
+  channels: 'billing.unitChannels',
+  connectors: 'billing.unitConnectors',
+  ai_tokens: 'billing.unitTokens',
+};
 
 export const STATUS_LABEL: Record<SubscriptionViewModel['status'], TranslationKey> = {
   trialing: 'billing.status.trialing',
@@ -45,3 +45,14 @@ export const LIMIT_LABEL: Record<string, TranslationKey> = {
 export const USAGE_VIEW_STORAGE_KEY = 'salepilot.ui.billing.usage-history.view';
 export const USAGE_VIEW_MODES = ['chart', 'table'] as const;
 export const USAGE_VIEW_DEFAULT = 'chart' as const;
+
+/** Plan de pago al que se puede pasar desde cada plan (el servidor valida el cambio). */
+export const NEXT_PLAN: Partial<Record<SubscriptionViewModel['plan'], SubscriptionViewModel['plan']>> = { free: 'pro', pro: 'business' };
+
+/** Periodo de cobro. El valor viaja al contrato (`interval` del checkout). */
+export const INTERVAL = { month: 'month', year: 'year' } as const;
+export const DEFAULT_INTERVAL: BillingInterval = INTERVAL.month;
+export const INTERVAL_OPTIONS: readonly { value: BillingInterval; label: TranslationKey }[] = [
+  { value: INTERVAL.month, label: 'billing.interval.month' },
+  { value: INTERVAL.year, label: 'billing.interval.year' },
+];

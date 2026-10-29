@@ -14,7 +14,7 @@ import { RemoveMemberDialog } from '@/features/team/components/RemoveMemberDialo
 import { ChangeRoleDialog } from '@/features/team/components/ChangeRoleDialog';
 import { PermissionsMatrix } from '@/features/team/components/PermissionsMatrix';
 import { AgentAvailabilityToggle } from '@/features/team/components/AgentAvailabilityToggle';
-import { PlanSummary } from '@/features/billing/components/PlanSummary';
+import { PlanCard } from '@/features/billing/components/PlanCard';
 import { UsageBar } from '@/features/billing/components/UsageBar';
 import { UsageHistoryChart } from '@/features/billing/components/UsageHistoryChart';
 import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/team/api/mappers';
@@ -72,6 +72,10 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     trialEndsAt: null,
     currentPeriodEnd: new Date('2026-11-25T00:00:00Z'),
     cancelAtPeriodEnd: false,
+    billingInterval: 'month',
+    price: createMoney(91000, 'COP'),
+    nextPrice: createMoney(136500, 'COP'),
+    priceChangesAt: new Date('2027-01-25T00:00:00Z'),
     gracePeriodEndsAt: null,
     dataRetentionEndsAt: null,
     serverTime: new Date(),
@@ -80,9 +84,13 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
   const mockPlan: PlanViewModel = {
     id: 'pro',
     name: 'Pro',
-    priceMonthly: createMoney(189000, 'COP'),
-    priceAnnually: createMoney(1890000, 'COP'),
-    trialDays: 14,
+    priceMonthly: createMoney(91000, 'COP'),
+    priceAnnually: createMoney(873600, 'COP'),
+    regularPriceMonthly: createMoney(136500, 'COP'),
+    regularPriceAnnually: createMoney(1310400, 'COP'),
+    launchMonths: 3,
+    annualDiscountPercent: 20,
+    trialDays: 0,
     features: { 'bot.simulator': true },
     limits: {
       messages_month: 2500,
@@ -448,28 +456,39 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(screen.getByText(/todavía no hay registros de consumo/i)).toBeInTheDocument();
   });
 
-  // 11. PlanSummary component renders correctly
-  it('11. PlanSummary renders with ChangePlanButton for authorized managers', () => {
+  // 11. PlanCard muestra el precio vigente, el cambio programado y el cambio de plan
+  it('11. PlanCard shows the current price, the scheduled price change and the plan change', () => {
     const queryClient = new QueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <SubscriptionProvider>
-            <ToastProvider>
-              <PlanSummary
-                subscription={mockSubscription}
-                plans={[mockPlan, { ...mockPlan, id: 'business', name: 'Negocios' }]}
-                canManageBilling={true}
-              />
-            </ToastProvider>
-          </SubscriptionProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    const renderCard = (interval: 'month' | 'year', isCurrent: boolean) =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <SubscriptionProvider>
+              <ToastProvider>
+                <PlanCard
+                  plan={mockPlan}
+                  current={isCurrent ? { subscription: mockSubscription, entitlements: { limits: mockPlan.limits, features: {}, usage: {} } } : undefined}
+                  upgradeTarget={!isCurrent}
+                  canManageBilling={true}
+                  interval={interval}
+                />
+              </ToastProvider>
+            </SubscriptionProvider>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
 
-    expect(screen.getByRole('heading', { name: /plan pro/i })).toBeInTheDocument();
-    expect(screen.getByText(/próxima renovación/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pasar al plan negocios/i })).toBeInTheDocument();
+    const monthly = renderCard('month', true);
+    expect(screen.getByText(/durante 3 meses.+136.500.mes/i)).toBeInTheDocument();
+    expect(screen.getByText(/hoy pagas.+91.000 al mes/i)).toBeInTheDocument();
+    expect(screen.getByText(/pasarás a pagar.+136.500 al mes/i)).toBeInTheDocument();
+    monthly.unmount();
+
+    renderCard('year', false);
+    expect(screen.getByText(/873.600/)).toBeInTheDocument();
+    expect(screen.getByText(/renovación.+1.310.400.año/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();
+    expect(screen.queryByText(/costo|margen|30 %|50 %/i)).toBeNull();
   });
 
   it('12. Maps team members and invitations correctly', () => {

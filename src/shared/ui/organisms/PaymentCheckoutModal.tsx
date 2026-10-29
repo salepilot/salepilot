@@ -13,10 +13,14 @@ interface PaymentCheckoutModalProps {
   onClose: () => void;
   /** Clave del plan sin prefijo (p. ej. "pro"). */
   targetPlan: string;
+  /** Periodo de cobro; el anual aplica el descuento que define el servidor. */
+  interval?: BillingIntervalKey;
 }
 
+export type BillingIntervalKey = 'month' | 'year';
+
 /** Lleva a la pasarela alojada: el front nunca recibe ni pide datos de tarjeta. */
-export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOpen, onClose, targetPlan }) => {
+export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOpen, onClose, targetPlan, interval }) => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,10 +28,10 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
   const handleProceed = async () => {
     setIsLoading(true);
     setError(null);
-    analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan });
+    analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan, interval });
 
     try {
-      const { data } = await apiClient.POST('/billing/checkout-sessions', { body: { planId: `${PLAN_ID_PREFIX}${targetPlan}` } });
+      const { data } = await apiClient.POST('/billing/checkout-sessions', { body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
       const redirectUrl = data?.url;
       if (!redirectUrl) throw new Error(t('billing.checkout.sessionError'));
       if (!isAllowedCheckoutUrl(redirectUrl)) throw new Error(t('billing.checkout.domainError'));

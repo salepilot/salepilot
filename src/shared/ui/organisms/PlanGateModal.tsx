@@ -61,6 +61,11 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({ isOpen, onClose, r
                   <span className="text-xs font-normal text-[var(--color-text-muted)]">{t('billing.gate.perMonth')}</span>
                 </span>
               </div>
+              {target.regularPriceCopMonth !== target.priceCopMonth && (
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  {t('billing.thenMonthly', { months: target.launchMonths, price: formatCurrencyCOP(target.regularPriceCopMonth) })}
+                </p>
+              )}
               <Badge variant="warning">{t('billing.gate.required', { plan: target.name })}</Badge>
               <ul className="space-y-1.5 text-xs text-[var(--color-text-muted)] pt-1">
                 {PLAN_LIMIT_KEYS.filter((key) => target.limits[key.metric] !== undefined).map((key) => (

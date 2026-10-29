@@ -21,7 +21,7 @@ describe('MarketingLandingPage', () => {
 
     const accountLinks = screen.getAllByRole('link', { name: t('marketing.createAccount') });
     expect(accountLinks).toHaveLength(2);
-    expect(accountLinks[0].getAttribute('href')).toContain('/signup');
-    expect(accountLinks[0].getAttribute('href')).toContain('app.localhost');
+    // En local (localhost) el panel comparte origen con la landing servida en /landing.
+    expect(accountLinks[0].getAttribute('href')).toBe(`${window.location.origin}/signup`);
   });
 });

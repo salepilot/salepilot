@@ -86,9 +86,9 @@ describe('Entitlements: el servidor es la fuente de verdad', { timeout: 20_000 }
   it('reflects features, limits and usage exactly as the server sends them', async () => {
     const { result } = renderHook(() => useSubscription(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.entitlements).not.toBeNull());
-    expect(result.current.hasFeature('bot.simulator')).toBe(true);
-    expect(result.current.hasFeature('analytics.export')).toBe(true);
-    expect(result.current.getLimit('messages_month')).toMatchObject({ limit: 5000, used: 1250, percentage: 25 });
+    expect(result.current.hasFeature('bot.simulator')).toBe(false);
+    expect(result.current.hasFeature('analytics.export')).toBe(false);
+    expect(result.current.getLimit('messages_month')).toMatchObject({ limit: 500, used: 125, percentage: 25 });
     expect(result.current.getLimit('metrica_inexistente')).toBeNull();
   });
 
@@ -206,18 +206,33 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('shows the real usage and the plans from the server, with no invented numbers', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: /planes y consumo/i })).toBeInTheDocument();
-    expect(await screen.findByText(/1\.250 de 5\.000 mensajes consumidos/)).toBeInTheDocument();
-    expect(screen.getByText(/3 de 5 asesores consumidos/)).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: /mensajes al mes.*125.*500 mensajes/i })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: /usuarios.*1.*1 asesores/i })).toBeInTheDocument();
     expect(screen.queryByText(/850|2\.100/)).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 }).some((node) => /pro/i.test(node.textContent ?? ''))).toBe(true);
   });
 
-  it('builds the daily history from /billing/usage', async () => {
+  it('shows the token consumption on the current plan and only the limits on the others', async () => {
     renderPage();
-    await screen.findByText(/historial de consumo diario/i);
-    fireEvent.click(screen.getByRole('button', { name: /tabla/i }));
-    const table = await screen.findByRole('table');
-    expect(within(table).getAllByRole('row')).toHaveLength(8);
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    expect(await screen.findByRole('progressbar', { name: /tokens de ia.*1.000.000 tokens/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(5);
+    expect(screen.queryByText(/historial de consumo diario/i)).toBeNull();
+  });
+
+  it('shows launch and later prices, the annual discount and never the cost or margin', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    expect(await screen.findByText(/prueba de 3 días, sin tarjeta/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/91.000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/durante 3 meses.+136.500.mes/i)).toBeInTheDocument();
+    expect(screen.getByText(/durante 3 meses.+390.000.mes/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /anual/i }));
+    expect(screen.getAllByText(/873.600/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/renovación.+1.310.400.año/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('radio', { name: /ahorra 20 %/i })).toBeInTheDocument();
+    expect(screen.queryByText(/costo|margen|1,30|1,5/i)).toBeNull();
   });
 
   it('shows the error with request id and retries', async () => {
@@ -227,7 +242,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     renderPage();
     expect(await screen.findByText(/req_plan_1/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
-    expect(await screen.findByText(/consumo y límites del plan actual/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 3, name: /^pro$/i })).toBeInTheDocument();
   });
 
   it('does not offer a trial extension: the trial lasts 3 days at most', async () => {

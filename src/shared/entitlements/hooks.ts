@@ -65,6 +65,8 @@ export interface PlanCatalogItem {
   id: string;
   name: string;
   priceCopMonth: number;
+  regularPriceCopMonth: number;
+  launchMonths: number;
   trialDays: number;
   limits: Record<string, number>;
   features: Record<string, boolean>;
@@ -77,7 +79,7 @@ export const usePlanCatalog = () =>
     queryFn: async () => {
       const { data } = await apiClient.GET('/billing/plans');
       if (!data) throw new Error(EMPTY_PLANS_ERROR);
-      return data.items.map(({ id, name, priceCopMonth, trialDays, limits, features }) => ({ id, name, priceCopMonth, trialDays, limits, features }));
+      return data.items.map(({ id, name, priceCopMonth, regularPriceCopMonth, launchMonths, trialDays, limits, features }) => ({ id, name, priceCopMonth, regularPriceCopMonth, launchMonths, trialDays, limits, features }));
     },
     staleTime: 5 * 60_000,
   });
