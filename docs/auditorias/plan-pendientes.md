@@ -73,10 +73,10 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 2 | 6 | Carrito, checkout y confirmación | `CartPage.tsx`, `CheckoutPage.tsx`, `CheckoutResultPage.tsx`, `OrderConfirmationPage.tsx` | Pendiente |
 | 2 | 7 | Políticas de la tienda | `LegalPolicyPage.tsx` | Pendiente |
 | 3 | 8 | Acceso | `features/auth/pages/*` (6 pantallas) | Pendiente |
-| 3 | 9 | Registro y onboarding (hay dos `OnboardingPage`: revisar duplicación) | `app/pages/SignupPage.tsx`, `OnboardingPage.tsx`, `features/onboarding/pages/*` | Pendiente |
+| 3 | 9 | Registro y onboarding (duplicación resuelta: se eliminaron los wrappers de `app/pages`) | `features/auth/pages/Register.tsx`, `features/onboarding/pages/*` | Hecha (`feat(onboarding)` `620078f`) |
 | 4 | 10 | Mi tienda | `features/store-settings/**` | Pendiente |
-| 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Pendiente |
-| 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Pendiente |
+| 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Hecha (`feat(team)` `b369736`) |
+| 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Hecha (`feat(health)` `00aee3c`) |
 | 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Pendiente |
 | 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Pendiente |
 | 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/DesignSystemShowcase.tsx` | Pendiente |
