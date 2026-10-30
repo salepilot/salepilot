@@ -8,7 +8,15 @@ export const RangeSelector = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentRange = parseRange(searchParams.get(RANGE_PARAM));
 
-  const setRange = (range: DashboardRange) => setSearchParams({ [RANGE_PARAM]: range });
+  const setRange = (range: DashboardRange) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.set(RANGE_PARAM, range);
+        return next;
+      },
+      { replace: true },
+    );
 
   return (
     <div role="group" aria-label={t('dashboard.rangeLabel')} className="flex bg-[var(--color-surface-subtle)] p-1 rounded-xl border border-[var(--color-border-subtle)] w-full sm:w-auto">

@@ -1,10 +1,9 @@
-/* eslint-disable i18next/no-literal-string */
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { useSearchParams } from 'react-router-dom';
 import { Card, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Icon, IconButton } from '@/shared/ui';
 import { useTranslation, formatCurrencyCOP, formatDate } from '@/shared/i18n';
-import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS } from './chart.constants';
+import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS, CHART_VIEW_PARAM, CHART_VIEWS, parseChartView } from './chart.constants';
 import { ChartTooltip } from './ChartTooltip';
-import { usePersistentSelection } from '@/shared/hooks';
 
 interface DailyData {
   date: string;
@@ -22,11 +21,20 @@ const formatAxisDate = (value: string): string => value.split('-').slice(1).reve
 
 export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const { t } = useTranslation();
-  const [view, setView] = usePersistentSelection(
-    'salepilot.ui.dashboard.sales-chart.view',
-    ['chart', 'table'],
-    'chart',
-  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = parseChartView(searchParams.get(CHART_VIEW_PARAM));
+
+  /** La vista (gráfica o tabla) vive en la dirección: compartible y sin almacenamiento. */
+  const setView = (next: (typeof CHART_VIEWS)[number]) =>
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next === 'chart') params.delete(CHART_VIEW_PARAM);
+        else params.set(CHART_VIEW_PARAM, next);
+        return params;
+      },
+      { replace: true },
+    );
 
   if (isLoading) {
     return (

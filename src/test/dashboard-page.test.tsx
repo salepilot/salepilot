@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { axe } from 'jest-axe';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -8,11 +9,17 @@ import { db } from '@/mocks/db';
 import { DashboardRoute as Dashboard } from '@/app/pages/DashboardRoute';
 import { SubscriptionProvider } from '@/shared/entitlements';
 
+const LocationProbe = () => {
+  const location = useLocation();
+  return <span data-testid="location-search">{location.search}</span>;
+};
+
 const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
         <SubscriptionProvider>
+          <LocationProbe />
           <Dashboard />
         </SubscriptionProvider>
       </MemoryRouter>
@@ -91,6 +98,31 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     renderAt('/');
     expect(await screen.findByText(/aún no hay actividad en este periodo/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /conectar un canal/i })).toHaveAttribute('href', '/channels');
+    // Sin actividad no se muestra una gráfica vacía debajo del aviso.
+    expect(screen.queryByText(/sin datos para este periodo/i)).toBeNull();
+  });
+
+  it('keeps the address parameters when the range changes', async () => {
+    renderAt('/?chart=table');
+    await screen.findByText(/conversaciones totales/i);
+    fireEvent.click(screen.getByRole('button', { name: /últimos 30 días/i }));
+    await waitFor(() => expect(screen.getByTestId('location-search')).toHaveTextContent('range=30d'));
+    expect(screen.getByTestId('location-search')).toHaveTextContent('chart=table');
+  });
+
+  it('keeps the chart or table view in the address instead of browser storage', async () => {
+    renderAt('/');
+    await screen.findByText(/conversaciones totales/i);
+    fireEvent.click(screen.getByRole('button', { name: /ver como tabla/i }));
+    expect(screen.getByTestId('location-search')).toHaveTextContent('chart=table');
+    expect(Object.keys(localStorage).some((key) => key.includes('dashboard.sales-chart'))).toBe(false);
+  });
+
+  it('has no detectable accessibility violations', async () => {
+    const { container } = renderAt('/');
+    await screen.findByText(/conversaciones totales/i);
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
   });
 
   it('shows the error with request id and retries', async () => {
