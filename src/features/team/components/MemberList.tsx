@@ -194,7 +194,7 @@ export const MemberList: React.FC<MemberListProps> = ({
         </Table>
       ) : (
         <ul className="space-y-3">
-          {members.map((member) => (
+          {sortedMembers.map((member) => (
             <li key={member.id}>
               <Card className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">

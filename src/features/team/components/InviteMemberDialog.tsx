@@ -74,7 +74,9 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
       description={t('teamDialogs.inviteSubtitle')}
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        {errorMessage && <AlertBanner variant="danger" title={errorMessage} />}
+        {errorMessage && (
+          <AlertBanner variant="danger" title={t('errors.generic')} description={errorMessage} />
+        )}
 
         <FormField label={t('teamDialogs.inviteEmail')} error={errors.email?.message} required>
           <Input
