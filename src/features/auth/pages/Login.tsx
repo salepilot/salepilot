@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Card } from '@/shared/ui';
-import { ArrowRight } from 'lucide-react';
+import { Card, Icon } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -175,7 +174,7 @@ export const Login = () => {
             className="font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-0.5"
           >
             <span>{t('auth.registerButton')}</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <Icon name="ArrowRight" className="w-3.5 h-3.5" />
           </Link>
         </div>
       </Card>

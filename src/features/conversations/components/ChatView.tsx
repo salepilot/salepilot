@@ -1,7 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Phone, ChevronLeft, Info, MessageSquare } from 'lucide-react';
-import { Badge, IconButton, Skeleton, ErrorState } from '@/shared/ui';
+import { Badge, IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import type { components } from '@/shared/api';
 import { MessageBubble } from './MessageBubble';
@@ -111,12 +110,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const isWindowExpired = conversation.whatsappWindowEndsAt !== null && conversation.whatsappWindowEndsAt.getTime() < now;
 
   return (
-    <div className="flex-1 flex flex-col bg-[var(--color-surface-subtle)] h-full overflow-hidden relative">
-      <div className="z-20 flex items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
+    <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-subtle)]">
+      <div className="z-20 flex min-w-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
         <div className="flex min-w-0 items-center gap-3">
           {onBack && (
             <IconButton
-              icon={<ChevronLeft size={20} aria-hidden="true" />}
+              icon={<Icon name="ChevronLeft" size={20} />}
               onClick={onBack}
               variant="ghost"
               className="lg:hidden -ml-2"
@@ -137,13 +136,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </Badge>
             </div>
             <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
-              <Phone size={10} aria-hidden="true" /> {conversation.contactPhone}
+              <Icon name="Phone" size={10} /> {conversation.contactPhone}
             </p>
           </div>
         </div>
 
         <IconButton
-          icon={<Info size={20} aria-hidden="true" />}
+          icon={<Icon name="Info" size={20} />}
           variant="ghost"
           onClick={onToggleContactPanel}
           aria-pressed={showContactPanel}
@@ -202,7 +201,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
             {messages.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4 text-[var(--color-text-muted)]">
-                <MessageSquare size={32} aria-hidden="true" />
+                <Icon name="MessageSquare" size={32} />
                 <p className="text-sm font-medium">{t('conversations.no_messages_history')}</p>
               </div>
             ) : (

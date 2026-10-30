@@ -1,9 +1,8 @@
-import { ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTranslation } from '@/shared/i18n';
 import type { UserRole } from '@/shared/entitlements';
-import { Button, Dialog } from '@/shared/ui';
+import { Button, Dialog, Icon } from '@/shared/ui';
 import { canAccessHelpLink, helpCategoryTitleKey, type HelpArticle } from './helpCatalog.constants';
 
 interface HelpArticleDialogProps {
@@ -71,11 +70,11 @@ export const HelpArticleDialog = ({ article, role, onClose }: HelpArticleDialogP
             {canOpen ? (
               <Button onClick={handleNavigate} fullWidth>
                 {t('help.action.openSection')}
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                <Icon name="ArrowRight" className="h-4 w-4" />
               </Button>
             ) : (
               <div className="flex items-start gap-3 rounded-xl bg-[var(--color-surface-subtle)] p-4">
-                <Lock aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-muted)]" />
+                <Icon name="Lock" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-muted)]" />
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--color-text)]">{t(restrictionKey)}</p>
                   <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">

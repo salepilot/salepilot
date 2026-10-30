@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Dialog, Button, FormField, Input } from '@/shared/ui';
+import { Dialog, Button, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
-import { AlertTriangle, Trash2, CheckCircle2 } from 'lucide-react';
 import { useEraseContactData } from '../api/useContactMutations';
 import type { ContactViewModel } from '../api/mappers';
 
@@ -54,7 +53,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
         {isDone ? (
           <>
             <div role="status" className="p-4 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-xl flex items-center gap-2">
-              <CheckCircle2 size={18} aria-hidden="true" />
+              <Icon name="CircleCheck" size={18} />
               <p className="font-medium text-xs">{t('contacts.erasure.done')}</p>
             </div>
             <div className="flex justify-end pt-3 border-t border-[var(--color-border)]">
@@ -66,7 +65,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
         ) : step === 1 ? (
           <>
             <div className="p-3 bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] rounded-xl flex items-start gap-2.5">
-              <AlertTriangle size={20} aria-hidden="true" className="shrink-0 mt-0.5" />
+              <Icon name="TriangleAlert" size={20} className="shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <p className="font-semibold">{t('contacts.erasure.warningTitle')}</p>
                 <p>{t('contacts.erasure.warningBody', { name: contact.name })}</p>
@@ -120,7 +119,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
                 onClick={() => void handleErase()}
                 className="flex items-center gap-1"
               >
-                <Trash2 size={14} aria-hidden="true" />
+                <Icon name="Trash2" size={14} />
                 <span>{t('contacts.erasure.confirm')}</span>
               </Button>
             </div>

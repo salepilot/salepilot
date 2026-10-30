@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Trash2 } from 'lucide-react';
 import type {
   CatalogCategory,
   CatalogCollection,
@@ -12,7 +11,7 @@ import type {
 import { catalogProductInputSchema } from '@/shared/commerce';
 import { ApiError, withRequestId } from '@/shared/api';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
-import { Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Button, Dialog, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface ProductModalProps {
@@ -286,7 +285,7 @@ export const ProductModal = ({
               size="sm"
               onClick={() => append({ title: '', sku: '', priceCop: 0, compareAtPriceCop: '', quantity: 0, options: '' })}
             >
-              <Plus size={16} aria-hidden="true" /> {t('catalog.addVariant')}
+              <Icon name="Plus" size={16} /> {t('catalog.addVariant')}
             </Button>
           </div>
           <FormField label={t('catalog.optionNames')} hint={t('catalog.optionNamesHint')}>
@@ -322,7 +321,7 @@ export const ProductModal = ({
               {fields.length > 1 && (
                 <div className="flex items-end">
                   <Button type="button" variant="danger" size="sm" onClick={() => remove(index)}>
-                    <Trash2 size={16} aria-hidden="true" /> {t('catalog.removeVariant')}
+                    <Icon name="Trash2" size={16} /> {t('catalog.removeVariant')}
                   </Button>
                 </div>
               )}

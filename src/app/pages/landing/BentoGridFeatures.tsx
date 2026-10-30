@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui';
 /* eslint-disable i18next/no-literal-string */
 import { useState } from 'react';
-import { Bot, CheckCircle2, MessageSquare, Package, ShieldCheck, ShoppingBag, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 
 export const BentoGridFeatures = () => {
@@ -28,7 +28,7 @@ export const BentoGridFeatures = () => {
           <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-8 shadow-xs md:col-span-2 transition-all hover:border-[var(--color-primary)]/50">
             <div className="space-y-3 max-w-xl">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-xs">
-                <MessageSquare className="h-6 w-6" />
+                <Icon size={24} name="MessageSquare" className="h-6 w-6" />
               </span>
               <h3 className="text-2xl font-bold text-[var(--color-text)]">
                 {t('marketing.conversationsTitle')}
@@ -115,7 +115,7 @@ export const BentoGridFeatures = () => {
           <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-8 shadow-xs transition-all hover:border-[var(--color-primary)]/50">
             <div className="space-y-3">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-xs">
-                <Package className="h-6 w-6" />
+                <Icon size={24} name="Package" className="h-6 w-6" />
               </span>
               <h3 className="text-xl font-bold text-[var(--color-text)]">
                 {t('marketing.catalogTitle')}
@@ -133,7 +133,7 @@ export const BentoGridFeatures = () => {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--color-text-muted)]">
                 <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
-                  <CheckCircle2 className="h-3 w-3" /> Stock disponible (24)
+                  <Icon size={12} name="CircleCheck" className="h-3 w-3" /> Stock disponible (24)
                 </span>
                 <span className="bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 rounded text-[10px] shrink-0">
                   SKU: BOT-01
@@ -146,7 +146,7 @@ export const BentoGridFeatures = () => {
           <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-8 shadow-xs transition-all hover:border-[var(--color-primary)]/50">
             <div className="space-y-3">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-xs">
-                <Bot className="h-6 w-6" />
+                <Icon size={24} name="Bot" className="h-6 w-6" />
               </span>
               <h3 className="text-xl font-bold text-[var(--color-text)]">
                 {t('marketing.assistantTitle')}
@@ -159,7 +159,7 @@ export const BentoGridFeatures = () => {
             {/* AI Guardrails Sub-widget */}
             <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 space-y-1.5 overflow-hidden">
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <Icon size={16} name="ShieldCheck" className="h-4 w-4 shrink-0" />
                 <span>Reglas de Negocio & Handoff</span>
               </div>
               <p className="text-[11px] leading-relaxed text-[var(--color-text-muted)]">
@@ -172,7 +172,7 @@ export const BentoGridFeatures = () => {
           <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-8 shadow-xs md:col-span-2 transition-all hover:border-[var(--color-primary)]/50">
             <div className="space-y-3 max-w-xl">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-xs">
-                <ShoppingBag className="h-6 w-6" />
+                <Icon size={24} name="ShoppingBag" className="h-6 w-6" />
               </span>
               <h3 className="text-2xl font-bold text-[var(--color-text)]">
                 {t('marketing.ordersTitle')}
@@ -202,7 +202,7 @@ export const BentoGridFeatures = () => {
                 <div className="bg-[var(--color-surface)] p-2 rounded-xl border border-[var(--color-border)] min-w-0">
                   <span className="block text-[9px] sm:text-[10px] text-[var(--color-text-muted)] truncate">3. Guía</span>
                   <span className="font-bold text-indigo-600 dark:text-indigo-400 text-[10px] sm:text-xs flex items-center justify-center gap-0.5 sm:gap-1 truncate">
-                    <Sparkles className="h-3 w-3 shrink-0" /> Generada
+                    <Icon size={12} name="Sparkles" className="h-3 w-3 shrink-0" /> Generada
                   </span>
                 </div>
               </div>

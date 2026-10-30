@@ -3,8 +3,7 @@ import type { UseFormRegister, FieldErrors, UseFormWatch, Control } from 'react-
 import { Controller } from 'react-hook-form';
 import type { BotConfigFormValues } from '../../model/validation';
 import { BOT_LIMITS } from '../../model/validation';
-import { FormField, Input } from '@/shared/ui';
-import { Shield, Percent } from 'lucide-react';
+import { FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { TagListField } from '../TagListField';
 import { botFieldProps } from '../../model/botFields.constants';
@@ -25,7 +24,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
     <div className="space-y-5">
       <div>
         <h2 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
-          <Shield size={18} aria-hidden="true" className="text-[var(--color-danger-text)]" />
+          <Icon name="Shield" size={18} className="text-[var(--color-danger-text)]" />
           <span>{t('botForm.guardrails.title')}</span>
         </h2>
         <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.guardrails.desc')}</p>
@@ -43,7 +42,7 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
                 max={BOT_LIMITS.discountMax}
                 className="pr-8"
               />
-              <Percent size={14} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+              <Icon name="Percent" size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
             </div>
             {Number.isFinite(maxDiscount) && (
               <span className="text-xs font-semibold text-[var(--color-danger-text)]">{t('botForm.guardrails.discountValue', { value: maxDiscount })}</span>

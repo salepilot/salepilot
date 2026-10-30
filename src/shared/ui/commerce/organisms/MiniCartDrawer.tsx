@@ -1,7 +1,7 @@
 import React from 'react';
+import { Icon } from '../../atoms/Icon';
 import { storePath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingBag, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Money } from '../../../commerce/types';
 import { Button } from '../../atoms/Button';
 import { ProductImage } from '../atoms/ProductImage';
@@ -66,7 +66,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
           role="status"
           aria-live="polite"
         >
-          <CheckCircle2 aria-hidden="true" className="w-6 h-6 shrink-0" />
+          <Icon size={24} name="CircleCheck" className="w-6 h-6 shrink-0" />
           <span>{t('auth.addedToCart')}</span>
         </span>
       }
@@ -83,7 +83,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               />
             ) : (
               <div className="w-20 h-20 bg-[var(--color-border)] rounded-xl flex items-center justify-center shrink-0">
-                <ShoppingBag aria-hidden="true" className="w-8 h-8 text-[var(--color-text-subtle)]" />
+                <Icon size={32} name="ShoppingBag" className="w-8 h-8 text-[var(--color-text-subtle)]" />
               </div>
             )}
 
@@ -122,7 +122,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               className="w-full text-base font-semibold"
             >
               <span>{t('auth.viewCart')}</span>
-              <ArrowRight aria-hidden="true" className="w-5 h-5" />
+              <Icon name="ArrowRight" size={20} />
             </Button>
 
             <Button variant="outline" size="lg" onClick={onClose} className="w-full">

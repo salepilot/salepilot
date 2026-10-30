@@ -1,6 +1,5 @@
 import React from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface UnsavedChangesGuardProps {
@@ -21,7 +20,7 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({ isDirt
       className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:left-auto sm:right-8 z-40 bg-[var(--color-warning-bg)] border border-[var(--color-border)] p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg"
     >
       <div className="flex items-center gap-3 text-[var(--color-warning-text)] text-sm">
-        <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+        <Icon size={20} name="TriangleAlert" className="w-5 h-5 shrink-0" />
         <span className="font-medium">{t('botForm.unsaved.message')}</span>
       </div>
       <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">

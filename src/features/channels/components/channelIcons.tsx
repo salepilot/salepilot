@@ -1,4 +1,5 @@
 import React from 'react';
+import { Icon } from '@/shared/ui';
 
 export const InstagramIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
   <svg
@@ -31,3 +32,17 @@ export const FacebookIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => 
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
   </svg>
 );
+
+interface ChannelTypeIconProps {
+  type: 'whatsapp' | 'instagram' | 'messenger' | 'webchat' | 'web_chat';
+  size?: number;
+  className?: string;
+}
+
+/** Icono del tipo de canal: lucide para WhatsApp y web; glifos propios para Instagram y Messenger. */
+export const ChannelTypeIcon: React.FC<ChannelTypeIconProps> = ({ type, size = 20, className }) => {
+  if (type === 'instagram') return <Icon icon={InstagramIcon} size={size} className={className} />;
+  if (type === 'messenger') return <Icon icon={FacebookIcon} size={size} className={className} />;
+  if (type === 'whatsapp') return <Icon name="MessageSquare" size={size} className={className} />;
+  return <Icon name="Globe" size={size} className={className} />;
+};

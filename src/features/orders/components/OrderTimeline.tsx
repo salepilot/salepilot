@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, CheckCircle2, Truck, PackageCheck, AlertCircle } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { OrderViewModel } from '../api/mappers';
@@ -32,7 +32,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       title: t('ordersUi.timeline.created'),
       date: order.createdAt,
       description: t('ordersUi.timeline.createdDesc', { number: order.orderNumber }),
-      icon: <Clock aria-hidden="true" size={16} className="text-[var(--color-primary)]" />,
+      icon: <Icon name="Clock" size={16} className="text-[var(--color-primary)]" />,
     },
     {
       id: TIMELINE_IDS.payment,
@@ -45,9 +45,9 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         .filter(Boolean)
         .join(' '),
       icon: isPaid ? (
-        <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-600" />
+        <Icon name="CircleCheck" size={16} className="text-emerald-600" />
       ) : (
-        <AlertCircle aria-hidden="true" size={16} className="text-amber-500" />
+        <Icon name="CircleAlert" size={16} className="text-amber-500" />
       ),
     },
     {
@@ -61,13 +61,13 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       ]
         .filter(Boolean)
         .join(' '),
-      icon: <Truck aria-hidden="true" size={16} className={isShipped ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'} />,
+      icon: <Icon name="Truck" size={16} className={isShipped ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'} />,
     },
     {
       id: TIMELINE_IDS.delivered,
       title: t('ordersUi.timeline.delivered'),
       description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
-      icon: <PackageCheck aria-hidden="true" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,
+      icon: <Icon name="PackageCheck" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,
     },
   ];
 

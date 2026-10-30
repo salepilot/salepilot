@@ -1,4 +1,4 @@
-import { Fingerprint, KeyRound, Mail, ShieldCheck } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 
 export type AccessMethod = 'google' | 'password' | 'code' | 'passkey' | 'twoFactor';
 
@@ -25,12 +25,12 @@ export const MethodIcon = ({ method, className = DEFAULT_SIZE }: MethodIconProps
     case 'google':
       return <GoogleGlyph className={className} />;
     case 'password':
-      return <KeyRound className={className} aria-hidden="true" />;
+      return <Icon name="KeyRound" size={20} className={className} />;
     case 'code':
-      return <Mail className={className} aria-hidden="true" />;
+      return <Icon name="Mail" size={20} className={className} />;
     case 'passkey':
-      return <Fingerprint className={className} aria-hidden="true" />;
+      return <Icon name="Fingerprint" size={20} className={className} />;
     case 'twoFactor':
-      return <ShieldCheck className={className} aria-hidden="true" />;
+      return <Icon name="ShieldCheck" size={20} className={className} />;
   }
 };

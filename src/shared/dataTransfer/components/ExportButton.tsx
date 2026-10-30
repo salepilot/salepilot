@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download } from 'lucide-react';
-import { AlertBanner, Badge, Button, Dialog, Skeleton } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Dialog, Skeleton, Icon } from '@/shared/ui';
 import { ApiError, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useSession } from '@/shared/session';
@@ -65,7 +64,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
   return (
     <>
       <Button variant="outline" onClick={open} disabled={!isOnline} className={className}>
-        <Download size={16} aria-hidden="true" className="mr-1.5" /> {t('dataTransfer.export.button')}
+        <Icon name="Download" size={16} className="mr-1.5" /> {t('dataTransfer.export.button')}
       </Button>
       <Dialog isOpen={isOpen} onClose={() => setIsOpen(false)} maxWidth="sm" title={t('dataTransfer.export.title', { entity: t(ENTITY_LABEL[entity]) })} description={t('dataTransfer.export.desc')}>
         <div className="space-y-4" aria-live="polite">

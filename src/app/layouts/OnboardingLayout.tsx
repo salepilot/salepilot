@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { authPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, WifiOff } from 'lucide-react';
 import { BrandLogo, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '@/features/auth';
@@ -44,7 +43,7 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
 
       {isOffline && (
         <div role="alert" className="flex items-center justify-center gap-2 bg-amber-700 px-4 py-2 text-center text-xs font-bold text-white">
-          <Icon icon={WifiOff} size="sm" className="text-white" />
+          <Icon name="WifiOff" size="sm" className="text-white" />
           <span>{t('layout.offlineBanner')}</span>
         </div>
       )}
@@ -58,7 +57,7 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
             </p>
           )}
           <Button type="button" variant="ghost" size="sm" onClick={() => void handleLogout()}>
-            <Icon icon={LogOut} size="sm" className="mr-1.5" />
+            <Icon name="LogOut" size="sm" className="mr-1.5" />
             <span>{t('layout.logout')}</span>
           </Button>
         </div>

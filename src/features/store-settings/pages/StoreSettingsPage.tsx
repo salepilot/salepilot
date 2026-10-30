@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { ExternalLink, ShieldAlert, Store } from 'lucide-react';
 import { ApiError } from '@/shared/api';
-import { Badge, Button, Card, Dialog, ErrorState, Skeleton } from '@/shared/ui';
+import { Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon } from '@/shared/ui';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
@@ -41,7 +40,7 @@ export const StoreSettingsPage: React.FC = () => {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 className="text-2xl font-black text-[var(--color-text)] flex items-center gap-2">
-          <Store aria-hidden="true" className="w-7 h-7 text-[var(--color-primary)]" />
+          <Icon size={28} name="Store" className="w-7 h-7 text-[var(--color-primary)]" />
           {t('storeSettings.title')}
         </h1>
         <p className="text-sm text-[var(--color-text-muted)] mt-1">{t('storeSettings.subtitle')}</p>
@@ -88,7 +87,7 @@ export const StoreSettingsPage: React.FC = () => {
 
       {!canEdit && (
         <div role="note" className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3 text-amber-800 text-sm">
-          <ShieldAlert aria-hidden="true" className="w-5 h-5 shrink-0 text-amber-600" />
+          <Icon size={20} name="ShieldAlert" className="w-5 h-5 shrink-0 text-amber-600" />
           <span>{t('storeSettings.readOnly')}</span>
         </div>
       )}
@@ -125,7 +124,7 @@ export const StoreSettingsPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="inline-flex flex-1 sm:flex-none min-h-[44px] items-center justify-center gap-2 px-4 border border-[var(--color-border)] rounded-xl text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]"
               >
-                <ExternalLink aria-hidden="true" className="w-4 h-4" />
+                <Icon size={16} name="ExternalLink" className="w-4 h-4" />
                 <span>{t('storeSettings.viewStore')}</span>
               </a>
             )}

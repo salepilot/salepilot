@@ -1,7 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Input, Button } from '@/shared/ui';
-import { Search, FilterX } from 'lucide-react';
+import { Input, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { CONTACT_PARAMS } from '../api/contacts.constants';
 
@@ -29,12 +28,12 @@ export const ContactFilters: React.FC = () => {
           className="w-full pl-9"
           aria-label={t('contacts.filters.searchLabel')}
         />
-        <Search aria-hidden="true" size={16} className="absolute left-3 top-3.5 text-[var(--color-text-subtle)] pointer-events-none" />
+        <Icon name="Search" size={16} className="absolute left-3 top-3.5 text-[var(--color-text-subtle)] pointer-events-none" />
       </div>
 
       {currentQ && (
         <Button variant="ghost" size="sm" onClick={() => setQuery('')} className="text-xs flex items-center gap-1 self-end sm:self-auto">
-          <FilterX aria-hidden="true" size={14} />
+          <Icon name="FunnelX" size={14} />
           <span>{t('contacts.filters.clear')}</span>
         </Button>
       )}

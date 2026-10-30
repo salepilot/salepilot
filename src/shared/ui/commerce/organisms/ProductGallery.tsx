@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../atoms/IconButton';
 import { ProductImage } from '../atoms/ProductImage';
 import { useTranslation } from '@/shared/i18n';
@@ -52,7 +52,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 aria-label={t('storefront.ui.previousImage')}
                 className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-opacity min-h-[44px] min-w-[44px]"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <Icon name="ChevronLeft" size={24} />
               </IconButton>
             </div>
             <div className="absolute inset-y-0 right-2 flex items-center">
@@ -63,7 +63,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
                 aria-label={t('storefront.ui.nextImage')}
                 className="opacity-90 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-opacity min-h-[44px] min-w-[44px]"
               >
-                <ChevronRight className="w-6 h-6" />
+                <Icon name="ChevronRight" size={24} />
               </IconButton>
             </div>
           </>

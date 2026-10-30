@@ -1,9 +1,8 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createResetPasswordSchema, type ResetPasswordFormValues } from '../model/validation';
-import { FormField, Input, Button } from '@/shared/ui';
+import { FormField, Input, Button, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { Eye, EyeOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface ResetPasswordFormProps {
@@ -38,14 +37,16 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
           autoComplete="new-password"
           aria-invalid={!!errors.password}
           endIcon={
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
               onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none"
+              className="pointer-events-auto"
               aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+              title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+              aria-pressed={showPassword}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
+            </IconButton>
           }
         />
       </FormField>

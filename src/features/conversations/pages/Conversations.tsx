@@ -1,13 +1,13 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { MessageSquareText } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { getRequestId } from '@/shared/api/errors';
-import { Sheet, Dialog, Button, ErrorState, useToast } from '@/shared/ui';
+import { Sheet, Dialog, Button, ErrorState, useToast, Icon } from '@/shared/ui';
+import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { can } from '@/shared/permissions';
 import { ConversationDetailSkeleton, ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
 import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
@@ -27,7 +27,6 @@ import {
 } from '../api/conversations.constants';
 import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
 
-const DESKTOP_QUERY = '(min-width: 1024px)';
 const CONTACT_PANEL_STATES = ['open', 'closed'] as const;
 const DESKTOP_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.desktop';
 const MOBILE_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.mobile';
@@ -39,7 +38,8 @@ export const Conversations = () => {
   const { t } = useTranslation();
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  // La ficha inline necesita más holgura: por debajo de 2xl pasa a hoja lateral.
+  const isWideDesktop = useMediaQuery(WIDE_DESKTOP_MEDIA_QUERY);
 
   useRealtimeSync();
 
@@ -130,16 +130,16 @@ export const Conversations = () => {
   };
 
   const togglePanel = () => {
-    if (isDesktop) setDesktopPanelState(desktopPanelOpen ? 'closed' : 'open');
+    if (isWideDesktop) setDesktopPanelState(desktopPanelOpen ? 'closed' : 'open');
     else setMobilePanelState(mobilePanelOpen ? 'closed' : 'open');
   };
-  const panelOpen = isDesktop ? desktopPanelOpen : mobilePanelOpen;
+  const panelOpen = isWideDesktop ? desktopPanelOpen : mobilePanelOpen;
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
   const activeConversation = detailQuery.data;
 
   return (
-    <div className="h-[calc(100dvh-8rem)] lg:h-[calc(100dvh-10rem)] flex flex-col lg:flex-row bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] overflow-hidden">
-      <div className={`w-full lg:w-auto h-full ${id ? 'hidden lg:block' : 'block'}`}>
+    <div className="flex h-[calc(100dvh-8rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row">
+      <div className={`h-full w-full min-w-0 lg:w-auto lg:shrink-0 ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
           conversations={allConversations}
           isLoading={listQuery.isLoading || (view === 'mine' && !user?.id)}
@@ -170,7 +170,7 @@ export const Conversations = () => {
         />
       </div>
 
-      <div ref={chatViewRef} tabIndex={-1} className={`flex-1 h-full flex flex-col outline-none ${!id ? 'hidden lg:flex' : 'flex'}`}>
+      <div ref={chatViewRef} tabIndex={-1} className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden outline-none ${!id ? 'hidden lg:flex' : 'flex'}`}>
         {id && activeConversation ? (
           <ChatView
             conversation={activeConversation}
@@ -207,7 +207,7 @@ export const Conversations = () => {
             showContactPanel={panelOpen}
           />
         ) : id && detailQuery.isLoading ? (
-          <ConversationDetailSkeleton showContactPanel={isDesktop && desktopPanelOpen} />
+          <ConversationDetailSkeleton showContactPanel={isWideDesktop && desktopPanelOpen} />
         ) : id ? (
           <div className="flex-1 p-4">
             <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
@@ -217,7 +217,7 @@ export const Conversations = () => {
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] gap-4 p-8 text-center">
-            <MessageSquareText size={40} aria-hidden="true" />
+            <Icon name="MessageSquareText" size={40} />
             <div>
               <p className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</p>
               <p className="text-sm max-w-xs mx-auto mt-1">{t('conversations.select.description')}</p>
@@ -226,13 +226,13 @@ export const Conversations = () => {
         )}
       </div>
 
-      {id && activeConversation && isDesktop && desktopPanelOpen && (
+      {id && activeConversation && isWideDesktop && desktopPanelOpen && (
         <div className="h-full border-l border-[var(--color-border)]">
           <ContactPanel conversation={activeConversation} />
         </div>
       )}
 
-      {id && activeConversation && !isDesktop && (
+      {id && activeConversation && !isWideDesktop && (
         <Sheet isOpen={mobilePanelOpen} onClose={() => setMobilePanelState('closed')} title={t('conversations.contactPanel.title')} position="right">
           <ContactPanel conversation={activeConversation} />
         </Sheet>

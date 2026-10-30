@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui';
 /* eslint-disable i18next/no-literal-string */
 import { useState } from 'react';
-import { ChevronDown, HelpCircle } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 
 export const FaqSection = () => {
@@ -39,7 +39,7 @@ export const FaqSection = () => {
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 text-center">
           <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-            <HelpCircle className="h-3.5 w-3.5" />
+            <Icon size={14} name="CircleQuestionMark" className="h-3.5 w-3.5" />
             {t('marketing.faqEyebrow') || 'Dudas frecuentes'}
           </p>
           <h2 className="text-3xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-4xl">
@@ -62,11 +62,10 @@ export const FaqSection = () => {
                   className="touch-target flex w-full items-center justify-between p-5 text-left text-sm sm:text-base font-bold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 >
                   <span className="pr-4">{faq.q}</span>
-                  <ChevronDown
+                  <Icon name="ChevronDown"
                     className={`h-5 w-5 shrink-0 text-[var(--color-text-muted)] transition-transform duration-200 ${
                       isOpen ? 'rotate-180 text-[var(--color-primary)]' : ''
-                    }`}
-                  />
+                    }`} />
                 </button>
                 {isOpen && (
                   <div className="px-5 pb-5 pt-1 text-xs sm:text-sm leading-relaxed text-[var(--color-text-muted)] border-t border-[var(--color-border)]/50">

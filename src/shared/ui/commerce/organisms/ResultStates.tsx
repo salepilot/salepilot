@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, SearchX } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { Button } from '../../atoms/Button';
 import { ErrorState } from '../../molecules/ErrorState';
 
@@ -35,7 +35,7 @@ export const ResultStates: React.FC<ResultStatesProps> = ({
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center gap-4">
       <div aria-hidden="true" className="text-[var(--color-text-muted)]">
-        {type === 'no-results' ? <SearchX className="w-12 h-12" /> : <CheckCircle2 className="w-12 h-12 text-[var(--color-success)]" />}
+        {type === 'no-results' ? <Icon name="SearchX" size={48} /> : <Icon size={48} name="CircleCheck" className="w-12 h-12 text-[var(--color-success)]" />}
       </div>
       <h2 className="text-xl font-bold">{title}</h2>
       {description && <p className="text-[var(--color-text-muted)]">{description}</p>}

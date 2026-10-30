@@ -1,6 +1,6 @@
 import React from 'react';
+import { Icon } from '@/shared/ui';
 import { checkUsageLimit } from './pureCalculations';
-import { AlertTriangle, CheckCircle, Info, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation, formatNumber } from '@/shared/i18n';
 import { PLANS_PATH } from './entitlements.constants';
@@ -77,7 +77,7 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
 
         <div className="text-right shrink-0">
           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap ${tone.chip}`}>
-            {isExceeded ? <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : isWarning ? <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <CheckCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+            {isExceeded ? <Icon name="TriangleAlert" className="w-3.5 h-3.5 shrink-0" /> : isWarning ? <Icon name="Info" className="w-3.5 h-3.5 shrink-0" /> : <Icon name="CircleCheck" className="w-3.5 h-3.5 shrink-0" />}
             <span>{percentage} %</span>
           </span>
           <p className="text-xs text-[var(--color-text-muted)] mt-1 font-medium whitespace-nowrap">
@@ -91,7 +91,7 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
       {isWarning && !isExceeded && (
         <div role="status" className="p-2.5 rounded-xl bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] text-xs flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 min-w-0">
-            <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Icon name="Info" className="w-4 h-4 shrink-0" />
             <span>{t('entitlements.meter.warning80')}</span>
           </span>
           <Link to={PLANS_PATH} className="font-bold underline shrink-0 min-h-11 inline-flex items-center">
@@ -103,7 +103,7 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
       {isExceeded && showReassuranceAt100 && (
         <div role="alert" className="p-3 rounded-xl bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs space-y-1.5">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <Icon name="TriangleAlert" className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <p className="font-bold">{t('entitlements.meter.reachedTitle')}</p>
               <p className="leading-relaxed">{t('entitlements.meter.reachedBody')}</p>
@@ -111,7 +111,7 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
           </div>
           <div className="flex justify-end">
             <Link to={PLANS_PATH} className="inline-flex items-center gap-1 min-h-11 text-xs font-bold bg-[var(--color-danger)] text-[var(--color-text-inverse)] px-3 rounded-lg">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <Icon name="Sparkles" className="w-3.5 h-3.5" />
               <span>{t('entitlements.meter.seePlans')}</span>
             </Link>
           </div>

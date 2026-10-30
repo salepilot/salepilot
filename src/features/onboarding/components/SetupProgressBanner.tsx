@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Icon, IconButton } from '@/shared/ui';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, ListChecks, X } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { useSetupGuideStatus } from '../api/useSetupGuideStatus';
 import { ACTIVATION_GUIDE_PATH } from '../api/onboarding.constants';
@@ -26,7 +26,7 @@ export const SetupProgressBanner = () => {
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--color-border)] bg-[var(--color-primary-light)] px-4 py-2 sm:px-6"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <ListChecks className="h-4 w-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+        <Icon size={16} name="ListChecks" className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
         <p className="min-w-0 text-xs font-semibold text-[var(--color-text)]">
           {t('onboarding.setup.bannerTitleWithProgress', { title: t('onboarding.setup.bannerTitle'), progress })}
         </p>
@@ -38,16 +38,16 @@ export const SetupProgressBanner = () => {
           className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-[var(--color-primary)] hover:underline sm:min-h-0"
         >
           <span>{t('onboarding.setup.continue')}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Icon size={14} name="ArrowRight" className="h-3.5 w-3.5" />
         </Link>
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
           onClick={() => setDismissed(true)}
           aria-label={t('onboarding.setup.bannerDismiss')}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] sm:min-h-8 sm:min-w-8"
+          title={t('onboarding.setup.bannerDismiss')}
         >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+          <Icon size={16} name="X" className="h-4 w-4" />
+        </IconButton>
       </div>
     </aside>
   );

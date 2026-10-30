@@ -8,7 +8,7 @@ import { useUpdateBotConfig, BotConfigConflictError } from '../api/useBotConfig'
 import { BOT_TABS, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
 import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, type BotFieldFocusRequest } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
-import { Button, Card, Tabs, Dialog, Toast, type TabItem } from '@/shared/ui';
+import { Button, Card, Tabs, Dialog, Toast, type TabItem, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
 import { usePersistentSelection } from '@/shared/hooks';
@@ -18,7 +18,6 @@ import { BusinessRulesSection } from './BotConfigSections/BusinessRulesSection';
 import { HandoffSection } from './BotConfigSections/HandoffSection';
 import { QuickRepliesSection } from './BotConfigSections/QuickRepliesSection';
 import { GuardrailsSection } from './BotConfigSections/GuardrailsSection';
-import { Save, AlertTriangle, RefreshCw, UserCheck } from 'lucide-react';
 
 interface BotConfigFormProps {
   initialConfig: BotConfigViewModel;
@@ -138,7 +137,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
     <form onSubmit={handleSubmit(onSave)} className="space-y-6">
       {isReadOnly && (
         <p role="status" className="p-3 bg-[var(--color-primary-light)] rounded-xl flex items-center gap-2.5 text-xs text-[var(--color-text)]">
-          <UserCheck size={16} aria-hidden="true" className="text-[var(--color-primary)] shrink-0" />
+          <Icon name="UserCheck" size={16} className="text-[var(--color-primary)] shrink-0" />
           <span>{t('botForm.readOnly')}</span>
         </p>
       )}
@@ -152,7 +151,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
           <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between gap-4">
             <span className="text-xs text-[var(--color-text-muted)]">{isDirty ? t('botForm.pending') : t('botForm.saved')}</span>
             <Button type="submit" variant="primary" isLoading={updateMutation.isPending} disabled={!isDirty} className="gap-1.5 min-w-36">
-              <Save size={16} aria-hidden="true" />
+              <Icon name="Save" size={16} />
               <span>{t('botForm.save')}</span>
             </Button>
           </div>
@@ -164,7 +163,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
       <Dialog isOpen={!!conflictServerConfig} onClose={() => setConflictServerConfig(null)} title={t('botForm.conflict.title')}>
         <div className="space-y-4">
           <p role="alert" className="flex items-center gap-3 text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] p-3.5 rounded-xl text-xs">
-            <AlertTriangle size={24} aria-hidden="true" className="shrink-0" />
+            <Icon name="TriangleAlert" size={24} className="shrink-0" />
             <span>{t('botForm.conflict.body')}</span>
           </p>
           <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.conflict.hint')}</p>
@@ -173,7 +172,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
               {t('botForm.conflict.cancel')}
             </Button>
             <Button type="button" variant="primary" size="sm" onClick={handleReloadFromServer} className="gap-1.5">
-              <RefreshCw size={14} aria-hidden="true" />
+              <Icon name="RefreshCw" size={14} />
               <span>{t('botForm.conflict.reload')}</span>
             </Button>
           </div>

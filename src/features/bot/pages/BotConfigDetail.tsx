@@ -11,9 +11,8 @@ import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
-import { Skeleton, ErrorState, Sheet, Button } from '@/shared/ui';
+import { Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { Sparkles, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface BotConfigDetailProps {
@@ -55,7 +54,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
             onClick={() => navigate(BOT_LIST_PATH)}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
           >
-            <ArrowLeft size={14} />
+            <Icon name="ArrowLeft" size={14} />
             <span>{t('bot.backToBots')}</span>
           </button>
           <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
@@ -68,7 +67,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
       {/* Móvil: acceso siempre visible al chat de prueba mientras se edita */}
       <div className="lg:hidden sticky top-0 z-10 -mx-4 px-4 py-2 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)]">
         <Button type="button" variant="primary" size="sm" onClick={() => setIsSimulatorOpenMobile(true)} className="w-full gap-2 min-h-11" aria-haspopup="dialog">
-          <Sparkles size={16} aria-hidden="true" />
+          <Icon name="Sparkles" size={16} />
           <span>{t('bot.openSimulator')}</span>
         </Button>
       </div>

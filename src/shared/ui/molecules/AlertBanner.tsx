@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
+import { useTranslation } from '@/shared/i18n';
 import { ALERT_ROLE } from './alertBanner.constants';
 
 export type AlertBannerVariant = 'info' | 'success' | 'warning' | 'danger';
@@ -40,6 +41,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
   dismissLabel,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const Icon = VARIANT_ICON[variant];
   const role = variant === 'danger' || variant === 'warning' ? ALERT_ROLE.immediate : ALERT_ROLE.polite;
 
@@ -55,7 +57,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
           {description && <p className="text-xs">{description}</p>}
         </div>
         {onDismiss && (
-          <IconButton aria-label={dismissLabel} variant="ghost" size="sm" onClick={onDismiss} className="text-current -m-1">
+          <IconButton aria-label={dismissLabel ?? t('common.close')} variant="ghost" size="sm" onClick={onDismiss} className="text-current -m-1">
             <X aria-hidden="true" className="w-4 h-4" />
           </IconButton>
         )}

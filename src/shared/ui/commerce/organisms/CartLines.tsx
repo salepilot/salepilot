@@ -1,7 +1,7 @@
 import React from 'react';
+import { Icon } from '../../atoms/Icon';
 import { storePath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { Trash2, Undo2, ShoppingBag } from 'lucide-react';
 import { QuantityStepper } from '../molecules/QuantityStepper';
 import { ProductImage } from '../atoms/ProductImage';
 import { Button } from '../../atoms/Button';
@@ -59,7 +59,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
             onClick={removedItemUndo.onUndo}
             className="text-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] underline"
           >
-            <Undo2 aria-hidden="true" className="w-4 h-4" />
+            <Icon name="Undo2" size={16} />
             <span>{t('storefront.ui.undo')}</span>
           </Button>
         </div>
@@ -89,7 +89,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
                 </Link>
               ) : (
                 <div className="w-20 h-20 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-center shrink-0 border">
-                  <ShoppingBag aria-hidden="true" className="w-8 h-8 text-[var(--color-text-subtle)]" />
+                  <Icon size={32} name="ShoppingBag" className="w-8 h-8 text-[var(--color-text-subtle)]" />
                 </div>
               )}
 
@@ -135,7 +135,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
                 variant="ghost"
                 className="text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
               >
-                <Trash2 aria-hidden="true" className="w-5 h-5" />
+                <Icon name="Trash2" size={20} />
               </IconButton>
             </div>
           </div>

@@ -1,6 +1,5 @@
 import React from 'react';
-import { Mail, RefreshCw, Trash2, Clock } from 'lucide-react';
-import { Button, Card, Badge } from '@/shared/ui';
+import { Button, Card, Badge, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamInvitationViewModel } from '../api/mappers';
@@ -39,7 +38,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
               <Card className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] flex items-center justify-center shrink-0">
-                    <Mail size={18} aria-hidden="true" />
+                    <Icon name="Mail" size={18} />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -52,7 +51,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                       </Badge>
                     </div>
                     <p className="text-xs text-[var(--color-text-muted)] mt-0.5 flex items-center gap-1 flex-wrap">
-                      <Clock size={11} aria-hidden="true" />
+                      <Icon name="Clock" size={11} />
                       {t('team.invitations.meta', { name: inv.invitedBy, date: formatDate(inv.expiresAt) })}
                     </p>
                   </div>
@@ -66,7 +65,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                       onClick={() => onResend(inv)}
                       aria-label={t('team.invitations.resendAria', { email: inv.email })}
                     >
-                      <RefreshCw size={13} className="mr-1.5" aria-hidden="true" /> {t('team.invitations.resend')}
+                      <Icon name="RefreshCw" size={13} className="mr-1.5" /> {t('team.invitations.resend')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -75,7 +74,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.invitations.revokeAria', { email: inv.email })}
                     >
-                      <Trash2 size={13} className="mr-1.5" aria-hidden="true" /> {t('team.invitations.revoke')}
+                      <Icon name="Trash2" size={13} className="mr-1.5" /> {t('team.invitations.revoke')}
                     </Button>
                   </div>
                 )}

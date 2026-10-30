@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, User, MapPin, FileText } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import type { MessageViewModel } from '../api/mappers';
@@ -44,7 +44,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         return (
           <div className="space-y-2">
             <div className="bg-[var(--color-surface-subtle)] rounded-lg p-3 flex items-center gap-3 border border-[var(--color-border)] text-[var(--color-text)]">
-              <MapPin size={20} aria-hidden="true" className="shrink-0 text-[var(--color-primary)]" />
+              <Icon name="MapPin" size={20} className="shrink-0 text-[var(--color-primary)]" />
               <p className="text-xs font-bold">{t('conversations.messages.locationShared')}</p>
             </div>
             {caption}
@@ -56,7 +56,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         return (
           <div className="space-y-2">
             <p className="flex items-center gap-2 font-medium">
-              <FileText size={16} aria-hidden="true" />
+              <Icon name="FileText" size={16} />
               {t(message.type === 'audio' ? 'conversations.messages.audio' : message.type === 'video' ? 'conversations.messages.video' : 'conversations.messages.document')}
             </p>
             {message.mediaUrl && (
@@ -76,7 +76,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
     <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
         <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-          {isBot ? <Bot size={12} aria-hidden="true" /> : <User size={12} aria-hidden="true" />}
+          {isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
           <span>{authorLabel}</span>
         </div>
 

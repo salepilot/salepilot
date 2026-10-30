@@ -1,7 +1,6 @@
-import { Card, Skeleton } from '@/shared/ui';
+import { Card, Skeleton, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { toneClass } from './dashboard.styles';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 interface KpiCardProps {
   title: string;
@@ -48,9 +47,9 @@ export const KpiCard = ({ title, value, variation, lowerIsBetter = false, icon, 
         <p className="text-xl sm:text-2xl font-bold text-[var(--color-text)] break-words">{value}</p>
         {variation !== undefined && (
           <p className={`flex items-center gap-1 mt-1 text-xs font-medium ${tone}`}>
-            {isUp && <TrendingUp size={14} aria-hidden="true" />}
-            {isDown && <TrendingDown size={14} aria-hidden="true" />}
-            {!isUp && !isDown && <Minus size={14} aria-hidden="true" />}
+            {isUp && <Icon name="TrendingUp" size={14} />}
+            {isDown && <Icon name="TrendingDown" size={14} />}
+            {!isUp && !isDown && <Icon name="Minus" size={14} />}
             <span aria-hidden="true">{magnitude} %</span>
             <span className="text-[var(--color-text-muted)] font-normal" aria-hidden="true">
               {t('dashboard.variation.vsPrevious')}

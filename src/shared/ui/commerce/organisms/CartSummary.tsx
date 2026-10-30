@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, ArrowRight } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { Money } from '../../../commerce/types';
 import { Button } from '../../atoms/Button';
 import { useTranslation } from '@/shared/i18n';
@@ -25,7 +25,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-xs flex flex-col gap-6 sticky top-24">
       <h2 className="font-extrabold text-xl text-[var(--color-text)] border-b pb-4 flex items-center gap-2">
-        <ShoppingCart className="w-5 h-5 text-[var(--color-primary)]" />
+        <Icon size={20} name="ShoppingCart" className="w-5 h-5 text-[var(--color-primary)]" />
         <span>{t('storefront.cart.summaryTitle')}</span>
       </h2>
 
@@ -71,7 +71,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
           className="w-full py-4 text-base font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
         >
           <span>{t('storefront.cart.checkout')}</span>
-          <ArrowRight className="w-5 h-5" />
+          <Icon name="ArrowRight" size={20} />
         </Button>
       </div>
     </div>

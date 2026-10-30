@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Card } from '@/shared/ui';
+import { Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { analytics } from '@/shared/analytics';
-import { AlertCircle } from 'lucide-react';
 import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
 import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
 import { useAuth } from '../model/AuthContext';
@@ -124,7 +123,7 @@ export const Register = () => {
 
         {error && (
           <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Icon name="CircleAlert" className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}

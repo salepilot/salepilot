@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStoreConfig } from '../../../commerce/hooks';
 import { policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
+import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import { FOOTER_LINK_CLASS } from './storeFooter.styles';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -33,6 +34,7 @@ export const StoreFooter: React.FC = () => {
     <li key={label}>
       <a href={href} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK_CLASS}>
         {t(label)}
+        <Icon name="ExternalLink" size="xs" className="ml-1 inline-block align-text-top" />
         <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
       </a>
     </li>

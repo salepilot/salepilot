@@ -1,8 +1,7 @@
 import React from 'react';
-import { Lock, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSubscription } from './SubscriptionContext';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PLANS_PATH, REQUIRED_PLAN } from './entitlements.constants';
 
@@ -32,10 +31,10 @@ export const Gate: React.FC<GateProps> = ({ feature, requiredPlan = REQUIRED_PLA
       aria-label={t('entitlements.gate.region')}
       className="p-6 rounded-2xl border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-center flex flex-col items-center justify-center space-y-3"
     >
-      <Lock className="w-6 h-6 text-[var(--color-primary)]" aria-hidden="true" />
+      <Icon name="Lock" className="w-6 h-6 text-[var(--color-primary)]" />
       <div className="space-y-1 max-w-md">
         <p className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          <Icon name="Sparkles" className="w-3.5 h-3.5" />
           <span>{t('entitlements.gate.included', { plan: planLabel })}</span>
         </p>
         <h3 className="text-base font-bold text-[var(--color-text)]">{t('entitlements.gate.title')}</h3>

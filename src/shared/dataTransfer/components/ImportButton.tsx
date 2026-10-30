@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Upload } from 'lucide-react';
-import { AlertBanner, Badge, Button, Checkbox, Dialog, Skeleton } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Checkbox, Dialog, Skeleton, Icon } from '@/shared/ui';
 import { ApiError, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useSession } from '@/shared/session';
@@ -94,7 +93,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
   return (
     <>
       <Button variant="outline" onClick={() => setIsOpen(true)} disabled={!isOnline} className={className}>
-        <Upload size={16} aria-hidden="true" className="mr-1.5" /> {t('dataTransfer.import.button')}
+        <Icon name="Upload" size={16} className="mr-1.5" /> {t('dataTransfer.import.button')}
       </Button>
       <Dialog isOpen={isOpen} onClose={close} maxWidth="md" title={t('dataTransfer.import.title', { entity: t(ENTITY_LABEL[entity]) })} description={t('dataTransfer.import.desc')}>
         <div className="space-y-4" aria-live="polite">
@@ -118,7 +117,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
           <input type="file" ref={fileInputRef} accept={CSV_ACCEPT} onChange={handleFile} className="hidden" tabIndex={-1} aria-hidden="true" />
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button onClick={() => fileInputRef.current?.click()} isLoading={createImport.isPending} disabled={!isOnline || isWorking || (needsAuthorization && !authorized)}>
-              <Upload size={16} aria-hidden="true" className="mr-1.5" /> {t('dataTransfer.import.chooseFile')}
+              <Icon name="Upload" size={16} className="mr-1.5" /> {t('dataTransfer.import.chooseFile')}
             </Button>
             {template && (
               <Button variant="outline" onClick={() => downloadCsv(template.filename, template.build())}>

@@ -2,8 +2,7 @@ import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { Phone, Tag } from 'lucide-react';
-import { Badge } from '@/shared/ui';
+import { Badge, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
 import type { ConversationViewModel } from '../api/mappers';
@@ -35,14 +34,14 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
             {t('contacts.detail.info_title')}
           </h3>
           <div className="flex items-center gap-3 text-sm">
-            <Phone size={14} aria-hidden="true" className="text-[var(--color-text-subtle)]" />
+            <Icon name="Phone" size={14} className="text-[var(--color-text-subtle)]" />
             <div className="flex-1">
               <p className="text-[11px] text-[var(--color-text-muted)] font-medium">{t('conversations.contactPanel.phone')}</p>
               <MaskedValue value={conversation.contactPhone} type="phone" isMasked={!canSeeFullPii} />
             </div>
           </div>
           <div className="flex items-start gap-3 text-sm">
-            <Tag size={14} aria-hidden="true" className="text-[var(--color-text-subtle)] mt-0.5" />
+            <Icon name="Tag" size={14} className="text-[var(--color-text-subtle)] mt-0.5" />
             <div className="flex-1">
               <p className="text-[11px] text-[var(--color-text-muted)] font-medium">{t('conversations.contactPanel.tags')}</p>
               {conversation.tags.length > 0 ? (

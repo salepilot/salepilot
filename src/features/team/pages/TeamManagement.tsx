@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { UserPlus, ShieldAlert } from 'lucide-react';
-import { Button, Skeleton, ErrorState, EmptyState, useToast } from '@/shared/ui';
+import { Button, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { getRequestId } from '@/shared/api/errors';
@@ -92,7 +91,7 @@ export const TeamManagement = () => {
       <div className="max-w-5xl mx-auto">
         <div role="alert" className="flex flex-col items-center justify-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
           <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-full mb-3">
-            <ShieldAlert size={28} aria-hidden="true" />
+            <Icon name="ShieldAlert" size={28} />
           </div>
           <h1 className="text-lg font-bold text-[var(--color-text)]">{t('team.forbiddenTitle')}</h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">{t('team.forbiddenDesc')}</p>
@@ -144,7 +143,7 @@ export const TeamManagement = () => {
 
         {canManageTeam && (
           <Button variant="primary" onClick={() => setIsInviteOpen(true)} className="w-full sm:w-auto">
-            <UserPlus size={16} aria-hidden="true" /> <span>{t('team.invite')}</span>
+            <Icon name="UserPlus" size={16} /> <span>{t('team.invite')}</span>
           </Button>
         )}
       </div>

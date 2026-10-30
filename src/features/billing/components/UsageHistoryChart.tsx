@@ -1,6 +1,5 @@
 import React from 'react';
-import { BarChart3, Table as TableIcon, Activity } from 'lucide-react';
-import { Card, Button, EmptyState, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui';
+import { Card, Button, EmptyState, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Icon } from '@/shared/ui';
 import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
 import { usePersistentSelection } from '@/shared/hooks';
 import { USAGE_VIEW_STORAGE_KEY, USAGE_VIEW_MODES, USAGE_VIEW_DEFAULT } from '../api/billing.constants';
@@ -35,17 +34,17 @@ export const UsageHistoryChart: React.FC<UsageHistoryChartProps> = ({ items }) =
         {items.length > 0 && (
           <div role="group" aria-label={t('billing.viewMode')} className="flex items-center gap-1 bg-[var(--color-surface-subtle)] p-1 rounded-xl">
             <Button variant={viewMode === 'chart' ? 'primary' : 'ghost'} size="sm" aria-pressed={viewMode === 'chart'} onClick={() => setViewMode('chart')} className="text-xs min-h-11 px-3">
-              <BarChart3 size={14} aria-hidden="true" className="mr-1" /> {t('billing.chartView')}
+              <Icon name="ChartColumn" size={14} className="mr-1" /> {t('billing.chartView')}
             </Button>
             <Button variant={viewMode === 'table' ? 'primary' : 'ghost'} size="sm" aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')} className="text-xs min-h-11 px-3">
-              <TableIcon size={14} aria-hidden="true" className="mr-1" /> {t('billing.tableView')}
+              <Icon name="Table" size={14} aria-hidden="true" className="mr-1" /> {t('billing.tableView')}
             </Button>
           </div>
         )}
       </div>
 
       {items.length === 0 ? (
-        <EmptyState icon={<Activity size={24} aria-hidden="true" />} title={t('billing.noUsageTitle')} description={t('billing.noUsageDesc')} />
+        <EmptyState icon={<Icon name="Activity" size={24} />} title={t('billing.noUsageTitle')} description={t('billing.noUsageDesc')} />
       ) : viewMode === 'chart' ? (
         <ul className="h-48 flex items-end gap-2 sm:gap-4 border-b border-[var(--color-border)] pb-2">
           {items.map((item) => (

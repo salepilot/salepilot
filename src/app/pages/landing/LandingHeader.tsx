@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
-import { BrandLogo } from '@/shared/ui';
+import { BrandLogo, Icon, IconButton } from '@/shared/ui';
 
 export const LandingHeader = () => {
   const { t } = useTranslation();
@@ -73,18 +72,18 @@ export const LandingHeader = () => {
           {/* Zone 3: Single primary action & utility controls */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Theme Toggle Button */}
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
               onClick={toggleTheme}
               aria-label={resolvedTheme === 'dark' ? t('marketing.themeToggleLight') : t('marketing.themeToggleDark')}
-              className="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              title={resolvedTheme === 'dark' ? t('marketing.themeToggleLight') : t('marketing.themeToggleDark')}
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="h-5 w-5 text-amber-400" />
+                <Icon size={20} name="Sun" className="h-5 w-5 text-amber-400" />
               ) : (
-                <Moon className="h-5 w-5 text-slate-600" />
+                <Icon size={20} name="Moon" className="h-5 w-5 text-slate-600" />
               )}
-            </button>
+            </IconButton>
 
             {/* Login Link */}
             <a
@@ -103,15 +102,16 @@ export const LandingHeader = () => {
             </a>
 
             {/* Mobile Menu Trigger */}
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
-              className="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] p-2.5 text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] lg:hidden"
+              title={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
+              className="lg:hidden"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+              {mobileMenuOpen ? <Icon size={20} name="X" className="h-5 w-5" /> : <Icon size={20} name="Menu" className="h-5 w-5" />}
+            </IconButton>
           </div>
         </div>
 

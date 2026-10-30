@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, Button } from '@/shared/ui';
+import { Dialog, Button, Icon } from '@/shared/ui';
 import { apiEvents, type PaymentRequiredDetails } from '@/shared/api';
-import { Sparkles, ArrowRight } from 'lucide-react';
 import { analytics } from '@/shared/analytics';
 import { useTranslation } from '@/shared/i18n';
 import { DEFAULT_PAYMENT_REASON, PLANS_PATH, PLAN_EVENTS } from './entitlements.constants';
@@ -40,7 +39,7 @@ export const UpgradePrompt: React.FC = () => {
     <Dialog isOpen={details !== null} onClose={close} title={title} description={details?.message || t('entitlements.upgrade.defaultMessage')}>
       <div className="space-y-4 py-2">
         <div className="p-4 bg-[var(--color-primary-light)] rounded-2xl flex items-start gap-3">
-          <Sparkles className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+          <Icon name="Sparkles" className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
           <div className="text-xs text-[var(--color-text)] space-y-1">
             <p className="font-bold">{t('entitlements.upgrade.lead')}</p>
             <p className="text-[var(--color-text-muted)]">
@@ -61,7 +60,7 @@ export const UpgradePrompt: React.FC = () => {
           </Button>
           <Button variant="primary" size="sm" onClick={goToPlans} className="flex items-center gap-1.5">
             <span>{t('entitlements.upgrade.viewPlans')}</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <Icon name="ArrowRight" className="w-3.5 h-3.5" />
           </Button>
         </div>
       </div>

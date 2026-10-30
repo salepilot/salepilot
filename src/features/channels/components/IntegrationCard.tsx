@@ -1,16 +1,6 @@
 import React, { useState } from 'react';
 import type { IntegrationViewModel } from '../api/mappers';
-import { Card, Badge, Button, Dialog } from '@/shared/ui';
-import {
-  ShoppingBag,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  Clock,
-  Unplug,
-  Database,
-} from 'lucide-react';
+import { Card, Badge, Button, Dialog, Icon } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { INTEGRATION_STATUSES } from '../channels.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -62,11 +52,11 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const renderProviderIcon = () => {
     switch (integration.provider) {
       case 'shopify':
-        return <ShoppingBag aria-hidden="true" size={20} className="text-emerald-600" />;
+        return <Icon name="ShoppingBag" size={20} className="text-emerald-600" />;
       case 'woocommerce':
-        return <ShoppingBag aria-hidden="true" size={20} className="text-purple-600" />;
+        return <Icon name="ShoppingBag" size={20} className="text-purple-600" />;
       case 'custom_webhook':
-        return <Database aria-hidden="true" size={20} className="text-indigo-600" />;
+        return <Icon name="Database" size={20} className="text-indigo-600" />;
     }
   };
 
@@ -74,27 +64,27 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
     if (integration.status === 'connected') {
       return (
         <Badge variant="success" className="gap-1 text-xs">
-          <CheckCircle2 size={12} /> {t('settings.integrationCard.connected')}
+          <Icon name="CircleCheck" size={12} /> {t('settings.integrationCard.connected')}
         </Badge>
       );
     }
     if (integration.status === INTEGRATION_STATUSES.syncing || isSyncing) {
       return (
         <Badge variant="info" className="gap-1 text-xs">
-          <RefreshCw size={12} className="animate-spin" /> {t('settings.integrationCard.syncing')}
+          <Icon name="RefreshCw" size={12} className="animate-spin" /> {t('settings.integrationCard.syncing')}
         </Badge>
       );
     }
     if (integration.status === INTEGRATION_STATUSES.syncError) {
       return (
         <Badge variant="danger" className="gap-1 text-xs">
-          <AlertTriangle size={12} /> {t('settings.integrationCard.syncError')}
+          <Icon name="TriangleAlert" size={12} /> {t('settings.integrationCard.syncError')}
         </Badge>
       );
     }
     return (
       <Badge variant="neutral" className="gap-1 text-xs">
-        <XCircle size={12} /> {t('settings.integrationCard.disconnected')}
+        <Icon name="CircleX" size={12} /> {t('settings.integrationCard.disconnected')}
       </Badge>
     );
   };
@@ -118,14 +108,14 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
 
       {integration.status === INTEGRATION_STATUSES.syncError && (
         <div className="p-3 bg-[var(--color-danger-bg)] border border-red-200 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
-          <AlertTriangle size={15} className="text-[var(--color-danger)] shrink-0" />
+          <Icon name="TriangleAlert" size={15} className="text-[var(--color-danger)] shrink-0" />
           <span>{t('settings.integrationCard.syncFailure')}</span>
         </div>
       )}
 
       <div className="p-3 bg-[var(--color-surface-subtle)]/80 rounded-xl flex items-center justify-between text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
         <span className="flex items-center gap-1.5">
-          <Clock size={13} className="text-[var(--color-text-subtle)]" />
+          <Icon name="Clock" size={13} className="text-[var(--color-text-subtle)]" />
           <span>{t('settings.integrationCard.lastSync')}</span>
         </span>
         <span className="font-medium text-[var(--color-text)]">
@@ -147,7 +137,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 disabled={isActionLoading || isSyncing}
                 className="text-xs py-1.5 text-red-700 border-red-200 hover:bg-[var(--color-danger-bg)]"
               >
-                <Unplug size={13} className="mr-1" />
+                <Icon name="Unplug" size={13} className="mr-1" />
                 <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
             )}
@@ -159,7 +149,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               isLoading={isActionLoading || isSyncing}
               className="text-xs py-1.5 gap-1"
             >
-              <RefreshCw size={13} />
+              <Icon name="RefreshCw" size={13} />
               <span>{t('settings.integrationCard.syncNow')}</span>
             </Button>
           </>

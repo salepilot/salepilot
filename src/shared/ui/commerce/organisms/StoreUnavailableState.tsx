@@ -1,5 +1,5 @@
 import React from 'react';
-import { Store } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import { STORE_UNAVAILABLE_HEADING_CLASS } from './storeUnavailableState.styles';
 
@@ -33,7 +33,7 @@ export const StoreUnavailableState: React.FC<StoreUnavailableStateProps> = ({
         aria-hidden="true"
         className="w-20 h-20 mx-auto rounded-full bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] flex items-center justify-center"
       >
-        <Store className="w-10 h-10" />
+        <Icon name="Store" size={40} />
       </div>
       {React.createElement(
         headingLevel,

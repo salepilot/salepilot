@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { Button } from '../../atoms/Button';
 import { useTranslation } from '@/shared/i18n';
 import { BUTTON_VARIANT } from './addToCart.constants';
@@ -46,17 +46,17 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         <span className={`flex items-center justify-center gap-2 ${isLoading ? 'opacity-0' : 'opacity-100'}`}>
           {isSuccess ? (
             <>
-              <Check aria-hidden="true" className="w-5 h-5" />
+              <Icon name="Check" size={20} />
               {t('storefront.ui.added')}
             </>
           ) : isError ? (
             <>
-              <AlertCircle aria-hidden="true" className="w-5 h-5" />
+              <Icon name="CircleAlert" size={20} />
               {t('storefront.ui.addError')}
             </>
           ) : (
             <>
-              {!hideIcon && <ShoppingCart aria-hidden="true" className="w-5 h-5" />}
+              {!hideIcon && <Icon name="ShoppingCart" size={20} />}
               {t('storefront.ui.addToCart')}
             </>
           )}
@@ -64,7 +64,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Icon size={20} name="LoaderCircle" className="w-5 h-5 animate-spin" />
           </div>
         )}
       </Button>

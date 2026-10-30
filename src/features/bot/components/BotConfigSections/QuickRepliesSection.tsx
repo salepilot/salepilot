@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import type { FieldErrors, Control } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import type { BotConfigFormValues } from '../../model/validation';
-import { FormField, Input, Button, Badge, Card } from '@/shared/ui';
+import { FormField, Input, Button, Badge, Card, type IconName, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { Plus, Trash2, CheckCircle2, Clock, XCircle, FileText } from 'lucide-react';
 import type { WhatsAppTemplateItem } from '../../api/mappers';
 import { botFieldProps } from '../../model/botFields.constants';
 
@@ -17,10 +16,10 @@ interface QuickRepliesSectionProps {
 
 const SHORTCUT_PREFIX = '/';
 
-const TEMPLATE_STATUS: Record<WhatsAppTemplateItem['status'], { label: TranslationKey; variant: 'success' | 'warning' | 'danger'; Icon: typeof CheckCircle2 }> = {
-  approved: { label: 'botForm.replies.approved', variant: 'success', Icon: CheckCircle2 },
-  pending: { label: 'botForm.replies.pending', variant: 'warning', Icon: Clock },
-  rejected: { label: 'botForm.replies.rejected', variant: 'danger', Icon: XCircle },
+const TEMPLATE_STATUS: Record<WhatsAppTemplateItem['status'], { label: TranslationKey; variant: 'success' | 'warning' | 'danger'; Icon: IconName }> = {
+  approved: { label: 'botForm.replies.approved', variant: 'success', Icon: 'CircleCheck' },
+  pending: { label: 'botForm.replies.pending', variant: 'warning', Icon: 'Clock' },
+  rejected: { label: 'botForm.replies.rejected', variant: 'danger', Icon: 'CircleX' },
 };
 
 export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ control, readOnly = false }) => {
@@ -72,7 +71,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                     }}
                     className="text-xs gap-1"
                   >
-                    <Plus size={14} aria-hidden="true" />
+                    <Icon name="Plus" size={14} />
                     <span>{t('botForm.replies.add')}</span>
                   </Button>
                 </div>
@@ -87,14 +86,15 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                     <span className="text-[var(--color-text)] truncate">{reply.text}</span>
                   </div>
                   {!readOnly && (
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="ghost"
                       onClick={() => onChange(value.filter((_, position) => position !== index))}
-                      className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] shrink-0"
+                      className="shrink-0"
                       aria-label={t('botForm.replies.removeAria', { shortcut: reply.shortcut })}
+                      title={t('botForm.replies.removeAria', { shortcut: reply.shortcut })}
                     >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
+                      <Icon name="Trash2" size={16} />
+                    </IconButton>
                   )}
                 </li>
               ))}
@@ -111,7 +111,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
           <div className="space-y-3 pt-4 border-t border-[var(--color-border)]">
             <div>
               <h3 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
-                <FileText size={16} aria-hidden="true" className="text-[var(--color-success-text)]" />
+                <Icon name="FileText" size={16} className="text-[var(--color-success-text)]" />
                 <span>{t('botForm.replies.templatesTitle')}</span>
               </h3>
               <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.replies.templatesDesc')}</p>
@@ -132,7 +132,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                       <p className="text-xs text-[var(--color-text-muted)] line-clamp-2">{template.content}</p>
                     </div>
                     <Badge variant={status.variant} className="gap-1 text-xs shrink-0">
-                      <status.Icon size={12} aria-hidden="true" /> {t(status.label)}
+                      <Icon name={status.Icon} size={12} /> {t(status.label)}
                     </Badge>
                   </li>
                 );

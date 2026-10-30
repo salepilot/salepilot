@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, X } from 'lucide-react';
-import { Badge, Button, Input } from '@/shared/ui';
+import { Badge, Button, Input, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface TagListFieldProps {
@@ -44,7 +43,7 @@ export const TagListField: React.FC<TagListFieldProps> = ({ values, onChange, pl
             className="text-xs"
           />
           <Button type="button" variant="outline" size="sm" onClick={add} className="text-xs gap-1 shrink-0">
-            <Plus size={14} aria-hidden="true" />
+            <Icon name="Plus" size={14} />
             <span>{addLabel ?? t('botForm.tagList.add')}</span>
           </Button>
         </div>
@@ -56,14 +55,15 @@ export const TagListField: React.FC<TagListFieldProps> = ({ values, onChange, pl
             <Badge variant="info" className="text-xs py-1 px-2.5 flex items-center gap-1.5">
               <span>{value}</span>
               {!readOnly && (
-                <button
-                  type="button"
+                <IconButton
+                  variant="ghost"
                   onClick={() => onChange(values.filter((item) => item !== value))}
-                  className="inline-flex items-center justify-center min-h-6 min-w-6 rounded-full"
+                  className="-my-3 -mr-2.5"
                   aria-label={t('botForm.tagList.removeAria', { value })}
+                  title={t('botForm.tagList.removeAria', { value })}
                 >
-                  <X size={13} aria-hidden="true" />
-                </button>
+                  <Icon name="X" size={14} />
+                </IconButton>
               )}
             </Badge>
           </li>

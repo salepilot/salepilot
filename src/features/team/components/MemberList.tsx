@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, UserX } from 'lucide-react';
-import { Button, Card, Badge, Avatar } from '@/shared/ui';
+import { Button, Card, Badge, Avatar, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamMemberViewModel } from '../api/mappers';
@@ -47,7 +46,7 @@ export const MemberList: React.FC<MemberListProps> = ({
           )}
         </div>
         <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1 mt-0.5 min-w-0">
-          <Mail size={12} aria-hidden="true" className="shrink-0" />
+          <Icon name="Mail" size={12} className="shrink-0" />
           <span className="truncate">{member.email}</span>
         </p>
       </div>
@@ -130,15 +129,15 @@ export const MemberList: React.FC<MemberListProps> = ({
                 <td className="py-3.5 px-4 text-xs text-[var(--color-text-muted)]">{formatDate(member.joinedAt)}</td>
                 {canManage && (
                   <td className="py-3.5 px-4 text-right">
-                    <Button
+                    <IconButton
                       variant="ghost"
-                      size="sm"
                       onClick={() => setMemberToRemove(member)}
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.members.removeAria', { name: member.name })}
+                      title={t('team.members.removeAria', { name: member.name })}
                     >
-                      <UserX size={16} aria-hidden="true" />
-                    </Button>
+                      <Icon name="UserX" size={16} />
+                    </IconButton>
                   </td>
                 )}
               </tr>
@@ -172,7 +171,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                     className="text-[var(--color-danger)]"
                     aria-label={t('team.members.removeAria', { name: member.name })}
                   >
-                    <UserX size={14} className="mr-1" aria-hidden="true" /> {t('team.members.remove')}
+                    <Icon name="UserX" size={14} className="mr-1" /> {t('team.members.remove')}
                   </Button>
                 </div>
               )}

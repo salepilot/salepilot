@@ -1,8 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, LayoutGrid, List } from 'lucide-react';
-import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { orderKeys } from '../api/queryKeys';
@@ -53,7 +52,7 @@ export const Orders: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-            <ShoppingBag aria-hidden="true" className="text-[var(--color-primary)]" size={24} />
+            <Icon name="ShoppingBag" className="text-[var(--color-primary)]" size={24} />
             <span>{t('orders.managementTitle')}</span>
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('orders.managementSubtitle')}</p>
@@ -72,24 +71,24 @@ export const Orders: React.FC = () => {
         </span>
 
         <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
-          <Button
+          <IconButton
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-            size="sm"
             aria-pressed={viewMode === 'table'}
             aria-label={t('contacts.viewTable')}
+            title={t('contacts.viewTable')}
             onClick={() => setViewMode('table')}
           >
-            <List aria-hidden="true" size={16} />
-          </Button>
-          <Button
+            <Icon name="List" size={16} />
+          </IconButton>
+          <IconButton
             variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-            size="sm"
             aria-pressed={viewMode === 'cards'}
             aria-label={t('contacts.viewCards')}
+            title={t('contacts.viewCards')}
             onClick={() => setViewMode('cards')}
           >
-            <LayoutGrid aria-hidden="true" size={16} />
-          </Button>
+            <Icon name="LayoutGrid" size={16} />
+          </IconButton>
         </div>
       </div>
 

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import { Button, Dialog, PaymentCheckoutModal, useToast } from '@/shared/ui';
+import { Button, Dialog, PaymentCheckoutModal, useToast, Icon } from '@/shared/ui';
 import { newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation, formatDate } from '@/shared/i18n';
@@ -59,7 +58,7 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
         </Dialog>
       )}
       <Button variant="primary" size="sm" onClick={open} className="w-full sm:w-auto text-xs">
-        <Sparkles size={14} aria-hidden="true" className="mr-1.5" /> {t('billing.changePlanTo', { plan: target.name })}
+        <Icon name="Sparkles" size={14} className="mr-1.5" /> {t('billing.changePlanTo', { plan: target.name })}
       </Button>
     </>
   );

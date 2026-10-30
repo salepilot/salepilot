@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderOpen } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { Card } from '../../atoms/Card';
 import { useTranslation } from '@/shared/i18n';
 
@@ -20,7 +20,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ name, count, onClick
       onClick={onClick}
       className={`p-4 text-center flex flex-col items-center gap-2 bg-[var(--color-surface-subtle)] hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] group ${className}`}
     >
-      <FolderOpen aria-hidden="true" className="w-7 h-7 text-[var(--color-primary)] group-hover:scale-110 transition-transform" />
+      <Icon size={28} name="FolderOpen" className="w-7 h-7 text-[var(--color-primary)] group-hover:scale-110 transition-transform" />
       <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{name}</span>
       <span className="text-xs text-[var(--color-text-subtle)]">{t('storefront.home.itemsCount', { count })}</span>
     </Card>

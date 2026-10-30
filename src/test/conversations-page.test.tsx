@@ -110,6 +110,29 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       });
     });
 
+    it('abre los filtros en un popover anclado en escritorio y los cierra con Escape', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      renderAt('/conversations');
+
+      const filtersButton = await screen.findByRole('button', { name: 'Filtros' });
+      fireEvent.click(filtersButton);
+
+      expect(await screen.findByRole('dialog', { name: 'Filtros de conversaciones' })).toBeInTheDocument();
+      expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Filtros de conversaciones' })).toBeNull();
+      });
+      expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('shows the error with request id and retries', async () => {
       server.use(
         http.get('/api/v1/conversations', () => HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_conv_1' }, { status: 500 })),

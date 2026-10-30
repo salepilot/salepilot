@@ -1,6 +1,5 @@
 import React from 'react';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { Badge } from '@/shared/ui';
+import { Badge, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
@@ -13,7 +12,7 @@ interface ConversationListItemProps {
 
 export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, isActive, onClick }) => {
   const { t } = useTranslation();
-  const LastMessageIcon = conversation.lastMessageDirection === 'inbound' ? ArrowDownLeft : ArrowUpRight;
+  const isInbound = conversation.lastMessageDirection === 'inbound';
 
   return (
     <button
@@ -39,7 +38,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
         </div>
 
         <div className="mb-2 flex items-center gap-1.5">
-          <LastMessageIcon size={13} aria-hidden="true" className="shrink-0 text-[var(--color-text-subtle)]" />
+          <Icon name={isInbound ? 'ArrowDownLeft' : 'ArrowUpRight'} size={13} className="shrink-0 text-[var(--color-text-subtle)]" />
           <span className="sr-only">
             {t(conversation.lastMessageDirection === 'inbound' ? 'conversations.messages.incoming' : 'conversations.messages.outgoing')}
           </span>

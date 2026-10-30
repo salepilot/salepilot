@@ -1,8 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Check, CheckCheck, Info, MessageSquare, Package, Play, Send, ShoppingBag, Sparkles, Users } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { BrandLogo } from '@/shared/ui';
+import { BrandLogo, Icon } from '@/shared/ui';
 
 export const PlatformPreview = () => {
   const { t } = useTranslation();
@@ -31,7 +30,6 @@ export const PlatformPreview = () => {
   const steps = [
     {
       id: 'lead',
-      sidebarIcon: MessageSquare,
       badgeText: t('marketing.flowStep0Title') || 'Lead entrante',
       badgeColor: 'bg-amber-500 text-white',
       senderName: 'Sofía Gómez (Lead WhatsApp)',
@@ -43,7 +41,6 @@ export const PlatformPreview = () => {
     },
     {
       id: 'catalog',
-      sidebarIcon: Package,
       badgeText: t('marketing.flowStep1Title') || 'Catálogo recomendado',
       badgeColor: 'bg-blue-600 text-white',
       senderName: 'SalePilot Bot / Asesor',
@@ -55,7 +52,6 @@ export const PlatformPreview = () => {
     },
     {
       id: 'order',
-      sidebarIcon: ShoppingBag,
       badgeText: t('marketing.flowStep2Title') || 'Aceptación de pedido',
       badgeColor: 'bg-purple-600 text-white',
       senderName: 'Sofía Gómez',
@@ -67,7 +63,6 @@ export const PlatformPreview = () => {
     },
     {
       id: 'success',
-      sidebarIcon: Check,
       badgeText: t('marketing.flowStep3Title') || '¡Compra exitosa!',
       badgeColor: 'bg-emerald-600 text-white',
       senderName: 'Sistema SalePilot',
@@ -217,19 +212,19 @@ export const PlatformPreview = () => {
             </div>
             <nav className="space-y-1 text-xs font-medium text-[var(--color-text-muted)]">
               <div className="flex w-full items-center gap-2 rounded-lg bg-[var(--color-primary-light)] px-2.5 py-2 font-bold text-[var(--color-primary)] shadow-xs">
-                <MessageSquare aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <Icon size={16} name="MessageSquare" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewConversations')}</span>
               </div>
               <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
-                <Package aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <Icon size={16} name="Package" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewCatalog')}</span>
               </div>
               <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
-                <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <Icon size={16} name="ShoppingBag" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewOrders')}</span>
               </div>
               <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:text-[var(--color-text)]">
-                <Users aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <Icon size={16} name="Users" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewTeam')}</span>
               </div>
             </nav>
@@ -238,7 +233,7 @@ export const PlatformPreview = () => {
           <div className="flex min-w-0 flex-col gap-3.5 bg-[var(--color-surface-subtle)] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3 shrink-0">
               <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-xs ${stepData.badgeColor} transition-all duration-300`}>
-                <Sparkles className="h-3.5 w-3.5" />
+                <Icon size={14} name="Sparkles" className="h-3.5 w-3.5" />
                 {stepData.badgeText}
               </span>
               <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-text-muted)] border border-[var(--color-border)]">
@@ -254,7 +249,7 @@ export const PlatformPreview = () => {
                   showSuccessOverlay ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
                 }`}>
                   <div className="relative flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/30">
-                    <Check className="h-8 w-8 sm:h-10 sm:w-10 stroke-[3]" />
+                    <Icon size={40} name="Check" className="h-8 w-8 sm:h-10 sm:w-10 stroke-[3]" />
                     <span className="absolute -inset-1 rounded-full border-2 border-emerald-400 animate-ping opacity-40" />
                   </div>
                   <span className="mt-2 text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 tracking-wide">
@@ -275,7 +270,7 @@ export const PlatformPreview = () => {
                 >
                   <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-primary)]/40 shadow-2xl group-hover:scale-105 transition-transform">
                     <div className="relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-[var(--color-primary)]/30 group-hover:bg-[var(--color-primary-hover)] transition-colors">
-                      <Play className="h-7 w-7 sm:h-8 sm:w-8 ml-1 fill-white" />
+                      <Icon size={32} name="Play" className="h-7 w-7 sm:h-8 sm:w-8 ml-1 fill-white" />
                     </div>
                     <span className="mt-2.5 text-xs sm:text-sm font-bold text-[var(--color-text)]">
                       Ver animación de nuevo
@@ -290,7 +285,7 @@ export const PlatformPreview = () => {
               <div ref={chatContainerRef} className="h-[17.5rem] min-h-[17.5rem] max-h-[17.5rem] p-4 sm:p-5 overflow-y-auto space-y-3.5">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
                   <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
-                    <MessageSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    <Icon size={14} name="MessageSquare" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     Chat en vivo • Sofía Gómez
                   </span>
                   <span>Canal WhatsApp</span>
@@ -335,20 +330,20 @@ export const PlatformPreview = () => {
                             <span>{msg.message}</span>
                             {msg.id === 'success' && (
                               <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                                <Check className="h-4 w-4" />
+                                <Icon size={16} name="Check" className="h-4 w-4" />
                                 ¡Pago verificado y pedido #3049 despachado con éxito! 🎉
                               </div>
                             )}
                             <span className="float-right -mb-1 ml-3 mt-1 inline-flex items-center gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
                               <span>{stepTime}</span>
                               {checkStatus === 'sending' && (
-                                <Check aria-hidden="true" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                                <Icon size={14} name="Check" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                               )}
                               {checkStatus === 'delivered' && (
-                                <CheckCheck aria-hidden="true" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                               )}
                               {checkStatus === 'read' && (
-                                <CheckCheck aria-hidden="true" className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
+                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
                               )}
                             </span>
                           </div>
@@ -404,13 +399,13 @@ export const PlatformPreview = () => {
                     : 'bg-[var(--color-primary-light)] text-[var(--color-primary)] opacity-80'
                 }`}
               >
-                <Send className="h-4 w-4" />
+                <Icon size={16} name="Send" className="h-4 w-4" />
               </button>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1 shrink-0">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
-                <Bot className="h-4 w-4" />
+                <Icon size={16} name="Bot" className="h-4 w-4" />
                 {!isPlaying 
                   ? 'Animación finalizada' 
                   : currentStep === 3 
@@ -427,7 +422,7 @@ export const PlatformPreview = () => {
         </div>
       </div>
       <p className="mt-3 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 px-2">
-        <Info className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+        <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
         <span>{t('marketing.flowDisclaimer')}</span>
       </p>
     </figure>

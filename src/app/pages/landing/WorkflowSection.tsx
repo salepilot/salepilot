@@ -1,4 +1,5 @@
-import { MessageSquare, Package, ShoppingBag } from 'lucide-react';
+import { Icon } from '@/shared/ui';
+import { LANDING_ICONS } from './landingIcons.constants';
 import { useTranslation } from '@/shared/i18n';
 
 export const WorkflowSection = () => {
@@ -7,19 +8,19 @@ export const WorkflowSection = () => {
   const steps = [
     {
       number: '01',
-      icon: MessageSquare,
+      icon: LANDING_ICONS.chat,
       title: t('marketing.stepConversations'),
       description: t('marketing.stepConversationsDescription'),
     },
     {
       number: '02',
-      icon: Package,
+      icon: LANDING_ICONS.catalog,
       title: t('marketing.stepCatalog'),
       description: t('marketing.stepCatalogDescription'),
     },
     {
       number: '03',
-      icon: ShoppingBag,
+      icon: LANDING_ICONS.orders,
       title: t('marketing.stepOrders'),
       description: t('marketing.stepOrdersDescription'),
     },
@@ -42,7 +43,6 @@ export const WorkflowSection = () => {
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {steps.map((st) => {
-            const Icon = st.icon;
             return (
               <article
                 key={st.number}
@@ -51,7 +51,7 @@ export const WorkflowSection = () => {
                 <div>
                   <div className="flex items-center justify-between mb-6">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold">
-                      <Icon className="h-6 w-6" />
+                      <Icon name={st.icon} size={24} />
                     </span>
                     <span className="text-3xl font-black font-mono text-[var(--color-text-subtle)]/40 group-hover:text-[var(--color-primary)]/60 transition-colors">
                       {st.number}

@@ -1,6 +1,5 @@
 import React from 'react';
-import { Check, X } from 'lucide-react';
-import { Card } from '@/shared/ui';
+import { Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { can, type PermissionAction } from '@/shared/permissions';
@@ -33,9 +32,9 @@ export const PermissionsMatrix: React.FC = () => {
     return (
       <span className="inline-flex items-center gap-1 text-xs">
         {allowed ? (
-          <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)]" />
+          <Icon name="Check" size={14} className="text-[var(--color-success-text)]" />
         ) : (
-          <X size={14} aria-hidden="true" className="text-[var(--color-text-muted)]" />
+          <Icon name="X" size={14} className="text-[var(--color-text-muted)]" />
         )}
         <span>{actionLabel}</span>
         <span className="sr-only">{allowed ? t('team.permissions.yes') : t('team.permissions.no')}</span>

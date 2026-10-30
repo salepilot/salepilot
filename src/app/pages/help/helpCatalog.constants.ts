@@ -1,26 +1,4 @@
-import {
-  ArrowDownUp,
-  Bot,
-  Clock,
-  FileText,
-  Gauge,
-  Globe,
-  HardDrive,
-  ListChecks,
-  MessageSquare,
-  Package,
-  Plug,
-  Rocket,
-  ShieldCheck,
-  ShoppingCart,
-  Sliders,
-  Sparkles,
-  Store,
-  Upload,
-  UserCog,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import type { IconName } from '@/shared/ui';
 import type { UserRole } from '@/shared/entitlements';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { panelPath } from '@/shared/navigation';
@@ -37,7 +15,7 @@ export interface HelpCategory {
   id: HelpCategoryId;
   titleKey: TranslationKey;
   descriptionKey: TranslationKey;
-  icon: LucideIcon;
+  icon: IconName;
 }
 
 export interface HelpLink {
@@ -48,7 +26,7 @@ export interface HelpLink {
 export interface HelpArticle {
   id: string;
   categoryId: HelpCategoryId;
-  icon: LucideIcon;
+  icon: IconName;
   titleKey: TranslationKey;
   summaryKey: TranslationKey;
   stepKeys: readonly TranslationKey[];
@@ -66,43 +44,43 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
     id: 'start',
     titleKey: 'help.categories.start.title',
     descriptionKey: 'help.categories.start.description',
-    icon: Rocket,
+    icon: 'Rocket',
   },
   {
     id: 'conversations',
     titleKey: 'help.categories.conversations.title',
     descriptionKey: 'help.categories.conversations.description',
-    icon: MessageSquare,
+    icon: 'MessageSquare',
   },
   {
     id: 'catalog',
     titleKey: 'help.categories.catalog.title',
     descriptionKey: 'help.categories.catalog.description',
-    icon: Package,
+    icon: 'Package',
   },
   {
     id: 'bot',
     titleKey: 'help.categories.bot.title',
     descriptionKey: 'help.categories.bot.description',
-    icon: Bot,
+    icon: 'Bot',
   },
   {
     id: 'store',
     titleKey: 'help.categories.store.title',
     descriptionKey: 'help.categories.store.description',
-    icon: Store,
+    icon: 'Store',
   },
   {
     id: 'team',
     titleKey: 'help.categories.team.title',
     descriptionKey: 'help.categories.team.description',
-    icon: Users,
+    icon: 'Users',
   },
   {
     id: 'data',
     titleKey: 'help.categories.data.title',
     descriptionKey: 'help.categories.data.description',
-    icon: ShieldCheck,
+    icon: 'ShieldCheck',
   },
 ];
 
@@ -122,7 +100,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'activation',
     categoryId: 'start',
-    icon: ListChecks,
+    icon: 'ListChecks',
     titleKey: 'help.articles.activation.title',
     summaryKey: 'help.articles.activation.summary',
     stepKeys: [
@@ -135,7 +113,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'connectChannel',
     categoryId: 'start',
-    icon: Plug,
+    icon: 'Plug',
     titleKey: 'help.articles.connectChannel.title',
     summaryKey: 'help.articles.connectChannel.summary',
     stepKeys: [
@@ -148,7 +126,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'loadCatalog',
     categoryId: 'start',
-    icon: Upload,
+    icon: 'Upload',
     titleKey: 'help.articles.loadCatalog.title',
     summaryKey: 'help.articles.loadCatalog.summary',
     stepKeys: [
@@ -161,7 +139,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'configureBot',
     categoryId: 'start',
-    icon: Sliders,
+    icon: 'SlidersVertical',
     titleKey: 'help.articles.configureBot.title',
     summaryKey: 'help.articles.configureBot.summary',
     stepKeys: [
@@ -174,7 +152,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'publishStore',
     categoryId: 'start',
-    icon: Store,
+    icon: 'Store',
     titleKey: 'help.articles.publishStore.title',
     summaryKey: 'help.articles.publishStore.summary',
     stepKeys: [
@@ -187,7 +165,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'inbox',
     categoryId: 'conversations',
-    icon: MessageSquare,
+    icon: 'MessageSquare',
     titleKey: 'help.articles.inbox.title',
     summaryKey: 'help.articles.inbox.summary',
     stepKeys: ['help.articles.inbox.step1', 'help.articles.inbox.step2', 'help.articles.inbox.step3'],
@@ -196,7 +174,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'orders',
     categoryId: 'conversations',
-    icon: ShoppingCart,
+    icon: 'ShoppingCart',
     titleKey: 'help.articles.orders.title',
     summaryKey: 'help.articles.orders.summary',
     stepKeys: ['help.articles.orders.step1', 'help.articles.orders.step2', 'help.articles.orders.step3'],
@@ -205,7 +183,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'contacts',
     categoryId: 'conversations',
-    icon: Users,
+    icon: 'Users',
     titleKey: 'help.articles.contacts.title',
     summaryKey: 'help.articles.contacts.summary',
     stepKeys: ['help.articles.contacts.step1', 'help.articles.contacts.step2', 'help.articles.contacts.step3'],
@@ -214,7 +192,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'createProduct',
     categoryId: 'catalog',
-    icon: Package,
+    icon: 'Package',
     titleKey: 'help.articles.createProduct.title',
     summaryKey: 'help.articles.createProduct.summary',
     stepKeys: [
@@ -227,7 +205,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'variantsStock',
     categoryId: 'catalog',
-    icon: ListChecks,
+    icon: 'ListChecks',
     titleKey: 'help.articles.variantsStock.title',
     summaryKey: 'help.articles.variantsStock.summary',
     stepKeys: [
@@ -240,7 +218,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'importCatalog',
     categoryId: 'catalog',
-    icon: ArrowDownUp,
+    icon: 'ArrowDownUp',
     titleKey: 'help.articles.importCatalog.title',
     summaryKey: 'help.articles.importCatalog.summary',
     stepKeys: [
@@ -253,7 +231,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'botConfig',
     categoryId: 'bot',
-    icon: Bot,
+    icon: 'Bot',
     titleKey: 'help.articles.botConfig.title',
     summaryKey: 'help.articles.botConfig.summary',
     stepKeys: [
@@ -266,7 +244,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'simulator',
     categoryId: 'bot',
-    icon: Sparkles,
+    icon: 'Sparkles',
     titleKey: 'help.articles.simulator.title',
     summaryKey: 'help.articles.simulator.summary',
     stepKeys: [
@@ -279,7 +257,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'aiReplies',
     categoryId: 'bot',
-    icon: Gauge,
+    icon: 'Gauge',
     titleKey: 'help.articles.aiReplies.title',
     summaryKey: 'help.articles.aiReplies.summary',
     stepKeys: [
@@ -292,7 +270,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'storeLegal',
     categoryId: 'store',
-    icon: FileText,
+    icon: 'FileText',
     titleKey: 'help.articles.storeLegal.title',
     summaryKey: 'help.articles.storeLegal.summary',
     stepKeys: [
@@ -305,7 +283,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'storePublish',
     categoryId: 'store',
-    icon: Globe,
+    icon: 'Globe',
     titleKey: 'help.articles.storePublish.title',
     summaryKey: 'help.articles.storePublish.summary',
     stepKeys: [
@@ -318,7 +296,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'storeCheckout',
     categoryId: 'store',
-    icon: ShoppingCart,
+    icon: 'ShoppingCart',
     titleKey: 'help.articles.storeCheckout.title',
     summaryKey: 'help.articles.storeCheckout.summary',
     stepKeys: [
@@ -330,7 +308,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'teamRoles',
     categoryId: 'team',
-    icon: UserCog,
+    icon: 'UserCog',
     titleKey: 'help.articles.teamRoles.title',
     summaryKey: 'help.articles.teamRoles.summary',
     stepKeys: [
@@ -343,7 +321,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'planUsage',
     categoryId: 'team',
-    icon: Gauge,
+    icon: 'Gauge',
     titleKey: 'help.articles.planUsage.title',
     summaryKey: 'help.articles.planUsage.summary',
     stepKeys: [
@@ -356,7 +334,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'trial',
     categoryId: 'team',
-    icon: Clock,
+    icon: 'Clock',
     titleKey: 'help.articles.trial.title',
     summaryKey: 'help.articles.trial.summary',
     stepKeys: ['help.articles.trial.step1', 'help.articles.trial.step2', 'help.articles.trial.step3'],
@@ -365,7 +343,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'importExport',
     categoryId: 'data',
-    icon: ArrowDownUp,
+    icon: 'ArrowDownUp',
     titleKey: 'help.articles.importExport.title',
     summaryKey: 'help.articles.importExport.summary',
     stepKeys: [
@@ -377,7 +355,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'browserStorage',
     categoryId: 'data',
-    icon: HardDrive,
+    icon: 'HardDrive',
     titleKey: 'help.articles.browserStorage.title',
     summaryKey: 'help.articles.browserStorage.summary',
     stepKeys: [
@@ -389,7 +367,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'security',
     categoryId: 'data',
-    icon: ShieldCheck,
+    icon: 'ShieldCheck',
     titleKey: 'help.articles.security.title',
     summaryKey: 'help.articles.security.summary',
     stepKeys: [
@@ -402,7 +380,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     id: 'requestId',
     categoryId: 'data',
-    icon: Clock,
+    icon: 'Clock',
     titleKey: 'help.articles.requestId.title',
     summaryKey: 'help.articles.requestId.summary',
     stepKeys: [

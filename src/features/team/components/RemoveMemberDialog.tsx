@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Button, Dialog, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TeamMemberViewModel } from '../api/mappers';
 
@@ -37,7 +36,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
           <span
             className={`p-3 rounded-xl shrink-0 ${isBlocked ? 'bg-amber-100 text-[var(--color-warning-text)]' : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'}`}
           >
-            <AlertTriangle size={24} aria-hidden="true" />
+            <Icon name="TriangleAlert" size={24} />
           </span>
           <span>{isBlocked ? t('teamDialogs.removeBlockedTitle') : t('teamDialogs.removeTitle', { name: member.name })}</span>
         </span>

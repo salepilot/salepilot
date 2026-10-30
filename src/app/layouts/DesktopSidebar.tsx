@@ -1,4 +1,3 @@
-import { ChevronsLeft } from 'lucide-react';
 import { panelPath } from '@/shared/navigation';
 import { BrandLogo, Icon, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
@@ -45,7 +44,7 @@ const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
         />
       )}
       <Icon
-        icon={item.icon}
+        name={item.icon}
         size={isOpen ? 'md' : 18}
         variant={isActive ? 'primary' : 'muted'}
         className={`shrink-0 transition-colors ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
@@ -84,7 +83,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
               title={t('layout.collapseSidebar')}
               className="ml-2 min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             >
-              <Icon icon={ChevronsLeft} size="md" />
+              <Icon name="ChevronsLeft" size="md" />
             </button>
           </>
         ) : (

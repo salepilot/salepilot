@@ -1,8 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, MapPin, CreditCard, ShoppingBag } from 'lucide-react';
-import { Card, Button, ErrorState, Skeleton } from '@/shared/ui';
+import { Card, Button, ErrorState, Skeleton, Icon, IconButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -48,9 +47,9 @@ export const OrderDetail: React.FC = () => {
     <div className="space-y-6 max-w-4xl mx-auto pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => navigate(ORDERS_PATH)} className="p-2 rounded-xl" aria-label={t('ordersUi.detail.backAria')}>
-            <ArrowLeft aria-hidden="true" size={18} />
-          </Button>
+          <IconButton variant="outline" onClick={() => navigate(ORDERS_PATH)} aria-label={t('ordersUi.detail.backAria')} title={t('ordersUi.detail.backAria')}>
+            <Icon name="ArrowLeft" size={18} />
+          </IconButton>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.title', { number: order.orderNumber })}</h1>
@@ -65,7 +64,7 @@ export const OrderDetail: React.FC = () => {
           to={panelPath.conversations(order.orderNumber)}
           className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
         >
-          <MessageSquare aria-hidden="true" size={16} />
+          <Icon name="MessageSquare" size={16} />
           <span>{t('ordersUi.detail.viewConversation')}</span>
         </Link>
       </div>
@@ -74,7 +73,7 @@ export const OrderDetail: React.FC = () => {
         <div className="md:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <MapPin aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
+              <Icon name="MapPin" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.customerSection')}</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -105,7 +104,7 @@ export const OrderDetail: React.FC = () => {
 
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <ShoppingBag aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
+              <Icon name="ShoppingBag" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.itemsSection')}</span>
             </h2>
 
@@ -158,7 +157,7 @@ export const OrderDetail: React.FC = () => {
         <div className="space-y-6">
           <Card className="p-5 space-y-3">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <CreditCard aria-hidden="true" size={18} className="text-[var(--color-primary)]" />
+              <Icon name="CreditCard" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.paymentSection')}</span>
             </h2>
             <div className="space-y-2 text-sm">

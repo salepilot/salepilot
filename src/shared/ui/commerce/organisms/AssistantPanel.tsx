@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, X } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../atoms/IconButton';
 import { useTranslation } from '@/shared/i18n';
 
@@ -50,7 +50,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
     >
       <div className="p-4 border-b flex items-center justify-between bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-t-2xl">
         <div className="flex items-center gap-3">
-          <div aria-hidden="true" className="w-8 h-8 bg-[var(--color-surface)]/20 rounded-full flex items-center justify-center"><Bot className="w-5 h-5" /></div>
+          <div aria-hidden="true" className="w-8 h-8 bg-[var(--color-surface)]/20 rounded-full flex items-center justify-center"><Icon name="Bot" size={20} /></div>
           <div>
             <h2 className="font-bold text-sm">{t('storefront.assistant.title')}</h2>
             <span className="text-xs text-[var(--color-primary-contrast)] flex items-center gap-1">
@@ -66,7 +66,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
           onClick={onClose}
           className="text-[var(--color-primary-contrast)] hover:bg-[var(--color-surface)]/10 min-h-[44px] min-w-[44px]"
         >
-          <X aria-hidden="true" className="w-5 h-5" />
+          <Icon name="X" size={20} />
         </IconButton>
       </div>
       <div className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] flex flex-col">

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bot as BotIcon, Clock, Headset, MessageSquareQuote, Settings2 } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -43,7 +42,7 @@ export const Bots: React.FC = () => {
         <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.subtitle')}</p>
       </div>
       <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
-        <Settings2 aria-hidden="true" size={16} /> <span>{t('botOverview.configure')}</span>
+        <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
       </Button>
     </div>
   );
@@ -93,7 +92,7 @@ export const Bots: React.FC = () => {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3 min-w-0">
             <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
-              <BotIcon size={20} />
+              <Icon name="Bot" size={20} />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
@@ -107,7 +106,7 @@ export const Bots: React.FC = () => {
           </Badge>
         </div>
         <blockquote className="flex gap-2 text-sm text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
-          <MessageSquareQuote aria-hidden="true" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
+          <Icon name="MessageSquareQuote" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
           <span>{bot.welcomeMessage}</span>
         </blockquote>
       </Card>
@@ -115,7 +114,7 @@ export const Bots: React.FC = () => {
       <div className={RESPONSIVE_GRID.form}>
         <Card className="p-5 space-y-2">
           <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
-            <Headset aria-hidden="true" size={16} /> {t('botOverview.handoffTitle')}
+            <Icon name="Headset" size={16} /> {t('botOverview.handoffTitle')}
           </h2>
           <Badge variant={bot.autoHandoffEnabled ? 'success' : 'neutral'}>
             {bot.autoHandoffEnabled ? t('botOverview.enabled') : t('botOverview.disabled')}
@@ -129,7 +128,7 @@ export const Bots: React.FC = () => {
 
         <Card className="p-5 space-y-2">
           <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
-            <Clock aria-hidden="true" size={16} /> {t('botOverview.hoursTitle')}
+            <Icon name="Clock" size={16} /> {t('botOverview.hoursTitle')}
           </h2>
           <Badge variant={bot.businessHours.enabled ? 'success' : 'neutral'}>
             {bot.businessHours.enabled ? t('botOverview.enabled') : t('botOverview.disabled')}

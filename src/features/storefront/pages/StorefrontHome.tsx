@@ -7,12 +7,11 @@ import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
-import { Skeleton } from '@/shared/ui';
+import { Skeleton, Icon } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { Package, RefreshCw, ShieldCheck } from 'lucide-react';
 import { HOME_LIST_NAME, HERO_LOGO_IMAGE_CLASS } from '../hooks/store.constants';
 import { useNavigate } from 'react-router-dom';
 
@@ -122,17 +121,17 @@ export const StorefrontHome: React.FC = () => {
       {config?.policies && (
         <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <PolicyHighlight
-            icon={<Package className="w-6 h-6" />}
+            icon={<Icon name="Package" size={24} />}
             title={t('storefront.home.shippingTitle')}
             text={firstParagraph(config.policies.shipping)}
           />
           <PolicyHighlight
-            icon={<RefreshCw className="w-6 h-6" />}
+            icon={<Icon name="RefreshCw" size={24} />}
             title={t('storefront.home.returnsTitle')}
             text={firstParagraph(config.policies.returns)}
           />
           <PolicyHighlight
-            icon={<ShieldCheck className="w-6 h-6" />}
+            icon={<Icon name="ShieldCheck" size={24} />}
             title={t('storefront.home.warrantyTitle')}
             text={firstParagraph(config.policies.warranty)}
           />

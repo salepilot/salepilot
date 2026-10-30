@@ -58,7 +58,6 @@ import { useTheme } from '../../shared/theme/ThemeContext';
 import { StoreThemeProvider } from '../../shared/theme/StoreThemeProvider';
 import { useTranslation } from '../../shared/i18n';
 import { mapToMoney } from '../../shared/commerce/mappers';
-import { Check, Search, Bell, Heart, Sun, Moon, Monitor, Palette, Sparkles, Package, RefreshCw } from 'lucide-react';
 import {
   DS_COMPONENTS,
   DS_COMPONENT_TITLES,
@@ -153,7 +152,7 @@ export const DesignSystemShowcase: React.FC = () => {
             onClick={() => setThemeMode('light')}
             aria-label={t('designSystem.page.themeLight')}
           >
-            <Sun className="w-4 h-4 mr-1" />
+            <Icon name="Sun" className="w-4 h-4 mr-1" />
             {t('designSystem.page.themeLight')}
           </Button>
           <Button
@@ -162,7 +161,7 @@ export const DesignSystemShowcase: React.FC = () => {
             onClick={() => setThemeMode('dark')}
             aria-label={t('designSystem.page.themeDark')}
           >
-            <Moon className="w-4 h-4 mr-1" />
+            <Icon name="Moon" className="w-4 h-4 mr-1" />
             {t('designSystem.page.themeDark')}
           </Button>
           <Button
@@ -171,7 +170,7 @@ export const DesignSystemShowcase: React.FC = () => {
             onClick={() => setThemeMode('auto')}
             aria-label={t('designSystem.page.themeSystem')}
           >
-            <Monitor className="w-4 h-4 mr-1" />
+            <Icon name="Monitor" className="w-4 h-4 mr-1" />
             {t('designSystem.page.themeSystem')}
           </Button>
         </div>
@@ -182,7 +181,7 @@ export const DesignSystemShowcase: React.FC = () => {
         <Card className="border-[var(--color-primary)]/30 bg-[var(--color-primary-light)]/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Palette className="w-5 h-5 text-[var(--color-primary)]" />
+              <Icon name="Palette" className="w-5 h-5 text-[var(--color-primary)]" />
               <span>{t('designSystem.tenant.title')}</span>
             </CardTitle>
             <CardDescription>{t('designSystem.tenant.description')}</CardDescription>
@@ -215,7 +214,7 @@ export const DesignSystemShowcase: React.FC = () => {
 
               <div className="sm:col-span-3 flex justify-end">
                 <Button type="submit" variant="primary" size="md">
-                  <Sparkles className="w-4 h-4 mr-1.5" />
+                  <Icon name="Sparkles" className="w-4 h-4 mr-1.5" />
                   {t('designSystem.tenant.apply')}
                 </Button>
               </div>
@@ -266,18 +265,54 @@ export const DesignSystemShowcase: React.FC = () => {
                         <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.buttons.iconButtons')}</h4>
                         <div className="flex flex-wrap items-center gap-3">
                           <IconButton aria-label={t('designSystem.atoms.buttons.search')} variant="primary">
-                            <Search className="w-5 h-5" />
+                            <Icon name="Search" className="w-5 h-5" />
                           </IconButton>
                           <IconButton aria-label={t('designSystem.atoms.buttons.notifications')} variant="secondary">
-                            <Bell className="w-5 h-5" />
+                            <Icon name="Bell" className="w-5 h-5" />
                           </IconButton>
                           <IconButton aria-label={t('designSystem.atoms.buttons.favorite')} variant="outline">
-                            <Heart className="w-5 h-5" />
+                            <Icon name="Heart" className="w-5 h-5" />
                           </IconButton>
                           <IconButton aria-label={t('designSystem.atoms.buttons.save')} variant="ghost">
-                            <Check className="w-5 h-5" />
+                            <Icon name="Check" className="w-5 h-5" />
                           </IconButton>
                           <IconButton aria-label={t('designSystem.atoms.buttons.loadingAction')} isLoading variant="primary" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.labelRule.title')}</h4>
+                        <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.atoms.labelRule.description')}</p>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">{t('designSystem.atoms.labelRule.iconOnly')}</p>
+                            <div className="flex items-center gap-2">
+                              <IconButton aria-label={t('designSystem.atoms.labelRule.edit')} title={t('designSystem.atoms.labelRule.edit')} variant="ghost">
+                                <Icon name="Pencil" />
+                              </IconButton>
+                              <IconButton aria-label={t('designSystem.atoms.labelRule.copy')} title={t('designSystem.atoms.labelRule.copy')} variant="ghost">
+                                <Icon name="Copy" />
+                              </IconButton>
+                              <IconButton aria-label={t('designSystem.atoms.labelRule.export')} title={t('designSystem.atoms.labelRule.export')} variant="ghost">
+                                <Icon name="Download" />
+                              </IconButton>
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">{t('designSystem.atoms.labelRule.primary')}</p>
+                            <Button className="inline-flex items-center gap-2">
+                              <Icon name="Save" size="sm" />
+                              {t('designSystem.atoms.labelRule.save')}
+                            </Button>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">{t('designSystem.atoms.labelRule.destructive')}</p>
+                            <Button variant="danger" className="inline-flex items-center gap-2">
+                              <Icon name="Trash2" size="sm" />
+                              {t('designSystem.atoms.labelRule.delete')}
+                            </Button>
+                            <p className="text-xs text-[var(--color-text-muted)]">{t('designSystem.atoms.labelRule.destructiveHint')}</p>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -297,7 +332,7 @@ export const DesignSystemShowcase: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-6 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                           {DS_ICON_SIZES_LIST.map((item) => (
                             <div key={item.size} className="flex flex-col items-center gap-1.5">
-                              <Icon icon={Sparkles} size={item.size} />
+                              <Icon name="Sparkles" size={item.size} />
                               <span className="text-[11px] text-[var(--color-text-muted)]">{item.label}</span>
                             </div>
                           ))}
@@ -311,7 +346,7 @@ export const DesignSystemShowcase: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-6 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                           {DS_ICON_VARIANTS_LIST.map((item) => (
                             <div key={item.variant} className="flex items-center gap-2">
-                              <Icon icon={Search} variant={item.variant} />
+                              <Icon name="Search" variant={item.variant} />
                               <span className="text-xs font-medium">{item.label}</span>
                             </div>
                           ))}
@@ -323,7 +358,7 @@ export const DesignSystemShowcase: React.FC = () => {
                           {t('designSystem.atoms.icons.accessibleRole')}
                         </h4>
                         <div className="flex items-center gap-4 p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-                          <Icon icon={Package} size="md" variant="primary" aria-label={DS_ICON_ACCESSIBILITY_DEMO.label} />
+                          <Icon name="Package" size="md" variant="primary" aria-label={DS_ICON_ACCESSIBILITY_DEMO.label} />
                           <span className="text-xs text-[var(--color-text-muted)]">
                             {DS_ICON_ACCESSIBILITY_DEMO.description}
                           </span>
@@ -352,7 +387,7 @@ export const DesignSystemShowcase: React.FC = () => {
 
                       <FormField label={t('designSystem.atoms.forms.inputErrorLabel')} error={inputError || undefined}>
                         <Input
-                          startIcon={<Search className="w-5 h-5" />}
+                          startIcon={<Icon name="Search" className="w-5 h-5" />}
                           placeholder={t('designSystem.atoms.forms.inputErrorPlaceholder')}
                           onChange={(e) => setInputError(e.target.value ? '' : t('designSystem.atoms.forms.requiredError'))}
                         />
@@ -656,13 +691,13 @@ export const DesignSystemShowcase: React.FC = () => {
                           <CardHeader><CardTitle>{DS_COMPONENT_TITLES.policy}</CardTitle></CardHeader>
                           <CardContent className="space-y-3">
                             <PolicyHighlight
-                              icon={<Package className="w-6 h-6" />}
+                              icon={<Icon name="Package" className="w-6 h-6" />}
                               title={t('designSystem.commerce.policyShippingTitle')}
                               text={t('designSystem.commerce.policyShippingText')}
                             />
                             <PolicyHighlight
                               variant="inline"
-                              icon={<RefreshCw className="w-5 h-5" />}
+                              icon={<Icon name="RefreshCw" className="w-5 h-5" />}
                               title={t('designSystem.commerce.policyReturnsTitle')}
                               text={t('designSystem.commerce.policyReturnsText')}
                             />
@@ -690,7 +725,7 @@ export const DesignSystemShowcase: React.FC = () => {
                               dismissLabel={t('designSystem.commerce.alertDismiss')}
                             >
                               <Button size="sm" variant="outline" onClick={() => showInfo(t('designSystem.commerce.alertRefreshed'))}>
-                                <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
+                                <Icon name="RefreshCw" className="w-3.5 h-3.5" />
                                 {t('designSystem.commerce.alertRefresh')}
                               </Button>
                             </AlertBanner>

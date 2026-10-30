@@ -80,8 +80,8 @@ export default typescriptEslint.config(
           ignoreCallee: ['cn', 'clsx', 'twMerge', 'apiClient.POST', 'apiClient.GET', 'apiClient.PATCH', 'apiClient.PUT', 'apiClient.DELETE', 'z.string', 'z.enum', 'z.object', 'http.get', 'http.post', 'http.put', 'http.patch', 'http.delete', 'HttpResponse.json', 'analytics.track', 'setAttribute', 'getAttribute', 'removeAttribute', 'hasAttribute', 'querySelector', 'setProperty', 'removeProperty', 'matchMedia', 'getEntriesByType', 'Intl.NumberFormat', 'Intl.DateTimeFormat', 'Intl.RelativeTimeFormat', 'Intl.PluralRules', 'classList.toggle', 'sessionStorage.getItem', 'queryClient.invalidateQueries', 'queryClient.setQueryData', 'queryClient.getQueryData', /.(setAttribute|getAttribute|removeAttribute|hasAttribute|querySelector|setProperty|removeProperty|createPolicy|subscribe)$/],
           // Nombres técnicos (DOM, URL, Intl, Query): no son texto visible. Los textos de interfaz siguen en modo estricto.
           ignoreCallee2: [],
-          ignoreAttribute: ['aria-hidden', 'className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to'],
-          ignoreProperty: ['className', 'style', 'type', 'method', 'role', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'contentType', 'to'],
+          ignoreAttribute: ['aria-hidden', 'className', 'style', 'type', 'method', 'role', 'aria-label', 'aria-describedby', 'data-testid', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'to', 'icon'],
+          ignoreProperty: ['className', 'style', 'type', 'method', 'role', 'name', 'id', 'key', 'path', 'src', 'href', 'target', 'rel', 'alt', 'lang', 'contentType', 'to', 'icon'],
         },
       ],
       // Point 6: No @ts-ignore (covered by recommended, but let's be explicit)
@@ -109,5 +109,30 @@ export default typescriptEslint.config(
       'i18next/no-literal-string': 'off',
     },
   },
-
+  {
+    // Regla de etiquetas (docs/decisiones.md, 1B): fuera de shared/ui los iconos se usan con <Icon name="..." />
+    // o <IconButton>, nunca importando lucide-react. Los tipos se permiten.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/ui/**', 'src/test/**', 'src/mocks/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'lucide-react',
+              allowTypeImports: true,
+              message: 'Usa <Icon name="..." /> o <IconButton> de @/shared/ui; lucide-react solo se importa dentro de shared/ui.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['lucide-react/*'],
+              message: 'Usa <Icon name="..." /> o <IconButton> de @/shared/ui.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

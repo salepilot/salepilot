@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui';
 /* eslint-disable i18next/no-literal-string */
 import { useState } from 'react';
-import { ArrowRight, Calculator, Clock, DollarSign, Info, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 
@@ -23,7 +23,7 @@ export const RoiCalculator = () => {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 max-w-3xl text-center">
           <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-            <Calculator className="h-3.5 w-3.5" />
+            <Icon size={14} name="Calculator" className="h-3.5 w-3.5" />
             {t('marketing.calcEyebrow') || 'Simulador de ahorro'}
           </p>
           <h2 className="text-3xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-4xl">
@@ -65,7 +65,7 @@ export const RoiCalculator = () => {
             <div className="grid gap-4 sm:grid-cols-3 pt-6 border-t border-[var(--color-border)]">
               <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
                 <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200 mb-2">
-                  <Clock className="h-5 w-5" />
+                  <Icon size={20} name="Clock" className="h-5 w-5" />
                 </span>
                 <span className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[var(--color-text)]">
                   {hoursSaved} hrs
@@ -77,7 +77,7 @@ export const RoiCalculator = () => {
 
               <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
                 <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 mb-2">
-                  <DollarSign className="h-5 w-5" />
+                  <Icon size={20} name="DollarSign" className="h-5 w-5" />
                 </span>
                 <span className="text-xl sm:text-2xl font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                   {formattedSales}
@@ -89,7 +89,7 @@ export const RoiCalculator = () => {
 
               <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
                 <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 mb-2">
-                  <Sparkles className="h-5 w-5" />
+                  <Icon size={20} name="Sparkles" className="h-5 w-5" />
                 </span>
                 <span className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[var(--color-primary)]">
                   +85%
@@ -102,7 +102,7 @@ export const RoiCalculator = () => {
 
             {/* Source Citation Footnote */}
             <p className="pt-2 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 font-medium">
-              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+              <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
               <span>{t('marketing.calcSource')}</span>
             </p>
 
@@ -112,7 +112,7 @@ export const RoiCalculator = () => {
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               >
                 {t('marketing.calcCta') || 'Impulsar mi negocio ahora'}
-                <ArrowRight className="h-4 w-4" />
+                <Icon size={16} name="ArrowRight" className="h-4 w-4" />
               </a>
             </div>
           </div>

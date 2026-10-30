@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
-import { Card } from '@/shared/ui';
+import { Card, Icon } from '@/shared/ui';
 import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '../model/AuthContext';
@@ -68,7 +67,7 @@ export const AccessReturn = () => {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
         <Card className="w-full max-w-sm p-6 sm:p-8 text-center space-y-4">
-          <AlertCircle className="mx-auto w-10 h-10 text-[var(--color-danger-text)]" aria-hidden="true" />
+          <Icon name="CircleAlert" className="mx-auto w-10 h-10 text-[var(--color-danger-text)]" />
           <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
             {t('auth.access.returnErrorTitle')}
           </h1>

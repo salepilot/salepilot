@@ -48,6 +48,9 @@
   accesible obligatoria (aria-label o título accesible descriptivo vía i18n), contraste adecuado, feedback
   de interacción (hover/focus/active) y área táctil mínima de 44×44 px (usando IconButton y componentes de
   shared/ui). La densidad visual se mantiene equilibrada, limpia y despejada en toda la jerarquía de componentes.
+  Regla de etiquetas (detalle en `docs/decisiones.md`, sección 1B): acciones repetidas = solo icono
+  (IconButton); primarias = icono + texto; destructivas o críticas = icono + texto + confirmación; ningún
+  botón solo con texto; `lucide-react` solo dentro de shared/ui (las features usan Icon/IconButton).
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.

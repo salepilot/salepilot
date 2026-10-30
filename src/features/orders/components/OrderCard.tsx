@@ -1,9 +1,8 @@
 import React from 'react';
-import { Card, Button } from '@/shared/ui';
+import { Card, Button, Icon } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 import type { OrderViewModel } from '../api/mappers';
-import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 
 interface OrderCardProps {
@@ -43,7 +42,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
           aria-label={t('ordersUi.table.viewDetailOf', { number: order.orderNumber })}
         >
           <span>{t('ordersUi.table.view')}</span>
-          <ChevronRight aria-hidden="true" size={14} />
+          <Icon name="ChevronRight" size={14} />
         </Button>
       </div>
     </Card>

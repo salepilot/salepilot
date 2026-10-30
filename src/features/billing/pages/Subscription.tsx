@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Skeleton, ErrorState } from '@/shared/ui';
+import { Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
@@ -8,7 +8,6 @@ import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
 import { CHANGE_MODE, DEFAULT_INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
 import { BillingIntervalToggle, InvoiceList, PlanCard } from '../components';
-import { ShieldAlert } from 'lucide-react';
 
 export const SubscriptionPage = () => {
   const { t } = useTranslation();
@@ -36,7 +35,7 @@ export const SubscriptionPage = () => {
     return (
       <div className="max-w-6xl mx-auto">
         <div role="alert" className="flex flex-col items-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
-          <ShieldAlert size={28} aria-hidden="true" className="text-[var(--color-danger)] mb-3" />
+          <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)] mb-3" />
           <h1 className="text-lg font-bold text-[var(--color-text)]">{t('billing.restrictedAccess')}</h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">{t('billing.noPermissionDesc')}</p>
         </div>

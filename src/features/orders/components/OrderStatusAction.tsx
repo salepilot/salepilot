@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Button, Dialog } from '@/shared/ui';
+import { Button, Dialog, Icon } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useUpdateOrderStatus } from '../api/useOrderMutations';
 import type { OrderViewModel } from '../api/mappers';
 import { ORDER_ERROR_CODES, ORDER_TRANSITIONS, OWNER_ADMIN_ONLY_STATUSES, type OrderStatus } from '../api/orders.constants';
@@ -63,7 +62,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
     <div className="space-y-3">
       {succeeded && (
         <div role="status" className="p-3 bg-[var(--color-success-bg)] text-[var(--color-success-text)] text-xs rounded-xl flex items-center gap-2">
-          <CheckCircle2 aria-hidden="true" size={16} />
+          <Icon name="CircleCheck" size={16} />
           <span>{t('ordersUi.action.success')}</span>
         </div>
       )}
@@ -71,7 +70,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
       {errorKey && (
         <div role="alert" className="p-3 bg-[var(--color-warning-bg)] border border-[var(--color-warning)] text-[var(--color-warning-text)] text-xs rounded-xl flex flex-col gap-2">
           <div className="flex items-start gap-2">
-            <AlertTriangle aria-hidden="true" size={16} className="shrink-0 mt-0.5" />
+            <Icon name="TriangleAlert" size={16} className="shrink-0 mt-0.5" />
             <span>{t(errorKey)}</span>
           </div>
           {isConflict && (
@@ -84,7 +83,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
               }}
               className="self-end text-xs flex items-center gap-1"
             >
-              <RefreshCw aria-hidden="true" size={14} />
+              <Icon name="RefreshCw" size={14} />
               <span>{t('ordersUi.action.reload')}</span>
             </Button>
           )}

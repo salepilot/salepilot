@@ -1,21 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  Activity,
-  ArrowRight,
-  FileText,
-  KeyRound,
-  LifeBuoy,
-  Search,
-  SearchX,
-  ShieldCheck,
-  type LucideIcon,
-} from 'lucide-react';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTranslation } from '@/shared/i18n';
 import { authPath, panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
-import { Badge, Button, Card, EmptyState, Input, PageShell } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, Icon, Input, PageShell, type IconName } from '@/shared/ui';
 import { HelpArticleCard } from './help/HelpArticleCard';
 import { HelpArticleDialog } from './help/HelpArticleDialog';
 import { HelpFaqList } from './help/HelpFaqList';
@@ -41,13 +30,13 @@ const SUPPORT_STEP_KEYS: readonly TranslationKey[] = [
 
 interface SupportLinkProps {
   to: string;
-  icon: LucideIcon;
+  icon: IconName;
   titleKey: TranslationKey;
   descriptionKey: TranslationKey;
   linkKey: TranslationKey;
 }
 
-const SupportLink = ({ to, icon: Icon, titleKey, descriptionKey, linkKey }: SupportLinkProps) => {
+const SupportLink = ({ to, icon, titleKey, descriptionKey, linkKey }: SupportLinkProps) => {
   const { t } = useTranslation();
 
   return (
@@ -59,7 +48,7 @@ const SupportLink = ({ to, icon: Icon, titleKey, descriptionKey, linkKey }: Supp
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]"
       >
-        <Icon className="h-4 w-4" />
+        <Icon name={icon} size={16} />
       </span>
       <span className="min-w-0 space-y-1">
         <span className="block text-sm font-semibold text-[var(--color-text)]">{t(titleKey)}</span>
@@ -68,7 +57,7 @@ const SupportLink = ({ to, icon: Icon, titleKey, descriptionKey, linkKey }: Supp
         </span>
         <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[var(--color-primary)]">
           {t(linkKey)}
-          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          <Icon name="ArrowRight" size={14} />
         </span>
       </span>
     </Link>
@@ -195,7 +184,7 @@ export const HelpPage = () => {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('help.hero.searchPlaceholder')}
-              startIcon={<Search aria-hidden="true" className="h-4 w-4" />}
+              startIcon={<Icon name="Search" size={16} />}
               autoComplete="off"
             />
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-text-subtle)]">
@@ -233,7 +222,7 @@ export const HelpPage = () => {
               <EmptyState
                 title={t('help.hero.noResultsTitle')}
                 description={t('help.hero.noResultsDescription')}
-                icon={<SearchX aria-hidden="true" className="h-6 w-6" />}
+                icon={<Icon name="SearchX" size={24} />}
                 actionLabel={t('help.hero.clear')}
                 onAction={clearSearch}
               />
@@ -285,7 +274,6 @@ export const HelpPage = () => {
 
               <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {HELP_QUICK_START.map((article, index) => {
-                  const Icon = article.icon;
                   const canOpen = article.link ? canAccessHelpLink(article.link.audience, role) : false;
 
                   return (
@@ -299,7 +287,7 @@ export const HelpPage = () => {
                             aria-hidden="true"
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]"
                           >
-                            <Icon className="h-4 w-4" />
+                            <Icon name={article.icon} size={16} />
                           </span>
                         </div>
                         <h3 className="text-sm font-semibold leading-snug text-[var(--color-text)]">
@@ -315,7 +303,7 @@ export const HelpPage = () => {
                               className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[var(--color-primary)] underline"
                             >
                               {t('help.action.openSection')}
-                              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                              <Icon name="ArrowRight" size={14} />
                             </Link>
                           )}
                           {article.link && !canOpen && (
@@ -341,7 +329,6 @@ export const HelpPage = () => {
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {HELP_CATEGORIES.map((category) => {
-                  const Icon = category.icon;
                   const count = HELP_ARTICLES.filter((article) => article.categoryId === category.id).length;
                   const isActive = selectedCategory === category.id;
 
@@ -362,7 +349,7 @@ export const HelpPage = () => {
                           aria-hidden="true"
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]"
                         >
-                          <Icon className="h-5 w-5" />
+                          <Icon name={category.icon} size={20} />
                         </span>
                         <Badge variant="neutral" size="sm">
                           {t('help.guides.count', { count })}
@@ -411,7 +398,7 @@ export const HelpPage = () => {
                 <EmptyState
                   title={t('help.guides.emptyTitle')}
                   description={t('help.guides.emptyDescription')}
-                  icon={<SearchX aria-hidden="true" className="h-6 w-6" />}
+                  icon={<Icon name="SearchX" size={24} />}
                 />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -443,7 +430,7 @@ export const HelpPage = () => {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <LifeBuoy aria-hidden="true" className="h-5 w-5 text-[var(--color-primary)]" />
+                    <Icon name="LifeBuoy" size={20} className="text-[var(--color-primary)]" />
                     <h3 className="text-base font-semibold text-[var(--color-text)]">
                       {t('help.support.stepsTitle')}
                     </h3>
@@ -467,7 +454,7 @@ export const HelpPage = () => {
 
                 <Card className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <FileText aria-hidden="true" className="h-5 w-5 text-[var(--color-primary)]" />
+                    <Icon name="FileText" size={20} className="text-[var(--color-primary)]" />
                     <h3 className="text-base font-semibold text-[var(--color-text)]">
                       {t('help.support.resourcesTitle')}
                     </h3>
@@ -476,7 +463,7 @@ export const HelpPage = () => {
                   {canAccessHelpLink('admin', role) && (
                     <SupportLink
                       to={panelPath.health()}
-                      icon={Activity}
+                      icon="Activity"
                       titleKey="help.support.statusTitle"
                       descriptionKey="help.support.statusDescription"
                       linkKey="help.support.statusLink"
@@ -484,21 +471,21 @@ export const HelpPage = () => {
                   )}
                   <SupportLink
                     to={panelPath.accessMethods()}
-                    icon={KeyRound}
+                    icon="KeyRound"
                     titleKey="help.support.accessTitle"
                     descriptionKey="help.support.accessDescription"
                     linkKey="help.support.accessLink"
                   />
                   <SupportLink
                     to={authPath.terms()}
-                    icon={FileText}
+                    icon="FileText"
                     titleKey="help.support.legalTitle"
                     descriptionKey="help.support.legalDescription"
                     linkKey="help.support.termsLink"
                   />
                   <SupportLink
                     to={authPath.privacy()}
-                    icon={ShieldCheck}
+                    icon="ShieldCheck"
                     titleKey="help.support.privacyTitle"
                     descriptionKey="help.support.privacyDescription"
                     linkKey="help.support.privacyLink"

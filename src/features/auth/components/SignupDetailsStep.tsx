@@ -3,8 +3,7 @@ import { authPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, ShieldCheck } from 'lucide-react';
-import { Button, Checkbox, FormField, Input } from '@/shared/ui';
+import { Button, Checkbox, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
 import { EXTERNAL_LINK_REL } from '../model/auth.constants';
@@ -42,7 +41,7 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
         error={errors.password?.message}
         hint={
           <span className="flex items-start gap-1 text-xs text-[var(--color-text-muted)]">
-            <Check className="w-3 h-3 mt-0.5 shrink-0 text-[var(--color-success-text)]" aria-hidden="true" />
+            <Icon name="Check" className="w-3 h-3 mt-0.5 shrink-0 text-[var(--color-success-text)]" />
             <span>{t('auth.signup.passwordHint')}</span>
           </span>
         }
@@ -53,7 +52,7 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
       {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012) */}
       <div role="note" className="rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-3 space-y-1">
         <p className="flex items-center gap-2 text-xs font-bold text-[var(--color-text)]">
-          <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+          <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
           {t('auth.signup.termsNoticeTitle')}
         </p>
         <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">

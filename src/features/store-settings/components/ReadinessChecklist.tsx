@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -34,9 +34,9 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
             className="p-3 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center gap-2.5"
           >
             {item.isMet ? (
-              <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-emerald-600 shrink-0" />
+              <Icon size={16} name="CircleCheck" className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <Circle aria-hidden="true" className="w-4 h-4 text-amber-600 shrink-0" />
+              <Icon size={16} name="Circle" className="w-4 h-4 text-amber-600 shrink-0" />
             )}
             <span className="flex-1">{t(LABEL_KEYS[item.key])}</span>
             <span className="text-xs font-semibold text-[var(--color-text-muted)]">

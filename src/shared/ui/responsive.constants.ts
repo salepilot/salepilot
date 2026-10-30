@@ -15,6 +15,10 @@ export const RESPONSIVE_BREAKPOINTS = {
 export const DESKTOP_NAV_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg})`;
 /** Los filtros laterales reemplazan a la hoja desplegable desde lg. */
 export const DESKTOP_FILTERS_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg})`;
+/** Los popovers anclados sustituyen a las hojas inferiores desde sm. */
+export const SM_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.sm})`;
+/** La ficha de contacto inline solo cabe con holgura en pantallas grandes (2xl). */
+export const WIDE_DESKTOP_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS['2xl']})`;
 
 /** Contenedor común de todas las superficies: 360 px fluidos hasta 1280 px. */
 export const APP_CONTAINER_CLASSES =

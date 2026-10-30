@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, CheckCheck, AlertCircle } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { MessageViewModel } from '../api/mappers';
 
@@ -23,7 +23,7 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
         aria-label={t('conversations.messages.retryAria')}
         className="inline-flex items-center gap-1 min-h-6 text-[var(--color-danger-text)] underline"
       >
-        <AlertCircle size={12} aria-hidden="true" />
+        <Icon name="CircleAlert" size={12} />
         <span className="text-[11px] font-bold">{t('conversations.messages.failed')}. {t('conversations.messages.retry')}</span>
       </button>
     );
@@ -34,11 +34,10 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
   }
 
   const label = status === 'read' ? t('conversations.messages.read') : status === 'delivered' ? t('conversations.messages.delivered') : t('conversations.messages.sent');
-  const Icon = status === 'sent' ? Check : CheckCheck;
 
   return (
     <span className="inline-flex items-center">
-      <Icon size={12} aria-hidden="true" className={status === 'read' ? 'text-[var(--color-info)]' : ''} />
+      <Icon name={status === 'sent' ? 'Check' : 'CheckCheck'} size={12} className={status === 'read' ? 'text-[var(--color-info)]' : ''} />
       <span className="sr-only">{label}</span>
     </span>
   );

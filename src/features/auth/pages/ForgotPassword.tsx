@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Card } from '@/shared/ui';
-import { ArrowLeft } from 'lucide-react';
+import { Card, Icon } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -131,7 +130,7 @@ export const ForgotPassword = () => {
             to={authPath.login()}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <Icon name="ArrowLeft" className="w-3.5 h-3.5" />
             {t('auth.backToLogin')}
           </Link>
         </div>

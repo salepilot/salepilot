@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Card, Button } from '@/shared/ui';
-import { KeyRound, ArrowLeft } from 'lucide-react';
+import { Card, Button, Icon } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
@@ -53,7 +52,7 @@ export const ResetPassword = () => {
       <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
         <Card className="w-full max-w-sm p-6 sm:p-8 text-center space-y-5 shadow-xl">
           <div className="mx-auto w-16 h-16 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-2xl flex items-center justify-center">
-            <KeyRound className="w-8 h-8" aria-hidden="true" />
+            <Icon name="KeyRound" className="w-8 h-8" />
           </div>
           <div className="space-y-1">
             <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.invalidLinkTitle')}</h1>
@@ -88,7 +87,7 @@ export const ResetPassword = () => {
             to={authPath.login()}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <Icon name="ArrowLeft" className="w-3.5 h-3.5" />
             {t('auth.backToLogin')}
           </Link>
         </div>

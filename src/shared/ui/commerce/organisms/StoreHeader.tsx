@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Search } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../atoms/IconButton';
 import { Sheet } from '../../organisms/Sheet';
 import { StoreLogo } from '../atoms/StoreLogo';
@@ -107,7 +107,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               className="md:hidden"
               onClick={onOpenSearch}
             >
-              <Search aria-hidden="true" className="h-5 w-5" />
+              <Icon name="Search" size="md" />
             </IconButton>
 
             <IconButton
@@ -118,7 +118,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               className="lg:hidden"
               onClick={() => setIsMobileNavOpen(true)}
             >
-              <Menu aria-hidden="true" className="h-5 w-5" />
+              <Icon name="Menu" size="md" />
             </IconButton>
 
             <CartIndicator count={cartCount} onClick={onCart} />

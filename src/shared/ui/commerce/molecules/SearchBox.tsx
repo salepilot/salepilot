@@ -1,5 +1,5 @@
-import { Folder, Package } from 'lucide-react';
 import { RESULTS_ID, SUGGESTION_DELAY_MS, SUGGESTION_TYPE } from './searchBox.constants';
+import { Icon } from '../../atoms/Icon';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchSuggestions } from '../../../commerce/hooks';
 import { Input } from '../../atoms/Input';
@@ -99,7 +99,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) =
               }`}
             >
               <div className="flex items-center gap-3">
-                {item.type === SUGGESTION_TYPE.category ? <Folder aria-hidden="true" className="w-5 h-5" /> : <Package aria-hidden="true" className="w-5 h-5" />}
+                {item.type === SUGGESTION_TYPE.category ? <Icon name="Folder" size={20} /> : <Icon name="Package" size={20} />}
                 <div>
                   <span className="block font-medium text-sm">{item.name}</span>
                   {item.type === SUGGESTION_TYPE.category && <span className="text-xs text-[var(--color-text-subtle)]">{t('catalog.category')}</span>}

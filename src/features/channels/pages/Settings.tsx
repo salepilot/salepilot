@@ -1,10 +1,9 @@
 /* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Radio, Unplug, UserCheck } from 'lucide-react';
 import { useSession } from '@/shared/session';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Card, Skeleton, ErrorState, Toast, Tabs, type TabItem } from '@/shared/ui';
+import { Button, Card, Skeleton, ErrorState, Toast, Tabs, type TabItem, Icon } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import {
   useChannelsList,
@@ -112,7 +111,7 @@ export const Settings: React.FC = () => {
 
       {!isReadOnly && (
         <Button type="button" variant="primary" onClick={() => setIsConnectOpen(true)} className="w-full sm:w-auto text-xs gap-1.5">
-          <Plus aria-hidden="true" size={16} />
+          <Icon name="Plus" size={16} />
           <span>{t('settings.connectChannel')}</span>
         </Button>
       )}
@@ -168,7 +167,7 @@ export const Settings: React.FC = () => {
 
           {channels.length === 0 && (
             <Card className="p-8 text-center space-y-3">
-              <Radio aria-hidden="true" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
+              <Icon name="Radio" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
               <h2 className="font-bold text-sm text-[var(--color-text)]">{t('settings.noChannelsTitle')}</h2>
               <p className="text-xs text-[var(--color-text-muted)] max-w-xs mx-auto">{t('settings.noChannelsDesc')}</p>
               {!isReadOnly && (
@@ -201,7 +200,7 @@ export const Settings: React.FC = () => {
 
           {integrations.length === 0 && (
             <Card className="p-8 text-center space-y-3">
-              <Unplug aria-hidden="true" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
+              <Icon name="Unplug" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
               <h2 className="font-bold text-sm text-[var(--color-text)]">{t('settings.noIntegrationsTitle')}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">{t('settings.noIntegrationsDesc')}</p>
             </Card>
@@ -219,7 +218,7 @@ export const Settings: React.FC = () => {
 
       {isReadOnly && (
         <div role="note" className="p-3 bg-[var(--color-info-bg)] border border-[var(--color-info)] rounded-xl flex items-center gap-2 text-xs text-[var(--color-info-text)]">
-          <UserCheck aria-hidden="true" size={16} className="shrink-0" />
+          <Icon name="UserCheck" size={16} className="shrink-0" />
           <span>{t('settings.readOnlyMode', { role: currentRole ?? t('common.role') })}</span>
         </div>
       )}

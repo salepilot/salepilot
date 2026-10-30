@@ -1,8 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { ChevronRight, MessageSquare, Tag } from 'lucide-react';
-import { Card, Badge } from '@/shared/ui';
+import { Card, Badge, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -48,7 +47,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
 
       {contact.tags.length > 0 && (
         <ul className="flex flex-wrap gap-1 items-center pt-1" aria-label={t('contacts.tags.title')}>
-          <Tag size={12} aria-hidden="true" className="text-[var(--color-text-subtle)]" />
+          <Icon name="Tag" size={12} className="text-[var(--color-text-subtle)]" />
           {contact.tags.map((tag) => (
             <li key={tag}>
               <Badge variant="neutral" className="text-[11px] font-normal">
@@ -71,7 +70,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
             className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg bg-[var(--color-surface-subtle)]"
             aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
           >
-            <MessageSquare size={16} aria-hidden="true" />
+            <Icon name="MessageSquare" size={16} />
           </Link>
 
           <Link
@@ -80,7 +79,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
             aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
           >
             <span>{t('contacts.card.detail')}</span>
-            <ChevronRight size={14} aria-hidden="true" />
+            <Icon name="ChevronRight" size={14} />
           </Link>
         </div>
       </div>

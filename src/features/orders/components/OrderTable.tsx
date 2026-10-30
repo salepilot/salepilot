@@ -1,10 +1,9 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, IconButton, Icon } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 import type { OrderViewModel } from '../api/mappers';
-import { ChevronRight, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 
@@ -49,18 +48,16 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors"
                   aria-label={t('ordersUi.table.viewConversation', { number: order.orderNumber })}
                 >
-                  <MessageSquare aria-hidden="true" size={16} />
+                  <Icon name="MessageSquare" size={16} />
                 </Link>
-                <Button
+                <IconButton
                   variant="outline"
-                  size="sm"
                   onClick={() => onSelectOrder?.(order)}
-                  className="flex items-center gap-1 text-xs"
                   aria-label={t('ordersUi.table.viewDetailOf', { number: order.orderNumber })}
+                  title={t('ordersUi.table.viewDetailOf', { number: order.orderNumber })}
                 >
-                  <span>{t('ordersUi.table.viewDetail')}</span>
-                  <ChevronRight aria-hidden="true" size={14} />
-                </Button>
+                  <Icon name="Eye" size={16} />
+                </IconButton>
               </div>
             </TableCell>
           </TableRow>

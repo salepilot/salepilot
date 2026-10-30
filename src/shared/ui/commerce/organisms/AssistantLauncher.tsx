@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageSquare } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../atoms/IconButton';
 import { useTranslation } from '@/shared/i18n';
 
@@ -19,7 +19,7 @@ export const AssistantLauncher: React.FC<AssistantLauncherProps> = ({ onClick, i
         aria-label={isOpen ? t('storefront.assistant.close') : t('storefront.assistant.open')}
         className="w-14 h-14 shadow-2xl ring-4 ring-white"
       >
-        <MessageSquare aria-hidden="true" className={`w-7 h-7 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+        <Icon name="MessageSquare" className={`w-7 h-7 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
       </IconButton>
     </div>
   );

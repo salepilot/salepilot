@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MessageSquare, AlertCircle, ArrowRight } from 'lucide-react';
-import { Card, Button, Badge, Skeleton } from '@/shared/ui';
+import { Card, Button, Badge, Skeleton, Icon } from '@/shared/ui';
 import { useTranslation, formatDateTime } from '@/shared/i18n';
 import { useConversationsList } from '../api/useConversations';
 import { CHANNEL_LABEL, CONVERSATIONS_PATH, conversationPath } from '../api/conversations.constants';
@@ -30,7 +29,7 @@ export const AttentionList = () => {
       <Card className="p-6">
         <h2 className="font-bold text-[var(--color-text)] mb-4">{t('dashboard.attention.title')}</h2>
         <div role="alert" className="text-center py-6 space-y-3">
-          <AlertCircle className="mx-auto text-[var(--color-danger)]" size={32} aria-hidden="true" />
+          <Icon name="CircleAlert" className="mx-auto text-[var(--color-danger)]" size={32} />
           <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.attention.errorLoading')}</p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             {t('common.retry')}
@@ -54,7 +53,7 @@ export const AttentionList = () => {
       <div className="flex-1 overflow-auto scrollbar-thin max-h-96">
         {items.length === 0 ? (
           <div className="p-8 text-center space-y-3">
-            <MessageSquare size={24} aria-hidden="true" className="mx-auto text-[var(--color-success-text)]" />
+            <Icon name="MessageSquare" size={24} className="mx-auto text-[var(--color-success-text)]" />
             <p className="text-sm text-[var(--color-text-muted)] px-4">{t('dashboard.attention.empty')}</p>
           </div>
         ) : (
@@ -76,7 +75,7 @@ export const AttentionList = () => {
                       <span className="text-[11px] text-[var(--color-text-muted)]">{formatDateTime(conv.lastMessageAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
                     </div>
                   </div>
-                  <ArrowRight size={16} aria-hidden="true" className="shrink-0 mt-1" />
+                  <Icon name="ArrowRight" size={16} className="shrink-0 mt-1" />
                 </Link>
               </li>
             ))}

@@ -1,6 +1,5 @@
 import React from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { Button, Dialog } from '@/shared/ui';
+import { Button, Dialog, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { TeamMemberViewModel } from '../api/mappers';
@@ -42,7 +41,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
       title={
         <span className="flex items-center gap-3">
           <span className="p-3 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
-            <ShieldCheck size={24} aria-hidden="true" />
+            <Icon name="ShieldCheck" size={24} />
           </span>
           <span>{t('teamDialogs.changeRoleTitle')}</span>
         </span>
@@ -58,7 +57,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
           <span className="text-[var(--color-text-muted)]">
             {t('teamDialogs.currentRole', { role: roleLabel(member.role) })}
           </span>
-          <ArrowRight size={14} className="text-[var(--color-primary)]" aria-hidden="true" />
+          <Icon name="ArrowRight" size={14} className="text-[var(--color-primary)]" />
           <span className="font-bold text-[var(--color-primary)]">
             {t('teamDialogs.newRole', { role: roleLabel(newRole) })}
           </span>

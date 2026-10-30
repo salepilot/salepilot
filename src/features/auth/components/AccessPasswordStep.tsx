@@ -3,9 +3,8 @@ import { authPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff } from 'lucide-react';
 import { MethodIcon } from './MethodIcon';
-import { Button, FormField, Input } from '@/shared/ui';
+import { Button, FormField, Input, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createAccessPasswordSchema, type AccessPasswordValues } from '../model/validation';
 
@@ -51,16 +50,17 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
           autoComplete="current-password"
           disabled={isRequestingCode}
           endIcon={
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
               onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded disabled:opacity-60"
+              className="pointer-events-auto"
               aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+              title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
               aria-pressed={showPassword}
               disabled={isBusy}
             >
-              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-            </button>
+              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
+            </IconButton>
           }
         />
       </FormField>

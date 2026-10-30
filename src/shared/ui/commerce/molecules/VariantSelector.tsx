@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { Variant } from '../../../commerce/types';
 import { useTranslation } from '@/shared/i18n';
 import { CHECK_MARK } from './symbols.constants';
@@ -92,7 +92,7 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
 
       {hasError && errorMessage && (
         <p className="text-xs font-semibold text-[var(--color-danger)] flex items-center gap-1" role="alert">
-          <AlertTriangle aria-hidden="true" className="w-4 h-4" /> {errorMessage}
+          <Icon name="TriangleAlert" size={16} /> {errorMessage}
         </p>
       )}
     </div>

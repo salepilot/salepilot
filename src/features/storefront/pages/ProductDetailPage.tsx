@@ -1,11 +1,11 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { Icon } from '@/shared/ui';
 import { storePath } from '@/shared/navigation';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, ArrowLeft, MessageSquare, ShieldCheck, RotateCcw } from 'lucide-react';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
@@ -31,6 +31,7 @@ import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
+import { POLICY_ICONS } from './productDetail.constants';
 
 const DESCRIPTION_NAME = 'description';
 const DESCRIPTION_META = 'meta[name=description]';
@@ -174,8 +175,8 @@ export const ProductDetailPage: React.FC = () => {
   // 1. Loading State
   const policyBadges = config
     ? [
-        { Icon: RotateCcw, title: t('storefront.footer.returns'), text: firstParagraph(config.policies.returns) },
-        { Icon: ShieldCheck, title: t('storefront.footer.warranty'), text: firstParagraph(config.policies.warranty) },
+        { name: POLICY_ICONS.returns, title: t('storefront.footer.returns'), text: firstParagraph(config.policies.returns) },
+        { name: POLICY_ICONS.warranty, title: t('storefront.footer.warranty'), text: firstParagraph(config.policies.warranty) },
       ].filter((badge) => badge.text !== '')
     : [];
 
@@ -227,7 +228,7 @@ export const ProductDetailPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
         <div className="w-20 h-20 bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] rounded-full flex items-center justify-center mx-auto">
-          <ShoppingBag className="w-10 h-10" />
+          <Icon name="ShoppingBag" size={40} />
         </div>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] focus:outline-none">
           {t('storefront.product.notFound')}
@@ -237,7 +238,7 @@ export const ProductDetailPage: React.FC = () => {
         </p>
         <div className="flex justify-center gap-4">
           <Button variant="primary" onClick={() => navigate(storePath.home())} className="flex items-center gap-2">
-            <ArrowLeft className="w-4 h-4" />
+            <Icon name="ArrowLeft" size={16} />
             <span>{t('storefront.product.backToHome')}</span>
           </Button>
         </div>
@@ -344,7 +345,7 @@ export const ProductDetailPage: React.FC = () => {
               onClick={() => setIsAssistantOpen(true)}
               className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
             >
-              <MessageSquare className="w-5 h-5" />
+              <Icon name="MessageSquare" size={20} />
               <span>{t('storefront.product.askAssistant')}</span>
             </Button>
           </div>
@@ -352,11 +353,11 @@ export const ProductDetailPage: React.FC = () => {
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
             <div className="grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)] sm:grid-cols-2 lg:grid-cols-3">
-              {policyBadges.map(({ Icon, title, text }) => (
+              {policyBadges.map(({ name, title, text }) => (
                 <PolicyHighlight
                   key={title}
                   variant="inline"
-                  icon={<Icon className="w-5 h-5" />}
+                  icon={<Icon name={name} size="md" />}
                   title={title}
                   text={text}
                 />

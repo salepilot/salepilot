@@ -1,6 +1,7 @@
 import React from 'react';
+import { Icon } from '../../atoms/Icon';
+import { IconButton } from '../../atoms/IconButton';
 import { useTranslation } from '@/shared/i18n';
-import { Plus, Minus } from 'lucide-react';
 
 interface QuantityStepperProps {
   quantity: number;
@@ -20,15 +21,15 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
   const { t } = useTranslation();
   return (
     <div className="flex items-center border border-[var(--color-border)] rounded-xl bg-[var(--color-surface-subtle)] p-1 w-fit">
-      <button
-        type="button"
+      <IconButton
         onClick={() => onChange(Math.max(min, quantity - 1))}
         disabled={disabled || quantity <= min}
         aria-label={t('storefront.ui.decreaseQuantity')}
-        className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 disabled:hover:bg-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        title={t('storefront.ui.decreaseQuantity')}
+        variant="ghost"
       >
-        <Minus aria-hidden="true" className="w-4 h-4" />
-      </button>
+        <Icon name="Minus" size={16} />
+      </IconButton>
 
       <span
         className="w-10 text-center font-bold text-sm text-[var(--color-text)] select-none"
@@ -38,15 +39,15 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
         {quantity}
       </span>
 
-      <button
-        type="button"
+      <IconButton
         onClick={() => onChange(Math.min(max, quantity + 1))}
         disabled={disabled || quantity >= max}
         aria-label={t('storefront.ui.increaseQuantity')}
-        className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 disabled:hover:bg-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        title={t('storefront.ui.increaseQuantity')}
+        variant="ghost"
       >
-        <Plus aria-hidden="true" className="w-4 h-4" />
-      </button>
+        <Icon name="Plus" size={16} />
+      </IconButton>
     </div>
   );
 };

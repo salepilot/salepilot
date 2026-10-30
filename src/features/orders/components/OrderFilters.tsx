@@ -1,7 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Input, Select, Button } from '@/shared/ui';
-import { Search, FilterX } from 'lucide-react';
+import { Input, Select, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES } from '../api/orders.constants';
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
@@ -47,7 +46,7 @@ export const OrderFilters: React.FC = () => {
             className="w-full pl-9"
             aria-label={t('ordersUi.filters.searchLabel')}
           />
-          <Search aria-hidden="true" size={16} className="absolute left-3 top-3.5 text-[var(--color-text-subtle)] pointer-events-none" />
+          <Icon name="Search" size={16} className="absolute left-3 top-3.5 text-[var(--color-text-subtle)] pointer-events-none" />
         </div>
 
         <Select
@@ -68,7 +67,7 @@ export const OrderFilters: React.FC = () => {
       {hasActiveFilters && (
         <div className="flex justify-end pt-2 border-t border-[var(--color-border)]">
           <Button variant="ghost" size="sm" onClick={() => setSearchParams(new URLSearchParams())} className="text-xs flex items-center gap-1">
-            <FilterX aria-hidden="true" size={14} />
+            <Icon name="FunnelX" size={14} />
             <span>{t('ordersUi.filters.clear')}</span>
           </Button>
         </div>

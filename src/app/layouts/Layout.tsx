@@ -6,21 +6,8 @@ import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import {
-  LayoutDashboard,
-  MessageSquareText,
-  ShoppingBag,
-  CreditCard,
-  HelpCircle,
-  Menu,
-  LogOut,
-  Sun,
-  Moon,
-  WifiOff,
-  KeyRound,
-} from 'lucide-react';
 import { useTheme } from '@/shared/theme';
-import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar } from '@/shared/ui';
+import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar, Icon, IconButton } from '@/shared/ui';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
@@ -32,9 +19,9 @@ import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: LayoutDashboard },
-  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: MessageSquareText },
-  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: ShoppingBag },
+  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: 'LayoutDashboard' },
+  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: 'MessageSquareText' },
+  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: 'ShoppingBag' },
 ];
 
 const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -163,7 +150,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             role="alert"
             className="bg-amber-700 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
           >
-            <WifiOff size={16} aria-hidden="true" />
+            <Icon name="WifiOff" size="sm" />
             <span>{t('layout.offlineBanner')}</span>
           </div>
         )}
@@ -206,14 +193,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             {/* Header Right Actions: Theme Selector & User Menu */}
             <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">
               {/* Theme Toggle Button */}
-              <button
+              <IconButton
                 onClick={toggleTheme}
                 aria-label={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
+                title={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
                 aria-pressed={resolvedTheme === 'dark'}
-                className="p-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-11 min-w-11 flex items-center justify-center"
+                variant="outline"
               >
-                {resolvedTheme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-              </button>
+                <Icon name={resolvedTheme === 'light' ? 'Moon' : 'Sun'} size="sm" />
+              </IconButton>
 
               {/* Desktop User Dropdown Menu */}
               <div className="relative" ref={userMenuRef}>
@@ -248,7 +236,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
-                      <CreditCard size={16} className="text-[var(--color-text-muted)]" />
+                      <Icon name="CreditCard" size="sm" variant="muted" />
                       <span>{t('layout.planAndBilling')}</span>
                     </SmartLink>
 
@@ -262,7 +250,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
-                      <KeyRound size={16} className="text-[var(--color-text-muted)]" />
+                      <Icon name="KeyRound" size="sm" variant="muted" />
                       <span>{t('layout.accessMethods')}</span>
                     </SmartLink>
 
@@ -271,7 +259,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
                     >
-                      <HelpCircle size={16} className="text-[var(--color-text-muted)]" />
+                      <Icon name="CircleQuestionMark" size="sm" variant="muted" />
                       <span>{t('layout.helpCenter')}</span>
                     </SmartLink>
 
@@ -280,7 +268,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors"
                       >
-                        <LogOut size={16} />
+                        <Icon name="LogOut" size="sm" />
                         <span>{t('layout.logout')}</span>
                       </button>
                     </div>
@@ -340,7 +328,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'
                   }`}
                 >
-                  <item.icon className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" />
+                  <Icon name={item.icon} size="md" variant="muted" className="shrink-0" />
                   <span className="text-xs font-semibold truncate">{t(item.labelKey)}</span>
                 </SmartLink>
               );
@@ -357,14 +345,14 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             onClick={() => setIsMoreOpen(false)}
             className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px]"
           >
-            <KeyRound className="w-5 h-5 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+            <Icon name="KeyRound" size="md" variant="muted" className="shrink-0" />
             <span className="text-xs font-semibold truncate">{t('layout.accessMethods')}</span>
           </SmartLink>
 
           {/* Logout Action */}
           <div className="pt-2 border-t border-[var(--color-border)]">
             <Button fullWidth variant="danger" size="md" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-1.5" />
+              <Icon name="LogOut" size="sm" className="mr-1.5" />
               <span>{t('layout.logout')}</span>
             </Button>
           </div>
@@ -388,7 +376,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
               }`}
             >
-              <item.icon className="w-5 h-5" />
+              <Icon name={item.icon} size="md" />
               <span className="text-[11px] leading-none">{t(item.labelKey)}</span>
             </SmartLink>
           );
@@ -402,7 +390,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
           }`}
         >
-          <Menu className="w-5 h-5" />
+          <Icon name="Menu" size="md" />
           <span className="text-[11px] leading-none">{t('layout.more')}</span>
         </button>
       </nav>

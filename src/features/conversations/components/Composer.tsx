@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { Send, Zap } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
-import { IconButton, Button } from '@/shared/ui';
+import { IconButton, Button, Icon } from '@/shared/ui';
 import { QuickReplies } from './QuickReplies';
 import { HEIGHT_PROP } from './conversations.styles';
 
@@ -55,7 +54,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
     <div className="p-3 sm:p-4 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex flex-col gap-2">
       <div className="flex items-end gap-2 relative">
         <IconButton
-          icon={<Zap size={18} aria-hidden="true" />}
+          icon={<Icon name="Zap" size={18} />}
           variant="ghost"
           onClick={() => setShowQuickReplies(!showQuickReplies)}
           disabled={disabled || quickReplies?.length === 0}
@@ -77,7 +76,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
         />
 
         <Button onClick={handleSend} disabled={!text.trim() || disabled} size="sm" aria-label={t('common.send')} className="min-h-11 min-w-11">
-          <Send size={18} aria-hidden="true" className="sm:mr-2" />
+          <Icon name="Send" size={18} className="sm:mr-2" />
           <span className="hidden sm:inline">{t('common.send')}</span>
         </Button>
 
