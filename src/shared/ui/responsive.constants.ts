@@ -35,6 +35,8 @@ export const APP_CONTAINER_CLASSES =
  * - `metrics`: indicadores del dashboard, 1→4→5.
  * - `plans`: planes y comparativas de 2 a 3 columnas.
  * - `form`: campos y requisitos, 1→2.
+ * - `split`: contenido principal (2/3) y columna lateral (1/3) desde lg; el principal lleva `lg:col-span-2`.
+ * - `filters`: barra de filtros de un listado, 1→2→4.
  */
 export const RESPONSIVE_GRID = {
   catalog:
@@ -43,4 +45,6 @@ export const RESPONSIVE_GRID = {
   metrics: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5',
   plans: 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',
   form: 'grid grid-cols-1 gap-4 sm:grid-cols-2',
+  split: 'grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8',
+  filters: 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4',
 } as const;

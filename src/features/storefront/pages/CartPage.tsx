@@ -18,6 +18,7 @@ import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { apiClient } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const CartPage: React.FC = () => {
   const { t } = useTranslation();
@@ -191,7 +192,7 @@ export const CartPage: React.FC = () => {
     return (
       <div className="space-y-8 animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
         <Skeleton className="h-9 w-64 rounded-xl" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className={RESPONSIVE_GRID.split}>
           <div className="lg:col-span-2 space-y-4">
             <Skeleton className="h-28 w-full rounded-2xl" />
             <Skeleton className="h-28 w-full rounded-2xl" />
@@ -269,7 +270,7 @@ export const CartPage: React.FC = () => {
       )}
 
       {/* Main Grid: Cart Items (Left) & Summary (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className={`${RESPONSIVE_GRID.split} items-start`}>
         {/* Lines Section */}
         <div className="lg:col-span-2 space-y-6">
           <CartLines

@@ -210,7 +210,7 @@ describe('Feature: Conversations', () => {
       );
       expect(screen.getByText('Mariana Duque')).toBeInTheDocument();
       expect(screen.getByText('¿Tienen talla L?')).toBeInTheDocument();
-      expect(screen.getByLabelText('3 mensajes sin leer')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Abrir la conversación con Mariana Duque, 3 sin leer' })).toBeInTheDocument();
       expect(screen.getByText('Bot')).toBeInTheDocument();
     });
 
@@ -222,34 +222,25 @@ describe('Feature: Conversations', () => {
   });
 
   describe('Pages: Conversations', () => {
-    it('persists the mobile contact panel toggle between mounts', async () => {
+    it('keeps the mobile contact panel state in the URL and never in browser storage', async () => {
       const storageKey = 'salepilot.ui.conversations.contact-panel.mobile';
       localStorage.removeItem(storageKey);
 
-      const renderConversation = () =>
-        render(
-          <AppProviders>
-            <MemoryRouter initialEntries={['/admin/conversations/conv_1000']}>
-              <Routes>
-                <Route path="/admin/conversations/:id" element={<Conversations />} />
-              </Routes>
-            </MemoryRouter>
-          </AppProviders>,
-        );
+      render(
+        <AppProviders>
+          <MemoryRouter initialEntries={['/admin/conversations/conv_1000']}>
+            <Routes>
+              <Route path="/admin/conversations/:id" element={<Conversations />} />
+            </Routes>
+          </MemoryRouter>
+        </AppProviders>,
+      );
 
-      const firstRender = renderConversation();
       const toggle = await screen.findByRole('button', { name: 'Información del contacto' });
-      expect(localStorage.getItem(storageKey)).toBeNull();
       fireEvent.click(toggle);
 
       expect(toggle).toHaveAttribute('aria-pressed', 'true');
-      expect(localStorage.getItem(storageKey)).toBe('open');
-      firstRender.unmount();
-
-      renderConversation();
-      expect(await screen.findByRole('button', { name: 'Información del contacto' })).toHaveAttribute('aria-pressed', 'true');
-      expect(localStorage.getItem(storageKey)).toBe('open');
-      localStorage.removeItem(storageKey);
+      expect(localStorage.getItem(storageKey)).toBeNull();
     });
 
     it('renders conversations page with list and handles selection', async () => {

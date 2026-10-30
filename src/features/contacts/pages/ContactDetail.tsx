@@ -113,8 +113,8 @@ export const ContactDetail: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 space-y-6">
+      <div className={RESPONSIVE_GRID.split}>
+        <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
               <Icon name="User" size={18} className="text-[var(--color-primary)]" />

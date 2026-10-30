@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Button, IconButton, Icon, Input, Textarea, Select, Checkbox, Switch, Badge, Avatar, Card, CardHeader, CardTitle, CardDescription, CardContent, Skeleton, Spinner, FormField, CardButton, IconTile, SectionHeader, TextLink, Chip } from '@/shared/ui';
+import { Button, IconButton, Icon, Input, Textarea, Select, Checkbox, Switch, Badge, Avatar, Card, CardHeader, CardTitle, CardDescription, CardContent, Skeleton, Spinner, FormField, CardButton, IconTile, SectionHeader, TextLink, Chip, SegmentedControl, ListRowButton, ColorInput } from '@/shared/ui';
 import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { DS_AVATAR_NAMES, DS_SELECT_OPTIONS, DS_ICON_ACCESSIBILITY_DEMO, DS_ICON_SIZES_LIST, DS_ICON_VARIANTS_LIST } from '../designSystemShowcase.constants';
+import { DS_AVATAR_NAMES, DS_SAMPLE_COLOR, DS_SEGMENT, DS_SELECT_OPTIONS, DS_ICON_ACCESSIBILITY_DEMO, DS_ICON_SIZES_LIST, DS_ICON_VARIANTS_LIST } from '../designSystemShowcase.constants';
 
 export const DesignSystemAtomsTab: React.FC = () => {
   const { t } = useTranslation();
@@ -13,6 +13,9 @@ export const DesignSystemAtomsTab: React.FC = () => {
   const [checkboxChecked, setCheckboxChecked] = useState(true);
   const [cardPressed, setCardPressed] = useState(false);
   const [chipPressed, setChipPressed] = useState(false);
+  const [segment, setSegment] = useState<string>(DS_SEGMENT.month);
+  const [rowActive, setRowActive] = useState(false);
+  const [color, setColor] = useState(DS_SAMPLE_COLOR);
 
   return (
         <div className="space-y-8 pt-2">
@@ -282,6 +285,30 @@ export const DesignSystemAtomsTab: React.FC = () => {
                   description={t('designSystem.atoms.cards.sectionDescription')}
                   actions={<Badge variant="info" size="sm">{t('designSystem.atoms.cards.sectionBadge')}</Badge>}
                 />
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.segmented')}</h4>
+                <SegmentedControl
+                  label={t('designSystem.atoms.cards.segmentedLabel')}
+                  value={segment}
+                  onChange={setSegment}
+                  options={[
+                    { value: DS_SEGMENT.month, label: t('designSystem.atoms.cards.segmentMonth') },
+                    { value: DS_SEGMENT.year, label: t('designSystem.atoms.cards.segmentYear') },
+                  ]}
+                />
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.row')}</h4>
+                <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
+                  <ListRowButton active={rowActive} onClick={() => setRowActive((value) => !value)} className="p-3 text-sm">
+                    {t('designSystem.atoms.cards.rowLabel')}
+                  </ListRowButton>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.color')}</h4>
+                <ColorInput aria-label={t('designSystem.atoms.cards.color')} value={color} onChange={(event) => setColor(event.target.value)} />
               </div>
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.chip')}</h4>

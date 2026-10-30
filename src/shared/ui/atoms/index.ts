@@ -5,6 +5,7 @@ export * from './Input';
 export * from './Textarea';
 export * from './Select';
 export * from './Checkbox';
+export * from './ColorInput';
 export * from './Switch';
 export * from './Badge';
 export * from './Avatar';

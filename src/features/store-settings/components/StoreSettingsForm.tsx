@@ -3,12 +3,13 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { ApiError } from '@/shared/api';
-import { Button, ErrorState, FormField, Input, Switch, Textarea, Icon } from '@/shared/ui';
+import { Button, ErrorState, FormField, Input, Select, Switch, Textarea, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID } from '../api/storeSettings.constants';
+import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID, TAX_REGIME_OPTIONS } from '../api/storeSettings.constants';
 import { useSaveStoreSettings, useUploadStoreRut, type StoreSettings, type StoreSettingsUpdate } from '../api/useStoreSettings';
 import { validateRutFile } from '../model/rutFile';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -197,7 +198,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
             </h2>
             <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.legalNotice')}</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={RESPONSIVE_GRID.form}>
             {field('companyName', 'storeSettings.form.companyName')}
             {field('nit', 'storeSettings.form.nit', { placeholder: 'storeSettings.form.nitPlaceholder' })}
             {field('address', 'storeSettings.form.address')}
@@ -218,18 +219,11 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
 
           <div className="space-y-4">
             <FormField label={t('storeSettings.form.taxRegimeLabel')} error={errors.taxRegime?.message}>
-              <select
+              <Select
                 id="taxRegime"
                 {...register('taxRegime')}
-                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
-              >
-                {/* eslint-disable-next-line i18next/no-literal-string */}
-                <option value="no_responsible_iva">{t('storeSettings.form.taxRegimeNoResponsible')}</option>
-                {/* eslint-disable-next-line i18next/no-literal-string */}
-                <option value="responsible_iva">{t('storeSettings.form.taxRegimeResponsible')}</option>
-                {/* eslint-disable-next-line i18next/no-literal-string */}
-                <option value="simple_regime">{t('storeSettings.form.taxRegimeSimple')}</option>
-              </select>
+                options={TAX_REGIME_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+              />
             </FormField>
 
             <div className="space-y-2">
@@ -317,7 +311,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
           <h2 id="settings-links" className="text-base font-bold text-[var(--color-text)]">
             {t('storeSettings.form.linksSection')}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={RESPONSIVE_GRID.form}>
             {field('pqrChannelUrl', 'storeSettings.form.pqrUrl', { placeholder: 'storeSettings.form.urlPlaceholder' })}
             {field('termsUrl', 'storeSettings.form.termsUrl', { placeholder: 'storeSettings.form.urlPlaceholder' })}
             {field('privacyUrl', 'storeSettings.form.privacyUrl', { placeholder: 'storeSettings.form.urlPlaceholder' })}

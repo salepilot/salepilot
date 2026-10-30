@@ -16,7 +16,8 @@ const toPosix = (path: string) => path.split(/[\\/]/).join('/');
 
 /**
  * Archivos que aún definen columnas responsive propias (sm:grid-cols-*, etc.). Es un trinquete: no se pueden
- * añadir archivos nuevos (usa RESPONSIVE_GRID) y, al migrar uno, hay que quitarlo de la lista.
+ * añadir archivos nuevos (usa RESPONSIVE_GRID) y, al migrar uno, hay que quitarlo de la lista. Las herramientas de
+ * desarrollo (`mocks/`) quedan fuera.
  */
 const RESPONSIVE_GRID_BASELINE = [
   'app/components/PageSkeletons.tsx',
@@ -27,25 +28,13 @@ const RESPONSIVE_GRID_BASELINE = [
   'app/pages/landing/PlatformPreview.tsx',
   'app/pages/landing/RoiCalculator.tsx',
   'app/pages/landing/WorkflowSection.tsx',
-  'features/bot/components/BotConfigSections/BusinessRulesSection.tsx',
-  'features/bot/components/BotConfigSections/IdentitySection.tsx',
   'features/bot/components/BotConfigSections/QuickRepliesSection.tsx',
   'features/bot/pages/BotConfigDetail.tsx',
-  'features/channels/components/ConnectForm.tsx',
-  'features/contacts/pages/ContactDetail.tsx',
-  'features/dashboard/pages/Dashboard.tsx',
-  'features/orders/components/OrderFilters.tsx',
   'features/orders/components/ProductModal.tsx',
-  'features/orders/pages/Catalog.tsx',
-  'features/orders/pages/OrderDetail.tsx',
   'features/store-settings/components/BrandingSection.tsx',
-  'features/store-settings/components/StoreSettingsForm.tsx',
-  'features/storefront/pages/CartPage.tsx',
   'features/storefront/pages/CheckoutPage.tsx',
   'features/storefront/pages/ProductDetailPage.tsx',
   'features/storefront/pages/StorefrontHome.tsx',
-  'mocks/panel/DevPanel.tsx',
-  'mocks/panel/SessionTab.tsx',
   'shared/ui/commerce/molecules/VariantSelector.tsx',
   'shared/ui/commerce/organisms/StoreFooter.tsx',
   'shared/ui/commerce/templates/CatalogListingLayout.tsx',
@@ -90,7 +79,7 @@ describe('Design System: guardas de consistencia', () => {
     const using = listFiles(SRC)
       .filter((file) => file.endsWith('.tsx'))
       .map((file) => toPosix(relative(SRC, file)))
-      .filter((file) => !file.startsWith('test/') && !file.startsWith('app/pages/designSystem/'))
+      .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/') && !file.startsWith('app/pages/designSystem/'))
       .filter((file) => /(sm|md|lg|xl|2xl):grid-cols-/.test(read(join(SRC, file))));
 
     const added = using.filter((file) => !RESPONSIVE_GRID_BASELINE.includes(file));

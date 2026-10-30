@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Icon, Sheet } from '@/shared/ui';
+import { Button, Checkbox, Icon, Input, SegmentedControl, Sheet } from '@/shared/ui';
 import { SM_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 import { parseConversationSort, type ConversationSort, type ConversationStatusFilter } from '../api/queryKeys';
@@ -159,15 +159,13 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
         </div>
       </fieldset>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-[var(--color-border)] pt-3 text-sm text-[var(--color-text)]">
-        <input
-          type="checkbox"
+      <div className="border-t border-[var(--color-border)] pt-3">
+        <Checkbox
+          label={t('conversations.filters.unreplied')}
           checked={unreplied}
           onChange={(event) => onUnrepliedChange(event.target.checked)}
-          className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
         />
-        <span className="flex-1">{t('conversations.filters.unreplied')}</span>
-      </label>
+      </div>
 
       {!isPopover && (
         <Button fullWidth onClick={() => setFiltersOpen(false)}>
@@ -180,15 +178,14 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
   return (
     <div className="space-y-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3">
       <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Icon name="Search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)]" size={17} />
-          <input
+        <div className="min-w-0 flex-1">
+          <Input
             type="search"
             aria-label={t('conversations.search_label')}
             placeholder={t('conversations.search_placeholder')}
             value={localSearch}
             onChange={(event) => setLocalSearch(event.target.value)}
-            className="min-h-11 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-2 pl-10 pr-3 text-sm text-[var(--color-text)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            startIcon={<Icon name="Search" size={17} />}
           />
         </div>
 
@@ -227,23 +224,14 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
         </div>
       </div>
 
-      <div role="group" aria-label={t('conversations.views.label')} className="flex w-full gap-1 overflow-x-auto snap-rail rounded-xl bg-[var(--color-surface-subtle)] p-1">
-        {views.map((item) => (
-          <button
-            type="button"
-            key={item.value}
-            onClick={() => onViewChange(item.value)}
-            aria-pressed={view === item.value}
-            className={`min-h-9 flex-1 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-              view === item.value
-                ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        options={views}
+        value={view}
+        onChange={onViewChange}
+        label={t('conversations.views.label')}
+        semantics="pressed"
+        fill
+      />
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">

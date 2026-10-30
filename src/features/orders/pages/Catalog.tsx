@@ -314,7 +314,7 @@ export const Catalog = () => {
       )}
 
       <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4" aria-label={t('catalog.filters')}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={RESPONSIVE_GRID.filters}>
           <Input
             type="search"
             aria-label={t('catalog.searchLabel')}

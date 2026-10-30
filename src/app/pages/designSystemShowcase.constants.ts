@@ -44,6 +44,10 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },
   { name: 'SectionHeader', layer: 'Molécula', usedIn: 'Centro de ayuda (encabezados de sección)', status: 'En uso' },
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
+  { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
+  { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
+  { name: 'ColorInput', layer: 'Átomo', usedIn: 'Mi tienda (colores de marca)', status: 'En uso' },
+  { name: 'MoneyText', layer: 'Molécula', usedIn: 'Totales de pedido y checkout (exacto) y medidores (compacto)', status: 'En uso' },
   { name: 'TextLink', layer: 'Átomo', usedIn: 'Ayuda, documentos legales y asistente', status: 'En uso' },
   { name: 'LinkButton', layer: 'Átomo', usedIn: 'Contactos (tarjeta, tabla y detalle)', status: 'En uso' },
   { name: 'Table', layer: 'Átomo', usedIn: 'Contactos, facturación y dashboard', status: 'En uso' },
@@ -225,3 +229,7 @@ export const CHECKOUT_DEMO_STATE = {
 export const SORT_DEMO = 'popular';
 
 export type CheckoutDemoState = (typeof CHECKOUT_DEMO_STATE)[keyof typeof CHECKOUT_DEMO_STATE];
+
+/** Valores de ejemplo de los controles de la pestaña de átomos. */
+export const DS_SEGMENT = { month: 'month', year: 'year' } as const;
+export const DS_SAMPLE_COLOR = '#4f46e5';

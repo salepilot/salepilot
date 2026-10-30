@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
 import { botFieldProps } from '../../model/botFields.constants';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 interface BusinessRulesSectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -67,7 +68,7 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <div className={`${RESPONSIVE_GRID.form} pt-2`}>
           <FormField label={t('botForm.rules.timezone')}>
             <Select {...register('businessHours.timezone')} disabled={readOnly}>
               {TIMEZONES.map((zone) => (

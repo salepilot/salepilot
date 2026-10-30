@@ -8,6 +8,7 @@ import { t, useTranslation } from '@/shared/i18n';
 import { useOnlineStatus } from '@/shared/hooks';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CONNECT_NAME_MAX, CONNECT_NAME_MIN, FEATURE_NOT_IN_PLAN_CODE, PLAN_LIMIT_CODE } from '../channels.constants';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export interface ConnectOption<Id extends string> {
   id: Id;
@@ -90,7 +91,7 @@ export const ConnectForm = <Id extends string>({
     <form onSubmit={(event) => void submit(event)} noValidate className="space-y-5">
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-[var(--color-text)] mb-2">{legend}</legend>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={RESPONSIVE_GRID.form}>
           {options.map((option) => (
             <label
               key={option.id}

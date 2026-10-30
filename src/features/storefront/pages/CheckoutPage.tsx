@@ -20,6 +20,7 @@ import { CHECKOUT_FIELD_NAMES } from '../hooks/checkout.constants';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
 import { CheckoutSummary } from '@/shared/ui/commerce/organisms/CheckoutSummary';
 import { OptionCardGroup, type OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 const PAYMENT_KINDS = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
 const COLOMBIAN_MOBILE = /^(\+?57)?\s?3\d{9}$/;
@@ -258,7 +259,7 @@ export const CheckoutPage: React.FC = () => {
             <h2 id="checkout-contact" className="text-base font-bold text-[var(--color-text)]">
               {t('storefront.checkout.contactSection')}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={RESPONSIVE_GRID.form}>
               <FormField label={t('storefront.checkout.fullName')} error={errors.fullName?.message} required>
                 <Input id="fullName" {...register('fullName')} placeholder={t('storefront.checkout.fullNamePlaceholder')} autoComplete="name" />
               </FormField>
@@ -278,7 +279,7 @@ export const CheckoutPage: React.FC = () => {
             <FormField label={t('storefront.checkout.addressLine')} error={errors.addressLine?.message} required>
               <Input id="addressLine" {...register('addressLine')} placeholder={t('storefront.checkout.addressPlaceholder')} autoComplete="address-line1" />
             </FormField>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={RESPONSIVE_GRID.form}>
               <FormField label={t('storefront.checkout.departmentLabel')} error={errors.department?.message} required>
                 <Select
                   id="department"

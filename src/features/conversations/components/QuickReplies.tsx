@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { IconButton, Icon } from '@/shared/ui';
+import { IconButton, Icon, ListRowButton } from '@/shared/ui';
 
 interface QuickRepliesProps {
   /** Textos a ofrecer; sin esto se usan los neutros de Conversaciones. */
@@ -34,9 +34,9 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({ replies: customRepli
       <ul className="max-h-60 overflow-y-auto scroll-thin divide-y divide-[var(--color-border)]">
         {replies.map((reply) => (
           <li key={reply}>
-            <button type="button" onClick={() => onSelect(reply)} className="w-full p-3 min-h-11 text-left text-sm text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]">
+            <ListRowButton onClick={() => onSelect(reply)} className="p-3 text-sm text-[var(--color-text)]">
               {reply}
-            </button>
+            </ListRowButton>
           </li>
         ))}
       </ul>

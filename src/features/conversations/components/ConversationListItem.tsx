@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Icon } from '@/shared/ui';
+import { Badge, Icon, ListRowButton } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
@@ -16,18 +16,15 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
   const hasUnread = conversation.unreadCount > 0;
 
   return (
-    <button
-      type="button"
+    <ListRowButton
+      active={isActive}
       onClick={onClick}
-      aria-current={isActive ? 'true' : undefined}
       aria-label={
         hasUnread
           ? t('conversations.list.openAriaUnread', { name: conversation.contactName, count: conversation.unreadCount })
           : t('conversations.list.openAria', { name: conversation.contactName })
       }
-      className={`group w-full text-left p-4 flex gap-3 border-l-4 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-primary)] ${
-        isActive ? 'bg-[var(--color-primary-light)] border-[var(--color-primary)]' : 'border-transparent hover:bg-[var(--color-surface-subtle)]'
-      }`}
+      className="flex gap-3 p-4"
     >
       <div
         aria-hidden="true"
@@ -69,6 +66,6 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
           )}
         </div>
       </div>
-    </button>
+    </ListRowButton>
   );
 };

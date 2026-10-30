@@ -3,7 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { ApiError } from '@/shared/api';
-import { Button, ErrorState, FormField, Input, Select, Skeleton, Icon } from '@/shared/ui';
+import { Button, ColorInput, ErrorState, FormField, Input, Select, Skeleton, Icon } from '@/shared/ui';
 import { StoreThemeProvider } from '@/shared/theme';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '@/shared/theme/theme.constants';
 import { validateHexColor, validateHttpsUrl, getAccessibleTextColor } from '@/shared/theme/tenant';
@@ -137,14 +137,12 @@ const BrandingForm: React.FC<BrandingFormProps> = ({ storeId, branding, canEdit,
         <Input id={name} {...register(name)} placeholder={t('storeSettings.branding.hexPlaceholder')} autoComplete="off" spellCheck={false} />
       </FormField>
       <div className="flex items-center gap-2.5">
-        <input
-          type="color"
+        <ColorInput
           aria-label={t(pickerLabel)}
           value={toColorInputValue(values[name] ?? '', fallback)}
           onChange={(event) =>
             setValue(name, event.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })
           }
-          className="w-12 h-11 rounded-xl border border-[var(--color-border)] cursor-pointer p-1 bg-[var(--color-surface)]"
         />
         <span className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.branding.pickerHint')}</span>
       </div>

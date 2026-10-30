@@ -21,3 +21,8 @@ export const ICON_TILE_TONES = {
 } as const;
 
 export const CARD_BUTTON_DISPLAY_NAME = 'CardButton';
+
+export const COLOR_INPUT_DISPLAY_NAME = 'ColorInput';
+
+export const COLOR_INPUT_CLASSES =
+  'h-11 w-12 cursor-pointer rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50';

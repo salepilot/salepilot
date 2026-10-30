@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
 import { botFieldProps } from '../../model/botFields.constants';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 interface IdentitySectionProps {
   register: UseFormRegister<BotConfigFormValues>;
@@ -39,7 +40,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
         <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.identity.desc')}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={RESPONSIVE_GRID.form}>
         <FormField label={t('botForm.identity.name')} error={errors.botName?.message} hint={t('botForm.identity.nameHint')}>
           <Input {...register('botName')} disabled={readOnly} placeholder={t('botForm.identity.namePlaceholder')} />
         </FormField>

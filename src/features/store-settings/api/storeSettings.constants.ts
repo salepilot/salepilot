@@ -10,3 +10,10 @@ export const RUT_ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 export const RUT_ACCEPT_ATTRIBUTE = RUT_ACCEPTED_TYPES.join(',');
 export const RUT_INPUT_ID = 'rut-file-input';
 export const RUT_FORM_FIELD = 'file';
+
+/** Regímenes tributarios que acepta el contrato, con la clave del texto visible. */
+export const TAX_REGIME_OPTIONS = [
+  { value: 'no_responsible_iva', labelKey: 'storeSettings.form.taxRegimeNoResponsible' },
+  { value: 'responsible_iva', labelKey: 'storeSettings.form.taxRegimeResponsible' },
+  { value: 'simple_regime', labelKey: 'storeSettings.form.taxRegimeSimple' },
+] as const;
