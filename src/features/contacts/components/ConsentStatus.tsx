@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/shared/i18n';
 import { Badge, Icon } from '@/shared/ui';
 
 /**

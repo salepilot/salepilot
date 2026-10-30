@@ -94,6 +94,18 @@ export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
 
     const combinedClassName = `${ICON_BASE} ${sizeClass} ${variantClass} ${className}`.trim();
 
+    if (React.isValidElement(icon)) {
+      const element = icon as React.ReactElement<any>;
+      return React.cloneElement(element, {
+        ref,
+        className: `${combinedClassName} ${element.props.className || ''}`.trim(),
+        role: hasAccessibleLabel ? 'img' : element.props.role,
+        'aria-label': ariaLabel || element.props['aria-label'],
+        'aria-hidden': hasAccessibleLabel ? undefined : (element.props['aria-hidden'] ?? true),
+        ...restProps,
+      });
+    }
+
     if (ResolvedComponent) {
       const Component = ResolvedComponent as React.ComponentType<any>;
       return (

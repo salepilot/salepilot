@@ -58,7 +58,26 @@ import { useTheme } from '../../shared/theme/ThemeContext';
 import { StoreThemeProvider } from '../../shared/theme/StoreThemeProvider';
 import { useTranslation } from '../../shared/i18n';
 import { mapToMoney } from '../../shared/commerce/mappers';
-import { Check, Search, Bell, Heart, Sun, Moon, Monitor, Palette, Sparkles, Package, RefreshCw } from 'lucide-react';
+import {
+  Check,
+  Search,
+  Bell,
+  Heart,
+  Sun,
+  Moon,
+  Monitor,
+  Palette,
+  Sparkles,
+  Package,
+  RefreshCw,
+  Ruler,
+  Smartphone,
+  Tablet,
+  Laptop,
+  Layers,
+  Sliders,
+  Maximize2,
+} from 'lucide-react';
 import {
   DS_COMPONENTS,
   DS_COMPONENT_TITLES,
@@ -79,6 +98,12 @@ import {
   DS_ICON_ACCESSIBILITY_DEMO,
   DS_ICON_SIZES_LIST,
   DS_ICON_VARIANTS_LIST,
+  DS_FLUID_TOKENS,
+  DS_SEMANTIC_STACK_TOKENS,
+  DS_SIMULATOR_PRESETS,
+  DS_SPACING_STRINGS,
+  DS_STACK_SIZES,
+  type StackDemoSize,
 } from './designSystemShowcase.constants';
 
 type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
@@ -125,6 +150,8 @@ export const DesignSystemShowcase: React.FC = () => {
   const [commerceCartCount, setCommerceCartCount] = useState(2);
   const [checkoutDemoState, setCheckoutDemoState] = useState<CheckoutDemoState>(CHECKOUT_DEMO_STATE.cart);
   const [miniCartDemoOpen, setMiniCartDemoOpen] = useState(false);
+  const [simulatedPresetIndex, setSimulatedPresetIndex] = useState(0);
+  const [selectedStackDemo, setSelectedStackDemo] = useState<StackDemoSize>(DS_STACK_SIZES[2]);
 
   const checkoutDemoShipping = checkoutDemoState === CHECKOUT_DEMO_STATE.cart ? null : 12000;
   const checkoutDemoTotal = checkoutDemoState === CHECKOUT_DEMO_STATE.server ? 9002000 : null;
@@ -940,6 +967,331 @@ export const DesignSystemShowcase: React.FC = () => {
                       </div>
                     </div>
                   </Sheet>
+                </div>
+              ),
+            },
+            {
+              id: DS_TAB_IDS.spacing,
+              label: t('designSystem.tabs.spacing'),
+              content: (
+                <div className="space-y-8 pt-2">
+                  {/* Overview Card */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Ruler className="w-5 h-5 text-[var(--color-primary)]" />
+                        <span>{t('designSystem.spacing.title')}</span>
+                      </CardTitle>
+                      <CardDescription>{t('designSystem.spacing.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="p-4 rounded-lg bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)]">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Layers className="w-4 h-4 text-[var(--color-primary)]" />
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.gridCategory}</span>
+                          </div>
+                          <div className="text-xl font-bold text-[var(--color-text)]">{DS_SPACING_STRINGS.gridTitle}</div>
+                          <p className="text-xs text-[var(--color-text-muted)] mt-1">{DS_SPACING_STRINGS.gridDesc}</p>
+                        </div>
+                        <div className="p-4 rounded-lg bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)]">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Maximize2 className="w-4 h-4 text-[var(--color-primary)]" />
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.fluidCategory}</span>
+                          </div>
+                          <div className="text-xl font-bold text-[var(--color-text)]">{DS_SPACING_STRINGS.fluidTitle}</div>
+                          <p className="text-xs text-[var(--color-text-muted)] mt-1">{DS_SPACING_STRINGS.fluidDesc}</p>
+                        </div>
+                        <div className="p-4 rounded-lg bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)]">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Sliders className="w-4 h-4 text-[var(--color-primary)]" />
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.tokensCategory}</span>
+                          </div>
+                          <div className="text-xl font-bold text-[var(--color-text)]">{DS_SPACING_STRINGS.tokensTitle}</div>
+                          <p className="text-xs text-[var(--color-text-muted)] mt-1">{DS_SPACING_STRINGS.tokensDesc}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Live Fluid Spacing Simulator */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Sliders className="w-5 h-5 text-[var(--color-primary)]" />
+                        <span>{t('designSystem.spacing.demoTitle')}</span>
+                      </CardTitle>
+                      <CardDescription>{t('designSystem.spacing.demoDescription')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      {/* Presets selector buttons */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {DS_SIMULATOR_PRESETS.map((preset, index) => {
+                          const IconComp = index === 0 ? Smartphone : index === 1 ? Tablet : Laptop;
+                          const isSelected = simulatedPresetIndex === index;
+                          return (
+                            <Button
+                              key={preset.label}
+                              variant={isSelected ? 'primary' : 'outline'}
+                              size="sm"
+                              onClick={() => setSimulatedPresetIndex(index)}
+                              className="flex items-center gap-1.5"
+                            >
+                              <IconComp className="w-4 h-4" />
+                              <span>{preset.label}</span>
+                            </Button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Active Metrics Bar */}
+                      {(() => {
+                        const activePreset = DS_SIMULATOR_PRESETS[simulatedPresetIndex] || DS_SIMULATOR_PRESETS[0];
+                        return (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-lg bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)] text-xs">
+                            <div>
+                              <span className="text-[var(--color-text-subtle)] block">{DS_SPACING_STRINGS.simulatedWidth}</span>
+                              <span className="font-semibold text-[var(--color-text)] text-sm">{activePreset.width} {DS_SPACING_STRINGS.surfaceSuffix}</span>
+                            </div>
+                            <div>
+                              <span className="text-[var(--color-text-subtle)] block">{DS_SPACING_STRINGS.gutterLabel}</span>
+                              <span className="font-semibold text-[var(--color-primary)] text-sm">{activePreset.gutterPx} {DS_SPACING_STRINGS.surfaceSuffix}</span>
+                            </div>
+                            <div>
+                              <span className="text-[var(--color-text-subtle)] block">{DS_SPACING_STRINGS.sectionLabel}</span>
+                              <span className="font-semibold text-[var(--color-info)] text-sm">{activePreset.sectionPx} {DS_SPACING_STRINGS.surfaceSuffix}</span>
+                            </div>
+                            <div>
+                              <span className="text-[var(--color-text-subtle)] block">{DS_SPACING_STRINGS.surfaceLabel}</span>
+                              <span className="font-semibold text-[var(--color-success)] text-sm">{activePreset.surfacePx} {DS_SPACING_STRINGS.surfaceSuffix}</span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Interactive Visual Container */}
+                      <div className="w-full overflow-x-auto pb-2">
+                        <div
+                          className="mx-auto transition-all duration-300 border-2 border-dashed border-[var(--color-primary)]/40 rounded-xl bg-[var(--color-surface-subtle)]/60 relative"
+                          style={{
+                            maxWidth: `${DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.width || 375}px`,
+                            paddingLeft: `${DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.gutterPx || 16}px`,
+                            paddingRight: `${DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.gutterPx || 16}px`,
+                            paddingTop: `${Math.round((DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.sectionPx || 32) * 0.4)}px`,
+                            paddingBottom: `${Math.round((DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.sectionPx || 32) * 0.4)}px`,
+                          }}
+                        >
+                          <div className="flex items-center justify-between text-[11px] text-[var(--color-text-subtle)] mb-2 font-mono">
+                            <span>{DS_SPACING_STRINGS.viewportPrefix}{DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.width}{DS_SPACING_STRINGS.surfaceSuffix}</span>
+                            <span>{DS_SPACING_STRINGS.gutterPrefix}{DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.gutterPx}{DS_SPACING_STRINGS.surfaceSuffix}</span>
+                          </div>
+
+                          {/* Inner Card consuming --space-surface-inset */}
+                          <div
+                            className="bg-[var(--color-surface-card)] rounded-lg border border-[var(--color-border)] shadow-sm transition-all"
+                            style={{
+                              padding: `${DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.surfacePx || 16}px`,
+                            }}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-xs font-bold text-[var(--color-text)]">{DS_SPACING_STRINGS.cardTitle}</span>
+                              <Badge variant="primary" size="sm">{DS_SPACING_STRINGS.surfaceClassPrefix}{DS_SIMULATOR_PRESETS[simulatedPresetIndex]?.surfacePx}{DS_SPACING_STRINGS.surfaceSuffix})</Badge>
+                            </div>
+                            <p className="text-xs text-[var(--color-text-muted)] mb-3">
+                              {DS_SPACING_STRINGS.cardDesc}
+                            </p>
+                            <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-border-subtle)]">
+                              <Button size="sm" variant="primary">{DS_SPACING_STRINGS.mainAction}</Button>
+                              <Button size="sm" variant="outline">{DS_SPACING_STRINGS.detailsAction}</Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Fluid Tokens Table */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('designSystem.spacing.fluidTokensTitle')}</CardTitle>
+                      <CardDescription>{t('designSystem.spacing.fluidTokensDescription')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
+                              <th className="py-3 px-3">{t('designSystem.spacing.tokenName')}</th>
+                              <th className="py-3 px-3">{t('designSystem.spacing.utilityClass')}</th>
+                              <th className="py-3 px-3">{t('designSystem.spacing.formula')}</th>
+                              <th className="py-3 px-3 text-right">{t('designSystem.spacing.mobileValue')}</th>
+                              <th className="py-3 px-3 text-right">{t('designSystem.spacing.desktopValue')}</th>
+                              <th className="py-3 px-3">{DS_SPACING_STRINGS.proportionalVisual}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--color-border-subtle)]">
+                            {DS_FLUID_TOKENS.map((token) => (
+                              <tr key={token.variable} className="hover:bg-[var(--color-surface-hover)]">
+                                <td className="py-3 px-3">
+                                  <div className="font-semibold text-[var(--color-text)]">{token.token}</div>
+                                  <code className="text-[11px] text-[var(--color-primary)] font-mono">{token.variable}</code>
+                                </td>
+                                <td className="py-3 px-3">
+                                  <code className="px-1.5 py-0.5 rounded bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)] font-mono text-[11px] text-[var(--color-text)]">
+                                    {token.tailwindClass}
+                                  </code>
+                                </td>
+                                <td className="py-3 px-3 font-mono text-[11px] text-[var(--color-text-muted)]">
+                                  {token.formula}
+                                </td>
+                                <td className="py-3 px-3 text-right font-medium text-[var(--color-text)]">
+                                  {token.mobileValue}
+                                </td>
+                                <td className="py-3 px-3 text-right font-medium text-[var(--color-text)]">
+                                  {token.desktopValue}
+                                </td>
+                                <td className="py-3 px-3 w-44">
+                                  <div className="w-full bg-[var(--color-surface-subtle)] rounded-full h-2.5 overflow-hidden border border-[var(--color-border-subtle)]">
+                                    <div
+                                      className="bg-[var(--color-primary)] h-full rounded-full transition-all"
+                                      style={{ width: token.token === 'Layout Gutter' ? '40%' : token.token === 'Section Gap' ? '90%' : '30%' }}
+                                    />
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Semantic Stacks & Micro-Spacing */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('designSystem.spacing.semanticStackTitle')}</CardTitle>
+                      <CardDescription>{t('designSystem.spacing.semanticStackDescription')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      {/* Stack selector buttons */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {DS_STACK_SIZES.map((size) => (
+                          <Button
+                            key={size}
+                            size="sm"
+                            variant={selectedStackDemo === size ? 'primary' : 'outline'}
+                            onClick={() => setSelectedStackDemo(size)}
+                          >
+                            {DS_SPACING_STRINGS.stackPrefix}{size.toUpperCase()}
+                          </Button>
+                        ))}
+                      </div>
+
+                      {/* Interactive Stack preview box */}
+                      <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]">
+                        <div
+                          className="flex flex-col transition-all duration-200"
+                          style={{
+                            gap:
+                              selectedStackDemo === 'xs'
+                                ? 'var(--space-stack-xs)'
+                                : selectedStackDemo === 'sm'
+                                  ? 'var(--space-stack-sm)'
+                                  : selectedStackDemo === 'md'
+                                    ? 'var(--space-stack-md)'
+                                    : selectedStackDemo === 'lg'
+                                      ? 'var(--space-stack-lg)'
+                                      : 'var(--space-stack-xl)',
+                          }}
+                        >
+                          <div className="p-3 bg-[var(--color-surface-card)] rounded-md border border-[var(--color-border)] flex items-center justify-between">
+                            <span className="text-xs font-medium text-[var(--color-text)]">{DS_SPACING_STRINGS.item1Header}</span>
+                            <span className="text-[11px] font-mono text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.gapClassPrefix}{selectedStackDemo}</span>
+                          </div>
+                          <div className="p-3 bg-[var(--color-surface-card)] rounded-md border border-[var(--color-border)] flex items-center justify-between">
+                            <span className="text-xs font-medium text-[var(--color-text)]">{DS_SPACING_STRINGS.item2Body}</span>
+                            <span className="text-[11px] font-mono text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.gapClassPrefix}{selectedStackDemo}</span>
+                          </div>
+                          <div className="p-3 bg-[var(--color-surface-card)] rounded-md border border-[var(--color-border)] flex items-center justify-between">
+                            <span className="text-xs font-medium text-[var(--color-text)]">{DS_SPACING_STRINGS.item3Footer}</span>
+                            <span className="text-[11px] font-mono text-[var(--color-text-subtle)]">{DS_SPACING_STRINGS.gapClassPrefix}{selectedStackDemo}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Stack table */}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
+                              <th className="py-2.5 px-3">{DS_SPACING_STRINGS.levelTh}</th>
+                              <th className="py-2.5 px-3">{DS_SPACING_STRINGS.variableTh}</th>
+                              <th className="py-2.5 px-3">{DS_SPACING_STRINGS.fixedValueTh}</th>
+                              <th className="py-2.5 px-3">{DS_SPACING_STRINGS.recommendedUseTh}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--color-border-subtle)]">
+                            {DS_SEMANTIC_STACK_TOKENS.map((stack) => (
+                              <tr key={stack.variable} className="hover:bg-[var(--color-surface-hover)]">
+                                <td className="py-2.5 px-3 font-semibold text-[var(--color-text)]">{stack.token}</td>
+                                <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--color-primary)]">{stack.variable}</td>
+                                <td className="py-2.5 px-3 font-medium text-[var(--color-text)]">{stack.fixedValue}</td>
+                                <td className="py-2.5 px-3 text-[var(--color-text-muted)]">{stack.useCase}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Responsive Design Guidelines */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('designSystem.spacing.guidelinesTitle')}</CardTitle>
+                      <CardDescription>{DS_SPACING_STRINGS.guidelinesSubtitle}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="p-4 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] space-y-2">
+                          <h4 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]" />
+                            <span>{DS_SPACING_STRINGS.rule1Title}</span>
+                          </h4>
+                          <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                            {t('designSystem.spacing.gestaltRule')} {DS_SPACING_STRINGS.rule1Desc}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] space-y-2">
+                          <h4 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[var(--color-success)]" />
+                            <span>{DS_SPACING_STRINGS.rule2Title}</span>
+                          </h4>
+                          <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                            {t('designSystem.spacing.touchTargetRule')} {DS_SPACING_STRINGS.rule2Desc}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] space-y-2">
+                          <h4 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[var(--color-info)]" />
+                            <span>{DS_SPACING_STRINGS.rule3Title}</span>
+                          </h4>
+                          <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                            {t('designSystem.spacing.densityRule')} {DS_SPACING_STRINGS.rule3Desc}
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] space-y-2">
+                          <h4 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[var(--color-warning)]" />
+                            <span>{DS_SPACING_STRINGS.rule4Title}</span>
+                          </h4>
+                          <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                            {DS_SPACING_STRINGS.rule4Desc}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               ),
             },

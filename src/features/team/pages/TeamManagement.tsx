@@ -40,7 +40,8 @@ export const TeamManagement = () => {
   const reportError = (error: unknown) => {
     const requestId = getRequestId(error);
     const suffix = requestId ? ` (${t('errors.requestId')}: ${requestId})` : '';
-    showError(`${error instanceof Error && requestId ? error.message : t('team.mutationError')}${suffix}`);
+    const errMessage = error instanceof Error ? error.message : (typeof error === 'object' && error !== null && 'message' in error ? String((error as Record<string, unknown>).message) : t('team.mutationError'));
+    showError(`${errMessage}${suffix}`);
   };
 
   const handleInvite = (data: { email: string; role: InvitableRole }) => {

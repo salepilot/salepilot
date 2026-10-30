@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../tailwind.config.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -21,6 +22,28 @@
   --radius-3xl: calc(var(--border-radius) * 3);
   --radius-4xl: calc(var(--border-radius) * 4);
   --radius-full: 9999px;
+
+  /* Escala de espaciado vinculada a los Design Tokens --space-* */
+  --spacing-space-1: var(--space-1);
+  --spacing-space-2: var(--space-2);
+  --spacing-space-3: var(--space-3);
+  --spacing-space-4: var(--space-4);
+  --spacing-space-6: var(--space-6);
+  --spacing-space-8: var(--space-8);
+  --spacing-space-12: var(--space-12);
+
+  /* Tokens de Espaciado Fluido y Semántico (Responsive Spacing System) */
+  --spacing-layout-gutter: var(--space-layout-gutter);
+  --spacing-section: var(--space-section-gap);
+  --spacing-surface: var(--space-surface-inset);
+  --spacing-stack-xs: var(--space-stack-xs);
+  --spacing-stack-sm: var(--space-stack-sm);
+  --spacing-stack-md: var(--space-stack-md);
+  --spacing-stack-lg: var(--space-stack-lg);
+  --spacing-stack-xl: var(--space-stack-xl);
+  --spacing-inline-tight: var(--space-inline-tight);
+  --spacing-inline-normal: var(--space-inline-normal);
+  --spacing-inline-loose: var(--space-inline-loose);
 }
 
 @layer base {
@@ -88,7 +111,7 @@
     --font-2xl: 1.5rem;    /* 24px */
     --font-3xl: 1.875rem;  /* 30px */
 
-    /* Spacing Scale */
+    /* Spacing Scale (Primitivos de 4px / 8px) */
     --space-1: 0.25rem; /* 4px */
     --space-2: 0.5rem;  /* 8px */
     --space-3: 0.75rem; /* 12px */
@@ -96,6 +119,22 @@
     --space-6: 1.5rem;  /* 24px */
     --space-8: 2rem;    /* 32px */
     --space-12: 3rem;   /* 48px */
+
+    /* Responsive & Fluid Spacing Tokens (Tier 2 Semántico con clamp) */
+    --space-layout-gutter: clamp(1rem, 0.765rem + 1.002vw, 2rem);
+    --space-section-gap: clamp(2rem, 1.294rem + 3.012vw, 5rem);
+    --space-surface-inset: clamp(1rem, 0.882rem + 0.501vw, 1.5rem);
+
+    /* Micro-espacios semánticos (relaciones de jerarquía vertical y horizontal) */
+    --space-stack-xs: var(--space-1);
+    --space-stack-sm: var(--space-2);
+    --space-stack-md: var(--space-4);
+    --space-stack-lg: var(--space-6);
+    --space-stack-xl: var(--space-8);
+
+    --space-inline-tight: var(--space-1);
+    --space-inline-normal: var(--space-2);
+    --space-inline-loose: var(--space-4);
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
