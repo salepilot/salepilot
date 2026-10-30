@@ -55,7 +55,7 @@ _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shar
 
 - ~~Integración (sprint A)~~: integrada el 2026-10-30 (suite 819 en verde).
 - ~~O8 (Mi tienda)~~: cerrado. «Producto visible» enlaza al Catálogo cuando falta; entrega y pago son banderas que fija el servidor y el front solo las refleja (sin formulario en esta fase).
-- ~~Landing (O6)~~: cerrado. `LinkButton` acepta URLs absolutas (renderiza un `<a>`); los CTA del héroe lo usan. Las cifras de métricas y ROI siguen como ilustrativas hasta que negocio las valide (responsable: negocio).
+- ~~Landing (O6)~~: cerrado. `LinkButton` acepta URLs absolutas; las cifras de métricas salen de Branch (CCCE) con enlace de fuente y la calculadora es un escenario con variables del usuario (ticket de referencia calculado con esa fuente).
 - ~~Integración (sprint B)~~: integrada (suite 822). Original: rama `audit/opencode` lista para `git merge --no-ff` (O4 `48fbea3`, `fc29955`, `8abb7fd`, `28afe60`; O5 `0cb8205`, `8fc1b34`, `8e44eda`, `705fedc`). 821 tests y e2e 6/6 (panel y tienda). Conflicto esperado en `es-CO.ts` y este plan.
 - ~~Catálogo a 1024 px~~: resuelto por la auditoría C1 (script en verde).
 - ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero). **En esta copia con `npm install` sí: 13 errores (`Trash2`/`History`/`Fingerprint`) en contactos, conversaciones, canales, Catálogo, bot y `shared/ui/CartLines`; revisar la versión de `lucide-react` del entorno.**

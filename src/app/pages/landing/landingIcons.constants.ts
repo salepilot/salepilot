@@ -9,4 +9,6 @@ export const LANDING_ICONS = {
   chat: 'MessageSquare',
   catalog: 'Package',
   orders: 'ShoppingBag',
+  mobile: 'Smartphone',
+  sales: 'Banknote',
 } as const satisfies Record<string, IconName>;

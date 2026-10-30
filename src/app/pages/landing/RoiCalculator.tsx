@@ -1,22 +1,64 @@
-import { Icon, StatCard } from '@/shared/ui';
+import { Icon, Input, LinkButton, StatCard, TextLink } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { formatCurrencyCOP, formatNumber } from '@/shared/i18n/formatters';
+import { formatCurrencyCOP, formatNumber, toMetricCurrency, toMetricNumber } from '@/shared/i18n/formatters';
 import { panelOrigin } from '@/shared/navigation';
+import { METRICS_SOURCE_URL } from './metrics.constants';
+import { ROI_DEFAULTS, ROI_LIMITS, ROI_REFERENCE_TICKET_COP } from './roi.constants';
+import { calculateRoi } from './roi.model';
+
+interface RoiRangeProps {
+  label: string;
+  value: number;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+}
+
+const RoiRange = ({ label, value, valueText, min, max, step, onChange }: RoiRangeProps) => {
+  const id = useId();
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <label htmlFor={id} className="text-sm font-bold text-[var(--color-text)]">
+          {label}
+        </label>
+        <span className="w-fit rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary-light)] px-4 py-1.5 font-mono text-xl font-black tabular-nums text-[var(--color-primary)]">
+          {valueText}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="h-3 w-full cursor-pointer appearance-none rounded-lg bg-[var(--color-border)] accent-[var(--color-primary)]"
+      />
+    </div>
+  );
+};
 
 export const RoiCalculator = () => {
   const { t } = useTranslation();
-  const [chats, setChats] = useState(800);
+  const [chats, setChats] = useState<number>(ROI_DEFAULTS.chats);
+  const [ticketCop, setTicketCop] = useState<number>(ROI_DEFAULTS.ticketCop);
+  const [closeRatePct, setCloseRatePct] = useState<number>(ROI_DEFAULTS.closeRatePct);
+  const [improvementPct, setImprovementPct] = useState<number>(ROI_DEFAULTS.improvementPct);
+  const ticketId = useId();
+  const ticketHintId = useId();
   const appUrl = panelOrigin();
 
-  // Calculations
-  const hoursSaved = Math.round((chats * 4.5) / 60);
-  const recoveredSalesCop = Math.round(chats * 0.12 * 110000);
-  const formattedSales = formatCurrencyCOP(recoveredSalesCop);
+  const result = calculateRoi({ chats, ticketCop, closeRatePct, improvementPct });
+  const percent = (value: number) => t('marketing.calcPercent', { value: formatNumber(value) });
 
   return (
-    <section id="calculator" className="scroll-mt-12 py-16 sm:py-24 bg-[var(--color-surface)]">
+    <section id="calculator" className="scroll-mt-12 bg-[var(--color-surface)] py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 max-w-3xl text-center">
           <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
@@ -31,82 +73,91 @@ export const RoiCalculator = () => {
           </p>
         </div>
 
-        <div className="mx-auto max-w-4xl rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-10 shadow-lg">
+        <div className="mx-auto max-w-4xl rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 shadow-lg sm:p-10">
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <label htmlFor="chat-slider" className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
-                <span>{t('marketing.calcChatsLabel')}</span>
-              </label>
-              <span className="text-2xl font-black font-mono tabular-nums text-[var(--color-primary)] bg-[var(--color-primary-light)] px-4 py-1.5 rounded-xl border border-[var(--color-primary)]/20">
-                {formatNumber(chats)} {t('marketing.calcChatsUnit')}
-              </span>
-            </div>
-
-            <input
-              id="chat-slider"
-              type="range"
-              min="100"
-              max="5000"
-              step="100"
+            <RoiRange
+              label={t('marketing.calcChatsLabel')}
               value={chats}
-              onChange={(e) => setChats(Number(e.target.value))}
-              className="w-full h-3 bg-[var(--color-surface-subtle)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary)]"
+              valueText={`${formatNumber(chats)} ${t('marketing.calcChatsUnit')}`}
+              {...ROI_LIMITS.chats}
+              onChange={setChats}
+            />
+            <RoiRange
+              label={t('marketing.calcCloseRateLabel')}
+              value={closeRatePct}
+              valueText={percent(closeRatePct)}
+              {...ROI_LIMITS.closeRatePct}
+              onChange={setCloseRatePct}
+            />
+            <RoiRange
+              label={t('marketing.calcImprovementLabel')}
+              value={improvementPct}
+              valueText={`+${percent(improvementPct)}`}
+              {...ROI_LIMITS.improvementPct}
+              onChange={setImprovementPct}
             />
 
-            <div className="flex justify-between text-xs font-medium text-[var(--color-text-muted)] font-mono">
-              <span>
-                {formatNumber(100)} {t('marketing.calcChatsUnit')}
-              </span>
-              <span>
-                {formatNumber(2500)} {t('marketing.calcChatsUnit')}
-              </span>
-              <span>
-                {formatNumber(5000)} {t('marketing.calcChatsUnit')}
-              </span>
+            <div className="space-y-2">
+              <label htmlFor={ticketId} className="text-sm font-bold text-[var(--color-text)]">
+                {t('marketing.calcTicketLabel')}
+              </label>
+              <Input
+                id={ticketId}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={ROI_LIMITS.ticketStepCop}
+                value={ticketCop}
+                aria-describedby={ticketHintId}
+                onChange={(event) => setTicketCop(Number(event.target.value))}
+              />
+              <p id={ticketHintId} className="text-xs text-[var(--color-text-muted)]">
+                {t('marketing.calcTicketHint', { ticket: formatCurrencyCOP(ROI_REFERENCE_TICKET_COP) })}
+              </p>
             </div>
 
-            <div className={`${RESPONSIVE_GRID.plans} border-t border-[var(--color-border)] pt-6`}>
+            <div className={`${RESPONSIVE_GRID.plans} border-t border-[var(--color-border)] pt-6`} aria-live="polite">
+              <StatCard
+                layout="centered"
+                surface="subtle"
+                tone="primary"
+                icon={<Icon name="ShoppingBag" size={20} />}
+                metric={toMetricNumber(Math.round(result.currentOrders))}
+                label={t('marketing.calcCurrentOrdersLabel')}
+              />
               <StatCard
                 layout="centered"
                 surface="subtle"
                 tone="warning"
-                icon={<Icon name="Clock" size={20} />}
-                value={`${hoursSaved} hrs`}
-                label={t('marketing.calcHoursSavedLabel')}
+                icon={<Icon name="TrendingUp" size={20} />}
+                metric={toMetricNumber(Math.round(result.extraOrders))}
+                label={t('marketing.calcExtraOrdersLabel')}
               />
               <StatCard
                 layout="centered"
                 surface="subtle"
                 tone="success"
-                valueSize="sm"
                 icon={<Icon name="DollarSign" size={20} />}
-                value={formattedSales}
-                label={t('marketing.calcSalesRecoveredLabel')}
-              />
-              <StatCard
-                layout="centered"
-                surface="subtle"
-                tone="primary"
-                icon={<Icon name="Sparkles" size={20} />}
-                value={t('marketing.calcEfficiencyValue')}
-                label={t('marketing.calcEfficiencyLabel')}
+                metric={toMetricCurrency(Math.round(result.extraSalesCop))}
+                label={t('marketing.calcExtraSalesLabel')}
               />
             </div>
 
-            {/* Source Citation Footnote */}
-            <p className="pt-2 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 font-medium">
-              <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
-              <span>{t('marketing.calcSource')}</span>
+            <p className="flex items-start justify-center gap-1.5 pt-2 text-center text-xs font-medium leading-relaxed text-[var(--color-text-muted)]">
+              <Icon size={14} name="Info" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+              <span>
+                {t('marketing.calcScenarioNote')} {t('marketing.metricsSourcePrefix')}{' '}
+                <TextLink href={METRICS_SOURCE_URL} external underline="always">
+                  {t('marketing.metricsSourceLinkLabel')}
+                </TextLink>
+              </span>
             </p>
 
             <div className="pt-2 text-center">
-              <a
-                href={`${appUrl}/signup`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-              >
+              <LinkButton to={`${appUrl}/signup`} size="lg">
                 {t('marketing.calcCta')}
-                <Icon size={16} name="ArrowRight" className="h-4 w-4" />
-              </a>
+                <Icon size={16} name="ArrowRight" />
+              </LinkButton>
             </div>
           </div>
         </div>

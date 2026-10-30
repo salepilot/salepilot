@@ -25,7 +25,7 @@ type Screen = {
 
 /** Pantallas públicas: se visitan antes de iniciar sesión (las de acceso redirigen si hay sesión). */
 const PUBLIC_SCREENS: Screen[] = [
-  { name: 'Landing de marketing', path: '/' },
+  { name: 'Landing de marketing', path: '/landing' },
   { name: 'Acceso: login', path: '/login' },
   { name: 'Acceso: registro', path: '/signup' },
   { name: 'Acceso: recuperar contraseña', path: '/forgot-password' },

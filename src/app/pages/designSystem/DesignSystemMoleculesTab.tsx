@@ -77,7 +77,7 @@ export const DesignSystemMoleculesTab: React.FC = () => {
                     tone="warning"
                     icon={<Icon name="Calculator" size={20} />}
                     value={t('designSystem.molecules.statCardCenteredValue')}
-                    label={t('marketing.calcHoursSavedLabel')}
+                    label={t('marketing.calcExtraOrdersLabel')}
                   />
                 </div>
               </div>

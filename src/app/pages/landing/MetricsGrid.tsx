@@ -1,6 +1,7 @@
-import { Icon, StatCard, type IconName, type StatCardTone } from '@/shared/ui';
+import { Icon, StatCard, TextLink, type IconName, type StatCardTone } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LANDING_ICONS } from './landingIcons.constants';
+import { METRICS_SOURCE_URL } from './metrics.constants';
 import { useTranslation } from '@/shared/i18n';
 
 interface LandingMetric {
@@ -16,28 +17,28 @@ export const MetricsGrid = () => {
 
   const metrics: LandingMetric[] = [
     {
-      icon: LANDING_ICONS.trendingUp,
+      icon: LANDING_ICONS.sales,
       value: t('marketing.metric1Value'),
       label: t('marketing.metric1Label'),
       desc: t('marketing.metric1Desc'),
       tone: 'success',
     },
     {
-      icon: LANDING_ICONS.zap,
+      icon: LANDING_ICONS.orders,
       value: t('marketing.metric2Value'),
       label: t('marketing.metric2Label'),
       desc: t('marketing.metric2Desc'),
       tone: 'primary',
     },
     {
-      icon: LANDING_ICONS.clock,
+      icon: LANDING_ICONS.trendingUp,
       value: t('marketing.metric3Value'),
       label: t('marketing.metric3Label'),
       desc: t('marketing.metric3Desc'),
       tone: 'warning',
     },
     {
-      icon: LANDING_ICONS.verified,
+      icon: LANDING_ICONS.mobile,
       value: t('marketing.metric4Value'),
       label: t('marketing.metric4Label'),
       desc: t('marketing.metric4Desc'),
@@ -60,7 +61,7 @@ export const MetricsGrid = () => {
           </p>
         </div>
 
-        <div className={RESPONSIVE_GRID.entity}>
+        <div className={RESPONSIVE_GRID.form}>
           {metrics.map((metric) => (
             <StatCard
               key={metric.label}
@@ -75,9 +76,14 @@ export const MetricsGrid = () => {
         </div>
 
         {/* Source citation footnote */}
-        <p className="mt-8 flex items-center justify-center gap-1.5 px-4 text-center text-[11px] font-medium leading-relaxed text-[var(--color-text-muted)]">
+        <p className="mt-8 flex items-start justify-center gap-1.5 px-4 text-center text-xs font-medium leading-relaxed text-[var(--color-text-muted)]">
           <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
-          <span>{t('marketing.metricsSource')}</span>
+          <span>
+            {t('marketing.metricsSourcePrefix')}{' '}
+            <TextLink href={METRICS_SOURCE_URL} external underline="always">
+              {t('marketing.metricsSourceLinkLabel')}
+            </TextLink>
+          </span>
         </p>
       </div>
     </section>

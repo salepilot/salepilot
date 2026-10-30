@@ -36,7 +36,7 @@ export const LandingHeader = () => {
           </a>
 
           {/* Zone 2: 4-5 concise single-line text navigation links */}
-          <nav aria-label={t('marketing.navLabel')} className="hidden items-center gap-6 text-sm font-medium text-[var(--color-text-muted)] lg:flex">
+          <nav aria-label={t('marketing.navLabel')} className="hidden items-center gap-5 text-sm font-medium text-[var(--color-text-muted)] lg:flex xl:gap-6">
             <a
               href="#platform"
               className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
@@ -88,7 +88,7 @@ export const LandingHeader = () => {
             {/* Login Link */}
             <a
               href={`${appUrl}/login`}
-              className="hidden min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] sm:inline-flex"
+              className="hidden min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] sm:inline-flex lg:hidden xl:inline-flex"
             >
               {t('marketing.logIn')}
             </a>
