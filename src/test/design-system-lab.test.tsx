@@ -57,4 +57,18 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     expect(await screen.findByRole('heading', { level: 1, name: /vista previa de componentes/i })).toBeInTheDocument();
     expect(container.querySelector('fieldset')).toBeDisabled();
   });
+
+  it('muestra organismos reales en vivo en la pestaña de organismos', async () => {
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={['/ui/preview?tab=organisms']}>
+          <DesignSystemPreview />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(await screen.findByText('CartLines y CartSummary')).toBeInTheDocument();
+    expect(screen.getByText('Camiseta básica')).toBeInTheDocument();
+    expect(screen.getAllByText(/Total a pagar/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('tab', { name: 'Segunda' })).toBeInTheDocument();
+  });
 });
