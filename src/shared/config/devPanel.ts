@@ -1,4 +1,3 @@
-/* eslint-disable i18next/no-literal-string -- nombre de evento del navegador, no es texto visible */
 /**
  * Los menús del panel piden abrir o cerrar el panel de desarrollo del mock (otra raíz de React, solo
  * `npm run dev`) con este evento, sin importar nada de `mocks/`.

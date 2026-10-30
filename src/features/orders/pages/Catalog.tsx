@@ -1,27 +1,21 @@
 import { useState } from 'react';
-import type { CatalogProduct, CatalogProductInput, CatalogProductStatus } from '@/shared/api';
+import type { CatalogProduct, CatalogProductInput } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
+import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import {
   Badge,
   Button,
-  Card,
   Dialog,
   EmptyState,
+  ErrorState,
+  Icon,
   IconButton,
-  Input,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow, Icon, Checkbox, Select } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+} from '@/shared/ui';
+import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
-import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 import {
   useAdjustCatalogInventory,
   useBulkUpdateCatalogProducts,
@@ -29,29 +23,29 @@ import {
   useInvalidateCatalog,
   useSaveCatalogProduct,
 } from '../api/useCatalogApi';
+import { CatalogFilters } from '../components/CatalogFilters';
 import { CatalogInventoryDialog } from '../components/CatalogInventoryDialog';
+import { CatalogProductCard } from '../components/CatalogProductCard';
+import { CatalogTable } from '../components/CatalogTable';
 import { ProductModal } from '../components/ProductModal';
 import { useCatalog } from '../hooks/useCatalog';
 
-const statusBadgeVariant = (status: CatalogProductStatus): 'success' | 'warning' | 'neutral' =>
-  status === CATALOG_PRODUCT_STATUS.active
-    ? 'success'
-    : status === CATALOG_PRODUCT_STATUS.archived
-      ? 'warning'
-      : 'neutral';
-
-const productQuantity = (product: CatalogProduct): number =>
-  product.variants.reduce((total, variant) => total + variant.quantity, 0);
+interface ActionError {
+  error: unknown;
+  fallback: TranslationKey;
+}
 
 export const Catalog = () => {
   const { t } = useTranslation();
   const {
     filters,
     filtersInvalid,
+    hasFilters,
     setSearchTerm,
     setStatusFilter,
     setCategoryFilter,
     setCollectionFilter,
+    clearFilters,
     viewMode,
     setViewMode,
     products,
@@ -69,6 +63,9 @@ export const Catalog = () => {
     canEdit,
     canDelete,
   } = useCatalog();
+  /** La tabla de 9 columnas solo cabe sin scroll horizontal desde xl; por debajo, tarjetas. */
+  const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
+  const showTable = isTableAvailable && viewMode === 'table';
   const saveProduct = useSaveCatalogProduct();
   const deleteProduct = useDeleteCatalogProduct();
   const bulkUpdate = useBulkUpdateCatalogProducts();
@@ -88,11 +85,7 @@ export const Catalog = () => {
     ids: [],
   });
   const selectedIds = selection.filterSignature === filterSignature ? selection.ids : [];
-  const [actionError, setActionError] = useState<{
-    error: unknown;
-    fallback: TranslationKey;
-    values?: Record<string, string | number>;
-  } | null>(null);
+  const [actionError, setActionError] = useState<ActionError | null>(null);
   const [notice, setNotice] = useState('');
 
   const updateSelectedIds = (update: (current: string[]) => string[]) =>
@@ -101,25 +94,12 @@ export const Catalog = () => {
       ids: update(current.filterSignature === filterSignature ? current.ids : []),
     }));
 
-  const displayActionError = (actionErrorValue: {
-    error: unknown;
-    fallback: TranslationKey;
-    values?: Record<string, string | number>;
-  } | null): string => {
-    if (!actionErrorValue) return '';
-    return actionErrorValue.error instanceof ApiError
-      ? withRequestId(actionErrorValue.error.message, actionErrorValue.error, t('catalog.requestId'))
-      : t(actionErrorValue.fallback, actionErrorValue.values);
-  };
+  const displayActionError = (value: ActionError): string =>
+    value.error instanceof ApiError
+      ? withRequestId(t(value.fallback), value.error, t('catalog.requestId'))
+      : t(value.fallback);
 
-  const openNewProduct = () => {
-    setEditingProduct(undefined);
-    setEditorKey((key) => key + 1);
-    setActionError(null);
-    setIsProductEditorOpen(true);
-  };
-
-  const openProductEditor = (product: CatalogProduct) => {
+  const openProductEditor = (product?: CatalogProduct) => {
     setEditingProduct(product);
     setEditorKey((key) => key + 1);
     setActionError(null);
@@ -150,6 +130,7 @@ export const Catalog = () => {
       setProductToDelete(null);
       setNotice(t('catalog.productDeleted'));
     } catch (deleteError) {
+      setProductToDelete(null);
       setActionError({ error: deleteError, fallback: 'catalog.productDeleteFailed' });
     }
   };
@@ -160,9 +141,10 @@ export const Catalog = () => {
       const result = await bulkUpdate.mutateAsync({ productIds: selectedIds, action });
       setNotice(t('catalog.bulkUpdated', { count: result.updatedCount }));
       updateSelectedIds(() => []);
-      setIsBulkArchiveOpen(false);
     } catch (bulkError) {
       setActionError({ error: bulkError, fallback: 'catalog.bulkFailed' });
+    } finally {
+      setIsBulkArchiveOpen(false);
     }
   };
 
@@ -187,34 +169,28 @@ export const Catalog = () => {
 
   const categoryName = (categoryId: string | null) =>
     categories.find((category) => category.id === categoryId)?.name ?? t('catalog.noCategory');
-  const getStatusLabel = (status: CatalogProductStatus) => {
-    if (status === CATALOG_PRODUCT_STATUS.active) return t('catalog.statusActive');
-    if (status === CATALOG_PRODUCT_STATUS.archived) return t('catalog.statusArchived');
-    return t('catalog.statusDraft');
-  };
 
   if (isLoading) {
     return (
-      <div className="space-y-6 pb-20">
+      <div role="status" aria-busy="true" className="space-y-6 pb-20">
+        <span className="sr-only">{t('catalog.loading')}</span>
         <div className="space-y-2"><Skeleton width="14rem" height="2rem" /><Skeleton width="22rem" height="1rem" /></div>
         <Skeleton height="5rem" />
         <div className={RESPONSIVE_GRID.catalog}>
-          {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="10rem" />)}
+          {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="18rem" />)}
         </div>
       </div>
     );
   }
 
   if (isError) {
-    const message = error instanceof ApiError
-      ? withRequestId(error.message, error, t('catalog.requestId'))
-      : t('catalog.loadFailed');
     return (
-      <section className="space-y-4 rounded-2xl border border-[var(--color-danger)]/30 bg-[var(--color-surface)] p-6" aria-labelledby="catalog-error-title">
-        <h1 id="catalog-error-title" className="text-xl font-bold text-[var(--color-text)]">{t('catalog.loadFailed')}</h1>
-        <p role="alert" className="text-sm text-[var(--color-danger)]">{message}</p>
-        <Button onClick={retry}>{t('catalog.retry')}</Button>
-      </section>
+      <ErrorState
+        error={error}
+        title={t('catalog.loadFailed')}
+        message={t('catalog.loadErrorDesc')}
+        onRetry={retry}
+      />
     );
   }
 
@@ -246,13 +222,14 @@ export const Catalog = () => {
         title={t('catalog.confirmDeleteTitle')}
         description={t('catalog.confirmDeleteMessage', { name: productToDelete?.title ?? '' })}
         maxWidth="sm"
+        dismissible={false}
       >
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
           <Button variant="danger" onClick={() => void handleDeleteProduct()} isLoading={deleteProduct.isPending} className="sm:flex-1">
-            {t('catalog.confirmDelete')}
+            <Icon name="Trash2" size={16} /> {t('catalog.confirmDelete')}
           </Button>
           <Button variant="secondary" onClick={() => setProductToDelete(null)} className="sm:flex-1">
-            {t('catalog.cancel')}
+            <Icon name="X" size={16} /> {t('catalog.cancel')}
           </Button>
         </div>
       </Dialog>
@@ -262,30 +239,31 @@ export const Catalog = () => {
         title={t('catalog.bulkArchive')}
         description={t('catalog.confirmBulkArchive', { count: selectedIds.length })}
         maxWidth="sm"
+        dismissible={false}
       >
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
           <Button variant="danger" onClick={() => void runBulkUpdate('archive')} isLoading={bulkUpdate.isPending} className="sm:flex-1">
-            {t('catalog.bulkArchive')}
+            <Icon name="Archive" size={16} /> {t('catalog.bulkArchive')}
           </Button>
           <Button variant="secondary" onClick={() => setIsBulkArchiveOpen(false)} className="sm:flex-1">
-            {t('catalog.cancel')}
+            <Icon name="X" size={16} /> {t('catalog.cancel')}
           </Button>
         </div>
       </Dialog>
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('catalog.title')}</h1>
+            <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('catalog.title')}</h1>
             {role === 'viewer' && <Badge variant="warning">{t('catalog.readOnly')}</Badge>}
           </div>
           <p className="text-sm text-[var(--color-text-muted)]">{t('catalog.subtitle')}</p>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('catalog.totalProducts', { count: total })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && <ImportButton entity="catalog_products" onCompleted={() => void invalidateCatalog()} />}
           <ExportButton entity="catalog_products" filters={exportFilters} />
           {canEdit && (
-            <Button onClick={openNewProduct}>
+            <Button onClick={() => openProductEditor()}>
               <Icon name="Plus" size={16} /> {t('catalog.newProduct')}
             </Button>
           )}
@@ -313,54 +291,28 @@ export const Catalog = () => {
         </div>
       )}
 
-      <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4" aria-label={t('catalog.filters')}>
-        <div className={RESPONSIVE_GRID.filters}>
-          <Input
-            type="search"
-            aria-label={t('catalog.searchLabel')}
-            placeholder={t('catalog.searchPlaceholder')}
-            value={filters.search}
-            maxLength={180}
-            onChange={(event) => setSearchTerm(event.target.value)}
-          />
-          <Select
-            aria-label={t('catalog.filterStatus')}
-            value={filters.status}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">{t('catalog.allStatuses')}</option>
-            <option value={CATALOG_PRODUCT_STATUS.active}>{t('catalog.statusActive')}</option>
-            <option value={CATALOG_PRODUCT_STATUS.draft}>{t('catalog.statusDraft')}</option>
-            <option value={CATALOG_PRODUCT_STATUS.archived}>{t('catalog.statusArchived')}</option>
-          </Select>
-          <Select
-            aria-label={t('catalog.filterCategory')}
-            value={filters.categoryId}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-          >
-            <option value="">{t('catalog.allCategories')}</option>
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </Select>
-          <Select
-            aria-label={t('catalog.filterCollection')}
-            value={filters.collectionId}
-            onChange={(event) => setCollectionFilter(event.target.value)}
-          >
-            <option value="">{t('catalog.allCollections')}</option>
-            {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
-          </Select>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-2">
-            <IconButton variant={viewMode === 'cards' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewCards')} title={t('catalog.viewCards')} aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')}>
-              <Icon name="LayoutGrid" size={16} />
-            </IconButton>
-            <IconButton variant={viewMode === 'table' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewTable')} title={t('catalog.viewTable')} aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')}>
-              <Icon name="List" size={16} />
-            </IconButton>
-          </div>
+      <CatalogFilters
+        search={filters.search}
+        status={filters.status}
+        categoryId={filters.categoryId}
+        collectionId={filters.collectionId}
+        categories={categories}
+        collections={collections}
+        hasFilters={hasFilters}
+        onSearch={setSearchTerm}
+        onStatus={setStatusFilter}
+        onCategory={setCategoryFilter}
+        onCollection={setCollectionFilter}
+        onClear={clearFilters}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+        <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
+          {t('catalog.showingOf', { count: products.length, total })}
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
           {canEdit && selectedIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2" aria-label={t('catalog.bulkAction')}>
+            <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t('catalog.bulkAction')}>
               <span className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.selectedCount', { count: selectedIds.length })}</span>
               <Button size="sm" variant="outline" onClick={() => void runBulkUpdate('activate')} disabled={bulkUpdate.isPending}>
                 <Icon name="CircleCheck" size={14} /> {t('catalog.bulkActivate')}
@@ -373,150 +325,85 @@ export const Catalog = () => {
               </Button>
             </div>
           )}
+          {isTableAvailable && (
+            <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
+              <IconButton variant={viewMode === 'cards' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewCards')} title={t('catalog.viewCards')} aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')}>
+                <Icon name="LayoutGrid" size={16} />
+              </IconButton>
+              <IconButton variant={viewMode === 'table' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewTable')} title={t('catalog.viewTable')} aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')}>
+                <Icon name="List" size={16} />
+              </IconButton>
+            </div>
+          )}
         </div>
-      </section>
+      </div>
 
       {products.length === 0 ? (
-        <EmptyState
-          title={filters.search || filters.status || filters.categoryId || filters.collectionId ? t('catalog.emptySearch') : t('catalog.empty')}
-          description={filters.search || filters.status || filters.categoryId || filters.collectionId ? undefined : t('catalog.emptyHint')}
-          {...(canEdit && !filters.search && !filters.status && !filters.categoryId && !filters.collectionId
-            ? { actionLabel: t('catalog.newProduct'), onAction: openNewProduct }
-            : {})}
+        hasFilters ? (
+          <EmptyState
+            headingLevel="h2"
+            title={t('catalog.emptySearch')}
+            actionLabel={t('catalog.clearFilters')}
+            actionIcon={<Icon name="FunnelX" size={14} />}
+            onAction={clearFilters}
+          />
+        ) : (
+          <EmptyState
+            headingLevel="h2"
+            title={t('catalog.empty')}
+            description={t('catalog.emptyHint')}
+            {...(canEdit
+              ? { actionLabel: t('catalog.newProduct'), actionIcon: <Icon name="Plus" size={14} />, onAction: () => openProductEditor() }
+              : {})}
+          />
+        )
+      ) : showTable ? (
+        <CatalogTable
+          products={products}
+          collections={collections}
+          categoryName={categoryName}
+          selectedIds={selectedIds}
+          allVisibleSelected={allVisibleSelected}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          onToggle={toggleProduct}
+          onToggleVisible={toggleVisibleProducts}
+          onEdit={openProductEditor}
+          onAdjustInventory={openInventoryDialog}
+          onDelete={setProductToDelete}
         />
-      ) : viewMode === 'cards' ? (
-        <div className={RESPONSIVE_GRID.catalog}>
-          {products.map((product) => (
-            <Card key={product.id} className="flex flex-col justify-between p-5">
-              <div>
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  {canEdit && (
-                    <Checkbox
-                      label={t('catalog.select')}
-                      checked={selectedIds.includes(product.id)}
-                      onChange={() => toggleProduct(product.id)}
-                      aria-label={t('catalog.selectProduct', { name: product.title })}
-                    />
-                  )}
-                  <Badge variant={statusBadgeVariant(product.status)}>{getStatusLabel(product.status)}</Badge>
-                </div>
-                <h2 className="font-bold text-[var(--color-text)]">{product.title}</h2>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">{product.variants[0]?.sku || t('catalog.noSku')}</p>
-                <p className="mt-3 text-lg font-bold text-[var(--color-primary)]">
-                  {formatCurrencyCOP(product.variants[0]?.priceCop ?? 0)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge variant="neutral">{categoryName(product.categoryId)}</Badge>
-                  {product.collectionIds.map((collectionId) => {
-                    const collection = collections.find((item) => item.id === collectionId);
-                    return collection ? <Badge key={collection.id} variant="info">{collection.name}</Badge> : null;
-                  })}
-                  <Badge variant={product.trackInventory && productQuantity(product) === 0 ? 'warning' : 'neutral'}>
-                    {product.trackInventory
-                      ? t('catalog.stockUnits', { count: productQuantity(product) })
-                      : t('catalog.inventoryTrackingOff')}
-                  </Badge>
-                </div>
-              </div>
-              {canEdit && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-3">
-                  <Button variant="outline" size="sm" onClick={() => openProductEditor(product)}>
-                    <Icon name="SquarePen" size={14} /> {t('catalog.edit')}
-                  </Button>
-                  {product.trackInventory && (
-                    <Button variant="outline" size="sm" onClick={() => openInventoryDialog(product)}>
-                      <Icon name="PackagePlus" size={14} /> {t('catalog.adjustInventory')}
-                    </Button>
-                  )}
-                  {canDelete && (
-                    <Button variant="danger" size="sm" onClick={() => setProductToDelete(product)}>
-                      <Icon name="Trash2" size={14} /> {t('catalog.delete')}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
       ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {canEdit && (
-                  <TableHead>
-                    <Checkbox
-                      checked={allVisibleSelected}
-                      onChange={toggleVisibleProducts}
-                      aria-label={t('catalog.selectedVisibleCount', { count: products.length })}
-                    />
-                  </TableHead>
-                )}
-                <TableHead>{t('catalog.name')}</TableHead>
-                <TableHead>{t('catalog.sku')}</TableHead>
-                <TableHead>{t('catalog.price')}</TableHead>
-                <TableHead>{t('catalog.stock')}</TableHead>
-                <TableHead>{t('catalog.statusName')}</TableHead>
-                <TableHead>{t('catalog.categoryName')}</TableHead>
-                <TableHead>{t('catalog.collectionName')}</TableHead>
-                <TableHead className="text-right">{t('catalog.actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.map((product) => (
-                <TableRow key={product.id}>
-                  {canEdit && (
-                    <TableCell>
-                      <Checkbox
-                        checked={selectedIds.includes(product.id)}
-                        onChange={() => toggleProduct(product.id)}
-                        aria-label={t('catalog.selectProduct', { name: product.title })}
-                      />
-                    </TableCell>
-                  )}
-                  <TableCell className="font-semibold text-[var(--color-text)]">{product.title}</TableCell>
-                  <TableCell className="font-mono text-xs text-[var(--color-text-muted)]">{product.variants[0]?.sku || t('catalog.noSku')}</TableCell>
-                  <TableCell className="font-bold text-[var(--color-primary)]">{formatCurrencyCOP(product.variants[0]?.priceCop ?? 0)}</TableCell>
-                  <TableCell>{product.trackInventory ? t('catalog.stockUnits', { count: productQuantity(product) }) : t('catalog.inventoryTrackingOff')}</TableCell>
-                  <TableCell><Badge variant={statusBadgeVariant(product.status)}>{getStatusLabel(product.status)}</Badge></TableCell>
-                  <TableCell>{categoryName(product.categoryId)}</TableCell>
-                  <TableCell>{product.collectionIds.map((id) => collections.find((collection) => collection.id === id)?.name).filter(Boolean).join(', ') || t('catalog.noCollections')}</TableCell>
-                  <TableCell>
-                    {canEdit && (
-                      <div className="flex justify-end gap-2">
-                        <IconButton variant="outline" onClick={() => openProductEditor(product)} aria-label={t('catalog.editProduct', { name: product.title })} title={t('catalog.editProduct', { name: product.title })}>
-                          <Icon name="SquarePen" size={16} />
-                        </IconButton>
-                        {product.trackInventory && (
-                          <IconButton variant="outline" onClick={() => openInventoryDialog(product)} aria-label={t('catalog.adjustInventory')} title={t('catalog.adjustInventory')}>
-                            <Icon name="PackagePlus" size={16} />
-                          </IconButton>
-                        )}
-                        {canDelete && (
-                          <IconButton variant="danger" onClick={() => setProductToDelete(product)} aria-label={t('catalog.deleteProduct', { name: product.title })} title={t('catalog.deleteProduct', { name: product.title })}>
-                            <Icon name="Trash2" size={16} />
-                          </IconButton>
-                        )}
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <div className="space-y-3">
+          {canEdit && (
+            <Button variant="outline" size="sm" onClick={toggleVisibleProducts}>
+              <Icon name="SquareCheck" size={16} />
+              {t(allVisibleSelected ? 'catalog.deselectVisible' : 'catalog.selectedVisibleCount', { count: products.length })}
+            </Button>
+          )}
+          <div className={RESPONSIVE_GRID.catalog}>
+            {products.map((product) => (
+              <CatalogProductCard
+                key={product.id}
+                product={product}
+                categoryName={categoryName(product.categoryId)}
+                collections={collections}
+                selected={selectedIds.includes(product.id)}
+                canEdit={canEdit}
+                canDelete={canDelete}
+                onToggle={toggleProduct}
+                onEdit={openProductEditor}
+                onAdjustInventory={openInventoryDialog}
+                onDelete={setProductToDelete}
+              />
+            ))}
+          </div>
+        </div>
       )}
 
-      {canEdit && products.length > 0 && viewMode === 'cards' && (
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={toggleVisibleProducts}>
-            <Icon name="SquareCheck" size={16} />
-            {t(allVisibleSelected ? 'catalog.deselectVisible' : 'catalog.selectedVisibleCount', { count: products.length })}
-          </Button>
-        </div>
-      )}
       {hasNextPage && (
         <div className="flex justify-center">
           <Button variant="outline" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
-            {t('catalog.loadMore')}
+            <Icon name="ChevronDown" size={16} /> {t('catalog.loadMore')}
           </Button>
         </div>
       )}

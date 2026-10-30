@@ -57,3 +57,16 @@ describe('Plantilla CSV del catálogo', () => {
     expect(template).not.toContain('\n');
   });
 });
+
+describe('Resumen de precio del catálogo', () => {
+  const variant = (priceCop: number, quantity: number) => ({ priceCop, quantity });
+  const product = (variants: ReturnType<typeof variant>[]) => ({ variants });
+
+  it('marca «desde» solo si las variantes cuestan distinto', async () => {
+    const { summarizeCatalogPrice, catalogProductQuantity } = await import('@/features/orders/api/catalogPricing');
+    expect(summarizeCatalogPrice(product([variant(5000, 1), variant(3000, 2)]))).toEqual({ amount: 3000, isFrom: true });
+    expect(summarizeCatalogPrice(product([variant(3000, 1), variant(3000, 2)]))).toEqual({ amount: 3000, isFrom: false });
+    expect(summarizeCatalogPrice(product([]))).toEqual({ amount: 0, isFrom: false });
+    expect(catalogProductQuantity(product([variant(1, 2), variant(1, 3)]))).toBe(5);
+  });
+});

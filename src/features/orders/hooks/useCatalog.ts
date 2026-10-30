@@ -1,9 +1,7 @@
-/* eslint-disable i18next/no-literal-string */
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useRBAC } from '@/shared/entitlements';
-import { usePersistentSelection } from '@/shared/hooks';
 import { CATALOG_PRODUCT_STATUS, CATALOG_URL_PARAMS } from '../api/catalog.constants';
 import { useCatalogProducts, useCatalogTaxonomy } from '../api/useCatalogApi';
 
@@ -22,13 +20,15 @@ const catalogUrlSchema = z.object({
   view: z.enum(['cards', 'table']).optional(),
 });
 
+const FILTER_PARAMS = [
+  CATALOG_URL_PARAMS.search,
+  CATALOG_URL_PARAMS.status,
+  CATALOG_URL_PARAMS.categoryId,
+  CATALOG_URL_PARAMS.collectionId,
+];
+
 export const useCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [savedViewMode, setSavedViewMode] = usePersistentSelection(
-    'salepilot.ui.catalog.view',
-    ['cards', 'table'],
-    'cards',
-  );
   const rawFilters = {
     q: searchParams.get(CATALOG_URL_PARAMS.search) ?? undefined,
     status: searchParams.get(CATALOG_URL_PARAMS.status) ?? undefined,
@@ -63,16 +63,23 @@ export const useCatalog = () => {
   return {
     filters,
     filtersInvalid,
+    hasFilters: Boolean(filters.search || filters.status || filters.categoryId || filters.collectionId),
     searchTerm: filters.search,
     setSearchTerm: (value: string) => updateParam(CATALOG_URL_PARAMS.search, value),
     setStatusFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.status, value),
     setCategoryFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.categoryId, value),
     setCollectionFilter: (value: string) => updateParam(CATALOG_URL_PARAMS.collectionId, value),
-    viewMode: values.view ?? savedViewMode,
-    setViewMode: (value: 'cards' | 'table') => {
-      setSavedViewMode(value);
-      updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value);
+    clearFilters: () => {
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        FILTER_PARAMS.forEach((key) => next.delete(key));
+        return next;
+      }, { replace: true });
     },
+    /** La vista vive en la URL (compartible); sin parámetro, tarjetas. */
+    viewMode: values.view ?? 'cards',
+    setViewMode: (value: 'cards' | 'table') =>
+      updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value),
     products,
     total,
     categories: taxonomyQuery.data?.categories ?? [],
