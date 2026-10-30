@@ -21,7 +21,7 @@ export const OfflinePage = () => {
         <Icon
           name={isOnline ? 'Wifi' : 'WifiOff'}
           size={40}
-          className={`mx-auto ${isOnline ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'}`}
+          className={`mx-auto ${isOnline ? 'text-[var(--color-success-text)]' : 'text-[var(--color-text-muted)]'}`}
         />
         <div className="space-y-2" role={isOnline ? 'status' : 'alert'}>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
