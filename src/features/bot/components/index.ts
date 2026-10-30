@@ -1,5 +1,4 @@
 export * from './CharCounter';
-export * from './UnsavedChangesGuard';
 export * from './BotSimulator';
 export * from './BotConfigForm';
 export * from './BotConfigSections/IdentitySection';

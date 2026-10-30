@@ -7,6 +7,7 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { StoreSettingsPage } from '@/features/store-settings';
 import { ApiError } from '@/shared/api';
+import { TestDataRouter } from './TestDataRouter';
 
 let currentRole: 'owner' | 'viewer' = 'owner';
 const upload = vi.hoisted(() => ({ fails: false }));
@@ -33,14 +34,7 @@ vi.mock('@/shared/session', () => ({
   }),
 }));
 
-const renderPage = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <StoreSettingsPage />
-    </QueryClientProvider>,
-  );
-};
+const renderPage = (entry = '/?tab=legal') => {  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });  return render(    <QueryClientProvider client={queryClient}>      <TestDataRouter initialEntries={[entry]}>        <StoreSettingsPage />      </TestDataRouter>    </QueryClientProvider>,  );};
 
 const rutPdf = () => new File(['%PDF'], 'mi-rut.pdf', { type: 'application/pdf' });
 const attachRut = async () => {
@@ -58,7 +52,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
   });
 
   it('shows the requirements computed by the server and blocks publishing until the legal review is registered', async () => {
-    renderPage();
+    renderPage('/');
 
     expect(await screen.findByRole('heading', { level: 1, name: /mi tienda/i })).toBeInTheDocument();
     const list = await screen.findByRole('list');
@@ -71,25 +65,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(screen.getAllByText(/completa los requisitos pendientes/i).length).toBeGreaterThan(0);
   });
 
-  it('links each requirement to its section and blocks publishing while there are unsaved changes', async () => {
-    renderPage();
-    const list = await screen.findByRole('list');
-    expect(within(list).getByRole('link', { name: /datos legales completos/i })).toHaveAttribute('href', '#settings-legal');
-    expect(within(list).getByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '#settings-review');
-    expect(within(list).getByRole('link', { name: /políticas de envío/i })).toHaveAttribute('href', '#settings-policies');
-
-    const date = await screen.findByLabelText(/fecha de revisión legal/i);
-    await attachRut();
-    fireEvent.change(date, { target: { value: '2026-10-20' } });
-    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
-    await screen.findByText(/cambios guardados/i);
-    await waitFor(() => expect(publishButton()).toBeEnabled());
-
-    const company = screen.getByLabelText(/razón social/i);
-    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });
-    expect(await screen.findByText(/tienes cambios sin guardar/i)).toBeInTheDocument();
-    expect(publishButton()).toBeDisabled();
-  });
+it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    const list = await screen.findByRole('list');    expect(within(list).getByRole('link', { name: /datos legales completos/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(within(list).getByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(within(list).queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/términos y condiciones/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
 
   it('saves the legal review date, unlocks publishing and publishes after confirming', async () => {
     renderPage();

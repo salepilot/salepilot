@@ -903,6 +903,12 @@ export const esCO = {
     },
     readiness: {
       title: 'Requisitos para publicar',
+    tabs: { summary: 'Resumen', legal: 'Datos legales', policies: 'Políticas' },
+    progress: '{{met}} de {{total}} requisitos cumplidos',
+    progressLabel: 'Avance de los requisitos para publicar',
+    publicUrlLabel: 'dirección pública de la tienda',
+    published: 'Tienda publicada. Tus clientes ya pueden comprar.',
+    unpublished: 'Tienda despublicada. Tus clientes ya no pueden comprar.',
       met: 'Cumplido',
       pending: 'Pendiente',
       legalData: 'Datos legales completos (razón social, NIT, dirección, teléfono, correo y RUT)',
@@ -923,6 +929,7 @@ export const esCO = {
       accentPicker: 'Elegir el color de acento',
       pickerHint: 'También puedes escribir el código hexadecimal.',
       hexPlaceholder: '#4F46E5',
+      serverManaged: 'Lo verifica el servidor; todavía no se configura desde el panel.',
       typography: 'Tipografía',
       typographyHint: 'Solo fuentes incluidas en el sistema de diseño.',
       font: {
@@ -2294,7 +2301,6 @@ export const esCO = {
     saveError: 'No se pudo guardar la configuración.',
     invalid: 'Revisa los campos marcados en rojo antes de guardar.',
     reloadedOk: 'Se cargó la versión más reciente del servidor.',
-    unsaved: { region: 'Aviso de cambios sin guardar', message: 'Tienes cambios sin guardar en la configuración.', discard: 'Descartar', save: 'Guardar', leave: { title: 'Salir sin guardar', body: 'Tienes cambios sin guardar en la configuración del bot. Si sales ahora se perderán.', stay: 'Seguir editando', confirm: 'Salir sin guardar' } },
     conflict: {
       title: 'La configuración cambió mientras editabas',
       body: 'Otra persona modificó la configuración del bot. Para no pisar sus cambios, carga la versión más reciente.',
@@ -2515,6 +2521,7 @@ export const esCO = {
     reconnecting: 'Reconectando con el servidor en tiempo real…',
     offline: 'Sin conexión en tiempo real.',
   },
+    unsaved: { region: 'Aviso de cambios sin guardar', message: 'Tienes cambios sin guardar.', discard: 'Descartar', save: 'Guardar', leave: { title: 'Salir sin guardar', body: 'Tienes cambios sin guardar. Si sales ahora se perderán.', stay: 'Seguir editando', confirm: 'Salir sin guardar' } },
   errorPages: {
     mocksStartup: 'No se pudieron iniciar los mocks de la API.',
     forbidden: {

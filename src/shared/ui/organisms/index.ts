@@ -6,3 +6,4 @@ export * from './PaymentCheckoutModal';
 export * from './PlanGateModal';
 export * from './TrialManagerBanner';
 export * from './TrialStatus';
+export * from './UnsavedChangesGuard';

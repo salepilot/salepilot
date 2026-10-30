@@ -8,10 +8,9 @@ import { useUpdateBotConfig, BotConfigConflictError } from '../api/useBotConfig'
 import { BOT_TABS, BOT_TAB_PARAM, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
 import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, BOT_FORM_FIELD_TAB, type BotFieldFocusRequest } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
-import { Button, Card, Tabs, Dialog, Toast, type TabItem, Icon } from '@/shared/ui';
+import { Button, Card, Tabs, Dialog, Toast, UnsavedChangesGuard, type TabItem, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
-import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { IdentitySection } from './BotConfigSections/IdentitySection';
 import { BusinessRulesSection } from './BotConfigSections/BusinessRulesSection';
 import { HandoffSection } from './BotConfigSections/HandoffSection';

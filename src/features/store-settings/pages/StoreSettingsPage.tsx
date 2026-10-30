@@ -1,40 +1,104 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
-import { safeExternalUrl } from '@/shared/commerce/policies';
+import {
+  AlertBanner,
+  Button,
+  Card,
+  Dialog,
+  ErrorState,
+  Icon,
+  Skeleton,
+  Tabs,
+  UnsavedChangesGuard,
+  type TabItem,
+} from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
+import { LegalSection } from '../components/LegalSection';
+import { PoliciesSection } from '../components/PoliciesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
-import { BrandingSection } from '../components/BrandingSection';
-import { StoreSettingsForm } from '../components/StoreSettingsForm';
-import { PUBLISH_BLOCKED_ID, PUBLISH_DIRTY_ID } from '../api/storeSettings.constants';
-import { usePublishStore, useStoreSettings, useUnpublishStore } from '../api/useStoreSettings';
+import { SettingsFormPanel } from '../components/SettingsFormPanel';
+import { StoreStatusCard } from '../components/StoreStatusCard';
+import { STORE_TABS, STORE_TAB_ORDER, STORE_TAB_PARAM, type StoreTab } from '../api/storeSettings.constants';
+import { usePublishStore, useStoreSettings, useUnpublishStore, type StoreSettings } from '../api/useStoreSettings';
+import { useStoreSettingsForm } from '../hooks/useStoreSettingsForm';
 
 type PendingAction = 'publish' | 'unpublish' | null;
+type Notice = 'published' | 'unpublished' | null;
 
-export const StoreSettingsPage: React.FC = () => {
+const TAB_ICONS: Record<StoreTab, 'ListChecks' | 'FileText' | 'ScrollText'> = {
+  summary: 'ListChecks',
+  legal: 'FileText',
+  policies: 'ScrollText',
+};
+
+const TAB_LABEL_KEYS = {
+  summary: 'storeSettings.tabs.summary',
+  legal: 'storeSettings.tabs.legal',
+  policies: 'storeSettings.tabs.policies',
+} as const;
+
+const PageHeading: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <h1 className="text-2xl font-black text-[var(--color-text)] flex items-center gap-2">
+        <Icon size={28} name="Store" className="w-7 h-7 text-[var(--color-primary)]" />
+        {t('storeSettings.title')}
+      </h1>
+      <p className="text-sm text-[var(--color-text-muted)] mt-1">{t('storeSettings.subtitle')}</p>
+    </div>
+  );
+};
+
+interface StoreSettingsContentProps {
+  settings: StoreSettings;
+  onReload: () => void;
+}
+
+const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, onReload }) => {
   const { t } = useTranslation();
   const { user } = useSession();
-  const { data: settings, isLoading, error, refetch } = useStoreSettings();
+  const [searchParams, setSearchParams] = useSearchParams();
   const publish = usePublishStore();
   const unpublish = useUnpublishStore();
   const [pending, setPending] = useState<PendingAction>(null);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
 
   const canEdit = user?.role === 'owner' || user?.role === 'admin';
+  const activeTab = STORE_TAB_ORDER.find((tab) => tab === searchParams.get(STORE_TAB_PARAM)) ?? STORE_TABS.summary;
+
+  const goToTab = useCallback(
+    (tab: StoreTab) => {
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          if (tab === STORE_TABS.summary) next.delete(STORE_TAB_PARAM);
+          else next.set(STORE_TAB_PARAM, tab);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const state = useStoreSettingsForm(settings, goToTab);
 
   const confirm = async () => {
     if (!pending) return;
     setIsConfirming(true);
+    setNotice(null);
     try {
       if (pending === 'publish') await publish.mutateAsync();
       if (pending === 'unpublish') await unpublish.mutateAsync();
-      setPending(null);
+      setNotice(pending === 'publish' ? 'published' : 'unpublished');
     } catch {
       // El error queda en publish.error / unpublish.error y se muestra en pantalla.
-      setPending(null);
     } finally {
+      setPending(null);
       setIsConfirming(false);
     }
   };
@@ -42,158 +106,62 @@ export const StoreSettingsPage: React.FC = () => {
   const actionError = publish.error ?? unpublish.error;
   const notReady = actionError instanceof ApiError && actionError.code === 'store_not_ready';
 
-  const heading = (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-black text-[var(--color-text)] flex items-center gap-2">
-          <Icon size={28} name="Store" className="w-7 h-7 text-[var(--color-primary)]" />
-          {t('storeSettings.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)] mt-1">{t('storeSettings.subtitle')}</p>
-      </div>
-    </div>
+  const formPanel = (content: React.ReactNode) => (
+    <SettingsFormPanel state={state} canEdit={canEdit} onReload={onReload}>
+      {content}
+    </SettingsFormPanel>
   );
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6 max-w-5xl mx-auto" role="status" aria-busy="true">
-        {heading}
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </div>
-    );
-  }
+  const contentByTab: Record<StoreTab, React.ReactNode> = {
+    summary: (
+      <Card className="p-6">
+        <ReadinessChecklist readiness={settings.readiness} />
+      </Card>
+    ),
+    legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
+    policies: formPanel(<PoliciesSection form={state.form} />),
+  };
 
-  if (error || !settings) {
-    return (
-      <div className="space-y-6 max-w-5xl mx-auto">
-        {heading}
-        <ErrorState
-          title={t('storeSettings.loadError')}
-          message={t('storeSettings.loadErrorMessage')}
-          error={error}
-          onRetry={() => void refetch()}
-        />
-      </div>
-    );
-  }
-
-  const isPublished = settings.status === 'published';
-  const isSuspended = settings.status === 'suspended';
-  const publicUrl = safeExternalUrl(settings.publicUrl);
-  const statusLabel = isPublished
-    ? t('storeSettings.status.published')
-    : isSuspended
-      ? t('storeSettings.status.suspended')
-      : t('storeSettings.status.draft');
+  const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({
+    id: tab,
+    label: t(TAB_LABEL_KEYS[tab]),
+    icon: <Icon name={TAB_ICONS[tab]} size={16} />,
+    content: contentByTab[tab],
+  }));
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {heading}
+      <PageHeading />
 
       {!canEdit && <AlertBanner variant="warning" title={t('storeSettings.readOnly')} />}
 
-      <Card className="p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-          <div className="space-y-1 min-w-0">
-            <p className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
-              {t('storeSettings.publicationState')}
-            </p>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold text-lg text-[var(--color-text)]">{settings.legalData.companyName}</span>
-              <Badge variant={isPublished ? 'success' : 'warning'}>{statusLabel}</Badge>
-            </div>
-            {isSuspended && settings.suspendedReason && (
-              <p className="text-sm text-[var(--color-danger)]">{settings.suspendedReason}</p>
-            )}
-            {publicUrl && (
-              <p className="text-xs text-[var(--color-text-muted)] break-all">
-                {t('storeSettings.publicUrl')}{' '}
-                <TextLink href={publicUrl} external underline="always">
-                  {publicUrl}
-                </TextLink>
-              </p>
-            )}
-          </div>
+      <StoreStatusCard
+        settings={settings}
+        canEdit={canEdit}
+        isFormDirty={state.isDirty}
+        isPublishing={publish.isPending}
+        isUnpublishing={unpublish.isPending}
+        onPublish={() => setPending('publish')}
+        onUnpublish={() => setPending('unpublish')}
+      />
 
-          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            {publicUrl && (
-              <TextLink
-                href={publicUrl}
-                external
-                standalone
-                trailingIcon="ExternalLink"
-                className="flex-1 justify-center border border-[var(--color-border)] rounded-xl px-4 text-sm font-semibold no-underline sm:flex-none"
-              >
-                {t('storeSettings.viewStore')}
-              </TextLink>
-            )}
-            {canEdit && !isSuspended && (isPublished ? (
-              <Button variant="outline" onClick={() => setPending('unpublish')} isLoading={unpublish.isPending} className="flex-1 sm:flex-none">
-                <Icon name="EyeOff" size={16} />
-                <span>{t('storeSettings.unpublish')}</span>
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                onClick={() => setPending('publish')}
-                isLoading={publish.isPending}
-                disabled={!settings.readiness.isReady || isFormDirty}
-                aria-describedby={
-                  [
-                    settings.readiness.isReady ? null : PUBLISH_BLOCKED_ID,
-                    isFormDirty ? PUBLISH_DIRTY_ID : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ') || undefined
-                }
-                className="flex-1 sm:flex-none"
-              >
-                <Icon name="Upload" size={16} />
-                <span>{t('storeSettings.publish')}</span>
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {canEdit && !isPublished && !isSuspended && !settings.readiness.isReady && (
-          <p id={PUBLISH_BLOCKED_ID} className="text-sm text-[var(--color-text-muted)]">
-            {t('storeSettings.publishBlocked')}
-          </p>
-        )}
-
-        {canEdit && !isPublished && !isSuspended && isFormDirty && (
-          <p id={PUBLISH_DIRTY_ID} className="text-sm text-[var(--color-warning-text)]">
-            {t('storeSettings.saveBeforePublish')}
-          </p>
-        )}
-
-        {actionError && (
-          <ErrorState
-            title={notReady ? t('storeSettings.notReadyTitle') : t('storeSettings.actionError')}
-            message={notReady ? t('storeSettings.publishBlocked') : t('storeSettings.actionErrorMessage')}
-            error={actionError}
-          />
-        )}
-
-        <ReadinessChecklist readiness={settings.readiness} />
-      </Card>
-
-      {/* Modelo vigente: una tienda por negocio, así que el tenant activo es el store_id. */}
-      {user?.tenantId && (
-        <Card className="p-6">
-          <BrandingSection storeId={user.tenantId} canEdit={canEdit} />
-        </Card>
+      {actionError && (
+        <ErrorState
+          title={notReady ? t('storeSettings.notReadyTitle') : t('storeSettings.actionError')}
+          message={notReady ? t('storeSettings.publishBlocked') : t('storeSettings.actionErrorMessage')}
+          error={actionError}
+        />
       )}
 
-      <Card className="p-6">
-        <StoreSettingsForm
-          settings={settings}
-          canEdit={canEdit}
-          onReload={() => void refetch()}
-          onDirtyChange={setIsFormDirty}
-        />
-      </Card>
+      {notice && !actionError && (
+        <p role="status" className="text-sm font-medium text-[var(--color-success-text)]">
+          {t(notice === 'published' ? 'storeSettings.published' : 'storeSettings.unpublished')}
+        </p>
+      )}
+
+      <Tabs items={tabItems} activeTabId={activeTab} onChange={(id) => goToTab(STORE_TAB_ORDER.find((tab) => tab === id) ?? STORE_TABS.summary)} />
+
+      {canEdit && <UnsavedChangesGuard isDirty={state.isDirty} onDiscard={state.discard} onSave={() => void state.submit()} isSaving={state.isSaving} />}
 
       <Dialog
         isOpen={pending !== null}
@@ -220,6 +188,38 @@ export const StoreSettingsPage: React.FC = () => {
           </Button>
         </div>
       </Dialog>
+
     </div>
   );
+};
+
+export const StoreSettingsPage: React.FC = () => {
+  const { data: settings, isLoading, error, refetch } = useStoreSettings();
+  const { t } = useTranslation();
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto" role="status" aria-busy="true">
+        <PageHeading />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-96 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (error || !settings) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto">
+        <PageHeading />
+        <ErrorState
+          title={t('storeSettings.loadError')}
+          message={t('storeSettings.loadErrorMessage')}
+          error={error}
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
+
+  return <StoreSettingsContent settings={settings} onReload={() => void refetch()} />;
 };

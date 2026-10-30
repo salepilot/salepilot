@@ -27,3 +27,9 @@ export const TAX_REGIME_OPTIONS = [
   { value: 'responsible_iva', labelKey: 'storeSettings.form.taxRegimeResponsible' },
   { value: 'simple_regime', labelKey: 'storeSettings.form.taxRegimeSimple' },
 ] as const;
+
+/** Pestañas de «Mi tienda»; la activa viaja en la URL (`?tab=`) para sobrevivir a la recarga. */
+export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies' } as const;
+export type StoreTab = (typeof STORE_TABS)[keyof typeof STORE_TABS];
+export const STORE_TAB_PARAM = 'tab';
+export const STORE_TAB_ORDER: readonly StoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies];
