@@ -174,8 +174,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 lg:px-8 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
-              <div className="lg:hidden flex items-center gap-2">
-                <BrandLogo variant="full" className="h-8 w-[132px]" alt={t('common.appName')} />
+              <div className="lg:hidden flex items-center gap-1.5 min-[400px]:gap-2">
+                <BrandLogo variant="full" className="h-7 w-[108px] min-[400px]:h-8 min-[400px]:w-[132px]" alt={t('common.appName')} />
                 <TrialStatus variant="pill" />
               </div>
 
@@ -191,7 +191,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             {/* El disparador del panel de escenarios del mock es flotante (ver `mocks/panel/DevPanel`). */}
 
             {/* Header Right Actions: Theme Selector & User Menu */}
-            <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">
+            <div className="order-2 flex items-center gap-1 min-[400px]:gap-2 sm:order-3 sm:gap-3">
               {/* Theme Toggle Button */}
               <IconButton
                 onClick={toggleTheme}
