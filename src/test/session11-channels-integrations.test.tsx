@@ -1,8 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -98,6 +98,18 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       const dialog = await screen.findByRole('dialog');
       fireEvent.click(within(dialog).getByRole('button', { name: /desconectar/i }));
       await waitFor(() => expect(handleDisconnect).toHaveBeenCalledWith('integ_shopify_01'));
+    });
+
+    it('offers to reconnect (not to sync) a disconnected integration', () => {
+      render(
+        <IntegrationCard
+          integration={{ ...mockIntegration, status: 'disconnected' }}
+          onSync={vi.fn().mockResolvedValue(undefined)}
+          onDisconnect={vi.fn().mockResolvedValue(undefined)}
+        />,
+      );
+      expect(screen.getByRole('button', { name: /reconectar integración/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /sincronizar ahora/i })).toBeNull();
     });
   });
 
@@ -220,6 +232,37 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       await screen.findByRole('switch', { name: /whatsapp business principal/i });
       const results = await axe(container);
       expect(results.violations).toEqual([]);
+    });
+
+    it('keeps the active tab in the address and opens it from there', async () => {
+      const LocationProbe = () => {
+        const location = useLocation();
+        return <span data-testid="location-search">{location.search}</span>;
+      };
+      renderWithProviders(
+        <>
+          <Settings />
+          <LocationProbe />
+        </>,
+      );
+      await screen.findByRole('switch', { name: /whatsapp business principal/i });
+      fireEvent.click(screen.getByRole('tab', { name: /integraciones/i }));
+      expect(screen.getByTestId('location-search')).toHaveTextContent('?tab=integrations');
+      expect(await screen.findByText('Tienda Shopify')).toBeInTheDocument();
+
+      cleanup();
+      renderWithProviders(<Settings />, '/channels?tab=integrations');
+      expect(await screen.findByText('Tienda Shopify')).toBeInTheDocument();
+    });
+
+    it('disables channel changes while offline', async () => {
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      renderWithProviders(<Settings />);
+
+      const toggle = await screen.findByRole('switch', { name: /whatsapp business principal/i });
+      expect(toggle).toBeDisabled();
+      expect(screen.getByRole('button', { name: /conectar canal/i })).toBeDisabled();
+      online.mockRestore();
     });
   });
 });

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from '../molecules/IconButton';
 
 export type ToastType = 'success' | 'danger' | 'warning' | 'info';
 
@@ -133,32 +133,49 @@ export interface ToastProps {
   title: string;
   variant?: 'success' | 'danger' | 'warning' | 'info';
   onClose?: () => void;
+  /** Tiempo visible antes de cerrarse solo; `0` lo deja fijo. */
+  duration?: number;
 }
 
-export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }) => {
+const TOAST_ICON_COLORS: Record<'success' | 'danger' | 'warning' | 'info', string> = {
+  success: 'text-[var(--color-success)]',
+  danger: 'text-[var(--color-danger)]',
+  warning: 'text-[var(--color-warning)]',
+  info: 'text-[var(--color-info)]',
+};
+
+export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose, duration = 4000 }) => {
   const { t } = useTranslation();
+
+  React.useEffect(() => {
+    if (!onClose || duration <= 0) return;
+    const timer = setTimeout(onClose, duration);
+    return () => clearTimeout(timer);
+  }, [onClose, duration]);
+
   return (
     <div
       role={variant === 'danger' ? 'alert' : 'status'}
       aria-live={variant === 'danger' ? 'assertive' : 'polite'}
-      className="fixed bottom-4 right-4 z-50 flex items-center justify-between gap-3 p-3.5 px-4 rounded-2xl shadow-xl bg-gray-900 text-white border border-gray-800 max-w-sm"
+      className="fixed bottom-4 right-4 z-[var(--z-toast)] flex items-center justify-between gap-3 p-3 pl-4 rounded-2xl shadow-xl bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] max-w-sm"
     >
       <div className="flex items-center gap-2.5 text-xs font-medium">
-        {variant === 'success' && <CheckCircle2 size={16} className="text-green-400 shrink-0" />}
-        {variant === 'danger' && <AlertCircle size={16} className="text-red-400 shrink-0" />}
-        {variant === 'warning' && <AlertCircle size={16} className="text-amber-400 shrink-0" />}
-        {variant === 'info' && <Info size={16} className="text-blue-400 shrink-0" />}
+        {variant === 'success' && <CheckCircle2 size={16} aria-hidden="true" className={`shrink-0 ${TOAST_ICON_COLORS.success}`} />}
+        {variant === 'danger' && <AlertCircle size={16} aria-hidden="true" className={`shrink-0 ${TOAST_ICON_COLORS.danger}`} />}
+        {variant === 'warning' && <AlertCircle size={16} aria-hidden="true" className={`shrink-0 ${TOAST_ICON_COLORS.warning}`} />}
+        {variant === 'info' && <Info size={16} aria-hidden="true" className={`shrink-0 ${TOAST_ICON_COLORS.info}`} />}
         <span>{title}</span>
       </div>
       {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-gray-400 hover:text-white p-1 rounded-lg shrink-0"
+        <IconButton
           aria-label={t('ui.closeNotification')}
+          title={t('ui.closeNotification')}
+          variant="ghost"
+          size="sm"
+          onClick={onClose}
         >
-          <X size={14} />
-        </button>
+          <X aria-hidden="true" className="w-4 h-4" />
+        </IconButton>
       )}
     </div>
   );

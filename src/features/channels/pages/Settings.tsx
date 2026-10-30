@@ -1,10 +1,10 @@
-/* eslint-disable i18next/no-literal-string -- claves de persistencia de la pestaña, no texto visible */
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
 import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, useToast } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
 import { withRequestId } from '@/shared/api/errors';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -18,7 +18,7 @@ import {
 import { ChannelCard } from '../components/ChannelCard';
 import { IntegrationCard } from '../components/IntegrationCard';
 import { ConnectChannelDialog } from '../components/ConnectChannelDialog';
-import { CHANNEL_TABS, CONNECT_RESULT_PARAMS } from '../channels.constants';
+import { CHANNEL_TABS, CHANNEL_TAB_PARAM, CONNECT_RESULT_PARAMS } from '../channels.constants';
 
 const SKELETON_CARDS = 4;
 
@@ -27,9 +27,21 @@ export const Settings: React.FC = () => {
   const { user } = useSession();
   const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isOnline = useOnlineStatus();
 
   const [isConnectOpen, setIsConnectOpen] = useState(false);
   const returnToastShown = useRef(false);
+
+  const tabParam = searchParams.get(CHANNEL_TAB_PARAM);
+  const activeTab = tabParam === CHANNEL_TABS.integrations ? CHANNEL_TABS.integrations : CHANNEL_TABS.channels;
+
+  /** La pestaña vive en la dirección (compartible, sobrevive a la recarga) sin apilar historial. */
+  const selectTab = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === CHANNEL_TABS.channels) next.delete(CHANNEL_TAB_PARAM);
+    else next.set(CHANNEL_TAB_PARAM, id);
+    setSearchParams(next, { replace: true });
+  };
 
   const channelsQuery = useChannelsList();
   const integrationsQuery = useIntegrationsList();
@@ -115,7 +127,9 @@ export const Settings: React.FC = () => {
           type="button"
           variant="primary"
           onClick={() => setIsConnectOpen(true)}
+          disabled={!isOnline}
           className="w-full sm:w-auto text-xs gap-1.5"
+          {...(!isOnline ? { title: t('common.offline') } : {})}
         >
           <Icon name="Plus" size={16} />
           <span>{t('settings.connectChannel')}</span>
@@ -170,6 +184,7 @@ export const Settings: React.FC = () => {
                   onToggleStatus={(id, status) => void handleToggleChannel(id, status)}
                   isUpdating={toggleMutation.isPending && toggleMutation.variables?.id === channel.id}
                   readOnly={isReadOnly}
+                  offline={!isOnline}
                 />
               ))}
             </div>
@@ -206,6 +221,7 @@ export const Settings: React.FC = () => {
                   onDisconnect={handleDisconnectIntegration}
                   isSyncing={syncMutation.isPending && syncMutation.variables === integration.id}
                   readOnly={isReadOnly}
+                  offline={!isOnline}
                 />
               ))}
             </div>
@@ -236,7 +252,7 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      <Tabs items={tabsItems} defaultTabId={CHANNEL_TABS.channels} storageKey="salepilot.ui.channels.active-tab" />
+      <Tabs items={tabsItems} activeTabId={activeTab} onChange={selectTab} />
 
       <ConnectChannelDialog isOpen={isConnectOpen} onClose={() => setIsConnectOpen(false)} />
     </div>

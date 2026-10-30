@@ -17,6 +17,8 @@ interface IntegrationCardProps {
   onDisconnect: (id: string) => Promise<void>;
   isSyncing?: boolean;
   readOnly?: boolean;
+  /** Sin conexión no se puede sincronizar, reconectar ni desconectar. */
+  offline?: boolean;
 }
 
 export const IntegrationCard: React.FC<IntegrationCardProps> = ({
@@ -25,6 +27,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   onDisconnect,
   isSyncing = false,
   readOnly = false,
+  offline = false,
 }) => {
   const { t } = useTranslation();
   const [showConfirmDisconnect, setShowConfirmDisconnect] = useState(false);
@@ -131,8 +134,9 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => setShowConfirmDisconnect(true)}
-                disabled={isActionLoading || isSyncing}
+                disabled={isActionLoading || isSyncing || offline}
                 className="text-xs py-1.5 text-[var(--color-danger-text)] border-[var(--color-danger)]/30 hover:bg-[var(--color-danger-bg)]"
+                {...(offline ? { title: t('common.offline') } : {})}
               >
                 <Icon name="Unplug" size={13} />
                 <span>{t('settings.integrationCard.disconnect')}</span>
@@ -144,7 +148,9 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               size="sm"
               onClick={handleSyncClick}
               isLoading={isActionLoading || isSyncing}
+              disabled={offline}
               className="text-xs py-1.5 gap-1"
+              {...(offline ? { title: t('common.offline') } : {})}
             >
               <Icon name="RefreshCw" size={13} />
               <span>{t('settings.integrationCard.syncNow')}</span>
@@ -157,11 +163,12 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             size="sm"
             onClick={handleSyncClick}
             isLoading={isActionLoading}
-            disabled={readOnly}
+            disabled={readOnly || offline}
             className="text-xs py-1.5"
+            {...(offline ? { title: t('common.offline') } : {})}
           >
             <Icon name="Plug" size={13} />
-            <span>{t('settings.integrationCard.connect')}</span>
+            <span>{t('settings.integrationCard.reconnect')}</span>
           </Button>
         )}
       </div>

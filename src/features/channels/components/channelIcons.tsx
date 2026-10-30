@@ -1,37 +1,5 @@
 import React from 'react';
-import { Icon } from '@/shared/ui';
-
-export const InstagramIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-    {...props}
-  >
-    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-  </svg>
-);
-
-export const FacebookIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-    {...props}
-  >
-    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-  </svg>
-);
+import { FacebookBrandIcon, Icon, InstagramBrandIcon } from '@/shared/ui';
 
 interface ChannelTypeIconProps {
   type: 'whatsapp' | 'instagram' | 'messenger' | 'webchat' | 'web_chat';
@@ -39,10 +7,10 @@ interface ChannelTypeIconProps {
   className?: string;
 }
 
-/** Icono del tipo de canal: lucide para WhatsApp y web; glifos propios para Instagram y Messenger. */
+/** Icono del tipo de canal: lucide para WhatsApp y web; glifos de marca de `shared/ui` para Instagram y Messenger. */
 export const ChannelTypeIcon: React.FC<ChannelTypeIconProps> = ({ type, size = 20, className }) => {
-  if (type === 'instagram') return <Icon icon={InstagramIcon} size={size} className={className} />;
-  if (type === 'messenger') return <Icon icon={FacebookIcon} size={size} className={className} />;
+  if (type === 'instagram') return <Icon icon={InstagramBrandIcon} size={size} className={className} />;
+  if (type === 'messenger') return <Icon icon={FacebookBrandIcon} size={size} className={className} />;
   if (type === 'whatsapp') return <Icon name="MessageSquare" size={size} className={className} />;
   return <Icon name="Globe" size={size} className={className} />;
 };

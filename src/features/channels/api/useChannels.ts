@@ -82,6 +82,11 @@ export const useToggleChannel = () => {
   });
 };
 
+/**
+ * Sincronizar es la única operación de integración que expone el contrato (`PATCH status=connected`):
+ * el servidor decide cuándo empieza y termina la sincronización. Reconectar usa la misma llamada,
+ * por eso la interfaz lo rotula como «Reconectar» cuando la integración está desconectada.
+ */
 export const useSyncIntegration = () => {
   const queryClient = useQueryClient();
 

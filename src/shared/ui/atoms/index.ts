@@ -1,7 +1,6 @@
 export * from './Button';
 export * from './LinkButton';
 export * from './TextLink';
-export * from './IconButton';
 export * from './Input';
 export * from './Textarea';
 export * from './Select';
@@ -16,3 +15,4 @@ export * from './Spinner';
 export * from './SafeHtml';
 export * from './Table';
 export * from './Icon';
+export * from './BrandIcons';

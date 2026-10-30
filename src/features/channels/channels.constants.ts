@@ -25,6 +25,9 @@ export const CHANNEL_TABS = {
   integrations: 'integrations',
 } as const;
 
+/** Pestaña activa en la dirección, para que el enlace sea compartible y sobreviva a la recarga. */
+export const CHANNEL_TAB_PARAM = 'tab';
+
 /** Parámetros con los que el servidor devuelve a /channels tras la autorización del proveedor. */
 export const CONNECT_RESULT_PARAMS = {
   connected: 'connected',

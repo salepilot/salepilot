@@ -10,6 +10,8 @@ interface ChannelCardProps {
   onToggleStatus: (id: string, newStatus: 'active' | 'inactive') => void;
   isUpdating?: boolean;
   readOnly?: boolean;
+  /** Sin conexión no se permite cambiar el estado del canal. */
+  offline?: boolean;
 }
 
 const CHANNEL_COLORS = {
@@ -19,7 +21,7 @@ const CHANNEL_COLORS = {
   web_chat: 'text-[var(--color-warning-text)]',
 } as const;
 
-export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatus, isUpdating = false, readOnly = false }) => {
+export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatus, isUpdating = false, readOnly = false, offline = false }) => {
   const { t } = useTranslation();
   const color = CHANNEL_COLORS[channel.type];
 
@@ -73,8 +75,9 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatu
         <Switch
           checked={channel.status === 'active'}
           onChange={(event) => onToggleStatus(channel.id, event.target.checked ? 'active' : 'inactive')}
-          disabled={readOnly || isUpdating}
+          disabled={readOnly || isUpdating || offline}
           aria-label={t('settings.connect.toggleChannel', { name: channel.name })}
+          {...(offline ? { title: t('common.offline') } : {})}
         />
         <span className="text-xs text-[var(--color-text-muted)] font-medium">
           {channel.status === 'active' ? t('settings.channelCard.active') : t('settings.channelCard.inactive')}

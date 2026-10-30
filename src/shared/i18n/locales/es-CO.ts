@@ -2003,7 +2003,7 @@ export const esCO = {
       pending: 'Pendiente',
       disconnect: 'Desconectar',
       syncNow: 'Sincronizar ahora',
-      connect: 'Conectar integración',
+      reconnect: 'Reconectar integración',
       confirmTitle: 'Confirmar desconexión',
       confirmMessage: '¿Estás seguro de que deseas desconectar la integración {{name}}?',
       confirmImpact: 'Se detendrá la sincronización de inventario y pedidos con este proveedor.',
