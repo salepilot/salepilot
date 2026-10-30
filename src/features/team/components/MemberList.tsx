@@ -151,7 +151,11 @@ export const MemberList: React.FC<MemberListProps> = ({
                 {t('team.members.colStatus')}
               </SortableTableHead>
               <TableHead>{t('team.members.colAvailability')}</TableHead>
-              <SortableTableHead sort={ariaSort(SORT_KEYS.joined)} onToggle={() => toggleSort(SORT_KEYS.joined)}>
+              <SortableTableHead
+                sort={ariaSort(SORT_KEYS.joined)}
+                onToggle={() => toggleSort(SORT_KEYS.joined)}
+                className="hidden xl:table-cell"
+              >
                 {t('team.members.colJoined')}
               </SortableTableHead>
               {canManage && <TableHead className="text-right">{t('team.members.colActions')}</TableHead>}
@@ -164,7 +168,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                 <TableCell>{renderRole(member)}</TableCell>
                 <TableCell>{renderStatus(member)}</TableCell>
                 <TableCell>{renderAvailability(member)}</TableCell>
-                <TableCell className="text-xs text-[var(--color-text-muted)] whitespace-nowrap">{formatDate(member.joinedAt)}</TableCell>
+                <TableCell className="hidden xl:table-cell text-xs text-[var(--color-text-muted)] whitespace-nowrap">{formatDate(member.joinedAt)}</TableCell>
                 {canManage && (
                   <TableCell className="text-right">
                     <IconButton

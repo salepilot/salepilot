@@ -115,7 +115,7 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
   it('sorts the member table by name and exposes aria-sort', async () => {
     renderPage();
     const table = await screen.findByRole('table', { name: /miembros del equipo/i });
-    const header = within(table).getByRole('columnheader', { name: /miembro/i });
+    const header = within(table).getByRole('columnheader', { name: /colaborador/i });
     expect(header).toHaveAttribute('aria-sort', 'none');
 
     fireEvent.click(within(header).getByRole('button'));

@@ -55,9 +55,9 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                         {t(INVITATION_STATUS_LABEL[inv.status])}
                       </Badge>
                     </div>
-                    <p className="text-xs text-[var(--color-text-muted)] mt-0.5 flex items-center gap-1 flex-wrap">
-                      <Icon name="Clock" size={11} />
-                      {t('team.invitations.meta', { name: inv.invitedBy, date: formatDate(inv.expiresAt) })}
+                    <p className="text-xs text-[var(--color-text-muted)] mt-0.5 flex items-center gap-1 min-w-0">
+                      <Icon name="Clock" size={11} className="shrink-0" />
+                      <span className="min-w-0">{t('team.invitations.meta', { name: inv.invitedBy, date: formatDate(inv.expiresAt) })}</span>
                     </p>
                   </div>
                 </div>
