@@ -69,13 +69,17 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
       <div className="flex flex-col gap-3">
         {/* Image */}
         <div className="relative overflow-hidden rounded-xl bg-[var(--color-surface-subtle)]">
+          {/* Duplica el enlace del título: se omite del orden de tabulación y de la lectura. */}
           <Link
             to={productHref}
+            tabIndex={-1}
+            aria-hidden="true"
             className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             <ProductImage
               src={product.imageUrl}
               alt={product.name}
+              decorative
               priority={priority}
               className="group-hover:scale-105 transition-transform duration-300"
             />

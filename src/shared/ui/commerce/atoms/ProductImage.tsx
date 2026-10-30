@@ -7,6 +7,8 @@ interface ProductImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   alt: string;
   aspectRatio?: 'square' | 'video' | 'portrait' | 'landscape' | 'free';
   priority?: boolean;
+  /** Imagen dentro de un enlace que ya tiene nombre propio: se anuncia vacía para no repetirlo. */
+  decorative?: boolean;
   className?: string;
 }
 
@@ -19,6 +21,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   alt,
   aspectRatio = 'square',
   priority = false,
+  decorative = false,
   className = '',
   loading,
   fetchPriority,
@@ -43,7 +46,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
     <div className={`${ASPECT_RATIO_CLASSES[aspectRatio]} overflow-hidden bg-[var(--color-surface-subtle)] ${className}`}>
       <img
         src={src}
-        alt={alt}
+        alt={decorative ? '' : alt}
         onError={() => setHasError(true)}
         loading={priority ? 'eager' : loading || 'lazy'}
         fetchPriority={priority ? 'high' : fetchPriority || 'auto'}
