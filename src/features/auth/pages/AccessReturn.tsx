@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Icon } from '@/shared/ui';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Card, Icon, TextLink } from '@/shared/ui';
 import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '../model/AuthContext';
@@ -74,9 +74,9 @@ export const AccessReturn = () => {
           <p role="alert" className="text-sm text-[var(--color-text-muted)]">
             {failure === 'rate_limited' ? t('auth.access.returnRateLimited') : t('auth.accessError.providerFailed')}
           </p>
-          <Link to={authPath.login()} className="inline-block font-bold text-[var(--color-primary)] underline">
+          <TextLink to={authPath.login()}>
             {t('auth.access.returnBackToLogin')}
-          </Link>
+          </TextLink>
         </Card>
       </div>
     );

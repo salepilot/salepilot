@@ -47,7 +47,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
 
   return (
     <Card role="region" aria-label={t('onboarding.region')} className={className}>
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] rounded-t-2xl">
+      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3  bg-[var(--color-surface-subtle)] rounded-t-2xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base font-bold text-[var(--color-text)]">{t('onboarding.title')}</h2>

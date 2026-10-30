@@ -19,3 +19,4 @@ export * from './useOnlineStatus';
 
 export * from './useMediaQuery';
 export * from './usePersistentSelection';
+export * from './useDismissedBanner';

@@ -1,7 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
+import { Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { orderKeys } from '../api/queryKeys';
@@ -115,9 +115,7 @@ export const Orders: React.FC = () => {
 
           <div className="hidden md:block">
             {viewMode === 'table' ? (
-              <Card className="p-0 overflow-x-auto">
-                <OrderTable orders={allOrders} onSelectOrder={openOrder} />
-              </Card>
+              <OrderTable orders={allOrders} onSelectOrder={openOrder} />
             ) : (
               <div className={RESPONSIVE_GRID.entity}>
                 {allOrders.map((order) => (

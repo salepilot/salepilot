@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getDevStateSnapshot, subscribeDevState, updateDevState, type DevState } from '../devState';
+import { MOCK_ROLES, getDevStateSnapshot, subscribeDevState, updateDevState, type DevState } from '../devState';
 
 /**
  * Excepción autorizada al almacenamiento del navegador (docs/decisiones.md): solo `pnpm dev`, solo la
@@ -32,6 +32,7 @@ export const persistedScenariosSchema = z.object({
   simulateError429: z.boolean(),
   offline: z.boolean(),
   multiBusiness: z.boolean(),
+  roleOverride: z.enum(MOCK_ROLES).nullable().default(null),
   storeVisibleOverride: z.boolean().default(false),
   forbidden: z.boolean(),
   overrides: z.array(overrideSchema).max(30),
@@ -50,6 +51,7 @@ const pickPersisted = (state: DevState): PersistedScenarios => ({
   simulateError429: state.simulateError429,
   offline: state.offline,
   multiBusiness: state.multiBusiness,
+  roleOverride: state.roleOverride,
   storeVisibleOverride: state.storeVisibleOverride,
   forbidden: state.forbidden,
   overrides: state.overrides,

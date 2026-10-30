@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { storePath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
-import { Button, Skeleton } from '@/shared/ui';
+import { Button, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useProduct } from '@/shared/commerce';
 import { useTranslation } from '@/shared/i18n';
 
@@ -59,18 +58,18 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
           {!product.isAvailable ? (
             <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('storefront.product.outOfStock')}</span>
           ) : needsOptions ? (
-            <Link to={productPath} className="inline-flex min-h-[44px] items-center text-xs font-semibold underline text-[var(--color-primary)]">
+            <TextLink to={productPath} standalone className="text-xs">
               {t('storefront.product.viewOptions')}
-            </Link>
+            </TextLink>
           ) : (
             <Button size="sm" variant="primary" onClick={handleAdd} isLoading={isAddingToCart} disabled={added}>
               {added ? t('storefront.assistant.added') : t('storefront.product.addToCart')}
             </Button>
           )}
           {product.isAvailable && !needsOptions && (
-            <Link to={productPath} className="inline-flex min-h-[44px] items-center text-xs underline text-[var(--color-primary)]">
+            <TextLink to={productPath} standalone className="text-xs">
               {t('storefront.assistant.viewProduct')}
-            </Link>
+            </TextLink>
           )}
         </div>
         <p role="status" className="text-xs text-[var(--color-text-muted)]">

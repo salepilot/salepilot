@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { SubscriptionStatusChip } from '../molecules/SubscriptionStatusChip';
-import { useSideTooltip } from '../molecules/useSideTooltip';
+import { Tooltip } from '../molecules/Tooltip';
 import type { SubscriptionStatus } from '@/shared/entitlements';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTrial, useCan, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
@@ -65,8 +65,6 @@ interface CollapsedStatusProps {
 
 /** Menú colapsado: icono del estado con punto en la esquina y tooltip con el texto completo (mismo patrón que los enlaces). */
 const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, canManage, onClick }) => {
-  const { triggerRef: linkRef, triggerProps: linkProps, tooltip: linkTooltip } = useSideTooltip<HTMLAnchorElement>(fullText, true);
-  const { triggerRef: boxRef, triggerProps: boxProps, tooltip: boxTooltip } = useSideTooltip<HTMLDivElement>(fullText, true);
   const content = (
     <span className="relative flex items-center justify-center">
       {icon}
@@ -81,19 +79,17 @@ const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, 
   return (
     <div className="shrink-0 border-t border-[var(--color-border)] px-3 py-2">
       {canManage ? (
-        <>
-          <Link ref={linkRef} to={PLANS_PATH} onClick={onClick} className={COLLAPSED_CLASS} {...linkProps}>
+        <Tooltip content={fullText} position="right">
+          <Link to={PLANS_PATH} onClick={onClick} className={COLLAPSED_CLASS}>
             {content}
           </Link>
-          {linkTooltip}
-        </>
+        </Tooltip>
       ) : (
-        <>
-          <div ref={boxRef} role="status" tabIndex={0} className={COLLAPSED_CLASS} {...boxProps}>
+        <Tooltip content={fullText} position="right">
+          <div role="status" tabIndex={0} className={COLLAPSED_CLASS}>
             {content}
           </div>
-          {boxTooltip}
-        </>
+        </Tooltip>
       )}
     </div>
   );

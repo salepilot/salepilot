@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
 import { getDevState, resetDevState, updateDevState } from '@/mocks/devState';
 import { setMockAuthUser } from '@/mocks/authHandlers';
+import { apiClient } from '@/shared/api';
+import { DEV_SESSION_CHANGED_EVENT } from '@/shared/config/devPanel';
 import { DevPanel } from '@/mocks/panel/DevPanel';
 import { persistedScenariosSchema, startScenarioPersistence } from '@/mocks/panel/persistence';
 import {
@@ -29,32 +31,34 @@ describe('Panel de escenarios del mock', () => {
 
   it('abre el panel y activa «Sin conexión»', () => {
     render(<DevPanel />);
-    const trigger = screen.getByRole('button', { name: /Modo desarrollo/ });
+    const trigger = screen.getByRole('button', { name: /Modo Testing/ });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sin conexión' }));
     expect(getDevState().offline).toBe(true);
   });
 
   it('contrae el disparador al icono de ajustes y lo vuelve a expandir', () => {
     render(<DevPanel />);
-    expect(screen.getByRole('button', { name: /Modo desarrollo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Modo Testing/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Contraer el botón de desarrollo' }));
-    expect(screen.queryByRole('button', { name: /Modo desarrollo/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Modo Testing/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Expandir el botón de desarrollo' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Expandir el botón de desarrollo' }));
-    expect(screen.getByRole('button', { name: /Modo desarrollo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Modo Testing/ })).toBeInTheDocument();
   });
 
   it('muestra el contador en el badge cuando está contraído', () => {
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sin conexión' }));
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
 
-    const expanded = screen.getByRole('button', { name: /Modo desarrollo/ });
+    const expanded = screen.getByRole('button', { name: /Modo Testing/ });
     const count = expanded.querySelector('span[aria-hidden="true"]')?.textContent ?? '';
     expect(count).not.toBe('');
 
@@ -82,7 +86,8 @@ describe('Panel de escenarios del mock', () => {
 
   it('añade y quita un override por endpoint', () => {
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.change(screen.getByLabelText(/Ruta/), { target: { value: '/orders' } });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
     expect(getDevState().overrides).toEqual([{ method: 'GET', path: '/orders', kind: 'empty' }]);
@@ -93,7 +98,8 @@ describe('Panel de escenarios del mock', () => {
   it('guarda los escenarios en sessionStorage y los restaura', () => {
     const stop = startScenarioPersistence('');
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sin permiso (403 global)' }));
     stop();
 
@@ -128,7 +134,8 @@ describe('Panel de escenarios del mock', () => {
   it('nunca guarda datos de personas ni tokens', () => {
     const stop = startScenarioPersistence('');
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sin conexión' }));
     stop();
     const stored = z.record(z.string(), z.unknown()).parse(JSON.parse(sessionStorage.getItem('salepilot.mock.scenarios.v1') ?? '{}'));
@@ -138,8 +145,9 @@ describe('Panel de escenarios del mock', () => {
 
   it('navega por pestañas y aplica presets de red', () => {
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar preset Cortar la red' }));
     expect(getDevState().offline).toBe(true);
 
@@ -155,7 +163,8 @@ describe('Panel de escenarios del mock', () => {
 
   it('valida la ruta del override y no añade escenarios inválidos', () => {
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.change(screen.getByLabelText(/Ruta/), { target: { value: 'orders' } });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
 
@@ -165,7 +174,8 @@ describe('Panel de escenarios del mock', () => {
 
   it('añade un override con código HTTP y demora configurables', () => {
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
     fireEvent.change(screen.getByLabelText(/Ruta/), { target: { value: '/contacts' } });
     fireEvent.change(screen.getByLabelText('Escenario'), { target: { value: 'server_error' } });
     fireEvent.change(screen.getByLabelText('Código HTTP'), { target: { value: '503' } });
@@ -208,7 +218,7 @@ describe('Panel de escenarios del mock', () => {
   it('muestra el registro, lo pausa y lo vacía', () => {
     recordRequestStart('req_log_2', apiRequest('/api/v1/conversations'));
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Registro' }));
 
     expect(screen.getByText('/api/v1/conversations')).toBeInTheDocument();
@@ -230,7 +240,7 @@ describe('Panel de escenarios del mock', () => {
   it('restablece los datos del mock con confirmación', () => {
     db.products.pop();
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Datos' }));
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer datos del mock' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar: restablecer datos' }));
@@ -249,7 +259,7 @@ describe('Panel de escenarios del mock', () => {
       companyName: 'La Juguetería',
     });
     render(<DevPanel />);
-    fireEvent.click(screen.getByRole('button', { name: /Modo desarrollo/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Sesión' }));
 
     expect(screen.getByText('Carlos Mendoza')).toBeInTheDocument();
@@ -265,6 +275,111 @@ describe('Panel de escenarios del mock', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Panel de desarrollo' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('prueba de roles', () => {
+    const signIn = (): void =>
+      setMockAuthUser({
+        id: 'usr_12345',
+        email: 'carlos.mendoza@ejemplo.co',
+        fullName: 'Carlos Mendoza',
+        role: 'owner',
+        tenantId: 'tenant_1',
+        companyName: 'La Juguetería',
+      });
+
+    const openSession = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Sesión' }));
+    };
+
+    afterEach(() => setMockAuthUser(null));
+
+    it('abre en Sesión y ordena las pestañas por intención', () => {
+      render(<DevPanel />);
+      fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Sesión',
+        'Plan',
+        'Escenarios',
+        'Red',
+        'Datos',
+        'Registro',
+        'Entorno',
+      ]);
+      expect(screen.getByRole('tab', { name: 'Sesión' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('cambia el rol de prueba, avisa a la app y muestra sus permisos', () => {
+      const onChanged = vi.fn();
+      window.addEventListener(DEV_SESSION_CHANGED_EVENT, onChanged);
+      render(<DevPanel />);
+      openSession();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Solo lectura' }));
+      window.removeEventListener(DEV_SESSION_CHANGED_EVENT, onChanged);
+
+      expect(getDevState().roleOverride).toBe('viewer');
+      expect(onChanged).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: 'Solo lectura' })).toHaveAttribute('aria-pressed', 'true');
+      const permissions = screen.getByRole('list', { name: 'Permisos de Solo lectura' });
+      expect(within(screen.getByText('Ver pedidos').closest('li') ?? permissions).getByText('sí')).toBeInTheDocument();
+      expect(within(screen.getByText('Gestionar pedidos').closest('li') ?? permissions).getByText('no')).toBeInTheDocument();
+    });
+
+    it('vuelve al rol real con «Rol real»', () => {
+      updateDevState({ roleOverride: 'agent' });
+      render(<DevPanel />);
+      openSession();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Rol real' }));
+      expect(getDevState().roleOverride).toBeNull();
+    });
+
+    it('el servidor simulado entrega el rol de prueba en /auth/me', async () => {
+      signIn();
+      expect((await apiClient.GET('/auth/me')).data?.role).toBe('owner');
+
+      updateDevState({ roleOverride: 'agent' });
+      const me = (await apiClient.GET('/auth/me')).data;
+      expect(me?.role).toBe('agent');
+      expect(me?.memberships?.find((membership) => membership.tenantId === me.activeTenantId)?.role).toBe('agent');
+    });
+
+    it('guarda solo el rol de prueba en esta pestaña, nunca la persona', () => {
+      const stop = startScenarioPersistence('');
+      updateDevState({ roleOverride: 'admin' });
+      stop();
+
+      const stored = persistedScenariosSchema.parse(JSON.parse(sessionStorage.getItem('salepilot.mock.scenarios.v1') ?? '{}'));
+      expect(stored.roleOverride).toBe('admin');
+
+      resetDevState();
+      const stopAgain = startScenarioPersistence('');
+      expect(getDevState().roleOverride).toBe('admin');
+      stopAgain();
+    });
+
+    it('descarta un rol guardado que no existe', () => {
+      sessionStorage.setItem('salepilot.mock.scenarios.v1', JSON.stringify({ ...persistedScenariosSchema.parse({
+        subscriptionStatus: 'trialing', usagePercentage: 25, scenarios: getDevState().scenarios, simulateError500: false,
+        simulateError429: false, offline: false, multiBusiness: false, forbidden: false, overrides: [], latencyMs: 0,
+      }), roleOverride: 'superadmin' }));
+      const stop = startScenarioPersistence('');
+      expect(getDevState().roleOverride).toBeNull();
+      stop();
+    });
+
+    it('el plan y los negocios viven en sus pestañas', () => {
+      render(<DevPanel />);
+      openSession();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Persona con dos negocios (selector)' }));
+      expect(getDevState().multiBusiness).toBe(true);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Plan' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Activo' }));
+      expect(getDevState().subscriptionStatus).toBe('active');
     });
   });
 });

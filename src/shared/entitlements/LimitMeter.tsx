@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, UsageMeter, type UsageMeterTone } from '@/shared/ui';
+import { Icon, UsageMeter, type UsageMeterTone, TextLink } from '@/shared/ui';
 import { checkUsageLimit } from './pureCalculations';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
@@ -42,9 +42,9 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
             <Icon name="Info" className="h-4 w-4 shrink-0" />
             <span>{t('entitlements.meter.warning80')}</span>
           </span>
-          <Link to={PLANS_PATH} className="inline-flex min-h-11 shrink-0 items-center font-bold underline">
+          <TextLink to={PLANS_PATH} tone="inherit" standalone className="shrink-0">
             {t('entitlements.meter.expand')}
-          </Link>
+          </TextLink>
         </div>
       )}
 

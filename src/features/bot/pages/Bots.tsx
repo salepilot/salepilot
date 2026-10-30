@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon } from '@/shared/ui';
+import { useNavigate } from 'react-router-dom';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -144,9 +144,9 @@ export const Bots: React.FC = () => {
           <h2 id="bot-channels" className="font-bold text-base text-[var(--color-text)]">
             {t('botOverview.channelsTitle')}
           </h2>
-          <Link to={CHANNELS_PATH} className="inline-flex min-h-[44px] items-center text-sm underline text-[var(--color-primary)]">
+          <TextLink to={CHANNELS_PATH} standalone className="text-sm">
             {t('botOverview.manageChannels')}
-          </Link>
+          </TextLink>
         </div>
 
         {channelList.length === 0 ? (

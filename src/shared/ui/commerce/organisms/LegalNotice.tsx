@@ -1,7 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useStoreConfig } from '../../../commerce/hooks';
 import { firstParagraph, policyPath } from '../../../commerce/policies';
+import { TextLink } from '../../atoms/TextLink';
 import { useTranslation } from '@/shared/i18n';
 
 /**
@@ -21,17 +21,17 @@ export const LegalNotice: React.FC = () => {
       {shipping && (
         <p>
           {shipping}{' '}
-          <Link to={policyPath('shipping')} className="underline text-[var(--color-primary)]">
+          <TextLink to={policyPath('shipping')}>
             {t('storefront.footer.shipping')}
-          </Link>
+          </TextLink>
         </p>
       )}
       {withdrawal && (
         <p>
           {withdrawal}{' '}
-          <Link to={policyPath('withdrawal')} className="underline text-[var(--color-primary)]">
+          <TextLink to={policyPath('withdrawal')}>
             {t('storefront.footer.withdrawal')}
-          </Link>
+          </TextLink>
         </p>
       )}
     </div>

@@ -3,9 +3,9 @@ import { storePath } from '@/shared/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, Checkbox, EmptyState, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
+import { Button, Checkbox, EmptyState, ErrorState, FormField, Input, Select, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -238,16 +238,16 @@ export const CheckoutPage: React.FC = () => {
               <ul className="list-disc list-inside text-sm text-[var(--color-danger-text)] space-y-1">
                 {errorFields.map(({ name, label }) => (
                   <li key={name}>
-                    <a
+                    <TextLink
                       href={`#${name}`}
-                      className="underline"
+                      tone="inherit"
                       onClick={(event) => {
                         event.preventDefault();
                         setFocus(name);
                       }}
                     >
                       {t(label)}: {errors[name]?.message}
-                    </a>
+                    </TextLink>
                   </li>
                 ))}
               </ul>
@@ -354,19 +354,19 @@ export const CheckoutPage: React.FC = () => {
                 <>
                   {t('storefront.checkout.acceptPrefix')}
                   {termsUrl ? (
-                    <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                    <TextLink href={termsUrl} external>
                       {t('storefront.checkout.termsLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </a>
+                    </TextLink>
                   ) : (
                     t('storefront.checkout.termsLink')
                   )}
                   {t('storefront.checkout.acceptAnd')}
                   {privacyUrl ? (
-                    <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="underline text-[var(--color-primary)]">
+                    <TextLink href={privacyUrl} external>
                       {t('storefront.checkout.privacyLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </a>
+                    </TextLink>
                   ) : (
                     t('storefront.checkout.privacyLink')
                   )}
@@ -389,9 +389,9 @@ export const CheckoutPage: React.FC = () => {
                 error={submitError}
               />
               {isCartConflict(submitError) && (
-                <Link to={storePath.cart()} className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
+                <TextLink to={storePath.cart()} standalone className="text-sm">
                   {t('storefront.checkout.backToCart')}
-                </Link>
+                </TextLink>
               )}
             </div>
           )}

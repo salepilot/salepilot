@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { BANNER_IDS, useDismissedBanner } from '@/shared/hooks';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, X, CreditCard, RefreshCw, Sparkles } from 'lucide-react';
 import { useTrial, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
@@ -21,12 +22,12 @@ const LINK_CLASS = 'inline-flex items-center gap-1 min-h-11 px-3 text-xs font-bo
 /**
  * Aviso de estado de la cuenta. La prueba en curso NO sale aquí: la muestra `TrialStatus`
  * (menú lateral y pill). Lo que muestra depende solo del estado que informa el servidor;
- * cerrar el aviso solo lo oculta en esta pantalla (no se guarda nada en el navegador).
+ * cerrar el aviso lo oculta durante la sesión del panel (en memoria; no se guarda nada en el navegador).
  */
 export const TrialBanner: React.FC = () => {
   const { t } = useTranslation();
   const { status, cancelAtPeriodEnd } = useTrial();
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [isDismissed, dismiss] = useDismissedBanner(BANNER_IDS.freePlan);
 
   const spec = ((): BannerSpec | null => {
     switch (status) {
@@ -76,7 +77,7 @@ export const TrialBanner: React.FC = () => {
           {status === 'canceled' || cancelAtPeriodEnd ? <RefreshCw className="w-3 h-3" aria-hidden="true" /> : <ArrowRight className="w-3 h-3" aria-hidden="true" />}
         </Link>
         {spec.dismissible && (
-          <button type="button" onClick={() => setIsDismissed(true)} aria-label={t('banner.close')} className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md">
+          <button type="button" onClick={dismiss} aria-label={t('banner.close')} className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md">
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}

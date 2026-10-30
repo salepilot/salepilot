@@ -1,4 +1,4 @@
-import { Icon, SmartLink, useSideTooltip } from '@/shared/ui';
+import { Icon, SmartLink, Tooltip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { NavItem } from './navigation';
 import { NavBadge, useBadgeView } from './NavBadge';
@@ -12,7 +12,7 @@ interface SidebarLinkProps {
 }
 
 /**
- * Enlace del menú lateral. Colapsado, el nombre sale en un tooltip flotante (ver `useSideTooltip`).
+ * Enlace del menú lateral. Colapsado, el nombre sale en un tooltip flotante (ver `Tooltip`).
  */
 export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps) => {
   const { t } = useTranslation();
@@ -22,16 +22,12 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
   const description = badgeView?.label ?? '';
   const accessibleName = description ? `${label}, ${description}` : label;
 
-  const { triggerRef, triggerProps, tooltip } = useSideTooltip<HTMLAnchorElement>(accessibleName, !isOpen);
-
   return (
-    <>
+    <Tooltip content={accessibleName} position="right" disabled={isOpen}>
       <SmartLink
-        ref={triggerRef}
         to={item.path}
         aria-label={accessibleName}
         aria-current={isActive ? 'page' : undefined}
-        {...triggerProps}
         className={`relative flex min-h-11 items-center gap-3 rounded-lg text-sm transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
           isOpen ? 'px-3' : 'justify-center px-0'
         } ${
@@ -57,7 +53,6 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
           </>
         )}
       </SmartLink>
-      {tooltip}
-    </>
+    </Tooltip>
   );
 };

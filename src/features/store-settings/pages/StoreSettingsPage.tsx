@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ApiError } from '@/shared/api';
-import { Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon } from '@/shared/ui';
+import { Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
@@ -108,10 +108,10 @@ export const StoreSettingsPage: React.FC = () => {
             {publicUrl && (
               <p className="text-xs text-[var(--color-text-muted)] break-all">
                 {t('storeSettings.publicUrl')}{' '}
-                <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] font-bold underline">
+                <TextLink href={publicUrl} external>
                   {publicUrl}
                   <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                </a>
+                </TextLink>
               </p>
             )}
           </div>

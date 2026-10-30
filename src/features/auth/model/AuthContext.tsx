@@ -2,10 +2,13 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
+import { isDevelopmentMode } from '@/shared/config/env';
+import { DEV_SESSION_CHANGED_EVENT } from '@/shared/config/devPanel';
 import { can, type PermissionAction } from '@/shared/permissions';
 import type { User } from '@/shared/entitlements';
 import { Dialog, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { resetDismissedBanners } from '@/shared/hooks';
 import { ACTIVITY_EVENTS, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
 import { parseMemberships, type Membership } from './membership';
 
@@ -58,6 +61,7 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
     setPostAuthPath(null);
     profileUserIdRef.current = null;
     queryClient.clear();
+    resetDismissedBanners();
     realtimeClient.disconnect();
   }, [queryClient, realtimeClient]);
 
@@ -185,6 +189,25 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
       isActive = false;
     };
   }, [user]);
+
+  // Solo desarrollo: el panel de pruebas cambió el rol que entrega el servidor simulado; se relee el perfil.
+  useEffect(() => {
+    if (!isDevelopmentMode) return;
+    const onSessionChanged = () => {
+      void apiClient
+        .GET('/auth/me')
+        .then((res) => {
+          const me = res.data;
+          if (!me) return;
+          queryClient.clear();
+          setUser((current) => (current ? { ...current, role: me.role, tenantId: me.tenantId } : current));
+          setMemberships(parseMemberships(me.memberships));
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener(DEV_SESSION_CHANGED_EVENT, onSessionChanged);
+    return () => window.removeEventListener(DEV_SESSION_CHANGED_EVENT, onSessionChanged);
+  }, [queryClient]);
 
   const switchTenant = async (tenantId: string): Promise<void> => {
     const target = memberships.find((membership) => membership.tenantId === tenantId);

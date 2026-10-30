@@ -6,6 +6,10 @@ export type SubscriptionStatus =
   | 'canceled'
   | 'active';
 
+/** Roles del contrato que el panel de desarrollo permite probar. */
+export const MOCK_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
+export type MockRole = (typeof MOCK_ROLES)[number];
+
 /** Latencia base del mock en el navegador: deja ver los skeletons de carga. En pruebas queda en 0. */
 export const BROWSER_LATENCY_MS = 300;
 
@@ -50,6 +54,8 @@ export interface DevState {
   offline: boolean;
   /** La persona pertenece a dos negocios: activa el selector de negocio (solo para probarlo). */
   multiBusiness: boolean;
+  /** Rol que el servidor simulado entrega en el negocio activo; null = el rol real de la membresía. */
+  roleOverride: MockRole | null;
   /** Todas las peticiones responden 403 (estado «sin permiso»). */
   forbidden: boolean;
   overrides: EndpointOverride[];
@@ -86,6 +92,7 @@ const defaultDevState: DevState = {
   simulateError429: false,
   offline: false,
   multiBusiness: false,
+  roleOverride: null,
   forbidden: false,
   overrides: [],
   // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.

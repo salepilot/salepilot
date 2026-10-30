@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { BANNER_IDS, useDismissedBanner } from '@/shared/hooks';
 import { Icon, IconButton } from '@/shared/ui';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
@@ -13,9 +13,9 @@ export const SetupProgressBanner = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const { isVisible, done, total } = useSetupGuideStatus();
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, dismiss] = useDismissedBanner(BANNER_IDS.setupProgress);
 
-  // En la propia guía la cinta sobra. El cierre vale solo para esta sesión de la pestaña: no se guarda en el navegador.
+  // En la propia guía la cinta sobra. El cierre vale para la sesión del panel (en memoria): no se guarda en el navegador.
   if (dismissed || !isVisible || location.pathname === ACTIVATION_GUIDE_PATH) return null;
 
   const progress = t('onboarding.setup.bannerProgress', { done, total });
@@ -42,7 +42,7 @@ export const SetupProgressBanner = () => {
         </Link>
         <IconButton
           variant="ghost"
-          onClick={() => setDismissed(true)}
+          onClick={dismiss}
           aria-label={t('onboarding.setup.bannerDismiss')}
           title={t('onboarding.setup.bannerDismiss')}
         >

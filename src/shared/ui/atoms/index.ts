@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './LinkButton';
+export * from './TextLink';
 export * from './IconButton';
 export * from './Input';
 export * from './Textarea';

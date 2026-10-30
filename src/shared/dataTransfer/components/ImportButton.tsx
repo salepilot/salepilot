@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AlertBanner, Badge, Button, Checkbox, Dialog, Skeleton, Icon } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Checkbox, Dialog, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { ApiError, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useSession } from '@/shared/session';
@@ -128,16 +127,16 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
 
           {planLimit && (
             <AlertBanner variant="warning" title={t('dataTransfer.import.planLimitTitle')} description={t('dataTransfer.import.planLimitDesc')}>
-              <Link to={panelPath.billing()} className="text-sm font-semibold underline">
+              <TextLink to={panelPath.billing()} tone="inherit" className="text-sm">
                 {t('dataTransfer.choosePlan')}
-              </Link>
+              </TextLink>
             </AlertBanner>
           )}
           {trialExpired && (
             <AlertBanner variant="warning" title={t('dataTransfer.import.trialExpiredTitle')}>
-              <Link to={panelPath.billing()} className="text-sm font-semibold underline">
+              <TextLink to={panelPath.billing()} tone="inherit" className="text-sm">
                 {t('dataTransfer.choosePlan')}
-              </Link>
+              </TextLink>
             </AlertBanner>
           )}
           {uploadError && !planLimit && !trialExpired && (
@@ -193,9 +192,9 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
                     ))}
                   </ul>
                   {job.errorReportUrl && (
-                    <a href={job.errorReportUrl} rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[var(--color-primary)] underline">
+                    <TextLink href={job.errorReportUrl} className="mt-2 text-xs">
                       {t('dataTransfer.import.errorReport')}
-                    </a>
+                    </TextLink>
                   )}
                   <p className="mt-2 text-xs text-[var(--color-text-muted)]">{t('dataTransfer.import.fixAndRetry')}</p>
                 </div>

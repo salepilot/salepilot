@@ -16,7 +16,7 @@ import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
-import { authHandlers, getMockAuthUser, resetTenantMock, setMockAuthUser } from './authHandlers';
+import { authHandlers, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
 
@@ -68,7 +68,7 @@ export const handlers = [
       id: 'usr_12345',
       email: body.email,
       fullName: 'Carlos Mendoza',
-      role: 'owner' as const,
+      role: resolveMockRole('owner'),
       tenantId: MOCK_TENANT_ID,
       companyName: MOCK_TENANT_NAME,
     };

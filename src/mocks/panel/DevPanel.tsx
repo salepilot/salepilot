@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Check, Cog, Copy, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X } from 'lucide-react';
+import { Activity, Check, Cog, Copy, CreditCard, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X } from 'lucide-react';
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { DEV_PANEL_TOGGLE_EVENT, isDevPanelTriggerHidden, subscribeDevPanelTrigger } from '@/shared/config/devPanel';
 import { queryClient } from '@/shared/api';
@@ -19,16 +19,20 @@ import { Badge, PanelButton } from './controls';
 import { DataTab } from './DataTab';
 import { EnvironmentTab } from './EnvironmentTab';
 import { NetworkTab } from './NetworkTab';
+import { PlanTab } from './PlanTab';
 import { RequestLogTab } from './RequestLogTab';
 import { ScenariosTab } from './ScenariosTab';
 import { SessionTab } from './SessionTab';
 
+// Orden por intención: quién soy (sesión, rol, negocios) → qué contrato tengo (plan) → qué falla
+// (escenarios, red) → qué hay por debajo (datos, registro, entorno).
 const TABS = [
-  { id: 'red', label: 'Red', icon: Wifi },
+  { id: 'sesion', label: 'Sesión', icon: KeyRound },
+  { id: 'plan', label: 'Plan', icon: CreditCard },
   { id: 'escenarios', label: 'Escenarios', icon: FlaskConical },
+  { id: 'red', label: 'Red', icon: Wifi },
   { id: 'datos', label: 'Datos', icon: Database },
   { id: 'registro', label: 'Registro', icon: Activity },
-  { id: 'sesion', label: 'Sesión', icon: KeyRound },
   { id: 'entorno', label: 'Entorno', icon: Info },
 ] as const;
 
@@ -57,6 +61,7 @@ const activeSignals = (state: DevState): string[] => {
   const checkout = Object.values(state.scenarios).filter(Boolean).length;
   if (checkout > 0) signals.push(`${checkout} escenario${checkout === 1 ? '' : 's'}`);
   if (state.subscriptionStatus !== 'trialing') signals.push(`Plan: ${SUBSCRIPTION_LABELS[state.subscriptionStatus]}`);
+  if (state.roleOverride) signals.push(`Rol: ${state.roleOverride}`);
   if (state.multiBusiness) signals.push('Dos negocios');
   if (state.storeVisibleOverride) signals.push('Tienda en borrador visible');
   return signals;
@@ -83,6 +88,7 @@ const buildDiagnostics = (): string => {
         simulateError429: state.simulateError429,
         offline: state.offline,
         multiBusiness: state.multiBusiness,
+        roleOverride: state.roleOverride,
         forbidden: state.forbidden,
         overrides: state.overrides,
         latencyMs: state.latencyMs,
@@ -113,7 +119,7 @@ export const DevPanel = () => {
   const logEntries = useSyncExternalStore(subscribeRequestLog, getRequestLogSnapshot, getRequestLogSnapshot);
   const isTriggerHidden = useSyncExternalStore(subscribeDevPanelTrigger, isDevPanelTriggerHidden, () => false);
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<TabId>('red');
+  const [tab, setTab] = useState<TabId>('sesion');
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
   const [confirmingReset, setConfirmingReset] = useState(false);
   const panelId = useId();
@@ -273,11 +279,12 @@ export const DevPanel = () => {
   );
 
   const draw = () => {
-    if (tab === 'red') return <NetworkTab state={state} />;
+    if (tab === 'sesion') return <SessionTab state={state} />;
+    if (tab === 'plan') return <PlanTab state={state} />;
     if (tab === 'escenarios') return <ScenariosTab state={state} />;
+    if (tab === 'red') return <NetworkTab state={state} />;
     if (tab === 'datos') return <DataTab />;
     if (tab === 'registro') return <RequestLogTab />;
-    if (tab === 'sesion') return <SessionTab />;
     return <EnvironmentTab />;
   };
 
@@ -346,7 +353,7 @@ export const DevPanel = () => {
                 <div
                   role="tablist"
                   aria-label="Secciones del panel de desarrollo"
-                  className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--color-border)] px-2 py-1.5 sm:grid-cols-6"
+                  className="grid shrink-0 grid-cols-4 gap-1 border-b border-[var(--color-border)] px-2 py-1.5 sm:grid-cols-7"
                 >
                   {TABS.map((item, index) => {
                     const Icon = item.icon;

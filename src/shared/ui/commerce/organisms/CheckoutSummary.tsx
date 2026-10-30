@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextLink } from '../../atoms/TextLink';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import type { Cart } from '../../../commerce/types';
@@ -96,9 +97,9 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
       {withdrawalHref && (
         <p className="text-xs text-[var(--color-text-muted)]">
           {t('storefront.checkout.withdrawalNotice')}{' '}
-          <a href={withdrawalHref} className="underline text-[var(--color-primary)]">
+          <TextLink href={withdrawalHref}>
             {t('storefront.checkout.withdrawalLink')}
-          </a>
+          </TextLink>
         </p>
       )}
     </aside>

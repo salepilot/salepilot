@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
 import { authPath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Checkbox, FormField, Input, Icon } from '@/shared/ui';
+import { Button, Checkbox, FormField, Input, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
-import { EXTERNAL_LINK_REL } from '../model/auth.constants';
 
 interface SignupDetailsStepProps {
   isSubmitting: boolean;
@@ -66,13 +64,13 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
           label={
             <span className="text-xs text-[var(--color-text-muted)] leading-tight">
               {t('auth.acceptTermsPrefix')}{' '}
-              <Link to={authPath.terms()} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
+              <TextLink to={authPath.terms()} external>
                 {t('legalDocs.terms.title')}
-              </Link>{' '}
+              </TextLink>{' '}
               {t('auth.acceptTermsConnector')}{' '}
-              <Link to={authPath.privacy()} target="_blank" rel={EXTERNAL_LINK_REL} className="text-[var(--color-primary)] font-semibold underline">
+              <TextLink to={authPath.privacy()} external>
                 {t('legalDocs.privacy.title')}
-              </Link>
+              </TextLink>
               .
             </span>
           }

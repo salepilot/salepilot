@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { getDevState } from './devState';
+import { getDevState, type MockRole } from './devState';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 
 /** Código válido de los mocks. */
@@ -9,7 +9,7 @@ export interface MockAuthUser {
   id: string;
   email: string;
   fullName: string;
-  role: 'owner';
+  role: MockRole;
   tenantId: string;
   companyName: string;
 }
@@ -60,6 +60,9 @@ const MOCK_MEMBERSHIPS = [
   { tenantId: 'tenant_2', name: 'Calzado Bogotá', role: 'admin' },
 ] as const;
 
+/** Rol que entrega el servidor simulado: el que se prueba desde el panel de desarrollo o el de la membresía. */
+export const resolveMockRole = (membershipRole: MockRole): MockRole => getDevState().roleOverride ?? membershipRole;
+
 /** Una sola tienda por defecto; con `multiBusiness` (panel o pruebas) aparece el segundo negocio. */
 const getMemberships = () => (getDevState().multiBusiness ? MOCK_MEMBERSHIPS : MOCK_MEMBERSHIPS.slice(0, 1));
 
@@ -85,10 +88,11 @@ export const authHandlers = [
     }
     const isNewSignup = user.tenantId === MOCK_SIGNUP_TENANT_ID;
     const memberships = isNewSignup ? [{ tenantId: user.tenantId, name: user.companyName, role: user.role }] : getMemberships();
-    const active = memberships.find((membership) => membership.tenantId === (isNewSignup ? user.tenantId : activeTenantId)) ?? memberships[0];
-    if (!active) {
+    const found = memberships.find((membership) => membership.tenantId === (isNewSignup ? user.tenantId : activeTenantId)) ?? memberships[0];
+    if (!found) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
+    const active = { ...found, role: resolveMockRole(found.role) };
     return HttpResponse.json({
       id: user.id,
       email: user.email,
@@ -96,7 +100,9 @@ export const authHandlers = [
       role: active.role,
       tenantId: active.tenantId,
       companyName: active.name,
-      memberships,
+      memberships: memberships.map((membership) =>
+        membership.tenantId === active.tenantId ? { ...membership, role: active.role } : membership,
+      ),
       activeTenantId: active.tenantId,
       methods: {
         password: hasPassword,
@@ -133,7 +139,7 @@ export const authHandlers = [
     if (intent === 'signup') {
       return HttpResponse.json({ returnUrl: '/acceso/retorno?status=new&reason=google_signup_required' });
     }
-    setMockAuthUser({ id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: MOCK_TENANT_ID, companyName: MOCK_TENANT_NAME });
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: resolveMockRole('owner'), tenantId: MOCK_TENANT_ID, companyName: MOCK_TENANT_NAME });
     return HttpResponse.json({ returnUrl: '/acceso/retorno?status=ok&reason=login' });
   }),
 
@@ -230,7 +236,7 @@ export const authHandlers = [
       id: 'usr_12345',
       email: body.email,
       fullName: 'Carlos Mendoza',
-      role: 'owner',
+      role: resolveMockRole('owner'),
       tenantId: MOCK_TENANT_ID,
       companyName: MOCK_TENANT_NAME,
     };

@@ -86,7 +86,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
         </div>
       ) : (
         <div className="overflow-auto scrollbar-thin max-h-80">
-          <Table>
+          <Table bare>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('dashboard.chart.date')}</TableHead>

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { storePath } from '@/shared/navigation';
-import { Link, useParams } from 'react-router-dom';
-import { EmptyState, ErrorState, Skeleton } from '@/shared/ui';
+import { useParams } from 'react-router-dom';
+import { EmptyState, ErrorState, Skeleton, TextLink } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
 import { getPolicyText, isPolicyKey, type PolicyKey } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -56,9 +56,9 @@ export const LegalPolicyPage: React.FC = () => {
         </div>
       )}
 
-      <Link to={storePath.home()} className="inline-flex min-h-[44px] items-center underline text-[var(--color-primary)] text-sm">
+      <TextLink to={storePath.home()} standalone className="text-sm">
         {t('storefront.legal.backToStore')}
-      </Link>
+      </TextLink>
     </div>
   );
 };

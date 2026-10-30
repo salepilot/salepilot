@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
 import { authPath } from '@/shared/navigation';
-import { Card } from '@/shared/ui';
+import { Card, TextLink } from '@/shared/ui';
 import { useTranslation, type TranslationKey } from '@/shared/i18n';
 
 type LegalDocumentKey = 'terms' | 'privacy';
@@ -72,9 +71,9 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
         ))}
       </Card>
 
-      <Link to={authPath.signup()} className="text-sm font-semibold text-[var(--color-primary)] hover:underline">
+      <TextLink to={authPath.signup()} className="text-sm">
         {t('legalDocs.backToSignup')}
-      </Link>
+      </TextLink>
     </article>
   );
 };

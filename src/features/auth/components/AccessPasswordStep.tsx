@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { authPath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MethodIcon } from './MethodIcon';
-import { Button, FormField, Input, Icon, IconButton } from '@/shared/ui';
+import { Button, FormField, Input, Icon, IconButton, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createAccessPasswordSchema, type AccessPasswordValues } from '../model/validation';
 
@@ -83,9 +82,9 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
             {t('auth.forgotPassword')}
           </span>
         ) : (
-          <Link to={authPath.forgotPassword()} className="text-xs text-[var(--color-primary)] hover:underline font-medium">
+          <TextLink to={authPath.forgotPassword()} className="text-xs">
             {t('auth.forgotPassword')}
-          </Link>
+          </TextLink>
         )}
       </div>
     </form>

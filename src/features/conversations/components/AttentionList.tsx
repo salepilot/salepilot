@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card, Button, Badge, Skeleton, Icon } from '@/shared/ui';
+import { Card, Button, Badge, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { useTranslation, formatDateTime } from '@/shared/i18n';
 import { useConversationsList } from '../api/useConversations';
 import { CHANNEL_LABEL, CONVERSATIONS_PATH, conversationPath } from '../api/conversations.constants';
@@ -85,9 +85,9 @@ export const AttentionList = () => {
 
       {items.length > 0 && (
         <div className="p-3 bg-[var(--color-surface-subtle)] border-t border-[var(--color-border-subtle)]">
-          <Link to={WAITING_QUERY} className="flex items-center justify-center min-h-11 text-xs font-medium text-[var(--color-primary)] underline">
+          <TextLink to={WAITING_QUERY} standalone className="text-xs">
             {t('dashboard.attention.viewAll')}
-          </Link>
+          </TextLink>
         </div>
       )}
     </Card>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Card, Icon } from '@/shared/ui';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Card, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { analytics } from '@/shared/analytics';
@@ -161,9 +161,9 @@ export const Register = () => {
 
         <p className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.hasAccountLong')}</span>
-          <Link to={authPath.login()} className="font-bold text-[var(--color-primary)] underline">
+          <TextLink to={authPath.login()}>
             {t('auth.hasAccount')}
-          </Link>
+          </TextLink>
         </p>
       </Card>
     </div>

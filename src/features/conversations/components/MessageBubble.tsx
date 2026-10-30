@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/shared/ui';
+import { Icon, TextLink } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import type { MessageViewModel } from '../api/mappers';
@@ -60,9 +60,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
               {t(message.type === 'audio' ? 'conversations.messages.audio' : message.type === 'video' ? 'conversations.messages.video' : 'conversations.messages.document')}
             </p>
             {message.mediaUrl && (
-              <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="underline text-xs">
+              <TextLink href={message.mediaUrl} external tone="inherit" className="text-xs">
                 {t('conversations.messages.openMedia')}
-              </a>
+              </TextLink>
             )}
             {caption}
           </div>

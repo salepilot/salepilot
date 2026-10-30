@@ -445,7 +445,6 @@ export const Catalog = () => {
           ))}
         </div>
       ) : (
-        <Card className="overflow-x-auto p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -512,7 +511,6 @@ export const Catalog = () => {
               ))}
             </TableBody>
           </Table>
-        </Card>
       )}
 
       {canEdit && products.length > 0 && viewMode === 'cards' && (

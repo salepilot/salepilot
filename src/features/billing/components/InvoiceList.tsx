@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Card, ErrorState, Skeleton } from '@/shared/ui';
+import { Badge, Card, ErrorState, Skeleton, TextLink } from '@/shared/ui';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import { INVOICE_STATUS_LABEL } from '../api/billing.constants';
 import { useInvoices } from '../api/useBilling';
@@ -32,9 +32,9 @@ export const InvoiceList: React.FC = () => {
               <span className="font-semibold text-[var(--color-text)]">{invoice.amount.formatted}</span>
               <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'failed' ? 'danger' : 'info'}>{t(INVOICE_STATUS_LABEL[invoice.status])}</Badge>
               {invoice.documentUrl && (
-                <a href={invoice.documentUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] underline">
+                <TextLink href={invoice.documentUrl} external>
                   {t('billing.invoices.download')}
-                </a>
+                </TextLink>
               )}
             </li>
           ))}

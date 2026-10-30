@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AlertBanner, Badge, Button, Dialog, Skeleton, Icon } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Dialog, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { ApiError, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useSession } from '@/shared/session';
@@ -78,9 +77,9 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
 
           {trialExpired && (
             <AlertBanner variant="warning" title={t('dataTransfer.export.trialExpiredTitle')} description={t('dataTransfer.export.trialExpiredDesc')}>
-              <Link to={panelPath.billing()} className="text-sm font-semibold underline">
+              <TextLink to={panelPath.billing()} tone="inherit" className="text-sm">
                 {t('dataTransfer.choosePlan')}
-              </Link>
+              </TextLink>
             </AlertBanner>
           )}
           {error && !trialExpired && <AlertBanner variant="danger" title={withRequestId(t('dataTransfer.export.error'), error, t('errors.requestId'))} />}
@@ -90,9 +89,9 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
               <Badge variant={EXPORT_STATUS_VARIANT[job.status]}>{t(EXPORT_STATUS_LABEL[job.status])}</Badge>
               {job.status === 'ready' && job.downloadUrl && (
                 <div className="text-sm">
-                  <a href={job.downloadUrl} rel="noopener noreferrer" className="font-semibold text-[var(--color-primary)] underline">
+                  <TextLink href={job.downloadUrl}>
                     {t('dataTransfer.export.download')}
-                  </a>
+                  </TextLink>
                   {job.rowCount !== null && <p className="text-xs text-[var(--color-text-muted)]">{t('dataTransfer.rows', { count: formatNumber(job.rowCount) })}</p>}
                   {job.expiresAt && <p className="text-xs text-[var(--color-text-muted)]">{t('dataTransfer.export.expiresAt', { date: formatDateTime(job.expiresAt) })}</p>}
                 </div>

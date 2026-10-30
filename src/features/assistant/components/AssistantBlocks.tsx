@@ -1,6 +1,6 @@
 import React from 'react';
+import { TextLink } from '@/shared/ui';
 import { storePath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
 import type { AssistantBlock } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { AssistantProductCard } from './AssistantProductCard';
@@ -38,9 +38,9 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             return (
               <p key={index} className="text-sm text-[var(--color-text)]">
                 {block.promptText}{' '}
-                <Link to={storePath.product(block.productId)} className="underline text-[var(--color-primary)]">
+                <TextLink to={storePath.product(block.productId)}>
                   {t('storefront.product.viewOptions')}
-                </Link>
+                </TextLink>
               </p>
             );
           case 'AssistantQuickRepliesBlock':
@@ -61,9 +61,9 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             );
           case 'AssistantCartSummaryRequestBlock':
             return (
-              <Link key={index} to={storePath.cart()} className="inline-flex min-h-[44px] items-center underline text-sm text-[var(--color-primary)]">
+              <TextLink key={index} to={storePath.cart()} standalone className="text-sm">
                 {t('storefront.assistant.viewCart')}
-              </Link>
+              </TextLink>
             );
           case 'AssistantHandoffNoticeBlock':
             return (

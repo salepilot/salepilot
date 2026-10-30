@@ -56,7 +56,7 @@ export const UsageHistoryChart: React.FC<UsageHistoryChartProps> = ({ items }) =
           ))}
         </ul>
       ) : (
-        <Table>
+        <Table bare>
           <TableHeader>
             <TableRow>
               <TableHead>{t('billing.colDate')}</TableHead>
