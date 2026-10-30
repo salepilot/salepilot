@@ -2,7 +2,8 @@ import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
+import { CART_ERROR_CODES, STORE_SEARCH_PARAMS } from '../hooks/store.constants';
+import { readErrorInfo } from '../hooks/errorInfo';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -23,12 +24,14 @@ import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
 import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
 import { Button } from '@/shared/ui/atoms/Button';
+import { AlertBanner } from '@/shared/ui/molecules/AlertBanner';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { JsonLd } from '@/shared/ui/commerce/atoms/JsonLd';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
+import type { TranslationKey } from '@/shared/i18n/types';
 import { ApiError } from '@/shared/api';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { POLICY_ICONS } from './productDetail.constants';
@@ -51,7 +54,8 @@ export const ProductDetailPage: React.FC = () => {
   const soleVariantId = product?.variants?.length === 1 ? product.variants[0]?.id : undefined;
   // La variante elegida vive en la URL: es la única fuente de verdad.
   const selectedVariantId = selectedVariantIdFromUrl ?? soleVariantId;
-  const [quantity, setQuantity] = useState<number>(1);
+  const [requestedQuantity, setQuantity] = useState<number>(1);
+  const [addError, setAddError] = useState<TranslationKey | null>(null);
   const [variantError, setVariantError] = useState<string | null>(null);
 
   const [isMiniCartOpen, setIsMiniCartOpen] = useState(false);
@@ -118,6 +122,8 @@ export const ProductDetailPage: React.FC = () => {
   const previousPriceMoney = previousPriceAmount ? mapToMoney(previousPriceAmount) : undefined;
 
   const maxStock = activeVariant ? activeVariant.stock : product?.stock ?? 99;
+  // Al cambiar de variante la cantidad nunca supera el inventario de la elegida.
+  const quantity = Math.max(1, Math.min(requestedQuantity, maxStock));
 
   // Availability logic: if active variant is chosen, use its stock. Otherwise use overall product availability.
   const isAvailable = hasVariants
@@ -128,6 +134,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const handleSelectVariant = (vId: string) => {
     setVariantError(null);
+    setAddError(null);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set(STORE_SEARCH_PARAMS.variant, vId);
@@ -148,6 +155,7 @@ export const ProductDetailPage: React.FC = () => {
     }
 
     isSubmittingRef.current = true;
+    setAddError(null);
 
     try {
       await addToCart({
@@ -165,8 +173,9 @@ export const ProductDetailPage: React.FC = () => {
       });
 
       setIsMiniCartOpen(true);
-    } catch {
-      // Error is captured by TanStack mutation state
+    } catch (error: unknown) {
+      const { status, code } = readErrorInfo(error);
+      setAddError(status === 409 || code === CART_ERROR_CODES.outOfStock ? 'storefront.product.addErrorStock' : 'storefront.product.addError');
     } finally {
       isSubmittingRef.current = false;
     }
@@ -193,7 +202,8 @@ export const ProductDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-10 animate-pulse" aria-busy="true">
+      <div className="space-y-10 animate-pulse" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-6 w-48 rounded-lg" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           <Skeleton className="aspect-square w-full rounded-2xl" />
@@ -330,6 +340,15 @@ export const ProductDetailPage: React.FC = () => {
                 disabled={!isAvailable}
               />
             </div>
+
+            {addError && (
+              <AlertBanner variant="warning" title={t(addError)}>
+                <Button size="sm" variant="ghost" onClick={() => setAddError(null)}>
+                  <Icon name="Check" size={14} />
+                  <span>{t('common.gotIt')}</span>
+                </Button>
+              </AlertBanner>
+            )}
 
             <AddToCartButton
               status={isAddingToCart ? 'loading' : !isAvailable ? 'disabled' : 'idle'}

@@ -338,6 +338,23 @@ describe('Sesión 12D - Ficha de Producto y Carrito', () => {
     expect(screen.getByText('Deshacer')).toBeDefined();
   });
 
+  it('5b. Un error de servidor al cargar el carrito se muestra con reintento y no borra el carrito', async () => {
+    localStorage.setItem('store_cart_id', JSON.stringify({ id: 'cart_9911', expiresAt: Date.now() + 100000 }));
+    vi.spyOn(apiClient, 'GET').mockRejectedValue(new Error('boom'));
+
+    render(
+      <TestWrapper initialEntries={['/cart']}>
+        <Routes>
+          <Route path="/cart" element={<StorefrontRoot><CartPage /></StorefrontRoot>} />
+        </Routes>
+      </TestWrapper>
+    );
+
+    expect(await screen.findByText('No pudimos cargar tu carrito.')).toBeDefined();
+    expect(screen.getByRole('button', { name: /reintentar|intentar de nuevo/i })).toBeDefined();
+    expect(localStorage.getItem('store_cart_id')).not.toBeNull();
+  });
+
   it('6. Manejo de aviso 409 por falta de stock o cambio de precio', async () => {
     localStorage.setItem('store_cart_id', JSON.stringify({ id: 'cart_9911', expiresAt: Date.now() + 100000 }));
 

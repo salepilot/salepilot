@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Dialog, useToast } from '@/shared/ui';
+import { Button, Card, Dialog, Icon, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
 import { useLinkGoogleMutation, useUnlinkIdentityMutation } from '../api/useAuthApi';
@@ -62,11 +62,13 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
 
       {identityId ? (
         <Button type="button" variant="outline" onClick={() => setIsConfirming(true)}>
-          {t('auth.methods.google.unlink')}
+          <Icon name="Unlink" size={16} />
+          <span>{t('auth.methods.google.unlink')}</span>
         </Button>
       ) : (
         <Button type="button" variant="primary" onClick={() => void handleLink()} isLoading={linkGoogle.isPending}>
-          {t('auth.methods.google.link')}
+          <Icon name="Link" size={16} />
+          <span>{t('auth.methods.google.link')}</span>
         </Button>
       )}
 
@@ -76,13 +78,16 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
         maxWidth="sm"
         title={t('auth.methods.google.unlinkTitle')}
         description={t('auth.methods.google.unlinkBody')}
+        dismissible={false}
       >
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={() => setIsConfirming(false)}>
-            {t('common.cancel')}
+            <Icon name="X" size={16} />
+            <span>{t('common.cancel')}</span>
           </Button>
           <Button type="button" variant="danger" onClick={() => void handleUnlink()} isLoading={unlink.isPending}>
-            {t('auth.methods.google.unlinkConfirm')}
+            <Icon name="Unlink" size={16} />
+            <span>{t('auth.methods.google.unlinkConfirm')}</span>
           </Button>
         </div>
       </Dialog>

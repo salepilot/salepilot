@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { isMockingEnabled } from '@/shared/config/env';
 import { OtpInput, OTP_LENGTH } from './OtpInput';
@@ -57,7 +57,8 @@ export const EmailCodeStep = ({ email, message, isVerifying, isResending = false
       <div className="flex flex-col items-center gap-1">
         <ResendTimer onResend={handleResend} disabled={isBusy} {...(resendCooldownSeconds !== undefined ? { cooldownSeconds: resendCooldownSeconds } : {})} />
         <Button type="button" variant="ghost" onClick={onChangeEmail} disabled={isBusy}>
-          {t('auth.signup.changeEmail')}
+          <Icon name="Pencil" size={14} />
+          <span>{t('auth.signup.changeEmail')}</span>
         </Button>
       </div>
     </div>

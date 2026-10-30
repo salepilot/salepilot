@@ -102,8 +102,8 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
 
   const foundLabel =
     products.length === 1
-      ? t('storefront.catalog.foundOne')
-      : t('storefront.catalog.foundMany', { count: products.length });
+      ? t('storefront.catalog.showingOne')
+      : t('storefront.catalog.showingMany', { count: products.length });
 
   return (
     <div className="flex flex-col gap-8 xl:gap-10">

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createForgotPasswordSchema, type ForgotPasswordFormValues } from '../model/validation';
-import { FormField, Input, Button } from '@/shared/ui';
+import { FormField, Input, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useMemo } from 'react';
 
@@ -44,7 +44,8 @@ export const ForgotPasswordForm = ({ onSubmit, isLoading }: ForgotPasswordFormPr
         fullWidth
         isLoading={isLoading}
       >
-        {t('auth.forgotPasswordTitle')}
+        <Icon name="Send" size={16} />
+        <span>{t('auth.forgotPasswordTitle')}</span>
       </Button>
     </form>
   );

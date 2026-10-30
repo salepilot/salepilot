@@ -1,7 +1,8 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { Icon } from '@/shared/ui';
+import { Icon, ErrorState, MoneyText } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { CART_ERROR_CODES } from '../hooks/store.constants';
+import { useStartCheckout } from '../hooks/useCheckout';
 import { readErrorInfo } from '../hooks/errorInfo';
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +17,6 @@ import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
-import { apiClient } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
@@ -31,6 +31,7 @@ export const CartPage: React.FC = () => {
     cart,
     cartId,
     isLoading,
+    error: cartError,
     refetch,
     updateQuantity,
     removeItem,
@@ -53,7 +54,8 @@ export const CartPage: React.FC = () => {
     details?: string;
   } | null>(null);
 
-  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
+  const startCheckout = useStartCheckout();
+  const isProcessingCheckout = startCheckout.isPending;
 
   // Track view_cart analytics
   useEffect(() => {
@@ -142,7 +144,7 @@ export const CartPage: React.FC = () => {
         timerId: timer,
       });
     } catch {
-      // Handled
+      setConflictNotice({ type: 'out_of_stock', message: t('storefront.cart.removeError'), details: t('errors.network') });
     }
   };
 
@@ -159,38 +161,30 @@ export const CartPage: React.FC = () => {
         quantity: line.quantity,
       });
     } catch {
-      // Handled
+      setConflictNotice({ type: 'out_of_stock', message: t('storefront.cart.undoError'), details: t('errors.network') });
     }
   };
 
   const handleGoToCheckout = async () => {
     if (!cartId || !cart?.lines?.length) return;
-    setIsProcessingCheckout(true);
+    setConflictNotice(null);
     try {
-      const { data, error: chkErr } = await apiClient.POST('/store/checkouts', {
-        body: { cartId },
-      });
-
-      if (chkErr || !data) {
-        setConflictNotice({
-          type: 'out_of_stock',
-          message: t('storefront.checkout.initError'),
-          details: t('storefront.checkout.initErrorDesc'),
-        });
-        setIsProcessingCheckout(false);
-        return;
-      }
-
-      navigate(storePath.checkout(data.id));
+      const checkout = await startCheckout.mutateAsync(cartId);
+      navigate(storePath.checkout(checkout.id));
     } catch {
-      setIsProcessingCheckout(false);
+      setConflictNotice({
+        type: 'out_of_stock',
+        message: t('storefront.checkout.initError'),
+        details: t('storefront.checkout.initErrorDesc'),
+      });
     }
   };
 
   // 1. Loading Skeleton
   if (isLoading) {
     return (
-      <div className="space-y-8 animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
+      <div className="space-y-8 animate-pulse" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-9 w-64 rounded-xl" />
         <div className={RESPONSIVE_GRID.split}>
           <div className="lg:col-span-2 space-y-4">
@@ -200,6 +194,15 @@ export const CartPage: React.FC = () => {
           </div>
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
+      </div>
+    );
+  }
+
+  if (cartError) {
+    return (
+      <div className="max-w-3xl mx-auto py-8 space-y-4">
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">{t('storefront.cart.title')}</h1>
+        <ErrorState title={t('storefront.cart.loadError')} error={cartError} onRetry={() => void refetch()} />
       </div>
     );
   }
@@ -219,6 +222,7 @@ export const CartPage: React.FC = () => {
           title={t('storefront.cart.empty')}
           description={t('storefront.cart.emptyDescription')}
           actionLabel={t('storefront.home.exploreButton')}
+          actionIcon={<Icon name="Store" size={14} />}
           onAction={() => navigate(storePath.home())}
         />
       </div>
@@ -226,7 +230,7 @@ export const CartPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-24 lg:pb-0">
       {/* Header & Back Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
         <div>
@@ -264,7 +268,8 @@ export const CartPage: React.FC = () => {
             <span>{t('storefront.cart.refresh')}</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">
-            {t('common.gotIt')}
+            <Icon name="Check" size={14} />
+            <span>{t('common.gotIt')}</span>
           </Button>
         </AlertBanner>
       )}
@@ -315,12 +320,10 @@ export const CartPage: React.FC = () => {
       </div>
 
       {/* Mobile Sticky Bottom Bar for Checkout */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--color-surface)] border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--color-surface)] border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4 min-w-0">
         <div className="flex flex-col">
           <span className="text-xs text-[var(--color-text-muted)] font-medium">{t(lines.length === 1 ? 'storefront.cart.total_count_one' : 'storefront.cart.total_count_other', { count: lines.length })}</span>
-          <span className="text-xl font-extrabold text-[var(--color-primary)] tracking-tight">
-            {totalMoney.formatted}
-          </span>
+          <MoneyText amount={totalMoney.amount} mode="exact" size="lg" className="font-extrabold text-[var(--color-primary)] tracking-tight" />
         </div>
 
         <Button

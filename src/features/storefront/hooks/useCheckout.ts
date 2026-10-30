@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@/shared/api';
 import { checkoutKeys } from './queryKeys';
 
+const INIT_CHECKOUT_ERROR = 'checkout_init_failed';
+
 type CheckoutDraft = components['schemas']['CheckoutDraft'];
 
 export interface CheckoutUpdate {
@@ -10,6 +12,16 @@ export interface CheckoutUpdate {
   deliveryOptionId?: string;
   paymentMethodKind?: 'hosted_redirect' | 'cash_on_delivery' | 'bank_transfer' | 'cash_voucher';
 }
+
+/** Crea el checkout desde el carrito (puerto de la UI: la página no llama a la API). */
+export const useStartCheckout = () =>
+  useMutation({
+    mutationFn: async (cartId: string) => {
+      const { data, error } = await api.POST('/store/checkouts', { body: { cartId } });
+      if (error || !data) throw error ?? new Error(INIT_CHECKOUT_ERROR);
+      return data;
+    },
+  });
 
 export const useCheckout = (checkoutId: string) => {
   const queryClient = useQueryClient();

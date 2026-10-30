@@ -8,13 +8,15 @@ import { useDebounce } from '@/shared/hooks';
 interface SearchBoxProps {
   onSearch: (query: string) => void;
   placeholder?: string;
+  /** Texto con el que arranca el campo (por ejemplo, la búsqueda actual en la dirección). */
+  initialValue?: string;
 }
 
 import { useTranslation } from '@/shared/i18n';
 
-export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder }) => {
+export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder, initialValue = '' }) => {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialValue);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);

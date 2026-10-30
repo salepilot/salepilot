@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Icon, TextLink } from '@/shared/ui';
+import { Card, Icon, Spinner, TextLink } from '@/shared/ui';
 import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '../model/AuthContext';
@@ -38,15 +38,21 @@ export const AccessReturn = () => {
     startedRef.current = true;
 
     const finishSignedIn = async (destination: string) => {
-      const token = await attemptTokenRefresh();
-      const me = token ? await apiClient.GET('/auth/me') : null;
-      if (!token || !me?.data) {
+      try {
+        const token = await attemptTokenRefresh();
+        const me = token ? await apiClient.GET('/auth/me') : null;
+        if (!token || !me?.data) {
+          setAccessToken(null);
+          setFailure('oauth_failed');
+          return;
+        }
+        startSession(token, toSessionUser(me.data));
+        navigate(destination, { replace: true });
+      } catch {
+        // Red caída o error inesperado: sin esto la pantalla quedaba en blanco para siempre.
         setAccessToken(null);
         setFailure('oauth_failed');
-        return;
       }
-      startSession(token, toSessionUser(me.data));
-      navigate(destination, { replace: true });
     };
 
     if (outcome.status === 'ok' && outcome.reason === 'identity_linked') {
@@ -74,7 +80,7 @@ export const AccessReturn = () => {
           <p role="alert" className="text-sm text-[var(--color-text-muted)]">
             {failure === 'rate_limited' ? t('auth.access.returnRateLimited') : t('auth.accessError.providerFailed')}
           </p>
-          <TextLink to={authPath.login()}>
+          <TextLink to={authPath.login()} standalone trailingIcon="ArrowRight">
             {t('auth.access.returnBackToLogin')}
           </TextLink>
         </Card>
@@ -82,7 +88,11 @@ export const AccessReturn = () => {
     );
   }
 
-  // El retorno se procesa sin pantalla intermedia: la carga ya la comunica el botón de Google
-  // (spinner + deshabilitado) y esta ruta solo redirige al destino final.
-  return null;
+  // Mientras se confirma la sesión se avisa con un estado de carga, no con una pantalla en blanco.
+  return (
+    <div role="status" className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-[var(--color-surface-subtle)] p-4">
+      <Spinner />
+      <p className="text-sm text-[var(--color-text-muted)]">{t('auth.access.returnProcessing')}</p>
+    </div>
+  );
 };

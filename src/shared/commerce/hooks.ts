@@ -155,10 +155,12 @@ export const useCart = () => {
       const { data, error: apiErr, response } = await apiClient.GET('/store/carts/{id}', {
         params: { path: { id: cartId } },
       });
-      if (apiErr || (response && response.status === 404)) {
+      // Solo un 404 significa «ese carrito ya no existe»; un error de servidor no debe borrar el carrito de la persona.
+      if (response && response.status === 404) {
         clearStoredCartId();
         return null;
       }
+      if (apiErr || !data) throw apiErr ?? new Error(t('storefront.cart.loadError'));
       return mapCart(data);
     },
     enabled: !!cartId,

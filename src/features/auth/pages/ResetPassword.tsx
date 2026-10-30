@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Icon } from '@/shared/ui';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Card, Button, Icon, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
@@ -59,7 +59,8 @@ export const ResetPassword = () => {
             <p className="text-sm text-[var(--color-text-muted)]">{t('auth.invalidLinkDesc')}</p>
           </div>
           <Button variant="outline" fullWidth onClick={() => navigate(authPath.forgotPassword())}>
-            {t('auth.requestNewLink')}
+            <Icon name="Mail" size={16} />
+            <span>{t('auth.requestNewLink')}</span>
           </Button>
         </Card>
       </div>
@@ -76,20 +77,20 @@ export const ResetPassword = () => {
 
         {error && (
           <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
-            {error}
+            <p>{error}</p>
+            <TextLink to={authPath.forgotPassword()} standalone tone="inherit" underline="always" className="mt-1 justify-center">
+              {t('auth.requestNewLink')}
+            </TextLink>
           </div>
         )}
 
         <ResetPasswordForm onSubmit={handleResetPassword} isLoading={resetPasswordMutation.isPending} />
 
         <div className="text-center">
-          <Link
-            to={authPath.login()}
-            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
-          >
-            <Icon name="ArrowLeft" className="w-3.5 h-3.5" />
-            {t('auth.backToLogin')}
-          </Link>
+          <TextLink to={authPath.login()} standalone tone="inherit" underline="hover" className="text-xs">
+            <Icon name="ArrowLeft" size={14} />
+            <span>{t('auth.backToLogin')}</span>
+          </TextLink>
         </div>
       </Card>
     </div>

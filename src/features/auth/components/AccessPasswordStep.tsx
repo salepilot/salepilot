@@ -37,7 +37,8 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
       <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2">
         <span className="text-sm font-medium text-[var(--color-text)] break-all">{email}</span>
         <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail} disabled={isBusy}>
-          {t('auth.access.change')}
+          <Icon name="Pencil" size={14} />
+          <span>{t('auth.access.change')}</span>
         </Button>
       </div>
 
@@ -65,7 +66,8 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
       </FormField>
 
       <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting} disabled={isRequestingCode}>
-        {t('auth.access.submit')}
+        <Icon name="LogIn" size={16} />
+        <span>{t('auth.access.submit')}</span>
       </Button>
 
       <div className="flex flex-col items-center gap-1">

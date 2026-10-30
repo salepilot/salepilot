@@ -71,7 +71,8 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
         fullWidth
         isLoading={isLoading}
       >
-        {t('auth.updatePassword')}
+        <Icon name="Save" size={16} />
+        <span>{t('auth.updatePassword')}</span>
       </Button>
     </form>
   );
