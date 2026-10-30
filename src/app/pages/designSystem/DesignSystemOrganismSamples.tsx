@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Icon, PlanGateModal, Tabs } from '@/shared/ui';
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Icon, PaymentCheckoutModal, PlanGateModal, Tabs, TrialBanner, TrialStatus } from '@/shared/ui';
 import { CartLines } from '@/shared/ui/commerce/organisms/CartLines';
 import { CartSummary } from '@/shared/ui/commerce/organisms/CartSummary';
 import { FiltersPanel } from '@/shared/ui/commerce/organisms/FiltersPanel';
@@ -16,6 +16,8 @@ import {
   DS_SAMPLE_INITIAL_SORT,
   DS_SAMPLE_TAB_IDS,
 } from './organismSamples.constants';
+import { DS_SAMPLE_PAYMENT_PLAN } from './storeSamples.constants';
+import { DesignSystemStoreOrganismSamples } from './DesignSystemStoreOrganismSamples';
 
 /** Muestras en vivo de organismos del panel y de la tienda: son los componentes reales, no copias. */
 export const DesignSystemOrganismSamples: React.FC = () => {
@@ -24,6 +26,7 @@ export const DesignSystemOrganismSamples: React.FC = () => {
   const [sort, setSort] = useState<string>(DS_SAMPLE_INITIAL_SORT);
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [gateOpen, setGateOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const subtotal = lines.reduce((total, line) => total + (line.totalPriceCop ?? 0), 0);
   const toggleFilter = (key: string, value: string) =>
@@ -110,6 +113,7 @@ export const DesignSystemOrganismSamples: React.FC = () => {
             <ProductGallery images={DS_SAMPLE_GALLERY} />
           </div>
           <HeroBanner
+            headingLevel="h2"
             title={t('designSystem.organismSamples.heroTitle')}
             description={t('designSystem.organismSamples.heroDescription')}
             ctaLabel={t('designSystem.organismSamples.heroCta')}
@@ -131,6 +135,48 @@ export const DesignSystemOrganismSamples: React.FC = () => {
           <PlanGateModal isOpen={gateOpen} onClose={() => setGateOpen(false)} featureName={t('designSystem.organismSamples.gateFeature')} />
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('designSystem.organismSamples.paymentTitle')}</CardTitle>
+          <CardDescription>{t('designSystem.organismSamples.paymentDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="primary" onClick={() => setPaymentOpen(true)}>
+            <Icon name="CreditCard" size={16} />
+            <span>{t('designSystem.organismSamples.paymentOpen')}</span>
+          </Button>
+          <PaymentCheckoutModal isOpen={paymentOpen} onClose={() => setPaymentOpen(false)} targetPlan={DS_SAMPLE_PAYMENT_PLAN} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('designSystem.organismSamples.trialTitle')}</CardTitle>
+          <CardDescription>{t('designSystem.organismSamples.trialDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.organismSamples.trialCard')}</h4>
+            <div className="max-w-xs"><TrialStatus variant="card" /></div>
+          </div>
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.organismSamples.trialCollapsed')}</h4>
+            <div className="w-20"><TrialStatus variant="card" collapsed /></div>
+          </div>
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.organismSamples.trialPill')}</h4>
+            <div className="[&_*]:!inline-flex"><TrialStatus variant="pill" /></div>
+          </div>
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.organismSamples.trialBanner')}</h4>
+            <TrialBanner />
+            <p className="text-xs text-[var(--color-text-muted)]">{t('designSystem.organismSamples.trialBannerHint')}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <DesignSystemStoreOrganismSamples />
     </div>
   );
 };

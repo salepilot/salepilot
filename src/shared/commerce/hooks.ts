@@ -12,7 +12,7 @@ const CART_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const NO_HOST_TENANT_KEY = 'server';
 
 /** Identidad de la tienda para la caché: el host incluye subdominio y puerto en desarrollo. */
-const storeTenantKey = (): string =>
+export const storeTenantKey = (): string =>
   typeof window !== 'undefined' && window.location?.host ? window.location.host : NO_HOST_TENANT_KEY;
 
 const cartIdListeners = new Set<() => void>();

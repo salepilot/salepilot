@@ -4,7 +4,6 @@ export * from './DesignSystemShowcase';
 export * from './DesignSystemPreview';
 export * from './NotFoundPage';
 export * from './ForbiddenPage';
-export * from './OfflinePage';
 export * from './DashboardRoute';
 export * from './BotConfigRoute';
 export * from './StorefrontShell';

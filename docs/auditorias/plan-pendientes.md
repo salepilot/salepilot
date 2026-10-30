@@ -3,7 +3,8 @@
 - **Creado:** 2026-10-30
 - **Criterios:** los de `CLAUDE.md` (Metodología de Auditoría: clics y pasos, linealidad y errores, divulgación progresiva, resiliencia y feedback) más sus reglas (estados, responsive, iconografía, i18n, seguridad).
 - **Formato de cada auditoría:** Diagnóstico General, Puntos de Fricción Detectados y Propuesta de Mejora (Accionable).
-- **Convención de commit:** `feat(<área>): auditoria de <pantalla>`. Verificar con `npm run typecheck && npm run lint && npm test`.
+- **Regla de sprint: lo que surge en un sprint se define y se cierra en ese sprint; solo queda abierto lo que depende de otra persona, con responsable.
+- Convención de commit:**** `feat(<área>): auditoria de <pantalla>`. Verificar con `npm run typecheck && npm run lint && npm test`.
 - Las decisiones se registran solo en `docs/decisiones.md` (o `docs/backend/decisiones.md`). Este archivo es solo el seguimiento del avance.
 
 ## NOTA PARA OTRA IA: dónde voy
@@ -11,7 +12,7 @@
 > **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B integrado (C3, O4, O5); Mi tienda pasa a OpenCode (O8, antes C5). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** OpenCode hace O8 (Mi tienda) y luego O6 (landing); Claude ya hizo C7 (muestras del Design System, antes O7) e integra cuando OpenCode avise. C1–C4 hechas. Abiertas: textos legales con «14 días» (los aporta la gente) y ruta de `OfflinePage` (decidir). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** OpenCode hace O8 (Mi tienda) y luego O6 (landing); Claude ya hizo C7 (muestras del Design System, antes O7) e integra cuando OpenCode avise. C1–C4 hechas. Cerradas: textos legales (3 días) y `OfflinePage` (eliminada). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -45,7 +46,7 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 | O5 | OpenCode | B | Legal, 403, 404 y sin conexión | `app/pages/{LegalDocumentPage,ForbiddenPage,NotFoundPage,OfflinePage}.tsx` |
 | C4 | Claude | C | **Hecha (sesión 31).** Acceso: login, registro, olvido, reinicio, métodos y retorno (token en memoria, seguridad) | `features/auth/**` |
 | O6 | OpenCode | C | Landing de marketing (10 secciones) y sus rejillas propias del trinquete | `app/pages/landing/**`, `MarketingLandingPage.tsx` |
-| C7 (antes O7) | Claude | C | **Hecha (sesión 32; faltan 11 organismos con dependencias).** Muestras en vivo de los organismos del catálogo | `app/pages/designSystem/**` |
+| C7 (antes O7) | Claude | C | **Hecha (sesión 32; los 24 organismos con muestra).** Muestras en vivo de los organismos del catálogo | `app/pages/designSystem/**` |
 | C6 | Claude | siempre | Integración, `shared/ui`, decisiones, documentos y revisión de lo que entregue OpenCode | — |
 
 ### Peticiones para Claude
@@ -59,8 +60,8 @@ _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shar
 - ~~Filtros de la tienda (O4)~~: atendido (chips con nombre y etiqueta, botones del DS). Original: `FiltersPanel` muestra los chips como `clave: valor` sin traducir y usa un `<button>` crudo para «Limpiar todo»; necesita el nombre de la faceta y la etiqueta de la opción, y un botón del DS. No lo edito (`shared/ui`).
 - ~~Contador de listados (O4)~~: atendido («Mostrando N»). Original: `CatalogListingLayout` dice «N productos encontrados» con la página cargada; con cursor debería ser «Mostrando N». No lo edito (`shared/ui`).
 - ~~SearchBox (O4)~~: atendido (`initialValue`, usado en `/search`). Original: no acepta valor inicial; en `/search` se usa vacío como «buscar de nuevo». Para precargar `q` hace falta la prop.
-- **Textos legales (O5):** los Términos dicen prueba de 14 días y la decisión vigente es 3; no los edito (los aporta la gente).
-- **Sin conexión (O5):** `OfflinePage` no está montada en el router y no existe una ruta en `shared/navigation`; falta decidir si se muestra como ruta o desde el banner. Se mejoró el componente mientras tanto.
+- ~~Textos legales (O5)~~: cerrado, los Términos dicen 3 días (aprobado el 2026-10-30).
+- ~~Sin conexión (O5)~~: cerrado, `OfflinePage` se elimina (no es ruta; lo cubren el banner de `Layout` y `ErrorState`).
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
@@ -86,7 +87,7 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Hecha (`feat(health)` `00aee3c`) |
 | 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Pendiente |
 | 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Hecha (`feat(legal)` `0cb8205`, `feat(apoyo)` `8fc1b34`, `8e44eda`, `705fedc`) |
-| 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/DesignSystemShowcase.tsx` | Pendiente |
+| 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/designSystem/**` | Hecha (`feat(design-system)`, sesión 32; C7) |
 
 ## Deuda transversal (en paralelo)
 

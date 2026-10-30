@@ -71,4 +71,22 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     expect(screen.getAllByText(/Total a pagar/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('tab', { name: 'Segunda' })).toBeInTheDocument();
   });
+
+  it('muestra en vivo los organismos de la tienda y del panel con datos de muestra', async () => {
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={['/ui/preview?tab=organisms']}>
+          <DesignSystemPreview />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(await screen.findByText('StoreHeader y CategoryMenu')).toBeInTheDocument();
+    expect(screen.getByText('ProductGrid y ProductCard')).toBeInTheDocument();
+    expect((await screen.findAllByText('Gorra de lana')).length).toBeGreaterThan(0);
+    // El pie y el aviso legal leen la configuración de muestra, no la de una tienda real.
+    expect((await screen.findAllByText(/Tienda de muestra S\.A\.S\./)).length).toBeGreaterThan(0);
+    expect(screen.getByText('TrialStatus y TrialBanner')).toBeInTheDocument();
+    expect(screen.getByText('PaymentCheckoutModal')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /abrir asistente|asistente/i })).toBeInTheDocument();
+  });
 });
