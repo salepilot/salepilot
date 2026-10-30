@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, Checkbox, EmptyState, ErrorState, FormField, Input, Select, Skeleton, TextLink } from '@/shared/ui';
+import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, Select, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -59,9 +59,12 @@ const FIELD_ORDER: { name: FieldName; label: TranslationKey }[] = [
   { name: 'acceptTerms', label: 'storefront.checkout.acceptPrefix' },
 ];
 
-const CheckoutSkeleton: React.FC = () => (
-  <div role="status" aria-busy="true" className="grid lg:grid-cols-[1fr_380px] gap-8">
-    <div className="space-y-4">
+const CheckoutSkeleton: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+  <div role="status" aria-busy="true" className={RESPONSIVE_GRID.split}>
+    <span className="sr-only">{t('common.loading')}</span>
+    <div className="space-y-4 lg:col-span-2">
       <Skeleton className="h-8 w-48 max-w-full rounded-lg" />
       <Skeleton className="h-12 w-full rounded-xl" />
       <Skeleton className="h-12 w-full rounded-xl" />
@@ -70,7 +73,8 @@ const CheckoutSkeleton: React.FC = () => (
     </div>
     <Skeleton className="h-96 w-full rounded-2xl" />
   </div>
-);
+  );
+};
 
 export const CheckoutPage: React.FC = () => {
   const { t } = useTranslation();
@@ -96,6 +100,8 @@ export const CheckoutPage: React.FC = () => {
 
   const [serverTotal, setServerTotal] = useState<{ deliveryOptionId: string; totalCop: number } | null>(null);
   const [submitError, setSubmitError] = useState<unknown>(null);
+  /** Tras completar, la persona sale a la pasarela o al pedido: el botón no se reactiva para no duplicar el envío. */
+  const [isLeaving, setIsLeaving] = useState(false);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
@@ -153,6 +159,7 @@ export const CheckoutPage: React.FC = () => {
       const result = await completeCheckout.mutateAsync({ idempotencyKey });
       if (!result) return;
       clearIdempotencyKey(checkoutId);
+      setIsLeaving(true);
       const gatewayUrl = safeExternalUrl(result.paymentUrl);
       if (gatewayUrl) {
         window.location.assign(gatewayUrl);
@@ -214,6 +221,7 @@ export const CheckoutPage: React.FC = () => {
           title={t('storefront.checkout.cartEmpty')}
           description={t('storefront.checkout.cartEmptyDesc')}
           actionLabel={t('storefront.checkout.backToStore')}
+          actionIcon={<Icon name="Store" size={14} />}
           onAction={() => navigate(storePath.home())}
         />
       </CheckoutLayout>
@@ -224,8 +232,8 @@ export const CheckoutPage: React.FC = () => {
     <CheckoutLayout>
       {heading}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid lg:grid-cols-[1fr_380px] gap-8 items-start">
-        <div className="space-y-8 min-w-0">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className={`${RESPONSIVE_GRID.split} items-start`}>
+        <div className="space-y-8 min-w-0 lg:col-span-2">
           {errorFields.length > 0 && (
             <div
               ref={errorSummaryRef}
@@ -397,8 +405,9 @@ export const CheckoutPage: React.FC = () => {
             </div>
           )}
 
-          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={completeCheckout.isPending || updateCheckout.isPending}>
-            {completeCheckout.isPending ? t('storefront.checkout.placing') : t('storefront.checkout.placeOrder')}
+          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={completeCheckout.isPending || updateCheckout.isPending || isLeaving}>
+            <Icon name="Lock" size={18} />
+            <span>{completeCheckout.isPending || isLeaving ? t('storefront.checkout.placing') : t('storefront.checkout.placeOrder')}</span>
           </Button>
         </div>
       </form>

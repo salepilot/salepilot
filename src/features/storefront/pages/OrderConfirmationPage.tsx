@@ -80,7 +80,7 @@ export const OrderConfirmationPage: React.FC = () => {
               shippingAddress={order.shippingAddress}
             />
 
-            <TextLink to={storePath.home()} standalone className="text-sm">
+            <TextLink to={storePath.home()} standalone trailingIcon="ArrowRight" className="text-sm">
               {t('storefront.checkout.backToStore')}
             </TextLink>
           </>

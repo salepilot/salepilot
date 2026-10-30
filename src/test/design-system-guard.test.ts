@@ -31,7 +31,6 @@ const RESPONSIVE_GRID_BASELINE = [
   'features/bot/components/BotConfigSections/QuickRepliesSection.tsx',
   'features/orders/components/ProductModal.tsx',
   'features/store-settings/components/BrandingSection.tsx',
-  'features/storefront/pages/CheckoutPage.tsx',
   'features/storefront/pages/ProductDetailPage.tsx',
   'features/storefront/pages/StorefrontHome.tsx',
   'shared/ui/commerce/molecules/VariantSelector.tsx',

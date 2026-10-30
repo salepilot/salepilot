@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Spinner } from '@/shared/ui';
+import { EmptyState, Icon, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ORDER_ID_PARAM } from '../hooks/checkout.constants';
 
@@ -18,6 +18,21 @@ export const CheckoutResultPage: React.FC = () => {
       navigate(storePath.order(orderId), { replace: true });
     }
   }, [orderId, navigate]);
+
+  if (!orderId) {
+    return (
+      <CheckoutLayout>
+        <EmptyState
+          headingLevel="h1"
+          title={t('storefront.checkout.resultMissingTitle')}
+          description={t('storefront.checkout.resultMissingDesc')}
+          actionLabel={t('storefront.cart.title')}
+          actionIcon={<Icon name="ShoppingCart" size={14} />}
+          onAction={() => navigate(storePath.cart())}
+        />
+      </CheckoutLayout>
+    );
+  }
 
   return (
     <CheckoutLayout>

@@ -1984,6 +1984,8 @@ export const esCO = {
       codeGatewayTimeout: 'El banco tardó demasiado en responder. Intenta de nuevo en unos minutos.',
       codeIncomplete: 'Faltan datos para completar el pedido. Revisa el formulario.',
       resultProcessing: 'Procesando tu pago, por favor espera...',
+      resultMissingTitle: 'No encontramos tu pedido',
+      resultMissingDesc: 'El enlace de regreso del pago está incompleto. Revisa tu correo o vuelve al carrito; si ya pagaste, no repitas el pago.',
       confirmationThanks: '¡Gracias por tu compra!',
       confirmationEmailNote: 'Te enviaremos la confirmación al correo que registraste.',
       confirmationLoadError: 'No pudimos cargar tu pedido',
