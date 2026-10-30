@@ -14,7 +14,7 @@ import { OrderTimeline } from '@/features/orders/components/OrderTimeline';
 import { OrderCard } from '@/features/orders/components/OrderCard';
 import { OrderTable } from '@/features/orders/components/OrderTable';
 import { OrderFilters } from '@/features/orders/components/OrderFilters';
-import { ProductModal } from '@/features/orders/components/ProductModal';
+import { CatalogProductForm } from '@/features/orders/components/CatalogProductForm';
 import { Orders } from '@/features/orders/pages/Orders';
 import type { CatalogProduct } from '@/shared/api';
 
@@ -176,39 +176,34 @@ describe('Feature: Orders Expanded Tests', () => {
       expect(searchInput).toHaveValue('Santiago');
     });
 
-    it('renders ProductModal for adding or editing a product', () => {
-      const onClose = vi.fn();
-      const onSave = vi.fn();
-
+    it('renders the shared product form for adding or editing a product', () => {
       render(
-        <ProductModal
-          isOpen={true}
-          onClose={onClose}
-          onSave={onSave}
+        <CatalogProductForm
+          onSave={vi.fn()}
+          onCancel={vi.fn()}
           product={mockCatalogProduct}
           categories={[]}
           collections={[]}
         />
       );
 
-      expect(screen.getByText('Editar producto')).toBeInTheDocument();
       expect(screen.getByDisplayValue('Zapatos')).toBeInTheDocument();
       expect(screen.getByDisplayValue('ZAP-01')).toBeInTheDocument();
     });
 
-    it('ProductModal asks before discarding typed data and closes straight away when untouched', async () => {
-      const onClose = vi.fn();
-      render(<ProductModal isOpen={true} onClose={onClose} onSave={vi.fn()} categories={[]} collections={[]} />);
+    it('asks before discarding typed data and cancels straight away when untouched', async () => {
+      const onCancel = vi.fn();
+      render(<CatalogProductForm onSave={vi.fn()} onCancel={onCancel} categories={[]} collections={[]} />);
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onCancel).toHaveBeenCalledTimes(1);
 
       fireEvent.change(
         within(screen.getByRole('region', { name: 'Información del producto' })).getByLabelText(/Nombre/),
         { target: { value: 'Bufanda' } },
       );
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onCancel).toHaveBeenCalledTimes(1);
       expect(await screen.findByText(/cambios sin guardar en el producto/i)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
@@ -216,13 +211,12 @@ describe('Feature: Orders Expanded Tests', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
       fireEvent.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
-      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(onCancel).toHaveBeenCalledTimes(2);
     });
 
-    it('ProductModal validates required fields and saves a valid product', async () => {
-      const onClose = vi.fn();
+    it('validates required fields and saves a valid product', async () => {
       const onSave = vi.fn();
-      render(<ProductModal isOpen={true} onClose={onClose} onSave={onSave} categories={[]} collections={[]} />);
+      render(<CatalogProductForm onSave={onSave} onCancel={vi.fn()} categories={[]} collections={[]} />);
 
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
       expect(await screen.findByText(/Escribe al menos 2 caracteres/)).toBeInTheDocument();

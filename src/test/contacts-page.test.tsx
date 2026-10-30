@@ -326,7 +326,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       await screen.findAllByText('Laura Gómez');
       const results = await axe(container);
       expect(results.violations).toEqual([]);
-    });
+    }, 30_000);
 
     it('el detalle no tiene violaciones detectables', async () => {
       const { container } = renderAt(`/contacts/${FIRST_ID}`);

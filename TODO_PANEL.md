@@ -37,7 +37,6 @@ front: [`docs/decisiones.md`](docs/decisiones.md). Reglas de trabajo: [`CLAUDE.m
 datos ni branding.
 
 - [x] Sesión con `memberships` y `activeTenantId`; el panel lee el tenant activo del token.
-- [x] Branding aislado por `store_id` en el contrato y en los mocks (`db.getStoreBranding`).
 - [ ] `GET /stores` para listar las tiendas del tenant y resolver el `store_id` activo
   (**falta contrato**). Hoy el panel usa `user.tenantId` como `store_id` porque el modelo vigente
   es una tienda por negocio (ver `docs/decisiones.md`, 2026-10-28).
@@ -45,7 +44,7 @@ datos ni branding.
   opaco en memoria o almacenamiento permitido.
 - [x] Claves de caché por tienda: `['store-config', host]` separa la configuración pública por host/slug.
 - [ ] Cambiar de tienda sin recargar y sin mostrar datos de la anterior (invalidar queries).
-- [ ] Aislamiento de datos de negocio en todos los módulos, no solo en branding.
+- [ ] Aislamiento de datos de negocio en todos los módulos, no solo en la tienda.
 
 **Criterio de aceptación:** guardar el branding de una tienda no cambia otra; ninguna pantalla
 muestra datos de una tienda ajena; el `store_id` enviado siempre es el activo.
@@ -161,19 +160,10 @@ inactivo por decisión del usuario.
 - [x] Datos legales, régimen tributario y RUT obligatorio (`/store-settings`).
 - [x] Políticas, enlaces legales, revisión legal y publicación/despublicación.
 - [x] Requisitos de publicación calculados por el servidor.
-- [x] **Branding y apariencia** (`GET/PUT /api/stores/{store_id}/branding`, servidor de operación
-  `/api`):
-  colores principal y de acento, tipografía permitida, URL del logo y vista previa aislada en
-  tiempo real. El guardado es por `store_id` y los mocks mantienen un estado por tienda.
-  Archivos: `src/features/store-settings/components/BrandingSection.tsx`,
-  `src/features/store-settings/api/useStoreBranding.ts`, mocks en
-  `src/mocks/storeBrandingHandlers.ts`.
-- [ ] Subida del logo desde el panel (hoy se usa URL; **falta endpoint**).
-- [ ] Advertencia de contraste insuficiente entre color principal y texto (WCAG 2.2 AA).
+- [x] La tienda usa el tema visual del sistema; se retiró la personalización de colores,
+  tipografía y logo por negocio.
 - [ ] Dominio propio y subdominio (slug ya visible; **falta contrato de dominio**).
 - [ ] Métodos de entrega y pago configurables desde el panel (**faltan endpoints**).
-- [ ] Vista previa móvil/escritorio y restablecer valores por defecto del tema.
-- [ ] Historial de versiones del branding y quién lo cambió.
 
 **Criterio de aceptación:** guardar el branding actualiza la tienda pública sin recargar; un color
 inválido no se envía; un usuario `viewer` no puede editar.

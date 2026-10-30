@@ -656,40 +656,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stores/{store_id}/branding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identificador opaco de la tienda. Debe coincidir con el tenant del token; si no, 404. */
-                store_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Obtener los tokens de diseño (branding) de la tienda
-         * @description Devuelve los tokens visuales vigentes de la tienda. Si la tienda no personalizó un valor, el
-         *     servidor responde con el valor por defecto del design system; nunca con `null` salvo `logoUrl`,
-         *     que es `null` cuando no hay logotipo. Solo el panel lee este recurso: la tienda pública recibe
-         *     los mismos valores dentro de `StoreConfig`.
-         */
-        get: operations["getStoreBranding"];
-        /**
-         * Actualizar los tokens de diseño (branding) de la tienda
-         * @description Reemplaza el conjunto completo de tokens. `version` es la leída en GET y se usa para control de
-         *     concurrencia: si no coincide, 409. `logoUrl: null` elimina el logotipo. Se rechazan con 422 los
-         *     colores que no sean hexadecimales de 3 o 6 dígitos, la tipografía fuera del catálogo permitido y
-         *     las URLs de logo que no sean `https`. No permite cambiar slug, dominio ni datos legales: eso vive
-         *     en `/store-settings`.
-         */
-        put: operations["updateStoreBranding"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/channels": {
         parameters: {
             query?: never;
@@ -1335,7 +1301,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Obtener producto del catálogo */
+        get: operations["getCatalogProduct"];
         put?: never;
         post?: never;
         /** Eliminar producto */
@@ -1855,50 +1822,6 @@ export interface components {
             assistantEnabled: boolean;
             /** Format: date */
             legalReviewedDate: string | null;
-        };
-        StoreBranding: {
-            /** @example sto_1001 */
-            storeId: string;
-            /**
-             * @description Versión del branding para control de concurrencia; se envía de vuelta al guardar.
-             * @example 4
-             */
-            version: number;
-            tokens: components["schemas"]["StoreBrandingTokens"];
-            /**
-             * Format: date-time
-             * @example 2026-10-29T10:00:00Z
-             */
-            updatedAt: string;
-        };
-        /**
-         * @description Tokens de diseño que la tienda puede personalizar. Los colores se aplican como variables CSS
-         *     (`--primary-color`, `--secondary-color`) y la tipografía solo dentro del catálogo permitido.
-         */
-        StoreBrandingTokens: {
-            /** @example #0f172a */
-            primaryColor: string;
-            /** @example #2563eb */
-            accentColor: string;
-            /**
-             * @example inter
-             * @enum {string}
-             */
-            typography: "system" | "inter" | "roboto" | "poppins";
-            /**
-             * Format: uri
-             * @description URL https del logotipo; `null` si la tienda no configuró uno.
-             * @example https://cdn.ejemplo.co/logos/tienda.png
-             */
-            logoUrl: string | null;
-        };
-        StoreBrandingUpdate: {
-            /**
-             * @description Versión leída en GET; el servidor responde 409 si no coincide.
-             * @example 4
-             */
-            version: number;
-            tokens: components["schemas"]["StoreBrandingTokens"];
         };
         TeamInvitation: {
             /** @example inv_9001 */
@@ -2602,22 +2525,8 @@ export interface components {
         StoreConfig: {
             /** @example Moda & Estilo Colombia */
             businessName: string;
-            /** @example https://cdn.ejemplo.co/logos/tienda.png */
-            logoUrl: string;
             /** @example COP */
             currency: string;
-            /** @description Tokens visuales públicos de la tienda; el panel los gestiona en `/stores/{store_id}/branding`. */
-            allowedThemeTokens: {
-                /** @example #0f172a */
-                primaryColor?: string;
-                /** @example #2563eb */
-                accentColor?: string;
-                /**
-                 * @example inter
-                 * @enum {string}
-                 */
-                typography?: "system" | "inter" | "roboto" | "poppins";
-            };
             policies: {
                 /** @example Envíos nacionales en 2 a 5 días hábiles. */
                 shipping: string;
@@ -4540,62 +4449,6 @@ export interface operations {
             403: components["responses"]["403Error"];
         };
     };
-    getStoreBranding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identificador opaco de la tienda. Debe coincidir con el tenant del token; si no, 404. */
-                store_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Tokens de diseño vigentes */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreBranding"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            404: components["responses"]["404Error"];
-        };
-    };
-    updateStoreBranding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identificador opaco de la tienda. Debe coincidir con el tenant del token; si no, 404. */
-                store_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StoreBrandingUpdate"];
-            };
-        };
-        responses: {
-            /** @description Branding guardado */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoreBranding"];
-                };
-            };
-            403: components["responses"]["403Error"];
-            404: components["responses"]["404Error"];
-            409: components["responses"]["409Error"];
-            422: components["responses"]["422Error"];
-        };
-    };
     listChannels: {
         parameters: {
             query?: {
@@ -5780,6 +5633,29 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    getCatalogProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Producto del catálogo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProduct"];
+                };
+            };
+            404: components["responses"]["404Error"];
         };
     };
     deleteCatalogProduct: {

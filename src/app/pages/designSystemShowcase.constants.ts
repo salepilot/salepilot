@@ -54,7 +54,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
   { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
   { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
-  { name: 'ColorInput', layer: 'Átomo', usedIn: 'Mi tienda (colores de marca)', status: 'En uso' },
+  { name: 'ColorInput', layer: 'Átomo', usedIn: 'Catálogo del Design System (átomos)', status: 'En uso' },
+  { name: 'UnsavedChangesGuard', layer: 'Organismo', usedIn: 'Configuración del bot y Mi tienda', status: 'En uso' },
   { name: 'MoneyText', layer: 'Molécula', usedIn: 'Totales de pedido y checkout (exacto) y medidores (compacto)', status: 'En uso' },
   { name: 'TextLink', layer: 'Átomo', usedIn: 'Ayuda, documentos legales y asistente', status: 'En uso' },
   { name: 'LinkButton', layer: 'Átomo', usedIn: 'Contactos (tarjeta, tabla y detalle)', status: 'En uso' },
@@ -112,13 +113,6 @@ export const DS_COMPONENT_TITLES = {
   miniCart: 'MiniCartDrawer',
   unavailable: 'StoreUnavailableState',
 } as const;
-
-export const DS_TENANT_FONT_OPTIONS: { value: string; label: string }[] = [
-  { value: 'system', label: 'Sistema (Nativo)' },
-  { value: 'inter', label: 'Inter' },
-  { value: 'roboto', label: 'Roboto' },
-  { value: 'poppins', label: 'Poppins' },
-];
 
 export const DS_SELECT_OPTIONS: { value: string; label: string }[] = [
   { value: 'opcion1', label: 'Opción 1 - Bogotá' },
@@ -180,8 +174,6 @@ export const DS_BREADCRUMBS = [
 
 export const DS_SAMPLE = {
   requestId: 'req_8f93a021b',
-  hexPlaceholder: '#4F46E5',
-  logoPlaceholder: 'https://ejemplo.com/logo.png',
   searchQuery: 'tractr',
   deliveryEta: '3 a 5 días hábiles',
   businessName: 'Tienda de ejemplo',
@@ -212,21 +204,6 @@ export const DS_ICON_ACCESSIBILITY_DEMO = {
   description: 'Renderiza role="img" y aria-label accesible para tecnologías de asistencia.',
 } as const;
 
-
-export type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
-
-export const toAllowedTypography = (value: string): AllowedShowcaseTypography => {
-  switch (value) {
-    case 'inter':
-      return 'inter';
-    case 'roboto':
-      return 'roboto';
-    case 'poppins':
-      return 'poppins';
-    default:
-      return 'system';
-  }
-};
 
 export const CHECKOUT_DEMO_STATE = {
   cart: 'cart',

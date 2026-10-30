@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
 import { TeamManagement } from '@/features/team/pages/TeamManagement';
+import { TeamInvitePage } from '@/features/team/pages/TeamInvitePage';
 import type { UserRole } from '@/shared/permissions';
 
 const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole | undefined }));
@@ -22,9 +24,24 @@ const renderPage = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <TeamManagement />
-      </ToastProvider>
+      <MemoryRouter initialEntries={['/team']}>
+        <ToastProvider>
+          <TeamManagement />
+        </ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+const renderInvitePage = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/team/invite']}>
+        <ToastProvider>
+          <TeamInvitePage />
+        </ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 };
@@ -90,14 +107,19 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     await waitFor(() => expect(db.teamInvitations.find((inv) => inv.id === 'inv_2')?.status).toBe('pending'));
   });
 
-  it('invites a person with email and role', async () => {
+  it('links the invite action to its own page', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: /invitar colaborador/i }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByPlaceholderText('colaborador@ejemplo.co'), { target: { value: 'nuevo@ejemplo.co' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: /enviar invitación/i }));
+    const inviteLink = await screen.findByRole('link', { name: /invitar colaborador/i });
+    expect(inviteLink).toHaveAttribute('href', '/team/invite');
+  });
+
+  it('invites a person with email and role from the page', async () => {
+    renderInvitePage();
+    const form = await screen.findByRole('heading', { level: 1, name: /invitar colaborador/i });
+    expect(form).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('colaborador@ejemplo.co'), { target: { value: 'nuevo@ejemplo.co' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar invitación/i }));
     await waitFor(() => expect(db.teamInvitations.some((inv) => inv.email === 'nuevo@ejemplo.co')).toBe(true));
-    expect(await screen.findByText('nuevo@ejemplo.co')).toBeInTheDocument();
   });
 
   it('shows the error message and request id when an action fails', async () => {

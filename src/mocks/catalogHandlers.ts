@@ -216,6 +216,14 @@ export const catalogHandlers = [
     return HttpResponse.json(mapProduct(product), { status: 201 });
   }),
 
+  http.get('/api/v1/catalog/products/:id', ({ params }) => {
+    const product = db.products.find((candidate) =>
+      candidate.id === params.id && candidate.tenantId === MOCK_TENANT_ID,
+    );
+    if (!product) return errorResponse(404, 'not_found', 'No encontramos el producto.', 'req_catalog_not_found');
+    return HttpResponse.json(mapProduct(product));
+  }),
+
   http.patch('/api/v1/catalog/products/:id', async ({ params, request }) => {
     const body = await parseRequestJson(request);
     const parsed = catalogProductInputSchema.safeParse(body);

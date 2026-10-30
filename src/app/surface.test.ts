@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { AUTH_ROUTE } from '@/shared/navigation';
 import { resolveSurface } from './surface';
 
 describe('resolveSurface', () => {
@@ -27,6 +28,14 @@ describe('resolveSurface', () => {
     expect(resolveSurface('localhost:3000', undefined, '/landing')).toBe('marketing');
     expect(resolveSurface('127.0.0.1:3000', undefined, '/landing/')).toBe('marketing');
     expect(resolveSurface('app.localhost', undefined, '/landing')).toBe('panel');
+  });
+
+  it('resolves legal documents to the public marketing surface on any host', () => {
+    expect(resolveSurface('app.salepilot.co', undefined, AUTH_ROUTE.terms)).toBe('marketing');
+    expect(resolveSurface('app.salepilot.co', undefined, AUTH_ROUTE.privacy)).toBe('marketing');
+    expect(resolveSurface('localhost:3000', undefined, AUTH_ROUTE.terms)).toBe('marketing');
+    expect(resolveSurface('localhost:3000', undefined, `${AUTH_ROUTE.terms}/`)).toBe('marketing');
+    expect(resolveSurface('salepilot.co', undefined, AUTH_ROUTE.privacy)).toBe('marketing');
   });
 
   it('defaults unrecognized hosts to panel and never store', () => {

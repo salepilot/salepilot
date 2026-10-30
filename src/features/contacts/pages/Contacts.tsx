@@ -1,7 +1,7 @@
 /* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
@@ -106,6 +106,12 @@ export const Contacts: React.FC = () => {
           <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          {canEdit && (
+            <LinkButton to={panelPath.contactNew()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
+              <Icon name="UserPlus" size={16} />
+              <span>{t('contacts.create.action')}</span>
+            </LinkButton>
+          )}
           <ImportButton entity="contacts" onCompleted={() => void queryClient.invalidateQueries({ queryKey: contactKeys.all })} className="w-full sm:w-auto" />
           <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
         </div>

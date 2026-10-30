@@ -1,9 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Button, IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Badge, Button, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
 import type { components } from '@/shared/api';
+import { ChatActionRail } from './ChatActionRail';
 import { MessageBubble } from './MessageBubble';
 import { DaySeparator } from './DaySeparator';
 import { HandoffBanner } from './HandoffBanner';
@@ -33,9 +34,14 @@ interface ChatViewProps {
   onClose: () => void;
   onRetryMessage: (messageId: string) => void;
   isMutating: { taking: boolean; releasing: boolean; closing: boolean; sending: boolean };
-  onBack?: () => void;
-  onToggleContactPanel?: () => void;
-  showContactPanel?: boolean;
+  /** La lista con sus filtros: destino fijo de «Volver». */
+  listHref: string;
+  /** El título de la ficha recibe el foco al abrirla (lo gestiona la página). */
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  /** Conversación anterior y siguiente de la lista filtrada; `undefined` si la conversación no consta en ella. */
+  neighbors?: { previousHref: string | null; nextHref: string | null };
+  /** Detalle real del contacto: la cabecera no duplica su ficha en un panel. */
+  contactHref: string;
   assignees?: components['schemas']['TeamMember'][];
   assigneesError?: Error | null;
   isLoadingAssignees?: boolean;
@@ -43,8 +49,6 @@ interface ChatViewProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
-  /** La ficha del contacto reduce el ancho del chat: el banner se apila para no partir el texto. */
-  compactBanner?: boolean;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -62,9 +66,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onClose,
   onRetryMessage,
   isMutating,
-  onBack,
-  onToggleContactPanel,
-  showContactPanel,
+  listHref,
+  headingRef,
+  neighbors,
+  contactHref,
   assignees,
   assigneesError,
   isLoadingAssignees,
@@ -72,7 +77,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onAssign,
   canManageAssignment,
   isAssigning,
-  compactBanner = false,
 }) => {
   const { t } = useTranslation();
   const { user, checkPermission } = useRBAC();
@@ -124,55 +128,47 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const isWindowExpired = conversation.whatsappWindowEndsAt !== null && conversation.whatsappWindowEndsAt.getTime() < now;
 
   return (
-    <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-subtle)]">
-      <div className="z-20 flex min-w-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
-        <div className="flex min-w-0 items-center gap-3">
-          {onBack && (
-            <IconButton
-              icon={<Icon name="ChevronLeft" size={20} />}
-              onClick={onBack}
-              variant="ghost"
-              className="lg:hidden -ml-2"
-              aria-label={t('conversations.detail.backAria')}
-            />
-          )}
-          <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]">
-            {conversation.contactName.charAt(0)}
+    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface)] md:flex-row">
+      <ChatActionRail
+        listHref={listHref}
+        previousHref={neighbors?.previousHref ?? null}
+        nextHref={neighbors?.nextHref ?? null}
+        showNeighbors={neighbors !== undefined}
+        contactHref={contactHref}
+        canRelease={isAssignedToMe}
+        canClose={isAssignedToMe}
+        onRelease={onRelease}
+        onClose={onClose}
+        isReleasing={isMutating.releasing}
+        isClosing={isMutating.closing}
+      />
+
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-subtle)]">
+      <div className="z-20 flex min-w-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 sm:px-4">
+        <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]">
+          {conversation.contactName.charAt(0)}
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h1 ref={headingRef} tabIndex={-1} className="break-words text-sm font-bold leading-tight text-[var(--color-text)] outline-none sm:text-base">{conversation.contactName}</h1>
+            <Badge variant="neutral" size="sm">
+              {t(CHANNEL_LABEL[conversation.channel])}
+            </Badge>
+            <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
+              {t(CONVERSATION_STATUS_LABEL[conversation.status])}
+            </Badge>
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="break-words text-sm font-bold leading-tight text-[var(--color-text)] sm:text-base">{conversation.contactName}</h2>
-              <Badge variant="neutral" size="sm">
-                {t(CHANNEL_LABEL[conversation.channel])}
-              </Badge>
-              <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
-                {t(CONVERSATION_STATUS_LABEL[conversation.status])}
-              </Badge>
-            </div>
-            <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
-              <Icon name="Phone" size={12} />
-              <MaskedValue value={conversation.contactPhone} type="phone" visible={canSeeFullPii} showToggle={false} revealable={canSeeFullPii} />
-            </div>
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
+            <Icon name="Phone" size={12} />
+            <MaskedValue value={conversation.contactPhone} type="phone" visible={canSeeFullPii} showToggle={false} revealable={canSeeFullPii} />
           </div>
         </div>
-
-        <IconButton
-          icon={<Icon name="Info" size={20} />}
-          variant="ghost"
-          onClick={onToggleContactPanel}
-          aria-pressed={showContactPanel}
-          aria-label={t('conversations.contact_info')}
-        />
       </div>
 
       <HandoffBanner
         conversation={conversation}
         onTake={onTake}
-        onRelease={onRelease}
-        onClose={onClose}
         isTaking={isMutating.taking}
-        isReleasing={isMutating.releasing}
-        isClosing={isMutating.closing}
         assignees={assignees}
         assigneesError={assigneesError}
         isLoadingAssignees={isLoadingAssignees}
@@ -180,7 +176,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onAssign={onAssign}
         canManageAssignment={canManageAssignment}
         isAssigning={isAssigning}
-        compact={compactBanner}
       />
 
       <div
@@ -254,6 +249,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           {t('conversations.chat_closed_footer')}
         </p>
       )}
+      </div>
     </div>
   );
 };

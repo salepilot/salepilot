@@ -14,7 +14,7 @@ interface ConnectChannelDialogProps {
   navigateTo?: (url: string) => void;
 }
 
-const ConnectChannelBody: React.FC<Pick<ConnectChannelDialogProps, 'onClose' | 'navigateTo'>> = ({ onClose, navigateTo = redirectToProvider }) => {
+export const ConnectChannelBody: React.FC<Pick<ConnectChannelDialogProps, 'onClose' | 'navigateTo'>> = ({ onClose, navigateTo = redirectToProvider }) => {
   const { t } = useTranslation();
   const connect = useConnectChannel();
   const { features } = useEntitlements();

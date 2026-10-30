@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { authPath } from '@/shared/navigation';
+import { authPath, marketingOrigin } from '@/shared/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Checkbox, FormField, Input, Icon, TextLink } from '@/shared/ui';
@@ -26,6 +26,7 @@ export const SignupDetailsStep = ({ email, isSubmitting, onSubmit, onChangeEmail
     // Los términos nunca vienen preseleccionados.
     defaultValues: { fullName: '', businessName: '', password: '', acceptTerms: false },
   });
+  const legalBase = marketingOrigin();
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -74,11 +75,11 @@ export const SignupDetailsStep = ({ email, isSubmitting, onSubmit, onChangeEmail
           label={
             <span className="text-xs text-[var(--color-text-muted)] leading-tight">
               {t('auth.acceptTermsPrefix')}{' '}
-              <TextLink to={authPath.terms()} external underline="always">
+              <TextLink href={`${legalBase}${authPath.terms()}`} external underline="always">
                 {t('legalDocs.terms.title')}
               </TextLink>{' '}
               {t('auth.acceptTermsConnector')}{' '}
-              <TextLink to={authPath.privacy()} external underline="always">
+              <TextLink href={`${legalBase}${authPath.privacy()}`} external underline="always">
                 {t('legalDocs.privacy.title')}
               </TextLink>
               .

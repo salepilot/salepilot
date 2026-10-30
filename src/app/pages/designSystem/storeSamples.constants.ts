@@ -11,9 +11,7 @@ type StoreConfig = components['schemas']['StoreConfig'];
  */
 export const DS_SAMPLE_STORE_CONFIG: StoreConfig = {
   businessName: 'Tienda de muestra',
-  logoUrl: '',
   currency: 'COP',
-  allowedThemeTokens: {},
   policies: {
     shipping: 'Envíos nacionales en 2 a 5 días hábiles.',
     returns: 'Devoluciones dentro de los primeros 30 días.',

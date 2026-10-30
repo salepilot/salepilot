@@ -1,5 +1,5 @@
-import { authPath } from '@/shared/navigation';
-import { Card, TextLink } from '@/shared/ui';
+import { panelPath } from '@/shared/navigation';
+import { BackButton, Card, TextLink } from '@/shared/ui';
 import { useTranslation, type TranslationKey } from '@/shared/i18n';
 
 type LegalDocumentKey = 'terms' | 'privacy';
@@ -52,6 +52,10 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
 
   return (
     <article id={DOCUMENT_ID} className="space-y-4 pb-8">
+      <div className="flex items-center gap-3">
+        <BackButton fallback={panelPath.root()} label={t('legalDocs.backAria')} />
+        <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('legalDocs.publicDocument')}</span>
+      </div>
       <header className="space-y-1">
         <h1 tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] tracking-tight outline-none">
           {t(content.title)}
@@ -92,10 +96,7 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
         ))}
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TextLink to={authPath.signup()} className="text-sm">
-          {t('legalDocs.backToSignup')}
-        </TextLink>
+      <div className="flex justify-end">
         <TextLink href={`#${DOCUMENT_ID}`} trailingIcon="ArrowUp" className="text-sm">
           {t('legalDocs.backToTop')}
         </TextLink>

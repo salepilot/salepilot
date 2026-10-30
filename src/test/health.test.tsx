@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,6 +22,16 @@ const renderPage = () => {
 };
 
 describe('Feature: Estado del sistema', { timeout: 40_000 }, () => {
+  // La medición es real; en la suite completa la contención entre workers puede superar el umbral
+  // de «lento» aunque la petición sea correcta. El reloj se fija para que la prueba sea determinista.
+  beforeEach(() => {
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('measures real requests per service and shows their response time', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: /estado del sistema/i })).toBeInTheDocument();

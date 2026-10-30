@@ -8,4 +8,3 @@ export * from './channels';
 export * from './billing';
 export * from './botConfig';
 export * from './onboarding';
-export * from './storeBranding';

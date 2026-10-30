@@ -15,7 +15,7 @@ interface HeroBannerProps {
   className?: string;
 }
 
-/** Portada de la tienda: nombre del negocio, una sola acción principal y el color del tenant. */
+/** Portada de la tienda: nombre del negocio, una sola acción principal y el color del sistema. */
 export const HeroBanner: React.FC<HeroBannerProps> = ({
   title,
   ctaLabel,

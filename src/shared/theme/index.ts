@@ -1,2 +1,2 @@
-export * from './StoreThemeProvider';
 export * from './ThemeContext';
+export * from './theme.constants';

@@ -133,3 +133,11 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 - `ChannelConnectErrorCode` documenta los valores de `?error=` al volver del proveedor.
 - `GET /channels` y `GET /integrations` aceptan `cursor` y `limit`; todas las operaciones declaran 401, 403, 404 y 422 según corresponda. Los 402 distinguen `plan_limit_reached` y `feature_not_in_plan` (Instagram).
 - Pendiente de backend: confirmar los mismos códigos de error y que el servidor valide cupo y funciones del plan en cada conexión.
+
+## Catálogo (2026-10-30)
+
+- Nuevo `GET /catalog/products/{id}`: devuelve el `CatalogProduct` de la ficha y su 404 `not_found`. Lo usa la ruta `/catalog/:id` del patrón Page-level Master-Detail; el mock ya lo implementa y el backend debe replicarlo con el mismo contrato y permisos (`owner`, `admin`, `viewer`).
+
+## Personalización de tienda (2026-10-30)
+
+- Se retiran `GET /api/stores/{store_id}/branding` y `PUT /api/stores/{store_id}/branding`, los esquemas `StoreBranding`, `StoreBrandingTokens` y `StoreBrandingUpdate`, y los campos `logoUrl` y `allowedThemeTokens` de `StoreConfig`. Todas las tiendas usan el tema visual del sistema; el backend no debe devolver ni aceptar tokens de diseño por negocio.

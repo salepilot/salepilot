@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { getBaseUrl, getBrandingBaseUrl } from '@/shared/api';
+import { getBaseUrl } from '@/shared/api';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
 
 describe('Rutas y caché multi-tenant de la tienda', () => {
-  it('mantiene /api/v1 para el panel y usa /api sin versión para branding', () => {
+  it('mantiene /api/v1 para el panel', () => {
     expect(getBaseUrl()).toMatch(/\/api\/v1$/);
-    expect(getBrandingBaseUrl()).toMatch(/\/api$/);
-    expect(getBrandingBaseUrl()).not.toContain('/api/v1');
   });
 
   it('separa la configuración pública por host/slug', () => {

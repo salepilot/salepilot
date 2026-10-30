@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import type { CatalogCollection, CatalogProduct } from '@/shared/api';
 import { useTableSort } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -17,6 +18,7 @@ import {
 import { summarizeCatalogPrice, catalogProductQuantity } from '../api/catalogPricing';
 import { CatalogProductActions } from './CatalogProductActions';
 import { catalogStatusBadgeVariant, useCatalogStatusLabel } from './catalogStatus';
+import { catalogProductPath } from '../pages/catalog.paths';
 
 interface CatalogTableProps {
   products: CatalogProduct[];
@@ -36,8 +38,8 @@ interface CatalogTableProps {
 /** Claves de orden (identificadores, no texto visible). */
 const SORT_KEYS = { name: 'title', sku: 'sku', price: 'price', stock: 'stock', status: 'status' } as const;
 
-const NAME_BUTTON_CLASSES =
-  'rounded text-left font-semibold text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
+const NAME_LINK_CLASSES =
+  'rounded font-semibold text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
 
 export const CatalogTable: React.FC<CatalogTableProps> = ({
   products,
@@ -111,11 +113,9 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
                 </TableCell>
               )}
               <TableCell>
-                {canEdit ? (
-                  <button type="button" className={NAME_BUTTON_CLASSES} onClick={() => onEdit(product)}>{product.title}</button>
-                ) : (
-                  <span className="font-semibold text-[var(--color-text)]">{product.title}</span>
-                )}
+                <Link to={catalogProductPath(product.id)} className={NAME_LINK_CLASSES}>
+                  {product.title}
+                </Link>
               </TableCell>
               <TableCell className="font-mono text-xs text-[var(--color-text-muted)]">{product.variants[0]?.sku || t('catalog.noSku')}</TableCell>
               <TableCell className="text-right">

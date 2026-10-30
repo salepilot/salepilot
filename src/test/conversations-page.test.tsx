@@ -9,6 +9,8 @@ import { db } from '@/mocks/db';
 import type { components } from '@/shared/api';
 import { ToastProvider } from '@/shared/ui';
 import { Conversations } from '@/features/conversations/pages/Conversations';
+import { ConversationDetail } from '@/features/conversations/pages/ConversationDetail';
+import { NewLeadPage } from '@/features/conversations/pages/NewLeadPage';
 import type { UserRole } from '@/shared/permissions';
 
 const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole, seeFullPii: true }));
@@ -37,7 +39,8 @@ const renderAt = (path: string) =>
           <LocationProbe />
           <Routes>
             <Route path="/conversations" element={<Conversations />} />
-            <Route path="/conversations/:id" element={<Conversations />} />
+            <Route path="/conversations/new" element={<NewLeadPage />} />
+            <Route path="/conversations/:id" element={<ConversationDetail />} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -68,19 +71,18 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect((await screen.findAllByText(/está recomendado desde los 3 años/i)).length).toBeGreaterThan(0);
       expect(screen.getAllByText('WhatsApp').length).toBeGreaterThan(0);
       fireEvent.click(await screen.findByRole('button', { name: /ver más/i }));
-      await waitFor(() => expect(screen.getAllByRole('button', { name: /abrir la conversación con/i }).length).toBeGreaterThan(20));
+      await waitFor(() => expect(screen.getAllByRole('link', { name: /abrir la conversación con/i }).length).toBeGreaterThan(20));
     });
 
     it('filters by status through the URL', async () => {
       renderAt('/conversations?status=waiting_agent');
-      await screen.findAllByRole('button', { name: /abrir la conversación con/i });
+      await screen.findAllByRole('link', { name: /abrir la conversación con/i });
       await waitFor(() => expect(screen.getAllByText('Esperando').length).toBe(15));
     });
 
     it('filters by assignment and unanswered status and sorts the inbox', async () => {
       renderAt('/conversations');
-      const list = screen.getByRole('region', { name: 'Lista de conversaciones' });
-      await within(list).findAllByRole('button', { name: /abrir la conversación con/i });
+      await screen.findAllByRole('link', { name: /abrir la conversación con/i });
 
       const filtersButton = screen.getByRole('button', { name: 'Filtros' });
       expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
@@ -89,14 +91,14 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       const views = screen.getByRole('group', { name: 'Vistas de conversaciones' });
       fireEvent.click(within(views).getByRole('button', { name: 'Mías' }));
       await waitFor(() => {
-        expect(within(list).getAllByRole('button', { name: /abrir la conversación con/i })).toHaveLength(15);
+        expect(screen.getAllByRole('link', { name: /abrir la conversación con/i })).toHaveLength(15);
       });
 
       fireEvent.click(filtersButton);
       expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
       fireEvent.click(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' }));
       await waitFor(() => {
-        expect(within(list).getAllByRole('button', { name: /abrir la conversación con/i })).toHaveLength(8);
+        expect(screen.getAllByRole('link', { name: /abrir la conversación con/i })).toHaveLength(8);
       });
 
       fireEvent.click(within(views).getByRole('button', { name: 'Sin asignar' }));
@@ -107,7 +109,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       fireEvent.change(sortSelect, { target: { value: 'oldest' } });
 
       await waitFor(() => {
-        const firstConversation = within(list).getAllByRole('button', { name: /abrir la conversación con/i })[0];
+        const firstConversation = screen.getAllByRole('link', { name: /abrir la conversación con/i })[0];
         expect(firstConversation).toHaveAccessibleName(`Abrir la conversación con ${unsentUnassigned[0]?.contactName}`);
       });
 
@@ -144,7 +146,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
     it('shows the unread count in the accessible name of the conversation', async () => {
       renderAt('/conversations');
       expect(
-        await screen.findByRole('button', { name: /abrir la conversación con laura gómez, 1 sin leer/i }),
+        await screen.findByRole('link', { name: /abrir la conversación con laura gómez, 1 sin leer/i }),
       ).toBeInTheDocument();
     });
 
@@ -154,7 +156,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
 
       expect(await screen.findByRole('heading', { level: 2, name: /sin conversaciones/i })).toBeInTheDocument();
       fireEvent.click(screen.getAllByRole('button', { name: /nuevo lead/i }).at(-1)!);
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Registrar contacto' })).toBeInTheDocument();
     });
 
     it('offers to clear the filters when the search returns nothing', async () => {
@@ -174,14 +176,14 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(await screen.findByText(/req_conv_1/)).toBeInTheDocument();
       server.resetHandlers();
       fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
-      expect((await screen.findAllByRole('button', { name: /abrir la conversación con/i })).length).toBeGreaterThan(0);
+      expect((await screen.findAllByRole('link', { name: /abrir la conversación con/i })).length).toBeGreaterThan(0);
     });
 
     it('hides the new contact button for a viewer', async () => {
       rbac.role = 'viewer';
       renderAt('/conversations');
-      await screen.findAllByRole('button', { name: /abrir la conversación con/i });
-      expect(screen.queryByRole('button', { name: /nuevo lead/i })).toBeNull();
+      await screen.findAllByRole('link', { name: /abrir la conversación con/i });
+      expect(screen.queryByRole('link', { name: /nuevo lead/i })).toBeNull();
     });
   });
 
@@ -229,7 +231,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
 
     it('asks for confirmation in a dialog before closing', async () => {
       renderAt(`/conversations/${MINE}`);
-      fireEvent.click(await screen.findByRole('button', { name: /^cerrar$/i }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Cerrar conversación' }));
       const dialog = await screen.findByRole('dialog');
       expect(db.conversations.find((c) => c.id === MINE)?.status).toBe('agent_active');
       fireEvent.click(within(dialog).getByRole('button', { name: /^cerrar$/i }));
@@ -255,10 +257,11 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       fireEvent.change(composer, { target: { value: 'Borrador que no debe viajar' } });
       expect(composer).toHaveValue('Borrador que no debe viajar');
 
-      fireEvent.click(screen.getByRole('button', { name: /abrir la conversación con valentina ríos/i }));
+      const firstHeading = screen.getByRole('heading', { level: 1 }).textContent;
+      fireEvent.click(screen.getByRole('link', { name: 'Conversación siguiente' }));
 
-      const otherComposer = await screen.findByRole('textbox', { name: /escribir mensaje/i });
-      expect(otherComposer).toHaveValue('');
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe(firstHeading));
+      expect(screen.queryByDisplayValue('Borrador que no debe viajar')).toBeNull();
     });
 
     it('keeps the phone masked when the role cannot see full personal data', async () => {
@@ -310,30 +313,57 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(order).toHaveLength(40);
     });
 
-    it('shows the contact panel open by default on desktop with real links', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: true,
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
+    it('links the icon rail to the real contact detail instead of a side panel', async () => {
       renderAt(`/conversations/${MINE}`);
-      const link = await screen.findByRole('link', { name: /ver contacto/i });
+      const link = await screen.findByRole('link', { name: 'Ver contacto' });
       expect(link.getAttribute('href')).toMatch(/^\/contacts\/con_/);
-      expect(screen.queryByText(/PED-1024/)).toBeNull();
+      expect(screen.queryByRole('complementary')).toBeNull();
+      expect(screen.getByRole('navigation', { name: 'Acciones de la conversación' })).toBeInTheDocument();
+    });
+
+    it('keeps the list filters in the links of the inbox and of the neighbours', async () => {
+      renderAt('/conversations?status=waiting_agent');
+      const rows = await screen.findAllByRole('link', { name: /abrir la conversación con/i });
+      expect(rows[0]?.getAttribute('href')).toMatch(/^\/conversations\/conv_\d+\?status=waiting_agent$/);
+    });
+
+    it('focuses the title, sets the document title and walks the filtered list with previous and next', async () => {
+      renderAt(`/conversations/${WAITING}?status=waiting_agent`);
+      const heading = await screen.findByRole('heading', { level: 1 });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(document.title).toBe(`${heading.textContent} · Conversaciones · SalePilot`);
+
+      const next = await screen.findByRole('link', { name: 'Conversación siguiente' });
+      expect(next.getAttribute('href')).toMatch(/^\/conversations\/conv_\d+\?status=waiting_agent$/);
+    });
+
+    it('goes back to the filtered list even after walking the neighbours, not to the previous chat', async () => {
+      renderAt(`/conversations/${WAITING}?status=waiting_agent`);
+      const back = await screen.findByRole('link', { name: 'Volver a la lista de conversaciones' });
+      expect(back).toHaveAttribute('href', '/conversations?status=waiting_agent');
+
+      const firstHeading = (await screen.findByRole('heading', { level: 1 })).textContent;
+      fireEvent.click(await screen.findByRole('link', { name: 'Conversación siguiente' }));
+      await waitFor(() => {
+        const heading = screen.getByRole('heading', { level: 1 });
+        expect(heading.textContent).not.toBe(firstHeading);
+      });
+      expect(screen.getByRole('link', { name: 'Volver a la lista de conversaciones' })).toHaveAttribute('href', '/conversations?status=waiting_agent');
+
+      fireEvent.click(screen.getByRole('link', { name: 'Volver a la lista de conversaciones' }));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Conversaciones' })).toBeInTheDocument();
+    });
+
+    it('opens the new contact form as a focused page and not as a dialog', async () => {
+      renderAt('/conversations/new');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Registrar contacto' })).toHaveFocus();
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('shows not found with a way back for an unknown conversation', async () => {
       renderAt('/conversations/conv_nope');
-      expect(await screen.findByText(/no pudimos abrir esta conversación/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /volver a la lista/i })).toBeInTheDocument();
-    });
-
-    it('stores the contact panel state in the address instead of browser storage', async () => {
-      renderAt(`/conversations/${MINE}`);
-      fireEvent.click(await screen.findByRole('button', { name: /información del contacto/i }));
-      expect(screen.getByTestId('location-search')).toHaveTextContent('panel=open');
-      expect(Object.keys(localStorage).some((key) => key.includes('conversations.contact-panel'))).toBe(false);
+      expect(await screen.findByRole('heading', { level: 1, name: /no encontramos esta conversación/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /volver a la lista/i })).toBeInTheDocument();
     });
 
     it('has no detectable accessibility violations in the chat', async () => {
@@ -347,40 +377,44 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
   });
 
   describe('registrar contacto (POST /contacts)', () => {
-    const openDialog = async () => {
-      renderAt('/conversations');
-      fireEvent.click(await screen.findByRole('button', { name: /nuevo lead/i }));
-      return screen.findByRole('dialog');
+    const openPage = async () => {
+      renderAt('/conversations/new');
+      await screen.findByRole('heading', { level: 1, name: 'Registrar contacto' });
     };
 
     it('validates name and phone before calling the server', async () => {
-      const dialog = await openDialog();
-      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'A' } });
-      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: '123' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
-      expect(await within(dialog).findByText(/escribe el nombre del contacto/i)).toBeInTheDocument();
-      expect(within(dialog).getByText(/escribe un teléfono válido/i)).toBeInTheDocument();
+      await openPage();
+      fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'A' } });
+      fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '123' } });
+      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
+      expect(await screen.findByText(/escribe el nombre del contacto/i)).toBeInTheDocument();
+      expect(screen.getByText(/escribe un teléfono válido/i)).toBeInTheDocument();
     });
 
     it('creates the contact on the server and searches the inbox by its phone', async () => {
-      const dialog = await openDialog();
-      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'Lucía Prado' } });
-      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: '+57 300 777 1122' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
+      await openPage();
+      fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Lucía Prado' } });
+      fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+57 300 777 1122' } });
+      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
 
       await waitFor(() => expect(db.contacts.some((c) => c.fullName === 'Lucía Prado' && c.phone === '+573007771122')).toBe(true));
       expect(await screen.findByText(/contacto guardado/i)).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       await waitFor(() => expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('+573007771122'));
     });
 
-    it('explains a duplicated phone and keeps the dialog open', async () => {
-      const dialog = await openDialog();
-      fireEvent.change(within(dialog).getByLabelText(/nombre completo/i), { target: { value: 'Otra Persona' } });
-      fireEvent.change(within(dialog).getByLabelText(/^teléfono/i), { target: { value: db.contacts[0]?.phone ?? '' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: /guardar contacto/i }));
-      expect(await within(dialog).findByText(/ya existe un contacto con ese teléfono/i)).toBeInTheDocument();
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    it('explains a duplicated phone and stays on the form', async () => {
+      await openPage();
+      fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Otra Persona' } });
+      fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: db.contacts[0]?.phone ?? '' } });
+      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
+      expect(await screen.findByText(/ya existe un contacto con ese teléfono/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Registrar contacto' })).toBeInTheDocument();
+    });
+
+    it('blocks a viewer from registering contacts', async () => {
+      rbac.role = 'viewer';
+      renderAt('/conversations/new');
+      expect(await screen.findByRole('heading', { level: 1, name: /no puedes registrar contactos/i })).toBeInTheDocument();
     });
   });
 });

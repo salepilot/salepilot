@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, PlanGateModal, useToast } from '@/shared/ui';
 import { useLimit } from '@/shared/entitlements';
 import { ApiError } from '@/shared/api';
@@ -21,8 +22,6 @@ import {
 } from '../api/useChannels';
 import { ChannelCard } from '../components/ChannelCard';
 import { IntegrationCard } from '../components/IntegrationCard';
-import { ConnectChannelDialog } from '../components/ConnectChannelDialog';
-import { ConnectIntegrationDialog } from '../components/ConnectIntegrationDialog';
 import type { ChannelViewModel } from '../api/mappers';
 import {
   CHANNEL_LIMIT_KEY,
@@ -39,12 +38,12 @@ const SKELETON_CARDS = 4;
 
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useSession();
   const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const isOnline = useOnlineStatus();
 
-  const [isConnectOpen, setIsConnectOpen] = useState(false);
   const [isPlanGateOpen, setIsPlanGateOpen] = useState(false);
   const returnToastShown = useRef(false);
 
@@ -150,10 +149,13 @@ export const Settings: React.FC = () => {
     }
   };
 
-  /** Con el cupo agotado se invita a mejorar el plan en lugar de abrir un diálogo que fallaría. */
+  /** Con el cupo agotado se invita a mejorar el plan en lugar de abrir un alta que fallaría. */
   const handleConnectClick = () => {
-    if (activeLimit?.isExceeded) setIsPlanGateOpen(true);
-    else setIsConnectOpen(true);
+    if (activeLimit?.isExceeded) {
+      setIsPlanGateOpen(true);
+      return;
+    }
+    navigate(panelPath.channelsConnect() + (isIntegrationsTab ? `?${CHANNEL_TAB_PARAM}=${CHANNEL_TABS.integrations}` : ''));
   };
 
   const handleSyncIntegration = async (id: string) => {
@@ -339,8 +341,6 @@ export const Settings: React.FC = () => {
 
       <Tabs items={tabsItems} activeTabId={activeTab} onChange={selectTab} />
 
-      <ConnectChannelDialog isOpen={isConnectOpen && !isIntegrationsTab} onClose={() => setIsConnectOpen(false)} />
-      <ConnectIntegrationDialog isOpen={isConnectOpen && isIntegrationsTab} onClose={() => setIsConnectOpen(false)} />
       <PlanGateModal
         isOpen={isPlanGateOpen}
         onClose={() => setIsPlanGateOpen(false)}

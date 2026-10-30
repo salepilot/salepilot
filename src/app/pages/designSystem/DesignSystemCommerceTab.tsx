@@ -8,17 +8,14 @@ import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { StoreUnavailableState } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
-import { useTheme } from '@/shared/theme/ThemeContext';
-import { StoreThemeProvider } from '@/shared/theme/StoreThemeProvider';
 import { useTranslation } from '@/shared/i18n';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { DS_COMPONENT_TITLES, DS_CATEGORY_NAMES, DS_OPTION_GROUP_NAME, DS_SPEC_ROWS, DS_DELIVERY_OPTIONS, DS_CHECKOUT_CART, DS_ORDER_ITEMS, DS_ORDER_ADDRESS, DS_MINI_CART_ITEM, DS_BREADCRUMBS, DS_SAMPLE } from '../designSystemShowcase.constants';
-import { toAllowedTypography, CHECKOUT_DEMO_STATE, SORT_DEMO, type CheckoutDemoState } from '../designSystemShowcase.constants';
+import { CHECKOUT_DEMO_STATE, SORT_DEMO, type CheckoutDemoState } from '../designSystemShowcase.constants';
 
 export const DesignSystemCommerceTab: React.FC = () => {
   const { t } = useTranslation();
   const { showSuccess, showInfo } = useToast();
-  const { primaryColor, logo, typography } = useTheme();
   const [commerceQuantity, setCommerceQuantity] = useState(1);
   const [commerceOption, setCommerceOption] = useState('');
   const [commerceCartCount, setCommerceCartCount] = useState(2);
@@ -30,14 +27,7 @@ export const DesignSystemCommerceTab: React.FC = () => {
   return (
         <div className="space-y-8 pt-2">
 
-          <StoreThemeProvider
-            theme={{
-              primaryColor,
-              typography: toAllowedTypography(typography),
-              ...(logo ? { logoUrl: logo } : {}),
-            }}
-            className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 space-y-8"
-          >
+          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 space-y-8">
             <section aria-labelledby="commerce-atoms" className="space-y-4">
               <div>
                 <h2 id="commerce-atoms" className="text-xl font-bold text-[var(--color-text)]">{t('designSystem.commerce.atomsTitle')}</h2>
@@ -346,7 +336,7 @@ export const DesignSystemCommerceTab: React.FC = () => {
                 </CardContent>
               </Card>
             </section>
-          </StoreThemeProvider>
+          </div>
         </div>
   );
 };

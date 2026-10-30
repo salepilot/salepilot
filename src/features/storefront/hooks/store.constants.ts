@@ -20,17 +20,12 @@ export const SORT_VALUES = ['popular', 'newest', 'price_asc', 'price_desc'] as c
 export type SortValue = (typeof SORT_VALUES)[number];
 export const DEFAULT_SORT: SortValue = 'popular';
 
-export const TENANT_TYPOGRAPHY = 'system';
-
 export const CART_ERROR_CODES = {
   outOfStock: 'out_of_stock',
   priceChanged: 'price_changed',
 } as const;
 
 export const HOME_LIST_NAME = 'inicio_destacados';
-
-/** Clases del logo decorativo del hero (no cambian con el tema, solo su tamaño). */
-export const HERO_LOGO_IMAGE_CLASS = 'h-12 md:h-14 w-auto object-contain';
 
 /** Clave i18n del error genérico al cargar un listado. */
 export const LISTING_ERROR_KEY = 'errors.network' as const;

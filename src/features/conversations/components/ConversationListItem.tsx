@@ -1,30 +1,31 @@
 import React from 'react';
-import { Badge, Icon, ListRowButton } from '@/shared/ui';
+import { Link } from 'react-router-dom';
+import { Badge, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 
 interface ConversationListItemProps {
   conversation: ConversationViewModel;
-  isActive: boolean;
-  onClick: () => void;
+  /** Dirección de la ficha, con los filtros de la lista para poder volver a ellos. */
+  to: string;
 }
 
-export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, isActive, onClick }) => {
+/** Tarjeta de la lista (hasta `xl`): toda la fila es un enlace real a la ficha de la conversación. */
+export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, to }) => {
   const { t } = useTranslation();
   const isInbound = conversation.lastMessageDirection === 'inbound';
   const hasUnread = conversation.unreadCount > 0;
 
   return (
-    <ListRowButton
-      active={isActive}
-      onClick={onClick}
+    <Link
+      to={to}
       aria-label={
         hasUnread
           ? t('conversations.list.openAriaUnread', { name: conversation.contactName, count: conversation.unreadCount })
           : t('conversations.list.openAria', { name: conversation.contactName })
       }
-      className="flex gap-3 p-4"
+      className="group flex min-h-11 gap-3 p-4 transition hover:bg-[var(--color-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-primary)]"
     >
       <div
         aria-hidden="true"
@@ -44,7 +45,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
           <span className="sr-only">
             {t(conversation.lastMessageDirection === 'inbound' ? 'conversations.messages.incoming' : 'conversations.messages.outgoing')}
           </span>
-          <p className={`text-xs truncate ${conversation.unreadCount ? 'font-bold text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>
+          <p className={`text-xs truncate ${hasUnread ? 'font-bold text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>
             {conversation.lastMessagePreview || t('conversations.no_messages')}
           </p>
         </div>
@@ -66,6 +67,6 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
           )}
         </div>
       </div>
-    </ListRowButton>
+    </Link>
   );
 };

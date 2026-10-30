@@ -18,11 +18,7 @@ import { t } from '@/shared/i18n';
 
 const mockStoreConfig = {
   businessName: 'Tienda Moda Demo',
-  logoUrl: 'https://cdn.ejemplo.co/logo.png',
   currency: 'COP',
-  allowedThemeTokens: {
-    primaryColor: '#2563eb',
-  },
   policies: {
     shipping: 'Envíos nacionales en 2 a 5 días hábiles.',
     returns: 'Devoluciones sin costo en los primeros 30 días.',
@@ -149,7 +145,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
       </TestWrapper>
     );
 
-    expect(await screen.findByAltText('Tienda Moda Demo')).toBeDefined();
+    expect((await screen.findAllByText('Tienda Moda Demo')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Chaquetas').length).toBeGreaterThan(0);
     expect(screen.getByText('Chaqueta de Cuero Negra')).toBeDefined();
     expect(screen.getAllByText(/Tienda Moda S.A.S./i).length).toBeGreaterThan(0);

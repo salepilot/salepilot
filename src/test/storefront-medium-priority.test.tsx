@@ -128,9 +128,7 @@ describe('Tienda: prioridad baja del recorrido', () => {
       http.get('/api/v1/store/config', () =>
         HttpResponse.json({
           businessName: 'La Juguetería',
-          logoUrl: '',
           currency: 'COP',
-          allowedThemeTokens: {},
           policies: settings.policies,
           legalData: settings.legalData,
           pqrChannelUrl: settings.pqrChannelUrl,

@@ -1,0 +1,101 @@
+import React from 'react';
+import { useTranslation } from '@/shared/i18n';
+import { Icon, IconButton, LinkButton, Tooltip } from '@/shared/ui';
+
+interface ChatActionRailProps {
+  /** La lista con los filtros con que se llegó: «Volver» siempre va ahí, no a la pantalla anterior. */
+  listHref: string;
+  /** Dirección de la conversación anterior o siguiente de la lista (reemplaza la entrada del historial); `null` si no hay. */
+  previousHref: string | null;
+  nextHref: string | null;
+  /** La conversación consta en la lista cargada: solo entonces tienen sentido anterior y siguiente. */
+  showNeighbors: boolean;
+  /** Detalle real del contacto (Contactos): etiquetas, pedidos y datos completos. */
+  contactHref: string;
+  canRelease: boolean;
+  canClose: boolean;
+  onRelease: () => void;
+  onClose: () => void;
+  isReleasing: boolean;
+  isClosing: boolean;
+}
+
+/**
+ * Barra de acciones del chat, solo con iconos (estilo WhatsApp Web): a la izquierda desde `md` y en
+ * fila sobre la cabecera en móvil. Cerrar es una acción crítica: abre siempre la confirmación.
+ */
+export const ChatActionRail: React.FC<ChatActionRailProps> = ({
+  listHref,
+  previousHref,
+  nextHref,
+  showNeighbors,
+  contactHref,
+  canRelease,
+  canClose,
+  onRelease,
+  onClose,
+  isReleasing,
+  isClosing,
+}) => {
+  const { t } = useTranslation();
+
+  const neighbor = (href: string | null, label: string, icon: 'ChevronUp' | 'ChevronDown') =>
+    href ? (
+      <Tooltip content={label} position="right">
+        <LinkButton to={href} replace variant="ghost" size="md" aria-label={label}>
+          <Icon name={icon} size={20} />
+        </LinkButton>
+      </Tooltip>
+    ) : (
+      <IconButton icon={<Icon name={icon} size={20} />} variant="ghost" disabled aria-label={label} tooltipPosition="right" />
+    );
+
+  return (
+    <nav
+      aria-label={t('conversations.rail.label')}
+      className="flex shrink-0 items-center gap-1 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 md:w-14 md:flex-col md:border-b-0 md:border-r md:py-3"
+    >
+      <Tooltip content={t('conversations.detail.backAria')} position="right">
+        <LinkButton to={listHref} variant="ghost" size="md" aria-label={t('conversations.detail.backAria')}>
+          <Icon name="ArrowLeft" size={20} />
+        </LinkButton>
+      </Tooltip>
+      {showNeighbors && (
+        <>
+          {neighbor(previousHref, t('conversations.detail.previous'), 'ChevronUp')}
+          {neighbor(nextHref, t('conversations.detail.next'), 'ChevronDown')}
+        </>
+      )}
+      <Tooltip content={t('conversations.detail.viewContact')} position="right">
+        <LinkButton to={contactHref} variant="ghost" size="md" aria-label={t('conversations.detail.viewContact')}>
+          <Icon name="UserRound" size={20} />
+        </LinkButton>
+      </Tooltip>
+
+      <div className="ml-auto flex items-center gap-1 md:ml-0 md:mt-auto md:flex-col">
+        {canRelease && (
+          <IconButton
+            icon={<Icon name="UserMinus" size={20} />}
+            variant="ghost"
+            onClick={onRelease}
+            isLoading={isReleasing}
+            aria-label={t('conversations.handoff.release')}
+            tooltipPosition="right"
+          />
+        )}
+        {canClose && (
+          <IconButton
+            icon={<Icon name="CircleCheck" size={20} />}
+            variant="ghost"
+            onClick={onClose}
+            isLoading={isClosing}
+            aria-haspopup="dialog"
+            className="text-[var(--color-danger-text)]"
+            aria-label={t('conversations.actions.closeTitle')}
+            tooltipPosition="right"
+          />
+        )}
+      </div>
+    </nav>
+  );
+};

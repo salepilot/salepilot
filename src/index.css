@@ -126,37 +126,6 @@
     --touch-target-min: 12px; /* Minimum touch target size for accessibility */
   }
 
-  /* Store theme scope: base de cada tienda, aislada del tema propio de la app.
-     Los alias se redeclaran aquí para que los overrides inline del negocio
-     resuelvan dentro de este contenedor y no en :root. */
-  [data-store-theme] {
-    font-family: var(--font-family);
-    --primary-color: #4f46e5;
-    --primary-color-hover: #4338ca;
-    --primary-color-light: #e0e7ff;
-    --primary-color-contrast: #ffffff;
-    --secondary-color: #4338ca;
-    --background-color: #f9fafb;
-    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    --border-radius: 0.5rem;
-
-    --color-primary: var(--primary-color);
-    --color-primary-hover: var(--primary-color-hover);
-    --color-primary-light: var(--primary-color-light);
-    --color-primary-contrast: var(--primary-color-contrast);
-    --color-secondary: var(--secondary-color);
-    --color-surface-subtle: var(--background-color);
-    /* La escala de radios se recalcula dentro del scope de la tienda. */
-    --radius-xs: calc(var(--border-radius) * 0.25);
-    --radius-sm: calc(var(--border-radius) * 0.5);
-    --radius-md: var(--border-radius);
-    --radius-lg: var(--border-radius);
-    --radius-xl: calc(var(--border-radius) * 1.5);
-    --radius-2xl: calc(var(--border-radius) * 2);
-    --radius-3xl: calc(var(--border-radius) * 3);
-    --radius-4xl: calc(var(--border-radius) * 4);
-  }
-
   /* Dark Theme Override */
   [data-theme="dark"] {
     --primary-color: #a5b4fc;
@@ -201,16 +170,6 @@
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
   }
 
-  /* Dark theme applies inside the store scope without touching the app theme. */
-  [data-theme="dark"] [data-store-theme] {
-    --primary-color: #a5b4fc;
-    --primary-color-hover: #c7d2fe;
-    --primary-color-light: #312e81;
-    --primary-color-contrast: #111827;
-    --secondary-color: #c7d2fe;
-    --background-color: #1f2937;
-  }
-
   /* Auto Theme support via system media query when attribute is auto */
   @media (prefers-color-scheme: dark) {
     [data-theme="auto"] {
@@ -252,20 +211,6 @@
       --color-info-text: #7dd3fc;
     }
 
-    [data-theme="auto"] [data-store-theme] {
-      --primary-color: #a5b4fc;
-      --primary-color-hover: #c7d2fe;
-      --primary-color-light: #312e81;
-      --primary-color-contrast: #111827;
-      --secondary-color: #c7d2fe;
-      --background-color: #1f2937;
-    }
-  }
-
-  /* Cuando la tienda trae un color propio, el tinte suave se deriva de ese color
-     y de la superficie vigente (clara u oscura) sin alterar el tema base. */
-  [data-store-theme][data-custom-theme] {
-    --primary-color-light: color-mix(in srgb, var(--primary-color) 16%, var(--color-surface));
   }
 
   /* Base Body Settings for Mobile-First & Ergonomics */

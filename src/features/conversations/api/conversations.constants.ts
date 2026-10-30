@@ -43,9 +43,6 @@ export const STATUS_PARAM = 'status';
 export const VIEW_PARAM = 'view';
 export const SORT_PARAM = 'sort';
 export const UNREPLIED_PARAM = 'unreplied';
-/** La ficha del contacto abierta o cerrada vive en la dirección (compartible, sin almacenamiento). */
-export const PANEL_PARAM = 'panel';
-export const PANEL_STATES = { open: 'open', closed: 'closed' } as const;
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned'] as const;
 export type ConversationView = (typeof CONVERSATION_VIEWS)[number];
 
@@ -58,6 +55,7 @@ export type LeadChannel = (typeof LEAD_CHANNELS)[number];
 
 /** Rutas internas (identificadores, no texto visible). */
 export const CONVERSATIONS_PATH = panelPath.conversations();
+export const conversationNewPath = (): string => panelPath.conversationNew();
 export const conversationPath = (id: string): string => panelPath.conversation(id);
 export const contactPath = (id: string): string => panelPath.contact(id);
 

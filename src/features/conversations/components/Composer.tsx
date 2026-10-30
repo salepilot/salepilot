@@ -1,11 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { IconButton, Button, Icon } from '@/shared/ui';
+import { IconButton, Icon } from '@/shared/ui';
 import { QuickReplies } from './QuickReplies';
 import { HEIGHT_PROP } from './conversations.styles';
 
 /** Máximo de caracteres de un mensaje de texto en WhatsApp. */
 const MAX_MESSAGE_LENGTH = 4096;
+/** Identificador de la ayuda de saltos de línea (no es texto visible). */
+const NEWLINE_HINT_ID = 'composer-newline-hint';
 
 interface ComposerProps {
   onSend: (text: string) => void;
@@ -51,8 +53,8 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
   };
 
   return (
-    <div className="p-3 sm:p-4 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex flex-col gap-2">
-      <div className="flex items-end gap-2 relative">
+    <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 sm:px-4">
+      <div className="relative flex items-end gap-2">
         <IconButton
           icon={<Icon name="Zap" size={18} />}
           variant="ghost"
@@ -72,13 +74,18 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
           maxLength={MAX_MESSAGE_LENGTH}
           aria-label={t('conversations.composer.label')}
           placeholder={placeholder || t('conversations.composer_placeholder')}
-          className="flex-1 px-4 py-2.5 text-sm rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)] text-[var(--color-text)] resize-none min-h-11 max-h-40"
+          aria-describedby={NEWLINE_HINT_ID}
+          className="min-h-11 max-h-40 flex-1 resize-none rounded-3xl border border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-text)]"
         />
 
-        <Button onClick={handleSend} disabled={!text.trim() || disabled} size="sm" aria-label={t('common.send')} className="min-h-11 min-w-11">
-          <Icon name="Send" size={18} className="sm:mr-2" />
-          <span className="hidden sm:inline">{t('common.send')}</span>
-        </Button>
+        <IconButton
+          icon={<Icon name="Send" size={20} />}
+          variant="primary"
+          onClick={handleSend}
+          disabled={!text.trim() || disabled}
+          aria-label={t('common.send')}
+          className="rounded-full"
+        />
 
         {showQuickReplies && (
           <div className="absolute bottom-full left-0 mb-2 w-full max-w-sm z-50">
@@ -87,7 +94,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
         )}
       </div>
 
-      <p className="px-1 text-[11px] text-[var(--color-text-muted)]">{t('conversations.newline_hint')}</p>
+      <p id={NEWLINE_HINT_ID} className="sr-only">{t('conversations.newline_hint')}</p>
     </div>
   );
 };

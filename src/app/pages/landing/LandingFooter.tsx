@@ -1,10 +1,9 @@
 import { useTranslation } from '@/shared/i18n';
-import { panelOrigin } from '@/shared/navigation';
+import { authPath } from '@/shared/navigation';
 import { BrandLogo } from '@/shared/ui';
 
 export const LandingFooter = () => {
   const { t } = useTranslation();
-  const appUrl = panelOrigin();
 
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -37,13 +36,13 @@ export const LandingFooter = () => {
               {t('marketing.navHowItWorks')}
             </a>
             <a
-              href={`${appUrl}/terminos`}
+              href={authPath.terms()}
               className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
               {t('marketing.terms')}
             </a>
             <a
-              href={`${appUrl}/privacidad`}
+              href={authPath.privacy()}
               className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
               {t('marketing.privacy')}

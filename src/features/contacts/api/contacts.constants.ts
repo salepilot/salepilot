@@ -28,6 +28,18 @@ export const NOTES_SUCCESS_MS = 4000;
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 export const EMPTY_CONTACT_ERROR = 'Respuesta vacía del servidor (contactos)';
 
+/** Canales que se pueden asignar al crear un contacto desde el panel. */
+export const CONTACT_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;
+export type ContactChannel = (typeof CONTACT_CHANNELS)[number];
+
+/** Nombres técnicos de los campos del alta (no son texto visible). */
+export const CONTACT_FORM_FIELDS = {
+  name: 'name',
+  phone: 'phone',
+  email: 'email',
+  channel: 'channel',
+} as const;
+
 /** Claves de traducción de los canales conocidos; un canal nuevo del servidor se muestra tal cual. */
 export const CONTACT_CHANNEL_LABEL: Record<string, TranslationKey> = {
   whatsapp: 'contacts.channel.whatsapp',

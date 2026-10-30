@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import type { CatalogCollection, CatalogProduct } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { Badge, Card, Checkbox, MoneyText } from '@/shared/ui';
@@ -6,6 +7,7 @@ import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { summarizeCatalogPrice, catalogProductQuantity } from '../api/catalogPricing';
 import { CatalogProductActions } from './CatalogProductActions';
 import { catalogStatusBadgeVariant, useCatalogStatusLabel } from './catalogStatus';
+import { catalogProductPath } from '../pages/catalog.paths';
 
 interface CatalogProductCardProps {
   product: CatalogProduct;
@@ -57,7 +59,14 @@ export const CatalogProductCard: React.FC<CatalogProductCardProps> = ({
           <Badge variant={catalogStatusBadgeVariant(product.status)}>{statusLabel(product.status)}</Badge>
         </div>
         <div>
-          <h2 className="font-bold text-[var(--color-text)]">{product.title}</h2>
+          <h2 className="font-bold text-[var(--color-text)]">
+            <Link
+              to={catalogProductPath(product.id)}
+              className="rounded underline-offset-2 hover:text-[var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            >
+              {product.title}
+            </Link>
+          </h2>
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">{product.variants[0]?.sku || t('catalog.noSku')}</p>
         </div>
         <div className="flex items-baseline gap-1.5 text-[var(--color-primary)]">

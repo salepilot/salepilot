@@ -6,13 +6,12 @@ import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
-import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
 import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { HOME_LIST_NAME, HERO_LOGO_IMAGE_CLASS } from '../hooks/store.constants';
+import { HOME_LIST_NAME } from '../hooks/store.constants';
 import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from '@/shared/i18n';
@@ -77,13 +76,6 @@ export const StorefrontHome: React.FC = () => {
           else navigate(storePath.search());
         }}
         titleRef={h1Ref}
-        logo={
-          <StoreLogo
-            decorative
-            fallbackLabel={t('storefront.header.title')}
-            imageClassName={HERO_LOGO_IMAGE_CLASS}
-          />
-        }
       />
 
       {/* Categories Grid Preview */}

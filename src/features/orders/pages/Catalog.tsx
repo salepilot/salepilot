@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { CatalogProduct, CatalogProductInput } from '@/shared/api';
+import { useNavigate } from 'react-router-dom';
+import type { CatalogProduct } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -21,14 +22,13 @@ import {
   useBulkUpdateCatalogProducts,
   useDeleteCatalogProduct,
   useInvalidateCatalog,
-  useSaveCatalogProduct,
 } from '../api/useCatalogApi';
 import { CatalogFilters } from '../components/CatalogFilters';
 import { CatalogInventoryDialog } from '../components/CatalogInventoryDialog';
 import { CatalogProductCard } from '../components/CatalogProductCard';
 import { CatalogTable } from '../components/CatalogTable';
-import { ProductModal } from '../components/ProductModal';
 import { useCatalog } from '../hooks/useCatalog';
+import { catalogNewPath, catalogProductEditPath } from './catalog.paths';
 
 interface ActionError {
   error: unknown;
@@ -66,15 +66,12 @@ export const Catalog = () => {
   /** La tabla de 9 columnas solo cabe sin scroll horizontal desde xl; por debajo, tarjetas. */
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
   const showTable = isTableAvailable && viewMode === 'table';
-  const saveProduct = useSaveCatalogProduct();
+  const navigate = useNavigate();
   const deleteProduct = useDeleteCatalogProduct();
   const bulkUpdate = useBulkUpdateCatalogProducts();
   const inventoryAdjustment = useAdjustCatalogInventory();
   const invalidateCatalog = useInvalidateCatalog();
   const exportFilters = compactFilters({ q: filters.search, status: filters.status, categoryId: filters.categoryId, collectionId: filters.collectionId });
-  const [isProductEditorOpen, setIsProductEditorOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<CatalogProduct>();
-  const [editorKey, setEditorKey] = useState(0);
   const [productToDelete, setProductToDelete] = useState<CatalogProduct | null>(null);
   const [inventoryProduct, setInventoryProduct] = useState<CatalogProduct | null>(null);
   const [inventoryDialogKey, setInventoryDialogKey] = useState(0);
@@ -100,25 +97,13 @@ export const Catalog = () => {
       : t(value.fallback);
 
   const openProductEditor = (product?: CatalogProduct) => {
-    setEditingProduct(product);
-    setEditorKey((key) => key + 1);
     setActionError(null);
-    setIsProductEditorOpen(true);
+    navigate(product ? catalogProductEditPath(product.id) : catalogNewPath());
   };
 
   const openInventoryDialog = (product: CatalogProduct) => {
     setInventoryProduct(product);
     setInventoryDialogKey((key) => key + 1);
-  };
-
-  const handleSaveProduct = async (input: CatalogProductInput) => {
-    await saveProduct.mutateAsync({
-      ...(editingProduct ? { id: editingProduct.id } : {}),
-      product: input,
-    });
-    setIsProductEditorOpen(false);
-    setEditingProduct(undefined);
-    setNotice(t('catalog.productSaved'));
   };
 
   const handleDeleteProduct = async () => {
@@ -196,18 +181,6 @@ export const Catalog = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <ProductModal
-        key={`editor-${editorKey}`}
-        isOpen={isProductEditorOpen}
-        onClose={() => {
-          setIsProductEditorOpen(false);
-          setEditingProduct(undefined);
-        }}
-        onSave={handleSaveProduct}
-        product={editingProduct}
-        categories={categories}
-        collections={collections}
-      />
       <CatalogInventoryDialog
         key={`inventory-${inventoryDialogKey}`}
         product={inventoryProduct}

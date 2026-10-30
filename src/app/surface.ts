@@ -1,4 +1,5 @@
 import { env } from '@/shared/config/env';
+import { AUTH_ROUTE } from '@/shared/navigation';
 
 export interface SurfaceConfig {
   panelHosts: string[];
@@ -27,10 +28,16 @@ export function resolveSurface(
   if (!hostname) return 'panel';
 
   const cleanHost = hostname.split(':')[0].trim().toLowerCase();
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+
+  // Los documentos legales son públicos en la superficie de marketing, también en el host del panel.
+  if (normalizedPath === AUTH_ROUTE.terms || normalizedPath === AUTH_ROUTE.privacy) {
+    return 'marketing';
+  }
 
   if (
     (cleanHost === LOCAL || cleanHost === '127.0.0.1') &&
-    pathname.replace(/\/+$/, '') === '/landing'
+    normalizedPath === '/landing'
   ) {
     return 'marketing';
   }

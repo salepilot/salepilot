@@ -52,9 +52,6 @@ const getApiOrigin = (): string => {
 
 export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
 
-/** Los endpoints de branding viven en `/api` (sin versión), como parte del contrato multi-tenant. */
-export const getBrandingBaseUrl = (): string => `${getApiOrigin()}/api`;
-
 export async function fallbackMockFetch(
   input: RequestInfo | URL,
   init?: RequestInit

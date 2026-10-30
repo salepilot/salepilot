@@ -15,10 +15,12 @@ import { MessageBubble } from '@/features/conversations/components/MessageBubble
 import { DaySeparator } from '@/features/conversations/components/DaySeparator';
 import { DeliveryStatus } from '@/features/conversations/components/DeliveryStatus';
 import { HandoffBanner } from '@/features/conversations/components/HandoffBanner';
+import { ChatActionRail } from '@/features/conversations/components/ChatActionRail';
 import { Window24hNotice } from '@/features/conversations/components/Window24hNotice';
 import { QuickReplies } from '@/features/conversations/components/QuickReplies';
 import { ConversationListItem } from '@/features/conversations/components/ConversationListItem';
 import { Conversations } from '@/features/conversations/pages/Conversations';
+import { ConversationDetail } from '@/features/conversations/pages/ConversationDetail';
 
 describe('Feature: Conversations', () => {
   beforeEach(() => {
@@ -160,29 +162,81 @@ describe('Feature: Conversations', () => {
       hasFeature: () => true,
     };
 
-    const renderBanner = (conversation: ConversationViewModel, handlers = { onTake: vi.fn(), onRelease: vi.fn(), onClose: vi.fn() }) =>
+    const renderBanner = (conversation: ConversationViewModel, handlers = { onTake: vi.fn() }) =>
       render(
         <EntitlementsProvider
           user={{ id: 'usr-1', email: 'owner@salepilot.co', fullName: 'Owner', role: 'owner', tenantId: 'ten_1' }}
           isAuthenticated={true}
           subscription={mockSubscription}
         >
-          <HandoffBanner conversation={conversation} {...handlers} isTaking={false} isReleasing={false} isClosing={false} />
+          <HandoffBanner conversation={conversation} {...handlers} isTaking={false} />
         </EntitlementsProvider>,
       );
 
     it('offers to take a waiting conversation and shows the server reason', () => {
       const onTake = vi.fn();
-      renderBanner(makeConversation({ handoffReason: 'complaint' }), { onTake, onRelease: vi.fn(), onClose: vi.fn() });
+      renderBanner(makeConversation({ handoffReason: 'complaint' }), { onTake });
       expect(screen.getByText(/el cliente expresó una queja/i)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /tomar conversación/i }));
       expect(onTake).toHaveBeenCalled();
     });
 
-    it('offers release and close only to the person who took it', () => {
+    it('shows a status line without release or close for the person who took it', () => {
       renderBanner(makeConversation({ status: 'agent_active', assigneeId: 'usr-1' }));
-      expect(screen.getByRole('button', { name: /devolver al bot/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /cerrar/i })).toBeInTheDocument();
+      expect(screen.getByText(/atendiendo esta conversación/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /devolver al bot/i })).toBeNull();
+    });
+
+    it('puts release and close in the icon rail with the link to the real contact', () => {
+      const onRelease = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <MemoryRouter>
+          <ChatActionRail
+            listHref="/conversations"
+            previousHref={null}
+            nextHref="/conversations/conv_2"
+            showNeighbors
+            contactHref="/contacts/con_1"
+            canRelease
+            canClose
+            onRelease={onRelease}
+            onClose={onClose}
+            isReleasing={false}
+            isClosing={false}
+          />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole('link', { name: 'Ver contacto' })).toHaveAttribute('href', '/contacts/con_1');
+      expect(screen.getByRole('link', { name: 'Conversación siguiente' })).toHaveAttribute('href', '/conversations/conv_2');
+      expect(screen.getByRole('button', { name: 'Conversación anterior' })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Devolver al bot' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar conversación' }));
+      expect(onRelease).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('hides release and close in the rail when the conversation is not mine', () => {
+      render(
+        <MemoryRouter>
+          <ChatActionRail
+            listHref="/conversations"
+            previousHref={null}
+            nextHref={null}
+            showNeighbors={false}
+            contactHref="/contacts/con_1"
+            canRelease={false}
+            canClose={false}
+            onRelease={vi.fn()}
+            onClose={vi.fn()}
+            isReleasing={false}
+            isClosing={false}
+          />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByRole('button', { name: 'Devolver al bot' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Cerrar conversación' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Conversación siguiente' })).toBeNull();
     });
 
     it('does not offer actions when another person has the conversation', () => {
@@ -203,14 +257,13 @@ describe('Feature: Conversations', () => {
         <MemoryRouter>
           <ConversationListItem
             conversation={makeConversation({ contactName: 'Mariana Duque', status: 'bot_active', unreadCount: 3, lastMessagePreview: '¿Tienen talla L?' })}
-            isActive={false}
-            onClick={vi.fn()}
+            to="/conversations/conv_1000"
           />
         </MemoryRouter>,
       );
       expect(screen.getByText('Mariana Duque')).toBeInTheDocument();
       expect(screen.getByText('¿Tienen talla L?')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Abrir la conversación con Mariana Duque, 3 sin leer' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Abrir la conversación con Mariana Duque, 3 sin leer' })).toBeInTheDocument();
       expect(screen.getByText('Bot')).toBeInTheDocument();
     });
 
@@ -222,25 +275,22 @@ describe('Feature: Conversations', () => {
   });
 
   describe('Pages: Conversations', () => {
-    it('keeps the mobile contact panel state in the URL and never in browser storage', async () => {
-      const storageKey = 'salepilot.ui.conversations.contact-panel.mobile';
-      localStorage.removeItem(storageKey);
+    it('opens the chat without side panel and never writes the chat to browser storage', async () => {
+      localStorage.clear();
 
       render(
         <AppProviders>
           <MemoryRouter initialEntries={['/admin/conversations/conv_1000']}>
             <Routes>
-              <Route path="/admin/conversations/:id" element={<Conversations />} />
+              <Route path="/admin/conversations/:id" element={<ConversationDetail />} />
             </Routes>
           </MemoryRouter>
         </AppProviders>,
       );
 
-      const toggle = await screen.findByRole('button', { name: 'Información del contacto' });
-      fireEvent.click(toggle);
-
-      expect(toggle).toHaveAttribute('aria-pressed', 'true');
-      expect(localStorage.getItem(storageKey)).toBeNull();
+      expect(await screen.findByRole('link', { name: 'Ver contacto' })).toBeInTheDocument();
+      expect(screen.queryByRole('complementary')).toBeNull();
+      expect(Object.keys(localStorage).some((key) => key.includes('conversation'))).toBe(false);
     });
 
     it('renders conversations page with list and handles selection', async () => {
@@ -249,7 +299,7 @@ describe('Feature: Conversations', () => {
           <MemoryRouter initialEntries={['/admin/conversations']}>
             <Routes>
               <Route path="/admin/conversations" element={<Conversations />} />
-              <Route path="/admin/conversations/:id" element={<Conversations />} />
+              <Route path="/admin/conversations/:id" element={<ConversationDetail />} />
             </Routes>
           </MemoryRouter>
         </AppProviders>

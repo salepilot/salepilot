@@ -5,7 +5,7 @@ import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, N
 import { AppProviders } from './providers';
 import { GuestOnly, RequireAuth, RequireRole } from './router';
 import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
-import { AppLayout, AuthLayout, OnboardingLayout } from './layouts';
+import { AppLayout, AuthLayout, OnboardingLayout, PublicDocumentLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
@@ -37,16 +37,23 @@ const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/Ord
 // Panel Feature pages
 const Dashboard = lazy(() => import('./pages').then((m) => ({ default: m.DashboardRoute })));
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
+const ConversationDetail = lazy(() => import('@/features/conversations').then((m) => ({ default: m.ConversationDetail })));
+const NewLeadPage = lazy(() => import('@/features/conversations').then((m) => ({ default: m.NewLeadPage })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
 const BotConfigDetail = lazy(() => import('./pages').then((m) => ({ default: m.BotConfigRoute })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
+const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductDetail })));
+const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
 const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
 const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));
 const Contacts = lazy(() => import('@/features/contacts').then((m) => ({ default: m.Contacts })));
 const ContactDetail = lazy(() => import('@/features/contacts').then((m) => ({ default: m.ContactDetail })));
+const CreateContactPage = lazy(() => import('@/features/contacts').then((m) => ({ default: m.CreateContactPage })));
 const SubscriptionPage = lazy(() => import('@/features/billing').then((m) => ({ default: m.SubscriptionPage })));
 const Settings = lazy(() => import('@/features/channels').then((m) => ({ default: m.Settings })));
+const ChannelsConnectPage = lazy(() => import('@/features/channels').then((m) => ({ default: m.ChannelsConnectPage })));
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
+const TeamInvitePage = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamInvitePage })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
 export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 const Welcome = lazy(() => import('@/features/onboarding').then((m) => ({ default: m.WelcomePage })));
@@ -126,8 +133,6 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
       <Route path={AUTH_PATHS.resetPassword} element={<Suspense fallback={<AuthPageSkeleton />}><ResetPassword /></Suspense>} />
       <Route path={AUTH_PATHS.acceptInvitation} element={<Suspense fallback={<AuthPageSkeleton />}><AcceptInvitation /></Suspense>} />
-      <Route path={AUTH_PATHS.terms} element={<Suspense fallback={<LegalDocumentSkeleton />}><TermsPage /></Suspense>} />
-      <Route path={AUTH_PATHS.privacy} element={<Suspense fallback={<LegalDocumentSkeleton />}><PrivacyPage /></Suspense>} />
     </Route>
 
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
@@ -144,17 +149,24 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.accessMethods} element={<ProtectedPage allowedRoles={ALL_ROLES}><AccessMethods /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><NewLeadPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
       <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.catalog} element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogProductEdit} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogProduct} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contacts} element={<ProtectedPage allowedRoles={ALL_ROLES}><Contacts /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CreateContactPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contact} element={<ProtectedPage allowedRoles={ALL_ROLES}><ContactDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Bots /></ProtectedPage>} />
       <Route path={PANEL_PATHS.botConfig} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><BotConfigDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.channels} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><ChannelsConnectPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage allowedRoles={STORE_VIEW_ROLES}><StoreSettingsPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.team} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamManagement /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.teamInvite} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamInvitePage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.billing} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
@@ -186,14 +198,26 @@ const MarketingRoute = () => {
   );
 };
 
-const marketingRouter = createBrowserRouter(
-  createRoutesFromElements(
-    <>
-      <Route path="/" element={<MarketingRoute />} />
-      <Route path="/landing" element={<MarketingRoute />} />
-    </>
-  )
+export const marketingRoutes = createRoutesFromElements(
+  <>
+    <Route path="/" element={<MarketingRoute />} />
+    <Route path="/landing" element={<MarketingRoute />} />
+    <Route
+      element={
+        <NavigationHistoryProvider>
+          <ErrorBoundary>
+            <PublicDocumentLayout />
+          </ErrorBoundary>
+        </NavigationHistoryProvider>
+      }
+    >
+      <Route path={AUTH_PATHS.terms} element={<Suspense fallback={<LegalDocumentSkeleton />}><TermsPage /></Suspense>} />
+      <Route path={AUTH_PATHS.privacy} element={<Suspense fallback={<LegalDocumentSkeleton />}><PrivacyPage /></Suspense>} />
+    </Route>
+  </>
 );
+
+const marketingRouter = createBrowserRouter(marketingRoutes);
 
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(

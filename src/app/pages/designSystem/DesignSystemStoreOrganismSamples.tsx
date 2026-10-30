@@ -8,7 +8,6 @@ import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
-import { StoreThemeProvider } from '@/shared/theme/StoreThemeProvider';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { storeTenantKey } from '@/shared/commerce/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -36,7 +35,7 @@ export const DesignSystemStoreOrganismSamples: React.FC = () => {
 
   return (
     <QueryClientProvider client={client}>
-      <StoreThemeProvider theme={{}} className="space-y-8">
+      <div className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle>{t('designSystem.storeSamples.headerTitle')}</CardTitle>
@@ -107,7 +106,7 @@ export const DesignSystemStoreOrganismSamples: React.FC = () => {
             </AssistantPanel>
           </CardContent>
         </Card>
-      </StoreThemeProvider>
+      </div>
     </QueryClientProvider>
   );
 };

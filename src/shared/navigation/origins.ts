@@ -50,3 +50,46 @@ export const panelOrigin = (): string => {
 
   return withPort(`${PANEL_SUBDOMAIN}.${cleanHost}`);
 };
+
+/**
+ * Origen de la web pública (landing y documentos legales). Es el host donde viven `/terminos` y
+ * `/privacidad`; el panel enlaza allí con URL absoluta para no abrir rutas del área privada.
+ */
+export const marketingOrigin = (): string => {
+  if (typeof window === 'undefined') return `https://${PUBLIC_DOMAIN}`;
+
+  const { protocol, hostname, port } = window.location;
+  const cleanHost = hostname.split(':')[0].toLowerCase();
+  const withPort = (host: string): string => `${protocol}//${host}${port ? `:${port}` : ''}`;
+  const localMarketingHost = `salepilot.${LOCAL_DOMAIN}`;
+
+  const isCloudPreview = cleanHost.includes('.run.app') || cleanHost.includes('ai.studio') || cleanHost.includes('github.dev');
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(cleanHost);
+  if (isCloudPreview || isIp) return window.location.origin;
+
+  // Ya estamos en la web pública (producción o local).
+  if (
+    cleanHost === PUBLIC_DOMAIN ||
+    cleanHost === `www.${PUBLIC_DOMAIN}` ||
+    cleanHost === localMarketingHost ||
+    cleanHost === LOCAL_DOMAIN
+  ) {
+    return window.location.origin;
+  }
+
+  // Desde el panel local, la landing vive en salepilot.localhost.
+  if (cleanHost === `${PANEL_SUBDOMAIN}.${LOCAL_DOMAIN}`) {
+    return withPort(localMarketingHost);
+  }
+
+  // Desde el panel de producción, la landing vive en el dominio público.
+  if (cleanHost === `${PANEL_SUBDOMAIN}.${PUBLIC_DOMAIN}`) {
+    return withPort(PUBLIC_DOMAIN);
+  }
+
+  // Desde una tienda, los documentos legales generales viven en la web pública.
+  if (cleanHost.endsWith(`.${LOCAL_DOMAIN}`)) return withPort(localMarketingHost);
+  if (cleanHost.split('.').length >= 3) return withPort(PUBLIC_DOMAIN);
+
+  return window.location.origin;
+};

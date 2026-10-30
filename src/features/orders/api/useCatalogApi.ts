@@ -5,6 +5,7 @@ import {
   CATALOG_EMPTY_RESPONSE_ERROR,
   CATALOG_PAGE_SIZE,
 } from './catalog.constants';
+import type { CatalogProduct } from '@/shared/api';
 import type {
   CatalogBulkUpdate,
   CatalogInventoryAdjustment,
@@ -35,6 +36,18 @@ export const useCatalogProducts = (filters: CatalogProductFilters) =>
       return data;
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
+
+export const useCatalogProduct = (id: string | undefined) =>
+  useQuery<CatalogProduct, Error>({
+    queryKey: catalogKeys.detail(id ?? ''),
+    queryFn: async () => {
+      if (!id) throw new Error(CATALOG_EMPTY_RESPONSE_ERROR);
+      const { data } = await apiClient.GET('/catalog/products/{id}', { params: { path: { id } } });
+      if (!data) throw new Error(CATALOG_EMPTY_RESPONSE_ERROR);
+      return data;
+    },
+    enabled: Boolean(id),
   });
 
 export const useCatalogTaxonomy = () =>

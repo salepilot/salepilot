@@ -14,11 +14,7 @@ import { analytics } from '@/shared/analytics';
 
 const mockStoreConfig = {
   businessName: 'Tienda Moda Demo',
-  logoUrl: 'https://cdn.ejemplo.co/logo.png',
   currency: 'COP',
-  allowedThemeTokens: {
-    primaryColor: '#2563eb',
-  },
   policies: {
     shipping: 'Envíos nacionales en 2 a 5 días hábiles.',
     returns: 'Devoluciones sin costo en los primeros 30 días.',

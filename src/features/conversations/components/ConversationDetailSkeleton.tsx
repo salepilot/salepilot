@@ -1,11 +1,7 @@
 import { useTranslation } from '@/shared/i18n';
 import { Skeleton } from '@/shared/ui';
 
-interface ConversationDetailSkeletonProps {
-  showContactPanel: boolean;
-}
-
-export const ConversationDetailSkeleton = ({ showContactPanel }: ConversationDetailSkeletonProps) => {
+export const ConversationDetailSkeleton = () => {
   const { t } = useTranslation();
 
   return (
@@ -50,17 +46,6 @@ export const ConversationDetailSkeleton = ({ showContactPanel }: ConversationDet
           <Skeleton className="h-3 w-40" />
         </footer>
       </div>
-      {showContactPanel && (
-        <aside className="hidden h-full w-80 shrink-0 space-y-5 border-l border-[var(--color-border)] bg-[var(--color-surface)] p-6 lg:block">
-          <Skeleton className="mx-auto h-20 w-20 rounded-3xl" />
-          <Skeleton className="mx-auto h-5 w-40" />
-          <div className="space-y-3 pt-4">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-10 w-full rounded-xl" />
-            <Skeleton className="h-10 w-full rounded-xl" />
-          </div>
-        </aside>
-      )}
     </div>
   );
 };

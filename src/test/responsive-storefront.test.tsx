@@ -6,7 +6,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { PRODUCT_GRID_CLASSES } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { APP_CONTAINER_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { StoreThemeProvider } from '@/shared/theme';
 import { createTestQueryClient } from './test-utils';
 
 const CATEGORIES = [
@@ -19,20 +18,18 @@ const renderHeader = (onSelectCategory = vi.fn()) => {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <StoreThemeProvider>
-          <StoreHeader
-            businessName="La Juguetería"
-            logoFallbackLabel="Tienda"
-            cartCount={0}
-            categories={CATEGORIES}
-            shippingRegionLabel="Información de envíos"
-            onHome={vi.fn()}
-            onOpenSearch={vi.fn()}
-            onSearch={vi.fn()}
-            onCart={vi.fn()}
-            onSelectCategory={onSelectCategory}
-          />
-        </StoreThemeProvider>
+        <StoreHeader
+          businessName="La Juguetería"
+          logoFallbackLabel="Tienda"
+          cartCount={0}
+          categories={CATEGORIES}
+          shippingRegionLabel="Información de envíos"
+          onHome={vi.fn()}
+          onOpenSearch={vi.fn()}
+          onSearch={vi.fn()}
+          onCart={vi.fn()}
+          onSelectCategory={onSelectCategory}
+        />
       </MemoryRouter>
     </QueryClientProvider>
   );

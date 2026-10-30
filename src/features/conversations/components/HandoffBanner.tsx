@@ -11,11 +11,7 @@ import { BANNER_BAR_CLASS } from './conversations.styles';
 interface HandoffBannerProps {
   conversation: ConversationViewModel;
   onTake: () => void;
-  onRelease: () => void;
-  onClose: () => void;
   isTaking: boolean;
-  isReleasing: boolean;
-  isClosing: boolean;
   assignees?: components['schemas']['TeamMember'][];
   assigneesError?: Error | null;
   isLoadingAssignees?: boolean;
@@ -23,18 +19,12 @@ interface HandoffBannerProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
-  /** Espacio reducido (ficha del contacto abierta): texto y controles en filas separadas. */
-  compact?: boolean;
 }
 
 export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   conversation,
   onTake,
-  onRelease,
-  onClose,
   isTaking,
-  isReleasing,
-  isClosing,
   assignees = [],
   assigneesError,
   isLoadingAssignees = false,
@@ -42,7 +32,6 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   onAssign,
   canManageAssignment = false,
   isAssigning = false,
-  compact = false,
 }) => {
   const { t } = useTranslation();
   const { checkPermission, user } = useRBAC();
@@ -100,8 +89,8 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
     </div>
   ) : null;
 
-  const bannerClass = `${BANNER_BAR_CLASS} ${compact ? 'flex-col items-stretch' : ''}`;
-  const controlsClass = `ml-auto flex w-full flex-wrap items-center gap-2 ${compact ? 'sm:w-full' : 'sm:w-auto'}`;
+  const bannerClass = BANNER_BAR_CLASS;
+  const controlsClass = 'ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto';
 
   if (conversation.status === 'closed') {
     return (
@@ -135,19 +124,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-success)]" />
           <span className="truncate">{t('conversations.handoff.active_me')}</span>
         </div>
-        <div className={controlsClass}>
-          {assignmentControl}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onRelease} isLoading={isReleasing} className="flex-1 sm:flex-none">
-              <Icon name="UserMinus" size={14} className="mr-1.5" />
-              {t('conversations.handoff.release')}
-            </Button>
-            <Button variant="outline" size="sm" onClick={onClose} isLoading={isClosing} className="flex-1 sm:flex-none text-[var(--color-danger-text)]">
-              <Icon name="CircleCheck" size={14} className="mr-1.5" />
-              {t('conversations.handoff.close')}
-            </Button>
-          </div>
-        </div>
+        <div className={controlsClass}>{assignmentControl}</div>
       </div>
     );
   }

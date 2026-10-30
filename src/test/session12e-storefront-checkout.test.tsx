@@ -264,9 +264,7 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
         http.get('/api/v1/store/config', () =>
           HttpResponse.json({
             businessName: 'Tienda Demo',
-            logoUrl: '',
             currency: 'COP',
-            allowedThemeTokens: {},
             policies: { shipping: 'Envíos en 3 días.', returns: 'r', warranty: 'w', rightOfWithdrawal: 'Retracto en 5 días hábiles.' },
             legalData: { companyName: 'Demo S.A.S.', nit: '900.111.222-3', address: 'Calle 1 # 2-3', phone: '+57 300 111 2233', supportEmail: 'ayuda@demo.co' },
             pqrChannelUrl: 'https://demo.co/pqr',
@@ -296,9 +294,7 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
         http.get('/api/v1/store/config', () =>
           HttpResponse.json({
             businessName: 'Tienda Demo',
-            logoUrl: '',
             currency: 'COP',
-            allowedThemeTokens: {},
             policies: { shipping: 'Envíos en 3 días.', returns: '', warranty: '', rightOfWithdrawal: 'Primer párrafo.\n\nSegundo párrafo.' },
             legalData: { companyName: 'Demo', nit: '1', address: 'x', phone: '1', supportEmail: 'a@b.co' },
             pqrChannelUrl: '',

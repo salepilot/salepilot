@@ -1,150 +1,74 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { useBackNavigation } from '@/shared/navigation';
-import { useUrlFilters, QUERY_PARAM } from '@/app/hooks/useUrlFilters';
+import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { useMediaQuery } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
-import { withRequestId } from '@/shared/api/errors';
-import { Sheet, Dialog, Button, ErrorState, useToast, Icon } from '@/shared/ui';
-import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { can } from '@/shared/permissions';
-import { ConversationDetailSkeleton, ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
-import { useFitViewportHeight } from '../hooks';
-import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
-import { useSendMessage, useTakeConversation, useReleaseConversation, useCloseConversation } from '../api/useConversationMutations';
-import { useCreateLead } from '../api/useCreateLead';
-import { parseConversationSort, parseStatusFilter } from '../api/queryKeys';
+import { Icon, LinkButton } from '@/shared/ui';
+import { ConversationFilters, ConversationList } from '../components';
+import { useConversationFilters } from '../hooks';
 import {
-  CONVERSATIONS_PATH,
+  ACTIVE_PARAM,
   SORT_PARAM,
   STATUS_PARAM,
   UNREPLIED_PARAM,
   VIEW_PARAM,
+  conversationNewPath,
   conversationPath,
-  parseConversationView,
-  ACTIVE_PARAM,
-  UNASSIGNED_ASSIGNEE,
-  PANEL_PARAM,
-  PANEL_STATES,
 } from '../api/conversations.constants';
-import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
 
-export const Conversations = () => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { goBack } = useBackNavigation();
-  const { search } = useLocation();
+/** Maestro de la bandeja: la lista con sus filtros. Cada fila abre la ficha en `/conversations/:id`. */
+export const Conversations: React.FC = () => {
   const { t } = useTranslation();
+  const { search } = useLocation();
+  const navigate = useNavigate();
   const { user } = useRBAC();
-  const { showSuccess, showError } = useToast();
-  // La ficha inline necesita más holgura: por debajo de 2xl pasa a hoja lateral.
-  const isWideDesktop = useMediaQuery(WIDE_DESKTOP_MEDIA_QUERY);
-
   useRealtimeSync();
 
-  const { getParam, setParam, setMultipleParams, query, setQuery } = useUrlFilters();
-  const statusFilter = parseStatusFilter(getParam(STATUS_PARAM));
-  const view = parseConversationView(getParam(VIEW_PARAM));
-  const sort = parseConversationSort(getParam(SORT_PARAM));
-  const unreplied = getParam(UNREPLIED_PARAM) === 'true';
-  const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
-
-  const [showNewLeadModal, setShowNewLeadModal] = useState(false);
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const pageRef = useRef<HTMLDivElement>(null);
-  useFitViewportHeight(pageRef);
-
-  /**
-   * La ficha vive en la dirección (`?panel=open|closed`). Sin parámetro, se abre en pantallas
-   * donde cabe en línea y se mantiene cerrada en móvil.
-   */
-  const panelParam = getParam(PANEL_PARAM);
-  const panelOpen = panelParam ? panelParam === PANEL_STATES.open : isWideDesktop;
-
-  const listQuery = useConversationsList(
-    {
-      status: statusFilter === 'all' ? undefined : statusFilter,
-      assignee: view === 'mine' ? user?.id : view === 'unassigned' ? UNASSIGNED_ASSIGNEE : undefined,
-      sort,
-      unreplied,
-      q: query,
-    },
-    view !== 'mine' || Boolean(user?.id),
-  );
-  const detailQuery = useConversation(id);
-  const messagesQuery = useConversationMessages(id);
-  const assigneesQuery = useConversationAssignees(canManageAssignment);
-
-  const sendMessageMutation = useSendMessage(id ?? '');
-  const takeMutation = useTakeConversation();
-  const releaseMutation = useReleaseConversation();
-  const closeMutation = useCloseConversation();
-  const assignMutation = useAssignConversation();
-  const createLead = useCreateLead();
-
-  const chatViewRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (id) chatViewRef.current?.focus();
-  }, [id]);
-
-  const allConversations = useMemo(() => listQuery.data?.pages.flatMap((page) => page.items) ?? [], [listQuery.data]);
-  // La primera página es la más reciente: se invierte el orden de páginas para leer de antiguo a nuevo.
-  const allMessages = useMemo(() => [...(messagesQuery.data?.pages ?? [])].reverse().flatMap((page) => page.items), [messagesQuery.data]);
-
-  const reportError = (error: unknown) => {
-    showError(withRequestId(t('conversations.actions.error'), error, t('errors.requestId')));
-  };
-
-  const handleTake = () => {
-    if (id) takeMutation.mutate(id, { onError: reportError });
-  };
-  const handleRelease = () => {
-    if (id) releaseMutation.mutate(id, { onError: reportError });
-  };
-  const handleAssign = (assigneeId: string | null) => {
-    if (!id) return;
-    assignMutation.mutate(
-      { id, assigneeId },
-      {
-        onSuccess: () => showSuccess(t('conversations.assignment.saved')),
-        onError: reportError,
-      },
-    );
-  };
-  const confirmClose = () => {
-    if (!id) return;
-    setShowCloseConfirm(false);
-    closeMutation.mutate(id, { onError: reportError });
-  };
-
-  const handleCreateLead = async (input: Parameters<typeof createLead.mutateAsync>[0]) => {
-    const contact = await createLead.mutateAsync(input);
-    showSuccess(t('conversations.newLead.saved'));
-    // Si el contacto ya escribió, su conversación aparece al buscar por teléfono.
-    setQuery(contact.phone);
-  };
-
-  const togglePanel = () => {
-    setParam(PANEL_PARAM, panelOpen ? PANEL_STATES.closed : PANEL_STATES.open);
-  };
+  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, listQuery, conversations, isWaitingForUser } =
+    useConversationFilters();
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
-  const activeConversation = detailQuery.data;
+  const hasFilters = Boolean(query) || statusFilter !== 'all' || unreplied || view !== 'all';
+
+  useEffect(() => {
+    document.title = t('conversations.documentTitle', { app: t('common.appName') });
+  }, [t]);
+
+  const clearFilters = () => {
+    setMultipleParams({
+      [STATUS_PARAM]: null,
+      [SORT_PARAM]: null,
+      [UNREPLIED_PARAM]: null,
+      [VIEW_PARAM]: null,
+      [QUERY_PARAM]: null,
+    });
+  };
+
+  const countLabel = t(conversations.length === 1 ? 'conversations.list.count_one' : 'conversations.list.count_other', {
+    count: conversations.length,
+  });
 
   return (
-    <div
-      ref={pageRef}
-      className="flex h-[calc(100dvh-16rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row"
-    >
-      <div className={`h-full w-full min-w-0 lg:w-auto lg:shrink-0 ${id ? 'hidden lg:block' : 'block'}`}>
-        <ConversationList
-          conversations={allConversations}
-          isLoading={listQuery.isLoading || (view === 'mine' && !user?.id)}
-          error={listQuery.error}
-          onRetry={() => void listQuery.refetch()}
-          activeChatId={id ?? null}
-          onSelectChat={(chatId) => navigate(`${conversationPath(chatId)}${search}`)}
+    <div className="mx-auto w-full max-w-7xl space-y-6 pb-20">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--color-text)] outline-none">
+            <Icon name="MessageSquare" className="text-[var(--color-primary)]" size={24} />
+            <span>{t('conversations.title')}</span>
+          </h1>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('conversations.subtitle')}</p>
+        </div>
+        {canCreateLead && (
+          <LinkButton to={conversationNewPath()} variant="primary" size="md" className="w-full text-sm sm:w-auto">
+            <Icon name="Plus" size={16} />
+            <span>{t('conversations.new_lead')}</span>
+          </LinkButton>
+        )}
+      </div>
+
+      <div className="overflow-visible rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+        <ConversationFilters
           searchTerm={query}
           onSearchChange={setQuery}
           view={view}
@@ -156,111 +80,27 @@ export const Conversations = () => {
           unreplied={unreplied}
           onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
           onClearFilters={() => {
-            setMultipleParams({
-              [STATUS_PARAM]: null,
-              [SORT_PARAM]: null,
-              [UNREPLIED_PARAM]: null,
-              [QUERY_PARAM]: null,
-            });
+            setMultipleParams({ [STATUS_PARAM]: null, [SORT_PARAM]: null, [UNREPLIED_PARAM]: null, [QUERY_PARAM]: null });
           }}
-          onNewLeadClick={() => setShowNewLeadModal(true)}
-          canCreateLead={canCreateLead}
-          hasNextPage={Boolean(listQuery.hasNextPage)}
-          isFetchingNextPage={listQuery.isFetchingNextPage}
-          onLoadMore={() => void listQuery.fetchNextPage()}
         />
+        <p className="px-4 py-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
+          {listQuery.isLoading ? t('common.loading') : countLabel}
+        </p>
       </div>
 
-      <div ref={chatViewRef} tabIndex={-1} className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden outline-none ${!id ? 'hidden lg:flex' : 'flex'}`}>
-        {id && activeConversation ? (
-          <ChatView
-            key={activeConversation.id}
-            conversation={activeConversation}
-            messages={allMessages}
-            isLoadingMessages={messagesQuery.isLoading}
-            messagesError={messagesQuery.error}
-            onRetryMessages={() => void messagesQuery.refetch()}
-            hasNextPage={Boolean(messagesQuery.hasNextPage)}
-            isFetchingNextPage={messagesQuery.isFetchingNextPage}
-            onLoadMoreMessages={() => void messagesQuery.fetchNextPage()}
-            onSendMessage={(text) => sendMessageMutation.mutate({ text })}
-            onRetryMessage={(messageId) => {
-              const failed = allMessages.find((message) => message.id === messageId);
-              if (failed) sendMessageMutation.mutate({ text: failed.text, retryOf: failed.id });
-            }}
-            onTake={handleTake}
-            onRelease={handleRelease}
-            onClose={() => setShowCloseConfirm(true)}
-            assignees={assigneesQuery.data}
-            assigneesError={assigneesQuery.error}
-            isLoadingAssignees={assigneesQuery.isLoading}
-            onRetryAssignees={() => void assigneesQuery.refetch()}
-            onAssign={handleAssign}
-            canManageAssignment={canManageAssignment}
-            isAssigning={assignMutation.isPending}
-            isMutating={{
-              taking: takeMutation.isPending,
-              releasing: releaseMutation.isPending,
-              closing: closeMutation.isPending,
-              sending: sendMessageMutation.isPending,
-            }}
-            onBack={() => goBack(`${CONVERSATIONS_PATH}${search}`)}
-            onToggleContactPanel={togglePanel}
-            showContactPanel={panelOpen}
-            compactBanner={isWideDesktop && panelOpen}
-          />
-        ) : id && detailQuery.isLoading ? (
-          <ConversationDetailSkeleton showContactPanel={isWideDesktop && panelOpen} />
-        ) : id ? (
-          <div className="flex-1 space-y-4 overflow-y-auto p-4">
-            <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
-            <Button variant="outline" onClick={() => goBack(`${CONVERSATIONS_PATH}${search}`)}>
-              <Icon name="ArrowLeft" size={16} />
-              <span>{t('conversations.detail.back')}</span>
-            </Button>
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] gap-4 p-8 text-center">
-            <Icon name="MessageSquareText" size={40} />
-            <div>
-              <h2 className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</h2>
-              <p className="text-sm max-w-xs mx-auto mt-1">{t('conversations.select.description')}</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {id && activeConversation && isWideDesktop && panelOpen && (
-        <div className="h-full border-l border-[var(--color-border)]">
-          <ContactPanel conversation={activeConversation} />
-        </div>
-      )}
-
-      {id && activeConversation && !isWideDesktop && (
-        <Sheet
-          isOpen={panelOpen}
-          onClose={() => setParam(PANEL_PARAM, PANEL_STATES.closed)}
-          title={t('conversations.contactPanel.title')}
-          position="right"
-        >
-          <ContactPanel conversation={activeConversation} />
-        </Sheet>
-      )}
-
-      <Dialog isOpen={showCloseConfirm} onClose={() => setShowCloseConfirm(false)} maxWidth="sm" title={t('conversations.actions.closeTitle')} description={t('conversations.confirm_close')}>
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => setShowCloseConfirm(false)}>
-            <Icon name="X" size={14} />
-            <span>{t('conversations.actions.closeCancel')}</span>
-          </Button>
-          <Button variant="danger" onClick={confirmClose}>
-            <Icon name="CircleCheck" size={14} />
-            <span>{t('conversations.actions.closeConfirm')}</span>
-          </Button>
-        </div>
-      </Dialog>
-
-      {showNewLeadModal && <NewLeadModal isOpen onClose={() => setShowNewLeadModal(false)} onCreate={handleCreateLead} />}
+      <ConversationList
+        conversations={conversations}
+        isLoading={listQuery.isLoading || isWaitingForUser}
+        error={listQuery.error}
+        onRetry={() => void listQuery.refetch()}
+        getHref={(id) => `${conversationPath(id)}${search}`}
+        hasFilters={hasFilters}
+        onClearFilters={clearFilters}
+        {...(canCreateLead ? { onNewLeadClick: () => navigate(conversationNewPath()) } : {})}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
+      />
     </div>
   );
 };

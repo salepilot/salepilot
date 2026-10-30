@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -11,6 +11,7 @@ import { ChannelCard } from '@/features/channels/components/ChannelCard';
 import { ConnectChannelDialog } from '@/features/channels/components/ConnectChannelDialog';
 import { IntegrationCard } from '@/features/channels/components/IntegrationCard';
 import { Settings } from '@/features/channels/pages/Settings';
+import { ChannelsConnectPage } from '@/features/channels/pages/ChannelsConnectPage';
 import { ThemeProvider } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 import { SubscriptionProvider } from '@/shared/entitlements';
@@ -53,6 +54,24 @@ const renderWithProviders = (ui: React.ReactElement, path = '/channels', withPla
       <ThemeProvider>
         <ToastProvider>
           <MemoryRouter initialEntries={[path]}>{content}</MemoryRouter>
+        </ToastProvider>
+      </ThemeProvider>
+    </QueryClientProvider>,
+  );
+};
+
+const renderChannelsRoute = (path = '/channels') => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/channels" element={<Settings />} />
+              <Route path="/channels/connect" element={<ChannelsConnectPage />} />
+            </Routes>
+          </MemoryRouter>
         </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>,
@@ -343,7 +362,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       expect(screen.queryByRole('radio', { name: /whatsapp/i })).toBeNull();
     });
 
-    it('connects an integration from the integrations tab', async () => {
+    it('connects an integration from its own page opened by the integrations tab', async () => {
       let received: unknown = null;
       server.use(
         http.post('/api/v1/integrations/connect-sessions', async ({ request }) => {
@@ -351,8 +370,9 @@ describe('Sesión 11 - Canales e Integraciones', () => {
           return HttpResponse.json({ authorizationUrl: window.location.origin + '/channels?tab=integrations&connected=int_9' }, { status: 201 });
         }),
       );
-      renderWithProviders(<Settings />, '/channels?tab=integrations');
+      renderChannelsRoute('/channels?tab=integrations');
       fireEvent.click(await screen.findByRole('button', { name: /conectar integración/i }));
+      expect(await screen.findByRole('heading', { level: 1, name: /conectar una integración/i })).toBeInTheDocument();
       fireEvent.click(await screen.findByRole('radio', { name: /woocommerce/i }));
       fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
       await waitFor(() => expect(received).toEqual({ provider: 'woocommerce', name: 'WooCommerce' }));

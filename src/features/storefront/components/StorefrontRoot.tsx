@@ -5,10 +5,8 @@ import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { TENANT_TYPOGRAPHY } from '../hooks/store.constants';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
-import { StoreThemeProvider } from '@/shared/theme';
 import { useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 
@@ -36,16 +34,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   }
 
   return (
-    <>
-      <StoreThemeProvider
-        theme={{
-          primaryColor: config?.allowedThemeTokens?.primaryColor,
-          accentColor: config?.allowedThemeTokens?.accentColor,
-          typography: config?.allowedThemeTokens?.typography ?? TENANT_TYPOGRAPHY,
-          logoUrl: config?.logoUrl,
-        }}
-        className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]"
-      >
+    <div className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--primary-color)] focus:text-[var(--primary-color-contrast)] focus:rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
@@ -88,7 +77,6 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         
         {/* Footer */}
         <StoreFooter />
-      </StoreThemeProvider>
-    </>
+    </div>
   );
 };

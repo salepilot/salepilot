@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTranslation } from '@/shared/i18n';
 import type { UserRole } from '@/shared/entitlements';
-import { authPath, panelPath } from '@/shared/navigation';
+import { authPath, marketingOrigin, panelPath } from '@/shared/navigation';
 import { Card, Icon, IconTile, SectionHeader, type IconName } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { canAccessHelpLink } from './helpCatalog.constants';
@@ -14,21 +14,21 @@ const SUPPORT_STEP_KEYS: readonly TranslationKey[] = [
 ];
 
 interface SupportLinkProps {
-  to: string;
+  to?: string;
+  href?: string;
   icon: IconName;
   titleKey: TranslationKey;
   descriptionKey: TranslationKey;
   linkKey: TranslationKey;
 }
 
-const SupportLink = ({ to, icon, titleKey, descriptionKey, linkKey }: SupportLinkProps) => {
-  const { t } = useTranslation();
+const SUPPORT_LINK_CLASSES =
+  'flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
 
-  return (
-    <Link
-      to={to}
-      className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-    >
+const SupportLink = ({ to, href, icon, titleKey, descriptionKey, linkKey }: SupportLinkProps) => {
+  const { t } = useTranslation();
+  const content = (
+    <>
       <IconTile name={icon} size="sm" tone="neutral" />
       <span className="min-w-0 space-y-1">
         <span className="block text-sm font-semibold text-[var(--color-text)]">{t(titleKey)}</span>
@@ -38,8 +38,23 @@ const SupportLink = ({ to, icon, titleKey, descriptionKey, linkKey }: SupportLin
         <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[var(--color-primary)]">
           {t(linkKey)}
           <Icon name="ArrowRight" size={14} />
+          {href && <span className="sr-only"> {t('common.opensInNewTab')}</span>}
         </span>
       </span>
+    </>
+  );
+
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={SUPPORT_LINK_CLASSES}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={to ?? panelPath.root()} className={SUPPORT_LINK_CLASSES}>
+      {content}
     </Link>
   );
 };
@@ -50,6 +65,7 @@ interface HelpSupportProps {
 
 export const HelpSupport = ({ role }: HelpSupportProps) => {
   const { t } = useTranslation();
+  const legalBase = marketingOrigin();
 
   return (
     <section aria-labelledby="help-support-heading" className="space-y-4">
@@ -103,14 +119,14 @@ export const HelpSupport = ({ role }: HelpSupportProps) => {
             linkKey="help.support.accessLink"
           />
           <SupportLink
-            to={authPath.terms()}
+            href={`${legalBase}${authPath.terms()}`}
             icon="FileText"
             titleKey="help.support.legalTitle"
             descriptionKey="help.support.legalDescription"
             linkKey="help.support.termsLink"
           />
           <SupportLink
-            to={authPath.privacy()}
+            href={`${legalBase}${authPath.privacy()}`}
             icon="ShieldCheck"
             titleKey="help.support.privacyTitle"
             descriptionKey="help.support.privacyDescription"

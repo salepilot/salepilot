@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertBanner, Button, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
+import { useNavigate } from 'react-router-dom';
+import { AlertBanner, Button, LinkButton, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
-import { ApiError } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
 import {
   useTeamMembers,
   useTeamInvitations,
-  useInviteTeamMember,
   useUpdateMemberRole,
   useUpdateMemberAvailability,
   useRemoveMember,
@@ -18,14 +17,14 @@ import {
 } from '../api/useTeam';
 import type { TeamInvitationViewModel } from '../api/mappers';
 import type { InvitableRole, MemberAvailability } from '../api/team.constants';
-import { MemberList, InvitationList, InviteMemberDialog, PermissionsMatrix, RevokeInvitationDialog } from '../components';
+import { MemberList, InvitationList, PermissionsMatrix, RevokeInvitationDialog } from '../components';
+import { teamInvitePath } from './team.paths';
 
 export const TeamManagement = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
-  const [isInviteOpen, setIsInviteOpen] = useState(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<TeamInvitationViewModel | null>(null);
   const isOnline = useOnlineStatus();
   const h1Ref = useRef<HTMLHeadingElement>(null);
@@ -35,7 +34,6 @@ export const TeamManagement = () => {
   const members = membersQuery.data ?? [];
   const invitations = invitationsQuery.data ?? [];
 
-  const inviteMutation = useInviteTeamMember();
   const updateRoleMutation = useUpdateMemberRole();
   const updateAvailabilityMutation = useUpdateMemberAvailability();
   const removeMemberMutation = useRemoveMember();
@@ -49,33 +47,6 @@ export const TeamManagement = () => {
   useEffect(() => {
     if (!membersQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
   }, [membersQuery.isLoading]);
-
-  const describeInviteError = (error: unknown): string => {
-    if (error instanceof ApiError && error.code === 'already_invited') return t('teamDialogs.inviteAlreadyMember');
-    if (error instanceof ApiError && error.code === 'plan_limit_reached') return t('teamDialogs.inviteSeatLimit');
-    return withRequestId(t('teamDialogs.inviteError'), error, t('errors.requestId'));
-  };
-
-  const openInviteDialog = () => {
-    setInviteError(null);
-    setIsInviteOpen(true);
-  };
-
-  const closeInviteDialog = () => {
-    setIsInviteOpen(false);
-    setInviteError(null);
-  };
-
-  const handleInvite = (data: { email: string; role: InvitableRole }) => {
-    setInviteError(null);
-    inviteMutation.mutate(data, {
-      onSuccess: () => {
-        showSuccess(t('team.invitations.sent'));
-        closeInviteDialog();
-      },
-      onError: (error) => setInviteError(describeInviteError(error)),
-    });
-  };
 
   const handleUpdateRole = (id: string, role: InvitableRole) => {
     const name = members.find((m) => m.id === id)?.name ?? '';
@@ -163,14 +134,6 @@ export const TeamManagement = () => {
 
   return (
     <div className="space-y-8 pb-20">
-      <InviteMemberDialog
-        isOpen={isInviteOpen}
-        onClose={closeInviteDialog}
-        onInvite={handleInvite}
-        isLoading={inviteMutation.isPending}
-        errorMessage={inviteError}
-      />
-
       {revokeTarget && (
         <RevokeInvitationDialog
           isOpen
@@ -190,14 +153,9 @@ export const TeamManagement = () => {
         </div>
 
         {canManageTeam && (
-          <Button
-            variant="primary"
-            onClick={openInviteDialog}
-            disabled={!isOnline}
-            className="w-full sm:w-auto"
-          >
+          <LinkButton to={teamInvitePath()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
             <Icon name="UserPlus" size={16} /> <span>{t('team.invite')}</span>
-          </Button>
+          </LinkButton>
         )}
       </div>
 
@@ -243,7 +201,7 @@ export const TeamManagement = () => {
           <EmptyState
             title={t('team.emptyTitle')}
             description={t('team.emptyDesc')}
-            {...(canMutate ? { actionLabel: t('team.invite'), onAction: openInviteDialog } : {})}
+            {...(canMutate ? { actionLabel: t('team.invite'), onAction: () => navigate(teamInvitePath()) } : {})}
           />
         ) : (
           <MemberList

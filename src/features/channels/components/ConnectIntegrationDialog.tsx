@@ -13,7 +13,7 @@ interface ConnectIntegrationDialogProps {
   navigateTo?: (url: string) => void;
 }
 
-const ConnectIntegrationBody: React.FC<Pick<ConnectIntegrationDialogProps, 'onClose' | 'navigateTo'>> = ({ onClose, navigateTo = redirectToProvider }) => {
+export const ConnectIntegrationBody: React.FC<Pick<ConnectIntegrationDialogProps, 'onClose' | 'navigateTo'>> = ({ onClose, navigateTo = redirectToProvider }) => {
   const { t } = useTranslation();
   const connect = useConnectIntegration();
   const options: ConnectOption<IntegrationProviderValue>[] = INTEGRATION_OPTIONS.map((option) => ({

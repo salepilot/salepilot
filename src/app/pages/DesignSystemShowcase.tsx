@@ -1,4 +1,3 @@
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import React, { useState } from 'react';
 import {
   Button,
@@ -7,20 +6,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  FormField,
   Icon,
   IconButton,
-  Input,
   PageShell,
-  Select,
   SegmentedControl,
   Tabs,
-  useToast,
 } from '@/shared/ui';
-import { useTheme } from '@/shared/theme/ThemeContext';
+import { useTheme } from '@/shared/theme';
 import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
-import { DS_LAB_STATE, DS_PREVIEW_FULL, DS_PREVIEW_PARAMS, DS_PREVIEW_WIDTHS, DS_SAMPLE, DS_TAB_IDS, DS_TENANT_FONT_OPTIONS } from './designSystemShowcase.constants';
+import { DS_LAB_STATE, DS_PREVIEW_FULL, DS_PREVIEW_PARAMS, DS_PREVIEW_WIDTHS, DS_TAB_IDS } from './designSystemShowcase.constants';
 import { DesignSystemAtomsTab } from './designSystem/DesignSystemAtomsTab';
 import { DesignSystemMoleculesTab } from './designSystem/DesignSystemMoleculesTab';
 import { DesignSystemCommerceTab } from './designSystem/DesignSystemCommerceTab';
@@ -29,8 +24,7 @@ import { DesignSystemOrganismsTab } from './designSystem/DesignSystemOrganismsTa
 
 export const DesignSystemShowcase: React.FC = () => {
   const { t } = useTranslation();
-  const { themeMode, setThemeMode, primaryColor, setPrimaryColor, logo, setLogo, typography, setTypography } = useTheme();
-  const { showSuccess } = useToast();
+  const { themeMode, setThemeMode } = useTheme();
 
   const [activeTab, setActiveTab] = useState<string>(DS_TAB_IDS.atoms);
   // Banco de pruebas: el ancho se emula con un iframe porque los breakpoints responden al ancho de la ventana, no del contenedor.
@@ -54,18 +48,6 @@ export const DesignSystemShowcase: React.FC = () => {
     setForceDisabled(false);
   };
   const tabBody = (content: React.ReactNode) => (isFramed ? null : <fieldset disabled={forceDisabled} className="contents">{content}</fieldset>);
-
-  const [tenantHexInput, setTenantHexInput] = useState(primaryColor);
-  const [tenantLogoInput, setTenantLogoInput] = useState(logo || '');
-  const [tenantFontInput, setTenantFontInput] = useState(typography);
-
-  const handleApplyTenant = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPrimaryColor(tenantHexInput);
-    setLogo(tenantLogoInput || null);
-    setTypography(tenantFontInput);
-    showSuccess(t('designSystem.tenant.appliedMessage'), t('designSystem.tenant.appliedTitle'));
-  };
 
   return (
     <PageShell
@@ -104,51 +86,6 @@ export const DesignSystemShowcase: React.FC = () => {
       }
     >
       <div className="space-y-8">
-        {/* Tenant Customization Live Sandbox */}
-        <Card className="border-[var(--color-primary)]/30 bg-[var(--color-primary-light)]/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Icon name="Palette" className="w-5 h-5 text-[var(--color-primary)]" />
-              <span>{t('designSystem.tenant.title')}</span>
-            </CardTitle>
-            <CardDescription>{t('designSystem.tenant.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleApplyTenant} className={RESPONSIVE_GRID.form}>
-              <FormField label={t('designSystem.tenant.colorLabel')}>
-                <Input
-                  value={tenantHexInput}
-                  onChange={(e) => setTenantHexInput(e.target.value)}
-                  placeholder={DS_SAMPLE.hexPlaceholder}
-                />
-              </FormField>
-
-              <FormField label={t('designSystem.tenant.logoLabel')}>
-                <Input
-                  value={tenantLogoInput}
-                  onChange={(e) => setTenantLogoInput(e.target.value)}
-                  placeholder={DS_SAMPLE.logoPlaceholder}
-                />
-              </FormField>
-
-              <FormField label={t('designSystem.tenant.typographyLabel')}>
-                <Select
-                  value={tenantFontInput}
-                  onChange={(e) => setTenantFontInput(e.target.value)}
-                  options={DS_TENANT_FONT_OPTIONS}
-                />
-              </FormField>
-
-              <div className="sm:col-span-3 flex justify-end">
-                <Button type="submit" variant="primary" size="md">
-                  <Icon name="Sparkles" className="w-4 h-4 mr-1.5" />
-                  {t('designSystem.tenant.apply')}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
