@@ -2353,6 +2353,8 @@ export const esCO = {
       meta: 'Tono: {{tone}} · Descuento máximo: {{discount}} %',
       reset: 'Reiniciar',
       resetAria: 'Reiniciar el simulador',
+      logLabel: 'Conversación de prueba',
+      retry: 'Reintentar',
       notice: 'Entorno aislado: no envía mensajes a clientes reales ni consume cuota.',
       you: 'Tú (cliente)',
       botFallbackName: 'Bot',

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Button, Chip, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { useDragScroll } from '@/shared/hooks';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
 import type { ScenarioKind } from '../model/simulatorEngine';
@@ -62,8 +63,7 @@ const SCENARIOS: readonly Scenario[] = [
 export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots, onEditField }) => {
   const { t } = useTranslation();
   const logRef = useRef<HTMLDivElement>(null);
-  const scenarioDragRef = useRef<{ pointerId: number; startX: number; scrollLeft: number; moved: boolean } | null>(null);
-  const suppressScenarioClickRef = useRef(false);
+  const scenarioScroll = useDragScroll();
   const botName = config.botName.trim() || t('botForm.simulator.botFallbackName');
   const lastMessageId = chat.messages[chat.messages.length - 1]?.id;
 
@@ -78,72 +78,6 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
         </Button>
       </div>
     );
-  };
-
-  const handleScenarioWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    const element = event.currentTarget;
-    const maxScrollLeft = element.scrollWidth - element.clientWidth;
-    if (maxScrollLeft <= 0) return;
-
-    const delta = event.deltaX !== 0 ? event.deltaX : event.deltaY;
-    if (delta === 0) return;
-
-    const nextScrollLeft = Math.min(maxScrollLeft, Math.max(0, element.scrollLeft + delta));
-    if (nextScrollLeft !== element.scrollLeft) {
-      event.preventDefault();
-      element.scrollLeft = nextScrollLeft;
-    }
-  };
-
-  const handleScenarioPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return;
-    scenarioDragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      scrollLeft: event.currentTarget.scrollLeft,
-      moved: false,
-    };
-  };
-
-  const handleScenarioPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = scenarioDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-
-    const distance = event.clientX - drag.startX;
-    if (!drag.moved && Math.abs(distance) < 4) return;
-
-    if (!drag.moved) {
-      drag.moved = true;
-      if (typeof event.currentTarget.setPointerCapture === 'function') {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
-    }
-
-    event.preventDefault();
-    event.currentTarget.scrollLeft = drag.scrollLeft - distance;
-  };
-
-  const handleScenarioPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = scenarioDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-
-    if (drag.moved) {
-      suppressScenarioClickRef.current = true;
-      if (
-        typeof event.currentTarget.hasPointerCapture === 'function'
-        && event.currentTarget.hasPointerCapture(event.pointerId)
-      ) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-    }
-    scenarioDragRef.current = null;
-  };
-
-  const handleScenarioClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!suppressScenarioClickRef.current) return;
-    suppressScenarioClickRef.current = false;
-    event.preventDefault();
-    event.stopPropagation();
   };
 
   useEffect(() => {
@@ -172,7 +106,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
         <span>{t('botForm.simulator.notice')}</span>
       </p>
 
-      <div ref={logRef} role="log" aria-live="polite" aria-label={t('botForm.simulator.title')} className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 flex flex-col">
+      <div ref={logRef} role="log" aria-live="polite" aria-label={t('botForm.simulator.logLabel')} className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 flex flex-col">
         <div className="mt-auto flex flex-col">
           {chat.messages.map((message) => (
             <React.Fragment key={message.id}>
@@ -195,10 +129,14 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
       </div>
 
       {chat.error && (
-        <p role="alert" className="flex items-start gap-2 bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)] shrink-0">
+        <div className="flex items-start gap-2 bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)] shrink-0">
           <Icon name="TriangleAlert" size={14} className="mt-0.5 shrink-0" />
-          <span className="break-words">{chat.error}</span>
-        </p>
+          <p role="alert" className="min-w-0 flex-1 break-words">{chat.error}</p>
+          <Button variant="outline" size="sm" onClick={chat.retry} disabled={chat.isTyping}>
+            <Icon name="RefreshCw" size={14} />
+            <span>{t('botForm.simulator.retry')}</span>
+          </Button>
+        </div>
       )}
 
       {chat.useAi && (
@@ -213,12 +151,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
         <div
           role="group"
           aria-label={t('botForm.simulator.scenariosLabel')}
-          onWheel={handleScenarioWheel}
-          onPointerDown={handleScenarioPointerDown}
-          onPointerMove={handleScenarioPointerMove}
-          onPointerUp={handleScenarioPointerUp}
-          onPointerCancel={handleScenarioPointerUp}
-          onClickCapture={handleScenarioClickCapture}
+          {...scenarioScroll}
           className="flex cursor-grab select-none items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 scrollbar-hide"
         >
           <Chip

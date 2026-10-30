@@ -219,6 +219,31 @@ describe('Chat de prueba con IA', () => {
     expect(alert).toHaveTextContent(/tu plan no incluye el simulador con ia/i);
     expect(alert).toHaveTextContent('req_402');
   });
+
+  it('retries a failed AI reply without repeating the customer message', async () => {
+    const received: Parameters<AiReplyPort['reply']>[0][] = [];
+    let attempts = 0;
+    const ai: AiReplyPort = {
+      reply: async (request) => {
+        received.push(request);
+        attempts += 1;
+        if (attempts === 1) throw new ApiError(500, 'internal', 'Fallo', 'req_500');
+        return { text: 'Ahora sí respondo.', handoff: false, sources: [] };
+      },
+    };
+    render(<SimulatorHarness config={values} ai={ai} />);
+    fireEvent.click(screen.getByRole('button', { name: /^respuestas con ia$/i }));
+    fireEvent.change(screen.getByLabelText(/escribir mensaje/i), { target: { value: 'Hola' } });
+    fireEvent.click(screen.getByRole('button', { name: /^enviar$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('req_500');
+    fireEvent.click(screen.getByRole('button', { name: /^reintentar$/i }));
+
+    expect(await screen.findByText('Ahora sí respondo.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getAllByText('Hola')).toHaveLength(1);
+    expect(received[1]?.messages.filter((message) => message.author === 'customer')).toHaveLength(1);
+  });
 });
 
 describe('Motor del bot', () => {

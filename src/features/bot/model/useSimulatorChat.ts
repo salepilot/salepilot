@@ -53,6 +53,8 @@ export interface SimulatorChat {
   error: string | null;
   /** `forced` simula un caso concreto (por ejemplo "pedir asesor") sin depender de que las palabras coincidan. */
   send: (text: string, forced?: ScenarioKind) => void;
+  /** Vuelve a pedir la respuesta de la IA que falló, sin repetir el mensaje del cliente. */
+  retry: () => void;
   reset: () => void;
 }
 
@@ -73,6 +75,7 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
   const isMountedRef = useRef(true);
   const generationRef = useRef(0);
   const counterRef = useRef(0);
+  const failedRef = useRef<{ text: string; botId: string } | null>(null);
   const latest = useRef({ config, outsideHours, useAi, ai });
 
   useEffect(() => {
@@ -117,8 +120,9 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
   }, [messages]);
 
   const sendWithAi = useCallback(
-    async (port: AiReplyPort, text: string, botId: string, generation: number) => {
-      const history = messagesRef.current.slice(-(MAX_HISTORY - 1)).map((message) => ({ author: message.author, text: message.text }));
+    async (port: AiReplyPort, text: string, botId: string, generation: number, isRetry = false) => {
+      const thread = isRetry ? messagesRef.current.slice(0, -1) : messagesRef.current;
+      const history = thread.slice(-(MAX_HISTORY - 1)).map((message) => ({ author: message.author, text: message.text }));
       try {
         const reply = await port.reply({
           draft: toSimulationDraft(latest.current.config),
@@ -126,9 +130,11 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
           outsideHours: latest.current.outsideHours,
         });
         if (!isMountedRef.current || generation !== generationRef.current) return;
+        failedRef.current = null;
         setEntries((previous) => [...previous, { id: botId, createdAt: new Date(), aiReply: reply }]);
       } catch (failure: unknown) {
         if (!isMountedRef.current || generation !== generationRef.current) return;
+        failedRef.current = { text, botId };
         const notInPlan = failure instanceof ApiError && failure.status === HTTP_PAYMENT_REQUIRED;
         setError(withRequestId(t(notInPlan ? 'botForm.simulator.aiNotInPlan' : 'botForm.simulator.aiError'), failure, t('errors.requestId')));
       } finally {
@@ -169,7 +175,18 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
     [sendWithAi],
   );
 
+  const retry = useCallback(() => {
+    const failed = failedRef.current;
+    const port = latest.current.ai;
+    if (!failed || !port) return;
+    failedRef.current = null;
+    setError(null);
+    setIsTyping(true);
+    void sendWithAi(port, failed.text, failed.botId, generationRef.current, true);
+  }, [sendWithAi]);
+
   const reset = useCallback(() => {
+    failedRef.current = null;
     if (timerRef.current) clearTimeout(timerRef.current);
     generationRef.current += 1;
     setEntries([]);
@@ -180,5 +197,5 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
   }, []);
 
   const aiAvailable = Boolean(ai);
-  return { messages, isTyping, outsideHours, setOutsideHours, aiAvailable, useAi: aiAvailable && useAi, setUseAi, error, send, reset };
+  return { messages, isTyping, outsideHours, setOutsideHours, aiAvailable, useAi: aiAvailable && useAi, setUseAi, error, send, retry, reset };
 };

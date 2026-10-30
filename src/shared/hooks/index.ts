@@ -21,3 +21,4 @@ export * from './useMediaQuery';
 export * from './usePersistentSelection';
 export * from './useTableSort';
 export * from './useDismissedBanner';
+export * from './useDragScroll';
