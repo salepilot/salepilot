@@ -52,6 +52,9 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
+- **Catálogo (C1, O1):** el script responsive detecta 11 px de desbordamiento del contenido a 1024 px en `/catalog` (elementos `inline-flex items-center gap-1`); en 360, 640, 768, 1280 y 1536 no hay scroll horizontal. O1 no toca la pantalla.
+- **Transversal (O1, sprint A):** el HEAD de la rama usa nombres de icono que ya no existen en `lucide-react` 1.64 (`Trash2`, `History`, `Fingerprint`) y `npm run typecheck`/`npm run lint` fallan en Catálogo, bot, canales, contactos, conversaciones, acceso y `shared/ui` (`CartLines`). No los toco (son archivos de Claude u de otra pantalla); en Equipo uso `Trash`. O1 no cambia código de app.
+
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
 Canales y ajustes (`Settings`), Conversaciones, Dashboard, Pedidos (lista y detalle), Contactos y Ayuda.

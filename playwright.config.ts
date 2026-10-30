@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Puerto configurable: permite correr la suite en un worktree sin chocar con otro servidor de desarrollo. */
+const PORT = process.env.PORT ?? '3000';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -50,8 +53,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
-    port: 3000,
+    command: `npx vite --port=${PORT} --host=0.0.0.0`,
+    port: Number(PORT),
     reuseExistingServer: true,
     timeout: 120000,
   },
