@@ -10,3 +10,7 @@ coverage/
 .aistudio/
 typecheck_errors.txt
 
+
+# Artefactos de Playwright
+test-results/
+playwright-report/
