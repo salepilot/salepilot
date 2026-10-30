@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
@@ -50,7 +51,7 @@ export const Conversations: React.FC = () => {
   });
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--color-text)] outline-none">

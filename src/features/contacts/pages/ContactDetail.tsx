@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Button, Badge, ErrorState, Skeleton, Icon, BackButton, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { formatDate } from '@/shared/i18n/formatters';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
@@ -12,7 +13,6 @@ import { useContact } from '../api/useContacts';
 import { useContactChannelLabel } from '../api/useContactChannelLabel';
 import { CONTACTS_PATH } from '../api/contacts.constants';
 import { TagEditor, NotesEditor, ConsentStatus, DeleteContactDataDialog } from '../components';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const ContactDetail: React.FC = () => {
   const { t } = useTranslation();
@@ -37,7 +37,7 @@ export const ContactDetail: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-4xl mx-auto">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
@@ -52,7 +52,7 @@ export const ContactDetail: React.FC = () => {
     const description = isNotFound ? t('contacts.detail.notFoundDesc') : t('contacts.detail.loadErrorDesc');
 
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
         <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {title}
         </h1>
@@ -70,7 +70,7 @@ export const ContactDetail: React.FC = () => {
   const canEditContact = can(user?.role, 'contacts:write');
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
           <BackButton fallback={CONTACTS_PATH} label={t('contacts.detail.backAria')} size="sm" />

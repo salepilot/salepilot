@@ -1,6 +1,6 @@
 import { useTranslation } from '@/shared/i18n';
 import { Skeleton } from '@/shared/ui';
-import { APP_CONTAINER_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { APP_CONTAINER_CLASSES, PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const InternalPageSkeleton = () => {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export const AuthPageSkeleton = () => {
       aria-busy="true"
       aria-label={t('common.loading')}
     >
-      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
+      <div className="w-full max-w-md space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
         <div className="space-y-2 text-center">
           <Skeleton className="mx-auto h-6 w-28 rounded-full" />
           <Skeleton className="mx-auto h-8 w-3/4 rounded-lg" />
@@ -226,7 +226,7 @@ export const StorefrontLegalPolicySkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto w-full max-w-3xl animate-pulse space-y-6 px-4 py-8" aria-busy="true" aria-label={t('common.loading')}>
+    <div className={`${PAGE_WIDTH_CLASSES.form} animate-pulse space-y-6 py-8`} aria-busy="true" aria-label={t('common.loading')}>
       <Skeleton className="h-8 w-2/3 rounded-lg" />
       <div className="space-y-4">
         <Skeleton className="h-4 w-full rounded" />

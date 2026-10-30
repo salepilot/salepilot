@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
 import { BackButton, Button, Card, FormField, Icon, Input, Select } from '@/shared/ui';
@@ -92,7 +93,7 @@ export const CreateContactPage = () => {
 
   if (!canCreate) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('contacts.create.forbiddenTitle')}
         </h1>
@@ -105,7 +106,7 @@ export const CreateContactPage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <div className="flex items-start gap-3">
         <BackButton fallback={CONTACTS_PATH} label={t('contacts.create.backAria')} />
         <div className="min-w-0">

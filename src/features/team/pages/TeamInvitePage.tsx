@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BackButton, Card, Icon, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
@@ -47,7 +48,7 @@ export const TeamInvitePage = () => {
 
   if (!canManageTeam) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('team.forbiddenTitle')}
         </h1>
@@ -60,7 +61,7 @@ export const TeamInvitePage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <div className="flex items-start gap-3">
         <BackButton fallback={TEAM_PATH} label={t('team.inviteBack')} />
         <div className="min-w-0">

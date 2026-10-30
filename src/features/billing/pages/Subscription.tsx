@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Skeleton, ErrorState, EmptyState, Icon } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
@@ -34,7 +34,7 @@ export const SubscriptionPage = () => {
 
   if (!canRead) {
     return (
-      <div className="max-w-7xl mx-auto">
+      <div className={PAGE_WIDTH_CLASSES.wide}>
         <div role="alert" className="flex flex-col items-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
           <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)] mb-3" />
           <h1 className="text-lg font-bold text-[var(--color-text)]">{t('billing.restrictedAccess')}</h1>
@@ -46,7 +46,7 @@ export const SubscriptionPage = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-7xl mx-auto">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.wide} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-10 w-full max-w-72" />
         <div className={RESPONSIVE_GRID.plans}>
@@ -60,7 +60,7 @@ export const SubscriptionPage = () => {
 
   if (loadError || !subscription || !entitlements) {
     return (
-      <div className="max-w-7xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
         <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('billing.title')}</h1>
         <ErrorState
           error={loadError}
@@ -86,7 +86,7 @@ export const SubscriptionPage = () => {
   const paidPlans = plans.filter((plan) => plan.priceMonthly.amount > 0);
 
   return (
-    <div className="space-y-8 pb-24 max-w-7xl mx-auto">
+    <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
       <div>
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('billing.title')}

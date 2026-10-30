@@ -1,4 +1,5 @@
 import React from 'react';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 
 interface CheckoutLayoutProps {
   children: React.ReactNode;
@@ -9,5 +10,5 @@ interface CheckoutLayoutProps {
  * lo aporta StorefrontRoot, así que aquí solo se acota el ancho.
  */
 export const CheckoutLayout: React.FC<CheckoutLayoutProps> = ({ children }) => {
-  return <div className="w-full max-w-5xl mx-auto px-4 py-6 sm:py-8">{children}</div>;
+  return <div className={`${PAGE_WIDTH_CLASSES.detail} py-6 sm:py-8`}>{children}</div>;
 };

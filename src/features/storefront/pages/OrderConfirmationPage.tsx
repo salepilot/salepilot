@@ -2,11 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
 import { OrderSummary } from '@/shared/ui/commerce/organisms/OrderSummary';
 import { ErrorState, Skeleton, TextLink } from '@/shared/ui';
 import { api, type components } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { orderKeys } from '../hooks/queryKeys';
 
 type PaymentStatus = components['schemas']['Order']['paymentStatus'];
@@ -44,8 +44,8 @@ export const OrderConfirmationPage: React.FC = () => {
   };
 
   return (
-    <CheckoutLayout>
-      <div className="max-w-2xl mx-auto space-y-6">
+    <div className={`${PAGE_WIDTH_CLASSES.narrow} py-6 sm:py-8`}>
+      <div className="space-y-6">
         {isLoading ? (
           <div role="status" aria-busy="true" className="space-y-3">
             <Skeleton className="h-9 w-72 max-w-full rounded-lg" />
@@ -86,6 +86,6 @@ export const OrderConfirmationPage: React.FC = () => {
           </>
         )}
       </div>
-    </CheckoutLayout>
+    </div>
   );
 };

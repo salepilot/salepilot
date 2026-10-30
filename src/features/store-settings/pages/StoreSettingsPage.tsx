@@ -15,6 +15,7 @@ import {
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { LegalSection } from '../components/LegalSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
@@ -130,7 +131,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
   }));
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
       <PageHeading />
 
       {!canEdit && <AlertBanner variant="warning" title={t('storeSettings.readOnly')} />}
@@ -199,7 +200,7 @@ export const StoreSettingsPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto" role="status" aria-busy="true">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`} role="status" aria-busy="true">
         <PageHeading />
         <Skeleton className="h-40 w-full rounded-2xl" />
         <Skeleton className="h-96 w-full rounded-2xl" />
@@ -209,7 +210,7 @@ export const StoreSettingsPage: React.FC = () => {
 
   if (error || !settings) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <PageHeading />
         <ErrorState
           title={t('storeSettings.loadError')}

@@ -42,7 +42,7 @@ export const StoreFooter: React.FC = () => {
   );
 
   return (
-    <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-10 px-4 sm:px-6 mt-12">
+    <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-10 px-4 sm:px-6 lg:px-8 mt-12">
       <div className={`mx-auto max-w-7xl ${RESPONSIVE_GRID.plans}`}>
         <section aria-labelledby="footer-seller" className="space-y-2">
           <h2 id="footer-seller" className="font-bold text-[var(--color-text)]">

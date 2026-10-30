@@ -29,7 +29,7 @@ export const CategoryPage: React.FC = () => {
 
   if (isUnknownCategory) {
     return (
-      <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-4">
+      <div className="text-center py-16 space-y-4">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] focus:outline-none">
           {t('storefront.category.notFoundTitle')}
         </h1>

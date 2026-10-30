@@ -12,7 +12,7 @@ import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulato
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
 import { BackButton, Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 
 interface BotConfigDetailProps {
@@ -45,7 +45,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
   const chat = useSimulatorChat(liveValues, aiFeature.allowed ? aiPort : undefined);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-24`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <BackButton fallback={BOT_LIST_PATH} label={t('bot.backToBots')} variant="ghost" size="sm" className="mb-1" />
@@ -91,7 +91,7 @@ export const BotConfigDetail: React.FC<BotConfigDetailProps> = ({ chatSlots }) =
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto pb-20 animate-pulse" role="status" aria-busy="true">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20 animate-pulse`} role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <div className="flex items-center justify-between">
           <Skeleton className="h-8 w-64 rounded-xl" />
@@ -104,7 +104,7 @@ export const BotConfigDetail: React.FC<BotConfigDetailProps> = ({ chatSlots }) =
 
   if (isError || !config) {
     return (
-      <div className="max-w-2xl mx-auto py-12">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} py-12`}>
         <ErrorState error={error} title={t('bot.loadError')} message={t('bot.loadErrorDesc')} onRetry={() => refetch()} />
       </div>
     );

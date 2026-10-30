@@ -200,7 +200,7 @@ export const CartPage: React.FC = () => {
 
   if (cartError) {
     return (
-      <div className="max-w-3xl mx-auto py-8 space-y-4">
+      <div className="py-8 space-y-4">
         <h1 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">{t('storefront.cart.title')}</h1>
         <ErrorState title={t('storefront.cart.loadError')} error={cartError} onRetry={() => void refetch()} />
       </div>
@@ -214,7 +214,7 @@ export const CartPage: React.FC = () => {
   // 2. Empty Cart State (only when empty and no active undo banner)
   if (lines.length === 0 && !removedUndoItem) {
     return (
-      <div className="max-w-3xl mx-auto py-8">
+      <div className="py-8">
         <EmptyState
           headingLevel="h1"
           headingRef={headingRef}

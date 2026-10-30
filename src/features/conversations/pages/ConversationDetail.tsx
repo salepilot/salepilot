@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
@@ -122,7 +123,7 @@ export const ConversationDetail: React.FC = () => {
         ? t('conversations.detail.forbidden')
         : t('conversations.detail.loadError');
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {title}
         </h1>

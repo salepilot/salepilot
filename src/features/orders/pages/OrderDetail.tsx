@@ -4,13 +4,13 @@ import { useParams } from 'react-router-dom';
 import { Card, Button, ErrorState, Skeleton, Icon, BackButton, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { formatDate } from '@/shared/i18n/formatters';
 import { ApiError } from '@/shared/api';
 import { useOrder } from '../api/useOrders';
 import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
 import { ORDERS_PATH } from './orders.paths';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const OrderDetail: React.FC = () => {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export const OrderDetail: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-4xl mx-auto">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
@@ -46,7 +46,7 @@ export const OrderDetail: React.FC = () => {
     const description = isNotFound ? t('ordersUi.detail.notFoundDesc') : t('ordersUi.detail.loadErrorDesc');
 
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
         <h1 ref={setHeading} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {title}
         </h1>
@@ -60,7 +60,7 @@ export const OrderDetail: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
           <BackButton fallback={ORDERS_PATH} label={t('ordersUi.detail.backAria')} />

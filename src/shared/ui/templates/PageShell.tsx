@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { ErrorState } from '../molecules/ErrorState';
-import { APP_CONTAINER_CLASSES } from '../responsive.constants';
 import { Skeleton } from '../atoms/Skeleton';
 import { useTranslation } from '@/shared/i18n';
 
@@ -47,7 +46,7 @@ export const PageShell: React.FC<PageShellProps> = ({
   }
 
   return (
-    <div className={`${APP_CONTAINER_CLASSES} space-y-6 py-4 sm:py-6 lg:py-8 ${className}`}>
+    <div className={`space-y-6 ${className}`}>
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
         <div>
           <h1

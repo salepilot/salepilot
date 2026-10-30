@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ErrorState, Skeleton, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useAccessMethods } from '../api/useAuthApi';
 import { GoogleMethodCard } from '../components/GoogleMethodCard';
 import { PasswordMethodCard } from '../components/PasswordMethodCard';
@@ -36,7 +37,7 @@ export const AccessMethods = () => {
   }, [location.state, showSuccess, t]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-5`}>
       <div className="space-y-1">
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">
           {t('auth.methods.title')}

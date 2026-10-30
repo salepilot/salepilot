@@ -15,7 +15,7 @@ import {
   SafeHtml,
   Skeleton,
 } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import {
@@ -85,7 +85,7 @@ export const CatalogProductDetail = () => {
 
   if (productQuery.isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-5xl mx-auto">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-8 w-64 rounded-xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
@@ -96,7 +96,7 @@ export const CatalogProductDetail = () => {
   if (productQuery.error || !product) {
     const isNotFound = !product && (!productQuery.error || (productQuery.error instanceof ApiError && productQuery.error.status === 404));
     return (
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {isNotFound ? t('catalog.productNotFound') : t('catalog.productLoadError')}
         </h1>
@@ -117,7 +117,7 @@ export const CatalogProductDetail = () => {
     .filter((name): name is string => Boolean(name));
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
       <CatalogInventoryDialog
         product={inventoryProduct}
         onClose={() => setInventoryProduct(null)}

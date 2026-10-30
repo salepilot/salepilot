@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Skeleton, TextLink } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
 import { getPolicyText, isPolicyKey, POLICY_KEYS, type PolicyKey } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 const TITLE_KEYS: Record<PolicyKey, TranslationKey> = {
@@ -31,7 +32,7 @@ export const LegalPolicyPage: React.FC = () => {
 
   if (!policyKey) {
     return (
-      <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-4 text-center">
+      <div className={`${PAGE_WIDTH_CLASSES.form} py-8 space-y-4 text-center`}>
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('storefront.legal.unavailableTitle')}
         </h1>
@@ -48,7 +49,7 @@ export const LegalPolicyPage: React.FC = () => {
   const otherPolicies = POLICY_KEYS.filter((policy) => policy !== policyKey);
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className={`${PAGE_WIDTH_CLASSES.form} py-8 space-y-6`}>
       <header className="space-y-1">
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {title}

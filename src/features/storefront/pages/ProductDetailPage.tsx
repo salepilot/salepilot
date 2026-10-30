@@ -224,7 +224,7 @@ export const ProductDetailPage: React.FC = () => {
   // 2. Error de carga (servidor o red): se distingue de un producto que no existe.
   if (error && !(error instanceof ApiError && error.status === 404)) {
     return (
-      <div className="max-w-3xl mx-auto py-10 px-4">
+      <div className="py-10">
         <h1 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">
           {t('storefront.product.loadError')}
         </h1>
@@ -236,7 +236,7 @@ export const ProductDetailPage: React.FC = () => {
   // 3. 404 / producto inexistente
   if (error || !product) {
     return (
-      <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
+      <div className="text-center py-16 space-y-6">
         <div className="w-20 h-20 bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] rounded-full flex items-center justify-center mx-auto">
           <Icon name="ShoppingBag" size={40} />
         </div>

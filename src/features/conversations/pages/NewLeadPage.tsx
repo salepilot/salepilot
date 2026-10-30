@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { panelPath } from '@/shared/navigation';
@@ -79,7 +80,7 @@ export const NewLeadPage = () => {
 
   if (!canCreate) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('conversations.newLead.forbiddenTitle')}
         </h1>
@@ -92,7 +93,7 @@ export const NewLeadPage = () => {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <div className="flex items-start gap-3">
         <BackButton fallback={CONVERSATIONS_PATH} label={t('conversations.detail.backAria')} />
         <div className="min-w-0">

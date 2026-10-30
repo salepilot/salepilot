@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BackButton, Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
 import { ConnectChannelBody } from '../components/ConnectChannelDialog';
@@ -30,7 +31,7 @@ export const ChannelsConnectPage = () => {
 
   if (!canManage) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('settings.noPermission')}
         </h1>
@@ -40,7 +41,7 @@ export const ChannelsConnectPage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <div className="flex items-start gap-3">
         <BackButton fallback={backPath} label={t('settings.connect.back')} />
         <div className="min-w-0">

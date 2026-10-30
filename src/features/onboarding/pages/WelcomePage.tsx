@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, FormField, Input, Select, Skeleton, Icon } from '@/shared/ui';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useOnboardingStatus, useSaveOnboardingProfile } from '../api/useOnboarding';
 import { ACTIVATION_GUIDE_PATH, ALREADY_SELLING, DASHBOARD_PATH, SELLS_MAX_LENGTH } from '../api/onboarding.constants';
 import { createProfileSchema, toProfileBody, type ProfileFormValues } from '../model/profile';
@@ -57,7 +58,7 @@ export const WelcomePage = () => {
   // Sin esperar el estado el formulario aparecería y desaparecería de golpe; si la consulta falla, se muestra igual.
   if (isLoadingStatus) {
     return (
-      <div role="status" className="mx-auto w-full max-w-lg py-4">
+      <div role="status" className={`${PAGE_WIDTH_CLASSES.form} py-4`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton height={420} className="w-full rounded-2xl" />
       </div>
@@ -65,7 +66,7 @@ export const WelcomePage = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg py-4">
+    <div className={`${PAGE_WIDTH_CLASSES.form} py-4`}>
       <Card className="p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2">
           <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">

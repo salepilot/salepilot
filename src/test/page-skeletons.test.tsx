@@ -18,7 +18,7 @@ describe('page-specific loading skeletons', () => {
     const loadingRegion = container.querySelector('[aria-busy="true"]');
 
     expect(loadingRegion).not.toBeNull();
-    expect(loadingRegion?.querySelector('.max-w-sm')).not.toBeNull();
+    expect(loadingRegion?.querySelector('.max-w-md')).not.toBeNull();
     expect(loadingRegion?.querySelector('.max-w-5xl')).toBeNull();
     expect(loadingRegion?.querySelectorAll('[role="status"]').length).toBeGreaterThan(1);
   });

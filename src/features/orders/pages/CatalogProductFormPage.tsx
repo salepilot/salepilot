@@ -4,6 +4,7 @@ import type { CatalogProductInput } from '@/shared/api';
 import { ApiError } from '@/shared/api';
 import { ErrorState, BackButton, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useCatalogProduct, useCatalogTaxonomy, useSaveCatalogProduct } from '../api/useCatalogApi';
 import { CatalogProductForm } from '../components/CatalogProductForm';
 import { CATALOG_PATH, catalogProductPath } from './catalog.paths';
@@ -38,7 +39,7 @@ export const CatalogProductFormPage = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-5xl mx-auto">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-8 w-64 rounded-xl" />
         <Skeleton className="h-96 w-full rounded-2xl" />
@@ -52,7 +53,7 @@ export const CatalogProductFormPage = () => {
       && productQuery.error instanceof ApiError
       && productQuery.error.status === 404;
     return (
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {t(isNotFound ? 'catalog.productNotFound' : 'catalog.productLoadError')}
         </h1>
@@ -68,7 +69,7 @@ export const CatalogProductFormPage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
       <div className="flex items-start gap-3">
         <BackButton fallback={fallback} label={t('catalog.backToCatalog')} />
         <div className="min-w-0">

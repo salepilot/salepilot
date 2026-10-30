@@ -3,6 +3,7 @@ import { panelPath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { Button, EmptyState, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
 import { SETUP_GUIDE_ROLES } from '../api/onboarding.constants';
 import { OnboardingChecklist } from '../components/OnboardingChecklist';
@@ -22,7 +23,7 @@ export const OnboardingPage: React.FC = () => {
   if (user && !canViewGuide) {
     return (
       <div className="py-2">
-        <div className="mx-auto max-w-3xl">
+        <div className={PAGE_WIDTH_CLASSES.form}>
           <EmptyState
             headingLevel="h1"
             icon={<Icon name="ShieldAlert" size={24} />}
@@ -39,7 +40,7 @@ export const OnboardingPage: React.FC = () => {
 
   return (
     <div className="py-2">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6`}>
         <div className="text-center space-y-2">
           <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">
             <Icon size={14} name="Sparkles" className="w-3.5 h-3.5" />

@@ -29,6 +29,21 @@ export const APP_CONTAINER_CLASSES =
   'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 
 /**
+ * Ancho del contenido de una página. El layout ya aporta contenedor y padding,
+ * así que las páginas solo eligen su ancho máximo:
+ * - `wide`: listados, dashboards y vistas de trabajo (1280 px).
+ * - `detail`: fichas y edición de entidades (1024 px).
+ * - `form`: formularios de una columna y documentos (768 px).
+ * - `narrow`: confirmaciones y avisos (672 px).
+ */
+export const PAGE_WIDTH_CLASSES = {
+  wide: 'mx-auto w-full max-w-7xl',
+  detail: 'mx-auto w-full max-w-5xl',
+  form: 'mx-auto w-full max-w-3xl',
+  narrow: 'mx-auto w-full max-w-2xl',
+} as const;
+
+/**
  * Rejillas semánticas. Se elige una según la densidad del contenido:
  * - `catalog`: catálogos de productos/tarjetas visuales, escala completa 1→5.
  * - `entity`: listados de pedidos, contactos, canales o equipos, 1→4.
