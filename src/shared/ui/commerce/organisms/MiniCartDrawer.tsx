@@ -7,7 +7,8 @@ import { Button } from '../../atoms/Button';
 import { ProductImage } from '../atoms/ProductImage';
 import { Sheet } from '../../organisms/Sheet';
 import { useTranslation } from '@/shared/i18n';
-import { formatCurrencyCOP } from '@/shared/i18n/formatters';
+import { CURRENCY } from '@/shared/i18n/format.constants';
+import { MoneyText } from '../../molecules/MoneyText';
 
 interface AddedCartItem {
   name: string;
@@ -99,7 +100,9 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
                   {t('auth.cartQuantity', { quantity: addedItem.quantity })}
                 </p>
               </div>
-              <p className="font-bold text-[var(--color-primary)] text-sm">{addedItem.price.formatted}</p>
+              <p className="font-bold text-[var(--color-primary)]">
+                <MoneyText amount={addedItem.price.amount} currency={addedItem.price.currency} size="sm" className="font-bold" />
+              </p>
             </div>
           </div>
         )}
@@ -109,8 +112,13 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
             <span className="text-[var(--color-text-muted)]">
               {t(totalItemsCount === 1 ? 'auth.cartTotalItems_one' : 'auth.cartTotalItems_other', { count: totalItemsCount })}
             </span>
-            <span className="font-bold text-lg text-[var(--color-text)]">
-              {cartTotal ? cartTotal.formatted : formatCurrencyCOP(0)}
+            <span className="font-bold text-[var(--color-text)]">
+              <MoneyText
+                amount={cartTotal?.amount ?? 0}
+                currency={cartTotal?.currency ?? CURRENCY}
+                size="lg"
+                className="font-bold"
+              />
             </span>
           </div>
 
