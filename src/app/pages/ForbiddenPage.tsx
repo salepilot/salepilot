@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
-import { Button, Card, Icon } from '@/shared/ui';
+import { Button, Card, Icon, LinkButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 
@@ -57,12 +56,10 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
             <Icon name="ArrowLeft" size={16} className="mr-1.5" />
             <span>{t('errorPages.forbidden.back')}</span>
           </Button>
-          <Link to={panelPath.root()} className="w-full">
-            <Button variant="primary" fullWidth>
-              <Icon name="House" size={16} className="mr-1.5" />
-              <span>{t('errorPages.forbidden.home')}</span>
-            </Button>
-          </Link>
+          <LinkButton to={panelPath.root()} variant="primary" fullWidth>
+            <Icon name="House" size={16} />
+            <span>{t('errorPages.forbidden.home')}</span>
+          </LinkButton>
         </div>
       </Card>
     </div>
