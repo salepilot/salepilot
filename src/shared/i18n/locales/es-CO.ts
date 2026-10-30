@@ -1712,6 +1712,8 @@ export const esCO = {
       cartRegion: 'Carrito de compras con {{items}}',
     },
     product: {
+      addError: 'No pudimos agregar el producto al carrito. Inténtalo de nuevo.',
+      addErrorStock: 'No hay suficiente inventario para esa cantidad. Reduce la cantidad o elige otra variante.',
       addToCart: 'Agregar al carrito',
       outOfStock: 'Agotado',
       viewOptions: 'Ver opciones',
