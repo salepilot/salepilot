@@ -55,6 +55,7 @@ const PANEL_SCREENS: Screen[] = [
   { name: 'Onboarding', path: '/onboarding' },
   { name: 'Métodos de acceso', path: '/acceso/metodos' },
   { name: 'Catálogo de componentes', path: '/ui' },
+  { name: 'Página no encontrada (404)', path: '/pagina-inexistente' },
 ];
 
 type OverflowReport = {
