@@ -10,7 +10,9 @@ describe('Panel de escenarios y tienda pública', () => {
     sessionStorage.clear();
   });
 
-  it('is mounted in the private panel but never in a store host', () => {
+  it('is mounted in the private panel but never in a store host or the marketing page', () => {
+    expect(shouldMountDevPanel('localhost', '/landing')).toBe(false);
+    expect(shouldMountDevPanel('salepilot.localhost', '/')).toBe(false);
     expect(shouldMountDevPanel('localhost', '/')).toBe(true);
     expect(shouldMountDevPanel('app.localhost', '/dashboard')).toBe(true);
     expect(shouldMountDevPanel('la-jugueteria.localhost', '/')).toBe(false);
