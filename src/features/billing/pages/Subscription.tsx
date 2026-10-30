@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Skeleton, ErrorState, Icon } from '@/shared/ui';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Skeleton, ErrorState, EmptyState, Icon } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
-import { CHANGE_MODE, DEFAULT_INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
-import { BillingIntervalToggle, InvoiceList, PlanCard } from '../components';
+import { CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
+import { BillingIntervalToggle, CurrentPlanSummary, InvoiceList, PlanCard } from '../components';
 
 export const SubscriptionPage = () => {
   const { t } = useTranslation();
@@ -15,6 +15,7 @@ export const SubscriptionPage = () => {
   const role = user?.role;
   const canRead = role ? can(role, 'billing:read') : false;
   const canManageBilling = role ? can(role, 'billing:manage') : false;
+  const plansTitleId = useId();
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const [interval, setInterval] = useState<BillingInterval>(DEFAULT_INTERVAL);
 
@@ -33,7 +34,7 @@ export const SubscriptionPage = () => {
 
   if (!canRead) {
     return (
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-7xl mx-auto">
         <div role="alert" className="flex flex-col items-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
           <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)] mb-3" />
           <h1 className="text-lg font-bold text-[var(--color-text)]">{t('billing.restrictedAccess')}</h1>
@@ -45,7 +46,7 @@ export const SubscriptionPage = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-6xl mx-auto">
+      <div role="status" aria-busy="true" className="space-y-6 max-w-7xl mx-auto">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-10 w-full max-w-72" />
         <div className={RESPONSIVE_GRID.plans}>
@@ -59,7 +60,7 @@ export const SubscriptionPage = () => {
 
   if (loadError || !subscription || !entitlements) {
     return (
-      <div className="max-w-6xl mx-auto space-y-4">
+      <div className="max-w-7xl mx-auto space-y-4">
         <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('billing.title')}</h1>
         <ErrorState
           error={loadError}
@@ -77,11 +78,15 @@ export const SubscriptionPage = () => {
 
   const plans = plansQuery.data ?? [];
   const changeMode = subscription.plan !== 'free' && subscription.status === 'active' ? CHANGE_MODE.change : CHANGE_MODE.checkout;
+  // El cambio entre planes de pago conserva el periodo de cobro de la suscripción: el contrato no permite cambiarlo ahí.
+  const isChange = changeMode === CHANGE_MODE.change;
+  const shownInterval = isChange ? (subscription.billingInterval ?? DEFAULT_INTERVAL) : interval;
+  const currentPlan = plans.find((plan) => plan.id === subscription.plan);
   const upgradeTargets = UPGRADE_TARGETS[subscription.plan] ?? [];
   const paidPlans = plans.filter((plan) => plan.priceMonthly.amount > 0);
 
   return (
-    <div className="space-y-8 pb-24 max-w-6xl mx-auto">
+    <div className="space-y-8 pb-24 max-w-7xl mx-auto">
       <div>
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
           {t('billing.title')}
@@ -89,28 +94,48 @@ export const SubscriptionPage = () => {
         <p className="text-sm text-[var(--color-text-muted)]">{t('billing.subtitle')}</p>
       </div>
 
-      {paidPlans[0] && <BillingIntervalToggle value={interval} onChange={setInterval} annualDiscountPercent={paidPlans[0].annualDiscountPercent} />}
+      {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} />}
 
-      {plans.length === 0 ? (
-        <p className="text-sm text-[var(--color-text-muted)]">{t('billing.plansEmpty')}</p>
-      ) : (
-        <ul className={RESPONSIVE_GRID.plans}>
-          {plans.map((plan) => (
-            <li key={plan.id}>
-              <PlanCard
-                plan={plan}
-                current={subscription.plan === plan.id ? { subscription, entitlements } : undefined}
-                upgradeTarget={upgradeTargets.includes(plan.id)}
-                canManageBilling={canManageBilling}
-                changeMode={changeMode}
-                interval={interval}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <section aria-labelledby={plansTitleId} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id={plansTitleId} className="text-lg font-bold text-[var(--color-text)]">
+            {t('billing.availablePlans')}
+          </h2>
+          {isChange ? (
+            <p className="text-xs text-[var(--color-text-muted)]">{t('billing.interval.fixed', { period: t(shownInterval === INTERVAL.year ? 'billing.periodYear' : 'billing.periodMonth') })}</p>
+          ) : (
+            paidPlans[0] && <BillingIntervalToggle value={interval} onChange={setInterval} annualDiscountPercent={paidPlans[0].annualDiscountPercent} />
+          )}
+        </div>
 
-      {canManageBilling && <InvoiceList />}
+        {plans.length === 0 ? (
+          <EmptyState
+            title={t('billing.plansEmpty')}
+            actionLabel={t('common.retry')}
+            actionIcon={<Icon name="RefreshCw" size={16} />}
+            onAction={() => void plansQuery.refetch()}
+          />
+        ) : (
+          <ul className={RESPONSIVE_GRID.plans}>
+            {plans.map((plan) => (
+              <li key={plan.id}>
+                <PlanCard
+                  plan={plan}
+                  isCurrent={subscription.plan === plan.id}
+                  upgradeTarget={upgradeTargets.includes(plan.id)}
+                  canManageBilling={canManageBilling}
+                  changeMode={changeMode}
+                  interval={shownInterval}
+                  currentPlan={subscription.plan}
+                  currentPeriodEnd={subscription.currentPeriodEnd}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {canManageBilling ? <InvoiceList /> : <p className="text-xs text-[var(--color-text-muted)]">{t('billing.invoices.managersOnly')}</p>}
     </div>
   );
 };

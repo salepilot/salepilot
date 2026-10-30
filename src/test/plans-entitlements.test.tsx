@@ -361,6 +361,30 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     await waitFor(() => expect(key).toBeTruthy());
   });
 
+  it('shows the price and when the change applies before confirming, and keeps the billing period', async () => {
+    db.billingSubscription = { ...db.billingSubscription, plan: 'pro', trialEndsAt: null };
+    updateDevState({ subscriptionStatus: 'active' });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 2, name: /tu plan: pro/i })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /anual/i })).toBeNull();
+    expect(screen.getByText(/tu cobro es al mes/i)).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: /pasar al plan business/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/rige ya y se cobra hoy la diferencia/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/390.000|136.500/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/se cobra al mes, igual que tu suscripción actual/i)).toBeInTheDocument();
+  });
+
+  it('says on which date the access ends before cancelling', async () => {
+    db.billingSubscription = { ...db.billingSubscription, status: 'active', currentPeriodEnd: '2026-12-15T00:00:00Z' };
+    server.use(http.get('/api/v1/billing/subscription', () => HttpResponse.json({ ...db.billingSubscription, status: 'active', serverTime: new Date().toISOString() })));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^cancelar suscripción$/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/conservarás el acceso hasta el .*2026/i)).toBeInTheDocument();
+  });
+
   it('explains to who cannot manage billing why there is no button, and hides the charges', async () => {
     rbac.role = 'agent';
     renderPage();

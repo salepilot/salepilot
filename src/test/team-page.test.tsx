@@ -1,6 +1,7 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -32,6 +33,21 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
   beforeEach(() => {
     db.reset();
     rbac.role = 'owner';
+    // La tabla de miembros solo se monta desde lg: en jsdom se simula un escritorio.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('lists members and invitations from the contract with real dates and no invented activity', async () => {
@@ -83,7 +99,7 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     expect(await screen.findByText('nuevo@ejemplo.co')).toBeInTheDocument();
   });
 
-  it('shows the server message and request id when an action fails', async () => {
+  it('shows the error message and request id when an action fails', async () => {
     server.use(
       http.delete('/api/v1/team/invitations/:id', () =>
         HttpResponse.json({ code: 'not_found', message: 'Invitación no encontrada', requestId: 'req_team_9' }, { status: 404 }),
@@ -93,6 +109,25 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     await screen.findByText('invitado@ejemplo.co');
     fireEvent.click(screen.getByRole('button', { name: /revocar la invitación a invitado@ejemplo.co/i }));
     expect(await screen.findByText(/req_team_9/)).toBeInTheDocument();
+    expect(screen.getByText(/no se pudo completar la acción/i)).toBeInTheDocument();
+  });
+
+  it('sorts the member table by name and exposes aria-sort', async () => {
+    renderPage();
+    const table = await screen.findByRole('table', { name: /miembros del equipo/i });
+    const header = within(table).getByRole('columnheader', { name: /miembro/i });
+    expect(header).toHaveAttribute('aria-sort', 'none');
+
+    fireEvent.click(within(header).getByRole('button'));
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
+    const firstRow = within(table).getAllByRole('row')[1] as HTMLElement;
+    expect(within(firstRow).getByText('Ana Gómez')).toBeInTheDocument();
+  });
+
+  it('has no detectable accessibility violations', async () => {
+    const { container } = renderPage();
+    await screen.findByRole('heading', { level: 1, name: /equipo y accesos/i });
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it('shows an error with retry and request id when members fail to load', async () => {

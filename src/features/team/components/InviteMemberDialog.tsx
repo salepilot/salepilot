@@ -53,7 +53,6 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
 
   const onSubmit = (data: InviteFormData) => {
     onInvite(data);
-    onClose();
   };
 
   return (
@@ -63,7 +62,7 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
       maxWidth="md"
       title={
         <span className="flex items-center gap-2.5">
-          <span className="p-2 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+          <span className="p-2 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
             <Icon name="UserPlus" size={20} />
           </span>
           <span>{t('teamDialogs.inviteTitle')}</span>
@@ -91,12 +90,14 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
           </Select>
         </FormField>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
+        <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
           <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            {t('teamDialogs.cancel')}
+            <Icon name="X" size={14} />
+            <span>{t('teamDialogs.cancel')}</span>
           </Button>
-          <Button type="submit" variant="primary" disabled={isLoading}>
-            {isLoading ? t('teamDialogs.inviteSending') : t('teamDialogs.inviteSend')}
+          <Button type="submit" variant="primary" isLoading={isLoading} disabled={isLoading}>
+            <Icon name="Send" size={14} />
+            <span>{isLoading ? t('teamDialogs.inviteSending') : t('teamDialogs.inviteSend')}</span>
           </Button>
         </div>
       </form>

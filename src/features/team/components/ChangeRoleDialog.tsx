@@ -40,7 +40,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
       maxWidth="md"
       title={
         <span className="flex items-center gap-3">
-          <span className="p-3 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+          <span className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
             <Icon name="ShieldCheck" size={24} />
           </span>
           <span>{t('teamDialogs.changeRoleTitle')}</span>
@@ -66,12 +66,14 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
         <p className="text-xs text-[var(--color-text-muted)]">{t('teamDialogs.changeRoleNote')}</p>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-[var(--color-border)]">
+      <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 mt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
         <Button variant="outline" onClick={onClose} className="text-xs">
-          {t('teamDialogs.cancel')}
+          <Icon name="X" size={14} />
+          <span>{t('teamDialogs.cancel')}</span>
         </Button>
         <Button variant="primary" onClick={onConfirm} className="text-xs">
-          {t('teamDialogs.changeRoleTitle')}
+          <Icon name="ShieldCheck" size={14} />
+          <span>{t('teamDialogs.changeRoleTitle')}</span>
         </Button>
       </div>
     </Dialog>

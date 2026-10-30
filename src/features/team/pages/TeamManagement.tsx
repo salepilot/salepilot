@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
-import { getRequestId } from '@/shared/api/errors';
+import { withRequestId } from '@/shared/api/errors';
 import { can } from '@/shared/permissions';
 import {
   useTeamMembers,
@@ -23,6 +23,7 @@ export const TeamManagement = () => {
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const membersQuery = useTeamMembers();
   const invitationsQuery = useTeamInvitations();
@@ -37,14 +38,19 @@ export const TeamManagement = () => {
   const revokeInvitationMutation = useRevokeInvitation();
 
   const reportError = (error: unknown) => {
-    const requestId = getRequestId(error);
-    const suffix = requestId ? ` (${t('errors.requestId')}: ${requestId})` : '';
-    showError(`${error instanceof Error && requestId ? error.message : t('team.mutationError')}${suffix}`);
+    showError(withRequestId(t('team.mutationError'), error, t('errors.requestId')));
   };
+
+  useEffect(() => {
+    if (!membersQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
+  }, [membersQuery.isLoading]);
 
   const handleInvite = (data: { email: string; role: InvitableRole }) => {
     inviteMutation.mutate(data, {
-      onSuccess: () => showSuccess(t('team.invitations.sent')),
+      onSuccess: () => {
+        showSuccess(t('team.invitations.sent'));
+        setIsInviteOpen(false);
+      },
       onError: reportError,
     });
   };
@@ -88,7 +94,7 @@ export const TeamManagement = () => {
 
   if (!canRead) {
     return (
-      <div className="max-w-5xl mx-auto">
+      <div>
         <div role="alert" className="flex flex-col items-center justify-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
           <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-full mb-3">
             <Icon name="ShieldAlert" size={28} />
@@ -102,18 +108,22 @@ export const TeamManagement = () => {
 
   if (membersQuery.isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6 max-w-5xl mx-auto">
+      <div role="status" aria-busy="true" className="space-y-6">
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-10 w-full max-w-64" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-10 w-64 max-w-full rounded-xl" />
+        <div className="space-y-2">
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-14 w-full rounded-xl" />
+          ))}
+        </div>
       </div>
     );
   }
 
   if (membersQuery.error) {
     return (
-      <div className="max-w-5xl mx-auto space-y-4">
-        <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('team.title')}</h1>
+      <div className="space-y-4">
+        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('team.title')}</h1>
         <ErrorState
           error={membersQuery.error}
           title={t('team.loadError')}
@@ -125,7 +135,7 @@ export const TeamManagement = () => {
   }
 
   return (
-    <div className="space-y-8 pb-20 max-w-5xl mx-auto">
+    <div className="space-y-8 pb-20">
       <InviteMemberDialog
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
@@ -136,7 +146,7 @@ export const TeamManagement = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('team.title')}</h1>
+            <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('team.title')}</h1>
           </div>
           <p className="text-sm text-[var(--color-text-muted)]">{t('team.subtitle')}</p>
         </div>
@@ -190,3 +200,4 @@ export const TeamManagement = () => {
     </div>
   );
 };
+

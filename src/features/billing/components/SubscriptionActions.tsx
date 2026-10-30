@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Button, Dialog, useToast } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { Button, Dialog, Icon, useToast } from '@/shared/ui';
+import { useTranslation, formatDate } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
 import type { SubscriptionViewModel } from '../api/mappers';
 import { useCancelSubscription, useReactivateSubscription } from '../api/useBilling';
@@ -33,18 +33,28 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
           isLoading={reactivate.isPending}
           onClick={() => reactivate.mutate(undefined, { onSuccess: () => showSuccess(t('billing.actions.reactivated')), onError: fail })}
         >
+          <Icon name="RotateCcw" size={16} />
           {t('billing.actions.reactivate')}
         </Button>
       )}
       {canCancel && (
         <Button variant="ghost" size="sm" className="text-[var(--color-danger-text)]" onClick={() => setConfirmCancel(true)}>
+          <Icon name="CircleX" size={16} />
           {t('billing.actions.cancel')}
         </Button>
       )}
 
-      <Dialog isOpen={confirmCancel} onClose={() => setConfirmCancel(false)} maxWidth="sm" title={t('billing.actions.cancelTitle')} description={t('billing.actions.cancelBody')}>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => setConfirmCancel(false)}>
+      <Dialog
+        isOpen={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        dismissible={false}
+        maxWidth="sm"
+        title={t('billing.actions.cancelTitle')}
+        description={subscription.currentPeriodEnd ? t('billing.actions.cancelBodyDate', { date: formatDate(subscription.currentPeriodEnd) }) : t('billing.actions.cancelBody')}
+      >
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => setConfirmCancel(false)} disabled={cancel.isPending}>
+            <Icon name="ArrowLeft" size={16} />
             {t('billing.actions.cancelKeep')}
           </Button>
           <Button
@@ -60,6 +70,7 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
               })
             }
           >
+            <Icon name="CircleX" size={16} />
             {t('billing.actions.cancelConfirm')}
           </Button>
         </div>

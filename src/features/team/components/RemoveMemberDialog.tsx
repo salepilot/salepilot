@@ -31,10 +31,11 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="md"
+      dismissible={false}
       title={
         <span className="flex items-center gap-3">
           <span
-            className={`p-3 rounded-xl shrink-0 ${isBlocked ? 'bg-amber-100 text-[var(--color-warning-text)]' : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'}`}
+            className={`p-3 rounded-xl shrink-0 ${isBlocked ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]' : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'}`}
           >
             <Icon name="TriangleAlert" size={24} />
           </span>
@@ -45,12 +46,13 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
     >
       {isBlocked ? (
         <div className="space-y-3">
-          <p className="text-sm text-[var(--color-text)] bg-[var(--color-warning-bg)] border border-amber-200 p-3.5 rounded-xl">
+          <p className="text-sm text-[var(--color-text)] bg-[var(--color-warning-bg)] border border-[var(--color-warning)]/30 p-3.5 rounded-xl">
             {isSelf ? t('teamDialogs.removeSelfBlocked') : t('teamDialogs.removeLastOwnerBlocked')}
           </p>
           <div className="flex justify-end pt-2">
             <Button variant="primary" onClick={onClose} className="text-xs">
-              {t('teamDialogs.understood')}
+              <Icon name="Check" size={14} />
+              <span>{t('teamDialogs.understood')}</span>
             </Button>
           </div>
         </div>
@@ -69,12 +71,14 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
             />
           </FormField>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
+          <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
             <Button variant="outline" onClick={onClose} className="text-xs">
-              {t('teamDialogs.cancel')}
+              <Icon name="X" size={14} />
+              <span>{t('teamDialogs.cancel')}</span>
             </Button>
             <Button variant="danger" onClick={onConfirm} disabled={confirmText !== keyword} className="text-xs">
-              {t('teamDialogs.removeConfirm')}
+              <Icon name="Trash2" size={14} />
+              <span>{t('teamDialogs.removeConfirm')}</span>
             </Button>
           </div>
         </div>

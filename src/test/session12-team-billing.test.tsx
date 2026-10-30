@@ -15,6 +15,7 @@ import { ChangeRoleDialog } from '@/features/team/components/ChangeRoleDialog';
 import { PermissionsMatrix } from '@/features/team/components/PermissionsMatrix';
 import { AgentAvailabilityToggle } from '@/features/team/components/AgentAvailabilityToggle';
 import { PlanCard } from '@/features/billing/components/PlanCard';
+import { CurrentPlanSummary } from '@/features/billing/components/CurrentPlanSummary';
 import { UsageBar } from '@/features/billing/components/UsageBar';
 import { UsageHistoryChart } from '@/features/billing/components/UsageHistoryChart';
 import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/team/api/mappers';
@@ -459,36 +460,49 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(screen.getByText(/todavía no hay registros de consumo/i)).toBeInTheDocument();
   });
 
-  // 11. PlanCard muestra el precio vigente, el cambio programado y el cambio de plan
-  it('11. PlanCard shows the current price, the scheduled price change and the plan change', () => {
+  // 11. «Tu plan» muestra el precio vigente y el cambio programado; PlanCard, el precio del periodo y el cambio de plan
+  it('11. The plan summary shows the current price and the scheduled price change; PlanCard shows the plan change', () => {
     const queryClient = new QueryClient();
-    const renderCard = (interval: 'month' | 'year', isCurrent: boolean) =>
+    const renderIn = (children: React.ReactNode) =>
       render(
         <QueryClientProvider client={queryClient}>
           <MemoryRouter>
             <SubscriptionProvider>
-              <ToastProvider>
-                <PlanCard
-                  plan={mockPlan}
-                  current={isCurrent ? { subscription: mockSubscription, entitlements: { limits: mockPlan.limits, features: {}, usage: {}, usageResetsAt: null } } : undefined}
-                  upgradeTarget={!isCurrent}
-                  canManageBilling={true}
-                  changeMode="checkout"
-                  interval={interval}
-                />
-              </ToastProvider>
+              <ToastProvider>{children}</ToastProvider>
             </SubscriptionProvider>
           </MemoryRouter>
         </QueryClientProvider>,
       );
+    const card = (interval: 'month' | 'year', isCurrent: boolean) => (
+      <PlanCard
+        plan={mockPlan}
+        isCurrent={isCurrent}
+        upgradeTarget={!isCurrent}
+        canManageBilling={true}
+        changeMode="checkout"
+        interval={interval}
+        currentPlan="free"
+        currentPeriodEnd={null}
+      />
+    );
 
-    const monthly = renderCard('month', true);
+    const monthly = renderIn(
+      <>
+        <CurrentPlanSummary
+          plan={mockPlan}
+          subscription={mockSubscription}
+          entitlements={{ limits: mockPlan.limits, features: {}, usage: {}, usageResetsAt: null }}
+          canManageBilling={true}
+        />
+        {card('month', true)}
+      </>,
+    );
     expect(screen.getByText(/durante 3 meses.+136.500.mes/i)).toBeInTheDocument();
     expect(screen.getByText(/hoy pagas.+91.000 al mes/i)).toBeInTheDocument();
     expect(screen.getByText(/pasarás a pagar.+136.500 al mes/i)).toBeInTheDocument();
     monthly.unmount();
 
-    renderCard('year', false);
+    renderIn(card('year', false));
     expect(screen.getByText(/873.600/)).toBeInTheDocument();
     expect(screen.getByText(/renovación.+1.310.400.año/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();

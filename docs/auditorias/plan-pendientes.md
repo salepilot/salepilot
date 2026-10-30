@@ -8,10 +8,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** Fase 1, pantalla 1 (`Subscription`, `src/features/billing/pages/Subscription.tsx`).
+> **En curso:** Fase 1, pantalla 2 (`Catalog`, `src/features/orders/pages/Catalog.tsx`). Antes, confirmar si ya se auditó.
 > **Última actualización:** 2026-10-30. Rama `feat/iconografia-funcional`.
-> **Hecho antes de empezar:** commit de los cambios pendientes de la rama (iconografía funcional, `SegmentedControl`, `ListRowButton`, `MoneyText`, `ColorInput`). Se corrigieron tres pruebas desactualizadas (`session9-conversations`: etiqueta de no leídos y panel de contacto, que va en la URL y no en `localStorage`) y se inventarió `MoneyText`.
-> **Siguiente paso:** terminar la auditoría de `Subscription`, marcarla aquí y pasar a `Catalog`.
+> **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
+> **Siguiente paso:** auditar `Catalog`, luego `Bots` y `BotConfigDetail`. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
@@ -24,8 +24,8 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 
 | Fase | # | Pantalla | Archivos principales | Estado |
 |---|---|---|---|---|
-| 1 | 1 | Suscripción y plan | `features/billing/pages/Subscription.tsx` | En curso |
-| 1 | 2 | Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` | Pendiente (confirmar si ya se auditó) |
+| 1 | 1 | Suscripción y plan | `features/billing/pages/Subscription.tsx` | Hecha (`feat(billing)`; falta verificar en navegador) |
+| 1 | 2 | Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` | En curso (confirmar si ya se auditó) |
 | 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Pendiente |
 | 2 | 4 | Inicio, categoría y búsqueda de la tienda | `features/storefront/pages/StorefrontHome.tsx`, `CategoryPage.tsx`, `SearchPage.tsx` | Pendiente |
 | 2 | 5 | Ficha de producto | `ProductDetailPage.tsx` | Pendiente |

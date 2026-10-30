@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Card, ErrorState, Skeleton, TextLink } from '@/shared/ui';
+import { Badge, Card, ErrorState, MoneyText, Skeleton, TextLink } from '@/shared/ui';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import { INVOICE_STATUS_LABEL } from '../api/billing.constants';
 import { useInvoices } from '../api/useBilling';
@@ -29,7 +29,7 @@ export const InvoiceList: React.FC = () => {
           {data.map((invoice) => (
             <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span className="text-[var(--color-text)]">{formatDate(invoice.issuedAt)}</span>
-              <span className="font-semibold text-[var(--color-text)]">{invoice.amount.formatted}</span>
+              <MoneyText amount={invoice.amount.amount} currency={invoice.amount.currency} mode="exact" className="font-semibold text-[var(--color-text)]" />
               <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'failed' ? 'danger' : 'info'}>{t(INVOICE_STATUS_LABEL[invoice.status])}</Badge>
               {invoice.documentUrl && (
                 <TextLink href={invoice.documentUrl} external underline="always">

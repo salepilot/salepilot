@@ -76,3 +76,6 @@ export const INTERVAL_OPTIONS: readonly { value: BillingInterval; label: Transla
   { value: INTERVAL.month, label: 'billing.interval.month' },
   { value: INTERVAL.year, label: 'billing.interval.year' },
 ];
+
+/** Orden de los planes: sirve para saber si un cambio sube (rige ya) o baja (rige al final del periodo). */
+export const PLAN_RANK: Record<SubscriptionViewModel['plan'], number> = { free: 0, pro: 1, business: 2 };

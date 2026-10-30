@@ -18,9 +18,14 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
 
   if (invitations.length === 0) {
     return (
-      <Card className="p-6 text-center border-dashed">
-        <p className="text-sm text-[var(--color-text-muted)]">{t('team.invitations.empty')}</p>
-      </Card>
+      <section aria-labelledby="team-invitations-title" className="space-y-3">
+        <h2 id="team-invitations-title" className="text-sm font-bold text-[var(--color-text)]">
+          {t('team.invitations.title', { count: 0 })}
+        </h2>
+        <Card className="p-6 text-center border-dashed">
+          <p className="text-sm text-[var(--color-text-muted)]">{t('team.invitations.empty')}</p>
+        </Card>
+      </section>
     );
   }
 
