@@ -1,5 +1,6 @@
 import type { TranslationKey } from '@/shared/i18n/types';
 import { BOT_TABS } from '../api/bot.constants';
+import type { BotConfigFormValues } from './validation';
 
 /** Campos del formulario a los que se puede saltar desde un mensaje del chat de prueba. */
 export type BotFieldKey =
@@ -35,6 +36,26 @@ export const BOT_FIELD_TAB: Record<BotFieldKey, (typeof BOT_TABS)[keyof typeof B
   maxDiscountPercentage: BOT_TABS.guardrails,
   forbiddenTopics: BOT_TABS.guardrails,
   quickReplies: BOT_TABS.replies,
+};
+
+/** Pestaña de cada campo del formulario (para llevar a quien guarda a la primera con errores). */
+export const BOT_FORM_FIELD_TAB: Record<keyof BotConfigFormValues, (typeof BOT_TABS)[keyof typeof BOT_TABS]> = {
+  botName: BOT_TABS.identity,
+  tone: BOT_TABS.identity,
+  language: BOT_TABS.identity,
+  welcomeMessage: BOT_TABS.identity,
+  shippingPolicy: BOT_TABS.rules,
+  returnPolicy: BOT_TABS.rules,
+  businessHours: BOT_TABS.rules,
+  outsideHoursMessage: BOT_TABS.rules,
+  autoHandoffEnabled: BOT_TABS.handoff,
+  maxUnansweredMessages: BOT_TABS.handoff,
+  handoffTriggers: BOT_TABS.handoff,
+  handoffMessage: BOT_TABS.handoff,
+  quickReplies: BOT_TABS.replies,
+  whatsappTemplates: BOT_TABS.replies,
+  forbiddenTopics: BOT_TABS.guardrails,
+  maxDiscountPercentage: BOT_TABS.guardrails,
 };
 
 export const BOT_FIELD_LABEL: Record<BotFieldKey, TranslationKey> = {

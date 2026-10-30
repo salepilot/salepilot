@@ -29,7 +29,6 @@ const RESPONSIVE_GRID_BASELINE = [
   'app/pages/landing/RoiCalculator.tsx',
   'app/pages/landing/WorkflowSection.tsx',
   'features/bot/components/BotConfigSections/QuickRepliesSection.tsx',
-  'features/bot/pages/BotConfigDetail.tsx',
   'features/orders/components/ProductModal.tsx',
   'features/store-settings/components/BrandingSection.tsx',
   'features/storefront/pages/CheckoutPage.tsx',

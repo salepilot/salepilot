@@ -8,10 +8,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). C1 (Catálogo) hecha; Claude sigue con C2 (Bots).
+> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). C1 (Catálogo) y C2 (Bots) hechas; Claude espera el aviso «sprint A listo» de OpenCode para integrar y seguir con C3 y C5.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** auditar `Bots` y `BotConfigDetail` (C2); luego sprint B (C3, C5) cuando OpenCode cierre el A. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** integrar `audit/opencode` cuando avise «sprint A listo»; luego sprint B (C3, C5). Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -35,7 +35,7 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 | ID | Responsable | Sprint | Pantalla o tarea | Archivos |
 |---|---|---|---|---|
 | C1 | Claude | A | **Hecha (sesión 28).** Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` y componentes |
-| C2 | Claude | A | Bots y configuración del bot (la más compleja) | `features/bot/**` |
+| C2 | Claude | A | **Hecha (sesión 29).** Bots y configuración del bot | `features/bot/**` |
 | O1 | OpenCode | A | **Primero:** script Playwright que recorre las pantallas a 6 anchos y falla si hay scroll horizontal; entra al panel con el usuario del mock | `e2e/responsive-*.spec.ts` (nuevo) |
 | O2 | OpenCode | A | Equipo y permisos; Salud de la app. Antes, revisar qué ya cambió en `features/team` | `features/team/**`, `features/health/**` |
 | O3 | OpenCode | A | Registro, bienvenida y onboarding (resolver los dos `OnboardingPage`) | `features/onboarding/**`, `app/pages/SignupPage.tsx`, `app/pages/OnboardingPage.tsx` |
@@ -64,7 +64,7 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 |---|---|---|---|---|
 | 1 | 1 | Suscripción y plan | `features/billing/pages/Subscription.tsx` | Hecha (`feat(billing)`; falta verificar en navegador) |
 | 1 | 2 | Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` | Hecha (`feat(catalog)`, sesión 28; falta navegador y `ProductModal`) |
-| 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Pendiente |
+| 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Hecha (`feat(bot)`, sesión 29; falta navegador, bloqueo al salir y 2.ª pasada de `BotSimulator`) |
 | 2 | 4 | Inicio, categoría y búsqueda de la tienda | `features/storefront/pages/StorefrontHome.tsx`, `CategoryPage.tsx`, `SearchPage.tsx` | Pendiente |
 | 2 | 5 | Ficha de producto | `ProductDetailPage.tsx` | Pendiente |
 | 2 | 6 | Carrito, checkout y confirmación | `CartPage.tsx`, `CheckoutPage.tsx`, `CheckoutResultPage.tsx`, `OrderConfirmationPage.tsx` | Pendiente |

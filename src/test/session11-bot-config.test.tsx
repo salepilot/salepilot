@@ -7,6 +7,7 @@ expect.extend(matchers);
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
 import { SimulatorHarness } from './botSimulatorHarness';
 import { CharCounter } from '@/features/bot/components/CharCounter';
@@ -69,9 +70,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('Renders BotConfigForm tabs and allows editing fields for owner role', async () => {
     render(
-      <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
       </QueryClientProvider>
+      </MemoryRouter>
     );
 
     // Section 1: Identity
@@ -97,9 +100,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('Shows UnsavedChangesGuard when form is dirty and offers discard/save', async () => {
     render(
-      <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
       </QueryClientProvider>
+      </MemoryRouter>
     );
 
     const input = screen.getByDisplayValue('Asistente Test');
@@ -117,11 +122,33 @@ describe('Sesión 11 - Configuración del Bot', () => {
     });
   });
 
+  it('Abre la pestaña indicada en la dirección y lleva a la primera con errores al guardar', async () => {
+    render(
+      <MemoryRouter initialEntries={['/bots/config?tab=handoff']}>
+        <QueryClientProvider client={queryClient}>
+          <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('tab', { name: /3. Traspaso a una persona/i })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('tab', { name: /1. Identidad/i }));
+    const name = screen.getByDisplayValue('Asistente Test');
+    fireEvent.change(name, { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('tab', { name: /5. Límites/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: /1. Identidad/i })).toHaveAttribute('aria-selected', 'true'));
+    expect(await screen.findByText(/Revisa los campos marcados/i)).toBeInTheDocument();
+  });
+
   it('Disables form fields and displays ReadOnly banner for viewer role', () => {
     render(
-      <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="viewer" />
       </QueryClientProvider>
+      </MemoryRouter>
     );
 
     expect(screen.getByText(/Modo de solo lectura/i)).toBeInTheDocument();

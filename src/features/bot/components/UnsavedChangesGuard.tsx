@@ -25,11 +25,13 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({ isDirt
       </div>
       <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
         <Button type="button" variant="outline" size="sm" onClick={onDiscard} className="text-xs">
-          {t('botForm.unsaved.discard')}
+          <Icon name="Undo2" size={14} />
+          <span>{t('botForm.unsaved.discard')}</span>
         </Button>
         {onSave && (
           <Button type="button" variant="primary" size="sm" isLoading={isSaving} onClick={onSave} className="text-xs">
-            {t('botForm.unsaved.save')}
+            <Icon name="Save" size={14} />
+            <span>{t('botForm.unsaved.save')}</span>
           </Button>
         )}
       </div>

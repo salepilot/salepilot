@@ -972,6 +972,8 @@ export const esCO = {
     connected: 'Conectado',
     needsAttention: 'Requiere atención',
     disconnected: 'Desconectado',
+    change: 'Cambiar',
+    changeOf: 'Cambiar {{section}}',
   },
   health: {
     title: 'Estado del sistema',
@@ -2180,6 +2182,7 @@ export const esCO = {
     save: 'Guardar cambios',
     saveOk: 'Configuración del bot guardada.',
     saveError: 'No se pudo guardar la configuración.',
+    invalid: 'Revisa los campos marcados en rojo antes de guardar.',
     reloadedOk: 'Se cargó la versión más reciente del servidor.',
     unsaved: { region: 'Aviso de cambios sin guardar', message: 'Tienes cambios sin guardar en la configuración.', discard: 'Descartar', save: 'Guardar' },
     conflict: {

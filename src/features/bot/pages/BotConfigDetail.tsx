@@ -12,6 +12,7 @@ import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulato
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
 import { BackButton, Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 
 interface BotConfigDetailProps {
@@ -48,7 +49,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <BackButton fallback={BOT_LIST_PATH} label={t('bot.backToBots')} variant="ghost" size="sm" className="mb-1" />
-          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5 outline-none">
             <span>{t('bot.detailTitle')}</span>
           </h1>
           <p className="text-xs text-[var(--color-text-muted)]">{t('bot.detailSubtitle')}</p>
@@ -63,13 +64,13 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7">
+      <div className={`${RESPONSIVE_GRID.split} items-start`}>
+        <div className="lg:col-span-2">
           <BotConfigForm initialConfig={config} userRole={user?.role} onDraftChange={setDraft} focusRequest={focusRequest} />
         </div>
 
         {/* Escritorio: el chat queda al lado del formulario */}
-        <div className="hidden lg:block lg:col-span-5 sticky top-6">
+        <div className="hidden lg:block sticky top-6">
           <BotSimulator config={liveValues} chat={chat} slots={chatSlots} onEditField={handleEditField} />
         </div>
       </div>
@@ -90,7 +91,8 @@ export const BotConfigDetail: React.FC<BotConfigDetailProps> = ({ chatSlots }) =
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto pb-20 animate-pulse" aria-busy="true">
+      <div className="space-y-6 max-w-6xl mx-auto pb-20 animate-pulse" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
         <div className="flex items-center justify-between">
           <Skeleton className="h-8 w-64 rounded-xl" />
           <Skeleton className="h-8 w-28 rounded-xl" />
@@ -103,7 +105,7 @@ export const BotConfigDetail: React.FC<BotConfigDetailProps> = ({ chatSlots }) =
   if (isError || !config) {
     return (
       <div className="max-w-2xl mx-auto py-12">
-        <ErrorState error={error} title={t('bot.loadError')} message={error?.message || t('bot.loadErrorDesc')} onRetry={() => refetch()} />
+        <ErrorState error={error} title={t('bot.loadError')} message={t('bot.loadErrorDesc')} onRetry={() => refetch()} />
       </div>
     );
   }

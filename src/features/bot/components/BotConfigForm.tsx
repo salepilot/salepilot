@@ -1,17 +1,16 @@
-/* eslint-disable i18next/no-literal-string */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createBotConfigSchema, type BotConfigFormValues } from '../model/validation';
 import type { BotConfigViewModel } from '../api/mappers';
 import { useUpdateBotConfig, BotConfigConflictError } from '../api/useBotConfig';
-import { BOT_TABS, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
-import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, type BotFieldFocusRequest } from '../model/botFields.constants';
+import { BOT_TABS, BOT_TAB_PARAM, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
+import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, BOT_FORM_FIELD_TAB, type BotFieldFocusRequest } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
 import { Button, Card, Tabs, Dialog, Toast, type TabItem, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
-import { usePersistentSelection } from '@/shared/hooks';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { IdentitySection } from './BotConfigSections/IdentitySection';
 import { BusinessRulesSection } from './BotConfigSections/BusinessRulesSection';
@@ -33,11 +32,17 @@ interface BotConfigFormProps {
 export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, userRole, onFormStateChange, onDraftChange, focusRequest }) => {
   const { t } = useTranslation();
   const isReadOnly = !userRole || !EDIT_ROLES.some((role) => role === userRole);
-  const [activeTab, setActiveTab] = usePersistentSelection(
-    'salepilot.ui.bot-config.active-tab',
-    Object.values(BOT_TABS),
-    BOT_TABS.identity,
-  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  // La pestaña vive en la dirección: se puede compartir, enlazar desde el resumen y sobrevive a la recarga.
+  const activeTab = Object.values(BOT_TABS).find((tab) => tab === searchParams.get(BOT_TAB_PARAM)) ?? BOT_TABS.identity;
+  const setActiveTab = React.useCallback((tab: (typeof BOT_TABS)[keyof typeof BOT_TABS]) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (tab === BOT_TABS.identity) next.delete(BOT_TAB_PARAM);
+      else next.set(BOT_TAB_PARAM, tab);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
   const [conflictServerConfig, setConflictServerConfig] = useState<BotConfigViewModel | null>(null);
   const [toastMessage, setToastMessage] = useState<{ title: string; type: 'success' | 'error' } | null>(null);
   const updateMutation = useUpdateBotConfig();
@@ -111,6 +116,13 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
     }
   };
 
+  // Con errores en una pestaña oculta, el envío fallaba sin explicación: se lleva a la primera con errores.
+  const onInvalid = (invalid: typeof errors) => {
+    const firstInvalid = Object.keys(invalid).find((key): key is keyof BotConfigFormValues => key in BOT_FORM_FIELD_TAB);
+    if (firstInvalid) setActiveTab(BOT_FORM_FIELD_TAB[firstInvalid]);
+    setToastMessage({ title: t('botForm.invalid'), type: 'error' });
+  };
+
   // Tabs entrega un id de texto: solo se acepta una pestaña conocida.
   const handleTabChange = (id: string) => {
     const tab = Object.values(BOT_TABS).find((candidate) => candidate === id);
@@ -134,7 +146,7 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
   ];
 
   return (
-    <form onSubmit={handleSubmit(onSave)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSave, onInvalid)} className="space-y-6">
       {isReadOnly && (
         <p role="status" className="p-3 bg-[var(--color-primary-light)] rounded-xl flex items-center gap-2.5 text-xs text-[var(--color-text)]">
           <Icon name="UserCheck" size={16} className="text-[var(--color-primary)] shrink-0" />
@@ -158,9 +170,9 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
         )}
       </Card>
 
-      <UnsavedChangesGuard isDirty={isDirty && !isReadOnly} onDiscard={() => reset()} onSave={handleSubmit(onSave)} isSaving={updateMutation.isPending} />
+      <UnsavedChangesGuard isDirty={isDirty && !isReadOnly} onDiscard={() => reset()} onSave={handleSubmit(onSave, onInvalid)} isSaving={updateMutation.isPending} />
 
-      <Dialog isOpen={!!conflictServerConfig} onClose={() => setConflictServerConfig(null)} title={t('botForm.conflict.title')}>
+      <Dialog isOpen={!!conflictServerConfig} onClose={() => setConflictServerConfig(null)} title={t('botForm.conflict.title')} dismissible={false}>
         <div className="space-y-4">
           <p role="alert" className="flex items-center gap-3 text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] p-3.5 rounded-xl text-xs">
             <Icon name="TriangleAlert" size={24} className="shrink-0" />
@@ -169,7 +181,8 @@ export const BotConfigForm: React.FC<BotConfigFormProps> = ({ initialConfig, use
           <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.conflict.hint')}</p>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setConflictServerConfig(null)}>
-              {t('botForm.conflict.cancel')}
+              <Icon name="Pencil" size={14} />
+              <span>{t('botForm.conflict.cancel')}</span>
             </Button>
             <Button type="button" variant="primary" size="sm" onClick={handleReloadFromServer} className="gap-1.5">
               <Icon name="RefreshCw" size={14} />

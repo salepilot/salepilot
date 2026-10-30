@@ -7,6 +7,7 @@ expect.extend(matchers);
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
 import { toFormValues } from '@/features/bot/model/formValues';
 import { decideIntent, fieldForIntent, resolveReply } from '@/features/bot/model/simulatorEngine';
@@ -45,10 +46,12 @@ const config: BotConfigViewModel = {
 const Workspace: React.FC = () => {
   const [draft, setDraft] = useState<BotConfigFormValues>(toFormValues(config));
   return (
-    <QueryClientProvider client={new QueryClient()}>
-      <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} />
-      <SimulatorHarness config={draft} />
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} />
+        <SimulatorHarness config={draft} />
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 };
 
@@ -113,15 +116,17 @@ const JumpWorkspace: React.FC = () => {
   const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
   const chat = useSimulatorChat(draft);
   return (
-    <QueryClientProvider client={new QueryClient()}>
-      <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} focusRequest={focusRequest} />
-      <BotSimulator
-        config={draft}
-        chat={chat}
-        slots={chatSlots}
-        onEditField={(field: BotFieldKey) => setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }))}
-      />
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} focusRequest={focusRequest} />
+        <BotSimulator
+          config={draft}
+          chat={chat}
+          slots={chatSlots}
+          onEditField={(field: BotFieldKey) => setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }))}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 };
 

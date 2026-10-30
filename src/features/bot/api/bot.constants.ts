@@ -22,6 +22,9 @@ export const EDIT_ROLES = ['owner', 'admin'] as const;
 /** Pestañas del formulario (identificadores, no texto visible). */
 export const BOT_TABS = { identity: 'identity', rules: 'rules', handoff: 'handoff', replies: 'replies', guardrails: 'guardrails' } as const;
 
+/** Parámetro de la dirección que lleva la pestaña activa (compartible y sobrevive a la recarga). */
+export const BOT_TAB_PARAM = 'tab';
+
 /** Mensaje inicial del simulador. */
 export const SIMULATOR_WELCOME_ID = 'init_welcome';
 export const SIMULATOR_TYPING_DELAY_MS = 600;

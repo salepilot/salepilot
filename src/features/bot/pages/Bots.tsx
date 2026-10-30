@@ -7,7 +7,8 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import { useBotConfig } from '../api/useBotConfig';
 import { useBotChannels, type BotChannel } from '../api/useBotChannels';
 import type { BotConfigViewModel } from '../api/mappers';
-import { BOT_CONFIG_PATH, CHANNELS_PATH } from './bots.constants';
+import { BOT_TABS } from '../api/bot.constants';
+import { BOT_CONFIG_PATH, CHANNELS_PATH, botConfigTabPath } from './bots.constants';
 
 const TONE_KEYS: Record<BotConfigViewModel['tone'], TranslationKey> = {
   formal: 'botOverview.toneFormal',
@@ -38,7 +39,7 @@ export const Bots: React.FC = () => {
   const heading = (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('botOverview.title')}</h1>
+        <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('botOverview.title')}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.subtitle')}</p>
       </div>
       <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
@@ -101,9 +102,14 @@ export const Bots: React.FC = () => {
               </p>
             </div>
           </div>
-          <Badge variant={hasConnectedChannel ? 'success' : 'warning'}>
-            {hasConnectedChannel ? t('botOverview.statusActive') : t('botOverview.statusNoChannels')}
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge variant={hasConnectedChannel ? 'success' : 'warning'}>
+              {hasConnectedChannel ? t('botOverview.statusActive') : t('botOverview.statusNoChannels')}
+            </Badge>
+            <TextLink to={botConfigTabPath(BOT_TABS.identity)} standalone trailingIcon="ArrowRight" className="text-sm" aria-label={t('botOverview.changeOf', { section: bot.botName })}>
+              {t('botOverview.change')}
+            </TextLink>
+          </div>
         </div>
         <blockquote className="flex gap-2 text-sm text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
           <Icon name="MessageSquareQuote" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
@@ -113,9 +119,14 @@ export const Bots: React.FC = () => {
 
       <div className={RESPONSIVE_GRID.form}>
         <Card className="p-5 space-y-2">
-          <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
-            <Icon name="Headset" size={16} /> {t('botOverview.handoffTitle')}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
+              <Icon name="Headset" size={16} /> {t('botOverview.handoffTitle')}
+            </h2>
+            <TextLink to={botConfigTabPath(BOT_TABS.handoff)} standalone trailingIcon="ArrowRight" className="text-sm" aria-label={t('botOverview.changeOf', { section: t('botOverview.handoffTitle') })}>
+              {t('botOverview.change')}
+            </TextLink>
+          </div>
           <Badge variant={bot.autoHandoffEnabled ? 'success' : 'neutral'}>
             {bot.autoHandoffEnabled ? t('botOverview.enabled') : t('botOverview.disabled')}
           </Badge>
@@ -127,9 +138,14 @@ export const Bots: React.FC = () => {
         </Card>
 
         <Card className="p-5 space-y-2">
-          <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
-            <Icon name="Clock" size={16} /> {t('botOverview.hoursTitle')}
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
+              <Icon name="Clock" size={16} /> {t('botOverview.hoursTitle')}
+            </h2>
+            <TextLink to={botConfigTabPath(BOT_TABS.rules)} standalone trailingIcon="ArrowRight" className="text-sm" aria-label={t('botOverview.changeOf', { section: t('botOverview.hoursTitle') })}>
+              {t('botOverview.change')}
+            </TextLink>
+          </div>
           <Badge variant={bot.businessHours.enabled ? 'success' : 'neutral'}>
             {bot.businessHours.enabled ? t('botOverview.enabled') : t('botOverview.disabled')}
           </Badge>
@@ -154,6 +170,7 @@ export const Bots: React.FC = () => {
             title={t('botOverview.noChannelsTitle')}
             description={t('botOverview.noChannelsDescription')}
             actionLabel={t('botOverview.connectChannel')}
+            actionIcon={<Icon name="Plug" size={14} />}
             onAction={() => navigate(CHANNELS_PATH)}
           />
         ) : (
