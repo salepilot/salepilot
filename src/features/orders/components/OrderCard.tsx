@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Button, Icon } from '@/shared/ui';
+import { Card, Button, Icon, MoneyText } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 import type { OrderViewModel } from '../api/mappers';
@@ -31,7 +31,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
       <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[var(--color-border)]">
         <div className="min-w-0">
           <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.table.total')}</span>
-          <span className="font-bold text-base text-[var(--color-text)] whitespace-nowrap" title={order.total.formatted}>{order.total.formatted}</span>
+          <MoneyText amount={order.total.amount} size="md" className="font-bold" />
         </div>
 
         <Button

@@ -81,8 +81,9 @@ Estructura tus auditorías de la siguiente manera:
   y para lectores de pantalla; el símbolo de moneda va en su propio contenedor; la tarjeta usa `min-w-0` y
   `overflow-hidden`, tipografía fluida con `clamp()` y la cifra nunca se parte en varias líneas (`nowrap`
   sobre el número, abreviado si hace falta). Se implementa en `StatCard` y `UsageMeter` de `shared/ui`;
-  ninguna pantalla crea su propia tarjeta de cifra. Los totales legales (pedido, checkout, factura) nunca
-  se abrevian: se muestran completos con `nowrap`, `clamp()` y el formato monetario del catálogo.
+  ninguna pantalla crea su propia tarjeta de cifra. Los totales legales (pedido, checkout, factura) se
+  renderizan siempre con `MoneyText mode="exact"` (completos, `nowrap`, `clamp()`); la abreviatura
+  (`MoneyText mode="compact"`) es solo para métricas y medidores.
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
-import { Card, Button, ErrorState, Skeleton, Icon, BackButton, LinkButton } from '@/shared/ui';
+import { Card, Button, ErrorState, Skeleton, Icon, BackButton, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -133,7 +133,7 @@ export const OrderDetail: React.FC = () => {
                         {t('ordersUi.detail.quantityLine', { quantity: item.quantity, price: item.unitPrice.formatted })}
                       </p>
                     </div>
-                    <span className="font-bold text-[var(--color-text)] shrink-0 whitespace-nowrap">{item.subtotal.formatted}</span>
+                    <MoneyText amount={item.subtotal.amount} size="sm" className="font-bold" />
                   </li>
                 ))
               )}
@@ -142,19 +142,21 @@ export const OrderDetail: React.FC = () => {
             <dl className="bg-[var(--color-surface-subtle)] p-4 rounded-xl space-y-2 border border-[var(--color-border)] text-sm">
               <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.subtotal')}</dt>
-                <dd className="whitespace-nowrap">{order.subtotal.formatted}</dd>
+                <dd><MoneyText amount={order.subtotal.amount} size="sm" /></dd>
               </div>
               <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.tax')}</dt>
-                <dd className="whitespace-nowrap">{order.tax.formatted}</dd>
+                <dd><MoneyText amount={order.tax.amount} size="sm" /></dd>
               </div>
               <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.shipping')}</dt>
-                <dd className="whitespace-nowrap">{order.shipping.formatted}</dd>
+                <dd><MoneyText amount={order.shipping.amount} size="sm" /></dd>
               </div>
               <div className="flex justify-between gap-3 text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
                 <dt>{t('ordersUi.detail.total')}</dt>
-                <dd className="text-[var(--color-primary)] text-[clamp(1.05rem,2vw,1.25rem)] whitespace-nowrap">{order.total.formatted}</dd>
+                <dd className="text-[var(--color-primary)]">
+                  <MoneyText amount={order.total.amount} size="lg" className="font-bold" />
+                </dd>
               </div>
             </dl>
           </Card>

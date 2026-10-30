@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortableTableHead, IconButton, Icon } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortableTableHead, IconButton, Icon, MoneyText } from '@/shared/ui';
 import { useTableSort } from '@/shared/hooks';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
@@ -74,8 +74,8 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
                 <PaymentStatusBadge status={order.paymentStatus} />
               </div>
             </TableCell>
-            <TableCell className="text-right font-bold text-[var(--color-text)] whitespace-nowrap" title={order.total.formatted}>
-              {order.total.formatted}
+            <TableCell className="text-right font-bold text-[var(--color-text)]">
+              <MoneyText amount={order.total.amount} size="sm" className="font-bold" />
             </TableCell>
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">

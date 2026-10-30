@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { formatCurrencyCOP } from '@/shared/i18n/formatters';
+import { MoneyText } from '../../molecules/MoneyText';
 
 export interface OrderSummaryItem {
   id: string;
@@ -61,22 +61,22 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
                   {t('storefront.checkout.summaryQuantity', { count: item.quantity })}
                 </span>
               </span>
-              <span className="font-semibold shrink-0">{formatCurrencyCOP(item.totalPriceCop)}</span>
+              <MoneyText amount={item.totalPriceCop} size="sm" className="shrink-0 font-semibold" />
             </li>
           ))}
         </ul>
         <dl className="space-y-1 text-sm border-t border-[var(--color-border)] pt-3">
           <div className="flex justify-between">
             <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTaxes')}</dt>
-            <dd>{formatCurrencyCOP(taxAmountCop)}</dd>
+            <dd><MoneyText amount={taxAmountCop} size="sm" /></dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryShipping')}</dt>
-            <dd>{formatCurrencyCOP(shippingCostCop)}</dd>
+            <dd><MoneyText amount={shippingCostCop} size="sm" /></dd>
           </div>
           <div className="flex justify-between text-base font-bold">
             <dt>{t('storefront.checkout.summaryTotal')}</dt>
-            <dd>{formatCurrencyCOP(totalCop)}</dd>
+            <dd><MoneyText amount={totalCop} size="md" className="font-bold" /></dd>
           </div>
         </dl>
       </section>

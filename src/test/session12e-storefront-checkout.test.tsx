@@ -119,7 +119,8 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       const expectedTotal = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(cartTotal + 12000).replace(/\s/g, ' ');
       await waitFor(() => {
         const summary = screen.getByRole('complementary');
-        expect(within(summary).getAllByText(expectedTotal).length).toBeGreaterThan(0);
+        // MoneyText aísla el símbolo y la cifra; el valor exacto vive en el title.
+        expect(within(summary).getAllByTitle(expectedTotal).length).toBeGreaterThan(0);
       });
 
       fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
