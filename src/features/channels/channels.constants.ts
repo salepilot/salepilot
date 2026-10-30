@@ -35,10 +35,10 @@ export const PLAN_LIMIT_CODE = 'plan_limit_reached';
 export const EMPTY_CONNECT_ERROR = 'empty_connect_session';
 
 export const CHANNEL_OPTIONS = [
-  { id: CHANNEL_TYPES.whatsapp, label: 'settings.wizard.whatsappBusinessApi', color: 'text-green-600 bg-green-50' },
-  { id: CHANNEL_TYPES.instagram, label: 'settings.wizard.instagramDirect', color: 'text-pink-600 bg-pink-50' },
-  { id: CHANNEL_TYPES.messenger, label: 'settings.wizard.facebookMessenger', color: 'text-blue-600 bg-blue-50' },
-  { id: CHANNEL_TYPES.webchat, label: 'settings.wizard.webchatWidget', color: 'text-indigo-600 bg-indigo-50' },
+  { id: CHANNEL_TYPES.whatsapp, label: 'settings.wizard.whatsappBusinessApi', color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
+  { id: CHANNEL_TYPES.instagram, label: 'settings.wizard.instagramDirect', color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
+  { id: CHANNEL_TYPES.messenger, label: 'settings.wizard.facebookMessenger', color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
+  { id: CHANNEL_TYPES.webchat, label: 'settings.wizard.webchatWidget', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
 ] as const;
 
 

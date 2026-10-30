@@ -52,11 +52,11 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const renderProviderIcon = () => {
     switch (integration.provider) {
       case 'shopify':
-        return <Icon name="ShoppingBag" size={20} className="text-emerald-600" />;
+        return <Icon name="ShoppingBag" size={20} className="text-[var(--color-success-text)]" />;
       case 'woocommerce':
-        return <Icon name="ShoppingBag" size={20} className="text-purple-600" />;
+        return <Icon name="ShoppingBag" size={20} className="text-[var(--color-primary)]" />;
       case 'custom_webhook':
-        return <Icon name="Database" size={20} className="text-indigo-600" />;
+        return <Icon name="Database" size={20} className="text-[var(--color-info-text)]" />;
     }
   };
 
@@ -90,38 +90,35 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   };
 
   return (
-    <Card className="p-5 space-y-4 shadow-xs hover:border-[var(--color-border)] transition-all">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-            {renderProviderIcon()}
-          </div>
-          <div>
-            <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight">{integration.name}</h3>
-            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
-              {t(PROVIDER_LABELS[integration.provider])}
-            </p>
-          </div>
+    <Card className="p-5 space-y-4 h-full">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+          {renderProviderIcon()}
         </div>
-        <div className="shrink-0">{renderStatusBadge()}</div>
+        <div className="min-w-0">
+          <h2 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{integration.name}</h2>
+          <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
+            {t(PROVIDER_LABELS[integration.provider])}
+          </p>
+        </div>
       </div>
 
+      <div>{renderStatusBadge()}</div>
+
       {integration.status === INTEGRATION_STATUSES.syncError && (
-        <div className="p-3 bg-[var(--color-danger-bg)] border border-red-200 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
+        <div className="p-3 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/20 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
           <Icon name="TriangleAlert" size={15} className="text-[var(--color-danger)] shrink-0" />
           <span>{t('settings.integrationCard.syncFailure')}</span>
         </div>
       )}
 
-      <div className="p-3 bg-[var(--color-surface-subtle)]/80 rounded-xl flex items-center justify-between text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
+      <div className="p-3 bg-[var(--color-surface-subtle)]/80 rounded-xl flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
         <span className="flex items-center gap-1.5">
           <Icon name="Clock" size={13} className="text-[var(--color-text-subtle)]" />
           <span>{t('settings.integrationCard.lastSync')}</span>
         </span>
-        <span className="font-medium text-[var(--color-text)]">
-          {integration.lastSyncAt
-            ? formatDateTime(integration.lastSyncAt)
-            : t('settings.integrationCard.pending')}
+        <span className="whitespace-nowrap font-medium text-[var(--color-text)]">
+          {integration.lastSyncAt ? formatDateTime(integration.lastSyncAt) : t('settings.integrationCard.pending')}
         </span>
       </div>
 
@@ -135,9 +132,9 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 size="sm"
                 onClick={() => setShowConfirmDisconnect(true)}
                 disabled={isActionLoading || isSyncing}
-                className="text-xs py-1.5 text-red-700 border-red-200 hover:bg-[var(--color-danger-bg)]"
+                className="text-xs py-1.5 text-[var(--color-danger-text)] border-[var(--color-danger)]/30 hover:bg-[var(--color-danger-bg)]"
               >
-                <Icon name="Unplug" size={13} className="mr-1" />
+                <Icon name="Unplug" size={13} />
                 <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
             )}
@@ -163,7 +160,8 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             disabled={readOnly}
             className="text-xs py-1.5"
           >
-            {t('settings.integrationCard.connect')}
+            <Icon name="Plug" size={13} />
+            <span>{t('settings.integrationCard.connect')}</span>
           </Button>
         )}
       </div>
@@ -182,14 +180,15 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             {t('settings.integrationCard.confirmImpact')}
           </p>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setShowConfirmDisconnect(false)}
             >
-              {t('common.cancel')}
+              <Icon name="X" size={13} />
+              <span>{t('common.cancel')}</span>
             </Button>
             <Button
               type="button"
@@ -198,7 +197,8 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
               isLoading={isActionLoading}
               onClick={handleDisconnectConfirm}
             >
-              {t('settings.integrationCard.disconnect')}
+              <Icon name="Unplug" size={13} />
+              <span>{t('settings.integrationCard.disconnect')}</span>
             </Button>
           </div>
         </div>

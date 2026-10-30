@@ -13,6 +13,8 @@ export interface EmptyStateProps {
   description?: string;
   icon?: React.ReactNode;
   actionLabel?: string;
+  /** Icono de la acción principal (la regla del proyecto no admite botones solo con texto). */
+  actionIcon?: React.ReactNode;
   onAction?: () => void;
   className?: string;
   /** Nivel del título; `h1` cuando el estado vacío es toda la página. */
@@ -26,6 +28,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   icon,
   actionLabel,
+  actionIcon,
   onAction,
   className = '',
   headingLevel = EMPTY_STATE_HEADING.h3,
@@ -58,7 +61,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       )}
       {actionLabel && onAction && (
         <Button variant="primary" size="sm" onClick={onAction}>
-          {actionLabel}
+          {actionIcon}
+          <span>{actionLabel}</span>
         </Button>
       )}
     </div>

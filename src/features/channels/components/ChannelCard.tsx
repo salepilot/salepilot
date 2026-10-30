@@ -14,9 +14,9 @@ interface ChannelCardProps {
 
 const CHANNEL_COLORS = {
   whatsapp: 'text-[var(--color-success-text)]',
-  instagram: 'text-pink-600',
-  messenger: 'text-[var(--color-primary)]',
-  web_chat: 'text-indigo-600',
+  instagram: 'text-[var(--color-primary)]',
+  messenger: 'text-[var(--color-info-text)]',
+  web_chat: 'text-[var(--color-warning-text)]',
 } as const;
 
 export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatus, isUpdating = false, readOnly = false }) => {
@@ -49,26 +49,23 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatu
   const maskedAccount = channel.phoneNumber ? `•••• •••• ${channel.phoneNumber.slice(-4)}` : t('settings.connect.accountUnknown');
 
   return (
-    <Card className="p-5 space-y-4 hover:border-[var(--color-border-strong)] transition-all">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-            <ChannelTypeIcon type={channel.type} size={20} className={color} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{channel.name}</h3>
-            <p className="text-xs font-mono text-[var(--color-text-muted)]">{maskedAccount}</p>
-          </div>
+    <Card className="p-5 space-y-4 h-full">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+          <ChannelTypeIcon type={channel.type} size={20} className={color} />
         </div>
-        <div className="shrink-0">{renderStatusBadge()}</div>
+        <div className="min-w-0">
+          <h2 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{channel.name}</h2>
+          <p className="text-xs font-mono text-[var(--color-text-muted)] truncate">{maskedAccount}</p>
+        </div>
       </div>
 
-      <div className="p-3 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-between text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
+      <div>{renderStatusBadge()}</div>
+
+      <div className="p-3 bg-[var(--color-surface-subtle)] rounded-xl flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
         <span>{t('settings.channelCard.lastSync')}</span>
-        <span className="font-medium text-[var(--color-text)]">
-          {channel.lastSyncAt
-            ? formatDateTime(channel.lastSyncAt, { dateStyle: undefined, timeStyle: 'short' })
-            : t('settings.channelCard.neverSynced')}
+        <span className="whitespace-nowrap font-medium text-[var(--color-text)]">
+          {channel.lastSyncAt ? formatDateTime(channel.lastSyncAt) : t('settings.channelCard.neverSynced')}
         </span>
       </div>
 

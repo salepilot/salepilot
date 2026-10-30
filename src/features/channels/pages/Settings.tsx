@@ -1,10 +1,13 @@
-/* eslint-disable i18next/no-literal-string */
+/* eslint-disable i18next/no-literal-string -- claves de persistencia de la pestaña, no texto visible */
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
-import { useTranslation } from '@/shared/i18n';
-import { Button, Card, Skeleton, ErrorState, Toast, Tabs, type TabItem, Icon } from '@/shared/ui';
+import { t as translate, useTranslation } from '@/shared/i18n';
+import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, useToast } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { can } from '@/shared/permissions';
+import { withRequestId } from '@/shared/api/errors';
+import type { TranslationKey } from '@/shared/i18n/types';
 import {
   useChannelsList,
   useIntegrationsList,
@@ -17,25 +20,16 @@ import { IntegrationCard } from '../components/IntegrationCard';
 import { ConnectChannelDialog } from '../components/ConnectChannelDialog';
 import { CHANNEL_TABS, CONNECT_RESULT_PARAMS } from '../channels.constants';
 
-type SettingsToast = { title: string; variant: 'success' | 'danger' };
-
-const toastFromReturn = (params: URLSearchParams, translate: (key: 'settings.connect.connectedResult' | 'settings.connect.errorResult') => string): SettingsToast | null => {
-  if (params.get(CONNECT_RESULT_PARAMS.connected)) return { title: translate('settings.connect.connectedResult'), variant: 'success' };
-  if (params.get(CONNECT_RESULT_PARAMS.error)) return { title: translate('settings.connect.errorResult'), variant: 'danger' };
-  return null;
-};
-
-const getErrorMessage = (error: unknown, fallback: string): string => (error instanceof Error ? error.message : fallback);
+const SKELETON_CARDS = 4;
 
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useSession();
+  const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const [isConnectOpen, setIsConnectOpen] = useState(false);
-  // Al volver del proveedor (carga completa de la página) el resultado viene en la URL.
-  const [toast, setToast] = useState<SettingsToast | null>(() => toastFromReturn(searchParams, t));
+  const returnToastShown = useRef(false);
 
   const channelsQuery = useChannelsList();
   const integrationsQuery = useIntegrationsList();
@@ -47,36 +41,42 @@ export const Settings: React.FC = () => {
   const syncMutation = useSyncIntegration();
   const disconnectMutation = useDisconnectIntegration();
 
-  // Sin rol conocido no se concede nada: solo owner y admin pueden modificar.
-  const currentRole = user?.role;
-  const isReadOnly = currentRole !== 'owner' && currentRole !== 'admin';
+  // Sin rol conocido no se concede nada: el servidor valida el permiso real.
+  const isReadOnly = !can(user?.role, 'channels:write');
 
-  // Se limpian los parámetros de retorno y, si se conectó un canal, se actualiza la lista.
+  // Se limpian los parámetros de retorno y se avisa del resultado que devolvió el proveedor.
   useEffect(() => {
     const connectedId = searchParams.get(CONNECT_RESULT_PARAMS.connected);
     const errorCode = searchParams.get(CONNECT_RESULT_PARAMS.error);
     if (!connectedId && !errorCode) return;
-    if (connectedId) void refetchChannels();
+
+    if (!returnToastShown.current) {
+      returnToastShown.current = true;
+      if (connectedId) {
+        showSuccess(t('settings.connect.connectedResult'));
+        void refetchChannels();
+      } else {
+        showError(t('settings.connect.errorResult'));
+      }
+    }
+
     const cleaned = new URLSearchParams(searchParams);
     cleaned.delete(CONNECT_RESULT_PARAMS.connected);
     cleaned.delete(CONNECT_RESULT_PARAMS.error);
     setSearchParams(cleaned, { replace: true });
-  }, [searchParams, setSearchParams, refetchChannels]);
-
-  useEffect(() => {
-    if (!channelsQuery.isLoading && !integrationsQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
-  }, [channelsQuery.isLoading, integrationsQuery.isLoading]);
+  }, [searchParams, setSearchParams, refetchChannels, showSuccess, showError, t]);
 
   const handleToggleChannel = async (id: string, newStatus: 'active' | 'inactive') => {
     if (isReadOnly) return;
     try {
       await toggleMutation.mutateAsync({ id, newStatus });
-      setToast({
-        title: t('settings.channelToggleSuccess', { status: newStatus === 'active' ? t('common.active') : t('common.inactive') }),
-        variant: 'success',
-      });
+      showSuccess(
+        t('settings.channelToggleSuccess', {
+          status: newStatus === 'active' ? t('common.active') : t('common.inactive'),
+        }),
+      );
     } catch (error: unknown) {
-      setToast({ title: getErrorMessage(error, t('settings.channelToggleError')), variant: 'danger' });
+      showError(withRequestId(t('settings.channelToggleError'), error, t('errors.requestId')));
     }
   };
 
@@ -84,9 +84,9 @@ export const Settings: React.FC = () => {
     if (isReadOnly) return;
     try {
       await syncMutation.mutateAsync(id);
-      setToast({ title: t('settings.syncSuccess'), variant: 'success' });
+      showSuccess(t('settings.syncSuccess'));
     } catch (error: unknown) {
-      setToast({ title: getErrorMessage(error, t('settings.syncError')), variant: 'danger' });
+      showError(withRequestId(t('settings.syncError'), error, t('errors.requestId')));
     }
   };
 
@@ -94,23 +94,29 @@ export const Settings: React.FC = () => {
     if (isReadOnly) return;
     try {
       await disconnectMutation.mutateAsync(id);
-      setToast({ title: t('settings.disconnectSuccess'), variant: 'success' });
+      showSuccess(t('settings.disconnectSuccess'));
     } catch (error: unknown) {
-      setToast({ title: getErrorMessage(error, t('settings.disconnectError')), variant: 'danger' });
+      showError(withRequestId(t('settings.disconnectError'), error, t('errors.requestId')));
     }
   };
 
   const heading = (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
+        <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
+          <Icon name="Cable" size={24} className="text-[var(--color-primary)]" />
           <span>{t('settings.managementTitle')}</span>
         </h1>
         <p className="text-xs text-[var(--color-text-muted)]">{t('settings.managementSubtitle')}</p>
       </div>
 
       {!isReadOnly && (
-        <Button type="button" variant="primary" onClick={() => setIsConnectOpen(true)} className="w-full sm:w-auto text-xs gap-1.5">
+        <Button
+          type="button"
+          variant="primary"
+          onClick={() => setIsConnectOpen(true)}
+          className="w-full sm:w-auto text-xs gap-1.5"
+        >
           <Icon name="Plus" size={16} />
           <span>{t('settings.connectChannel')}</span>
         </Button>
@@ -120,12 +126,13 @@ export const Settings: React.FC = () => {
 
   if (channelsQuery.isLoading || integrationsQuery.isLoading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto pb-20" role="status" aria-busy="true">
+      <div className="space-y-6 pb-20" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
         <div className={RESPONSIVE_GRID.entity}>
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
+          {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+            <Skeleton key={index} className="h-44 w-full rounded-2xl" />
+          ))}
         </div>
       </div>
     );
@@ -133,7 +140,8 @@ export const Settings: React.FC = () => {
 
   if (channelsQuery.isError || integrationsQuery.isError) {
     return (
-      <div className="max-w-2xl mx-auto py-12">
+      <div className="space-y-6 pb-20">
+        {heading}
         <ErrorState
           error={channelsQuery.error ?? integrationsQuery.error}
           title={t('settings.loadError')}
@@ -153,29 +161,32 @@ export const Settings: React.FC = () => {
       label: t('settings.tabChannels'),
       content: (
         <div className="space-y-4">
-          <div className={RESPONSIVE_GRID.entity}>
-            {channels.map((channel) => (
-              <ChannelCard
-                key={channel.id}
-                channel={channel}
-                onToggleStatus={(id, status) => void handleToggleChannel(id, status)}
-                isUpdating={toggleMutation.isPending}
-                readOnly={isReadOnly}
-              />
-            ))}
-          </div>
-
-          {channels.length === 0 && (
-            <Card className="p-8 text-center space-y-3">
-              <Icon name="Radio" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
-              <h2 className="font-bold text-sm text-[var(--color-text)]">{t('settings.noChannelsTitle')}</h2>
-              <p className="text-xs text-[var(--color-text-muted)] max-w-xs mx-auto">{t('settings.noChannelsDesc')}</p>
-              {!isReadOnly && (
-                <Button type="button" variant="primary" size="sm" onClick={() => setIsConnectOpen(true)} className="text-xs">
-                  {t('settings.connectFirstChannel')}
-                </Button>
-              )}
-            </Card>
+          {channels.length > 0 ? (
+            <div className={RESPONSIVE_GRID.entity}>
+              {channels.map((channel) => (
+                <ChannelCard
+                  key={channel.id}
+                  channel={channel}
+                  onToggleStatus={(id, status) => void handleToggleChannel(id, status)}
+                  isUpdating={toggleMutation.isPending && toggleMutation.variables?.id === channel.id}
+                  readOnly={isReadOnly}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Icon name="Radio" size={24} />}
+              headingLevel="h2"
+              title={t('settings.noChannelsTitle')}
+              description={t('settings.noChannelsDesc')}
+              {...(!isReadOnly
+                ? {
+                    actionLabel: t('settings.connectFirstChannel'),
+                    actionIcon: <Icon name="Plus" size={14} />,
+                    onAction: () => setIsConnectOpen(true),
+                  }
+                : {})}
+            />
           )}
         </div>
       ),
@@ -185,25 +196,26 @@ export const Settings: React.FC = () => {
       label: t('settings.tabIntegrations'),
       content: (
         <div className="space-y-4">
-          <div className={RESPONSIVE_GRID.entity}>
-            {integrations.map((integration) => (
-              <IntegrationCard
-                key={integration.id}
-                integration={integration}
-                onSync={handleSyncIntegration}
-                onDisconnect={handleDisconnectIntegration}
-                isSyncing={syncMutation.isPending}
-                readOnly={isReadOnly}
-              />
-            ))}
-          </div>
-
-          {integrations.length === 0 && (
-            <Card className="p-8 text-center space-y-3">
-              <Icon name="Unplug" size={32} className="mx-auto text-[var(--color-text-subtle)]" />
-              <h2 className="font-bold text-sm text-[var(--color-text)]">{t('settings.noIntegrationsTitle')}</h2>
-              <p className="text-xs text-[var(--color-text-muted)]">{t('settings.noIntegrationsDesc')}</p>
-            </Card>
+          {integrations.length > 0 ? (
+            <div className={RESPONSIVE_GRID.entity}>
+              {integrations.map((integration) => (
+                <IntegrationCard
+                  key={integration.id}
+                  integration={integration}
+                  onSync={handleSyncIntegration}
+                  onDisconnect={handleDisconnectIntegration}
+                  isSyncing={syncMutation.isPending && syncMutation.variables === integration.id}
+                  readOnly={isReadOnly}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Icon name="Unplug" size={24} />}
+              headingLevel="h2"
+              title={t('settings.noIntegrationsTitle')}
+              description={t('settings.noIntegrationsDesc')}
+            />
           )}
         </div>
       ),
@@ -211,15 +223,16 @@ export const Settings: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-24">
-      {toast && <Toast title={toast.title} variant={toast.variant} onClose={() => setToast(null)} />}
-
+    <div className="space-y-6 pb-24">
       {heading}
 
       {isReadOnly && (
-        <div role="note" className="p-3 bg-[var(--color-info-bg)] border border-[var(--color-info)] rounded-xl flex items-center gap-2 text-xs text-[var(--color-info-text)]">
+        <div
+          role="note"
+          className="p-3 bg-[var(--color-info-bg)] border border-[var(--color-info)] rounded-xl flex items-center gap-2 text-xs text-[var(--color-info-text)]"
+        >
           <Icon name="UserCheck" size={16} className="shrink-0" />
-          <span>{t('settings.readOnlyMode', { role: currentRole ?? t('common.role') })}</span>
+          <span>{t('settings.readOnlyMode', { role: currentRoleLabel(user?.role) })}</span>
         </div>
       )}
 
@@ -228,4 +241,17 @@ export const Settings: React.FC = () => {
       <ConnectChannelDialog isOpen={isConnectOpen} onClose={() => setIsConnectOpen(false)} />
     </div>
   );
+};
+
+const ROLE_LABELS: Record<string, TranslationKey> = {
+  owner: 'layout.roles.owner',
+  admin: 'layout.roles.admin',
+  agent: 'layout.roles.agent',
+  manager: 'layout.roles.manager',
+  viewer: 'layout.roles.viewer',
+};
+
+const currentRoleLabel = (role: string | undefined): string => {
+  const key = role ? ROLE_LABELS[role] : undefined;
+  return key ? translate(key) : translate('common.role');
 };

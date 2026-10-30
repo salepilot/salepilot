@@ -195,6 +195,7 @@ export const Contacts: React.FC = () => {
             description={t('contacts.emptySearchDesc')}
             headingLevel="h2"
             actionLabel={t('contacts.emptySearchAction')}
+            actionIcon={<Icon name="List" size={14} />}
             onAction={clearSearch}
           />
         ) : (
@@ -203,7 +204,11 @@ export const Contacts: React.FC = () => {
             description={t('contacts.emptyDesc')}
             headingLevel="h2"
             {...(canConnectChannel
-              ? { actionLabel: t('contacts.emptyAction'), onAction: () => navigate(panelPath.channels()) }
+              ? {
+                  actionLabel: t('contacts.emptyAction'),
+                  actionIcon: <Icon name="Plug" size={14} />,
+                  onAction: () => navigate(panelPath.channels()),
+                }
               : {})}
           />
         )

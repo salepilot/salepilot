@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -11,6 +12,7 @@ import { ConnectChannelDialog } from '@/features/channels/components/ConnectChan
 import { IntegrationCard } from '@/features/channels/components/IntegrationCard';
 import { Settings } from '@/features/channels/pages/Settings';
 import { ThemeProvider } from '@/shared/theme';
+import { ToastProvider } from '@/shared/ui';
 import { redirectToProvider } from '@/features/channels/channels.constants';
 import type { ChannelViewModel, IntegrationViewModel } from '@/features/channels/api/mappers';
 
@@ -46,7 +48,9 @@ const renderWithProviders = (ui: React.ReactElement, path = '/channels') => {
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>,
   );
@@ -195,6 +199,27 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       renderWithProviders(<Settings />);
       expect(await screen.findByText(/req_ch_7/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+    });
+
+    it('shows the request id when a channel cannot be updated', async () => {
+      server.use(
+        http.patch('/api/v1/channels/:id', () =>
+          HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_ch_9' }, { status: 500 }),
+        ),
+      );
+      renderWithProviders(<Settings />);
+      const toggle = await screen.findByRole('switch', { name: /whatsapp business principal/i });
+      fireEvent.click(toggle);
+
+      expect(await screen.findByText(/req_ch_9/)).toBeInTheDocument();
+      expect(db.channels.find((channel) => channel.id === 'ch_whatsapp')?.status).toBe('connected');
+    });
+
+    it('has no detectable accessibility violations on the channels screen', async () => {
+      const { container } = renderWithProviders(<Settings />);
+      await screen.findByRole('switch', { name: /whatsapp business principal/i });
+      const results = await axe(container);
+      expect(results.violations).toEqual([]);
     });
   });
 });
