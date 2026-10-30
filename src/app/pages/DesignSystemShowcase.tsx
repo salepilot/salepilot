@@ -8,15 +8,18 @@ import {
   CardTitle,
   FormField,
   Icon,
+  IconButton,
   Input,
   PageShell,
   Select,
+  SegmentedControl,
   Tabs,
   useToast,
 } from '@/shared/ui';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import { useTranslation } from '@/shared/i18n';
-import { DS_SAMPLE, DS_TAB_IDS, DS_TENANT_FONT_OPTIONS } from './designSystemShowcase.constants';
+import { panelPath } from '@/shared/navigation';
+import { DS_LAB_STATE, DS_PREVIEW_FULL, DS_PREVIEW_PARAMS, DS_PREVIEW_WIDTHS, DS_SAMPLE, DS_TAB_IDS, DS_TENANT_FONT_OPTIONS } from './designSystemShowcase.constants';
 import { DesignSystemAtomsTab } from './designSystem/DesignSystemAtomsTab';
 import { DesignSystemMoleculesTab } from './designSystem/DesignSystemMoleculesTab';
 import { DesignSystemCommerceTab } from './designSystem/DesignSystemCommerceTab';
@@ -29,6 +32,27 @@ export const DesignSystemShowcase: React.FC = () => {
   const { showSuccess } = useToast();
 
   const [activeTab, setActiveTab] = useState<string>(DS_TAB_IDS.atoms);
+  // Banco de pruebas: el ancho se emula con un iframe porque los breakpoints responden al ancho de la ventana, no del contenedor.
+  const [previewWidth, setPreviewWidth] = useState<string>(DS_PREVIEW_FULL);
+  const [forceDisabled, setForceDisabled] = useState(false);
+  const isFramed = previewWidth !== DS_PREVIEW_FULL;
+  const previewSrc = `${panelPath.designSystemPreview()}?${new URLSearchParams({
+    [DS_PREVIEW_PARAMS.tab]: activeTab,
+    [DS_PREVIEW_PARAMS.disabled]: String(forceDisabled),
+  }).toString()}`;
+  const widthOptions = [
+    { value: DS_PREVIEW_FULL, label: t('designSystem.lab.widthFull') },
+    ...DS_PREVIEW_WIDTHS.map((width) => ({ value: String(width), label: t('designSystem.lab.widthPx', { width }) })),
+  ];
+  const stateOptions = [
+    { value: DS_LAB_STATE.normal, label: t('designSystem.lab.stateNormal') },
+    { value: DS_LAB_STATE.disabled, label: t('designSystem.lab.stateDisabled') },
+  ];
+  const resetLab = () => {
+    setPreviewWidth(DS_PREVIEW_FULL);
+    setForceDisabled(false);
+  };
+  const tabBody = (content: React.ReactNode) => (isFramed ? null : <fieldset disabled={forceDisabled} className="contents">{content}</fieldset>);
 
   const [tenantHexInput, setTenantHexInput] = useState(primaryColor);
   const [tenantLogoInput, setTenantLogoInput] = useState(logo || '');
@@ -124,6 +148,27 @@ export const DesignSystemShowcase: React.FC = () => {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Icon name="SlidersHorizontal" className="w-5 h-5 text-[var(--color-primary)]" />
+              <span>{t('designSystem.lab.title')}</span>
+            </CardTitle>
+            <CardDescription>{t('designSystem.lab.description')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-4">
+            <SegmentedControl options={widthOptions} value={previewWidth} onChange={setPreviewWidth} label={t('designSystem.lab.widthLabel')} semantics="pressed" />
+            <SegmentedControl
+              options={stateOptions}
+              value={forceDisabled ? DS_LAB_STATE.disabled : DS_LAB_STATE.normal}
+              onChange={(value) => setForceDisabled(value === DS_LAB_STATE.disabled)}
+              label={t('designSystem.lab.stateLabel')}
+              semantics="pressed"
+            />
+            <IconButton aria-label={t('designSystem.lab.reset')} variant="outline" icon={<Icon name="RotateCcw" size={16} />} onClick={resetLab} />
+          </CardContent>
+        </Card>
+
         {/* Main Tabs Navigation */}
         <Tabs
           activeTabId={activeTab}
@@ -132,30 +177,41 @@ export const DesignSystemShowcase: React.FC = () => {
             {
               id: DS_TAB_IDS.atoms,
               label: t('designSystem.tabs.atoms'),
-              content: <DesignSystemAtomsTab />,
+              content: tabBody(<DesignSystemAtomsTab />),
             },
             {
               id: DS_TAB_IDS.molecules,
               label: t('designSystem.tabs.molecules'),
-              content: <DesignSystemMoleculesTab />,
+              content: tabBody(<DesignSystemMoleculesTab />),
             },
             {
               id: DS_TAB_IDS.commerce,
               label: t('designSystem.tabs.commerce'),
-              content: <DesignSystemCommerceTab />,
+              content: tabBody(<DesignSystemCommerceTab />),
             },
             {
               id: DS_TAB_IDS.organisms,
               label: t('designSystem.tabs.organisms'),
-              content: <DesignSystemOrganismsTab />,
+              content: tabBody(<DesignSystemOrganismsTab />),
             },
             {
               id: DS_TAB_IDS.inventory,
               label: t('designSystem.tabs.inventory'),
-              content: <DesignSystemInventoryTab />,
+              content: tabBody(<DesignSystemInventoryTab />),
             },
           ]}
         />
+
+        {isFramed && (
+          <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-2">
+            <iframe
+              title={t('designSystem.lab.frameTitle', { width: previewWidth })}
+              src={previewSrc}
+              width={Number(previewWidth)}
+              className="mx-auto block h-[70vh] max-w-none rounded-lg border-0 bg-[var(--color-background)]"
+            />
+          </div>
+        )}
       </div>
     </PageShell>
   );

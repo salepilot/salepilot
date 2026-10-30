@@ -12,6 +12,7 @@
 > **Última actualización:** 2026-10-30. Rama `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
 > **Siguiente paso:** auditar `Catalog`, luego `Bots` y `BotConfigDetail`. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)

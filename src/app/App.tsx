@@ -61,6 +61,7 @@ const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage
 const TermsPage = lazy(() => import('./pages').then((m) => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages').then((m) => ({ default: m.PrivacyPage })));
 const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default: m.AppHealth })));
+const DesignSystemPreview = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemPreview })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
 const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
@@ -129,6 +130,7 @@ export const panelRoutes = createRoutesFromElements(
 
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
     <Route path="/landing" element={<PanelEntryRoute />} />
+    {isDevelopmentMode && <Route path={PANEL_PATHS.designSystemPreview} element={<DesignSystemPreview />} />}
 
     {/* Bienvenida: marco mínimo (solo marca y salida) porque es una tarea única; la guía de configuración vive en el panel. */}
     <Route element={<RequireAuth><OnboardingLayout /></RequireAuth>}>

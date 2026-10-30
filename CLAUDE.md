@@ -111,13 +111,20 @@ Estructura tus auditorías de la siguiente manera:
 - Estilos: sin <style> ni atributos style en HTML; se permite asignar estilos por CSSOM (prop style de
   React, element.style.setProperty) solo para valores calculados (virtualización, variables de tema).
 - Almacenamiento del navegador: solo ids opacos (cartId, checkoutId y su clave de idempotencia,
-  conversationId) con caducidad; nunca datos personales, borradores de mensajes, tokens,
+  conversationId) con caducidad, y el modo de tema (`app_theme_mode`); nunca datos personales, borradores de mensajes, tokens,
   entitlements ni estado de suscripción. Única excepción: el panel de escenarios del mock (solo
   `npm run dev`, sessionStorage, clave `salepilot.mock.scenarios.v1`) guarda la configuración de escenarios
   (banderas de red, overrides, plan simulado) y si su disparador está contraído, nunca datos de personas,
   tokens ni la base simulada.
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
+- Tema del panel: claro (por defecto), oscuro y automático, con tokens semánticos; ambos se diseñan y prueban (el
+  oscuro no es una inversión de colores). La tienda tiene su propio tema por negocio y no altera el del panel.
+  Identidad visual: Light SaaS profesional sobre los tokens vigentes; no se inventan colores de marca.
+- Herramientas de desarrollo (catálogo `/ui`, su vista previa y el panel de escenarios del mock): solo con
+  `isDevelopmentMode`, nunca con otra detección; no existen en pruebas de producción ni en la tienda. Todo
+  componente nuevo de `shared/ui` entra al inventario y al catálogo con los mismos componentes reales (sin
+  copias de demostración). El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
   futuras y las que dependen de banderas, DEBEN verse para control de desarrollo; las no disponibles
   salen desactivadas y marcadas «Solo desarrollo». Las banderas VITE_* sin valor se encienden en

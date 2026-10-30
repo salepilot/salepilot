@@ -2846,6 +2846,19 @@ export const esCO = {
     privacy: 'Política de Tratamiento de Datos',
   },
   designSystem: {
+    lab: {
+      title: 'Banco de pruebas',
+      description: 'Solo desarrollo. Ve los componentes con el ancho real de pantalla y fuerza el estado deshabilitado.',
+      widthLabel: 'Ancho de pantalla',
+      widthFull: 'Completo',
+      widthPx: '{{width}} px',
+      stateLabel: 'Estado',
+      stateNormal: 'Normal',
+      stateDisabled: 'Deshabilitado',
+      reset: 'Restablecer banco de pruebas',
+      frameTitle: 'Vista previa del catálogo a {{width}} px',
+      previewTitle: 'Vista previa de componentes',
+    },
     page: {
       title: 'Catálogo del Sistema de Diseño',
       description: 'Documentación interactiva de tokens, componentes, estados, accesibilidad y personalización por tenant.',

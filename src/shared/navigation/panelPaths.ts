@@ -42,6 +42,8 @@ export const PANEL_ROUTE = {
   help: 'help',
   health: 'health',
   designSystem: 'ui',
+  /** Solo desarrollo: los componentes sin el marco del panel, para verlos con el ancho real de pantalla (iframe). */
+  designSystemPreview: 'ui/preview',
   notFound: '*',
 } as const;
 
@@ -71,6 +73,7 @@ export const panelPath = {
   help: (): string => fillPath(PANEL_ROUTE.help),
   health: (): string => fillPath(PANEL_ROUTE.health),
   designSystem: (): string => fillPath(PANEL_ROUTE.designSystem),
+  designSystemPreview: (): string => fillPath(PANEL_ROUTE.designSystemPreview),
 } as const;
 
 export const authPath = {
