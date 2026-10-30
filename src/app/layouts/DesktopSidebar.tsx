@@ -2,6 +2,8 @@ import { panelPath } from '@/shared/navigation';
 import { BrandLogo, Icon, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { isNavItemActive, NAV_GROUPS } from './navigation';
+import { isDevelopmentMode } from '@/shared/config/env';
+import { SidebarDevPanelButton } from './SidebarDevPanelButton';
 import { SidebarLink } from './SidebarLink';
 import { useNavBadges } from './useNavBadges';
 import { useVisibleNavItems } from './useVisibleNavItems';
@@ -105,6 +107,13 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
           );
         })}
       </nav>
+
+      {/* Fuera del scroll de la lista: siempre a la vista, igual que el pie de suscripción. */}
+      {isDevelopmentMode && (
+        <div className="shrink-0 border-t border-[var(--color-border)] px-3 py-2">
+          <SidebarDevPanelButton isOpen={isOpen} />
+        </div>
+      )}
 
       <TrialStatus variant="card" collapsed={!isOpen} />
     </aside>

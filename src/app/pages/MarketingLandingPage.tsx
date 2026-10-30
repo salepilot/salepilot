@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { hideDevPanelTrigger } from '@/shared/config/devPanel';
 import { BentoGridFeatures } from './landing/BentoGridFeatures';
 import { FaqSection } from './landing/FaqSection';
 import { FinalCtaBanner } from './landing/FinalCtaBanner';
@@ -12,6 +13,9 @@ import { WorkflowSection } from './landing/WorkflowSection';
 
 export const MarketingLandingPage = () => {
   const { t } = useTranslation();
+
+  // La página de aterrizaje no muestra el disparador del panel de desarrollo.
+  useEffect(() => hideDevPanelTrigger(), []);
 
   useEffect(() => {
     document.title = `SalePilot | ${t('marketing.heroEyebrow')}`;

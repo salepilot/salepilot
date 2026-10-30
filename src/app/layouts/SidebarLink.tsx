@@ -4,7 +4,6 @@ import type { NavItem } from './navigation';
 import { NavBadge, useBadgeView } from './NavBadge';
 import type { NavBadgeValue } from './useNavBadges';
 
-const DESCRIPTION_SEPARATOR = ' · ';
 interface SidebarLinkProps {
   item: NavItem;
   isOpen: boolean;
@@ -20,8 +19,7 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
   const badgeView = useBadgeView(badge);
 
   const label = t(item.labelKey);
-  const devOnlyLabel = item.devOnly ? t('layout.badge.devOnly') : undefined;
-  const description = [badgeView?.label, devOnlyLabel].filter(Boolean).join(DESCRIPTION_SEPARATOR);
+  const description = badgeView?.label ?? '';
   const accessibleName = description ? `${label}, ${description}` : label;
 
   const { triggerRef, triggerProps, tooltip } = useSideTooltip<HTMLAnchorElement>(accessibleName, !isOpen);
@@ -55,15 +53,7 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
         {isOpen && (
           <>
             <span className="truncate">{label}</span>
-            {devOnlyLabel && (
-              <span
-                aria-hidden="true"
-                className="ml-auto shrink-0 rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-muted)]"
-              >
-                {devOnlyLabel}
-              </span>
-            )}
-            {badgeView && !devOnlyLabel && <NavBadge view={badgeView} collapsed={false} />}
+            {badgeView && <NavBadge view={badgeView} collapsed={false} />}
           </>
         )}
       </SmartLink>

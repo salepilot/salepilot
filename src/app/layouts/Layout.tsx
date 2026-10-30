@@ -6,6 +6,7 @@ import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { isDevelopmentMode } from '@/shared/config/env';
+import { hideDevPanelTrigger, requestDevPanelToggle } from '@/shared/config/devPanel';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar, Icon, IconButton } from '@/shared/ui';
@@ -65,6 +66,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     };
   }, [isSidebarOpen]);
   /* eslint-enable i18next/no-literal-string */
+
+  // El panel tiene menú: la entrada «Panel de desarrollo» vive ahí y el disparador flotante se oculta.
+  useEffect(() => (isDevelopmentMode ? hideDevPanelTrigger() : undefined), []);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -275,11 +279,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       >
                         <Icon name="Palette" size="sm" variant="muted" />
                         <span className="min-w-0 flex-1 truncate">{t('layout.nav.designSystem')}</span>
-                        <span className="shrink-0 rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-muted)]">
-                          {t('layout.badge.devOnly')}
-                        </span>
                       </SmartLink>
                     )}
+
 
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
                       <button
@@ -349,15 +351,24 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 >
                   <Icon name={item.icon} size="md" variant="muted" className="shrink-0" />
                   <span className="text-xs font-semibold truncate">{t(item.labelKey)}</span>
-                  {item.devOnly && (
-                    <span className="ml-auto shrink-0 rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-muted)]">
-                      {t('layout.badge.devOnly')}
-                    </span>
-                  )}
                 </SmartLink>
               );
             })}
           </div>
+
+          {isDevelopmentMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreOpen(false);
+                requestDevPanelToggle();
+              }}
+              className="flex w-full items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
+            >
+              <Icon name="Cog" size="md" variant="muted" className="shrink-0" />
+              <span className="truncate">{t('layout.badge.devPanel')}</span>
+            </button>
+          )}
 
           <SetupGuideMenuLink
             onNavigate={() => setIsMoreOpen(false)}

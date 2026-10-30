@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { createPortal } from 'react-dom';
 import { Activity, Check, Cog, Copy, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X } from 'lucide-react';
 import { env, isMockingEnabled } from '@/shared/config/env';
+import { DEV_PANEL_TOGGLE_EVENT, isDevPanelTriggerHidden, subscribeDevPanelTrigger } from '@/shared/config/devPanel';
 import { queryClient } from '@/shared/api';
 import { db } from '../db';
 import {
@@ -110,6 +111,7 @@ const buildDiagnostics = (): string => {
 export const DevPanel = () => {
   const state = useSyncExternalStore(subscribeDevState, getDevStateSnapshot);
   const logEntries = useSyncExternalStore(subscribeRequestLog, getRequestLogSnapshot, getRequestLogSnapshot);
+  const isTriggerHidden = useSyncExternalStore(subscribeDevPanelTrigger, isDevPanelTriggerHidden, () => false);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('red');
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
@@ -126,8 +128,14 @@ export const DevPanel = () => {
         setOpen((value) => !value);
       }
     };
+    // Los menús del panel (barra lateral, menú de usuario, «Más») piden abrirlo con este evento.
+    const onToggleRequest = () => setOpen((value) => !value);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener(DEV_PANEL_TOGGLE_EVENT, onToggleRequest);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener(DEV_PANEL_TOGGLE_EVENT, onToggleRequest);
+    };
   }, []);
 
   // Al abrir, el foco entra al panel; al cerrar, vuelve al disparador.
@@ -257,7 +265,7 @@ export const DevPanel = () => {
           onClick={() => setOpen((value) => !value)}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-full py-1.5 pl-1 pr-3 text-xs font-bold transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
         >
-          Modo desarrollo
+          Modo Testing
           {triggerBadge}
         </button>
       ) : null}
@@ -276,9 +284,12 @@ export const DevPanel = () => {
   return (
     <>
       {/* Misma posición en toda la app: flotante abajo a la izquierda, como en las páginas públicas. */}
-      <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4 lg:left-[calc(var(--app-sidebar-width,0rem)+0.5rem)]">
-        {trigger}
-      </div>
+      {/* Donde hay menú (el panel) la entrada está en el menú y no se muestra el flotante. */}
+      {isTriggerHidden ? null : (
+        <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4 lg:left-[calc(var(--app-sidebar-width,0rem)+0.5rem)]">
+          {trigger}
+        </div>
+      )}
       {open
         ? createPortal(
             <div className="fixed inset-0 z-[2147483000] flex items-stretch justify-center sm:items-center sm:p-6">

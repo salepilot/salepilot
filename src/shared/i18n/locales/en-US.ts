@@ -401,7 +401,7 @@ export const enUS: TranslationDictionary = {
       channelsOk: 'Connected',
       ai: 'AI',
       aiActive: 'AI assistant',
-      devOnly: 'Development only',
+      devPanel: 'Developer',
     },
     planAndBilling: 'Plan and billing',
     helpCenter: 'Help center',
