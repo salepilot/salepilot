@@ -1,4 +1,4 @@
-/* eslint-disable i18next/no-literal-string -- Mock del servidor: encabezados del CSV y mensajes de validación. */
+// Mock del servidor: encabezados del CSV y mensajes de validación (la regla de textos literales ya está desactivada para src/mocks).
 import type { components } from '@/shared/api';
 import { db } from './db';
 
