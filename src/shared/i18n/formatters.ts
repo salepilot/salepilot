@@ -108,3 +108,72 @@ export function formatNumber(amount: number): string {
     maximumFractionDigits: 0,
   }).format(amount);
 }
+
+/**
+ * Cifras de tarjetas y KPIs: por encima del millón se abrevian para que nunca desborden,
+ * y siempre se conserva el valor exacto para el `title` y para lectores de pantalla.
+ */
+export interface MetricNumber {
+  /** Texto visible (abreviado si procede). */
+  display: string;
+  /** Valor exacto con separadores, sin símbolo. */
+  exact: string;
+  /** Valor exacto completo, con símbolo de moneda si aplica. */
+  exactFull: string;
+  /** Símbolo de moneda aislado (`$`), o cadena vacía. */
+  symbol: string;
+  /** true cuando `display` está abreviado. */
+  compact: boolean;
+}
+
+/** A partir de este valor la cifra se abrevia en las tarjetas. */
+export const METRIC_COMPACT_THRESHOLD = 1_000_000;
+
+const compactNumberFormat = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
+const currencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  currencyDisplay: 'narrowSymbol',
+  maximumFractionDigits: 0,
+});
+const compactCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  currencyDisplay: 'narrowSymbol',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+const CURRENCY_SYMBOL = currencyFormat.formatToParts(0).find((part) => part.type === 'currency')?.value ?? '$';
+
+const currencyAmount = (formatter: Intl.NumberFormat, value: number): string =>
+  formatter
+    .formatToParts(value)
+    .filter((part) => part.type !== 'currency')
+    .map((part) => part.value)
+    .join('')
+    .trim();
+
+/** Prepara un número para una tarjeta: abreviado si es grande y con el exacto a mano. */
+export function toMetricNumber(value: number): MetricNumber {
+  const compact = Math.abs(value) >= METRIC_COMPACT_THRESHOLD;
+  return {
+    display: compact ? compactNumberFormat.format(value) : formatNumber(value),
+    exact: formatNumber(value),
+    exactFull: formatNumber(value),
+    symbol: '',
+    compact,
+  };
+}
+
+/** Igual que `toMetricNumber` para moneda: el símbolo viaja separado de la cifra. */
+export function toMetricCurrency(value: number): MetricNumber {
+  const compact = Math.abs(value) >= METRIC_COMPACT_THRESHOLD;
+  return {
+    display: compact ? currencyAmount(compactCurrencyFormat, value) : formatNumber(value),
+    exact: formatNumber(value),
+    exactFull: `${CURRENCY_SYMBOL} ${formatNumber(value)}`,
+    symbol: CURRENCY_SYMBOL,
+    compact,
+  };
+}

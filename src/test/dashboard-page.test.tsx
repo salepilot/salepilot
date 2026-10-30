@@ -73,6 +73,26 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     await waitFor(() => expect(requested).toBe('7d'));
   });
 
+  it('abrevia una cifra de ventas grande y conserva el importe exacto', async () => {
+    server.use(
+      http.get('/api/v1/metrics/summary', () =>
+        HttpResponse.json({
+          kpis: {
+            totalConversations: { current: 10, previous: 8, changePercentage: 25 },
+            closedSales: { current: 2, previous: 2, changePercentage: 0 },
+            totalRevenueCop: { current: 4_238_000, previous: 130_000, changePercentage: 100 },
+            avgResponseTimeSeconds: { current: 30, previous: 60, changePercentage: -50 },
+          },
+          dailySeries: [],
+        }),
+      ),
+    );
+    renderAt('/');
+
+    const value = await screen.findByTitle('$ 4.238.000');
+    expect(value).toHaveTextContent(/4,2\s*M/);
+  });
+
   it('marks the selected range in the period selector', async () => {
     renderAt('/?range=90d');
     expect(await screen.findByRole('combobox', { name: /periodo de las métricas/i })).toHaveValue('90d');

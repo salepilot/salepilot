@@ -64,6 +64,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
           <KpiCard
             title={t('dashboard.metrics.totalConversations')}
             value={kpis?.totalConversations.formattedValue ?? ''}
+            metric={kpis?.totalConversations.metric}
             variation={kpis?.totalConversations.variation}
             icon={<Icon name="MessageSquare" size={24} />}
             isLoading={isLoading}
@@ -71,6 +72,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
           <KpiCard
             title={t('dashboard.metrics.closedSales')}
             value={kpis?.closedSales.formattedValue ?? ''}
+            metric={kpis?.closedSales.metric}
             variation={kpis?.closedSales.variation}
             icon={<Icon name="ShoppingCart" size={24} />}
             iconColorClass={SUCCESS_ICON_CLASS}
@@ -79,6 +81,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
           <KpiCard
             title={t('dashboard.metrics.totalRevenue')}
             value={kpis?.totalRevenueCop.formattedValue ?? ''}
+            metric={kpis?.totalRevenueCop.metric}
             variation={kpis?.totalRevenueCop.variation}
             icon={<Icon name="DollarSign" size={24} />}
             iconColorClass={SUCCESS_ICON_CLASS}
@@ -116,3 +119,4 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
     </div>
   );
 };
+

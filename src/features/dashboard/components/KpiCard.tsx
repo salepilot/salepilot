@@ -1,9 +1,11 @@
 import { StatCard, type StatTrend } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MetricNumber } from '@/shared/i18n';
 
 interface KpiCardProps {
   title: string;
   value: string | number;
+  /** Cifra compacta con valor exacto; si falta se muestra `value` tal cual. */
+  metric?: MetricNumber | undefined;
   /** Variación porcentual frente al periodo anterior. */
   variation?: number | undefined;
   /** true cuando bajar es bueno (p. ej. tiempo de respuesta): invierte el color. */
@@ -13,7 +15,7 @@ interface KpiCardProps {
   isLoading?: boolean;
 }
 
-export const KpiCard = ({ title, value, variation, lowerIsBetter = false, icon, iconColorClass, isLoading }: KpiCardProps) => {
+export const KpiCard = ({ title, value, metric, variation, lowerIsBetter = false, icon, iconColorClass, isLoading }: KpiCardProps) => {
   const { t } = useTranslation();
   const isUp = variation !== undefined && variation > 0;
   const isDown = variation !== undefined && variation < 0;
@@ -42,6 +44,7 @@ export const KpiCard = ({ title, value, variation, lowerIsBetter = false, icon, 
       layout="showcase"
       label={title}
       value={value}
+      {...(metric ? { metric } : {})}
       icon={icon}
       iconClassName={iconColorClass}
       trend={trend}

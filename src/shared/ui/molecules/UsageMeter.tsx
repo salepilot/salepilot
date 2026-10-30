@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge } from '../atoms/Badge';
 import { Icon } from '../atoms/Icon';
-import { formatNumber, useTranslation } from '@/shared/i18n';
+import { formatNumber, toMetricNumber, useTranslation } from '@/shared/i18n';
 import { USAGE_METER_TONES } from './usageMeter.styles';
 
 export type UsageMeterTone = keyof typeof USAGE_METER_TONES;
@@ -40,12 +40,21 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
 }) => {
   const { t } = useTranslation();
   const toneStyles = USAGE_METER_TONES[tone];
-  const usedText = formatNumber(used);
-  const limitText = formatNumber(limit);
-  const progressLabel = t('entitlements.meter.progress', { label, percentage, used: usedText, limit: limitText, unit });
+  // Cifras grandes abreviadas en pantalla; el valor exacto queda en el title y en la etiqueta accesible.
+  const usedMetric = toMetricNumber(used);
+  const limitMetric = toMetricNumber(limit);
+  const remainingMetric = toMetricNumber(remaining);
+  const exactSummary = `${formatNumber(used)} de ${formatNumber(limit)} ${unit}`;
+  const progressLabel = t('entitlements.meter.progress', {
+    label,
+    percentage,
+    used: formatNumber(used),
+    limit: formatNumber(limit),
+    unit,
+  });
   const remainingLabel = tone === 'exceeded'
     ? t('entitlements.meter.reached')
-    : t('entitlements.meter.available', { count: formatNumber(remaining) });
+    : t('entitlements.meter.available', { count: remainingMetric.display });
 
   const bar = (
     <div
@@ -65,8 +74,8 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
       <div className={`space-y-1.5 ${className}`}>
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="truncate font-semibold text-[var(--color-text)]">{label}</span>
-          <span className={`shrink-0 ${toneStyles.text}`}>
-            {t('entitlements.meter.compactValue', { percentage, used: usedText, limit: limitText })}
+          <span className={`shrink-0 tabular-nums ${toneStyles.text}`} title={exactSummary}>
+            {t('entitlements.meter.compactValue', { percentage, used: usedMetric.display, limit: limitMetric.display })}
           </span>
         </div>
         {bar}
@@ -81,8 +90,8 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
     >
       <h3 className="text-sm font-bold leading-snug text-[var(--color-text)]">{label}</h3>
 
-      <p className="text-xs text-[var(--color-text-muted)]">
-        {t('entitlements.meter.used', { used: usedText, limit: limitText, unit })}
+      <p className="min-w-0 text-balance text-xs tabular-nums text-[var(--color-text-muted)]" title={exactSummary}>
+        {t('entitlements.meter.used', { used: usedMetric.display, limit: limitMetric.display, unit })}
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">

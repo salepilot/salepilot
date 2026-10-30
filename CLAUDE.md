@@ -76,6 +76,12 @@ Estructura tus auditorías de la siguiente manera:
   Regla de etiquetas (detalle en `docs/decisiones.md`, sección 1B): acciones repetidas = solo icono
   (IconButton); primarias = icono + texto; destructivas o críticas = icono + texto + confirmación; ningún
   botón solo con texto; `lucide-react` solo dentro de shared/ui (las features usan Icon/IconButton).
+- Tarjetas de métricas y KPIs (regla transversal): toda cifra numérica pasa por `toMetricNumber` o
+  `toMetricCurrency` (`shared/i18n`), que la abrevia desde 1.000.000 y conserva el valor exacto en `title`
+  y para lectores de pantalla; etiqueta pequeña arriba, cifra debajo con prioridad de ancho, símbolo de
+  moneda en su propio contenedor, `min-w-0`/`overflow-hidden` en la tarjeta y tamaños fluidos con `clamp()`
+  (sin `nowrap` en cifras ni anchos fijos). Se implementa en `StatCard` y `UsageMeter` de `shared/ui`;
+  ninguna pantalla crea su propia tarjeta de cifra.
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.

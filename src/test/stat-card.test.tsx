@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { StatCard } from '@/shared/ui';
+import { toMetricCurrency, toMetricNumber } from '@/shared/i18n';
 
 describe('StatCard', () => {
   it('muestra una métrica de vitrina con icono, valor, etiqueta y descripción', () => {
@@ -63,5 +64,35 @@ describe('StatCard', () => {
 
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Cargando')).toBeNull();
+  });
+
+  it('abrevia cifras grandes, aísla el símbolo y conserva el valor exacto', () => {
+    render(<StatCard layout="showcase" label="Ventas (COP)" metric={toMetricCurrency(4_238_000)} />);
+
+    const value = screen.getByTitle('$ 4.238.000');
+    expect(value).toHaveTextContent(/4,2\s*M/);
+    expect(within(value).getByText('$')).toBeInTheDocument();
+    // El valor completo llega a lectores de pantalla aunque la cifra visible esté abreviada.
+    expect(screen.getByText('$ 4.238.000')).toHaveClass('sr-only');
+  });
+
+  it('muestra la cifra completa por debajo del umbral y no la duplica', () => {
+    render(<StatCard layout="showcase" label="Ventas (COP)" metric={toMetricCurrency(423_800)} />);
+
+    expect(screen.getByTitle('$ 423.800')).toHaveTextContent(/423\.800/);
+    expect(screen.queryByText('$ 423.800')).toBeNull();
+  });
+
+  it('coloca la etiqueta antes de la cifra en el orden del documento', () => {
+    render(<StatCard layout="showcase" label="Conversaciones" value="60" />);
+
+    const heading = screen.getByRole('heading', { level: 3, name: 'Conversaciones' });
+    const value = screen.getByText('60');
+    expect(heading.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('abrevia números enteros desde el millón', () => {
+    expect(toMetricNumber(999_999).compact).toBe(false);
+    expect(toMetricNumber(1_000_000).display.replace(/\u00a0/g, ' ')).toBe('1 M');
   });
 });

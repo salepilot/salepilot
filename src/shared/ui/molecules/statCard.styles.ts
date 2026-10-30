@@ -1,4 +1,4 @@
-export const STAT_CARD_BASE = 'rounded-2xl border border-[var(--color-border)] shadow-xs';
+export const STAT_CARD_BASE = 'rounded-2xl border border-[var(--color-border)] shadow-xs overflow-hidden';
 
 export const STAT_CARD_SURFACES = {
   card: 'bg-[var(--color-surface-card)]',
@@ -8,8 +8,8 @@ export const STAT_CARD_SURFACES = {
 
 export const STAT_CARD_LAYOUTS = {
   showcase:
-    'group relative flex flex-col justify-between p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md',
-  inline: 'flex items-center justify-between gap-3 p-5',
+    'group relative flex flex-col justify-between p-5 sm:p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md',
+  inline: 'flex items-start justify-between gap-3 p-5',
   centered: 'p-5 text-center',
 } as const;
 
@@ -48,10 +48,14 @@ export const STAT_CARD_TREND_TONES = {
   neutral: 'text-[var(--color-text-muted)]',
 } as const;
 
+/**
+ * Tamaños fluidos con `clamp()`: la cifra se reduce en pantallas estrechas sin romper la tarjeta.
+ * El texto nunca lleva `nowrap`; si aún así no cabe, parte en varias líneas dentro del contenedor.
+ */
 export const STAT_CARD_VALUE_SIZES = {
-  sm: 'text-xl sm:text-2xl',
-  md: 'text-2xl sm:text-3xl',
-  lg: 'text-3xl sm:text-4xl',
+  sm: 'text-[clamp(1.125rem,1.6vw,1.5rem)]',
+  md: 'text-[clamp(1.375rem,2.4vw,2rem)]',
+  lg: 'text-[clamp(1.75rem,3.2vw,2.75rem)]',
 } as const;
 
 export const STAT_CARD_DEFAULT_VALUE_SIZE = {

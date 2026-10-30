@@ -1,6 +1,6 @@
 import React from 'react';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MetricNumber } from '@/shared/i18n';
 import { Icon } from '../atoms/Icon';
 import { Skeleton } from '../atoms/Skeleton';
 import {
@@ -35,7 +35,13 @@ export interface StatTrend {
 
 export interface StatCardProps {
   label: string;
-  value: React.ReactNode;
+  /** Valor ya formateado (textos como «+140 %» o duraciones). */
+  value?: React.ReactNode;
+  /**
+   * Cifra numérica preparada con `toMetricNumber`/`toMetricCurrency`: se muestra abreviada si
+   * procede, con el símbolo de moneda aislado y el valor exacto en `title` y para lectores.
+   */
+  metric?: MetricNumber | undefined;
   icon?: React.ReactNode;
   description?: React.ReactNode;
   tone?: StatCardTone;
@@ -58,13 +64,17 @@ const TREND_ICONS = {
 /**
  * Tarjeta de estadística o proyección reutilizable.
  *
- * - `showcase`: métricas del landing (icono, valor, descripción).
- * - `inline`: KPI del dashboard (texto a la izquierda, icono a la derecha, tendencia).
+ * - `showcase`: métricas del landing y KPIs (etiqueta arriba, cifra debajo, icono a la derecha).
+ * - `inline`: métrica con texto e icono en la misma fila.
  * - `centered`: proyecciones o resultados de un simulador.
+ *
+ * Estructura obligatoria: etiqueta pequeña arriba, cifra con prioridad de ancho debajo,
+ * contenedores con `min-w-0` y tarjeta con `overflow-hidden`.
  */
 export const StatCard: React.FC<StatCardProps> = ({
   label,
   value,
+  metric,
   icon,
   description,
   tone = 'primary',
@@ -80,7 +90,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const toneStyles = STAT_CARD_TONES[tone];
   const surfaceClasses = `${STAT_CARD_BASE} ${STAT_CARD_SURFACES[surface]}`;
   const size = valueSize ?? STAT_CARD_DEFAULT_VALUE_SIZE[layout];
-  const valueClasses = `${STAT_CARD_VALUE_TYPOGRAPHY[layout]} ${STAT_CARD_VALUE_SIZES[size]} ${toneStyles.value}`;
+  const valueClasses = `${STAT_CARD_VALUE_TYPOGRAPHY[layout]} ${STAT_CARD_VALUE_SIZES[size]} ${toneStyles.value} block max-w-full break-words leading-tight tracking-tight`;
   const iconClasses = `${STAT_CARD_ICON_LAYOUTS[layout]} ${iconClassName ?? toneStyles.icon}`;
 
   if (isLoading) {
@@ -93,6 +103,21 @@ export const StatCard: React.FC<StatCardProps> = ({
       </div>
     );
   }
+
+  /** Símbolo de moneda en su propio contenedor y valor exacto siempre disponible. */
+  const valueBlock = metric ? (
+    <>
+      <span className={valueClasses} title={metric.exactFull} aria-hidden={metric.compact || undefined}>
+        {metric.symbol && (
+          <span className="mr-1 align-baseline text-[0.6em] font-bold opacity-80">{metric.symbol}</span>
+        )}
+        {metric.display}
+      </span>
+      {metric.compact && <span className="sr-only">{metric.exactFull}</span>}
+    </>
+  ) : (
+    <span className={valueClasses}>{value}</span>
+  );
 
   const trendBlock = trend ? (
     <p
@@ -114,14 +139,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   if (layout === 'inline') {
     return (
       <div className={`${surfaceClasses} ${STAT_CARD_LAYOUTS.inline} ${className}`}>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="mb-1 text-xs font-semibold text-[var(--color-text-muted)]">{label}</p>
-          <p className={`break-words ${valueClasses}`}>{value}</p>
+          {valueBlock}
           {trendBlock}
           {description && <div className="mt-1 text-xs text-[var(--color-text-muted)]">{description}</div>}
         </div>
         {icon && (
-          <div aria-hidden="true" className={`flex items-center justify-center ${iconClasses}`}>
+          <div aria-hidden="true" className={`flex shrink-0 items-center justify-center ${iconClasses}`}>
             {icon}
           </div>
         )}
@@ -137,8 +162,8 @@ export const StatCard: React.FC<StatCardProps> = ({
             {icon}
           </span>
         )}
-        <span className={`block ${valueClasses}`}>{value}</span>
-        <span className="mt-1 block text-xs font-semibold text-[var(--color-text-muted)]">{label}</span>
+        <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">{label}</p>
+        <div className="mt-1 min-w-0">{valueBlock}</div>
         {trendBlock}
         {description && <div className="mt-2 text-xs text-[var(--color-text-muted)]">{description}</div>}
       </div>
@@ -147,23 +172,18 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div className={`${surfaceClasses} ${STAT_CARD_LAYOUTS.showcase} ${className}`}>
-      <div>
-        <div className="mb-4 flex items-center justify-between gap-2">
-          {icon ? (
-            <span aria-hidden="true" className={`flex items-center justify-center ${iconClasses}`}>
-              {icon}
-            </span>
-          ) : (
-            <span />
-          )}
-          <span className={valueClasses}>{value}</span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">{label}</h3>
+          <div className="mt-1 min-w-0">{valueBlock}</div>
+          {trendBlock}
+          {description && <p className="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
         </div>
-        <h3 className="flex items-center gap-1.5 text-base font-bold text-[var(--color-text)]">
-          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" />
-          <span>{label}</span>
-        </h3>
-        {description && <p className="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
-        {trendBlock}
+        {icon && (
+          <span aria-hidden="true" className={`flex shrink-0 items-center justify-center ${iconClasses}`}>
+            {icon}
+          </span>
+        )}
       </div>
     </div>
   );
