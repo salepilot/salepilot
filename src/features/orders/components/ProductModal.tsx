@@ -11,8 +11,9 @@ import type {
 import { catalogProductInputSchema } from '@/shared/commerce';
 import { ApiError, withRequestId } from '@/shared/api';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
-import { Button, Dialog, FormField, Input, Icon } from '@/shared/ui';
+import { Button, Checkbox, Dialog, FormField, Icon, Input, Select, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -202,7 +203,7 @@ export const ProductModal = ({
       <form onSubmit={submit} noValidate className="space-y-6">
         {saveError && <p role="alert" className="text-sm text-[var(--color-danger)]">{saveError}</p>}
 
-        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.productDetails')}>
+        <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.productDetails')}>
           <FormField label={t('catalog.name')} error={errors.title ? t('catalog.validationTitle') : undefined} required>
             <Input
               autoComplete="off"
@@ -224,53 +225,36 @@ export const ProductModal = ({
             />
           </FormField>
           <FormField label={t('catalog.status')} error={errors.status?.message}>
-            <select
-              {...register('status')}
-              className="min-h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
-            >
+            <Select {...register('status')}>
               <option value={CATALOG_PRODUCT_STATUS.draft}>{t('catalog.statusDraft')}</option>
               <option value={CATALOG_PRODUCT_STATUS.active}>{t('catalog.statusActive')}</option>
               <option value={CATALOG_PRODUCT_STATUS.archived}>{t('catalog.statusArchived')}</option>
-            </select>
+            </Select>
           </FormField>
           <FormField label={t('catalog.category')}>
-            <select
-              {...register('categoryId')}
-              className="min-h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
-            >
+            <Select {...register('categoryId')}>
               <option value="">{t('catalog.noCategory')}</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
+            </Select>
           </FormField>
         </section>
 
         <FormField label={t('catalog.description')} error={errors.descriptionHtml ? t('catalog.validationDescription') : undefined}>
-          <textarea
-            {...register('descriptionHtml')}
-            rows={5}
-            className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
-          />
+          <Textarea {...register('descriptionHtml')} rows={5} />
         </FormField>
 
-        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.organizeProduct')}>
+        <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.organizeProduct')}>
           <FormField label={t('catalog.tags')} hint={t('catalog.tagsHint')}>
             <Input {...register('tags')} />
           </FormField>
           <FormField label={t('catalog.images')} hint={t('catalog.imagesHint')}>
-            <textarea
-              {...register('images')}
-              rows={3}
-              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
-            />
+            <Textarea {...register('images')} rows={3} />
           </FormField>
           <fieldset className="space-y-2 md:col-span-2">
             <legend className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.collections')}</legend>
             <div className="flex flex-wrap gap-3">
               {collections.map((collection) => (
-                <label key={collection.id} className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-text)]">
-                  <input type="checkbox" value={collection.id} {...register('collectionIds')} />
-                  {collection.name}
-                </label>
+                <Checkbox key={collection.id} label={collection.name} value={collection.id} {...register('collectionIds')} />
               ))}
             </div>
           </fieldset>
@@ -291,10 +275,7 @@ export const ProductModal = ({
           <FormField label={t('catalog.optionNames')} hint={t('catalog.optionNamesHint')}>
             <Input {...register('optionNames')} />
           </FormField>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-text)]">
-            <input type="checkbox" {...register('trackInventory')} />
-            {t('catalog.trackInventory')}
-          </label>
+          <Checkbox label={t('catalog.trackInventory')} {...register('trackInventory')} />
           {fields.map((field, index) => (
             <fieldset key={field.id} className="grid gap-3 rounded-xl border border-[var(--color-border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
               <legend className="px-1 text-xs font-semibold text-[var(--color-text-muted)]">
@@ -329,17 +310,12 @@ export const ProductModal = ({
           ))}
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.searchPreview')}>
+        <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.searchPreview')}>
           <FormField label={t('catalog.seoTitle')} hint={t('catalog.characterCount', { count: 70 })}>
             <Input maxLength={70} {...register('seoTitle')} />
           </FormField>
           <FormField label={t('catalog.seoDescription')} hint={t('catalog.characterCount', { count: 320 })}>
-            <textarea
-              {...register('seoDescription')}
-              maxLength={320}
-              rows={3}
-              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
-            />
+            <Textarea {...register('seoDescription')} maxLength={320} rows={3} />
           </FormField>
         </section>
 

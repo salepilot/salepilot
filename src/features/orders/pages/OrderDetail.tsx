@@ -9,6 +9,7 @@ import { useOrder } from '../api/useOrders';
 import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
 import { ORDERS_PATH } from './orders.paths';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const OrderDetail: React.FC = () => {
   const { t } = useTranslation();
@@ -74,7 +75,7 @@ export const OrderDetail: React.FC = () => {
               <Icon name="MapPin" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.customerSection')}</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div className={`${RESPONSIVE_GRID.form} text-sm`}>
               <div>
                 <span className="text-xs text-[var(--color-text-subtle)] block font-medium">{t('ordersUi.detail.customer')}</span>
                 <span className="font-semibold text-[var(--color-text)]">{order.customerName}</span>

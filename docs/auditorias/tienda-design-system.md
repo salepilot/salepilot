@@ -43,7 +43,7 @@ No quedan pantallas compuestas dentro de la feature. `StoreUnavailable` se conse
 | `AvailabilityBadge` (reescrito) | Átomo | `shared/ui/commerce/atoms/AvailabilityBadge.tsx` | Sí |
 | `StoreLogo` (movido a global) | Átomo | `shared/ui/commerce/atoms/StoreLogo.tsx` | Sí |
 | `ProductImage` (nueva proporción `free`) | Átomo | `shared/ui/commerce/atoms/ProductImage.tsx` | Sí |
-| `IconButton` (ahora `forwardRef`) | Átomo | `shared/ui/atoms/IconButton.tsx` | Ya existía |
+| `IconButton` (ahora `forwardRef`) | Molécula | `shared/ui/molecules/IconButton.tsx` | Ya existía |
 | `OptionCardGroup` (nuevo) | Molécula | `shared/ui/commerce/molecules/OptionCardGroup.tsx` | Sí |
 | `SearchEmptyState` (nuevo) | Molécula | `shared/ui/commerce/molecules/SearchEmptyState.tsx` | Sí |
 | `CategoryCard` (nuevo) | Molécula | `shared/ui/commerce/molecules/CategoryCard.tsx` | Sí |
@@ -92,7 +92,7 @@ Se agregó la pestaña **«Tienda (Commerce)»** en `src/app/pages/DesignSystemS
 
 ## 6. Plan de migración
 
-Todas las fases están completadas:
+Todas las fases están completadas (el inventario completo de `shared/ui`, panel incluido, está en la pestaña «Inventario» de la página del Design System):
 
 | Fase | Tarea | Estado |
 |---|---|---|

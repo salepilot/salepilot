@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Icon, IconButton } from '@/shared/ui';
+import { Button, Chip, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
@@ -72,9 +72,10 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
     if (!field || !onEditField) return null;
     return (
       <div className="-mt-2 mb-3 flex justify-end">
-        <button type="button" onClick={() => onEditField(field)} className="min-h-11 px-2 text-[11px] font-semibold text-[var(--color-primary)] underline">
+        <Button variant="ghost" size="sm" onClick={() => onEditField(field)}>
+          <Icon name="Pencil" size={12} />
           {t('botForm.simulator.editField', { field: t(BOT_FIELD_LABEL[field]) })}
-        </button>
+        </Button>
       </div>
     );
   };
@@ -220,39 +221,29 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
           onClickCapture={handleScenarioClickCapture}
           className="flex cursor-grab select-none items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 scrollbar-hide"
         >
-          <button
-            type="button"
-            aria-pressed={chat.outsideHours}
+          <Chip
+            icon="Moon"
+            pressed={chat.outsideHours}
             onClick={() => chat.setOutsideHours(!chat.outsideHours)}
-            className={`text-xs font-semibold px-2.5 min-h-11 rounded-lg border shrink-0 flex items-center gap-1.5 ${
-              chat.outsideHours ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-transparent' : 'bg-[var(--color-surface-subtle)] border-[var(--color-border)] text-[var(--color-text)]'
-            }`}
           >
-            <Icon name="Moon" size={13} />
-            <span>{t('botForm.simulator.outsideHoursToggle')}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={chat.useAi}
+            {t('botForm.simulator.outsideHoursToggle')}
+          </Chip>
+          <Chip
+            icon="WandSparkles"
+            pressed={chat.useAi}
             disabled={!chat.aiAvailable}
             onClick={() => chat.setUseAi(!chat.useAi)}
-            className={`text-xs font-semibold px-2.5 min-h-11 rounded-lg border shrink-0 flex items-center gap-1.5 disabled:opacity-60 ${
-              chat.useAi ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-transparent' : 'bg-[var(--color-surface-subtle)] border-[var(--color-border)] text-[var(--color-text)]'
-            }`}
           >
-            <Icon name="WandSparkles" size={13} />
-            <span>{chat.aiAvailable ? t('botForm.simulator.aiToggle') : t('botForm.simulator.aiToggleLocked')}</span>
-          </button>
+            {chat.aiAvailable ? t('botForm.simulator.aiToggle') : t('botForm.simulator.aiToggleLocked')}
+          </Chip>
           {SCENARIOS.map((scenario) => (
-            <button
+            <Chip
               key={scenario.kind}
-              type="button"
               disabled={chat.isTyping}
               onClick={() => chat.send(scenario.phrase(config, t), scenario.kind)}
-              className="text-xs font-semibold bg-[var(--color-surface-subtle)] px-2.5 min-h-11 rounded-lg border border-[var(--color-border)] shrink-0 text-[var(--color-text)] disabled:opacity-50"
             >
               {t(scenario.label)}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>

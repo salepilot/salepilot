@@ -10,6 +10,8 @@ export * from './Badge';
 export * from './Avatar';
 export * from './BrandLogo';
 export * from './Card';
+export * from './CardButton';
+export * from './IconTile';
 export * from './Skeleton';
 export * from './Spinner';
 export * from './SafeHtml';

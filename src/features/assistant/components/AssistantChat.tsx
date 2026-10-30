@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, ErrorState, Input } from '@/shared/ui';
+import { Button, ErrorState, Icon, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useAssistantChat } from '../hooks/useAssistantChat';
 import { AssistantBlocks } from './AssistantBlocks';
@@ -64,14 +64,15 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({ context }) => {
       </div>
 
       <div className="px-4 pt-2">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={isStreaming}
           onClick={() => void send(t('storefront.assistant.handoffRequest'))}
-          className="min-h-[44px] text-xs underline text-[var(--color-primary)] disabled:opacity-50"
         >
+          <Icon name="UserRound" size={14} />
           {t('storefront.assistant.talkToHuman')}
-        </button>
+        </Button>
       </div>
 
       <form onSubmit={submit} className="p-4 pt-1 border-t border-[var(--color-border)] flex gap-2">

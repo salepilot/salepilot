@@ -8,6 +8,7 @@ contactos, y el contenido se escribe en español (es-CO) desde el catálogo i18n
 
 - `src/app/pages/Help.tsx`: página, búsqueda, filtros por tema, preguntas frecuentes y recursos de soporte.
 - `src/app/pages/help/helpCatalog.constants.ts`: catálogo de temas, guías y preguntas; enlaces a secciones reales.
+- `src/app/pages/help/HelpQuickStart.tsx` y `HelpSupport.tsx`: secciones «Primeros pasos» (con acceso a los pasos de cada guía) y soporte.
 - `src/app/pages/help/HelpArticleCard.tsx`: tarjeta de guía.
 - `src/app/pages/help/HelpArticleDialog.tsx`: detalle de la guía, pasos y enlace a la sección.
 - `src/app/pages/help/HelpFaqList.tsx`: preguntas frecuentes con `<details>` nativo.
@@ -38,12 +39,14 @@ La búsqueda revisa pregunta y respuesta.
   de `docs/sesiones/`. Si un comportamiento no está documentado o el contrato no lo define, no se promete.
 - No se muestran correos, teléfonos ni enlaces de soporte que no estén configurados por el negocio.
 - Los pasos describen lo que la persona ve en el panel; los permisos y estados los decide el servidor.
-- Las guías pueden abrirse con un enlace compartible: `/help?articulo=<id>`.
+- Las guías pueden abrirse con un enlace compartible: `/help?articulo=<id>`; si el id no existe se avisa con un aviso descartable.
+- El tema elegido viaja en la URL: `/help?tema=<id>`. Sin tema se muestran todas las guías; pulsar el tema activo vuelve a todas.
+- Los temas son `CardButton` (botones reales con `aria-pressed`); las rejillas usan `RESPONSIVE_GRID`, nunca columnas propias.
 
 ## Verificación
 
 ```bash
-npx vitest run src/test/help-center.test.tsx src/test/pages-bot-realtime.test.tsx
+npx vitest run src/test/help-center.test.tsx src/test/design-system-guard.test.ts src/test/pages-bot-realtime.test.tsx
 npm run typecheck
 npm run lint
 ```

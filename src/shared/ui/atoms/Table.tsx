@@ -93,3 +93,17 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttr
     </td>
   )
 );
+
+/** Celda de encabezado de fila (`<th scope="row">`): nombra la fila para lectores de pantalla. */
+export const TableRowHeader = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
+  ({ className = '', children, ...props }, ref) => (
+    <th
+      ref={ref}
+      scope="row"
+      className={`${useCellPadding()} text-sm font-medium text-[var(--color-text)] text-left align-middle ${className}`}
+      {...props}
+    >
+      {children}
+    </th>
+  )
+);

@@ -11,3 +11,5 @@ export * from './UsageMeter';
 export * from './BackButton';
 export * from './Tooltip';
 export * from './IconButton';
+export * from './SectionHeader';
+export * from './Chip';

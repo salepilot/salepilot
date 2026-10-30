@@ -422,6 +422,15 @@ export const canAccessHelpLink = (
   return role === 'owner' || role === 'admin' || role === 'viewer';
 };
 
+/** Parámetro de URL del tema elegido: /help?tema=<id>. Sin valor o inválido = todas las guías. */
+export const HELP_CATEGORY_QUERY_PARAM = 'tema';
+
+export const parseHelpCategory = (value: string | null): HelpCategoryId | 'all' =>
+  HELP_CATEGORIES.find((category) => category.id === value)?.id ?? 'all';
+
+export const restrictionKeyFor = (link: HelpLink | undefined): TranslationKey =>
+  link?.audience === 'store' ? 'help.guides.requiresStore' : 'help.guides.requiresAdmin';
+
 export const normalizedHelpText = (value: string): string =>
   value
     .toLocaleLowerCase('es-CO')

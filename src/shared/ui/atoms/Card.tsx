@@ -1,46 +1,17 @@
 import React from 'react';
+import { CARD_BASE } from './card.styles';
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+/** Contenedor pasivo. Para una tarjeta que se pulsa usa `CardButton` (acción) o enlaza su título (navegación). */
+export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onClick'> {
   children: React.ReactNode;
   className?: string;
-  interactive?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({
-  children,
-  className = '',
-  interactive = false,
-  onClick,
-  ...props
-}) => {
-  const isClickable = interactive || !!onClick;
-
-  return (
-    <div
-      onClick={onClick}
-      role={isClickable ? 'button' : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      onKeyDown={
-        isClickable
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onClick?.(e as unknown as React.MouseEvent<HTMLDivElement>);
-              }
-            }
-          : undefined
-      }
-      className={`bg-[var(--color-surface-card)] p-4 sm:p-6 rounded-2xl border border-[var(--color-border)] shadow-sm transition-all duration-200 ${
-        isClickable
-          ? 'cursor-pointer hover:bg-[var(--color-surface-hover)] hover:border-[var(--color-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]'
-          : ''
-      } ${className}`}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-};
+export const Card: React.FC<CardProps> = ({ children, className = '', ...props }) => (
+  <div className={`${CARD_BASE} ${className}`} {...props}>
+    {children}
+  </div>
+);
 
 export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => (
   <div className={`mb-4 flex flex-col gap-1 ${className}`} {...props}>

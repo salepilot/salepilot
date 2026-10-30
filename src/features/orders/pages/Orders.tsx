@@ -107,7 +107,7 @@ export const Orders: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:hidden">
+          <div className={`${RESPONSIVE_GRID.form} md:hidden`}>
             {allOrders.map((order) => (
               <OrderCard key={order.id} order={order} onSelect={openOrder} />
             ))}

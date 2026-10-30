@@ -1,5 +1,5 @@
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Button, Card, Icon } from '@/shared/ui';
+import { Badge, Button, Card, Icon, IconTile } from '@/shared/ui';
 import { helpCategoryTitleKey, type HelpArticle } from './helpCatalog.constants';
 
 interface HelpArticleCardProps {
@@ -13,12 +13,7 @@ export const HelpArticleCard = ({ article, onOpen }: HelpArticleCardProps) => {
   return (
     <Card className="flex h-full flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]"
-        >
-          <Icon name={article.icon} size={20} />
-        </span>
+        <IconTile name={article.icon} size="lg" />
         <Badge variant="neutral" size="sm">
           {t(helpCategoryTitleKey(article.categoryId))}
         </Badge>

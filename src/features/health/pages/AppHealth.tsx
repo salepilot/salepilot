@@ -6,6 +6,7 @@ import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
 import { useRealtime } from '@/shared/realtime';
 import { useHealthChecks, type HealthState } from '../api/useHealthChecks';
 import { HEALTH_CHECKS, SLOW_THRESHOLD_MS, type HealthCheckKey } from '../api/health.constants';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 const SERVICE_LABELS: Record<HealthCheckKey, TranslationKey> = {
   conversations: 'health.serviceConversations',
@@ -48,7 +49,7 @@ export const AppHealth: React.FC = () => {
   return (
     <PageShell title={t('health.title')} description={t('health.description')}>
       <div className="space-y-6 pb-12">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={RESPONSIVE_GRID.entity}>
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               {isOnline ? <Icon name="Wifi" className="w-5 h-5" /> : <Icon name="WifiOff" className="w-5 h-5" />}

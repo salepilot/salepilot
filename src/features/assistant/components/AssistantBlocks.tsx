@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextLink } from '@/shared/ui';
+import { Chip, TextLink } from '@/shared/ui';
 import { storePath } from '@/shared/navigation';
 import type { AssistantBlock } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -47,15 +47,9 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             return (
               <div key={index} className="flex flex-wrap gap-2">
                 {block.options.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onQuickReply(option)}
-                    className="min-h-[44px] px-3 rounded-full border border-[var(--color-primary)] text-sm text-[var(--color-primary)] bg-[var(--color-surface)] disabled:opacity-50"
-                  >
+                  <Chip key={option} shape="pill" disabled={disabled} onClick={() => onQuickReply(option)}>
                     {option}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             );

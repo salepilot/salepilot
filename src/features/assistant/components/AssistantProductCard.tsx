@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { storePath } from '@/shared/navigation';
 import { Button, Skeleton, TextLink } from '@/shared/ui';
+import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { useCart, useProduct } from '@/shared/commerce';
 import { useTranslation } from '@/shared/i18n';
 
@@ -44,7 +45,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
   return (
     <article className="flex gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
       {product.imageUrl && (
-        <img src={product.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" loading="lazy" />
+        <ProductImage src={product.imageUrl} alt={product.name} decorative aspectRatio="free" className="h-16 w-16 shrink-0 rounded-lg" />
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="text-sm font-semibold text-[var(--color-text)] truncate">{product.name}</h3>

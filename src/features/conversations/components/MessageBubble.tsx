@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon, TextLink } from '@/shared/ui';
+import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import type { MessageViewModel } from '../api/mappers';
@@ -30,11 +31,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         return (
           <div className="space-y-2">
             {message.mediaUrl && (
-              <img
+              <ProductImage
                 src={message.mediaUrl}
                 alt={t('conversations.messages.sentImage')}
-                className="rounded-lg max-w-full max-h-64 object-cover border border-[var(--color-border)]"
-                loading="lazy"
+                aspectRatio="free"
+                className="rounded-lg max-w-full max-h-64 border border-[var(--color-border)]"
               />
             )}
             {caption}

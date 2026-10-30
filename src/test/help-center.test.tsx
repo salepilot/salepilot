@@ -8,13 +8,13 @@ import { SessionProvider } from '@/shared/session';
 
 type TestRole = 'owner' | 'agent' | 'viewer';
 
-const renderHelp = (role: TestRole | null = null) => {
+const renderHelp = (role: TestRole | null = null, entry = '/help') => {
   const user = role
     ? { id: 'usr_help', email: 'ayuda@ejemplo.co', fullName: 'Usuario de prueba', role, tenantId: 'ten_help' }
     : null;
 
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <SessionProvider user={user} isAuthenticated={role !== null} logout={async () => undefined}>
         <HelpPage />
       </SessionProvider>
@@ -81,6 +81,45 @@ describe('Centro de ayuda', () => {
     const clearButtons = screen.getAllByRole('button', { name: /limpiar búsqueda/i });
     fireEvent.click(clearButtons[clearButtons.length - 1]);
     expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
+  it('avisa cuando el enlace de una guía no existe y permite descartarlo', () => {
+    renderHelp('owner', '/help?articulo=no-existe');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/no encontramos esa guía/i);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /cerrar/i }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('filtra por tema desde la URL y permite volver a todas las guías', () => {
+    renderHelp('owner', '/help?tema=data');
+
+    const pressed = screen.getByRole('button', { name: /datos y seguridad/i, pressed: true });
+    expect(pressed.tagName).toBe('BUTTON');
+    expect(screen.getByRole('heading', { level: 2, name: /guías de datos y seguridad/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /ver todas las guías/i }));
+    expect(screen.getByRole('heading', { level: 2, name: /todas las guías/i })).toBeInTheDocument();
+  });
+
+  it('alterna un tema pulsándolo y no deja tarjetas con role button anidando encabezados', () => {
+    renderHelp('viewer');
+
+    const topic = screen.getByRole('button', { name: /catálogo/i, pressed: false });
+    fireEvent.click(topic);
+    expect(screen.getByRole('button', { name: /catálogo/i, pressed: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /catálogo/i, pressed: true }));
+    expect(screen.getByRole('heading', { level: 2, name: /todas las guías/i })).toBeInTheDocument();
+    expect(within(topic).queryByRole('heading')).toBeNull();
+  });
+
+  it('abre los pasos de una guía de primeros pasos desde su tarjeta', () => {
+    renderHelp('owner');
+
+    fireEvent.click(screen.getByRole('button', { name: /ver pasos: carga tu catálogo/i }));
+    expect(within(screen.getByRole('dialog')).getByText(/abre catálogo y crea un producto/i)).toBeInTheDocument();
   });
 
   it('no tiene violaciones de accesibilidad detectables con axe', async () => {

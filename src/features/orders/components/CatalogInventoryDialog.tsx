@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { CatalogProduct } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
-import { Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Button, Dialog, FormField, Input, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface CatalogInventoryDialogProps {
@@ -60,16 +60,13 @@ export const CatalogInventoryDialog = ({ product, onClose, onSave }: CatalogInve
         <form onSubmit={submit} noValidate className="space-y-4">
           {saveError && <p role="alert" className="text-sm text-[var(--color-danger)]">{saveError}</p>}
           <FormField label={t('catalog.variant')} error={errors.variantId ? t('catalog.validationVariantTitle') : undefined}>
-            <select
-              {...register('variantId')}
-              className="min-h-11 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
-            >
+            <Select {...register('variantId')}>
               {product.variants.map((variant) => (
                 <option key={variant.id} value={variant.id}>
                   {t('catalog.variantStockSummary', { name: variant.title, count: variant.quantity })}
                 </option>
               ))}
-            </select>
+            </Select>
           </FormField>
           <FormField label={t('catalog.delta')} error={errors.delta ? t('catalog.validationDelta') : undefined} required>
             <Input type="number" step={1} inputMode="numeric" {...register('delta', { valueAsNumber: true })} />

@@ -1,5 +1,5 @@
 import { panelPath } from '@/shared/navigation';
-import { BrandLogo, Icon, SmartLink, TrialStatus, Tooltip } from '@/shared/ui';
+import { BrandLogo, Icon, IconButton, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { isNavItemActive, NAV_GROUPS } from './navigation';
 import { isDevelopmentMode } from '@/shared/config/env';
@@ -45,30 +45,27 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             <SmartLink to={panelPath.root()} className="flex items-center gap-3 overflow-hidden" aria-label={t('common.appName')}>
               <BrandLogo variant="full" className="h-10 w-[168px]" />
             </SmartLink>
-            <Tooltip content={t('layout.collapseSidebar')} position="bottom">
-              <button
-                type="button"
-                onClick={onToggle}
-                aria-expanded="true"
-                aria-label={t('layout.collapseSidebar')}
-                className="ml-2 min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-              >
-                <Icon name="ChevronsLeft" size="md" />
-              </button>
-            </Tooltip>
+            <IconButton
+              variant="ghost"
+              tooltipPosition="bottom"
+              onClick={onToggle}
+              aria-expanded="true"
+              aria-label={t('layout.collapseSidebar')}
+              className="ml-2"
+            >
+              <Icon name="ChevronsLeft" size="md" />
+            </IconButton>
           </>
         ) : (
-          <Tooltip content={t('layout.expandSidebar')} position="right">
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-expanded="false"
-              aria-label={t('layout.expandSidebar')}
-              className="w-11 h-11 min-h-11 min-w-11 rounded-xl flex items-center justify-center hover:bg-[var(--color-surface-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-            >
-              <BrandLogo variant="mark" className="h-6 w-6" />
-            </button>
-          </Tooltip>
+          <IconButton
+            variant="ghost"
+            tooltipPosition="right"
+            onClick={onToggle}
+            aria-expanded="false"
+            aria-label={t('layout.expandSidebar')}
+          >
+            <BrandLogo variant="mark" className="h-6 w-6" />
+          </IconButton>
         )}
       </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Icon } from '@/shared/ui';
+import { Card, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { can, type PermissionAction } from '@/shared/permissions';
@@ -49,33 +49,33 @@ export const PermissionsMatrix: React.FC = () => {
         <p className="text-xs text-[var(--color-text-muted)]">{t('team.permissions.subtitle')}</p>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] text-[var(--color-text)]">
-              <th scope="col" className="py-3 px-3">{t('team.permissions.colModule')}</th>
-              {ROLES.map((role) => (
-                <th key={role} scope="col" className="py-3 px-3">{t(ROLE_LABEL[role])}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-border)]">
-            {MODULES.map((row) => (
-              <tr key={row.label}>
-                <th scope="row" className="py-3 px-3 font-medium text-[var(--color-text)]">{t(row.label)}</th>
-                {ROLES.map((role) => (
-                  <td key={role} className="py-3 px-3">
-                    <div className="flex flex-col gap-1">
-                      {cell(role, row.read, t('team.permissions.read'))}
-                      {cell(role, row.write, t('team.permissions.write'))}
-                    </div>
-                  </td>
-                ))}
-              </tr>
+      <Table bare density="compact">
+        <caption className="sr-only">{t('team.permissions.tableCaption')}</caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('team.permissions.colModule')}</TableHead>
+            {ROLES.map((role) => (
+              <TableHead key={role}>{t(ROLE_LABEL[role])}</TableHead>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {MODULES.map((row) => (
+            <TableRow key={row.label}>
+              <TableRowHeader>{t(row.label)}</TableRowHeader>
+              {ROLES.map((role) => (
+                <TableCell key={role}>
+                  <div className="flex flex-col gap-1">
+                    {cell(role, row.read, t('team.permissions.read'))}
+                    {cell(role, row.write, t('team.permissions.write'))}
+                  </div>
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+
     </Card>
   );
 };

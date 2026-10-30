@@ -9,6 +9,7 @@ export const DS_TAB_IDS = {
   molecules: 'molecules',
   commerce: 'commerce',
   organisms: 'organisms',
+  inventory: 'inventory',
 } as const;
 
 export const DS_AVATAR_NAMES = ['Carlos Mendoza', 'Ana María', 'Tienda Colombia', 'Julián Pérez'] as const;
@@ -19,6 +20,8 @@ export const DS_CATEGORY_NAMES = {
 } as const;
 
 export const DS_OPTION_GROUP_NAME = 'commerceDeliveryDemo';
+
+export const DS_STATUS_UNUSED = 'Sin uso';
 
 export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; status: string }[] = [
   { name: 'StoreLogo', layer: 'Átomo', usedIn: 'Cabecera y portada de la tienda', status: 'En uso' },
@@ -37,6 +40,43 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'ProductSpecifications', layer: 'Molécula', usedIn: 'Ficha (especificaciones)', status: 'En uso' },
   { name: 'AlertBanner', layer: 'Molécula', usedIn: 'Carrito (conflictos de stock y precio)', status: 'En uso' },
   { name: 'EmptyState', layer: 'Molécula', usedIn: 'Carrito vacío', status: 'En uso' },
+  { name: 'CardButton', layer: 'Átomo', usedIn: 'Centro de ayuda (temas) y CategoryCard', status: 'En uso' },
+  { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },
+  { name: 'SectionHeader', layer: 'Molécula', usedIn: 'Centro de ayuda (encabezados de sección)', status: 'En uso' },
+  { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
+  { name: 'TextLink', layer: 'Átomo', usedIn: 'Ayuda, documentos legales y asistente', status: 'En uso' },
+  { name: 'LinkButton', layer: 'Átomo', usedIn: 'Contactos (tarjeta, tabla y detalle)', status: 'En uso' },
+  { name: 'Table', layer: 'Átomo', usedIn: 'Contactos, facturación y dashboard', status: 'En uso' },
+  { name: 'SafeHtml', layer: 'Átomo', usedIn: 'Ficha de producto (descripción de terceros)', status: 'En uso' },
+  { name: 'BrandLogo', layer: 'Átomo', usedIn: 'Barra lateral, layout y onboarding', status: 'En uso' },
+  { name: 'BrandIcons', layer: 'Átomo', usedIn: 'Iconos de canales (Instagram y Facebook)', status: 'En uso' },
+  { name: 'BackButton', layer: 'Molécula', usedIn: 'Detalle de contacto y de pedido', status: 'En uso' },
+  { name: 'MaskedValue', layer: 'Molécula', usedIn: 'Contactos (teléfono y correo)', status: 'En uso' },
+  { name: 'SmartLink', layer: 'Molécula', usedIn: 'Navegación del panel', status: 'En uso' },
+  { name: 'SubscriptionStatusChip', layer: 'Molécula', usedIn: 'Compuesto dentro de TrialStatus', status: 'En uso' },
+  { name: 'Toast', layer: 'Organismo', usedIn: 'Avisos del panel (useToast)', status: 'En uso' },
+  { name: 'PlanGateModal', layer: 'Organismo', usedIn: 'Canales (cupo agotado)', status: 'En uso' },
+  { name: 'PaymentCheckoutModal', layer: 'Organismo', usedIn: 'Facturación (cambio de plan)', status: 'En uso' },
+  { name: 'TrialStatus', layer: 'Organismo', usedIn: 'Layout y barra lateral', status: 'En uso' },
+  { name: 'TrialManagerBanner', layer: 'Organismo', usedIn: 'Layout del panel', status: 'En uso' },
+  { name: 'JsonLd', layer: 'Átomo', usedIn: 'Ficha de producto (datos estructurados)', status: 'En uso' },
+  { name: 'SearchBox', layer: 'Molécula', usedIn: 'Compuesto dentro de StoreHeader', status: 'En uso' },
+  { name: 'VariantSelector', layer: 'Molécula', usedIn: 'Ficha de producto', status: 'En uso' },
+  { name: 'LegalNotice', layer: 'Organismo', usedIn: 'Carrito y ficha de producto', status: 'En uso' },
+  { name: 'CategoryMenu', layer: 'Organismo', usedIn: 'Compuesto dentro de StoreHeader', status: 'En uso' },
+  { name: 'FiltersPanel', layer: 'Organismo', usedIn: 'Compuesto dentro de CatalogListingLayout', status: 'En uso' },
+  { name: 'SortSelect', layer: 'Organismo', usedIn: 'Compuesto dentro de CatalogListingLayout', status: 'En uso' },
+  { name: 'ProductCard', layer: 'Organismo', usedIn: 'Compuesto dentro de ProductGrid', status: 'En uso' },
+  { name: 'ProductGrid', layer: 'Organismo', usedIn: 'Inicio y listados de la tienda', status: 'En uso' },
+  { name: 'ProductGallery', layer: 'Organismo', usedIn: 'Ficha de producto', status: 'En uso' },
+  { name: 'CartLines', layer: 'Organismo', usedIn: 'Carrito', status: 'En uso' },
+  { name: 'CartSummary', layer: 'Organismo', usedIn: 'Carrito', status: 'En uso' },
+  { name: 'HeroBanner', layer: 'Organismo', usedIn: 'Inicio de la tienda', status: 'En uso' },
+  { name: 'StoreHeader', layer: 'Organismo', usedIn: 'Cabecera de la tienda', status: 'En uso' },
+  { name: 'StoreFooter', layer: 'Organismo', usedIn: 'Pie de la tienda', status: 'En uso' },
+  { name: 'AssistantLauncher', layer: 'Organismo', usedIn: 'Asistente de la tienda', status: 'En uso' },
+  { name: 'AssistantPanel', layer: 'Organismo', usedIn: 'Asistente de la tienda', status: 'En uso' },
+  { name: 'CheckoutLayout', layer: 'Plantilla', usedIn: 'Checkout, resultado y confirmación', status: 'En uso' },
 ];
 
 export const DS_COMPONENT_TITLES = {
@@ -160,3 +200,28 @@ export const DS_ICON_ACCESSIBILITY_DEMO = {
   description: 'Renderiza role="img" y aria-label accesible para tecnologías de asistencia.',
 } as const;
 
+
+export type AllowedShowcaseTypography = 'system' | 'inter' | 'roboto' | 'poppins';
+
+export const toAllowedTypography = (value: string): AllowedShowcaseTypography => {
+  switch (value) {
+    case 'inter':
+      return 'inter';
+    case 'roboto':
+      return 'roboto';
+    case 'poppins':
+      return 'poppins';
+    default:
+      return 'system';
+  }
+};
+
+export const CHECKOUT_DEMO_STATE = {
+  cart: 'cart',
+  pending: 'pending',
+  server: 'server',
+} as const;
+
+export const SORT_DEMO = 'popular';
+
+export type CheckoutDemoState = (typeof CHECKOUT_DEMO_STATE)[keyof typeof CHECKOUT_DEMO_STATE];

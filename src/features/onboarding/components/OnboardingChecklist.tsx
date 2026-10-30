@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Badge, Skeleton, ErrorState, Icon, Tooltip } from '@/shared/ui';
+import { Card, Badge, Skeleton, ErrorState, Icon, IconButton, Tooltip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useTrial } from '@/shared/entitlements';
 import { useOnboarding, useUpdateOnboardingStep } from '../api/useOnboarding';
@@ -74,15 +74,14 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
           )}
 
           <Tooltip content={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}>
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
               onClick={() => setIsExpanded(!isExpanded)}
               aria-expanded={isExpanded}
               aria-label={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]"
             >
-              {isExpanded ? <Icon name="ChevronUp" size={16} /> : <Icon name="ChevronDown" size={16} />}
-            </button>
+              <Icon name={isExpanded ? 'ChevronUp' : 'ChevronDown'} size={16} />
+            </IconButton>
           </Tooltip>
         </div>
       </div>
@@ -111,20 +110,20 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
             {steps.map((step, index) => (
               <li key={step.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="ghost"
                     onClick={() => handleToggle(step)}
                     disabled={updateStepMutation.isPending}
                     aria-pressed={step.completed}
                     aria-label={step.completed ? t('onboarding.markPending', { label: step.label }) : t('onboarding.markDone', { label: step.label })}
-                    className="inline-flex items-center justify-center min-h-11 min-w-11 -m-2 rounded-full"
+                    className="-m-2 rounded-full"
                   >
                     {step.completed ? (
-                      <Icon size={20} name="CircleCheck" className="w-5 h-5 text-[var(--color-success-text)]" />
+                      <Icon size={20} name="CircleCheck" className="text-[var(--color-success-text)]" />
                     ) : (
-                      <Icon size={20} name="Circle" className="w-5 h-5 text-[var(--color-text-muted)]" />
+                      <Icon size={20} name="Circle" className="text-[var(--color-text-muted)]" />
                     )}
-                  </button>
+                  </IconButton>
 
                   <div className="space-y-0.5 min-w-0">
                     <p className={`text-sm font-bold ${step.completed ? 'line-through text-[var(--color-text-muted)]' : 'text-[var(--color-text)]'}`}>

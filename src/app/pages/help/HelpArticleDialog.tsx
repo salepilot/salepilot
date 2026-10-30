@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import type { TranslationKey } from '@/shared/i18n/types';
 import { useTranslation } from '@/shared/i18n';
 import type { UserRole } from '@/shared/entitlements';
 import { Button, Dialog, Icon } from '@/shared/ui';
-import { canAccessHelpLink, helpCategoryTitleKey, type HelpArticle } from './helpCatalog.constants';
+import { canAccessHelpLink, helpCategoryTitleKey, restrictionKeyFor, type HelpArticle } from './helpCatalog.constants';
 
 interface HelpArticleDialogProps {
   article: HelpArticle | null;
@@ -19,8 +18,7 @@ export const HelpArticleDialog = ({ article, role, onClose }: HelpArticleDialogP
 
   const link = article.link;
   const canOpen = canAccessHelpLink(link?.audience, role);
-  const restrictionKey: TranslationKey =
-    link?.audience === 'store' ? 'help.guides.requiresStore' : 'help.guides.requiresAdmin';
+  const restrictionKey = restrictionKeyFor(link);
 
   const handleNavigate = () => {
     if (!link) return;

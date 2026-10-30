@@ -12,6 +12,7 @@ import { useContact } from '../api/useContacts';
 import { useContactChannelLabel } from '../api/useContactChannelLabel';
 import { CONTACTS_PATH } from '../api/contacts.constants';
 import { TagEditor, NotesEditor, ConsentStatus, DeleteContactDataDialog } from '../components';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const ContactDetail: React.FC = () => {
   const { t } = useTranslation();
@@ -120,7 +121,7 @@ export const ContactDetail: React.FC = () => {
               <span>{t('contacts.detail.personalInfo')}</span>
             </h2>
 
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <dl className={`${RESPONSIVE_GRID.form} text-sm`}>
               <div className="space-y-1">
                 <dt className="text-xs font-medium text-[var(--color-text-muted)] flex items-center gap-1">
                   <Icon name="Phone" size={12} />

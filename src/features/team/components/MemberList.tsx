@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { Button, Card, Badge, Avatar, Icon, IconButton } from '@/shared/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Icon,
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamMemberViewModel } from '../api/mappers';
@@ -8,6 +21,9 @@ import { RoleSelect } from './RoleSelect';
 import { RemoveMemberDialog } from './RemoveMemberDialog';
 import { ChangeRoleDialog } from './ChangeRoleDialog';
 import { AgentAvailabilityToggle } from './AgentAvailabilityToggle';
+
+/** La tabla aparece desde md; por debajo se muestran tarjetas. */
+const DESKTOP_ONLY_CLASSES = 'hidden md:block';
 
 interface MemberListProps {
   members: TeamMemberViewModel[];
@@ -107,44 +123,43 @@ export const MemberList: React.FC<MemberListProps> = ({
         />
       )}
 
-      <div className="hidden md:block overflow-x-auto bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)]">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] text-xs font-semibold text-[var(--color-text)]">
-              <th scope="col" className="py-3.5 px-4">{t('team.members.colMember')}</th>
-              <th scope="col" className="py-3.5 px-4">{t('team.members.colRole')}</th>
-              <th scope="col" className="py-3.5 px-4">{t('team.members.colStatus')}</th>
-              <th scope="col" className="py-3.5 px-4">{t('team.members.colAvailability')}</th>
-              <th scope="col" className="py-3.5 px-4">{t('team.members.colJoined')}</th>
-              {canManage && <th scope="col" className="py-3.5 px-4 text-right">{t('team.members.colActions')}</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-border)] text-sm">
-            {members.map((member) => (
-              <tr key={member.id}>
-                <td className="py-3.5 px-4">{renderIdentity(member)}</td>
-                <td className="py-3.5 px-4">{renderRole(member)}</td>
-                <td className="py-3.5 px-4">{renderStatus(member)}</td>
-                <td className="py-3.5 px-4">{renderAvailability(member)}</td>
-                <td className="py-3.5 px-4 text-xs text-[var(--color-text-muted)]">{formatDate(member.joinedAt)}</td>
-                {canManage && (
-                  <td className="py-3.5 px-4 text-right">
-                    <IconButton
-                      variant="ghost"
-                      onClick={() => setMemberToRemove(member)}
-                      className="text-[var(--color-danger)]"
-                      aria-label={t('team.members.removeAria', { name: member.name })}
-                      title={t('team.members.removeAria', { name: member.name })}
-                    >
-                      <Icon name="UserX" size={16} />
-                    </IconButton>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table density="compact" containerClassName={DESKTOP_ONLY_CLASSES}>
+        <caption className="sr-only">{t('team.members.tableCaption')}</caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('team.members.colMember')}</TableHead>
+            <TableHead>{t('team.members.colRole')}</TableHead>
+            <TableHead>{t('team.members.colStatus')}</TableHead>
+            <TableHead>{t('team.members.colAvailability')}</TableHead>
+            <TableHead>{t('team.members.colJoined')}</TableHead>
+            {canManage && <TableHead className="text-right">{t('team.members.colActions')}</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {members.map((member) => (
+            <TableRow key={member.id}>
+              <TableCell>{renderIdentity(member)}</TableCell>
+              <TableCell>{renderRole(member)}</TableCell>
+              <TableCell>{renderStatus(member)}</TableCell>
+              <TableCell>{renderAvailability(member)}</TableCell>
+              <TableCell className="text-xs text-[var(--color-text-muted)]">{formatDate(member.joinedAt)}</TableCell>
+              {canManage && (
+                <TableCell className="text-right">
+                  <IconButton
+                    variant="ghost"
+                    onClick={() => setMemberToRemove(member)}
+                    className="text-[var(--color-danger)]"
+                    aria-label={t('team.members.removeAria', { name: member.name })}
+                    title={t('team.members.removeAria', { name: member.name })}
+                  >
+                    <Icon name="UserX" size={16} />
+                  </IconButton>
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       <ul className="md:hidden space-y-3">
         {members.map((member) => (

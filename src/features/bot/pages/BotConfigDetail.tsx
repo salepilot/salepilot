@@ -11,8 +11,7 @@ import { BotConfigForm } from '../components/BotConfigForm';
 import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
-import { Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
-import { useBackNavigation } from '@/shared/navigation';
+import { BackButton, Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface BotConfigDetailProps {
@@ -27,7 +26,6 @@ interface WorkspaceProps extends BotConfigDetailProps {
 const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => {
   const { t } = useTranslation();
   const { user } = useSession();
-  const { goBack } = useBackNavigation();
   const [isSimulatorOpenMobile, setIsSimulatorOpenMobile] = useState(false);
   const [draft, setDraft] = useState<BotConfigFormValues | null>(null);
   const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
@@ -49,14 +47,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
     <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <button
-            type="button"
-            onClick={() => goBack(BOT_LIST_PATH)}
-            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
-          >
-            <Icon name="ArrowLeft" size={14} />
-            <span>{t('bot.backToBots')}</span>
-          </button>
+          <BackButton fallback={BOT_LIST_PATH} label={t('bot.backToBots')} variant="ghost" size="sm" className="mb-1" />
           <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2.5">
             <span>{t('bot.detailTitle')}</span>
           </h1>

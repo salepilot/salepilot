@@ -18,7 +18,7 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TableRow, Icon } from '@/shared/ui';
+  TableRow, Icon, Checkbox, Select } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
@@ -323,35 +323,32 @@ export const Catalog = () => {
             maxLength={180}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
-          <select
+          <Select
             aria-label={t('catalog.filterStatus')}
             value={filters.status}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="min-h-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
           >
             <option value="">{t('catalog.allStatuses')}</option>
             <option value={CATALOG_PRODUCT_STATUS.active}>{t('catalog.statusActive')}</option>
             <option value={CATALOG_PRODUCT_STATUS.draft}>{t('catalog.statusDraft')}</option>
             <option value={CATALOG_PRODUCT_STATUS.archived}>{t('catalog.statusArchived')}</option>
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label={t('catalog.filterCategory')}
             value={filters.categoryId}
             onChange={(event) => setCategoryFilter(event.target.value)}
-            className="min-h-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
           >
             <option value="">{t('catalog.allCategories')}</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label={t('catalog.filterCollection')}
             value={filters.collectionId}
             onChange={(event) => setCollectionFilter(event.target.value)}
-            className="min-h-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
           >
             <option value="">{t('catalog.allCollections')}</option>
             {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
-          </select>
+          </Select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-2">
@@ -394,15 +391,12 @@ export const Catalog = () => {
               <div>
                 <div className="mb-3 flex items-start justify-between gap-3">
                   {canEdit && (
-                    <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--color-text-muted)]">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(product.id)}
-                        onChange={() => toggleProduct(product.id)}
-                        aria-label={t('catalog.selectProduct', { name: product.title })}
-                      />
-                      {t('catalog.select')}
-                    </label>
+                    <Checkbox
+                      label={t('catalog.select')}
+                      checked={selectedIds.includes(product.id)}
+                      onChange={() => toggleProduct(product.id)}
+                      aria-label={t('catalog.selectProduct', { name: product.title })}
+                    />
                   )}
                   <Badge variant={statusBadgeVariant(product.status)}>{getStatusLabel(product.status)}</Badge>
                 </div>
@@ -450,8 +444,7 @@ export const Catalog = () => {
               <TableRow>
                 {canEdit && (
                   <TableHead>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={allVisibleSelected}
                       onChange={toggleVisibleProducts}
                       aria-label={t('catalog.selectedVisibleCount', { count: products.length })}
@@ -473,8 +466,7 @@ export const Catalog = () => {
                 <TableRow key={product.id}>
                   {canEdit && (
                     <TableCell>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={selectedIds.includes(product.id)}
                         onChange={() => toggleProduct(product.id)}
                         aria-label={t('catalog.selectProduct', { name: product.title })}
