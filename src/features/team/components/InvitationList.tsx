@@ -3,17 +3,34 @@ import { Button, Card, Badge, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamInvitationViewModel } from '../api/mappers';
-import { INVITATION_STATUS_LABEL, ROLE_LABEL } from '../api/team.constants';
+import { INVITATION_STATUS_LABEL, ROLE_LABEL, type InvitationStatus } from '../api/team.constants';
 
 interface InvitationListProps {
   invitations: TeamInvitationViewModel[];
   /** Sin permiso de gestión no se muestran las acciones. */
   canManage: boolean;
+  /** Invitación cuyo reenvío está en curso; evita dobles envíos. */
+  resendingId?: string | null;
+  /** Invitación cuya revocación está en curso. */
+  revokingId?: string | null;
   onResend: (invitation: TeamInvitationViewModel) => void;
   onRevoke: (invitation: TeamInvitationViewModel) => void;
 }
 
-export const InvitationList: React.FC<InvitationListProps> = ({ invitations, canManage, onResend, onRevoke }) => {
+/** Primero lo que exige acción (pendiente y vencida); el historial cerrado queda al final. */
+const STATUS_ORDER: Record<InvitationStatus, number> = { pending: 0, expired: 1, accepted: 2, revoked: 3 };
+
+const byUrgency = (a: TeamInvitationViewModel, b: TeamInvitationViewModel): number =>
+  STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.expiresAt.getTime() - b.expiresAt.getTime();
+
+export const InvitationList: React.FC<InvitationListProps> = ({
+  invitations,
+  canManage,
+  resendingId = null,
+  revokingId = null,
+  onResend,
+  onRevoke,
+}) => {
   const { t } = useTranslation();
 
   if (invitations.length === 0) {
@@ -36,8 +53,10 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
       </h2>
 
       <ul className="grid grid-cols-1 gap-3">
-        {invitations.map((inv) => {
+        {[...invitations].sort(byUrgency).map((inv) => {
           const isClosed = inv.status === 'accepted' || inv.status === 'revoked';
+          const isResending = resendingId === inv.id;
+          const isRevoking = revokingId === inv.id;
           return (
             <li key={inv.id}>
               <Card className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -68,6 +87,8 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                       variant="outline"
                       size="sm"
                       onClick={() => onResend(inv)}
+                      isLoading={isResending}
+                      disabled={isResending || isRevoking}
                       aria-label={t('team.invitations.resendAria', { email: inv.email })}
                     >
                       <Icon name="RefreshCw" size={13} className="mr-1.5" /> {t('team.invitations.resend')}
@@ -76,10 +97,11 @@ export const InvitationList: React.FC<InvitationListProps> = ({ invitations, can
                       variant="ghost"
                       size="sm"
                       onClick={() => onRevoke(inv)}
+                      disabled={isRevoking || isResending}
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.invitations.revokeAria', { email: inv.email })}
                     >
-                      <Icon name="Trash2" size={13} className="mr-1.5" /> {t('team.invitations.revoke')}
+                      <Icon name="Trash" size={13} className="mr-1.5" /> {t('team.invitations.revoke')}
                     </Button>
                   </div>
                 )}

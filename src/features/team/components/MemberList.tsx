@@ -30,6 +30,8 @@ interface MemberListProps {
   currentUserId?: string | undefined;
   /** Sin permiso de gestión, la lista es solo de lectura. */
   canManage: boolean;
+  /** Integrante cuyo cambio de disponibilidad está en curso. */
+  pendingAvailabilityId?: string | undefined;
   onUpdateRole: (id: string, role: InvitableRole) => void;
   onRemove: (id: string) => void;
   onUpdateAvailability: (id: string, availability: MemberAvailability) => void;
@@ -42,6 +44,7 @@ export const MemberList: React.FC<MemberListProps> = ({
   members,
   currentUserId,
   canManage,
+  pendingAvailabilityId,
   onUpdateRole,
   onRemove,
   onUpdateAvailability,
@@ -86,8 +89,9 @@ export const MemberList: React.FC<MemberListProps> = ({
     <RoleSelect
       memberName={member.name}
       currentRole={member.role}
-      isSelf={member.id === currentUserId || !canManage}
+      isSelf={member.id === currentUserId}
       isLastOwner={member.role === 'owner' && ownersCount <= 1}
+      readOnly={!canManage}
       onChangeRole={(newRole) => setRoleChangePending({ member, newRole })}
     />
   );
@@ -103,6 +107,7 @@ export const MemberList: React.FC<MemberListProps> = ({
       memberName={member.name}
       currentAvailability={member.availability}
       disabled={!canManage && member.id !== currentUserId}
+      isUpdating={pendingAvailabilityId === member.id}
       onToggle={(status) => onUpdateAvailability(member.id, status)}
     />
   );
@@ -115,6 +120,7 @@ export const MemberList: React.FC<MemberListProps> = ({
           member={memberToRemove}
           isLastOwner={memberToRemove.role === 'owner' && ownersCount <= 1}
           isSelf={memberToRemove.id === currentUserId}
+          isOwner={memberToRemove.role === 'owner'}
           onClose={() => setMemberToRemove(null)}
           onConfirm={() => {
             onRemove(memberToRemove.id);
