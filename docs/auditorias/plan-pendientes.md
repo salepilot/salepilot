@@ -8,10 +8,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B: C3 hecha; sigue C5 (Claude); O4 y O5 (OpenCode). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
+> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B integrado (C3, O4, O5); queda C5 (Mi tienda). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** C5 (Mi tienda); luego integrar el sprint B de OpenCode cuando avise. OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** C5 (Mi tienda). Abiertas: textos legales con «14 días» (los aporta la gente) y ruta de `OfflinePage` (decidir). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -53,12 +53,12 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
 - ~~Integración (sprint A)~~: integrada el 2026-10-30 (suite 819 en verde).
-- **Integración (sprint B):** rama `audit/opencode` lista para `git merge --no-ff` (O4 `48fbea3`, `fc29955`, `8abb7fd`, `28afe60`; O5 `0cb8205`, `8fc1b34`, `8e44eda`, `705fedc`). 821 tests y e2e 6/6 (panel y tienda). Conflicto esperado en `es-CO.ts` y este plan.
+- ~~Integración (sprint B)~~: integrada (suite 822). Original: rama `audit/opencode` lista para `git merge --no-ff` (O4 `48fbea3`, `fc29955`, `8abb7fd`, `28afe60`; O5 `0cb8205`, `8fc1b34`, `8e44eda`, `705fedc`). 821 tests y e2e 6/6 (panel y tienda). Conflicto esperado en `es-CO.ts` y este plan.
 - ~~Catálogo a 1024 px~~: resuelto por la auditoría C1 (script en verde).
 - ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero). **En esta copia con `npm install` sí: 13 errores (`Trash2`/`History`/`Fingerprint`) en contactos, conversaciones, canales, Catálogo, bot y `shared/ui/CartLines`; revisar la versión de `lucide-react` del entorno.**
-- **Filtros de la tienda (O4):** `FiltersPanel` muestra los chips como `clave: valor` sin traducir y usa un `<button>` crudo para «Limpiar todo»; necesita el nombre de la faceta y la etiqueta de la opción, y un botón del DS. No lo edito (`shared/ui`).
-- **Contador de listados (O4):** `CatalogListingLayout` dice «N productos encontrados» con la página cargada; con cursor debería ser «Mostrando N». No lo edito (`shared/ui`).
-- **SearchBox (O4):** no acepta valor inicial; en `/search` se usa vacío como «buscar de nuevo». Para precargar `q` hace falta la prop.
+- ~~Filtros de la tienda (O4)~~: atendido (chips con nombre y etiqueta, botones del DS). Original: `FiltersPanel` muestra los chips como `clave: valor` sin traducir y usa un `<button>` crudo para «Limpiar todo»; necesita el nombre de la faceta y la etiqueta de la opción, y un botón del DS. No lo edito (`shared/ui`).
+- ~~Contador de listados (O4)~~: atendido («Mostrando N»). Original: `CatalogListingLayout` dice «N productos encontrados» con la página cargada; con cursor debería ser «Mostrando N». No lo edito (`shared/ui`).
+- ~~SearchBox (O4)~~: atendido (`initialValue`, usado en `/search`). Original: no acepta valor inicial; en `/search` se usa vacío como «buscar de nuevo». Para precargar `q` hace falta la prop.
 - **Textos legales (O5):** los Términos dicen prueba de 14 días y la decisión vigente es 3; no los edito (los aporta la gente).
 - **Sin conexión (O5):** `OfflinePage` no está montada en el router y no existe una ruta en `shared/navigation`; falta decidir si se muestra como ruta o desde el banner. Se mejoró el componente mientras tanto.
 

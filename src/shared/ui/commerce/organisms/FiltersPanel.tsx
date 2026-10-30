@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sheet } from '../../organisms/Sheet';
 import { Button } from '../../atoms/Button';
+import { Icon } from '../../atoms/Icon';
 import { FilterChip } from '../atoms/FilterChip';
 import { useTranslation } from '@/shared/i18n';
 
@@ -44,15 +45,19 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {Object.entries(activeFilters).flatMap(([key, values]) =>
-          values.map((val) => (
-            <FilterChip
-              key={`${key}-${val}`}
-              label={`${key}: ${val}`}
-              onRemove={() => onFilterChange(key, val)}
-            />
-          ))
-        )}
+        {Object.entries(activeFilters).flatMap(([key, values]) => {
+          const facet = facets.find((candidate) => candidate.key === key);
+          return values.map((val) => {
+            const optionLabel = facet?.options.find((option) => option.value === val)?.label ?? val;
+            return (
+              <FilterChip
+                key={`${key}-${val}`}
+                label={`${facet?.name ?? key}: ${optionLabel}`}
+                onRemove={() => onFilterChange(key, val)}
+              />
+            );
+          });
+        })}
       </div>
 
       {facets.map((facet) => (
@@ -86,12 +91,10 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
       <aside className="hidden w-56 shrink-0 flex-col gap-8 lg:flex xl:w-64">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('storefront.filters.title')}</h2>
-          <button
-            onClick={onClearFilters}
-            className="text-sm text-[var(--color-primary)] hover:underline"
-          >
-            {t('storefront.filters.clearAll')}
-          </button>
+          <Button variant="ghost" size="sm" onClick={onClearFilters}>
+            <Icon name="FunnelX" size={14} />
+            <span>{t('storefront.filters.clearAll')}</span>
+          </Button>
         </div>
         {content}
       </aside>
@@ -105,12 +108,10 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
               <Button className="w-full" onClick={onClose}>
                 {t('storefront.filters.showResults', { count: resultsCount })}
               </Button>
-              <button
-                onClick={onClearFilters}
-                className="w-full py-3 text-center text-[var(--color-text-muted)] font-medium"
-              >
-                {t('storefront.catalog.clearFilters')}
-              </button>
+              <Button variant="ghost" fullWidth onClick={onClearFilters}>
+                <Icon name="FunnelX" size={16} />
+                <span>{t('storefront.catalog.clearFilters')}</span>
+              </Button>
             </div>
           </div>
         </Sheet>

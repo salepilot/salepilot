@@ -1841,6 +1841,8 @@ export const esCO = {
       filtersButton: 'Filtros',
       foundOne: '1 producto encontrado',
       foundMany: '{{count}} productos encontrados',
+      showingOne: 'Mostrando 1 producto',
+      showingMany: 'Mostrando {{count}} productos',
       loadMore: 'Cargar más productos',
       loadingMore: 'Cargando...',
       loadingCategory: 'Cargando categoría',

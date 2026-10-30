@@ -31,7 +31,7 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <SearchBox onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
+      <SearchBox key={q} initialValue={q} onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
       <CatalogListingLayout
         title={title}
         loadingLabel={t('storefront.catalog.loadingSearch')}
