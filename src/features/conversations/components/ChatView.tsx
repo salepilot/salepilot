@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Badge, IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Badge, Button, IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
 import type { components } from '@/shared/api';
 import { MessageBubble } from './MessageBubble';
@@ -40,6 +41,8 @@ interface ChatViewProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
+  /** La ficha del contacto reduce el ancho del chat: el banner se apila para no partir el texto. */
+  compactBanner?: boolean;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -67,9 +70,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onAssign,
   canManageAssignment,
   isAssigning,
+  compactBanner = false,
 }) => {
   const { t } = useTranslation();
-  const { user } = useRBAC();
+  const { user, checkPermission } = useRBAC();
+  const canSeeFullPii = checkPermission('see_full_pii').allowed;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
   const [now, setNow] = useState(() => Date.now());
@@ -128,16 +133,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="break-words text-sm font-bold leading-tight text-[var(--color-text)] sm:text-base">{conversation.contactName}</h2>
-              <Badge variant="neutral" size="sm" className="text-[10px]">
+              <Badge variant="neutral" size="sm">
                 {t(CHANNEL_LABEL[conversation.channel])}
               </Badge>
-              <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm" className="text-[10px]">
+              <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                 {t(CONVERSATION_STATUS_LABEL[conversation.status])}
               </Badge>
             </div>
-            <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
-              <Icon name="Phone" size={10} /> {conversation.contactPhone}
-            </p>
+            <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
+              <Icon name="Phone" size={12} />
+              <MaskedValue value={conversation.contactPhone} type="phone" visible={canSeeFullPii} showToggle={false} revealable={canSeeFullPii} />
+            </div>
           </div>
         </div>
 
@@ -165,6 +171,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onAssign={onAssign}
         canManageAssignment={canManageAssignment}
         isAssigning={isAssigning}
+        compact={compactBanner}
       />
 
       <div
@@ -188,14 +195,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div className="mt-auto flex flex-col">
             {hasNextPage && (
               <div className="py-4 flex justify-center">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={onLoadMoreMessages}
-                  disabled={isFetchingNextPage}
-                  className="min-h-11 px-4 text-xs font-bold text-[var(--color-primary)] underline disabled:text-[var(--color-text-subtle)]"
+                  isLoading={isFetchingNextPage}
+                  className="text-xs"
                 >
-                  {isFetchingNextPage ? t('common.loading') : t('conversations.load_older')}
-                </button>
+                  <Icon name="History" size={14} />
+                  <span>{t('conversations.load_older')}</span>
+                </Button>
               </div>
             )}
 

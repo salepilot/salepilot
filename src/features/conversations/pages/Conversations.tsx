@@ -6,7 +6,7 @@ import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
-import { getRequestId } from '@/shared/api/errors';
+import { withRequestId } from '@/shared/api/errors';
 import { Sheet, Dialog, Button, ErrorState, useToast, Icon } from '@/shared/ui';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { can } from '@/shared/permissions';
@@ -98,8 +98,7 @@ export const Conversations = () => {
   const allMessages = useMemo(() => [...(messagesQuery.data?.pages ?? [])].reverse().flatMap((page) => page.items), [messagesQuery.data]);
 
   const reportError = (error: unknown) => {
-    const requestId = getRequestId(error);
-    showError(requestId ? `${t('conversations.actions.error')} (${t('errors.requestId')}: ${requestId})` : t('conversations.actions.error'));
+    showError(withRequestId(t('conversations.actions.error'), error, t('errors.requestId')));
   };
 
   const handleTake = () => {
@@ -140,7 +139,7 @@ export const Conversations = () => {
   const activeConversation = detailQuery.data;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row">
+    <div className="flex h-[calc(100dvh-16rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row">
       <div className={`h-full w-full min-w-0 lg:w-auto lg:shrink-0 ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
           conversations={allConversations}
@@ -175,6 +174,7 @@ export const Conversations = () => {
       <div ref={chatViewRef} tabIndex={-1} className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden outline-none ${!id ? 'hidden lg:flex' : 'flex'}`}>
         {id && activeConversation ? (
           <ChatView
+            key={activeConversation.id}
             conversation={activeConversation}
             messages={allMessages}
             isLoadingMessages={messagesQuery.isLoading}
@@ -207,21 +207,23 @@ export const Conversations = () => {
             onBack={() => goBack(`${CONVERSATIONS_PATH}${search}`)}
             onToggleContactPanel={togglePanel}
             showContactPanel={panelOpen}
+            compactBanner={isWideDesktop && desktopPanelOpen}
           />
         ) : id && detailQuery.isLoading ? (
           <ConversationDetailSkeleton showContactPanel={isWideDesktop && desktopPanelOpen} />
         ) : id ? (
-          <div className="flex-1 p-4">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
             <Button variant="outline" onClick={() => goBack(`${CONVERSATIONS_PATH}${search}`)}>
-              {t('conversations.detail.back')}
+              <Icon name="ArrowLeft" size={16} />
+              <span>{t('conversations.detail.back')}</span>
             </Button>
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] gap-4 p-8 text-center">
             <Icon name="MessageSquareText" size={40} />
             <div>
-              <p className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</p>
+              <h2 className="text-[var(--color-text)] font-semibold text-lg">{t('conversations.select.title')}</h2>
               <p className="text-sm max-w-xs mx-auto mt-1">{t('conversations.select.description')}</p>
             </div>
           </div>
@@ -241,12 +243,14 @@ export const Conversations = () => {
       )}
 
       <Dialog isOpen={showCloseConfirm} onClose={() => setShowCloseConfirm(false)} maxWidth="sm" title={t('conversations.actions.closeTitle')} description={t('conversations.confirm_close')}>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => setShowCloseConfirm(false)}>
-            {t('conversations.actions.closeCancel')}
+            <Icon name="X" size={14} />
+            <span>{t('conversations.actions.closeCancel')}</span>
           </Button>
           <Button variant="danger" onClick={confirmClose}>
-            {t('conversations.actions.closeConfirm')}
+            <Icon name="CircleCheck" size={14} />
+            <span>{t('conversations.actions.closeConfirm')}</span>
           </Button>
         </div>
       </Dialog>

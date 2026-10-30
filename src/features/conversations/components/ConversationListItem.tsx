@@ -13,13 +13,18 @@ interface ConversationListItemProps {
 export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, isActive, onClick }) => {
   const { t } = useTranslation();
   const isInbound = conversation.lastMessageDirection === 'inbound';
+  const hasUnread = conversation.unreadCount > 0;
 
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={isActive ? 'true' : undefined}
-      aria-label={t('conversations.list.openAria', { name: conversation.contactName })}
+      aria-label={
+        hasUnread
+          ? t('conversations.list.openAriaUnread', { name: conversation.contactName, count: conversation.unreadCount })
+          : t('conversations.list.openAria', { name: conversation.contactName })
+      }
       className={`group w-full text-left p-4 flex gap-3 border-l-4 min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-primary)] ${
         isActive ? 'bg-[var(--color-primary-light)] border-[var(--color-primary)]' : 'border-transparent hover:bg-[var(--color-surface-subtle)]'
       }`}
@@ -33,7 +38,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
 
       <div className="flex-1 min-w-0">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h3 className="truncate text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{conversation.contactName}</h3>
+          <span className="truncate text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{conversation.contactName}</span>
           <span className="shrink-0 text-[11px] text-[var(--color-text-muted)]">{formatRelativeTime(conversation.lastMessageAt)}</span>
         </div>
 
@@ -57,11 +62,8 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
             </Badge>
           </div>
 
-          {conversation.unreadCount > 0 && (
-            <span
-              aria-label={t('conversations.list.unreadAria', { count: conversation.unreadCount })}
-              className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1 text-[11px] font-bold text-[var(--color-primary-contrast)] shadow-sm"
-            >
+          {hasUnread && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1 text-[11px] font-bold text-[var(--color-primary-contrast)] shadow-sm">
               {conversation.unreadCount > 9 ? t('conversations.list.unreadMany') : conversation.unreadCount}
             </span>
           )}

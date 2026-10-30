@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Button, EmptyState, IconButton, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { ConversationListItem } from './ConversationListItem';
 import { ConversationFilters } from './ConversationFilters';
 import type { ConversationViewModel } from '../api/mappers';
@@ -102,13 +102,20 @@ export const ConversationList: React.FC<ConversationListProps> = ({
             <ErrorState error={error} title={t('conversations.list.loadError')} message={t('conversations.list.loadErrorDesc')} onRetry={onRetry} />
           </div>
         ) : conversations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 p-8 text-center gap-4">
-            <Icon name="MessageSquare" size={32} className="text-[var(--color-text-subtle)]" />
-            <div>
-              <p className="text-[var(--color-text)] font-medium">{t('conversations.empty.title')}</p>
-              <p className="text-xs text-[var(--color-text-muted)] mt-1">{t('conversations.empty.description')}</p>
-            </div>
-          </div>
+          <EmptyState
+            className="m-4 border-solid"
+            icon={<Icon name="MessageSquare" size={24} />}
+            headingLevel="h2"
+            title={t('conversations.empty.title')}
+            description={t('conversations.empty.description')}
+            {...(canCreateLead
+              ? {
+                  actionLabel: t('conversations.new_lead'),
+                  actionIcon: <Icon name="Plus" size={14} />,
+                  onAction: onNewLeadClick,
+                }
+              : {})}
+          />
         ) : (
           <>
             {conversations.map((chat) => (
@@ -117,14 +124,16 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
             {hasNextPage && (
               <div className="p-4 flex justify-center">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={onLoadMore}
-                  disabled={isFetchingNextPage}
-                  className="min-h-11 px-4 text-xs font-medium text-[var(--color-primary)] underline disabled:text-[var(--color-text-subtle)]"
+                  isLoading={isFetchingNextPage}
+                  className="text-xs"
                 >
-                  {isFetchingNextPage ? t('common.loading') : t('common.load_more')}
-                </button>
+                  <Icon name="ChevronDown" size={14} />
+                  <span>{t('common.load_more')}</span>
+                </Button>
               </div>
             )}
           </>

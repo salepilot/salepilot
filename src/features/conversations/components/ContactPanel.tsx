@@ -1,13 +1,11 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Icon } from '@/shared/ui';
+import { Badge, Icon, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
 import type { ConversationViewModel } from '../api/mappers';
 import { contactPath } from '../api/conversations.constants';
-import { CONTACT_LINK_CLASS } from './conversations.styles';
 
 interface ContactPanelProps {
   conversation: ConversationViewModel;
@@ -37,7 +35,12 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
             <Icon name="Phone" size={14} className="text-[var(--color-text-subtle)]" />
             <div className="flex-1">
               <p className="text-[11px] text-[var(--color-text-muted)] font-medium">{t('conversations.contactPanel.phone')}</p>
-              <MaskedValue value={conversation.contactPhone} type="phone" isMasked={!canSeeFullPii} />
+              <MaskedValue
+                value={conversation.contactPhone}
+                type="phone"
+                isMasked={!canSeeFullPii}
+                revealable={canSeeFullPii}
+              />
             </div>
           </div>
           <div className="flex items-start gap-3 text-sm">
@@ -62,12 +65,14 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
         </section>
 
         <div className="flex flex-col gap-2">
-          <Link to={contactPath(conversation.contactId)} className={CONTACT_LINK_CLASS}>
-            {t('conversations.contactPanel.viewContact')}
-          </Link>
-          <Link to={panelPath.orders(conversation.contactName)} className={CONTACT_LINK_CLASS}>
-            {t('conversations.contactPanel.viewOrders')}
-          </Link>
+          <LinkButton to={contactPath(conversation.contactId)} variant="outline" size="sm" fullWidth>
+            <Icon name="UserRound" size={14} />
+            <span>{t('conversations.contactPanel.viewContact')}</span>
+          </LinkButton>
+          <LinkButton to={panelPath.orders(conversation.contactName)} variant="outline" size="sm" fullWidth>
+            <Icon name="ShoppingBag" size={14} />
+            <span>{t('conversations.contactPanel.viewOrders')}</span>
+          </LinkButton>
         </div>
       </div>
     </aside>

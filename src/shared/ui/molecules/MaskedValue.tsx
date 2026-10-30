@@ -22,6 +22,11 @@ interface MaskedValueProps {
   visible?: boolean;
   /** Oculta el botón de revelar (listas con control global). */
   showToggle?: boolean;
+  /**
+   * Si es `false`, el dato no se puede revelar: se muestra siempre enmascarado y sin botón.
+   * Se usa cuando el rol no tiene permiso para ver el dato completo.
+   */
+  revealable?: boolean;
 }
 
 const COPY_FEEDBACK_MS = 2000;
@@ -34,11 +39,12 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
   copyable = false,
   visible,
   showToggle = true,
+  revealable = true,
 }) => {
   const { t } = useTranslation();
   const [isVisibleState, setIsVisibleState] = useState(!initiallyMasked);
   const [isCopied, setIsCopied] = useState(false);
-  const isVisible = visible ?? isVisibleState;
+  const isVisible = revealable ? (visible ?? isVisibleState) : false;
 
   useEffect(() => {
     if (!isCopied) return;
@@ -84,7 +90,7 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
       >
         {getMaskedText()}
       </span>
-      {showToggle && (
+      {showToggle && revealable && (
         <IconButton
           size="sm"
           variant="ghost"
@@ -96,7 +102,7 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
           {isVisible ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
         </IconButton>
       )}
-      {copyable && (
+      {copyable && revealable && (
         <IconButton
           size="sm"
           variant="ghost"

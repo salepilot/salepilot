@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string -- clases de Tailwind calculadas, nunca texto visible */
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Select, Icon } from '@/shared/ui';
@@ -22,6 +23,8 @@ interface HandoffBannerProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
+  /** Espacio reducido (ficha del contacto abierta): texto y controles en filas separadas. */
+  compact?: boolean;
 }
 
 export const HandoffBanner: React.FC<HandoffBannerProps> = ({
@@ -39,6 +42,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   onAssign,
   canManageAssignment = false,
   isAssigning = false,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const { checkPermission, user } = useRBAC();
@@ -56,7 +60,8 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
             <span>{t('conversations.assignment.loadError')}</span>
             {onRetryAssignees && (
               <Button type="button" variant="outline" size="sm" onClick={onRetryAssignees}>
-                {t('common.retry')}
+                <Icon name="RefreshCw" size={12} />
+                <span>{t('common.retry')}</span>
               </Button>
             )}
           </div>
@@ -95,6 +100,9 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
     </div>
   ) : null;
 
+  const bannerClass = `${BANNER_BAR_CLASS} ${compact ? 'flex-col items-stretch' : ''}`;
+  const controlsClass = `ml-auto flex w-full flex-wrap items-center gap-2 ${compact ? 'sm:w-full' : 'sm:w-auto'}`;
+
   if (conversation.status === 'closed') {
     return (
       <div className={`${BANNER_BAR_CLASS} justify-center bg-[var(--color-surface-subtle)] text-xs text-[var(--color-text-muted)] font-medium`}>
@@ -110,7 +118,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
     const isMine = conversation.assigneeId !== null && conversation.assigneeId === user?.id;
     if (!isMine) {
       return (
-        <div className={`${BANNER_BAR_CLASS} gap-2 bg-[var(--color-surface-subtle)]`}>
+        <div className={`${bannerClass} gap-2 bg-[var(--color-surface-subtle)]`}>
           <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[var(--color-text)]">
             <Icon name="Lock" size={14} className="shrink-0" />
             <span>
@@ -122,12 +130,12 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
       );
     }
     return (
-      <div className={`${BANNER_BAR_CLASS} gap-2 bg-[var(--color-surface-subtle)]`}>
+      <div className={`${bannerClass} gap-2 bg-[var(--color-surface-subtle)]`}>
         <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-[var(--color-text)]">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-success)]" />
           <span className="truncate">{t('conversations.handoff.active_me')}</span>
         </div>
-        <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className={controlsClass}>
           {assignmentControl}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={onRelease} isLoading={isReleasing} className="flex-1 sm:flex-none">
@@ -147,7 +155,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   const isWaiting = conversation.status === 'waiting_agent';
 
   return (
-    <div role={isWaiting ? 'alert' : undefined} className={`${BANNER_BAR_CLASS} ${isWaiting ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]' : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)]'}`}>
+    <div role={isWaiting ? 'alert' : undefined} className={`${bannerClass} ${isWaiting ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]' : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)]'}`}>
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Icon name={isWaiting ? 'CircleAlert' : 'Bot'} size={20} className="shrink-0" />
         <div className="min-w-0">
@@ -163,7 +171,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
           </p>
         </div>
       </div>
-      <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <div className={controlsClass}>
         {assignmentControl}
         {canTake && (
           <Button onClick={onTake} isLoading={isTaking} size="sm" variant={isWaiting ? 'primary' : 'outline'} className="w-full sm:w-auto">

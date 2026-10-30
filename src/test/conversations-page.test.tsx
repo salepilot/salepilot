@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -10,12 +11,12 @@ import { ToastProvider } from '@/shared/ui';
 import { Conversations } from '@/features/conversations/pages/Conversations';
 import type { UserRole } from '@/shared/permissions';
 
-const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole }));
+const rbac = vi.hoisted(() => ({ role: 'owner' as UserRole, seeFullPii: true }));
 
 vi.mock('@/shared/entitlements', () => ({
   useRBAC: () => ({
     user: { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' },
-    checkPermission: () => ({ allowed: true }),
+    checkPermission: (permission: string) => ({ allowed: permission === 'see_full_pii' ? rbac.seeFullPii : true }),
   }),
 }));
 
@@ -47,6 +48,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
   beforeEach(() => {
     db.reset();
     rbac.role = 'owner';
+    rbac.seeFullPii = true;
   });
 
   afterEach(() => {
@@ -133,6 +135,13 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
     });
 
+    it('shows the unread count in the accessible name of the conversation', async () => {
+      renderAt('/conversations');
+      expect(
+        await screen.findByRole('button', { name: /abrir la conversación con laura gómez, 1 sin leer/i }),
+      ).toBeInTheDocument();
+    });
+
     it('shows the error with request id and retries', async () => {
       server.use(
         http.get('/api/v1/conversations', () => HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_conv_1' }, { status: 500 })),
@@ -216,6 +225,27 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(screen.queryByRole('textbox', { name: /escribir mensaje/i })).toBeNull();
     });
 
+    it('does not carry a message draft to another conversation', async () => {
+      renderAt(`/conversations/${MINE}`);
+      const composer = await screen.findByRole('textbox', { name: /escribir mensaje/i });
+      fireEvent.change(composer, { target: { value: 'Borrador que no debe viajar' } });
+      expect(composer).toHaveValue('Borrador que no debe viajar');
+
+      fireEvent.click(screen.getByRole('button', { name: /abrir la conversación con valentina ríos/i }));
+
+      const otherComposer = await screen.findByRole('textbox', { name: /escribir mensaje/i });
+      expect(otherComposer).toHaveValue('');
+    });
+
+    it('keeps the phone masked when the role cannot see full personal data', async () => {
+      rbac.seeFullPii = false;
+      renderAt(`/conversations/${MINE}`);
+
+      expect((await screen.findAllByText('+573 **** **02')).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: /mostrar dato/i })).toBeNull();
+      expect(screen.queryByText('+573001000002')).toBeNull();
+    });
+
     it('marks a failed message and resends it without duplicating', async () => {
       server.use(
         http.post('/api/v1/conversations/:id/messages', () => HttpResponse.json({ code: 'server_error', message: 'falló', requestId: 'req_msg_1' }, { status: 500 }), { once: true }),
@@ -273,6 +303,15 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       renderAt('/conversations/conv_nope');
       expect(await screen.findByText(/no pudimos abrir esta conversación/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /volver a la lista/i })).toBeInTheDocument();
+    });
+
+    it('has no detectable accessibility violations in the chat', async () => {
+      const { container } = renderAt(`/conversations/${MINE}`);
+      await screen.findByRole('textbox', { name: /escribir mensaje/i });
+      const results = await axe(container);
+      expect(results.violations).toEqual([]);
+      // Nada de bloques dentro de párrafos: rompe el HTML y provoca errores de hidratación.
+      expect(container.querySelector('p div')).toBeNull();
     });
   });
 
