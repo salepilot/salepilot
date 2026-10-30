@@ -1,7 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { BrandLogo, Icon } from '@/shared/ui';
+import { BrandLogo, Icon, Tooltip } from '@/shared/ui';
 
 export const PlatformPreview = () => {
   const { t } = useTranslation();
@@ -191,16 +191,16 @@ export const PlatformPreview = () => {
           </div>
           <div className="flex items-center gap-1.5" role="tablist" aria-label={t('marketing.workflowTitle')}>
             {steps.map((st, idx) => (
+              <Tooltip key={st.id} content={st.badgeText}>
               <button
-                key={st.id}
                 role="tab"
                 aria-selected={idx === currentStep}
                 onClick={() => advanceStep(idx)}
                 className={`touch-target flex items-center justify-center rounded-full transition-all duration-300 ${
                   idx === currentStep ? 'w-6 h-2.5 bg-[var(--color-primary)]' : 'w-2.5 h-2.5 bg-[var(--color-border)] hover:bg-[var(--color-text-muted)]'
                 }`}
-                title={st.badgeText}
               />
+              </Tooltip>
             ))}
           </div>
         </div>

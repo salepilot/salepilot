@@ -1,5 +1,4 @@
 export * from './FormField';
-export * from './Tooltip';
 export * from './EmptyState';
 export * from './ErrorState';
 export * from './Pagination';
@@ -10,3 +9,5 @@ export * from './SubscriptionStatusChip';
 export * from './StatCard';
 export * from './UsageMeter';
 export * from './BackButton';
+export * from './Tooltip';
+export * from './IconButton';

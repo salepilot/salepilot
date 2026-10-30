@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { DIALOG_MAX_WIDTH } from './overlay.styles';
 import { X } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from '../molecules/IconButton';
 
 export interface DialogProps {
   isOpen: boolean;

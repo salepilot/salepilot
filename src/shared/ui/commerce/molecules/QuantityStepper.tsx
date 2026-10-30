@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon } from '../../atoms/Icon';
-import { IconButton } from '../../atoms/IconButton';
+import { IconButton } from '../../molecules/IconButton';
 import { useTranslation } from '@/shared/i18n';
 
 interface QuantityStepperProps {

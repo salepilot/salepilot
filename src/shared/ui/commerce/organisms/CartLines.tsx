@@ -5,7 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import { QuantityStepper } from '../molecules/QuantityStepper';
 import { ProductImage } from '../atoms/ProductImage';
 import { Button } from '../../atoms/Button';
-import { IconButton } from '../../atoms/IconButton';
+import { IconButton } from '../../molecules/IconButton';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { Link } from 'react-router-dom';
 

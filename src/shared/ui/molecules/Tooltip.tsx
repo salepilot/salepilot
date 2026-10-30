@@ -16,18 +16,22 @@ export interface TooltipProps {
 interface Anchor {
   top: number;
   left: number;
+  /** Dónde se pinta: un `<dialog>` modal vive en la capa superior y taparía un portal al `body`. */
+  host: HTMLElement;
 }
 
-const anchorFor = (rect: DOMRect, position: TooltipPosition): Anchor => {
+const anchorFor = (trigger: Element, position: TooltipPosition): Anchor => {
+  const rect = trigger.getBoundingClientRect();
+  const host = trigger.closest('dialog') ?? document.body;
   switch (position) {
     case 'top':
-      return { top: rect.top - TOOLTIP_GAP_PX, left: rect.left + rect.width / 2 };
+      return { top: rect.top - TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, host };
     case 'bottom':
-      return { top: rect.bottom + TOOLTIP_GAP_PX, left: rect.left + rect.width / 2 };
+      return { top: rect.bottom + TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, host };
     case 'left':
-      return { top: rect.top + rect.height / 2, left: rect.left - TOOLTIP_GAP_PX };
+      return { top: rect.top + rect.height / 2, left: rect.left - TOOLTIP_GAP_PX, host };
     case 'right':
-      return { top: rect.top + rect.height / 2, left: rect.right + TOOLTIP_GAP_PX };
+      return { top: rect.top + rect.height / 2, left: rect.right + TOOLTIP_GAP_PX, host };
   }
 };
 
@@ -49,7 +53,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     (event: React.SyntheticEvent<HTMLElement>) => {
       const trigger = event.currentTarget.firstElementChild;
       if (disabled || !trigger) return;
-      setAnchor(anchorFor(trigger.getBoundingClientRect(), position));
+      setAnchor(anchorFor(trigger, position));
     },
     [disabled, position],
   );
@@ -81,7 +85,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             >
               {content}
             </div>,
-            document.body,
+            anchor.host,
           )
         : null}
     </span>

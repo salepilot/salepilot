@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from './IconButton';
 import { useTranslation } from '@/shared/i18n';
 import { ALERT_ROLE } from './alertBanner.constants';
 

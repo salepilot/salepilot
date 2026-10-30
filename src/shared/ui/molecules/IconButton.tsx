@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
-import { BUTTON_VARIANTS, ICON_BUTTON_BASE, ICON_BUTTON_DISPLAY_NAME, ICON_BUTTON_SIZES } from './atoms.styles';
+import { Tooltip } from './Tooltip';
+import { BUTTON_VARIANTS, ICON_BUTTON_BASE, ICON_BUTTON_DISPLAY_NAME, ICON_BUTTON_SIZES } from '../atoms/atoms.styles';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   'aria-label': string;
@@ -8,6 +9,10 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
   icon?: React.ReactNode;
+  /** Posición del tooltip con el nombre de la acción. */
+  tooltipPosition?: 'top' | 'bottom' | 'left' | 'right';
+  /** `false` lo desactiva (p. ej. cuando el nombre ya está visible al lado). */
+  tooltip?: boolean;
 }
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
@@ -21,9 +26,12 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
     className = '',
     disabled,
     type = 'button',
+    title,
+    tooltip = true,
+    tooltipPosition = 'top',
     ...props
   }, ref) => {
-    return (
+    const button = (
       <button
         ref={ref}
         type={type}
@@ -39,6 +47,15 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
           children || icon
         )}
       </button>
+    );
+
+    // El nombre accesible (o `title`) sale como tooltip propio; no se deja el `title` nativo para no duplicarlo.
+    return tooltip ? (
+      <Tooltip content={title ?? ariaLabel} position={tooltipPosition}>
+        {button}
+      </Tooltip>
+    ) : (
+      button
     );
   }
 );

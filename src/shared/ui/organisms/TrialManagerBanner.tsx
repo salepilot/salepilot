@@ -1,3 +1,4 @@
+import { Tooltip } from '../molecules/Tooltip';
 import React from 'react';
 import { BANNER_IDS, useDismissedBanner } from '@/shared/hooks';
 import { Link } from 'react-router-dom';
@@ -77,9 +78,11 @@ export const TrialBanner: React.FC = () => {
           {status === 'canceled' || cancelAtPeriodEnd ? <RefreshCw className="w-3 h-3" aria-hidden="true" /> : <ArrowRight className="w-3 h-3" aria-hidden="true" />}
         </Link>
         {spec.dismissible && (
-          <button type="button" onClick={dismiss} aria-label={t('banner.close')} className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md">
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+          <Tooltip content={t('banner.close')} position="bottom">
+            <button type="button" onClick={dismiss} aria-label={t('banner.close')} className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-md">
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </Tooltip>
         )}
       </div>
     </div>

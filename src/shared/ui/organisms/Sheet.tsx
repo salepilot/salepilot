@@ -4,7 +4,7 @@ import { SHEET_POSITION } from './overlay.styles';
 
 const SHEET_BOTTOM = 'bottom';
 import { X } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from '../molecules/IconButton';
 
 export interface SheetProps {
   isOpen: boolean;

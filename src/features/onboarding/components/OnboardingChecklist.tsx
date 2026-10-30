@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Badge, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Card, Badge, Skeleton, ErrorState, Icon, Tooltip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useTrial } from '@/shared/entitlements';
 import { useOnboarding, useUpdateOnboardingStep } from '../api/useOnboarding';
@@ -73,15 +73,17 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]"
-          >
-            {isExpanded ? <Icon name="ChevronUp" size={16} /> : <Icon name="ChevronDown" size={16} />}
-          </button>
+          <Tooltip content={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}>
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}
+              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]"
+            >
+              {isExpanded ? <Icon name="ChevronUp" size={16} /> : <Icon name="ChevronDown" size={16} />}
+            </button>
+          </Tooltip>
         </div>
       </div>
 

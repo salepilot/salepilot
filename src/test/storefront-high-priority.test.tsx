@@ -105,7 +105,7 @@ describe('Tienda: prioridad alta del recorrido', () => {
 
   it('5. el botón del asistente queda por debajo de los diálogos', () => {
     render(<AssistantLauncher onClick={() => undefined} isOpen={false} />);
-    const wrapper = screen.getByRole('button').parentElement;
+    const wrapper = screen.getByRole('button').closest('div');
     expect(wrapper?.className).toContain('z-[var(--z-sheet)]');
     expect(wrapper?.className).not.toContain('z-50');
   });

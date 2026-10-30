@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { useBackNavigation } from '@/shared/navigation';
 import { Icon } from '../atoms/Icon';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from './IconButton';
 
 export interface BackButtonProps {
   /**

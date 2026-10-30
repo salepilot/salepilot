@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton } from './IconButton';
 import { Button } from '../atoms/Button';
 
 export interface PaginationProps {

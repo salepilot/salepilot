@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from '../../atoms/Icon';
-import { IconButton } from '../../atoms/IconButton';
+import { IconButton } from '../../molecules/IconButton';
 import { Sheet } from '../../organisms/Sheet';
 import { StoreLogo } from '../atoms/StoreLogo';
 import { CartIndicator } from '../molecules/CartIndicator';
