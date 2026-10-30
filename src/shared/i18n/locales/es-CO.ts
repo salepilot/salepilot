@@ -164,6 +164,8 @@ export const esCO = {
     devNotice: 'SalePilot (Persona Natural No Responsable de IVA - Art. 437 E.T.) — Términos contractuales y política de protección de datos vigentes. Al suscribirse o hacer uso de la plataforma, el usuario acepta estos términos regidos por la legislación colombiana.',
     lastUpdate: 'Última actualización: 29 de octubre de 2026 (Versión 2.1 — Régimen Tributario y Facturación Electrónica Colombia)',
     backToSignup: 'Volver al registro',
+    contents: 'Contenido',
+    backToTop: 'Volver arriba',
     terms: {
       title: 'Términos y Condiciones del Servicio SaaS',
       description: 'Condiciones de contratación de la plataforma SalePilot para la gestión de ventas conversacionales y tiendas virtuales.',
@@ -2463,6 +2465,9 @@ export const esCO = {
       home: 'Ir al inicio',
     },
     offline: {
+      restoredTitle: 'Conexión restablecida',
+      restoredBody: 'Ya puedes continuar. Vuelve a cargar la aplicación para seguir donde estabas.',
+      continue: 'Continuar',
       title: 'Sin conexión a Internet',
       body: 'Perdiste la conexión de red. Revisa tu Wi-Fi o tus datos móviles para seguir usando SalePilot.',
       retry: 'Reintentar conexión',
