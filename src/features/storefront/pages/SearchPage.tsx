@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { useTranslation } from '@/shared/i18n';
+import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
 import { SearchEmptyState } from '@/shared/ui/commerce/molecules/SearchEmptyState';
+import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import { useCatalogListing } from '../hooks/useCatalogListing';
 import { useListingSearchParams } from '../hooks/useListingSearchParams';
@@ -14,39 +16,58 @@ export const SearchPage: React.FC = () => {
   const navigate = useNavigate();
   const { q, sort, filters, setSort, toggleFilter, clearFilters } = useListingSearchParams();
   const listing = useCatalogListing({ q, sort, filters }, { search_term: q });
-  const title = t('storefront.search.title', { q });
+  const hasQuery = q.trim().length > 0;
+  const title = hasQuery ? t('storefront.search.title', { q }) : t('storefront.search.allTitle');
 
   useEffect(() => {
-    document.title = t('storefront.catalog.searchPageTitle', { q });
-    if (q) analytics.track(STORE_EVENTS.search, { search_term: q });
-  }, [q, t]);
+    document.title = hasQuery ? t('storefront.catalog.searchPageTitle', { q }) : t('storefront.search.allTitle');
+    if (hasQuery) analytics.track(STORE_EVENTS.search, { search_term: q });
+  }, [hasQuery, q, t]);
+
+  const handleSearch = (term: string) => {
+    const next = term.trim();
+    if (next) navigate(storePath.search(next));
+  };
 
   return (
-    <CatalogListingLayout
-      title={title}
-      loadingLabel={t('storefront.catalog.loadingSearch')}
-      errorTitle={t('storefront.search.loadError')}
-      products={listing.products}
-      facets={listing.facets}
-      isLoading={listing.isLoading}
-      error={listing.error}
-      hasNextPage={listing.hasNextPage}
-      isFetchingNextPage={listing.isFetchingNextPage}
-      onRetry={() => void listing.refetch()}
-      onLoadMore={() => void listing.fetchNextPage()}
-      sort={sort}
-      onSortChange={setSort}
-      activeFilters={filters}
-      onFilterChange={toggleFilter}
-      onClearFilters={clearFilters}
-      emptyState={
-        <SearchEmptyState
-          query={q}
-          didYouMean={listing.didYouMean}
-          onClearFilters={clearFilters}
-          onGoHome={() => navigate(storePath.home())}
-        />
-      }
-    />
+    <div className="flex flex-col gap-6">
+      <SearchBox onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
+      <CatalogListingLayout
+        title={title}
+        loadingLabel={t('storefront.catalog.loadingSearch')}
+        errorTitle={t('storefront.search.loadError')}
+        products={listing.products}
+        facets={listing.facets}
+        isLoading={listing.isLoading}
+        error={listing.error}
+        hasNextPage={listing.hasNextPage}
+        isFetchingNextPage={listing.isFetchingNextPage}
+        onRetry={() => void listing.refetch()}
+        onLoadMore={() => void listing.fetchNextPage()}
+        sort={sort}
+        onSortChange={setSort}
+        activeFilters={filters}
+        onFilterChange={toggleFilter}
+        onClearFilters={clearFilters}
+        emptyState={
+          hasQuery ? (
+            <SearchEmptyState
+              query={q}
+              didYouMean={listing.didYouMean}
+              onClearFilters={clearFilters}
+              onGoHome={() => navigate(storePath.home())}
+            />
+          ) : (
+            <ResultStates
+              type="no-results"
+              title={t('storefront.search.emptyAllTitle')}
+              description={t('storefront.home.noProductsDesc')}
+              actionLabel={t('storefront.catalog.goHome')}
+              onRetry={() => navigate(storePath.home())}
+            />
+          )
+        }
+      />
+    </div>
   );
 };
