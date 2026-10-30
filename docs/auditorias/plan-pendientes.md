@@ -52,6 +52,7 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
+- **Integración (sprint A):** rama `audit/opencode` lista para `git merge --no-ff` (O1 `fe14fae`, equipo `b369736`, salud `00aee3c`, registro/onboarding `620078f`). Conflicto esperado solo en `es-CO.ts`. Tras el merge: `npm run typecheck && npm run lint && npm test`; los 817 tests pasan y los 13 errores de iconos del HEAD no son de estas pantallas.
 - **Catálogo (C1, O1):** el script responsive detecta 11 px de desbordamiento del contenido a 1024 px en `/catalog` (elementos `inline-flex items-center gap-1`); en 360, 640, 768, 1280 y 1536 no hay scroll horizontal. O1 no toca la pantalla.
 - **Transversal (O1, sprint A):** el HEAD de la rama usa nombres de icono que ya no existen en `lucide-react` 1.64 (`Trash2`, `History`, `Fingerprint`) y `npm run typecheck`/`npm run lint` fallan en Catálogo, bot, canales, contactos, conversaciones, acceso y `shared/ui` (`CartLines`). No los toco (son archivos de Claude u de otra pantalla); en Equipo uso `Trash`. O1 no cambia código de app.
 
