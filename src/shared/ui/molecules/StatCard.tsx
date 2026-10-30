@@ -90,7 +90,11 @@ export const StatCard: React.FC<StatCardProps> = ({
   const toneStyles = STAT_CARD_TONES[tone];
   const surfaceClasses = `${STAT_CARD_BASE} ${STAT_CARD_SURFACES[surface]}`;
   const size = valueSize ?? STAT_CARD_DEFAULT_VALUE_SIZE[layout];
-  const valueClasses = `${STAT_CARD_VALUE_TYPOGRAPHY[layout]} ${STAT_CARD_VALUE_SIZES[size]} ${toneStyles.value} block max-w-full break-words leading-tight tracking-tight`;
+  /**
+   * La cifra no se parte nunca: `nowrap` + `clamp()` + abreviatura compacta la mantienen en una línea.
+   * `min-w-0` y `overflow-hidden` de la tarjeta contienen cualquier caso extremo.
+   */
+  const valueClasses = `${STAT_CARD_VALUE_TYPOGRAPHY[layout]} ${STAT_CARD_VALUE_SIZES[size]} ${toneStyles.value} block max-w-full whitespace-nowrap`;
   const iconClasses = `${STAT_CARD_ICON_LAYOUTS[layout]} ${iconClassName ?? toneStyles.icon}`;
 
   if (isLoading) {
@@ -139,14 +143,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   if (layout === 'inline') {
     return (
       <div className={`${surfaceClasses} ${STAT_CARD_LAYOUTS.inline} ${className}`}>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <p className="mb-1 text-xs font-semibold text-[var(--color-text-muted)]">{label}</p>
           {valueBlock}
           {trendBlock}
           {description && <div className="mt-1 text-xs text-[var(--color-text-muted)]">{description}</div>}
         </div>
         {icon && (
-          <div aria-hidden="true" className={`flex shrink-0 items-center justify-center ${iconClasses}`}>
+          <div aria-hidden="true" className={`flex items-center justify-center ${iconClasses}`}>
             {icon}
           </div>
         )}
@@ -162,8 +166,8 @@ export const StatCard: React.FC<StatCardProps> = ({
             {icon}
           </span>
         )}
-        <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">{label}</p>
-        <div className="mt-1 min-w-0">{valueBlock}</div>
+        {valueBlock}
+        <span className="mt-1 block text-xs font-semibold text-[var(--color-text-muted)]">{label}</span>
         {trendBlock}
         {description && <div className="mt-2 text-xs text-[var(--color-text-muted)]">{description}</div>}
       </div>
@@ -172,18 +176,23 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div className={`${surfaceClasses} ${STAT_CARD_LAYOUTS.showcase} ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">{label}</h3>
-          <div className="mt-1 min-w-0">{valueBlock}</div>
-          {trendBlock}
-          {description && <p className="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          {icon ? (
+            <span aria-hidden="true" className={`flex items-center justify-center ${iconClasses}`}>
+              {icon}
+            </span>
+          ) : (
+            <span />
+          )}
+          {valueBlock}
         </div>
-        {icon && (
-          <span aria-hidden="true" className={`flex shrink-0 items-center justify-center ${iconClasses}`}>
-            {icon}
-          </span>
-        )}
+        <h3 className="flex items-center gap-1.5 text-base font-bold text-[var(--color-text)]">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" />
+          <span>{label}</span>
+        </h3>
+        {description && <p className="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
+        {trendBlock}
       </div>
     </div>
   );

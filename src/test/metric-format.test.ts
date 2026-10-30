@@ -33,4 +33,9 @@ describe('Formato de métricas para tarjetas', () => {
     expect(small.symbol).toBe('$');
     expect(small.exactFull).toBe('$ 423.800');
   });
+
+  it('acorta también las cifras de mil millones en adelante', () => {
+    expect(readable(toMetricNumber(1_234_567_890).display)).toBe('1230 M');
+    expect(readable(toMetricNumber(1_234_567_890_123).display)).toBe('1,23 B');
+  });
 });

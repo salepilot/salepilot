@@ -8,8 +8,8 @@ export const STAT_CARD_SURFACES = {
 
 export const STAT_CARD_LAYOUTS = {
   showcase:
-    'group relative flex flex-col justify-between p-5 sm:p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md',
-  inline: 'flex items-start justify-between gap-3 p-5',
+    'group relative flex flex-col justify-between p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md',
+  inline: 'flex items-center justify-between gap-3 p-5',
   centered: 'p-5 text-center',
 } as const;
 

@@ -130,6 +130,8 @@ export interface MetricNumber {
 export const METRIC_COMPACT_THRESHOLD = 1_000_000;
 
 const compactNumberFormat = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
+/** Por encima de mil millones se limita a 3 cifras significativas para que siga siendo corto («1230 M»). */
+const hugeNumberFormat = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumSignificantDigits: 3 });
 const currencyFormat = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: CURRENCY,
@@ -143,6 +145,21 @@ const compactCurrencyFormat = new Intl.NumberFormat(LOCALE, {
   notation: 'compact',
   maximumFractionDigits: 1,
 });
+const hugeCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  currencyDisplay: 'narrowSymbol',
+  notation: 'compact',
+  maximumSignificantDigits: 3,
+});
+
+const BILLION = 1_000_000_000;
+
+const numberFormatter = (value: number): Intl.NumberFormat =>
+  Math.abs(value) >= BILLION ? hugeNumberFormat : compactNumberFormat;
+
+const currencyFormatter = (value: number): Intl.NumberFormat =>
+  Math.abs(value) >= BILLION ? hugeCurrencyFormat : compactCurrencyFormat;
 
 const CURRENCY_SYMBOL = currencyFormat.formatToParts(0).find((part) => part.type === 'currency')?.value ?? '$';
 
@@ -158,7 +175,7 @@ const currencyAmount = (formatter: Intl.NumberFormat, value: number): string =>
 export function toMetricNumber(value: number): MetricNumber {
   const compact = Math.abs(value) >= METRIC_COMPACT_THRESHOLD;
   return {
-    display: compact ? compactNumberFormat.format(value) : formatNumber(value),
+    display: compact ? numberFormatter(value).format(value) : formatNumber(value),
     exact: formatNumber(value),
     exactFull: formatNumber(value),
     symbol: '',
@@ -170,7 +187,7 @@ export function toMetricNumber(value: number): MetricNumber {
 export function toMetricCurrency(value: number): MetricNumber {
   const compact = Math.abs(value) >= METRIC_COMPACT_THRESHOLD;
   return {
-    display: compact ? currencyAmount(compactCurrencyFormat, value) : formatNumber(value),
+    display: compact ? currencyAmount(currencyFormatter(value), value) : formatNumber(value),
     exact: formatNumber(value),
     exactFull: `${CURRENCY_SYMBOL} ${formatNumber(value)}`,
     symbol: CURRENCY_SYMBOL,

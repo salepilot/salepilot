@@ -83,12 +83,12 @@ describe('StatCard', () => {
     expect(screen.queryByText('$ 423.800')).toBeNull();
   });
 
-  it('coloca la etiqueta antes de la cifra en el orden del documento', () => {
-    render(<StatCard layout="showcase" label="Conversaciones" value="60" />);
+  it('no permite que la cifra se parta en varias líneas', () => {
+    render(<StatCard layout="showcase" label="Ventas (COP)" metric={toMetricCurrency(402_200)} />);
 
-    const heading = screen.getByRole('heading', { level: 3, name: 'Conversaciones' });
-    const value = screen.getByText('60');
-    expect(heading.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const value = screen.getByTitle('$ 402.200');
+    expect(value).toHaveClass('whitespace-nowrap');
+    expect(value).not.toHaveClass('break-words');
   });
 
   it('abrevia números enteros desde el millón', () => {

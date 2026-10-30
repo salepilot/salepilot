@@ -78,9 +78,9 @@ Estructura tus auditorías de la siguiente manera:
   botón solo con texto; `lucide-react` solo dentro de shared/ui (las features usan Icon/IconButton).
 - Tarjetas de métricas y KPIs (regla transversal): toda cifra numérica pasa por `toMetricNumber` o
   `toMetricCurrency` (`shared/i18n`), que la abrevia desde 1.000.000 y conserva el valor exacto en `title`
-  y para lectores de pantalla; etiqueta pequeña arriba, cifra debajo con prioridad de ancho, símbolo de
-  moneda en su propio contenedor, `min-w-0`/`overflow-hidden` en la tarjeta y tamaños fluidos con `clamp()`
-  (sin `nowrap` en cifras ni anchos fijos). Se implementa en `StatCard` y `UsageMeter` de `shared/ui`;
+  y para lectores de pantalla; el símbolo de moneda va en su propio contenedor; la tarjeta usa `min-w-0` y
+  `overflow-hidden`, tipografía fluida con `clamp()` y la cifra nunca se parte en varias líneas (`nowrap`
+  sobre el número, abreviado si hace falta). Se implementa en `StatCard` y `UsageMeter` de `shared/ui`;
   ninguna pantalla crea su propia tarjeta de cifra.
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
