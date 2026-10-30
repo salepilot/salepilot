@@ -9,6 +9,7 @@ import { AppLayout, AuthLayout, OnboardingLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
+import { isDevelopmentMode } from '@/shared/config/env';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
 import {
   AuthPageSkeleton,
@@ -154,7 +155,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.health} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
-      {import.meta.env.DEV && (
+      {isDevelopmentMode && (
         <Route path={PANEL_PATHS.designSystem} element={<ProtectedPage allowedRoles={ALL_ROLES}><DesignSystemShowcase /></ProtectedPage>} />
       )}
 
