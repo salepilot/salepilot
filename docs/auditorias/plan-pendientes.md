@@ -74,17 +74,17 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 1 | 1 | Suscripción y plan | `features/billing/pages/Subscription.tsx` | Hecha (`feat(billing)`; falta verificar en navegador) |
 | 1 | 2 | Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` | Hecha (`feat(catalog)`, sesión 28; falta navegador y `ProductModal`) |
 | 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Hecha (`feat(bot)`, sesión 29; falta navegador, bloqueo al salir y 2.ª pasada de `BotSimulator`) |
-| 2 | 4 | Inicio, categoría y búsqueda de la tienda | `features/storefront/pages/StorefrontHome.tsx`, `CategoryPage.tsx`, `SearchPage.tsx` | Pendiente |
+| 2 | 4 | Inicio, categoría y búsqueda de la tienda | `features/storefront/pages/StorefrontHome.tsx`, `CategoryPage.tsx`, `SearchPage.tsx` | Hecha (`feat(storefront)` `48fbea3`, `fc29955`, `8abb7fd`) |
 | 2 | 5 | Ficha de producto | `ProductDetailPage.tsx` | Pendiente |
 | 2 | 6 | Carrito, checkout y confirmación | `CartPage.tsx`, `CheckoutPage.tsx`, `CheckoutResultPage.tsx`, `OrderConfirmationPage.tsx` | Pendiente |
-| 2 | 7 | Políticas de la tienda | `LegalPolicyPage.tsx` | Pendiente |
+| 2 | 7 | Políticas de la tienda | `LegalPolicyPage.tsx` | Hecha (`feat(storefront)` `28afe60`) |
 | 3 | 8 | Acceso | `features/auth/pages/*` (6 pantallas) | Pendiente |
 | 3 | 9 | Registro y onboarding (duplicación resuelta: se eliminaron los wrappers de `app/pages`) | `features/auth/pages/Register.tsx`, `features/onboarding/pages/*` | Hecha (`feat(onboarding)` `620078f`) |
 | 4 | 10 | Mi tienda | `features/store-settings/**` | Pendiente |
 | 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Hecha (`feat(team)` `b369736`) |
 | 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Hecha (`feat(health)` `00aee3c`) |
 | 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Pendiente |
-| 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Pendiente |
+| 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Hecha (`feat(legal)` `0cb8205`, `feat(apoyo)` `8fc1b34`, `8e44eda`, `705fedc`) |
 | 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/DesignSystemShowcase.tsx` | Pendiente |
 
 ## Deuda transversal (en paralelo)
