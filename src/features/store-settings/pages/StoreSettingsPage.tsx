@@ -108,7 +108,7 @@ export const StoreSettingsPage: React.FC = () => {
             {publicUrl && (
               <p className="text-xs text-[var(--color-text-muted)] break-all">
                 {t('storeSettings.publicUrl')}{' '}
-                <TextLink href={publicUrl} external>
+                <TextLink href={publicUrl} external underline="always">
                   {publicUrl}
                   <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                 </TextLink>

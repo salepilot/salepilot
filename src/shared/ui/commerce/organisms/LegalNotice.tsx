@@ -21,7 +21,7 @@ export const LegalNotice: React.FC = () => {
       {shipping && (
         <p>
           {shipping}{' '}
-          <TextLink to={policyPath('shipping')}>
+          <TextLink to={policyPath('shipping')} underline="always">
             {t('storefront.footer.shipping')}
           </TextLink>
         </p>
@@ -29,7 +29,7 @@ export const LegalNotice: React.FC = () => {
       {withdrawal && (
         <p>
           {withdrawal}{' '}
-          <TextLink to={policyPath('withdrawal')}>
+          <TextLink to={policyPath('withdrawal')} underline="always">
             {t('storefront.footer.withdrawal')}
           </TextLink>
         </p>

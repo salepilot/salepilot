@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Card, Icon } from '@/shared/ui';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Card, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -169,13 +169,9 @@ export const Login = () => {
 
         <div className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.noAccountLong')}</span>
-          <Link
-            to={authPath.register()}
-            className="font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-0.5"
-          >
-            <span>{t('auth.registerButton')}</span>
-            <Icon name="ArrowRight" className="w-3.5 h-3.5" />
-          </Link>
+          <TextLink to={authPath.register()} trailingIcon="ArrowRight">
+            {t('auth.registerButton')}
+          </TextLink>
         </div>
       </Card>
     </div>

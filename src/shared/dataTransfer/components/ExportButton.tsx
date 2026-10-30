@@ -89,7 +89,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
               <Badge variant={EXPORT_STATUS_VARIANT[job.status]}>{t(EXPORT_STATUS_LABEL[job.status])}</Badge>
               {job.status === 'ready' && job.downloadUrl && (
                 <div className="text-sm">
-                  <TextLink href={job.downloadUrl}>
+                  <TextLink href={job.downloadUrl} underline="always">
                     {t('dataTransfer.export.download')}
                   </TextLink>
                   {job.rowCount !== null && <p className="text-xs text-[var(--color-text-muted)]">{t('dataTransfer.rows', { count: formatNumber(job.rowCount) })}</p>}

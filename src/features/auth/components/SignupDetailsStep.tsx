@@ -64,11 +64,11 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
           label={
             <span className="text-xs text-[var(--color-text-muted)] leading-tight">
               {t('auth.acceptTermsPrefix')}{' '}
-              <TextLink to={authPath.terms()} external>
+              <TextLink to={authPath.terms()} external underline="always">
                 {t('legalDocs.terms.title')}
               </TextLink>{' '}
               {t('auth.acceptTermsConnector')}{' '}
-              <TextLink to={authPath.privacy()} external>
+              <TextLink to={authPath.privacy()} external underline="always">
                 {t('legalDocs.privacy.title')}
               </TextLink>
               .

@@ -97,7 +97,7 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
       {withdrawalHref && (
         <p className="text-xs text-[var(--color-text-muted)]">
           {t('storefront.checkout.withdrawalNotice')}{' '}
-          <TextLink href={withdrawalHref}>
+          <TextLink href={withdrawalHref} underline="always">
             {t('storefront.checkout.withdrawalLink')}
           </TextLink>
         </p>

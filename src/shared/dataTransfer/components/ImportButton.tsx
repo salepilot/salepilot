@@ -192,7 +192,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
                     ))}
                   </ul>
                   {job.errorReportUrl && (
-                    <TextLink href={job.errorReportUrl} className="mt-2 text-xs">
+                    <TextLink href={job.errorReportUrl} className="mt-2 text-xs" underline="always">
                       {t('dataTransfer.import.errorReport')}
                     </TextLink>
                   )}

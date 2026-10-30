@@ -38,7 +38,7 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
             return (
               <p key={index} className="text-sm text-[var(--color-text)]">
                 {block.promptText}{' '}
-                <TextLink to={storePath.product(block.productId)}>
+                <TextLink to={storePath.product(block.productId)} underline="always">
                   {t('storefront.product.viewOptions')}
                 </TextLink>
               </p>

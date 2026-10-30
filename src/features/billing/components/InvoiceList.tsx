@@ -32,7 +32,7 @@ export const InvoiceList: React.FC = () => {
               <span className="font-semibold text-[var(--color-text)]">{invoice.amount.formatted}</span>
               <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'failed' ? 'danger' : 'info'}>{t(INVOICE_STATUS_LABEL[invoice.status])}</Badge>
               {invoice.documentUrl && (
-                <TextLink href={invoice.documentUrl} external>
+                <TextLink href={invoice.documentUrl} external underline="always">
                   {t('billing.invoices.download')}
                 </TextLink>
               )}

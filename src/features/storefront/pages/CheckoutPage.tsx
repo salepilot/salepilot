@@ -354,7 +354,7 @@ export const CheckoutPage: React.FC = () => {
                 <>
                   {t('storefront.checkout.acceptPrefix')}
                   {termsUrl ? (
-                    <TextLink href={termsUrl} external>
+                    <TextLink href={termsUrl} external underline="always">
                       {t('storefront.checkout.termsLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                     </TextLink>
@@ -363,7 +363,7 @@ export const CheckoutPage: React.FC = () => {
                   )}
                   {t('storefront.checkout.acceptAnd')}
                   {privacyUrl ? (
-                    <TextLink href={privacyUrl} external>
+                    <TextLink href={privacyUrl} external underline="always">
                       {t('storefront.checkout.privacyLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                     </TextLink>
