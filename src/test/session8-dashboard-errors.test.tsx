@@ -72,10 +72,11 @@ describe('Dashboard Error Isolation', () => {
     );
 
     // Check KPIs are visible
-    expect(await screen.findByText(/conversaciones totales/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i })).toBeInTheDocument();
     expect(screen.getByText('100')).toBeInTheDocument();
 
     // Check attention list shows error
     expect(await screen.findByText(/error al cargar pendientes/i)).toBeInTheDocument();
   });
 });
+

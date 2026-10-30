@@ -73,10 +73,9 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     await waitFor(() => expect(requested).toBe('7d'));
   });
 
-  it('marks the selected range as pressed', async () => {
+  it('marks the selected range in the period selector', async () => {
     renderAt('/?range=90d');
-    expect(await screen.findByRole('button', { name: /últimos 90 días/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /últimos 7 días/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(await screen.findByRole('combobox', { name: /periodo de las métricas/i })).toHaveValue('90d');
   });
 
   it('colors a lower response time as good news and says so to screen readers', async () => {
@@ -104,15 +103,15 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
 
   it('keeps the address parameters when the range changes', async () => {
     renderAt('/?chart=table');
-    await screen.findByText(/conversaciones totales/i);
-    fireEvent.click(screen.getByRole('button', { name: /últimos 30 días/i }));
+    await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i });
+    fireEvent.change(screen.getByRole('combobox', { name: /periodo de las métricas/i }), { target: { value: '30d' } });
     await waitFor(() => expect(screen.getByTestId('location-search')).toHaveTextContent('range=30d'));
     expect(screen.getByTestId('location-search')).toHaveTextContent('chart=table');
   });
 
   it('keeps the chart or table view in the address instead of browser storage', async () => {
     renderAt('/');
-    await screen.findByText(/conversaciones totales/i);
+    await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i });
     fireEvent.click(screen.getByRole('button', { name: /ver como tabla/i }));
     expect(screen.getByTestId('location-search')).toHaveTextContent('chart=table');
     expect(Object.keys(localStorage).some((key) => key.includes('dashboard.sales-chart'))).toBe(false);
@@ -120,7 +119,7 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
 
   it('has no detectable accessibility violations', async () => {
     const { container } = renderAt('/');
-    await screen.findByText(/conversaciones totales/i);
+    await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i });
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });
@@ -131,10 +130,10 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     );
     renderAt('/');
     expect(await screen.findByText(/req_dash_1/)).toBeInTheDocument();
-    expect(screen.queryByText(/conversaciones totales/i)).toBeNull();
+    expect(screen.queryByRole('heading', { level: 3, name: /^conversaciones$/i })).toBeNull();
     server.resetHandlers();
     fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
-    expect(await screen.findByText(/conversaciones totales/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i })).toBeInTheDocument();
   });
 
   it('does not invent a message limit when entitlements fail', async () => {
@@ -150,3 +149,4 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     expect(links[0]?.getAttribute('href')).toMatch(/^\/conversations\/conv_/);
   });
 });
+

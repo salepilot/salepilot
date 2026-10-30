@@ -382,13 +382,14 @@ export const esCO = {
       last90Days: 'Últimos 90 días',
     },
     metrics: {
-      totalConversations: 'Conversaciones Totales',
-      closedSales: 'Ventas Cerradas',
-      avgResponseTime: 'Tiempo Respuesta (Prom)',
+      totalConversations: 'Conversaciones',
+      closedSales: 'Ventas cerradas',
+      avgResponseTime: 'Tiempo de respuesta',
       botResolutionRate: 'Resolución por Bot',
       handoverRate: 'Tasa de Traspaso',
       orderConversion: 'Conversión a Pedido',
-      totalRevenue: 'Ventas Totales (COP)',
+      totalRevenue: 'Ventas (COP)',
+      sectionTitle: 'Métricas del periodo',
       avgTicket: 'Ticket Promedio',
       usage: 'Consumo de Mensajes',
     },
@@ -410,7 +411,7 @@ export const esCO = {
       dailySummary: 'Ventas y conversaciones diarias',
       date: 'Fecha',
       revenue: 'Ingresos',
-      region: 'Gráfica de ventas y conversaciones por día',
+      summary: 'Gráfica de {{days}} días: {{conversations}} conversaciones y {{sales}} ventas.',
       noData: 'Sin datos para este periodo',
     },
     funnel: {
@@ -694,6 +695,7 @@ export const esCO = {
     },
     members: {
       colMember: 'Colaborador',
+      tableCaption: 'Miembros del equipo, su rol, estado y disponibilidad',
       colRole: 'Rol',
       colStatus: 'Estado',
       colAvailability: 'Disponibilidad',
@@ -717,6 +719,7 @@ export const esCO = {
       title: 'Permisos por rol',
       subtitle: 'Resumen de lo que puede hacer cada rol. El servidor aplica estos permisos.',
       colModule: 'Módulo',
+      tableCaption: 'Permisos de lectura y escritura por módulo y rol',
       yes: 'Permitido',
       no: 'No permitido',
       read: 'Ver',
@@ -2415,9 +2418,7 @@ export const esCO = {
   help: {
     title: 'Centro de ayuda',
     description: 'Guías, respuestas y atajos para usar SalePilot con seguridad.',
-    badge: 'Guía de producto',
     hero: {
-      eyebrow: 'Documentación de SalePilot',
       title: '¿En qué podemos ayudarte?',
       description: 'Busca por tarea, sección o palabra clave. También puedes explorar por tema y abrir la guía completa.',
       searchLabel: 'Buscar en el centro de ayuda',
@@ -2433,6 +2434,7 @@ export const esCO = {
       title: 'Primeros pasos',
       description: 'El recorrido recomendado para dejar tu cuenta lista para vender.',
       step: 'Paso {{number}}',
+      openGuide: 'Ver pasos: {{title}}',
     },
     categories: {
       title: 'Explora por tema',
@@ -2479,6 +2481,8 @@ export const esCO = {
       requiresStore: 'Requiere acceso a Mi tienda',
       emptyTitle: 'No hay guías en este tema',
       emptyDescription: 'Prueba con otro tema o usa la búsqueda.',
+      notFoundTitle: 'No encontramos esa guía',
+      notFoundDescription: 'El enlace puede estar desactualizado. Explora las guías disponibles o usa la búsqueda.',
     },
     action: {
       openSection: 'Ir a la sección',
@@ -2850,8 +2854,35 @@ export const esCO = {
       molecules: 'Moléculas',
       organisms: 'Organismos',
       commerce: 'Tienda (Commerce)',
+      inventory: 'Inventario',
+    },
+    inventory: {
+      title: 'Inventario del Design System',
+      description: 'Todos los componentes de shared/ui con la capa y la pantalla donde se usan. Un componente sin uso es candidato a retirarse o a documentarse.',
+      caption: 'Componentes del Design System y su uso',
+      component: 'Componente',
+      layer: 'Capa',
+      where: 'Dónde se usa',
+      status: 'Estado',
+      inUse: 'En uso',
+      unused: 'Sin uso',
     },
     atoms: {
+      cards: {
+        title: 'Tarjetas, iconos de apoyo y encabezados',
+        description: 'Card es un contenedor pasivo. Si la tarjeta se pulsa, usa CardButton: es un botón real con estado pressed. IconTile y SectionHeader evitan repetir estilos en las páginas.',
+        passiveTitle: 'Card (pasiva)',
+        passiveHint: 'Solo agrupa contenido; no se pulsa.',
+        buttonTitle: 'CardButton',
+        buttonHint: 'Púlsala para alternar el estado seleccionado.',
+        tiles: 'IconTile: tamaños y tonos',
+        sectionHeader: 'SectionHeader',
+        sectionTitle: 'Título de la sección',
+        sectionDescription: 'Descripción breve que explica qué contiene la sección.',
+        sectionBadge: '3 elementos',
+        link: 'TextLink',
+        linkLabel: 'Ir al centro de ayuda',
+      },
       buttons: {
         title: 'Button & IconButton',
         description: 'Acciones primarias y secundarias con área táctil mínima de 44 px y foco visible.',
@@ -3058,3 +3089,4 @@ export const esCO = {
     requestId: 'ID de solicitud',
   },
 } as const;
+

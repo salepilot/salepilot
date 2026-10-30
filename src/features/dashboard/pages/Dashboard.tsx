@@ -26,7 +26,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
   const isEmpty = data !== undefined && !data.hasActivity;
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">
@@ -58,7 +58,9 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
       ) : null}
 
       {!error && (
-        <div className={RESPONSIVE_GRID.metrics}>
+        <>
+          <h2 className="sr-only">{t('dashboard.metrics.sectionTitle')}</h2>
+          <div className={RESPONSIVE_GRID.metrics}>
           <KpiCard
             title={t('dashboard.metrics.totalConversations')}
             value={kpis?.totalConversations.formattedValue ?? ''}
@@ -94,6 +96,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
             <UsageSummary />
           </div>
         </div>
+        </>
       )}
 
       {!error && !isEmpty && (

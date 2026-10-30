@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { Login } from '../features/auth/pages/Login';
 import { DashboardRoute as Dashboard } from '../app/pages/DashboardRoute';
 import { MemoryRouter } from 'react-router-dom';
@@ -140,10 +140,10 @@ describe('Sesión 8: Login y Dashboard', () => {
         </TestWrapper>
       );
 
-      expect(await screen.findByText(/conversaciones totales/i)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 3, name: /^conversaciones$/i })).toBeInTheDocument();
       expect(await screen.findByText(/ventas cerradas/i)).toBeInTheDocument();
-      expect(await screen.findByText(/ventas totales \(cop\)/i)).toBeInTheDocument();
-      expect(await screen.findByText(/tiempo respuesta \(prom\)/i)).toBeInTheDocument();
+      expect(await screen.findByText(/ventas \(cop\)/i)).toBeInTheDocument();
+      expect(await screen.findByText(/tiempo de respuesta/i)).toBeInTheDocument();
     });
 
     it('debe mostrar la lista de atención', async () => {
@@ -158,16 +158,18 @@ describe('Sesión 8: Login y Dashboard', () => {
 
     it('debe sincronizar el rango con la URL', async () => {
       render(
-        <TestWrapper initialEntries={['/']}>
+        <TestWrapper initialEntries={['/?range=90d']}>
           <Dashboard />
         </TestWrapper>
       );
 
-      const rangeButton = await screen.findByText(/últimos 30 días/i);
-      const buttonElement = rangeButton.closest('button');
-      fireEvent.click(rangeButton);
+      // El periodo vive en la dirección: el selector refleja la URL y la actualiza al cambiar.
+      const selector = await screen.findByRole('combobox', { name: /periodo de las métricas/i });
+      expect(selector).toHaveValue('90d');
 
-      expect(buttonElement).toHaveClass('shadow-sm');
+      fireEvent.change(selector, { target: { value: '30d' } });
+      await waitFor(() => expect(selector).toHaveValue('30d'));
     });
   });
 });
+

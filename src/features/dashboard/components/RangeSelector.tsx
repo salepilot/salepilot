@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui';
+import { Select } from '@/shared/ui';
 import { DASHBOARD_RANGES, RANGE_LABEL, RANGE_PARAM, parseRange, type DashboardRange } from '../api/dashboard.constants';
 
 export const RangeSelector = () => {
@@ -19,19 +19,18 @@ export const RangeSelector = () => {
     );
 
   return (
-    <div role="group" aria-label={t('dashboard.rangeLabel')} className="flex bg-[var(--color-surface-subtle)] p-1 rounded-xl border border-[var(--color-border-subtle)] w-full sm:w-auto">
-      {DASHBOARD_RANGES.map((range) => (
-        <Button
-          key={range}
-          variant={currentRange === range ? 'primary' : 'ghost'}
-          size="sm"
-          aria-pressed={currentRange === range}
-          onClick={() => setRange(range)}
-          className={`flex-1 sm:flex-none text-xs min-h-11 px-3 ${currentRange === range ? 'shadow-sm' : 'text-[var(--color-text-muted)]'}`}
-        >
-          {t(RANGE_LABEL[range])}
-        </Button>
-      ))}
+    <div className="w-full sm:w-56">
+      <label htmlFor="dashboard-range" className="sr-only">
+        {t('dashboard.rangeLabel')}
+      </label>
+      <Select
+        id="dashboard-range"
+        aria-label={t('dashboard.rangeLabel')}
+        value={currentRange}
+        onChange={(event) => setRange(parseRange(event.target.value))}
+        options={DASHBOARD_RANGES.map((range) => ({ value: range, label: t(RANGE_LABEL[range]) }))}
+        className="text-sm"
+      />
     </div>
   );
 };

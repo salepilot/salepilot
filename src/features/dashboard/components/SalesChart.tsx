@@ -23,6 +23,8 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = parseChartView(searchParams.get(CHART_VIEW_PARAM));
+  const totalConversations = data.reduce((sum, day) => sum + day.conversations, 0);
+  const totalSales = data.reduce((sum, day) => sum + day.sales, 0);
 
   /** La vista (gráfica o tabla) vive en la dirección: compartible y sin almacenamiento. */
   const setView = (next: (typeof CHART_VIEWS)[number]) =>
@@ -69,8 +71,16 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
           {t('dashboard.chart.noData')}
         </p>
       ) : view === 'chart' ? (
-        <div role="img" aria-label={t('dashboard.chart.region')} className="flex-1 min-h-72">
-          <ResponsiveContainer width="100%" height="100%">
+        <>
+          <p className="sr-only">
+            {t('dashboard.chart.summary', {
+              days: data.length,
+              conversations: totalConversations,
+              sales: totalSales,
+            })}
+          </p>
+          <div aria-hidden="true" className="flex-1 min-h-72">
+            <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}>
               <defs>
                 <linearGradient id={CHART_GRADIENT_IDS.sales} x1="0" y1="0" x2="0" y2="1">
@@ -91,7 +101,8 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
               <Area name={t('dashboard.chart.conversations')} type="monotone" dataKey="conversations" stroke={CHART_COLORS.conversations} fillOpacity={1} fill={`url(#${CHART_GRADIENT_IDS.conversations})`} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
-        </div>
+          </div>
+        </>
       ) : (
         <div className="overflow-auto scrollbar-thin max-h-80">
           <Table bare>
