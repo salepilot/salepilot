@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from './test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
@@ -27,9 +29,9 @@ vi.mock('@/shared/entitlements', async (importOriginal) => {
 
 const renderSidebar = () =>
   render(
-    <MemoryRouter initialEntries={['/subscription']}>
+    <QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={['/subscription']}>
       <DesktopSidebar isOpen onToggle={vi.fn()} pathname="/subscription" isRoleAllowed={() => true} />
-    </MemoryRouter>,
+    </MemoryRouter></QueryClientProvider>,
   );
 
 const navLinks = () =>

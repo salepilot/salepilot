@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from './test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
@@ -9,9 +11,9 @@ import { CartIndicator } from '@/shared/ui/commerce/molecules/CartIndicator';
 describe('Parte 2: iconografía de la navegación global', () => {
   it('cada enlace del menú lateral lleva un icono decorativo junto a su texto', () => {
     render(
-      <MemoryRouter initialEntries={['/orders']}>
+      <QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={['/orders']}>
         <DesktopSidebar isOpen onToggle={vi.fn()} pathname="/orders" isRoleAllowed={() => true} />
-      </MemoryRouter>,
+      </MemoryRouter></QueryClientProvider>,
     );
     const navigation = screen.getByRole('navigation', { name: 'Navegación principal de escritorio' });
     const links = Array.from(navigation.querySelectorAll('a'));
@@ -23,9 +25,9 @@ describe('Parte 2: iconografía de la navegación global', () => {
 
   it('el botón de colapsar tiene nombre accesible y área táctil de 44 px', () => {
     render(
-      <MemoryRouter>
+      <QueryClientProvider client={createTestQueryClient()}><MemoryRouter>
         <DesktopSidebar isOpen onToggle={vi.fn()} pathname="/" isRoleAllowed={() => true} />
-      </MemoryRouter>,
+      </MemoryRouter></QueryClientProvider>,
     );
     const button = screen.getByRole('button', { name: /contraer|colapsar/i });
     expect(button).toHaveClass('min-h-11', 'min-w-11');

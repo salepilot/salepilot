@@ -1,10 +1,11 @@
 import { Fragment, useState, useRef, useEffect } from 'react';
-import { authPath, panelPath } from '@/shared/navigation';
+import { authPath, panelPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
+import { isDevelopmentMode } from '@/shared/config/env';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar, Icon, IconButton } from '@/shared/ui';
@@ -19,9 +20,9 @@ import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
 const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: 'LayoutDashboard' },
-  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: 'MessageSquareText' },
-  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: 'ShoppingBag' },
+  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: 'LayoutDashboard', group: 'operation' },
+  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: 'MessageSquareText', group: 'operation' },
+  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: 'ShoppingBag', group: 'operation' },
 ];
 
 const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -46,6 +47,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { isOffline } = useRouteFocusAndTitle();
   useRealtimeSync();
 
+  const scrollContainerRef = useRef<HTMLElement>(null);
+  useHistoryScrollRestoration(scrollContainerRef);
+
   // Ya se llegó al panel: el destino «justo después de iniciar sesión» deja de aplicar.
   useEffect(() => {
     clearPostAuthPath();
@@ -55,7 +59,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   /* eslint-disable i18next/no-literal-string -- nombre de variable CSS y medidas, no es texto visible */
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--app-sidebar-width', isSidebarOpen ? '16rem' : '4.5rem');
+    root.style.setProperty('--app-sidebar-width', isSidebarOpen ? '16rem' : '5rem');
     return () => {
       root.style.removeProperty('--app-sidebar-width');
     };
@@ -263,6 +267,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       <span>{t('layout.helpCenter')}</span>
                     </SmartLink>
 
+                    {isDevelopmentMode && (
+                      <SmartLink
+                        to={panelPath.designSystem()}
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
+                      >
+                        <Icon name="Palette" size="sm" variant="muted" />
+                        <span className="min-w-0 flex-1 truncate">{t('layout.nav.designSystem')}</span>
+                        <span className="shrink-0 rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-muted)]">
+                          {t('layout.badge.devOnly')}
+                        </span>
+                      </SmartLink>
+                    )}
+
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
                       <button
                         onClick={handleLogout}
@@ -281,6 +299,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           {/* Main Content Area */}
           <main
             id="main-content"
+            ref={scrollContainerRef}
             tabIndex={-1}
             className="min-w-0 flex-1 overflow-y-auto scroll-thin outline-none"
           >
@@ -330,6 +349,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 >
                   <Icon name={item.icon} size="md" variant="muted" className="shrink-0" />
                   <span className="text-xs font-semibold truncate">{t(item.labelKey)}</span>
+                  {item.devOnly && (
+                    <span className="ml-auto shrink-0 rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-muted)]">
+                      {t('layout.badge.devOnly')}
+                    </span>
+                  )}
                 </SmartLink>
               );
             })}
@@ -405,6 +429,7 @@ interface AuthLayoutProps {
 export const AuthLayout = ({ children }: AuthLayoutProps) => {
   const { t } = useTranslation();
   useRouteFocusAndTitle();
+  useHistoryScrollRestoration();
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">

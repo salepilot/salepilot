@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isValidElement, type ReactElement } from 'react';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from './test-utils';
 import { MemoryRouter, Routes, Route, matchRoutes } from 'react-router-dom';
 import { RequireAuth } from '@/app/router';
 import { OnboardingLayout, AppLayout } from '@/app/layouts';
@@ -78,13 +80,13 @@ const renderLayout = () =>
 
 const renderPanelLayout = () =>
   render(
-    <MemoryRouter initialEntries={['/orders']}>
+    <QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={['/orders']}>
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/orders" element={<h1>Pedidos</h1>} />
         </Route>
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter></QueryClientProvider>,
   );
 
 /** Tipo del componente que envuelve la ruta (RequireAuth → layout). */

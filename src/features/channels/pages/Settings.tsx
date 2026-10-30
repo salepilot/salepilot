@@ -64,7 +64,7 @@ export const Settings: React.FC = () => {
   }, [searchParams, setSearchParams, refetchChannels]);
 
   useEffect(() => {
-    if (!channelsQuery.isLoading && !integrationsQuery.isLoading) h1Ref.current?.focus();
+    if (!channelsQuery.isLoading && !integrationsQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
   }, [channelsQuery.isLoading, integrationsQuery.isLoading]);
 
   const handleToggleChannel = async (id: string, newStatus: 'active' | 'inactive') => {

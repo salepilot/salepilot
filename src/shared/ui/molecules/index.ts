@@ -9,3 +9,5 @@ export * from './AlertBanner';
 export * from './SubscriptionStatusChip';
 export * from './StatCard';
 export * from './UsageMeter';
+export * from './BackButton';
+export * from './useSideTooltip';

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { SubscriptionStatusChip } from '../molecules/SubscriptionStatusChip';
+import { useSideTooltip } from '../molecules/useSideTooltip';
 import type { SubscriptionStatus } from '@/shared/entitlements';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTrial, useCan, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
@@ -48,7 +49,55 @@ const CARD_DETAIL_ID = 'trial-status-card-detail';
 const PILL_CLASS =
   'inline-flex items-center gap-1.5 min-h-11 px-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-xs font-bold text-[var(--color-text)] whitespace-nowrap lg:hidden';
 const COLLAPSED_CLASS =
-  'flex min-h-[30px] items-center justify-center rounded-lg hover:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
+  'relative flex min-h-11 w-full items-center justify-center rounded-lg transition-all duration-300 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
+const DOT_CLASS = 'absolute right-1 top-0 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-surface)]';
+const PILL_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none';
+
+type StatusDot = 'attention' | 'info' | null;
+
+interface CollapsedStatusProps {
+  icon: React.ReactNode;
+  fullText: string;
+  dot: StatusDot;
+  canManage: boolean;
+  onClick: () => void;
+}
+
+/** Menú colapsado: icono del estado con punto en la esquina y tooltip con el texto completo (mismo patrón que los enlaces). */
+const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, canManage, onClick }) => {
+  const { triggerRef: linkRef, triggerProps: linkProps, tooltip: linkTooltip } = useSideTooltip<HTMLAnchorElement>(fullText, true);
+  const { triggerRef: boxRef, triggerProps: boxProps, tooltip: boxTooltip } = useSideTooltip<HTMLDivElement>(fullText, true);
+  const content = (
+    <span className="relative flex items-center justify-center">
+      {icon}
+      {dot && (
+        <span
+          aria-hidden="true"
+          className={`${DOT_CLASS} ${dot === 'attention' ? 'bg-amber-600' : 'bg-[var(--color-primary)]'}`}
+        />
+      )}
+    </span>
+  );
+  return (
+    <div className="shrink-0 border-t border-[var(--color-border)] px-3 py-2">
+      {canManage ? (
+        <>
+          <Link ref={linkRef} to={PLANS_PATH} onClick={onClick} className={COLLAPSED_CLASS} {...linkProps}>
+            {content}
+          </Link>
+          {linkTooltip}
+        </>
+      ) : (
+        <>
+          <div ref={boxRef} role="status" tabIndex={0} className={COLLAPSED_CLASS} {...boxProps}>
+            {content}
+          </div>
+          {boxTooltip}
+        </>
+      )}
+    </div>
+  );
+};
 const CTA_CLASS =
   'inline-flex items-center justify-center min-h-11 px-3 text-xs font-bold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)]';
 const CARD_TOGGLE_CLASS =
@@ -146,19 +195,16 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
 
   // Menú colapsado: solo el icono del estado hacia Plan.
   if (collapsed) {
-    const icon = <SubscriptionStatusChip status={displayStatus} daysRemaining={daysRemaining} label={fullText} />;
+    const icon = <SubscriptionStatusChip status={displayStatus} daysRemaining={daysRemaining} label={fullText} size="expanded" />;
+    // Punto: ámbar si requiere atención (prueba por terminar o terminada, pago pendiente, cancelada); de marca durante la prueba.
+    const needsAttention =
+      status === 'trial_expired' ||
+      status === 'past_due' ||
+      (status === 'canceled' && !inGracePeriod) ||
+      (isTrialing && daysRemaining <= 3);
+    const dot: StatusDot = needsAttention ? 'attention' : isTrialing ? 'info' : null;
     return (
-      <div className="shrink-0 border-t border-[var(--color-border)] p-2">
-        {canManage ? (
-          <Link to={PLANS_PATH} title={fullText} onClick={track(BANNER_ACTION.trialCard)} className={COLLAPSED_CLASS}>
-            {icon}
-          </Link>
-        ) : (
-          <div role="status" title={fullText} className={COLLAPSED_CLASS}>
-            {icon}
-          </div>
-        )}
-      </div>
+      <CollapsedStatus icon={icon} fullText={fullText} dot={dot} canManage={canManage} onClick={track(BANNER_ACTION.trialCard)} />
     );
   }
 
@@ -177,7 +223,15 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
             <SubscriptionStatusChip status={displayStatus} daysRemaining={daysRemaining} label="" size="expanded" />
             <span className="min-w-0 flex-1 truncate text-sm font-bold text-[var(--color-text)]">{title}</span>{' '}
             {!isCardExpanded && compactDetail && (
-              <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{compactDetail}</span>
+              <span
+                className={`${PILL_BADGE_CLASS} ${
+                  isTrialing && daysRemaining > 3
+                    ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+                    : 'bg-amber-700 text-white'
+                }`}
+              >
+                {compactDetail}
+              </span>
             )}
             {isCardExpanded ? (
               <ChevronUp className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />

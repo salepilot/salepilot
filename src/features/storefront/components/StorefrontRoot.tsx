@@ -1,5 +1,5 @@
 import React from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
@@ -9,21 +9,8 @@ import { TENANT_TYPOGRAPHY } from '../hooks/store.constants';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreThemeProvider } from '@/shared/theme';
-import { useMatch, useNavigate, Outlet, ScrollRestoration } from 'react-router-dom';
-import { STORE_ROUTE } from '@/shared/navigation';
+import { useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
-
-class SafeScrollRestoration extends React.Component {
-  override state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  override componentDidCatch() {}
-  override render() {
-    if (this.state.hasError) return null;
-    return <ScrollRestoration />;
-  }
-}
 
 interface StorefrontRootProps {
   children?: React.ReactNode;
@@ -37,6 +24,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
+  useHistoryScrollRestoration();
   const categoryMatch = useMatch(`/${STORE_ROUTE.category}`);
   const activeCategory = categoryMatch?.params.slug;
 
@@ -49,7 +37,6 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
 
   return (
     <>
-      <SafeScrollRestoration />
       <StoreThemeProvider
         theme={{
           primaryColor: config?.allowedThemeTokens?.primaryColor,

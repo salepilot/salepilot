@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import { panelPath } from '@/shared/navigation';
+import { panelPath, NavigationHistoryProvider, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
@@ -107,7 +107,13 @@ export const PanelEntryRoute = () => {
 
 // 1. PANEL ROUTER: public authentication and private administration routes
 export const panelRoutes = createRoutesFromElements(
-  <Route element={<ErrorBoundary><Suspense fallback={<InternalPageSkeleton />}><Outlet /></Suspense></ErrorBoundary>}>
+  <Route
+    element={
+      <NavigationHistoryProvider>
+        <ErrorBoundary><Suspense fallback={<InternalPageSkeleton />}><Outlet /></Suspense></ErrorBoundary>
+      </NavigationHistoryProvider>
+    }
+  >
     <Route element={<AuthLayout />}>
       <Route path={AUTH_PATHS.login} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><Login /></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.signup} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><RegisterRoute /></GuestOnly></Suspense>} />
@@ -163,25 +169,23 @@ export const panelRoutes = createRoutesFromElements(
 
 const panelRouter = createBrowserRouter(panelRoutes);
 
+const MarketingRoute = () => {
+  useHistoryScrollRestoration();
+
+  return (
+    <NavigationHistoryProvider>
+      <Suspense fallback={<MarketingLandingSkeleton />}>
+        <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
+      </Suspense>
+    </NavigationHistoryProvider>
+  );
+};
+
 const marketingRouter = createBrowserRouter(
   createRoutesFromElements(
     <>
-      <Route
-        path="/"
-        element={
-          <Suspense fallback={<MarketingLandingSkeleton />}>
-            <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
-          </Suspense>
-        }
-      />
-      <Route
-        path="/landing"
-        element={
-          <Suspense fallback={<MarketingLandingSkeleton />}>
-            <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
-          </Suspense>
-        }
-      />
+      <Route path="/" element={<MarketingRoute />} />
+      <Route path="/landing" element={<MarketingRoute />} />
     </>
   )
 );
@@ -189,7 +193,7 @@ const marketingRouter = createBrowserRouter(
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route path={STORE_PATHS.home} element={<Suspense fallback={<StorefrontPageSkeleton />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense>}>
+    <Route path={STORE_PATHS.home} element={<NavigationHistoryProvider><Suspense fallback={<StorefrontPageSkeleton />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense></NavigationHistoryProvider>}>
       <Route index element={<StorefrontHome />} />
       <Route path={STORE_PATHS.category} element={<CategoryPage />} />
       <Route path={STORE_PATHS.search} element={<SearchPage />} />

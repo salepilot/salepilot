@@ -29,7 +29,7 @@ export const PageShell: React.FC<PageShellProps> = ({
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
     document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
   }, [title, t]);
 

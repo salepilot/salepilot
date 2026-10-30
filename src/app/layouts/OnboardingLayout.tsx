@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { authPath } from '@/shared/navigation';
+import { authPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo, Button, Icon } from '@/shared/ui';
@@ -21,6 +21,7 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
   const navigate = useNavigate();
   const { user, logout, clearPostAuthPath } = useAuth();
   const { isOffline } = useRouteFocusAndTitle();
+  useHistoryScrollRestoration();
 
   // Ya se llegó a donde mandaba el inicio de sesión: el destino pendiente deja de aplicar.
   useEffect(() => {

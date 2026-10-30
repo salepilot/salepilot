@@ -25,7 +25,7 @@ export const AccessMethods = () => {
   const announcedRef = useRef(false);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, []);
 
   // Al volver de Google con la vinculación hecha, se avisa una sola vez.

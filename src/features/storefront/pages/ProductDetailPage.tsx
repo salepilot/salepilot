@@ -1,11 +1,11 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon } from '@/shared/ui';
-import { storePath } from '@/shared/navigation';
+import { storePath, useBackNavigation } from '@/shared/navigation';
 import { firstParagraph } from '@/shared/commerce/policies';
 import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
@@ -39,7 +39,7 @@ const DESCRIPTION_META = 'meta[name=description]';
 export const ProductDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: product, isLoading, error, refetch } = useProduct(slug || '');
@@ -237,7 +237,7 @@ export const ProductDetailPage: React.FC = () => {
           {t('storefront.product.notFoundDescription')}
         </p>
         <div className="flex justify-center gap-4">
-          <Button variant="primary" onClick={() => navigate(storePath.home())} className="flex items-center gap-2">
+          <Button variant="primary" onClick={() => goBack(storePath.home())} className="flex items-center gap-2">
             <Icon name="ArrowLeft" size={16} />
             <span>{t('storefront.product.backToHome')}</span>
           </Button>

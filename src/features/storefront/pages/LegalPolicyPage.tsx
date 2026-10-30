@@ -26,7 +26,7 @@ export const LegalPolicyPage: React.FC = () => {
 
   useEffect(() => {
     document.title = title;
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [title, isLoading]);
 
   const text = config && policyKey ? getPolicyText(config, policyKey).trim() : '';

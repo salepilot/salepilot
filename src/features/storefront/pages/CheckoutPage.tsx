@@ -137,7 +137,7 @@ export const CheckoutPage: React.FC = () => {
   }, [errorFields.length, submitCount]);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [isCartLoading]);
 
   const onSubmit = async (values: CheckoutFormValues) => {

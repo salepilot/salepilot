@@ -11,7 +11,7 @@ export const ResetPasswordDone = () => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, []);
 
   return (

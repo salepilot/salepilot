@@ -27,7 +27,7 @@ export const StorefrontHome: React.FC = () => {
 
   useEffect(() => {
     document.title = `${config?.businessName || t('storefront.header.title')} - ${t('storefront.home.heroTitle')}`;
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
     analytics.track(STORE_EVENTS.viewItemList, { list_name: HOME_LIST_NAME });
   }, [config, t]);
 

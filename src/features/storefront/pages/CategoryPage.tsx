@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
-import { storePath } from '@/shared/navigation';
-import { Link, useParams } from 'react-router-dom';
+import { storePath, useBackNavigation } from '@/shared/navigation';
+import { useParams } from 'react-router-dom';
 import { useCategories } from '@/shared/commerce';
 import { Button } from '@/shared/ui/atoms/Button';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -14,6 +14,7 @@ import { useListingSearchParams } from '../hooks/useListingSearchParams';
 export const CategoryPage: React.FC = () => {
   const { t } = useTranslation();
   const { slug = '' } = useParams<{ slug: string }>();
+  const { goBack } = useBackNavigation();
   const { data: categories = [], isSuccess: categoriesLoaded } = useCategories();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { sort, filters, setSort, toggleFilter, clearFilters } = useListingSearchParams();
@@ -32,7 +33,7 @@ export const CategoryPage: React.FC = () => {
           {t('storefront.category.notFoundTitle')}
         </h1>
         <p className="text-[var(--color-text-muted)]">{t('storefront.category.notFoundDescription')}</p>
-        <Link to={storePath.home()}><Button variant="primary">{t('storefront.product.backToHome')}</Button></Link>
+        <Button variant="primary" onClick={() => goBack(storePath.home())}>{t('storefront.product.backToHome')}</Button>
       </div>
     );
   }

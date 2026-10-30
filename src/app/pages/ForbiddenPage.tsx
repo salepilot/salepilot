@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { panelPath } from '@/shared/navigation';
-import { Link, useNavigate } from 'react-router-dom';
+import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { Link } from 'react-router-dom';
 import { Button, Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -22,11 +22,11 @@ const ROLE_LABEL: Record<string, TranslationKey> = {
 
 export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: ForbiddenPageProps) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, []);
 
   const roleName = (role: string): string => {
@@ -53,7 +53,7 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
           </div>
         </div>
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
-          <Button variant="outline" fullWidth onClick={() => navigate(-1)}>
+          <Button variant="outline" fullWidth onClick={() => goBack(panelPath.root())}>
             <Icon name="ArrowLeft" size={16} className="mr-1.5" />
             <span>{t('errorPages.forbidden.back')}</span>
           </Button>

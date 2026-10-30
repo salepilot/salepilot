@@ -29,7 +29,7 @@ export const AccessReturn = () => {
   if (outcomeRef.current === null) outcomeRef.current = parseAccessReturn(searchParams);
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [failure]);
 
   useEffect(() => {

@@ -1,7 +1,9 @@
 import { panelPath } from '@/shared/navigation';
 import { BrandLogo, Icon, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { isNavItemActive, type NavItem } from './navigation';
+import { isNavItemActive, NAV_GROUPS } from './navigation';
+import { SidebarLink } from './SidebarLink';
+import { useNavBadges } from './useNavBadges';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
 interface DesktopSidebarProps {
@@ -11,58 +13,24 @@ interface DesktopSidebarProps {
   isRoleAllowed: (roles?: string[]) => boolean;
 }
 
-interface SidebarLinkProps {
-  item: NavItem;
-  isOpen: boolean;
-  isActive: boolean;
-}
-
-const SidebarLink = ({ item, isOpen, isActive }: SidebarLinkProps) => {
-  const { t } = useTranslation();
-  const label = t(item.labelKey);
-
-  return (
-    <SmartLink
-      to={item.path}
-      title={isOpen ? undefined : label}
-      aria-label={isOpen ? undefined : label}
-      aria-current={isActive ? 'page' : undefined}
-      className={`relative flex items-center gap-3 rounded-lg text-sm transition-colors ${
-        isOpen ? 'min-h-[40px]' : 'min-h-[30px]'
-      } ${
-        isOpen ? 'px-3' : 'justify-center px-0'
-      } ${
-        isActive
-          ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold'
-          : 'text-[var(--color-text-muted)] font-medium hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
-      }`}
-    >
-      {isActive && (
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[var(--color-primary)]"
-        />
-      )}
-      <Icon
-        name={item.icon}
-        size={isOpen ? 'md' : 18}
-        variant={isActive ? 'primary' : 'muted'}
-        className={`shrink-0 transition-colors ${isOpen ? 'w-5 h-5' : 'w-[17.6px] h-[17.6px]'}`}
-      />
-      {isOpen && <span className="truncate">{label}</span>}
-    </SmartLink>
-  );
-};
-
 export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: DesktopSidebarProps) => {
   const { t } = useTranslation();
   const { items: visibleItems } = useVisibleNavItems(isRoleAllowed);
+  const badges = useNavBadges({
+    unread: visibleItems.some((item) => item.badge === 'unread'),
+    pending: visibleItems.some((item) => item.badge === 'pending'),
+    channels: visibleItems.some((item) => item.badge === 'channels'),
+  });
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: visibleItems.filter((item) => item.group === group.id),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <aside
       aria-label={t('layout.sidebarLabel')}
-      className={`hidden lg:flex h-full flex-col bg-[var(--color-surface)] transition-[width] duration-200 z-20 shrink-0 ${
-        isOpen ? 'w-64' : 'w-[72px]'
+      className={`hidden lg:flex h-full flex-col bg-[var(--color-surface)] transition-all duration-300 z-20 shrink-0 ${
+        isOpen ? 'w-64' : 'w-20'
       }`}
     >
       <div
@@ -95,29 +63,47 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             title={t('layout.expandSidebar')}
             className="w-11 h-11 min-h-11 min-w-11 rounded-xl flex items-center justify-center hover:bg-[var(--color-surface-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
-            <BrandLogo variant="mark" className="h-10 w-10" />
+            <BrandLogo variant="mark" className="h-6 w-6" />
           </button>
         )}
       </div>
 
-      {/* Navegación principal */}
+      {/* Navegación principal, agrupada por bloques funcionales */}
       <nav
         aria-label={t('layout.desktopNavLabel')}
-        className={`min-h-0 flex-1 overflow-y-auto scroll-thin overscroll-contain px-3 ${
-          isOpen ? 'py-4' : 'py-2'
+        className={`min-h-0 flex-1 overflow-y-auto scroll-thin overscroll-contain px-3 py-4 ${
+          isOpen ? "" : "[scrollbar-gutter:stable_both-edges]"
         }`}
       >
-        <ul className={isOpen ? 'space-y-0.5' : 'space-y-0'}>
-          {visibleItems.map((item) => (
-            <li key={item.path}>
-              <SidebarLink
-                item={item}
-                isOpen={isOpen}
-                isActive={isNavItemActive(item.path, pathname)}
-              />
-            </li>
-          ))}
-        </ul>
+        {groups.map((group, index) => {
+          const headingId = `sidebar-group-${group.id}`;
+          return (
+            <div key={group.id} className={index > 0 ? (isOpen ? 'mt-5' : 'mt-3 border-t border-[var(--color-border)] pt-3') : ''}>
+              <p
+                id={headingId}
+                className={
+                  isOpen
+                    ? 'mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]'
+                    : 'sr-only'
+                }
+              >
+                {t(group.labelKey)}
+              </p>
+              <ul aria-labelledby={headingId} className="space-y-0.5">
+                {group.items.map((item) => (
+                  <li key={item.path}>
+                    <SidebarLink
+                      item={item}
+                      isOpen={isOpen}
+                      isActive={isNavItemActive(item.path, pathname)}
+                      badge={item.badge ? badges[item.badge] : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
 
       <TrialStatus variant="card" collapsed={!isOpen} />

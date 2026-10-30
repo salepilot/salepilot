@@ -70,19 +70,19 @@ export function useRouteFocusAndTitle(
     const timer = setTimeout(() => {
       if (focusRef?.current) {
         makeFocusable(focusRef.current);
-        focusRef.current.focus();
+        focusRef.current.focus({ preventScroll: true });
         return;
       }
 
       const h1Element = document.querySelector<HTMLHeadingElement>(MAIN_HEADING_SELECTOR);
       if (h1Element) {
         makeFocusable(h1Element);
-        h1Element.focus();
+        h1Element.focus({ preventScroll: true });
       } else {
         const mainElement = document.getElementById(MAIN_CONTENT_ID);
         if (mainElement) {
           makeFocusable(mainElement);
-          mainElement.focus();
+          mainElement.focus({ preventScroll: true });
         }
       }
     }, 100);

@@ -1,6 +1,6 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon } from '@/shared/ui';
-import { storePath } from '@/shared/navigation';
+import { storePath, useBackNavigation } from '@/shared/navigation';
 import { CART_ERROR_CODES } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
 import React, { useRef, useState, useEffect } from 'react';
@@ -22,6 +22,7 @@ import { useTranslation } from '@/shared/i18n';
 export const CartPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const { data: config } = useStoreConfig();
@@ -242,7 +243,7 @@ export const CartPage: React.FC = () => {
 
         <Button
           variant="ghost"
-          onClick={() => navigate(storePath.home())}
+          onClick={() => goBack(storePath.home())}
           className="flex items-center gap-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] w-fit"
         >
           <Icon name="ArrowLeft" size={16} />

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
+import { useBackNavigation } from '@/shared/navigation';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
@@ -34,6 +35,7 @@ const MOBILE_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-pan
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const { search } = useLocation();
   const { t } = useTranslation();
   const { user } = useRBAC();
@@ -202,7 +204,7 @@ export const Conversations = () => {
               closing: closeMutation.isPending,
               sending: sendMessageMutation.isPending,
             }}
-            onBack={() => navigate(`${CONVERSATIONS_PATH}${search}`)}
+            onBack={() => goBack(`${CONVERSATIONS_PATH}${search}`)}
             onToggleContactPanel={togglePanel}
             showContactPanel={panelOpen}
           />
@@ -211,7 +213,7 @@ export const Conversations = () => {
         ) : id ? (
           <div className="flex-1 p-4">
             <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
-            <Button variant="outline" onClick={() => navigate(`${CONVERSATIONS_PATH}${search}`)}>
+            <Button variant="outline" onClick={() => goBack(`${CONVERSATIONS_PATH}${search}`)}>
               {t('conversations.detail.back')}
             </Button>
           </div>

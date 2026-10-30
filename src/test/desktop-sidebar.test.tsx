@@ -1,66 +1,93 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
 
-const renderSidebar = (pathname = '/orders') =>
+const renderSidebar = (pathname = '/orders', isOpen = true) =>
   render(
-    <MemoryRouter initialEntries={[pathname]}>
-      <DesktopSidebar
-        isOpen
-        onToggle={vi.fn()}
-        pathname={pathname}
-        isRoleAllowed={() => true}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[pathname]}>
+        <DesktopSidebar isOpen={isOpen} onToggle={vi.fn()} pathname={pathname} isRoleAllowed={() => true} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('DesktopSidebar', () => {
-  it('shows links in one continuous list without group headings', () => {
-    renderSidebar();
-
-    expect(screen.queryByRole('button', { name: /ventas|automatización|administración/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pedidos' })).toBeVisible();
-  });
-
-  it('shows every route in one continuous scrollable navigation list', () => {
+  it('agrupa los enlaces en Operación, Negocio y Sistema', () => {
     renderSidebar();
 
     const navigation = screen.getByRole('navigation', { name: 'Navegación principal de escritorio' });
-    const links = Array.from(navigation.querySelectorAll('a')).map((link) => link.textContent?.trim());
-
-    expect(links.slice(0, 10)).toEqual([
+    const groups = within(navigation).getAllByRole('list');
+    expect(groups.map((group) => group.getAttribute('aria-labelledby'))).toEqual([
+      'sidebar-group-operation',
+      'sidebar-group-business',
+      'sidebar-group-system',
+    ]);
+    expect(within(groups[0]!).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
       'Inicio',
       'Chats',
       'Pedidos',
       'Contactos',
+    ]);
+    expect(within(groups[1]!).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
       'Catálogo',
       'Tienda',
-      'Bot',
+      'BotIA',
       'Canales',
       'Equipo',
-      'Plan',
     ]);
-    expect(navigation).toHaveClass('overflow-y-auto', 'overscroll-contain');
     expect(navigation.querySelector('a[href="/help"]')).not.toBeNull();
     expect(navigation.querySelector('a[href="/health"]')).not.toBeNull();
-    expect(navigation.querySelectorAll('ul')).toHaveLength(1);
+    expect(navigation).toHaveClass('overflow-y-auto', 'overscroll-contain');
   });
 
-  it('keeps route icons available while the whole sidebar is collapsed', () => {
-    render(
-      <MemoryRouter initialEntries={['/orders']}>
-        <DesktopSidebar
-          isOpen={false}
-          onToggle={vi.fn()}
-          pathname="/orders"
-          isRoleAllowed={() => true}
-        />
-      </MemoryRouter>,
-    );
+  it('muestra los títulos de sección y usa w-64 al expandir', () => {
+    renderSidebar();
 
-    expect(screen.getByRole('link', { name: 'Pedidos' })).toBeVisible();
-    expect(screen.getByRole('navigation', { name: 'Navegación principal de escritorio' })).toHaveClass('overflow-y-auto');
+    expect(screen.getByText('Operación')).toHaveClass('uppercase');
+    expect(screen.getByRole('complementary')).toHaveClass('w-64', 'transition-all', 'duration-300');
+  });
+
+  it('colapsado usa w-20, oculta títulos y nombres y deja los iconos centrados', () => {
+    renderSidebar('/orders', false);
+
+    expect(screen.getByRole('complementary')).toHaveClass('w-20');
+    expect(screen.getByText('Operación')).toHaveClass('sr-only');
+    const ordersLink = screen.getByRole('link', { name: 'Pedidos' });
+    expect(ordersLink).toHaveClass('justify-center', 'min-h-11');
+    expect(ordersLink.textContent).toBe('');
+    expect(ordersLink.querySelector('svg')).not.toBeNull();
+  });
+
+  it('colapsado muestra un tooltip con el nombre al pasar el cursor', () => {
+    renderSidebar('/orders', false);
+
+    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Pedidos' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Pedidos');
+  });
+
+  it('marca la ruta activa con aria-current y los tokens de marca', () => {
+    renderSidebar('/orders');
+
+    const active = screen.getByRole('link', { name: 'Pedidos' });
+    expect(active).toHaveAttribute('aria-current', 'page');
+    expect(active).toHaveClass('bg-[var(--color-primary-light)]', 'text-[var(--color-primary)]');
+  });
+
+  it('expandido indica con una insignia que el Bot usa IA', () => {
+    renderSidebar();
+
+    expect(screen.getByRole('link', { name: 'Bot, Asistente de IA' })).toBeVisible();
+  });
+
+  it('colapsado el Bot muestra un punto y no el texto de la insignia', () => {
+    renderSidebar('/orders', false);
+
+    const botLink = screen.getByRole('link', { name: 'Bot, Asistente de IA' });
+    expect(botLink.textContent).toBe('');
+    expect(botLink.querySelector('span[aria-hidden="true"].rounded-full')).not.toBeNull();
   });
 
   it('fills its parent height instead of extending one viewport below the banners', () => {
@@ -74,8 +101,7 @@ describe('DesktopSidebar', () => {
   it('se muestra solo desde el breakpoint de escritorio (lg)', () => {
     renderSidebar();
 
-    const sidebar = screen.getByRole('complementary');
-    expect(sidebar).toHaveClass('hidden', 'lg:flex');
+    expect(screen.getByRole('complementary')).toHaveClass('hidden', 'lg:flex');
   });
 
   it('moves the collapse control into the brand header', () => {
@@ -84,24 +110,11 @@ describe('DesktopSidebar', () => {
     const collapseButton = screen.getByRole('button', { name: 'Colapsar menú lateral' });
     expect(collapseButton.closest('div')).toHaveClass('h-16');
     expect(screen.getByRole('link', { name: 'SalePilot' }).querySelector('img[src="/assets/brand/salepilot-full-light.png"]')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Colapsar menú' })).not.toBeInTheDocument();
   });
 
-  it('uses compact navigation targets and icons in collapsed mode', () => {
-    render(
-      <MemoryRouter initialEntries={['/orders']}>
-        <DesktopSidebar
-          isOpen={false}
-          onToggle={vi.fn()}
-          pathname="/orders"
-          isRoleAllowed={() => true}
-        />
-      </MemoryRouter>,
-    );
+  it('colapsado ofrece el botón de expandir con la marca', () => {
+    renderSidebar('/orders', false);
 
-    const ordersLink = screen.getByRole('link', { name: 'Pedidos' });
-    expect(ordersLink).toHaveClass('min-h-[30px]');
-    expect(ordersLink.querySelector('svg')).toHaveClass('w-[17.6px]', 'h-[17.6px]');
     const expandButton = screen.getByRole('button', { name: 'Expandir menú lateral' });
     expect(expandButton.querySelector('img[src="/assets/brand/salepilot-mark-light.png"]')).not.toBeNull();
     expect(expandButton.closest('div')).toHaveClass('h-16');

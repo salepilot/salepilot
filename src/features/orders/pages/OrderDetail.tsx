@@ -1,7 +1,7 @@
 import React from 'react';
-import { panelPath } from '@/shared/navigation';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Card, Button, ErrorState, Skeleton, Icon, IconButton } from '@/shared/ui';
+import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { useParams, Link } from 'react-router-dom';
+import { Card, Button, ErrorState, Skeleton, Icon, BackButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -13,7 +13,7 @@ import { ORDERS_PATH } from './orders.paths';
 export const OrderDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const { data: order, isLoading, error, refetch } = useOrder(id);
 
   if (isLoading) {
@@ -36,7 +36,7 @@ export const OrderDetail: React.FC = () => {
           error={error}
           {...(error ? { onRetry: () => void refetch() } : {})}
         />
-        <Button variant="outline" onClick={() => navigate(ORDERS_PATH)}>
+        <Button variant="outline" onClick={() => goBack(ORDERS_PATH)}>
           {t('ordersUi.detail.backToOrders')}
         </Button>
       </div>
@@ -47,9 +47,7 @@ export const OrderDetail: React.FC = () => {
     <div className="space-y-6 max-w-4xl mx-auto pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
-          <IconButton variant="outline" onClick={() => navigate(ORDERS_PATH)} aria-label={t('ordersUi.detail.backAria')} title={t('ordersUi.detail.backAria')}>
-            <Icon name="ArrowLeft" size={18} />
-          </IconButton>
+          <BackButton fallback={ORDERS_PATH} label={t('ordersUi.detail.backAria')} />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.title', { number: order.orderNumber })}</h1>

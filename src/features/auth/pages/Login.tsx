@@ -38,7 +38,7 @@ export const Login = () => {
 
   // Foco al <h1> al cambiar de paso (WCAG 2.2).
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [state.step]);
 
   const goToReturnPath = () => navigate(getInternalReturnPath(location.state, ''), { replace: true });

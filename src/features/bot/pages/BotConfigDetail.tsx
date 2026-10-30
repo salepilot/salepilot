@@ -12,8 +12,8 @@ import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulato
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
 import { Skeleton, ErrorState, Sheet, Button, Icon } from '@/shared/ui';
+import { useBackNavigation } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { useNavigate } from 'react-router-dom';
 
 interface BotConfigDetailProps {
   /** Mensajes y composer del chat real (los aporta la capa de aplicación). */
@@ -27,7 +27,7 @@ interface WorkspaceProps extends BotConfigDetailProps {
 const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => {
   const { t } = useTranslation();
   const { user } = useSession();
-  const navigate = useNavigate();
+  const { goBack } = useBackNavigation();
   const [isSimulatorOpenMobile, setIsSimulatorOpenMobile] = useState(false);
   const [draft, setDraft] = useState<BotConfigFormValues | null>(null);
   const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
@@ -51,7 +51,7 @@ const BotConfigWorkspace: React.FC<WorkspaceProps> = ({ config, chatSlots }) => 
         <div>
           <button
             type="button"
-            onClick={() => navigate(BOT_LIST_PATH)}
+            onClick={() => goBack(BOT_LIST_PATH)}
             className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center gap-1 mb-1 transition-colors"
           >
             <Icon name="ArrowLeft" size={14} />

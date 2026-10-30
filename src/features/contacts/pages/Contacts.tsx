@@ -28,7 +28,7 @@ export const Contacts: React.FC = () => {
   const allContacts = data?.pages.flatMap((page) => page.items) ?? [];
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, []);
 
   return (

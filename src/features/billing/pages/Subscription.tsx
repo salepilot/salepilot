@@ -28,7 +28,7 @@ export const SubscriptionPage = () => {
   const loadError = subscriptionQuery.error ?? entitlementsQuery.error ?? plansQuery.error;
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [subscription?.plan]);
 
   if (!canRead) {

@@ -57,6 +57,17 @@ Mobile first desde 360 px. Los cinco rangos usan exclusivamente los prefijos est
 
 **Verificación.** Toda pantalla debe revisarse a 360, 640, 768, 1024, 1280 y 1536 px; la prueba `e2e/storefront-responsive.spec.ts` cubre la tienda y las pruebas de `src/test` cubren los componentes compartidos.
 
+## 1D. Navegación basada en historial (back-stack)
+
+Los controles de retorno («Volver», flecha atrás y retorno de una ficha) usan `useBackNavigation` o el `BackButton` de `shared/ui`, siempre con una ruta padre de respaldo.
+
+- La pila vive en memoria por superficie (`shared/navigation/history`) y se actualiza con los cambios `PUSH`, `REPLACE` y `POP` del router.
+- Si existe una entrada anterior dentro de la app, se vuelve a ella y se conservan la query, los filtros y la paginación que ya viajan en la URL.
+- La posición de desplazamiento también se guarda por entrada y se restaura al retroceder o avanzar (`useHistoryScrollRestoration`): en el panel sobre su `main` con overflow y en la tienda y las páginas públicas sobre la ventana. Al abrir una pantalla nueva se empieza arriba; un `REPLACE` que solo cambia la query (filtros, orden o paginación) conserva la posición. El foco del `<h1>` se mueve con `preventScroll` para no pisar la restauración.
+- Si no hay historial interno (enlace directo, recarga o pestaña nueva), se navega a la ruta padre con `replace`; nunca se usa `navigate(-1)` suelto ni se saca a la persona de la app.
+- La pila y las posiciones solo guardan rutas, claves de historial y números: no se persisten ni contienen datos de personas.
+- Un enlace con destino explícito («Volver a iniciar sesión», «Ir a pedidos») sigue siendo navegación directa; el historial se reserva para el retorno genérico.
+
 ## 2. Librerías
 
 | Área | Hoy en el front | Se conserva / se adopta la de la guía | Motivo |
@@ -102,6 +113,13 @@ Mobile first desde 360 px. Los cinco rangos usan exclusivamente los prefijos est
 | Plan | | | | | |
 
 Tiempo de inactividad antes de cerrar sesión: ____ · Aviso previo: ____
+
+**Menú lateral de escritorio (decisión 2026-10-29).** Sustituye la lista continua sin encabezados.
+- Tres bloques: Operación (Inicio, Chats, Pedidos, Contactos), Negocio (Catálogo, Tienda, Bot, Canales, Equipo) y Sistema (Plan, Ayuda, Estado, Diseño). Se ocultan los bloques sin enlaces visibles para el rol.
+- Anchos `w-64` expandido y `w-20` colapsado (`--app-sidebar-width` 16rem / 5rem), `transition-all duration-300`. Colapsado: solo iconos centrados, títulos solo para lectores de pantalla y tooltip flotante (portal) con el nombre.
+- Insignias (`useNavBadges`): Chats = no leídos, Pedidos = pendientes de confirmar, Canales = canales que no están conectados, Bot = marca de IA. Expandido van como píldora a la derecha; colapsado, como punto en la esquina del icono. Cuelgan de las claves que invalida el tiempo real y las consultas solo se hacen si el rol ve el enlace. Es guía de UX; el servidor decide el acceso.
+- Activo: tokens de marca (`--color-primary-light` / `--color-primary`), no `indigo-*`.
+- Equipo usa `ShieldCheck` porque `ShieldUsers` no existe en la versión instalada de lucide. «Diseño» solo aparece con `isDevelopmentMode` y se marca «Solo desarrollo».
 
 ## 5. Tienda: pagos, entrega y legal
 
@@ -285,3 +303,4 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | 2026-10-29 | Diseño / UI | Las estadísticas y proyecciones usan la molécula compartida `StatCard` (`showcase`, `inline`, `centered`) en lugar de tarjetas propias por pantalla | Reutilizar el Design System en landing y dashboard, mantener una sola jerarquía visual para valores, tendencias y descripciones, y evitar duplicar estilos entre marketing y producto. |
 | 2026-10-29 | Diseño / UI | El consumo de planes usa la molécula `UsageMeter`, con cabecera apilada para que el título no compita con el porcentaje ni el saldo restante en tarjetas estrechas; `LimitMeter` queda como adaptador de negocio y conserva avisos y límites | Evitar que el medidor se rompa dentro de la rejilla del dashboard y reutilizar el mismo componente en dashboard y facturación. |
 | 2026-10-29 | Diseño / UI | Regla de etiquetas mixta para la iconografía funcional (sección 1B): solo icono en acciones repetidas, icono + texto en primarias y en destructivas (estas con confirmación); `lucide-react` solo dentro de `shared/ui` | La estrategia de iconos unificaba iconos pero dejaba botones solo con texto; la regla fija cuándo basta el icono sin perder claridad ni accesibilidad en acciones críticas. |
+| 2026-10-29 | Navegación | Navegación basada en historial (back-stack) en toda la app (sección 1D): `NavigationHistoryProvider` por superficie, `useBackNavigation`, `BackButton` y `useHistoryScrollRestoration`; se vuelve a la pantalla anterior y se usa la ruta padre con `replace` solo como respaldo | Conservar filtros, búsqueda, paginación y posición de desplazamiento al volver, evitar que un enlace directo saque a la persona de la app y unificar el comportamiento entre panel y tienda. La restauración es en memoria; sustituye a `ScrollRestoration` de React Router para no depender de `sessionStorage`. |

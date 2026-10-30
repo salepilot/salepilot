@@ -35,7 +35,7 @@ export const ForgotPassword = () => {
 
   // Foco al <h1> al cambiar de paso (WCAG 2.2).
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [state.step]);
 
   const fail = (err: unknown) => {

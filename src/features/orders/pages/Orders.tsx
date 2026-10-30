@@ -42,7 +42,7 @@ export const Orders: React.FC = () => {
   const exportFilters = compactFilters({ orderStatus: filters.orderStatus, paymentStatus: filters.paymentStatus, q: filters.q });
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, []);
 
   const openOrder = (order: OrderViewModel) => navigate(orderDetailPath(order.id));

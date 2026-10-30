@@ -63,7 +63,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (focusHeading && !isLoading) h1Ref.current?.focus();
+    if (focusHeading && !isLoading) h1Ref.current?.focus({ preventScroll: true });
   }, [title, isLoading, focusHeading]);
 
   // Al pasar al layout de escritorio, el panel lateral reemplaza la hoja de filtros:

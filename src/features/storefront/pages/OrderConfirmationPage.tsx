@@ -26,7 +26,7 @@ export const OrderConfirmationPage: React.FC = () => {
   });
 
   useEffect(() => {
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [order, isLoading]);
 
   const paymentLabel = (status: PaymentStatus): string => {

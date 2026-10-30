@@ -30,7 +30,7 @@ export const WelcomePage = () => {
 
   // El <h1> existe cuando termina la consulta del estado (antes solo hay un esqueleto): ahí recibe el foco.
   useEffect(() => {
-    if (!isLoadingStatus) h1Ref.current?.focus();
+    if (!isLoadingStatus) h1Ref.current?.focus({ preventScroll: true });
   }, [isLoadingStatus]);
 
   const goToGuide = () => navigate(ACTIVATION_GUIDE_PATH, { replace: true });

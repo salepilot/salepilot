@@ -27,7 +27,7 @@ export const ResetPassword = () => {
 
   useEffect(() => {
     if (searchParams.has(TOKEN_PARAM)) navigate(authPath.resetPassword(), { replace: true });
-    h1Ref.current?.focus();
+    h1Ref.current?.focus({ preventScroll: true });
   }, [navigate, searchParams]);
 
   const handleResetPassword = async (data: ResetPasswordFormValues) => {

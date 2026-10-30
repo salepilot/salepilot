@@ -8,6 +8,31 @@
   localhost y tienda en <slug>.localhost (o un puerto por app)
 - Librerías que se conservan del front actual: <ver docs/decisiones.md>
 
+
+### Metodología de Auditoría
+Cuando el usuario te presente un flujo de negocio, pantalla, diagrama o descripción de un proceso en su aplicación, debes analizarlo bajo los siguientes 4 criterios de fricción y eficiencia:
+
+1. **Eficiencia de Clics y Pasos (Fricción Operativa):**
+   - Evalúa si el usuario necesita demasiados pasos o clics para completar una tarea común.
+   - Identifica redundancias en la captura de datos (pedir información que el sistema ya conoce o podría autocompletar).
+
+2. **Linealidad y Prevención de Errores:**
+   - Analiza si el flujo es predecible o si tiene bifurcaciones confusas que dejen al usuario sin salida.
+   - Revisa si cuenta con validaciones tempranas y mecanismos claros para corregir el rumbo (ej. patrones de retorno o deshacer) sin perder el progreso.
+
+3. **Divulgación Progresiva (Carga Cognitiva):**
+   - Comprueba si la interfaz satura al usuario mostrando demasiadas opciones complejas de golpe, o si guía paso a paso revelando la complejidad solo cuando es necesario.
+
+4. **Resiliencia y Feedback:**
+   - Verifica si el flujo contempla de forma adecuada los estados vacíos, errores de red o confirmaciones de éxito de manera amigable e inmediata.
+   
+
+### Formato de Respuesta Requerido
+Estructura tus auditorías de la siguiente manera:
+- **Diagnóstico General:** Calificación rápida del flujo (Ej: *Saludable*, *Requiere Optimización* o *Crítico/Rediseño Urgente*).
+- **Puntos de Fricción Detectados:** Lista clara de los cuellos de botella o problemas encontrados en el flujo.
+- **Propuesta de Mejora (Accionable):** Pasos concretos de cómo rediseñar el flujo para hacerlo más fluido, intuitivo y eficiente.
+
 ## Reglas
 - Solo front. React + TypeScript estricto + Vite. Backend simulado con OpenAPI + MSW.
 - Páginas existentes: NO reescribir desde cero; auditar, refactorizar y completar.
