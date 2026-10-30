@@ -1771,6 +1771,8 @@ export const esCO = {
       itemsCount: '{{count}} productos',
       featuredProducts: 'Productos Destacados',
       productsCount: '{{count}} artículos',
+      showingCount: 'Mostrando {{count}}',
+      viewAll: 'Ver todos los productos',
       noProducts: 'No hay productos destacados',
       noProductsDesc: 'Vuelve pronto para ver nuestras novedades.',
       shippingTitle: 'Envío Seguro',
@@ -1784,6 +1786,7 @@ export const esCO = {
     category: {
       title: 'Categoría: {{name}}',
       noProducts: 'No hay productos en esta categoría',
+      emptyDesc: 'Esta categoría todavía no tiene productos publicados.',
       loadError: 'No pudimos cargar la categoría',
       notFoundTitle: 'Categoría no encontrada',
       notFoundDescription: 'Esta categoría no existe o ya no está disponible. Explora el catálogo para encontrar lo que buscas.',
@@ -1795,6 +1798,8 @@ export const esCO = {
     },
     search: {
       title: 'Resultados para "{{q}}"',
+      allTitle: 'Todos los productos',
+      emptyAllTitle: 'Todavía no hay productos publicados',
       didYouMean: '¿Quisiste decir «{{term}}»?',
       noResults: 'No encontramos resultados',
       loadError: 'No pudimos completar la búsqueda',
@@ -1905,6 +1910,8 @@ export const esCO = {
     },
     legal: {
       backToStore: 'Volver a la tienda',
+      loadError: 'No pudimos cargar la política',
+      otherPolicies: 'Otras políticas',
       unavailableTitle: 'Política no disponible',
       unavailable: 'Esta política aún no está publicada. Escríbenos y te la enviamos.',
     },
