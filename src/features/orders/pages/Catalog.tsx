@@ -221,7 +221,7 @@ export const Catalog = () => {
   return (
     <div className="space-y-6 pb-20">
       <ProductModal
-        key={editorKey}
+        key={`editor-${editorKey}`}
         isOpen={isProductEditorOpen}
         onClose={() => {
           setIsProductEditorOpen(false);
@@ -233,7 +233,7 @@ export const Catalog = () => {
         collections={collections}
       />
       <CatalogInventoryDialog
-        key={inventoryDialogKey}
+        key={`inventory-${inventoryDialogKey}`}
         product={inventoryProduct}
         onClose={() => setInventoryProduct(null)}
         onSave={async (variantId, delta, reason) => {
