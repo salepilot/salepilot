@@ -64,7 +64,9 @@ const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default:
 const DesignSystemPreview = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemPreview })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
-const OnboardingPage = lazy(() => import('./pages').then((m) => ({ default: m.OnboardingPage })));
+const OnboardingPage = lazy(() =>
+  import('@/features/onboarding').then((m) => ({ default: m.OnboardingPage })),
+);
 const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m) => ({ default: m.StoreSettingsPage })));
 
 const FALLBACK_HOST = 'localhost';
