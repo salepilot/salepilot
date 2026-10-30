@@ -74,7 +74,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
         return (
           <div
             key={line.id || line.productId || `cart-line-${index}`}
-            className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl gap-4 hover:shadow-xs transition-shadow"
+            className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between p-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl gap-4 hover:shadow-xs transition-shadow"
           >
             {/* Product Image + Details */}
             <div className="flex items-center gap-4 min-w-0 flex-1">
@@ -96,7 +96,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
               <div className="flex flex-col min-w-0">
                 <Link
                   to={productUrl}
-                  className="font-bold text-[var(--color-text)] text-base hover:text-[var(--color-primary)] truncate transition-colors"
+                  className="font-bold text-[var(--color-text)] text-base hover:text-[var(--color-primary)] line-clamp-2 break-words transition-colors"
                 >
                   {line.productName || line.productId}
                 </Link>
