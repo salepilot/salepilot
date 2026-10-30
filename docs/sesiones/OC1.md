@@ -5,7 +5,7 @@
 - 6 anchos (360, 640, 768, 1024, 1280 y 1536 px), 7 pantallas públicas + 19 del panel (listas, fichas, ajustes, plan, salud, onboarding y `/ui`).
 - Falla si `documentElement` o `#main-content` desbordan en horizontal e informa ruta, ancho, píxeles y elementos culpables. Corre solo en `chromium-desktop` porque el test fija el viewport.
 - `playwright.config.ts` acepta `PORT` para no reutilizar el servidor de otro worktree; si el 3000 está ocupado, usar `PORT=3210`.
-- Resultado en esta rama: 360, 640, 768, 1280 y 1536 en verde; 1024 detecta 11 px en Catálogo (tarea C1 de Claude). El resto de pantallas, incluida Equipo, sin scroll horizontal.
+- Resultado tras integrar el sprint A: 6/6 en verde (incluye el 404 autenticado); el desbordamiento de Catálogo a 1024 quedó resuelto por C1.
 
 ## Archivos clave
 - `e2e/responsive-panel.spec.ts` (nuevo).

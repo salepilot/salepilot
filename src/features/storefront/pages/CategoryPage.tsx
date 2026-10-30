@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { useCategories } from '@/shared/commerce';
-import { Button } from '@/shared/ui/atoms/Button';
+import { Button, Icon } from '@/shared/ui';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
@@ -24,6 +24,7 @@ export const CategoryPage: React.FC = () => {
 
   // Con la lista de categorías cargada, un slug que no está en ella no existe.
   const isUnknownCategory = categoriesLoaded && !categories.some((category) => category.slug === slug);
+  const hasFilters = Object.values(filters).some((values) => values.length > 0);
   useRouteFocusAndTitle(isUnknownCategory ? t('storefront.category.notFoundTitle') : t('storefront.catalog.pageTitle', { name: categoryName }), headingRef);
 
   if (isUnknownCategory) {
@@ -33,7 +34,10 @@ export const CategoryPage: React.FC = () => {
           {t('storefront.category.notFoundTitle')}
         </h1>
         <p className="text-[var(--color-text-muted)]">{t('storefront.category.notFoundDescription')}</p>
-        <Button variant="primary" onClick={() => goBack(storePath.home())}>{t('storefront.product.backToHome')}</Button>
+        <Button variant="primary" onClick={() => goBack(storePath.home())}>
+          <Icon name="ArrowLeft" size={16} />
+          <span>{t('storefront.product.backToHome')}</span>
+        </Button>
       </div>
     );
   }
@@ -65,13 +69,23 @@ export const CategoryPage: React.FC = () => {
       onFilterChange={toggleFilter}
       onClearFilters={clearFilters}
       emptyState={
-        <ResultStates
-          type="no-results"
-          title={t('storefront.category.noResultsTitle')}
-          description={t('storefront.category.noResultsHint')}
-          actionLabel={t('storefront.category.clearFilters')}
-          onRetry={clearFilters}
-        />
+        hasFilters ? (
+          <ResultStates
+            type="no-results"
+            title={t('storefront.category.noResultsTitle')}
+            description={t('storefront.category.noResultsHint')}
+            actionLabel={t('storefront.category.clearFilters')}
+            onRetry={clearFilters}
+          />
+        ) : (
+          <ResultStates
+            type="no-results"
+            title={t('storefront.category.noProducts')}
+            description={t('storefront.category.emptyDesc')}
+            actionLabel={t('storefront.catalog.goHome')}
+            onRetry={() => goBack(storePath.home())}
+          />
+        )
       }
     />
   );
