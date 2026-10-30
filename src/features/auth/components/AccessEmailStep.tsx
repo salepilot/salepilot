@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FormField, Input } from '@/shared/ui';
+import { Button, FormField, Icon, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { createAccessEmailSchema, type AccessEmailValues } from '../model/validation';
@@ -35,7 +35,8 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChan
           <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailPlaceholder')} disabled={isBusy} />
         </FormField>
         <Button type="submit" variant="primary" fullWidth disabled={isBusy}>
-          {t('auth.access.continue')}
+          <span>{t('auth.access.continue')}</span>
+          <Icon name="ArrowRight" size={16} />
         </Button>
       </form>
       <DevPreviewMethods />

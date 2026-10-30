@@ -289,6 +289,7 @@ export const esCO = {
       sendCode: 'Enviarme un código por correo',
       passkey: 'Iniciar sesión con passkey',
       devPreview: 'Solo desarrollo · fase 2',
+      returnProcessing: 'Confirmando tu acceso...',
       returnErrorTitle: 'No pudimos completar el acceso',
       returnRateLimited: 'Hay demasiados intentos en este momento. Espera un momento e inténtalo de nuevo.',
       returnBackToLogin: 'Volver al inicio de sesión',

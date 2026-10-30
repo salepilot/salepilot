@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
-import { Link } from 'react-router-dom';
-import { Card, Icon } from '@/shared/ui';
+import { Card, Icon, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -126,13 +125,10 @@ export const ForgotPassword = () => {
         {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} />}
 
         <div className="text-center">
-          <Link
-            to={authPath.login()}
-            className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)] font-medium inline-flex items-center gap-1"
-          >
-            <Icon name="ArrowLeft" className="w-3.5 h-3.5" />
-            {t('auth.backToLogin')}
-          </Link>
+          <TextLink to={authPath.login()} standalone tone="inherit" underline="hover" className="text-xs">
+            <Icon name="ArrowLeft" size={14} />
+            <span>{t('auth.backToLogin')}</span>
+          </TextLink>
         </div>
       </Card>
     </div>

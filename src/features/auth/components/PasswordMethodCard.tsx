@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Card, FormField, Input, useToast } from '@/shared/ui';
+import { Button, Card, FormField, Icon, Input, useToast } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
@@ -126,14 +126,16 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
             <Input {...register('confirmPassword')} type="password" autoComplete="new-password" />
           </FormField>
           <Button type="submit" variant="primary" isLoading={setPassword.isPending}>
-            {t('auth.methods.password.save')}
+            <Icon name="Save" size={16} />
+            <span>{t('auth.methods.password.save')}</span>
           </Button>
         </form>
       )}
 
       {!hasPassword && flow.step === 'idle' && (
         <Button type="button" variant="primary" onClick={() => void handleStartSet()} isLoading={sendCode.isPending}>
-          {t('auth.methods.password.setStart')}
+          <Icon name="KeyRound" size={16} />
+          <span>{t('auth.methods.password.setStart')}</span>
         </Button>
       )}
 

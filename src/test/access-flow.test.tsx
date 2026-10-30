@@ -241,6 +241,14 @@ describe('Retorno de Google', { timeout: 30_000 }, () => {
     expect(startSession).not.toHaveBeenCalled();
   });
 
+  it('no se queda en blanco si la red falla al confirmar la sesión', async () => {
+    server.use(http.post('/api/v1/auth/refresh', () => HttpResponse.error()));
+    render(wrap(<AccessReturn />, '/acceso/retorno?status=ok&reason=login'));
+    expect(screen.getByText(/confirmando tu acceso/i)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no pudimos completar el acceso con google/i);
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
   it('explains rate limiting without inventing figures', async () => {
     render(wrap(<AccessReturn />, '/acceso/retorno?status=error&reason=rate_limited'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/demasiados intentos/i);

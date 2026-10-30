@@ -25,7 +25,8 @@ export const ResetPasswordDone = () => {
           <p className="text-sm text-[var(--color-text-muted)]">{t('auth.passwordResetSuccess')}</p>
         </div>
         <Button variant="primary" fullWidth onClick={() => navigate(authPath.login())}>
-          {t('auth.goToLogin')}
+          <Icon name="LogIn" size={16} />
+          <span>{t('auth.goToLogin')}</span>
         </Button>
       </Card>
     </div>
