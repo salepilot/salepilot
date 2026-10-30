@@ -4,6 +4,9 @@ import { useTranslation, type TranslationKey } from '@/shared/i18n';
 
 type LegalDocumentKey = 'terms' | 'privacy';
 
+/** Ancla del documento para el índice y «Volver arriba» (identificador, no texto visible). */
+const DOCUMENT_ID = 'documento-legal';
+
 interface LegalDocumentContent {
   title: TranslationKey;
   description: TranslationKey;
@@ -48,7 +51,7 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
   const content = DOCUMENTS[document];
 
   return (
-    <article className="space-y-4 pb-8">
+    <article id={DOCUMENT_ID} className="space-y-4 pb-8">
       <header className="space-y-1">
         <h1 tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] tracking-tight outline-none">
           {t(content.title)}
@@ -62,18 +65,41 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
         <p className="text-[var(--color-text-muted)] leading-relaxed">{t('legalDocs.devNotice')}</p>
       </div>
 
+      <nav aria-label={t('legalDocs.contents')} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4">
+        <h2 className="text-sm font-bold text-[var(--color-text)]">{t('legalDocs.contents')}</h2>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+          {content.sections.map((section) => (
+            <li key={section.id}>
+              <TextLink href={`#legal-${section.id}`}>{t(section.title)}</TextLink>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
       <Card className="space-y-4 p-4 sm:p-6">
         {content.sections.map((section) => (
-          <section key={section.id} className="space-y-1">
-            <h2 className="text-base font-bold text-[var(--color-text)]">{t(section.title)}</h2>
+          <section
+            key={section.id}
+            id={`legal-${section.id}`}
+            aria-labelledby={`legal-${section.id}-title`}
+            className="scroll-mt-24 space-y-1"
+          >
+            <h2 id={`legal-${section.id}-title`} className="text-base font-bold text-[var(--color-text)]">
+              {t(section.title)}
+            </h2>
             <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">{t(section.body)}</p>
           </section>
         ))}
       </Card>
 
-      <TextLink to={authPath.signup()} className="text-sm">
-        {t('legalDocs.backToSignup')}
-      </TextLink>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TextLink to={authPath.signup()} className="text-sm">
+          {t('legalDocs.backToSignup')}
+        </TextLink>
+        <TextLink href={`#${DOCUMENT_ID}`} trailingIcon="ArrowUp" className="text-sm">
+          {t('legalDocs.backToTop')}
+        </TextLink>
+      </div>
     </article>
   );
 };
