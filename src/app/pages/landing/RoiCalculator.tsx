@@ -1,4 +1,4 @@
-import { Icon } from '@/shared/ui';
+import { Icon, StatCard } from '@/shared/ui';
 /* eslint-disable i18next/no-literal-string */
 import { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
@@ -62,42 +62,32 @@ export const RoiCalculator = () => {
               <span>5.000 chats</span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3 pt-6 border-t border-[var(--color-border)]">
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
-                <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200 mb-2">
-                  <Icon size={20} name="Clock" className="h-5 w-5" />
-                </span>
-                <span className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[var(--color-text)]">
-                  {hoursSaved} hrs
-                </span>
-                <span className="block mt-1 text-xs font-semibold text-[var(--color-text-muted)]">
-                  {t('marketing.calcHoursSavedLabel') || 'Horas ahorradas al mes'}
-                </span>
-              </div>
-
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
-                <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 mb-2">
-                  <Icon size={20} name="DollarSign" className="h-5 w-5" />
-                </span>
-                <span className="text-xl sm:text-2xl font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formattedSales}
-                </span>
-                <span className="block mt-1 text-xs font-semibold text-[var(--color-text-muted)]">
-                  {t('marketing.calcSalesRecoveredLabel') || 'Ventas recuperadas est.'}
-                </span>
-              </div>
-
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-5 text-center">
-                <span className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 mb-2">
-                  <Icon size={20} name="Sparkles" className="h-5 w-5" />
-                </span>
-                <span className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-[var(--color-primary)]">
-                  +85%
-                </span>
-                <span className="block mt-1 text-xs font-semibold text-[var(--color-text-muted)]">
-                  {t('marketing.calcEfficiencyLabel') || 'Eficiencia operativa'}
-                </span>
-              </div>
+            <div className="grid gap-4 border-t border-[var(--color-border)] pt-6 sm:grid-cols-3">
+              <StatCard
+                layout="centered"
+                surface="subtle"
+                tone="warning"
+                icon={<Icon name="Clock" size={20} />}
+                value={`${hoursSaved} hrs`}
+                label={t('marketing.calcHoursSavedLabel') || 'Horas ahorradas al mes'}
+              />
+              <StatCard
+                layout="centered"
+                surface="subtle"
+                tone="success"
+                valueSize="sm"
+                icon={<Icon name="DollarSign" size={20} />}
+                value={formattedSales}
+                label={t('marketing.calcSalesRecoveredLabel') || 'Ventas recuperadas est.'}
+              />
+              <StatCard
+                layout="centered"
+                surface="subtle"
+                tone="primary"
+                icon={<Icon name="Sparkles" size={20} />}
+                value="+85%"
+                label={t('marketing.calcEfficiencyLabel') || 'Eficiencia operativa'}
+              />
             </div>
 
             {/* Source Citation Footnote */}

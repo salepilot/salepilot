@@ -27,6 +27,8 @@ import {
   Sheet,
   PageShell,
   AlertBanner,
+  StatCard,
+  UsageMeter,
   useToast,
 } from '../../shared/ui';
 import {
@@ -512,6 +514,56 @@ export const DesignSystemShowcase: React.FC = () => {
                       <div className="space-y-2">
                         <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.pagination')}</h4>
                         <Pagination currentPage={currentPage} totalPages={5} onPageChange={setCurrentPage} />
+                      </div>
+
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.statCard')}</h4>
+                          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('designSystem.molecules.statCardDescription')}</p>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                          <StatCard
+                            layout="showcase"
+                            tone="success"
+                            icon={<Icon name="TrendingUp" size={20} />}
+                            value={t('designSystem.molecules.statCardValue')}
+                            label={t('designSystem.molecules.statCardLabel')}
+                            description={t('designSystem.molecules.statCardDescription')}
+                          />
+                          <StatCard
+                            layout="inline"
+                            tone="primary"
+                            icon={<Icon name="Clock" size={20} />}
+                            value={t('designSystem.molecules.statCardInlineValue')}
+                            label={t('dashboard.metrics.avgResponseTime')}
+                            trend={{ value: t('designSystem.molecules.statCardTrendValue'), direction: 'down', sentiment: 'good', caption: t('dashboard.variation.vsPrevious') }}
+                          />
+                          <StatCard
+                            layout="centered"
+                            tone="warning"
+                            icon={<Icon name="Calculator" size={20} />}
+                            value={t('designSystem.molecules.statCardCenteredValue')}
+                            label={t('marketing.calcHoursSavedLabel')}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.usageMeter')}</h4>
+                          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('designSystem.molecules.usageMeterDescription')}</p>
+                        </div>
+                        <div className="max-w-xs">
+                          <UsageMeter
+                            label={t('designSystem.molecules.usageMeterLabel')}
+                            used={125}
+                            limit={500}
+                            unit={t('designSystem.molecules.usageMeterUnit')}
+                            percentage={25}
+                            remaining={375}
+                            tone="ok"
+                          />
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
