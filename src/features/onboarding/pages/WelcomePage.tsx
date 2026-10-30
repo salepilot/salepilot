@@ -86,7 +86,7 @@ export const WelcomePage = () => {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <FormField label={t('onboarding.welcome.sellsLabel')} hint={t('onboarding.welcome.sellsHint')} error={errors.sells?.message}>
-            <Input {...register('sells')} type="text" maxLength={SELLS_MAX_LENGTH + 1} autoComplete="off" />
+            <Input {...register('sells')} type="text" maxLength={SELLS_MAX_LENGTH} autoComplete="off" />
           </FormField>
 
           <FormField label={t('onboarding.welcome.alreadySellingLabel')}>

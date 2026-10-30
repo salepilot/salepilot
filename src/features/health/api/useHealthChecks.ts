@@ -61,9 +61,13 @@ const executeChecks = async (publish: (update: (current: HealthResults) => Healt
 export const useHealthChecks = () => {
   const [results, setResults] = useState<HealthResults>(initialResults);
   const [isRunning, setIsRunning] = useState(true);
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
 
   useEffect(() => {
-    void executeChecks(setResults).then(() => setIsRunning(false));
+    void executeChecks(setResults).then(() => {
+      setIsRunning(false);
+      setLastCheckedAt(new Date());
+    });
   }, []);
 
   const rerun = useCallback(async () => {
@@ -71,7 +75,8 @@ export const useHealthChecks = () => {
     setResults(initialResults());
     await executeChecks(setResults);
     setIsRunning(false);
+    setLastCheckedAt(new Date());
   }, []);
 
-  return { results, isRunning, rerun };
+  return { results, isRunning, lastCheckedAt, rerun };
 };

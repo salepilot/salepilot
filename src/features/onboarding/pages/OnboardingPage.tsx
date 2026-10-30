@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { panelPath } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
-import { Button, Icon } from '@/shared/ui';
+import { Button, EmptyState, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
+import { SETUP_GUIDE_ROLES } from '../api/onboarding.constants';
 import { OnboardingChecklist } from '../components/OnboardingChecklist';
 
 export const OnboardingPage: React.FC = () => {
@@ -15,6 +16,26 @@ export const OnboardingPage: React.FC = () => {
   useEffect(() => {
     h1Ref.current?.focus({ preventScroll: true });
   }, []);
+
+  const canViewGuide = user?.role ? SETUP_GUIDE_ROLES.some((role) => role === user.role) : false;
+
+  if (user && !canViewGuide) {
+    return (
+      <div className="py-2">
+        <div className="mx-auto max-w-3xl">
+          <EmptyState
+            headingLevel="h1"
+            icon={<Icon name="ShieldAlert" size={24} />}
+            title={t('onboarding.forbiddenTitle')}
+            description={t('onboarding.forbiddenDesc')}
+            actionLabel={t('onboarding.goToPanel')}
+            actionIcon={<Icon name="ArrowRight" size={16} />}
+            onAction={() => navigate(panelPath.root())}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="py-2">

@@ -157,13 +157,21 @@ export const Register = () => {
           />
         )}
 
-        {state.step === 'details' && <SignupDetailsStep isSubmitting={completeSignup.isPending} onSubmit={handleComplete} />}
+        {state.step === 'details' && (
+          <SignupDetailsStep
+            email={state.email}
+            isSubmitting={completeSignup.isPending}
+            onSubmit={handleComplete}
+            onChangeEmail={() => {
+              setError(null);
+              setState({ step: 'email', email: state.email });
+            }}
+          />
+        )}
 
         <p className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.hasAccountLong')}</span>
-          <TextLink to={authPath.login()}>
-            {t('auth.hasAccount')}
-          </TextLink>
+          <TextLink to={authPath.login()}>{t('auth.signInLink')}</TextLink>
         </p>
       </Card>
     </div>

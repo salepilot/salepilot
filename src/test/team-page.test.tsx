@@ -78,6 +78,7 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     renderPage();
     await screen.findByText('invitado@ejemplo.co');
     fireEvent.click(screen.getByRole('button', { name: /revocar la invitación a invitado@ejemplo.co/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /revocar invitaci/i }));
     await waitFor(() => expect(screen.queryByText('invitado@ejemplo.co')).toBeNull());
     expect(db.teamInvitations.some((inv) => inv.id === 'inv_1')).toBe(false);
   });
@@ -108,6 +109,7 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     renderPage();
     await screen.findByText('invitado@ejemplo.co');
     fireEvent.click(screen.getByRole('button', { name: /revocar la invitación a invitado@ejemplo.co/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /revocar invitaci/i }));
     expect(await screen.findByText(/req_team_9/)).toBeInTheDocument();
     expect(screen.getByText(/no se pudo completar la acción/i)).toBeInTheDocument();
   });

@@ -8,6 +8,8 @@ interface RemoveMemberDialogProps {
   member: TeamMemberViewModel;
   isLastOwner: boolean;
   isSelf: boolean;
+  /** El propietario no se elimina desde el panel, aunque haya más de uno. */
+  isOwner?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -17,6 +19,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
   member,
   isLastOwner,
   isSelf,
+  isOwner = false,
   onClose,
   onConfirm,
 }) => {
@@ -24,7 +27,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
   const [confirmText, setConfirmText] = useState('');
   const keyword = t('teamDialogs.removeKeyword');
 
-  const isBlocked = isLastOwner || isSelf;
+  const isBlocked = isLastOwner || isSelf || isOwner;
 
   return (
     <Dialog
@@ -47,7 +50,11 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
       {isBlocked ? (
         <div className="space-y-3">
           <p className="text-sm text-[var(--color-text)] bg-[var(--color-warning-bg)] border border-[var(--color-warning)]/30 p-3.5 rounded-xl">
-            {isSelf ? t('teamDialogs.removeSelfBlocked') : t('teamDialogs.removeLastOwnerBlocked')}
+            {isSelf
+              ? t('teamDialogs.removeSelfBlocked')
+              : isLastOwner
+                ? t('teamDialogs.removeLastOwnerBlocked')
+                : t('teamDialogs.removeOwnerBlocked')}
           </p>
           <div className="flex justify-end pt-2">
             <Button variant="primary" onClick={onClose} className="text-xs">
@@ -77,7 +84,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
               <span>{t('teamDialogs.cancel')}</span>
             </Button>
             <Button variant="danger" onClick={onConfirm} disabled={confirmText !== keyword} className="text-xs">
-              <Icon name="Trash2" size={14} />
+              <Icon name="Trash" size={14} />
               <span>{t('teamDialogs.removeConfirm')}</span>
             </Button>
           </div>

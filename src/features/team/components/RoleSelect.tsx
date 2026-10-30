@@ -8,20 +8,31 @@ interface RoleSelectProps {
   currentRole: MemberRole;
   isSelf: boolean;
   isLastOwner: boolean;
+  /** El rol de quien mira no permite gestionar el equipo. */
+  readOnly?: boolean;
   onChangeRole: (newRole: InvitableRole) => void;
 }
 
 const isInvitableRole = (value: string): value is InvitableRole => INVITABLE_ROLES.some((role) => role === value);
 
-export const RoleSelect: React.FC<RoleSelectProps> = ({ memberName, currentRole, isSelf, isLastOwner, onChangeRole }) => {
+export const RoleSelect: React.FC<RoleSelectProps> = ({
+  memberName,
+  currentRole,
+  isSelf,
+  isLastOwner,
+  readOnly = false,
+  onChangeRole,
+}) => {
   const { t } = useTranslation();
   const isOwner = currentRole === OWNER_ROLE;
-  const isDisabled = isSelf || isLastOwner || isOwner;
-  const reason = isSelf
-    ? t('team.members.roleSelf')
-    : isLastOwner || isOwner
-      ? t('team.members.roleLastOwner')
-      : undefined;
+  const isDisabled = readOnly || isSelf || isLastOwner || isOwner;
+  const reason = readOnly
+    ? t('team.members.roleReadOnly')
+    : isSelf
+      ? t('team.members.roleSelf')
+      : isLastOwner || isOwner
+        ? t('team.members.roleLastOwner')
+        : undefined;
 
   return (
     <div>

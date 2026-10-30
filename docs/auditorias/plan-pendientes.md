@@ -52,6 +52,10 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
+- **Integración (sprint A):** rama `audit/opencode` lista para `git merge --no-ff` (O1 `fe14fae`, equipo `b369736`, salud `00aee3c`, registro/onboarding `620078f`). Conflicto esperado solo en `es-CO.ts`. Tras el merge: `npm run typecheck && npm run lint && npm test`; los 817 tests pasan y los 13 errores de iconos del HEAD no son de estas pantallas.
+- **Catálogo (C1, O1):** el script responsive detecta 11 px de desbordamiento del contenido a 1024 px en `/catalog` (elementos `inline-flex items-center gap-1`); en 360, 640, 768, 1280 y 1536 no hay scroll horizontal. O1 no toca la pantalla.
+- **Transversal (O1, sprint A):** el HEAD de la rama usa nombres de icono que ya no existen en `lucide-react` 1.64 (`Trash2`, `History`, `Fingerprint`) y `npm run typecheck`/`npm run lint` fallan en Catálogo, bot, canales, contactos, conversaciones, acceso y `shared/ui` (`CartLines`). No los toco (son archivos de Claude u de otra pantalla); en Equipo uso `Trash`. O1 no cambia código de app.
+
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
 Canales y ajustes (`Settings`), Conversaciones, Dashboard, Pedidos (lista y detalle), Contactos y Ayuda.
@@ -70,10 +74,10 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 2 | 6 | Carrito, checkout y confirmación | `CartPage.tsx`, `CheckoutPage.tsx`, `CheckoutResultPage.tsx`, `OrderConfirmationPage.tsx` | Pendiente |
 | 2 | 7 | Políticas de la tienda | `LegalPolicyPage.tsx` | Pendiente |
 | 3 | 8 | Acceso | `features/auth/pages/*` (6 pantallas) | Pendiente |
-| 3 | 9 | Registro y onboarding (hay dos `OnboardingPage`: revisar duplicación) | `app/pages/SignupPage.tsx`, `OnboardingPage.tsx`, `features/onboarding/pages/*` | Pendiente |
+| 3 | 9 | Registro y onboarding (duplicación resuelta: se eliminaron los wrappers de `app/pages`) | `features/auth/pages/Register.tsx`, `features/onboarding/pages/*` | Hecha (`feat(onboarding)` `620078f`) |
 | 4 | 10 | Mi tienda | `features/store-settings/**` | Pendiente |
-| 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Pendiente |
-| 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Pendiente |
+| 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Hecha (`feat(team)` `b369736`) |
+| 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Hecha (`feat(health)` `00aee3c`) |
 | 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Pendiente |
 | 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Pendiente |
 | 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/DesignSystemShowcase.tsx` | Pendiente |

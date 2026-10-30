@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
+import { AlertBanner, Button, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
+import { ApiError } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
+import { useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
 import {
   useTeamMembers,
@@ -16,13 +18,16 @@ import {
 } from '../api/useTeam';
 import type { TeamInvitationViewModel } from '../api/mappers';
 import type { InvitableRole, MemberAvailability } from '../api/team.constants';
-import { MemberList, InvitationList, InviteMemberDialog, PermissionsMatrix } from '../components';
+import { MemberList, InvitationList, InviteMemberDialog, PermissionsMatrix, RevokeInvitationDialog } from '../components';
 
 export const TeamManagement = () => {
   const { t } = useTranslation();
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<TeamInvitationViewModel | null>(null);
+  const isOnline = useOnlineStatus();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const membersQuery = useTeamMembers();
@@ -45,13 +50,30 @@ export const TeamManagement = () => {
     if (!membersQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
   }, [membersQuery.isLoading]);
 
+  const describeInviteError = (error: unknown): string => {
+    if (error instanceof ApiError && error.code === 'already_invited') return t('teamDialogs.inviteAlreadyMember');
+    if (error instanceof ApiError && error.code === 'plan_limit_reached') return t('teamDialogs.inviteSeatLimit');
+    return withRequestId(t('teamDialogs.inviteError'), error, t('errors.requestId'));
+  };
+
+  const openInviteDialog = () => {
+    setInviteError(null);
+    setIsInviteOpen(true);
+  };
+
+  const closeInviteDialog = () => {
+    setIsInviteOpen(false);
+    setInviteError(null);
+  };
+
   const handleInvite = (data: { email: string; role: InvitableRole }) => {
+    setInviteError(null);
     inviteMutation.mutate(data, {
       onSuccess: () => {
         showSuccess(t('team.invitations.sent'));
-        setIsInviteOpen(false);
+        closeInviteDialog();
       },
-      onError: reportError,
+      onError: (error) => setInviteError(describeInviteError(error)),
     });
   };
 
@@ -82,15 +104,20 @@ export const TeamManagement = () => {
     });
   };
 
-  const handleRevoke = (invitation: TeamInvitationViewModel) => {
-    revokeInvitationMutation.mutate(invitation.id, {
-      onSuccess: () => showSuccess(t('team.invitations.revoked', { email: invitation.email })),
+  const handleRevoke = () => {
+    if (!revokeTarget) return;
+    const { id, email } = revokeTarget;
+    revokeInvitationMutation.mutate(id, {
+      onSuccess: () => showSuccess(t('team.invitations.revoked', { email })),
       onError: reportError,
+      onSettled: () => setRevokeTarget(null),
     });
   };
 
   const canRead = user?.role ? can(user.role, 'team:read') : false;
   const canManageTeam = user?.role ? can(user.role, 'team:manage') : false;
+  // El servidor sigue validando; sin conexión no se ofrecen escrituras que van a fallar.
+  const canMutate = canManageTeam && isOnline;
 
   if (!canRead) {
     return (
@@ -138,10 +165,21 @@ export const TeamManagement = () => {
     <div className="space-y-8 pb-20">
       <InviteMemberDialog
         isOpen={isInviteOpen}
-        onClose={() => setIsInviteOpen(false)}
+        onClose={closeInviteDialog}
         onInvite={handleInvite}
         isLoading={inviteMutation.isPending}
+        errorMessage={inviteError}
       />
+
+      {revokeTarget && (
+        <RevokeInvitationDialog
+          isOpen
+          invitation={revokeTarget}
+          isRevoking={revokeInvitationMutation.isPending}
+          onClose={() => setRevokeTarget(null)}
+          onConfirm={handleRevoke}
+        />
+      )}
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -152,11 +190,32 @@ export const TeamManagement = () => {
         </div>
 
         {canManageTeam && (
-          <Button variant="primary" onClick={() => setIsInviteOpen(true)} className="w-full sm:w-auto">
+          <Button
+            variant="primary"
+            onClick={openInviteDialog}
+            disabled={!isOnline}
+            className="w-full sm:w-auto"
+          >
             <Icon name="UserPlus" size={16} /> <span>{t('team.invite')}</span>
           </Button>
         )}
       </div>
+
+      {!isOnline && (
+        <AlertBanner variant="warning" title={t('team.offlineTitle')} description={t('team.offlineDesc')}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void membersQuery.refetch();
+              void invitationsQuery.refetch();
+            }}
+          >
+            <Icon name="RefreshCw" size={14} />
+            <span>{t('common.retry')}</span>
+          </Button>
+        </AlertBanner>
+      )}
 
       {invitationsQuery.error ? (
         <ErrorState
@@ -167,9 +226,11 @@ export const TeamManagement = () => {
       ) : (
         <InvitationList
           invitations={invitations}
-          canManage={canManageTeam}
+          canManage={canMutate}
+          resendingId={resendInvitationMutation.isPending ? (resendInvitationMutation.variables ?? null) : null}
+          revokingId={revokeInvitationMutation.isPending ? (revokeInvitationMutation.variables ?? null) : null}
           onResend={handleResend}
-          onRevoke={handleRevoke}
+          onRevoke={setRevokeTarget}
         />
       )}
 
@@ -182,13 +243,16 @@ export const TeamManagement = () => {
           <EmptyState
             title={t('team.emptyTitle')}
             description={t('team.emptyDesc')}
-            {...(canManageTeam ? { actionLabel: t('team.invite'), onAction: () => setIsInviteOpen(true) } : {})}
+            {...(canMutate ? { actionLabel: t('team.invite'), onAction: openInviteDialog } : {})}
           />
         ) : (
           <MemberList
             members={members}
             currentUserId={user?.id}
-            canManage={canManageTeam}
+            canManage={canMutate}
+            pendingAvailabilityId={
+              updateAvailabilityMutation.isPending ? updateAvailabilityMutation.variables?.id : undefined
+            }
             onUpdateRole={handleUpdateRole}
             onRemove={handleRemoveMember}
             onUpdateAvailability={handleUpdateAvailability}

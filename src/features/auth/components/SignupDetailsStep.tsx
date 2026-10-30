@@ -7,11 +7,14 @@ import { useTranslation } from '@/shared/i18n';
 import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
 
 interface SignupDetailsStepProps {
+  email: string;
   isSubmitting: boolean;
   onSubmit: (values: SignupDetailsValues) => void | Promise<void>;
+  /** Vuelve al paso 1 para corregir el correo (hay que verificarlo otra vez). */
+  onChangeEmail: () => void;
 }
 
-export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepProps) => {
+export const SignupDetailsStep = ({ email, isSubmitting, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
   const { t } = useTranslation();
   const schema = useMemo(() => createSignupDetailsSchema(t), [t]);
   const {
@@ -26,6 +29,13 @@ export const SignupDetailsStep = ({ isSubmitting, onSubmit }: SignupDetailsStepP
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2">
+        <span className="text-sm font-medium text-[var(--color-text)] break-all">{email}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail} disabled={isSubmitting}>
+          {t('auth.signup.changeEmail')}
+        </Button>
+      </div>
+
       <FormField label={t('auth.name')} error={errors.fullName?.message} required>
         <Input {...register('fullName')} type="text" placeholder={t('auth.fullNamePlaceholder')} autoComplete="name" />
       </FormField>
