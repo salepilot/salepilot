@@ -1,8 +1,8 @@
-/* eslint-disable i18next/no-literal-string */
-import React, { useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+/* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
+import React from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { MD_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
@@ -10,32 +10,47 @@ import { CONTACT_PARAMS } from '../api/contacts.constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { ContactFilters, ContactTable, ContactCard } from '../components';
-import { usePersistentSelection } from '@/shared/hooks';
+import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
+import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
+import { panelPath } from '@/shared/navigation';
+
+const SKELETON_ROWS = 5;
 
 export const Contacts: React.FC = () => {
   const { t } = useTranslation();
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { user } = useSession();
+  const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
   const [viewMode, setViewMode] = usePersistentSelection(
     'salepilot.ui.contacts.view',
     ['table', 'cards'],
     'table',
   );
-  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const query = searchParams.get(CONTACT_PARAMS.query) || undefined;
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useContactsList({ q: query });
   const allContacts = data?.pages.flatMap((page) => page.items) ?? [];
+  const canConnectChannel = can(user?.role, 'channels:write');
 
-  useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
-  }, []);
+  /** Quita la búsqueda sin dejar una entrada de historial por cada intento. */
+  const clearSearch = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete(CONTACT_PARAMS.query);
+    setSearchParams(next, { replace: true });
+  };
+
+  const countLabel = t(allContacts.length === 1 ? 'contacts.showing_one' : 'contacts.showing_other', {
+    count: allContacts.length,
+  });
 
   return (
     <div className="space-y-6 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
             <Icon name="Users" className="text-[var(--color-primary)]" size={24} />
             <span>{t('contacts.managementTitle')}</span>
           </h1>
@@ -51,74 +66,92 @@ export const Contacts: React.FC = () => {
 
       <div className="flex justify-between items-center bg-[var(--color-surface)] p-3 rounded-2xl border border-[var(--color-border)]">
         <span className="text-xs text-[var(--color-text-muted)] font-medium px-2" aria-live="polite">
-          {allContacts.length} {t(allContacts.length === 1 ? 'contacts.found_one' : 'contacts.found_other')}
+          {countLabel}
         </span>
 
-        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
-          <IconButton
-            variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-            aria-pressed={viewMode === 'table'}
-            aria-label={t('contacts.viewTable')}
-            title={t('contacts.viewTable')}
-            onClick={() => setViewMode('table')}
-          >
-            <Icon name="List" size={16} />
-          </IconButton>
-          <IconButton
-            variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-            aria-pressed={viewMode === 'cards'}
-            aria-label={t('contacts.viewCards')}
-            title={t('contacts.viewCards')}
-            onClick={() => setViewMode('cards')}
-          >
-            <Icon name="LayoutGrid" size={16} />
-          </IconButton>
-        </div>
+        {isDesktop && (
+          <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
+            <IconButton
+              variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+              aria-pressed={viewMode === 'table'}
+              aria-label={t('contacts.viewTable')}
+              title={t('contacts.viewTable')}
+              onClick={() => setViewMode('table')}
+            >
+              <Icon name="List" size={16} />
+            </IconButton>
+            <IconButton
+              variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+              aria-pressed={viewMode === 'cards'}
+              aria-label={t('contacts.viewCards')}
+              title={t('contacts.viewCards')}
+              onClick={() => setViewMode('cards')}
+            >
+              <Icon name="LayoutGrid" size={16} />
+            </IconButton>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className="space-y-4">
+        <div role="status" aria-busy="true" className="space-y-3">
           <span className="sr-only">{t('common.loading')}</span>
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Card className="p-3 sm:p-4 space-y-3">
+            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full rounded-xl" />
+            ))}
+          </Card>
         </div>
       ) : isError ? (
         <ErrorState error={error} title={t('contacts.loadError')} message={t('contacts.loadErrorDesc')} onRetry={() => void refetch()} />
       ) : allContacts.length === 0 ? (
-        <EmptyState
-          title={query ? t('contacts.emptySearchTitle') : t('contacts.emptyTitle')}
-          description={query ? t('contacts.emptySearchDesc') : t('contacts.emptyDesc')}
-        />
+        query ? (
+          <EmptyState
+            title={t('contacts.emptySearchTitle')}
+            description={t('contacts.emptySearchDesc')}
+            headingLevel="h2"
+            actionLabel={t('contacts.emptySearchAction')}
+            onAction={clearSearch}
+          />
+        ) : (
+          <EmptyState
+            title={t('contacts.emptyTitle')}
+            description={t('contacts.emptyDesc')}
+            headingLevel="h2"
+            {...(canConnectChannel
+              ? { actionLabel: t('contacts.emptyAction'), onAction: () => navigate(panelPath.channels()) }
+              : {})}
+          />
+        )
       ) : (
         <div className="space-y-4">
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:hidden">
-            {allContacts.map((contact) => (
-              <li key={contact.id}>
-                <ContactCard contact={contact} />
-              </li>
-            ))}
-          </ul>
-
-          <div className="hidden md:block">
-            {viewMode === 'table' ? (
-              <Card className="p-0 overflow-x-auto">
-                <ContactTable contacts={allContacts} />
-              </Card>
-            ) : (
-              <ul className={RESPONSIVE_GRID.entity}>
-                {allContacts.map((contact) => (
-                  <li key={contact.id}>
-                    <ContactCard contact={contact} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {isDesktop && viewMode === 'table' ? (
+            <Card className="p-0">
+              <ContactTable contacts={allContacts} />
+            </Card>
+          ) : isDesktop ? (
+            <ul className={RESPONSIVE_GRID.entity}>
+              {allContacts.map((contact) => (
+                <li key={contact.id}>
+                  <ContactCard contact={contact} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              {allContacts.map((contact) => (
+                <li key={contact.id}>
+                  <ContactCard contact={contact} />
+                </li>
+              ))}
+            </ul>
+          )}
 
           {hasNextPage && (
             <div className="flex justify-center pt-2">
               <Button variant="outline" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
-                {t('contacts.loadMore')}
+                <Icon name="ChevronDown" size={16} />
+                <span>{t('contacts.loadMore')}</span>
               </Button>
             </div>
           )}

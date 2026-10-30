@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent, renderHook } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -46,21 +47,46 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       renderAt('/contacts');
       expect(await screen.findByRole('heading', { level: 1, name: /gestión de contactos/i })).toBeInTheDocument();
       expect((await screen.findAllByText('Laura Gómez')).length).toBeGreaterThan(0);
-      expect(screen.getByText(/20 contactos encontrados/i)).toBeInTheDocument();
+      expect(screen.getByText(/mostrando 20 contactos/i)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /cargar más contactos/i }));
-      await waitFor(() => expect(screen.getByText(/40 contactos encontrados/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText(/mostrando 40 contactos/i)).toBeInTheDocument());
       expect(screen.queryByRole('button', { name: /cargar más contactos/i })).toBeNull();
     });
 
     it('filters on the server with the q parameter', async () => {
       renderAt('/contacts?q=Laura');
-      await waitFor(() => expect(screen.getByText(/2 contactos encontrados/i)).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText(/mostrando 2 contactos/i)).toBeInTheDocument());
     });
 
-    it('shows a search-specific empty state when nothing matches', async () => {
+    it('waits for a pause before querying the server while typing', async () => {
+      let calls = 0;
+      const countListCalls = ({ request }: { request: Request }) => {
+        if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/contacts')) calls += 1;
+      };
+      server.events.on('request:start', countListCalls);
+
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+      calls = 0;
+
+      const input = screen.getByRole('searchbox', { name: /buscar contactos/i });
+      for (const value of ['L', 'La', 'Lau', 'Laur', 'Laura']) {
+        fireEvent.change(input, { target: { value } });
+      }
+
+      await waitFor(() => expect(calls).toBe(1), { timeout: 10_000 });
+      await waitFor(() => expect(screen.getByText(/mostrando 2 contactos/i)).toBeInTheDocument(), { timeout: 10_000 });
+      server.events.removeListener('request:start', countListCalls);
+    });
+
+    it('shows a search-specific empty state with a way back to the full list', async () => {
       renderAt('/contacts?q=zzz-no-existe');
       expect(await screen.findByText(/sin resultados para esa búsqueda/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /ver todos los contactos/i }));
+      expect((await screen.findAllByText('Laura Gómez')).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/sin resultados para esa búsqueda/i)).toBeNull();
     });
 
     it('shows the error with request id and retries', async () => {
@@ -101,6 +127,19 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       expect(screen.getByRole('button', { name: /volver a contactos/i })).toBeInTheDocument();
     });
 
+    it('does not claim the contact is missing when the server fails', async () => {
+      server.use(
+        http.get('/api/v1/contacts/:id', () =>
+          HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_con_500' }, { status: 500 }),
+        ),
+      );
+      renderAt(`/contacts/${FIRST_ID}`);
+
+      expect(await screen.findByRole('heading', { level: 1, name: /no pudimos cargar el contacto/i })).toBeInTheDocument();
+      expect(screen.queryByText(/puede que ya no exista/i)).toBeNull();
+      expect(screen.getByText(/req_con_500/)).toBeInTheDocument();
+    });
+
     it('adds and removes a tag through PATCH', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
       await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
@@ -124,6 +163,36 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       fireEvent.click(await screen.findByRole('button', { name: /quitar la etiqueta vip/i }));
       expect(await screen.findByText(/req_con_tag/)).toBeInTheDocument();
       expect(screen.getByText('VIP')).toBeInTheDocument();
+    });
+
+    it('offers to undo an accidental tag removal', async () => {
+      renderAt(`/contacts/${FIRST_ID}`);
+      fireEvent.click(await screen.findByRole('button', { name: /quitar la etiqueta vip/i }));
+      await waitFor(() => expect(db.contacts.find((c) => c.id === FIRST_ID)?.tags).not.toContain('VIP'));
+
+      fireEvent.click(await screen.findByRole('button', { name: /deshacer/i }));
+      await waitFor(() => expect(db.contacts.find((c) => c.id === FIRST_ID)?.tags).toContain('VIP'));
+    });
+
+    it('asks before discarding unsaved notes', async () => {
+      renderAt(`/contacts/${FIRST_ID}`);
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
+
+      fireEvent.click(screen.getByRole('button', { name: /editar las notas internas/i }));
+      fireEvent.change(screen.getByLabelText(/notas internas del contacto/i), { target: { value: 'Borrador' } });
+      fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
+
+      expect(screen.getByText(/tienes cambios sin guardar/i)).toBeInTheDocument();
+
+      // Seguir editando conserva el borrador.
+      fireEvent.click(screen.getByRole('button', { name: /seguir editando/i }));
+      expect(screen.getByLabelText(/notas internas del contacto/i)).toHaveValue('Borrador');
+
+      // Descartar sale sin guardar.
+      fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^descartar$/i }));
+      expect(screen.queryByLabelText(/notas internas del contacto/i)).toBeNull();
+      expect(db.contacts.find((c) => c.id === FIRST_ID)?.notes).not.toBe('Borrador');
     });
 
     it('saves notes and sends null when they are cleared', async () => {
@@ -193,6 +262,28 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /confirmar supresión definitiva/i }));
       expect(await within(dialog).findByText(/req_con_er/)).toBeInTheDocument();
       expect(db.contacts.find((c) => c.id === FIRST_ID)?.fullName).toBe('Laura Gómez');
+    });
+  });
+
+  describe('accesibilidad automática (WCAG 2.2 AA)', () => {
+    it('la lista no tiene violaciones detectables', async () => {
+      const { container } = renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+      const results = await axe(container);
+      expect(results.violations).toEqual([]);
+    });
+
+    it('el detalle no tiene violaciones detectables', async () => {
+      const { container } = renderAt(`/contacts/${FIRST_ID}`);
+      await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' });
+      const results = await axe(container);
+      expect(results.violations).toEqual([]);
+    });
+
+    it('el diálogo de supresión tiene nombre accesible', async () => {
+      renderAt(`/contacts/${FIRST_ID}`);
+      fireEvent.click(await screen.findByRole('button', { name: /suprimir los datos personales de laura gómez/i }));
+      expect(await screen.findByRole('dialog', { name: /supresión de datos personales/i })).toBeInTheDocument();
     });
   });
 

@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
-import { Badge, Button, Input, Icon, IconButton } from '@/shared/ui';
+import React, { useEffect, useRef, useState } from 'react';
+import { Button, Input, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
 import { useUpdateContact } from '../api/useContactMutations';
 import type { ContactViewModel } from '../api/mappers';
-import { MAX_TAGS, MAX_TAG_LENGTH } from '../api/contacts.constants';
+import { MAX_TAGS, MAX_TAG_LENGTH, TAG_UNDO_MS } from '../api/contacts.constants';
 
 interface TagEditorProps {
   contact: ContactViewModel;
   canEdit?: boolean;
+}
+
+interface RemovedTag {
+  tag: string;
+  index: number;
 }
 
 export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true }) => {
@@ -18,6 +23,27 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
   const [newTagInput, setNewTagInput] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [removedTag, setRemovedTag] = useState<RemovedTag | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [serverTags, setServerTags] = useState(contact.tags);
+
+  /** El servidor es la fuente de verdad: si la ficha trae otras etiquetas, se reflejan (sin efecto). */
+  if (serverTags !== contact.tags) {
+    setServerTags(contact.tags);
+    setTags(contact.tags);
+  }
+
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    [],
+  );
+
+  const scheduleUndoExpiry = () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setRemovedTag(null), TAG_UNDO_MS);
+  };
 
   /** Guarda en el servidor; si falla, vuelve a las etiquetas anteriores. */
   const persist = async (next: string[], previous: string[]) => {
@@ -26,9 +52,11 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
     try {
       const saved = await updateMutation.mutateAsync({ id: contact.id, tags: next });
       setTags(saved.tags);
+      return true;
     } catch (error) {
       setTags(previous);
       setErrorMsg(withRequestId(t('contacts.tags.saveError'), error, t('errors.requestId')));
+      return false;
     }
   };
 
@@ -49,14 +77,31 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
     }
     setNewTagInput('');
     setIsAdding(false);
+    setRemovedTag(null);
     await persist([...tags, trimmed], tags);
   };
 
+  /** Quitar una etiqueta es reversible durante unos segundos: el error más caro es el roce. */
   const handleRemoveTag = async (tagToRemove: string) => {
-    await persist(
+    if (updateMutation.isPending) return;
+    const index = tags.indexOf(tagToRemove);
+    const saved = await persist(
       tags.filter((tag) => tag !== tagToRemove),
       tags,
     );
+    if (saved) {
+      setRemovedTag({ tag: tagToRemove, index });
+      scheduleUndoExpiry();
+    }
+  };
+
+  const handleUndo = async () => {
+    if (!removedTag || updateMutation.isPending) return;
+    const next = [...tags];
+    next.splice(removedTag.index, 0, removedTag.tag);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setRemovedTag(null);
+    await persist(next, tags);
   };
 
   return (
@@ -80,30 +125,47 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
         </p>
       )}
 
-      <div className="flex flex-wrap gap-1.5 items-center">
+      {removedTag && (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+        >
+          <span>{t('contacts.tags.removed', { tag: removedTag.tag })}</span>
+          <Button variant="ghost" size="sm" onClick={() => void handleUndo()} isLoading={updateMutation.isPending} className="text-xs">
+            <Icon name="Undo2" size={12} />
+            <span>{t('common.undo')}</span>
+          </Button>
+        </p>
+      )}
+
+      <ul className="flex flex-wrap gap-1.5 items-center" aria-live="polite" aria-label={t('contacts.tags.title')}>
         {tags.length === 0 && !isAdding && (
-          <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.tags.empty')}</span>
+          <li className="text-xs text-[var(--color-text-muted)]">{t('contacts.tags.empty')}</li>
         )}
 
         {tags.map((tag) => (
-          <Badge key={tag} variant="neutral" className="flex items-center gap-1 text-xs py-0.5 px-2">
-            <span>{tag}</span>
+          <li
+            key={tag}
+            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] pl-2.5 text-xs text-[var(--color-text)]"
+          >
+            <span className="max-w-40 truncate">{tag}</span>
             {canEdit && (
               <IconButton
                 variant="ghost"
+                size="sm"
                 onClick={() => void handleRemoveTag(tag)}
-                className="-my-3 -mr-2.5"
+                disabled={updateMutation.isPending}
                 aria-label={t('contacts.tags.removeAria', { tag })}
                 title={t('contacts.tags.removeAria', { tag })}
               >
                 <Icon name="X" size={14} />
               </IconButton>
             )}
-          </Badge>
+          </li>
         ))}
 
         {isAdding && (
-          <div className="flex items-center gap-1">
+          <li className="flex flex-wrap items-center gap-1">
             <Input
               value={newTagInput}
               onChange={(event) => setNewTagInput(event.target.value)}
@@ -122,14 +184,16 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
               }}
             />
             <Button size="sm" variant="primary" onClick={() => void handleAddTag()} className="text-xs">
-              {t('contacts.tags.confirm')}
+              <Icon name="Check" size={12} />
+              <span>{t('contacts.tags.confirm')}</span>
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setIsAdding(false)} className="text-xs">
-              {t('contacts.tags.cancel')}
+              <Icon name="X" size={12} />
+              <span>{t('contacts.tags.cancel')}</span>
             </Button>
-          </div>
+          </li>
         )}
-      </div>
+      </ul>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { DIALOG_MAX_WIDTH } from './overlay.styles';
 import { X } from 'lucide-react';
@@ -12,6 +12,11 @@ export interface DialogProps {
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   showCloseButton?: boolean;
+  /**
+   * Permite cerrar con Escape o con un clic en el fondo. Se desactiva en flujos
+   * destructivos o con datos escritos, donde un roce no debe perder el progreso.
+   */
+  dismissible?: boolean;
 }
 
 export const Dialog: React.FC<DialogProps> = ({
@@ -22,9 +27,12 @@ export const Dialog: React.FC<DialogProps> = ({
   children,
   maxWidth = 'md',
   showCloseButton = true,
+  dismissible = true,
 }) => {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -59,11 +67,11 @@ export const Dialog: React.FC<DialogProps> = ({
 
   const handleCancel = (e: React.SyntheticEvent<HTMLDialogElement, Event>) => {
     e.preventDefault();
-    onClose();
+    if (dismissible) onClose();
   };
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
-    if (e.target === dialogRef.current) {
+    if (dismissible && e.target === dialogRef.current) {
       onClose();
     }
   };
@@ -73,6 +81,9 @@ export const Dialog: React.FC<DialogProps> = ({
   return (
     <dialog
       ref={dialogRef}
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
+      aria-label={title ? undefined : t('ui.dialog')}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       className={`w-[calc(100%-2rem)] ${DIALOG_MAX_WIDTH[maxWidth]} p-0 rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm transition-all overflow-hidden my-auto mx-auto inset-0`}
@@ -82,12 +93,12 @@ export const Dialog: React.FC<DialogProps> = ({
           <div className="flex items-start justify-between gap-4 mb-4 pb-2 border-b border-[var(--color-border-subtle)] shrink-0">
             <div>
               {title && (
-                <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                <h2 id={titleId} className="text-lg font-semibold text-[var(--color-text)]">
                   {title}
                 </h2>
               )}
               {description && (
-                <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                <p id={descriptionId} className="text-xs text-[var(--color-text-muted)] mt-0.5">
                   {description}
                 </p>
               )}

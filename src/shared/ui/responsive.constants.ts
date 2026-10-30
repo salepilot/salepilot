@@ -17,6 +17,8 @@ export const DESKTOP_NAV_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg}
 export const DESKTOP_FILTERS_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg})`;
 /** Los popovers anclados sustituyen a las hojas inferiores desde sm. */
 export const SM_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.sm})`;
+/** Desde md la lista de contactos usa tabla o tarjetas según la preferencia guardada. */
+export const MD_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.md})`;
 /** La ficha de contacto inline solo cabe con holgura en pantallas grandes (2xl). */
 export const WIDE_DESKTOP_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS['2xl']})`;
 

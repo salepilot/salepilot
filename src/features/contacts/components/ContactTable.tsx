@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -10,6 +10,9 @@ import { contactDetailPath } from '../api/contacts.constants';
 interface ContactTableProps {
   contacts: ContactViewModel[];
 }
+
+const NAME_LINK_CLASSES =
+  'font-semibold text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]';
 
 export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
   const { t } = useTranslation();
@@ -32,13 +35,17 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
       <TableBody>
         {contacts.map((contact) => (
           <TableRow key={contact.id}>
-            <TableCell className="font-semibold text-[var(--color-text)]">{contact.name}</TableCell>
             <TableCell>
-              <MaskedValue value={contact.phone} type="phone" />
+              <Link to={contactDetailPath(contact.id)} className={NAME_LINK_CLASSES}>
+                {contact.name}
+              </Link>
+            </TableCell>
+            <TableCell>
+              <MaskedValue value={contact.phone} type="phone" label={t('contacts.a11y.phoneOf', { name: contact.name })} />
             </TableCell>
             <TableCell>
               {contact.email ? (
-                <MaskedValue value={contact.email} type="email" />
+                <MaskedValue value={contact.email} type="email" label={t('contacts.a11y.emailOf', { name: contact.name })} />
               ) : (
                 <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.notRegistered')}</span>
               )}
@@ -61,20 +68,22 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
                 <Link
-                  to={panelPath.conversations(contact.phone)}
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg"
-                  aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
+                  to={panelPath.conversations(contact.phone || contact.name)}
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]"
+                  aria-label={t('contacts.table.searchChatAria', { name: contact.name })}
+                  title={t('contacts.table.searchChatAria', { name: contact.name })}
                 >
                   <Icon name="MessageSquare" size={16} />
                 </Link>
-                <Link
+                <LinkButton
                   to={contactDetailPath(contact.id)}
-                  className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)]"
+                  variant="outline"
+                  size="sm"
                   aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
                 >
                   <span>{t('contacts.table.viewDetail')}</span>
                   <Icon name="ChevronRight" size={14} />
-                </Link>
+                </LinkButton>
               </div>
             </TableCell>
           </TableRow>

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Card, Button, Badge, ErrorState, Skeleton, Icon, BackButton } from '@/shared/ui';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Card, Button, Badge, ErrorState, Skeleton, Icon, BackButton, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
+import { ApiError } from '@/shared/api';
 import { useContact } from '../api/useContacts';
 import { useContactChannelLabel } from '../api/useContactChannelLabel';
 import { CONTACTS_PATH } from '../api/contacts.constants';
@@ -38,26 +39,27 @@ export const ContactDetail: React.FC = () => {
   }
 
   if (error || !contact) {
+    // Solo un 404 significa que el contacto no existe; un fallo de red o del servidor no.
+    const isNotFound = !contact && (!error || (error instanceof ApiError && error.status === 404));
+    const title = isNotFound ? t('contacts.detail.notFoundTitle') : t('contacts.detail.loadErrorTitle');
+    const description = isNotFound ? t('contacts.detail.notFoundDesc') : t('contacts.detail.loadErrorDesc');
+
     return (
       <div className="max-w-4xl mx-auto space-y-4">
         <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {t('contacts.detail.notFoundTitle')}
+          {title}
         </h1>
-        <ErrorState
-          title={t('contacts.detail.notFoundTitle')}
-          message={t('contacts.detail.notFoundDesc')}
-          error={error}
-          {...(error ? { onRetry: () => void refetch() } : {})}
-        />
+        <ErrorState message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
         <Button variant="outline" onClick={() => goBack(CONTACTS_PATH)}>
-          {t('contacts.detail.back')}
+          <Icon name="ArrowLeft" size={16} />
+          <span>{t('contacts.detail.back')}</span>
         </Button>
       </div>
     );
   }
 
   // La supresión de datos (Ley 1581) es solo de propietario y administrador; el servidor lo valida.
-  const canErase = user?.role === 'owner' || user?.role === 'admin';
+  const canErase = can(user?.role, 'data:manage');
   const canEditContact = can(user?.role, 'contacts:write');
 
   return (
@@ -79,13 +81,15 @@ export const ContactDetail: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <Link
+          <LinkButton
             to={panelPath.conversations(contact.phone || contact.name)}
-            className="inline-flex items-center gap-2 min-h-11 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
+            variant="primary"
+            size="md"
+            className="text-sm"
           >
             <Icon name="MessageSquare" size={16} />
             <span>{t('contacts.detail.goToChat')}</span>
-          </Link>
+          </LinkButton>
 
           {canErase && (
             <Button
@@ -117,7 +121,12 @@ export const ContactDetail: React.FC = () => {
                   <span>{t('contacts.detail.phone')}</span>
                 </dt>
                 <dd>
-                  <MaskedValue value={contact.phone} type="phone" />
+                  <MaskedValue
+                    value={contact.phone}
+                    type="phone"
+                    label={t('contacts.a11y.phoneOf', { name: contact.name })}
+                    copyable
+                  />
                 </dd>
               </div>
 
@@ -128,7 +137,12 @@ export const ContactDetail: React.FC = () => {
                 </dt>
                 <dd>
                   {contact.email ? (
-                    <MaskedValue value={contact.email} type="email" />
+                    <MaskedValue
+                      value={contact.email}
+                      type="email"
+                      label={t('contacts.a11y.emailOf', { name: contact.name })}
+                      copyable
+                    />
                   ) : (
                     <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.notRegistered')}</span>
                   )}
@@ -165,12 +179,17 @@ export const ContactDetail: React.FC = () => {
               </div>
             </dl>
 
-            <Link
+            <LinkButton
               to={panelPath.orders(contact.name)}
-              className="w-full inline-flex items-center justify-center min-h-11 text-xs font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
+              variant="outline"
+              size="sm"
+              fullWidth
+              aria-label={t('contacts.detail.viewOrdersAria', { name: contact.name })}
             >
-              {t('contacts.detail.viewOrders')}
-            </Link>
+              <Icon name="Search" size={14} />
+              <span>{t('contacts.detail.viewOrders')}</span>
+            </LinkButton>
+            <p className="text-[11px] text-[var(--color-text-muted)] leading-snug">{t('contacts.detail.searchHint')}</p>
           </Card>
         </div>
       </div>

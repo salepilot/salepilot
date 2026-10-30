@@ -10,6 +10,15 @@ export const CONTACTS_PAGE_SIZE = 20;
 /** Parámetros de URL de la lista (identificadores, no texto visible). */
 export const CONTACT_PARAMS = { query: 'q' } as const;
 
+/** Espera antes de consultar al servidor mientras se escribe. */
+export const SEARCH_DEBOUNCE_MS = 300;
+
+/** Ventana para deshacer el borrado de una etiqueta. */
+export const TAG_UNDO_MS = 5000;
+
+/** Tiempo que permanece visible la confirmación de notas guardadas. */
+export const NOTES_SUCCESS_MS = 4000;
+
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 export const EMPTY_CONTACT_ERROR = 'Respuesta vacía del servidor (contactos)';
 

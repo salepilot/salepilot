@@ -48,7 +48,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={handleClose} title={t('contacts.erasure.title')}>
+    <Dialog isOpen={isOpen} onClose={handleClose} title={t('contacts.erasure.title')} dismissible={false}>
       <div className="space-y-4 text-sm text-[var(--color-text)]">
         {isDone ? (
           <>
@@ -58,7 +58,8 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
             </div>
             <div className="flex justify-end pt-3 border-t border-[var(--color-border)]">
               <Button variant="primary" size="sm" onClick={handleClose}>
-                {t('common.close')}
+                <Icon name="Check" size={14} />
+                <span>{t('common.close')}</span>
               </Button>
             </div>
           </>
@@ -76,10 +77,12 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <Button variant="outline" size="sm" onClick={handleClose}>
-                {t('contacts.erasure.cancel')}
+                <Icon name="X" size={14} />
+                <span>{t('contacts.erasure.cancel')}</span>
               </Button>
               <Button variant="danger" size="sm" onClick={() => setStep(2)}>
-                {t('contacts.erasure.next')}
+                <Icon name="ArrowRight" size={14} />
+                <span>{t('contacts.erasure.next')}</span>
               </Button>
             </div>
           </>
@@ -109,7 +112,8 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <Button variant="outline" size="sm" onClick={() => setStep(1)}>
-                {t('contacts.erasure.back')}
+                <Icon name="ArrowLeft" size={14} />
+                <span>{t('contacts.erasure.back')}</span>
               </Button>
               <Button
                 variant="danger"
