@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -20,11 +20,17 @@ vi.mock('@/shared/session', () => ({
   }),
 }));
 
+const LocationProbe = () => {
+  const location = useLocation();
+  return <span data-testid="location-search">{location.search}</span>;
+};
+
 const renderAt = (path: string) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
         <Routes>
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetail />} />
@@ -162,5 +168,29 @@ describe('Feature: Pedidos (lista, detalle y estado)', () => {
     const detail = renderAt(`/orders/${PENDING_ORDER}`);
     await screen.findByRole('heading', { level: 1, name: /pedido ped-100000/i });
     expect((await axe(detail.container)).violations).toEqual([]);
+  });
+
+  it('sorts the table by column and exposes aria-sort', async () => {
+    renderAt('/orders');
+    const table = await screen.findByRole('table');
+    const customerHeader = within(table).getByRole('columnheader', { name: /cliente/i });
+    expect(customerHeader).toHaveAttribute('aria-sort', 'none');
+
+    fireEvent.click(within(customerHeader).getByRole('button'));
+    expect(customerHeader).toHaveAttribute('aria-sort', 'ascending');
+    const firstRow = within(table).getAllByRole('row')[1] as HTMLElement;
+    expect(within(firstRow).getByText('Andrés Restrepo')).toBeInTheDocument();
+
+    fireEvent.click(within(customerHeader).getByRole('button'));
+    expect(customerHeader).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  it('keeps the table or cards view in the address instead of browser storage', async () => {
+    renderAt('/orders');
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /vista de tarjetas/i }));
+
+    expect(screen.getByTestId('location-search')).toHaveTextContent('view=cards');
+    expect(Object.keys(localStorage).some((key) => key.includes('orders.view'))).toBe(false);
   });
 });

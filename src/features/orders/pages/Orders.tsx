@@ -1,4 +1,3 @@
-/* eslint-disable i18next/no-literal-string */
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
@@ -12,9 +11,8 @@ import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfe
 import { OrderFilters, OrderTable, OrderCard } from '../components';
 import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
-import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES } from '../api/orders.constants';
+import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES, parseOrderView, type OrderView } from '../api/orders.constants';
 import { orderDetailPath } from './orders.paths';
-import { usePersistentSelection } from '@/shared/hooks';
 
 const firstMatch = <T extends string>(values: readonly T[], candidate: string | null): T | undefined =>
   values.find((value) => value === candidate);
@@ -24,11 +22,20 @@ export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [viewMode, setViewMode] = usePersistentSelection(
-    'salepilot.ui.orders.view',
-    ['cards', 'table'],
-    'table',
-  );
+  /** La vista (tabla o tarjetas) vive en la dirección: compartible y sin almacenamiento. */
+  const viewMode = parseOrderView(searchParams.get(ORDER_PARAMS.view));
+  const setViewMode = (mode: OrderView) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (mode === 'table') next.delete(ORDER_PARAMS.view);
+        else next.set(ORDER_PARAMS.view, mode);
+        next.delete(ORDER_PARAMS.cursor);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const filters: OrderListFilters = {
     orderStatus: firstMatch(ORDER_STATUSES, searchParams.get(ORDER_PARAMS.status)),
@@ -81,12 +88,12 @@ export const Orders: React.FC = () => {
           {t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}
         </span>
 
-        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
+        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 lg:flex">
           <IconButton
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             aria-pressed={viewMode === 'table'}
-            aria-label={t('contacts.viewTable')}
-            title={t('contacts.viewTable')}
+            aria-label={t('orders.viewTable')}
+            title={t('orders.viewTable')}
             onClick={() => setViewMode('table')}
           >
             <Icon name="List" size={16} />
@@ -94,8 +101,8 @@ export const Orders: React.FC = () => {
           <IconButton
             variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
             aria-pressed={viewMode === 'cards'}
-            aria-label={t('contacts.viewCards')}
-            title={t('contacts.viewCards')}
+            aria-label={t('orders.viewCards')}
+            title={t('orders.viewCards')}
             onClick={() => setViewMode('cards')}
           >
             <Icon name="LayoutGrid" size={16} />
@@ -165,3 +172,4 @@ export const Orders: React.FC = () => {
     </div>
   );
 };
+

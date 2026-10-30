@@ -154,7 +154,7 @@ export const OrderDetail: React.FC = () => {
               </div>
               <div className="flex justify-between gap-3 text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
                 <dt>{t('ordersUi.detail.total')}</dt>
-                <dd className="text-[var(--color-primary)] text-lg whitespace-nowrap">{order.total.formatted}</dd>
+                <dd className="text-[var(--color-primary)] text-[clamp(1.05rem,2vw,1.25rem)] whitespace-nowrap">{order.total.formatted}</dd>
               </div>
             </dl>
           </Card>

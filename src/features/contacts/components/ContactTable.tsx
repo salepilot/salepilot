@@ -1,9 +1,10 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Checkbox, Tooltip } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Checkbox, Tooltip, SortableTableHead } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
+import { useTableSort } from '@/shared/hooks';
 import type { ContactViewModel } from '../api/mappers';
 import { contactDetailPath } from '../api/contacts.constants';
 
@@ -21,6 +22,9 @@ interface ContactTableProps {
 const NAME_LINK_CLASSES =
   'font-semibold text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]';
 
+/** Claves de orden (identificadores, no texto visible). */
+const SORT_KEYS = { name: 'name', purchase: 'purchase' } as const;
+
 export const ContactTable: React.FC<ContactTableProps> = ({
   contacts,
   selectable = false,
@@ -31,6 +35,11 @@ export const ContactTable: React.FC<ContactTableProps> = ({
 }) => {
   const { t } = useTranslation();
   const allSelected = contacts.length > 0 && contacts.every((contact) => selectedIds.includes(contact.id));
+  const { toggleSort, ariaSort, sortRows } = useTableSort();
+  const sortedContacts = sortRows(contacts, {
+    [SORT_KEYS.name]: (contact) => contact.name,
+    [SORT_KEYS.purchase]: (contact) => contact.totalSpent.amount,
+  });
 
   return (
     <Table density="compact">
@@ -45,18 +54,22 @@ export const ContactTable: React.FC<ContactTableProps> = ({
               />
             </TableHead>
           )}
-          <TableHead>{t('contacts.table.name')}</TableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.name)} onToggle={() => toggleSort(SORT_KEYS.name)}>
+            {t('contacts.table.name')}
+          </SortableTableHead>
           <TableHead>{t('contacts.table.phone')}</TableHead>
           <TableHead>{t('contacts.table.email')}</TableHead>
           <TableHead>{t('contacts.table.tags')}</TableHead>
-          <TableHead>{t('contacts.table.purchase')}</TableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.purchase)} onToggle={() => toggleSort(SORT_KEYS.purchase)}>
+            {t('contacts.table.purchase')}
+          </SortableTableHead>
           <TableHead className="text-right">
             {t('contacts.table.actions')}
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {contacts.map((contact) => (
+        {sortedContacts.map((contact) => (
           <TableRow key={contact.id}>
             {selectable && (
               <TableCell>

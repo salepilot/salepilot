@@ -2,6 +2,8 @@ import React from 'react';
 
 /* eslint-disable i18next/no-literal-string -- clases de Tailwind (tokens), nunca texto visible */
 
+import { Icon } from './Icon';
+
 export type TableDensity = 'comfortable' | 'compact';
 
 const TABLE_DENSITY_CONTEXT = React.createContext<TableDensity>('comfortable');
@@ -80,6 +82,45 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
       {children}
     </th>
   )
+);
+
+export interface SortableTableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
+  /** Estado de la columna para `aria-sort`. */
+  sort: 'ascending' | 'descending' | 'none';
+  onToggle: () => void;
+  align?: 'left' | 'right';
+}
+
+/**
+ * Cabecera ordenable del patrón de tablas: el `th` lleva `aria-sort` y el botón
+ * alterna ascendente/descendente. El orden se aplica a lo cargado hasta que el
+ * contrato exponga orden del servidor.
+ */
+export const SortableTableHead: React.FC<SortableTableHeadProps> = ({
+  sort,
+  onToggle,
+  align = 'left',
+  className = '',
+  children,
+  ...props
+}) => (
+  <TableHead aria-sort={sort} className={`${align === 'right' ? 'text-right' : ''} ${className}`} {...props}>
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`inline-flex min-h-6 items-center gap-1 rounded text-xs font-bold uppercase tracking-wider text-[var(--color-text)] transition-colors hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+        align === 'right' ? 'justify-end' : 'text-left'
+      }`}
+    >
+      <span>{children}</span>
+      <Icon
+        aria-hidden="true"
+        name={sort === 'ascending' ? 'ArrowUp' : sort === 'descending' ? 'ArrowDown' : 'ArrowUpDown'}
+        size={12}
+        className={sort === 'none' ? 'opacity-40' : ''}
+      />
+    </button>
+  </TableHead>
 );
 
 export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(

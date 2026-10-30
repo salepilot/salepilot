@@ -19,4 +19,5 @@ export * from './useOnlineStatus';
 
 export * from './useMediaQuery';
 export * from './usePersistentSelection';
+export * from './useTableSort';
 export * from './useDismissedBanner';

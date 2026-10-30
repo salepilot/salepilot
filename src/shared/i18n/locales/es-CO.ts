@@ -1045,6 +1045,7 @@ export const esCO = {
     table: {
       number: 'Número',
       customer: 'Cliente',
+      status: 'Estado',
       orderStatus: 'Estado del pedido',
       paymentStatus: 'Estado del pago',
       total: 'Total',
@@ -1639,6 +1640,8 @@ export const esCO = {
   orders: {
     managementTitle: 'Gestión de Pedidos',
     managementSubtitle: 'Filtra, consulta y actualiza los pedidos de tu tienda',
+    viewTable: 'Vista de tabla',
+    viewCards: 'Vista de tarjetas',
     backToList: 'Volver a la lista de pedidos',
     showing_one: 'Mostrando {{count}} pedido',
     showing_other: 'Mostrando {{count}} pedidos',
