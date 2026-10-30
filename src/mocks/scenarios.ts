@@ -25,6 +25,8 @@ const respond = (kind: EndpointOverride['kind'], method: string, status?: number
       return HttpResponse.error();
     case 'forbidden':
       return HttpResponse.json(errorBody('forbidden', 'No tienes permiso para esta acción.', 'req_403'), { status: 403 });
+    case 'unauthorized':
+      return HttpResponse.json(errorBody('unauthenticated', 'Tu sesión venció. Inicia sesión de nuevo.', 'req_401'), { status: 401 });
     case 'server_error':
       return HttpResponse.json(errorBody('server_error', 'Error interno simulado', 'req_500'), { status: status ?? 500 });
     case 'rate_limited':

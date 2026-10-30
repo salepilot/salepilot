@@ -17,7 +17,7 @@ export const BROWSER_LATENCY_MS = 300;
 export interface EndpointOverride {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '*';
   path: string;
-  kind: 'offline' | 'forbidden' | 'server_error' | 'rate_limited' | 'empty' | 'slow';
+  kind: 'offline' | 'forbidden' | 'unauthorized' | 'server_error' | 'rate_limited' | 'empty' | 'slow';
   status?: number;
   delayMs?: number;
 }

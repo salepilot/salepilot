@@ -15,6 +15,11 @@ describe('Middleware de escenarios del mock', () => {
     expect(data?.items.length).toBeGreaterThan(0);
   });
 
+  it('un override «unauthorized» responde 401 con el código de sesión vencida', async () => {
+    updateDevState({ overrides: [{ method: '*', path: '/conversations', kind: 'unauthorized' }] });
+    await expect(apiClient.GET('/conversations')).rejects.toMatchObject({ status: 401, code: 'unauthenticated' });
+  });
+
   it('forbidden responde 403 en cualquier endpoint', async () => {
     updateDevState({ forbidden: true });
     await expect(apiClient.GET('/conversations')).rejects.toMatchObject({ status: 403, code: 'forbidden' });

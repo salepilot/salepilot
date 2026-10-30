@@ -56,7 +56,7 @@ const LINKS: readonly { label: string; href: string }[] = [
   { label: 'Pedidos', href: panelPath.orders() },
   { label: 'Conversaciones', href: panelPath.conversations() },
   { label: 'Mi tienda', href: panelPath.storeSettings() },
-  { label: 'Design System', href: panelPath.designSystem() },
+  { label: 'Catálogo y banco de pruebas', href: panelPath.designSystem() },
   { label: 'Salud', href: panelPath.health() },
   { label: 'Acceso', href: authPath.login() },
 ];

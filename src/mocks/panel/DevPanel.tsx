@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Check, Cog, Copy, CreditCard, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X } from 'lucide-react';
+import { Icon } from '@/shared/ui';
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { DEV_PANEL_TOGGLE_EVENT, isDevPanelTriggerHidden, subscribeDevPanelTrigger } from '@/shared/config/devPanel';
 import { queryClient } from '@/shared/api';
@@ -27,13 +27,13 @@ import { SessionTab } from './SessionTab';
 // Orden por intención: quién soy (sesión, rol, negocios) → qué contrato tengo (plan) → qué falla
 // (escenarios, red) → qué hay por debajo (datos, registro, entorno).
 const TABS = [
-  { id: 'sesion', label: 'Sesión', icon: KeyRound },
-  { id: 'plan', label: 'Plan', icon: CreditCard },
-  { id: 'escenarios', label: 'Escenarios', icon: FlaskConical },
-  { id: 'red', label: 'Red', icon: Wifi },
-  { id: 'datos', label: 'Datos', icon: Database },
-  { id: 'registro', label: 'Registro', icon: Activity },
-  { id: 'entorno', label: 'Entorno', icon: Info },
+  { id: 'sesion', label: 'Sesión', icon: 'KeyRound' },
+  { id: 'plan', label: 'Plan', icon: 'CreditCard' },
+  { id: 'escenarios', label: 'Escenarios', icon: 'FlaskConical' },
+  { id: 'red', label: 'Red', icon: 'Wifi' },
+  { id: 'datos', label: 'Datos', icon: 'Database' },
+  { id: 'registro', label: 'Registro', icon: 'Activity' },
+  { id: 'entorno', label: 'Entorno', icon: 'Info' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -252,7 +252,7 @@ export const DevPanel = () => {
         title={collapsed ? 'Expandir el botón de desarrollo' : 'Contraer el botón de desarrollo'}
         className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
       >
-        <Cog size={16} aria-hidden="true" />
+        <Icon name="Cog" size={16} />
         {collapsed && signals.length > 0 ? (
           <span
             aria-hidden="true"
@@ -334,7 +334,7 @@ export const DevPanel = () => {
                         onClick={() => setOpen(false)}
                         className="flex size-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                       >
-                        <X size={16} aria-hidden="true" />
+                        <Icon name="X" size={16} />
                       </button>
                     </div>
                   </div>
@@ -356,7 +356,6 @@ export const DevPanel = () => {
                   className="grid shrink-0 grid-cols-4 gap-1 border-b border-[var(--color-border)] px-2 py-1.5 sm:grid-cols-7"
                 >
                   {TABS.map((item, index) => {
-                    const Icon = item.icon;
                     const selected = tab === item.id;
                     return (
                       <button
@@ -378,7 +377,7 @@ export const DevPanel = () => {
                             : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
                         }`}
                       >
-                        <Icon size={13} aria-hidden="true" />
+                        <Icon name={item.icon} size={13} />
                         {item.label}
                         {item.id === 'registro' && errorsInLog > 0 ? (
                           <span className="rounded-full bg-[var(--color-danger)] px-1 text-[9px] font-bold text-white">
@@ -406,12 +405,12 @@ export const DevPanel = () => {
                       onClick={() => void copyDiagnostics()}
                       className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                     >
-                      {copyState === 'ok' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                      <Icon name={copyState === 'ok' ? 'Check' : 'Copy'} size={13} />
                       {copyState === 'ok' ? 'Copiado' : copyState === 'error' ? 'No se pudo copiar' : 'Copiar diagnóstico'}
                     </button>
                     <div className="flex gap-1.5">
                       <PanelButton onClick={() => window.location.reload()} aria-label="Recargar la aplicación">
-                        <RefreshCw size={13} aria-hidden="true" />
+                        <Icon name="RefreshCw" size={13} />
                         Recargar
                       </PanelButton>
                       <PanelButton
@@ -419,7 +418,7 @@ export const DevPanel = () => {
                         onClick={resetEverything}
                         aria-label={confirmingReset ? 'Confirmar restablecimiento total' : 'Restablecer todo'}
                       >
-                        <RotateCcw size={13} aria-hidden="true" />
+                        <Icon name="RotateCcw" size={13} />
                         {confirmingReset ? '¿Confirmar?' : 'Restablecer todo'}
                       </PanelButton>
                     </div>

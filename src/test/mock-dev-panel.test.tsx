@@ -161,6 +161,18 @@ describe('Panel de escenarios del mock', () => {
     expect(screen.getByText('VITE_API_MOCKING')).toBeInTheDocument();
   });
 
+  it('simula la sesión vencida con un preset y la quita con «Normal»', () => {
+    render(<DevPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Red' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar preset Sesión vencida' }));
+    expect(getDevState().overrides).toEqual([{ method: '*', path: '/*', kind: 'unauthorized' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar preset Normal' }));
+    expect(getDevState().overrides).toEqual([]);
+  });
+
   it('valida la ruta del override y no añade escenarios inválidos', () => {
     render(<DevPanel />);
     fireEvent.click(screen.getByRole('button', { name: /Modo Testing/ }));

@@ -12,13 +12,14 @@ const METHODS: readonly EndpointOverride['method'][] = ['GET', 'POST', 'PUT', 'P
 const LATENCIES: readonly number[] = [0, 300, 1000, 3000];
 
 const methodSchema = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', '*']);
-const kindSchema = z.enum(['offline', 'forbidden', 'server_error', 'rate_limited', 'empty', 'slow']);
+const kindSchema = z.enum(['offline', 'forbidden', 'unauthorized', 'server_error', 'rate_limited', 'empty', 'slow']);
 
 const KINDS: readonly { value: EndpointOverride['kind']; label: string; hint: string }[] = [
   { value: 'empty', label: 'Vacío (lista sin datos)', hint: 'Responde una lista vacía; el resto de endpoints sigue normal.' },
   { value: 'server_error', label: 'Error 500', hint: 'Puedes elegir el código HTTP (400–599).' },
   { value: 'rate_limited', label: 'Error 429', hint: 'Incluye la cabecera Retry-After: 30.' },
   { value: 'forbidden', label: 'Sin permiso (403)', hint: 'Simula que el rol no puede ver ese recurso.' },
+  { value: 'unauthorized', label: 'Sesión vencida (401)', hint: 'Responde 401: la app debe llevar a iniciar sesión sin perder el contexto.' },
   { value: 'offline', label: 'Sin conexión', hint: 'Falla como un error de red, sin respuesta.' },
   { value: 'slow', label: 'Lento', hint: 'Retrasa solo ese endpoint antes de responder.' },
 ];
@@ -31,7 +32,7 @@ const overrideSchema = z.object({
     .max(200, 'La ruta es demasiado larga.')
     .regex(/^\//, 'La ruta debe empezar por «/».')
     .refine((value) => !/\s/.test(value), 'La ruta no puede tener espacios.'),
-  kind: z.enum(['offline', 'forbidden', 'server_error', 'rate_limited', 'empty', 'slow']),
+  kind: kindSchema,
   status: z.number().int().min(400, 'El código debe estar entre 400 y 599.').max(599, 'El código debe estar entre 400 y 599.').optional(),
   delayMs: z.number().int().min(0, 'La demora debe ser positiva.').max(30000, 'El máximo es 30 000 ms.').optional(),
 });
@@ -64,6 +65,18 @@ const PRESETS: readonly { id: string; label: string; apply: () => void }[] = [
     id: 'slow',
     label: 'Todo lento',
     apply: () => updateDevState({ offline: false, forbidden: false, simulateError500: false, simulateError429: false, latencyMs: 3000 }),
+  },
+  {
+    id: 'session-expired',
+    label: 'Sesión vencida',
+    apply: () =>
+      updateDevState({
+        offline: false,
+        forbidden: false,
+        simulateError500: false,
+        simulateError429: false,
+        overrides: [{ method: '*', path: '/*', kind: 'unauthorized' }],
+      }),
   },
   {
     id: 'forbidden',

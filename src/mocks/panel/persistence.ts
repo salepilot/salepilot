@@ -10,7 +10,7 @@ const STORAGE_KEY = 'salepilot.mock.scenarios.v1';
 const overrideSchema = z.object({
   method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', '*']),
   path: z.string().min(1).max(200),
-  kind: z.enum(['offline', 'forbidden', 'server_error', 'rate_limited', 'empty', 'slow']),
+  kind: z.enum(['offline', 'forbidden', 'unauthorized', 'server_error', 'rate_limited', 'empty', 'slow']),
   status: z.number().int().min(400).max(599).optional(),
   delayMs: z.number().int().min(0).max(30000).optional(),
 });
