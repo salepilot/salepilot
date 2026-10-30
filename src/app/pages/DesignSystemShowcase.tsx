@@ -1,3 +1,4 @@
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import React, { useState } from 'react';
 import {
   Button,
@@ -113,7 +114,7 @@ export const DesignSystemShowcase: React.FC = () => {
             <CardDescription>{t('designSystem.tenant.description')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleApplyTenant} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <form onSubmit={handleApplyTenant} className={RESPONSIVE_GRID.form}>
               <FormField label={t('designSystem.tenant.colorLabel')}>
                 <Input
                   value={tenantHexInput}

@@ -84,7 +84,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
       <div role="status" className="space-y-6" aria-busy="true">
         <span className="sr-only">{loadingLabel}</span>
         <Skeleton className="h-8 w-64 max-w-full rounded-xl" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8">
+        <div className={RESPONSIVE_GRID.sidebar}>
           <Skeleton className="hidden h-96 w-full rounded-xl lg:block" />
           <div className={`${RESPONSIVE_GRID.catalog} lg:col-span-3`}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
@@ -129,7 +129,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4 xl:gap-10">
+      <div className={`${RESPONSIVE_GRID.sidebar} xl:gap-10`}>
         <FiltersPanel
           facets={facets}
           activeFilters={activeFilters}

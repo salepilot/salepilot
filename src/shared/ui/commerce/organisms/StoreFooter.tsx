@@ -6,6 +6,7 @@ import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import { FOOTER_LINK_CLASS } from './storeFooter.styles';
 import type { TranslationKey } from '@/shared/i18n/types';
+import { RESPONSIVE_GRID } from '../../responsive.constants';
 
 const POLICY_LINKS: { key: PolicyKey; label: TranslationKey }[] = [
   { key: 'shipping', label: 'storefront.footer.shipping' },
@@ -42,7 +43,7 @@ export const StoreFooter: React.FC = () => {
 
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-10 px-4 sm:px-6 mt-12">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`mx-auto max-w-7xl ${RESPONSIVE_GRID.plans}`}>
         <section aria-labelledby="footer-seller" className="space-y-2">
           <h2 id="footer-seller" className="font-bold text-[var(--color-text)]">
             {t('storefront.footer.sellerData')}

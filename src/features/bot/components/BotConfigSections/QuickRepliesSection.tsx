@@ -3,6 +3,7 @@ import type { FieldErrors, Control } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import type { BotConfigFormValues } from '../../model/validation';
 import { FormField, Input, Button, Badge, Card, type IconName, Icon, IconButton } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { WhatsAppTemplateItem } from '../../api/mappers';
@@ -47,7 +48,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
             {!readOnly && (
               <Card className="p-3.5 space-y-3">
                 <h4 className="text-xs font-semibold text-[var(--color-text)]">{t('botForm.replies.addTitle')}</h4>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={RESPONSIVE_GRID.entity}>
                   <FormField label={t('botForm.replies.shortcut')}>
                     <Input value={newShortcut} onChange={(event) => setNewShortcut(event.target.value)} placeholder={t('botForm.replies.shortcutPlaceholder')} className="text-xs font-mono" />
                   </FormField>

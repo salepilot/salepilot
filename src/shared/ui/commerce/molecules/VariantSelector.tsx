@@ -4,6 +4,7 @@ import { Variant } from '../../../commerce/types';
 import { useTranslation } from '@/shared/i18n';
 import { CHECK_MARK } from './symbols.constants';
 import { VARIANT_SELECTOR_NAME } from './variantSelector.constants';
+import { RESPONSIVE_GRID } from '../../responsive.constants';
 
 interface VariantSelectorProps {
   variants: Variant[];
@@ -46,7 +47,7 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className={RESPONSIVE_GRID.options}>
         {variants.map((variant) => {
           const isSelected = selectedVariantId === variant.id;
           const isOutOfStock = variant.stock === 0 || variant.isAvailable === false;

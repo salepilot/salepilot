@@ -91,6 +91,5 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 
 ## Deuda transversal (en paralelo)
 
-- 18 archivos con rejillas propias en el trinquete de `src/test/design-system-guard.test.ts`.
-- `src/mocks/panel/DevPanel.tsx` importa `lucide-react` (declarar la excepción o migrar a `Icon`).
+- 8 archivos con rejillas propias en el trinquete de `src/test/design-system-guard.test.ts`, todos ajenos a Claude: `PageSkeletons` (espeja la landing), 6 de la landing (O6) y `BrandingSection` (O8). Se migran con esas tareas.
 - Verificar en navegador a 360, 640, 768, 1024, 1280 y 1536 px (pendiente desde la sesión 26).

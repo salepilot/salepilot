@@ -277,7 +277,7 @@ export const ProductModal = ({
           </FormField>
           <Checkbox label={t('catalog.trackInventory')} {...register('trackInventory')} />
           {fields.map((field, index) => (
-            <fieldset key={field.id} className="grid gap-3 rounded-xl border border-[var(--color-border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+            <fieldset key={field.id} className={`${RESPONSIVE_GRID.form} rounded-xl border border-[var(--color-border)] p-4`}>
               <legend className="px-1 text-xs font-semibold text-[var(--color-text-muted)]">
                 {t('catalog.variantNumber', { number: index + 1 })}
               </legend>

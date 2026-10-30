@@ -205,7 +205,7 @@ export const ProductDetailPage: React.FC = () => {
       <div className="space-y-10 animate-pulse" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-6 w-48 rounded-lg" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+        <div className={RESPONSIVE_GRID.detail}>
           <Skeleton className="aspect-square w-full rounded-2xl" />
           <div className="flex flex-col gap-6">
             <div className="space-y-2">
@@ -275,7 +275,7 @@ export const ProductDetailPage: React.FC = () => {
       />
 
       {/* Main Grid: Gallery (Left) & Purchase Info (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+      <div className={RESPONSIVE_GRID.detail}>
         {/* Gallery */}
         <div className="w-full">
           <ProductGallery images={galleryImages} />
@@ -371,7 +371,7 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)] sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`${RESPONSIVE_GRID.entity} border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]`}>
               {policyBadges.map(({ name, title, text }) => (
                 <PolicyHighlight
                   key={title}
