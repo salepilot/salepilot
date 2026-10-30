@@ -7,7 +7,7 @@ expect.extend(matchers);
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { TestDataRouter } from './TestDataRouter';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
 import { toFormValues } from '@/features/bot/model/formValues';
 import { decideIntent, fieldForIntent, resolveReply } from '@/features/bot/model/simulatorEngine';
@@ -46,12 +46,12 @@ const config: BotConfigViewModel = {
 const Workspace: React.FC = () => {
   const [draft, setDraft] = useState<BotConfigFormValues>(toFormValues(config));
   return (
-    <MemoryRouter>
+    <TestDataRouter>
       <QueryClientProvider client={new QueryClient()}>
         <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} />
         <SimulatorHarness config={draft} />
       </QueryClientProvider>
-    </MemoryRouter>
+    </TestDataRouter>
   );
 };
 
@@ -116,7 +116,7 @@ const JumpWorkspace: React.FC = () => {
   const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
   const chat = useSimulatorChat(draft);
   return (
-    <MemoryRouter>
+    <TestDataRouter>
       <QueryClientProvider client={new QueryClient()}>
         <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} focusRequest={focusRequest} />
         <BotSimulator
@@ -126,7 +126,7 @@ const JumpWorkspace: React.FC = () => {
           onEditField={(field: BotFieldKey) => setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }))}
         />
       </QueryClientProvider>
-    </MemoryRouter>
+    </TestDataRouter>
   );
 };
 

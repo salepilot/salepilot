@@ -7,7 +7,8 @@ expect.extend(matchers);
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { TestDataRouter } from './TestDataRouter';
+import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom';
 import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
 import { SimulatorHarness } from './botSimulatorHarness';
 import { CharCounter } from '@/features/bot/components/CharCounter';
@@ -70,11 +71,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('Renders BotConfigForm tabs and allows editing fields for owner role', async () => {
     render(
-      <MemoryRouter>
+      <TestDataRouter>
         <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
       </QueryClientProvider>
-      </MemoryRouter>
+      </TestDataRouter>
     );
 
     // Section 1: Identity
@@ -100,11 +101,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('Shows UnsavedChangesGuard when form is dirty and offers discard/save', async () => {
     render(
-      <MemoryRouter>
+      <TestDataRouter>
         <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
       </QueryClientProvider>
-      </MemoryRouter>
+      </TestDataRouter>
     );
 
     const input = screen.getByDisplayValue('Asistente Test');
@@ -122,13 +123,45 @@ describe('Sesión 11 - Configuración del Bot', () => {
     });
   });
 
+  it('Pide confirmación al salir de la pantalla con cambios sin guardar y permite seguir editando', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/bots/config',
+          element: (
+            <QueryClientProvider client={queryClient}>
+              <Link to="/otra">Ir a otra pantalla</Link>
+              <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
+            </QueryClientProvider>
+          ),
+        },
+        { path: '/otra', element: <p>Otra pantalla</p> },
+      ],
+      { initialEntries: ['/bots/config'] },
+    );
+    render(<RouterProvider router={router} />);
+
+    fireEvent.change(screen.getByDisplayValue('Asistente Test'), { target: { value: 'Nuevo Nombre Bot' } });
+    fireEvent.click(screen.getByRole('link', { name: /ir a otra pantalla/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /salir sin guardar/i });
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /seguir editando/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByDisplayValue('Nuevo Nombre Bot')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /ir a otra pantalla/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /salir sin guardar/i }));
+    expect(await screen.findByText('Otra pantalla')).toBeInTheDocument();
+  });
+
   it('Abre la pestaña indicada en la dirección y lleva a la primera con errores al guardar', async () => {
     render(
-      <MemoryRouter initialEntries={['/bots/config?tab=handoff']}>
+      <TestDataRouter initialEntries={['/bots/config?tab=handoff']}>
         <QueryClientProvider client={queryClient}>
           <BotConfigForm initialConfig={mockInitialConfig} userRole="owner" />
         </QueryClientProvider>
-      </MemoryRouter>
+      </TestDataRouter>
     );
     expect(screen.getByRole('tab', { name: /3. Traspaso a una persona/i })).toHaveAttribute('aria-selected', 'true');
 
@@ -144,11 +177,11 @@ describe('Sesión 11 - Configuración del Bot', () => {
 
   it('Disables form fields and displays ReadOnly banner for viewer role', () => {
     render(
-      <MemoryRouter>
+      <TestDataRouter>
         <QueryClientProvider client={queryClient}>
         <BotConfigForm initialConfig={mockInitialConfig} userRole="viewer" />
       </QueryClientProvider>
-      </MemoryRouter>
+      </TestDataRouter>
     );
 
     expect(screen.getByText(/Modo de solo lectura/i)).toBeInTheDocument();

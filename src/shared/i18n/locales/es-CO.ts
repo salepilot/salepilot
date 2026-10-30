@@ -2229,7 +2229,7 @@ export const esCO = {
     saveError: 'No se pudo guardar la configuración.',
     invalid: 'Revisa los campos marcados en rojo antes de guardar.',
     reloadedOk: 'Se cargó la versión más reciente del servidor.',
-    unsaved: { region: 'Aviso de cambios sin guardar', message: 'Tienes cambios sin guardar en la configuración.', discard: 'Descartar', save: 'Guardar' },
+    unsaved: { region: 'Aviso de cambios sin guardar', message: 'Tienes cambios sin guardar en la configuración.', discard: 'Descartar', save: 'Guardar', leave: { title: 'Salir sin guardar', body: 'Tienes cambios sin guardar en la configuración del bot. Si sales ahora se perderán.', stay: 'Seguir editando', confirm: 'Salir sin guardar' } },
     conflict: {
       title: 'La configuración cambió mientras editabas',
       body: 'Otra persona modificó la configuración del bot. Para no pisar sus cambios, carga la versión más reciente.',

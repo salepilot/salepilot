@@ -75,7 +75,7 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 |---|---|---|---|---|
 | 1 | 1 | Suscripción y plan | `features/billing/pages/Subscription.tsx` | Hecha (`feat(billing)`; falta verificar en navegador) |
 | 1 | 2 | Catálogo (+ `ProductModal`, importar y exportar) | `features/orders/pages/Catalog.tsx` | Hecha (`feat(catalog)`, sesión 28; falta navegador y `ProductModal`) |
-| 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Hecha (`feat(bot)`, sesión 29; falta navegador, bloqueo al salir y 2.ª pasada de `BotSimulator`) |
+| 1 | 3 | Bots y configuración del bot | `features/bot/pages/Bots.tsx`, `BotConfigDetail.tsx` | Hecha (`feat(bot)`, sesión 29; falta navegador y 2.ª pasada de `BotSimulator`; bloqueo al salir hecho) |
 | 2 | 4 | Inicio, categoría y búsqueda de la tienda | `features/storefront/pages/StorefrontHome.tsx`, `CategoryPage.tsx`, `SearchPage.tsx` | Hecha (`feat(storefront)` `48fbea3`, `fc29955`, `8abb7fd`) |
 | 2 | 5 | Ficha de producto | `ProductDetailPage.tsx` | Hecha (`feat(storefront)`, sesión 30) |
 | 2 | 6 | Carrito, checkout y confirmación | `CartPage.tsx`, `CheckoutPage.tsx`, `CheckoutResultPage.tsx`, `OrderConfirmationPage.tsx` | Hecha (`feat(storefront)`, sesión 30) |

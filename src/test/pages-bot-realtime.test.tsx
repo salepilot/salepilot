@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { TestDataRouter } from './TestDataRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { HelpPage } from '@/app/pages/Help';
@@ -56,7 +57,7 @@ const config: BotConfigViewModel = {
 
 const withClient = (client: QueryClient) => ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>
-    <MemoryRouter>{children}</MemoryRouter>
+    <TestDataRouter>{children}</TestDataRouter>
   </QueryClientProvider>
 );
 
