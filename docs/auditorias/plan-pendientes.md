@@ -59,6 +59,7 @@ _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shar
 - **Contador de listados (O4):** `CatalogListingLayout` dice «N productos encontrados» con la página cargada; con cursor debería ser «Mostrando N». No lo edito (`shared/ui`).
 - **SearchBox (O4):** no acepta valor inicial; en `/search` se usa vacío como «buscar de nuevo». Para precargar `q` hace falta la prop.
 - **Textos legales (O5):** los Términos dicen prueba de 14 días y la decisión vigente es 3; no los edito (los aporta la gente).
+- **Sin conexión (O5):** `OfflinePage` no está montada en el router y no existe una ruta en `shared/navigation`; falta decidir si se muestra como ruta o desde el banner. Se mejoró el componente mientras tanto.
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
