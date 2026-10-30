@@ -8,8 +8,6 @@ import { SearchBox } from '../molecules/SearchBox';
 import { CategoryMenu } from './CategoryMenu';
 import { APP_CONTAINER_CLASSES, DESKTOP_NAV_MEDIA_QUERY } from '../../responsive.constants';
 import { useTranslation } from '@/shared/i18n';
-import { isDevelopmentMode } from '@/shared/config/env';
-import { hideDevPanelTrigger, requestDevPanelToggle } from '@/shared/config/devPanel';
 
 export interface StoreHeaderCategory {
   id: string;
@@ -69,14 +67,6 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
     mediaQuery.addEventListener('change', closeNavOnDesktop);
     return () => mediaQuery.removeEventListener('change', closeNavOnDesktop);
   }, []);
-
-  // La tienda tiene menú: la entrada del panel de desarrollo vive ahí y el disparador flotante se oculta.
-  useEffect(() => (isDevelopmentMode ? hideDevPanelTrigger() : undefined), []);
-
-  const handleMobileDevPanel = () => {
-    setIsMobileNavOpen(false);
-    requestDevPanelToggle();
-  };
 
   const handleMobileCategory = (slug: string) => {
     setIsMobileNavOpen(false);
@@ -143,7 +133,6 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
             categories={categories}
             {...(activeCategory ? { activeCategory } : {})}
             onSelect={onSelectCategory}
-            {...(isDevelopmentMode ? { onOpenDevPanel: requestDevPanelToggle } : {})}
           />
         </div>
       </div>
@@ -161,7 +150,6 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
             {...(activeCategory ? { activeCategory } : {})}
             onSelect={handleMobileCategory}
             orientation="vertical"
-            {...(isDevelopmentMode ? { onOpenDevPanel: handleMobileDevPanel } : {})}
           />
         </div>
       </Sheet>

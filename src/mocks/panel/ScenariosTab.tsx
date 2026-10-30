@@ -1,5 +1,6 @@
 import { updateDevState, type DevState } from '../devState';
-import { Badge, Section, Toggle } from './controls';
+import { buildStoreUrl } from './queryFlags';
+import { Badge, PanelButton, Section, Toggle } from './controls';
 
 const CHECKOUT_SCENARIOS: readonly {
   key: keyof DevState['scenarios'];
@@ -36,13 +37,19 @@ export const ScenariosTab = ({ state }: { state: DevState }) => {
         ))}
       </Section>
 
-      <Section title="Tienda pública" description="Cambia lo que ve la tienda sin tocar sus datos.">
+      <Section
+        title="Tienda pública"
+        description="La tienda no tiene panel de desarrollo: recibe estos escenarios por la dirección que arma el botón de abajo."
+      >
         <Toggle
           label="Mostrar la tienda aunque esté en borrador"
           description="Permite abrir la tienda pública mientras los ajustes siguen en borrador."
           checked={state.storeVisibleOverride}
           onChange={(value) => updateDevState({ storeVisibleOverride: value })}
         />
+        <PanelButton onClick={() => window.open(buildStoreUrl(state), '_blank', 'noopener,noreferrer')} className="w-full">
+          Abrir la tienda con estos escenarios
+        </PanelButton>
       </Section>
     </div>
   );

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Icon } from '../../atoms/Icon';
 import {
   CATEGORY_ITEM_BASE_CLASSES,
   CATEGORY_ITEM_STATE_CLASSES,
@@ -19,8 +18,6 @@ interface CategoryMenuProps {
   onSelect: (slug: string) => void;
   /** `vertical` se usa en la navegación móvil colapsada (hoja lateral). */
   orientation?: 'horizontal' | 'vertical';
-  /** Solo en desarrollo: añade al final la entrada que abre el panel de desarrollo del mock. */
-  onOpenDevPanel?: () => void;
 }
 
 export const CategoryMenu: React.FC<CategoryMenuProps> = ({
@@ -28,7 +25,6 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
   activeCategory,
   onSelect,
   orientation = 'horizontal',
-  onOpenDevPanel,
 }) => {
   const { t } = useTranslation();
   const isVertical = orientation === 'vertical';
@@ -67,17 +63,6 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
           {cat.name}
         </button>
       ))}
-      {onOpenDevPanel && (
-        <button
-          type="button"
-          onClick={onOpenDevPanel}
-          aria-haspopup="dialog"
-          className={`${itemClassName(false)} ${isVertical ? 'gap-3' : 'sticky right-0 ml-auto inline-flex items-center gap-1.5 bg-[var(--color-surface)] pl-3'}`}
-        >
-          <Icon name="Cog" size={isVertical ? 'md' : 'sm'} variant="muted" className="shrink-0" />
-          <span>{t('layout.badge.devPanel')}</span>
-        </button>
-      )}
     </nav>
   );
 };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readQueryFlags } from './queryFlags';
 import { MOCK_ROLES, getDevStateSnapshot, subscribeDevState, updateDevState, type DevState } from '../devState';
 
 /**
@@ -80,18 +81,6 @@ export const clearStoredScenarios = (): void => {
   }
 };
 
-/** Atajos de URL para compartir un caso: `?mock=offline,forbidden,error500,error429,storevisible`. */
-const applyQueryFlags = (search: string): Partial<DevState> => {
-  const flags = new Set((new URLSearchParams(search).get('mock') ?? '').split(',').map((flag) => flag.trim()));
-  return {
-    ...(flags.has('offline') ? { offline: true } : {}),
-    ...(flags.has('forbidden') ? { forbidden: true } : {}),
-    ...(flags.has('storevisible') ? { storeVisibleOverride: true } : {}),
-    ...(flags.has('error500') ? { simulateError500: true } : {}),
-    ...(flags.has('error429') ? { simulateError429: true } : {}),
-  };
-};
-
 /** Restaura la configuración guardada en esta pestaña y empieza a guardar cada cambio. Devuelve el cierre. */
 const persist = (): void => {
   try {
@@ -104,7 +93,7 @@ const persist = (): void => {
 export const startScenarioPersistence = (search: string): (() => void) => {
   const stored = readStored();
   if (stored) updateDevState(stored);
-  const fromUrl = applyQueryFlags(search);
+  const fromUrl = readQueryFlags(search, getDevStateSnapshot());
   if (Object.keys(fromUrl).length > 0) {
     updateDevState(fromUrl);
     // Los atajos de la URL también se recuerdan en esta pestaña: la siguiente navegación completa no los pierde.

@@ -1,6 +1,8 @@
 import { env, isDevelopmentMode, isMockingEnabled } from '@/shared/config/env';
 import { authPath, panelPath } from '@/shared/navigation';
 import { MOCK_TENANT_SLUG } from '../fixtures/jugueteria/constants';
+import { getDevStateSnapshot } from '../devState';
+import { buildStoreUrl } from './queryFlags';
 import { Badge, PanelButton, Section } from './controls';
 
 const FLAGS: readonly { name: string; value: string; description: string }[] = [
@@ -45,11 +47,6 @@ const FLAGS: readonly { name: string; value: string; description: string }[] = [
     description: 'Dominio de las superficies en local.',
   },
 ];
-
-const storeUrl = (): string => {
-  const port = window.location.port ? `:${window.location.port}` : '';
-  return `${window.location.protocol}//${MOCK_TENANT_SLUG}.${env.VITE_LOCAL_DOMAIN}${port}`;
-};
 
 const LINKS: readonly { label: string; href: string }[] = [
   { label: 'Inicio del panel', href: panelPath.dashboard() },
@@ -118,8 +115,8 @@ export const EnvironmentTab = () => {
             </a>
           ))}
         </div>
-        <PanelButton onClick={() => window.open(storeUrl(), '_blank', 'noopener,noreferrer')} className="w-full">
-          Abrir la tienda mock ({MOCK_TENANT_SLUG})
+        <PanelButton onClick={() => window.open(buildStoreUrl(getDevStateSnapshot()), '_blank', 'noopener,noreferrer')} className="w-full">
+          Abrir la tienda mock ({MOCK_TENANT_SLUG}) con los escenarios activos
         </PanelButton>
       </Section>
 

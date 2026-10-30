@@ -3,6 +3,7 @@ import { handlers } from './handlers';
 import { BROWSER_LATENCY_MS, updateDevState } from './devState';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { startScenarioPersistence } from './panel/persistence';
+import { shouldMountDevPanel } from './panel/mountPolicy';
 import {
   recordRequestEnd,
   recordRequestException,
@@ -47,9 +48,11 @@ export async function startMockWorker(): Promise<ServiceWorkerRegistration | und
         const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
         startScenarioPersistence(search);
         attachRequestLog();
-        void import('./panel/mount')
-          .then(({ mountDevPanel }) => mountDevPanel())
-          .catch(() => undefined);
+        if (shouldMountDevPanel(window.location.hostname, window.location.pathname)) {
+          void import('./panel/mount')
+            .then(({ mountDevPanel }) => mountDevPanel())
+            .catch(() => undefined);
+        }
       } catch {
         // En entornos aislados o iframes sandboxed, permitimos que continúe sin persistencia en storage.
       }

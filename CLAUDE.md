@@ -122,7 +122,8 @@ Estructura tus auditorías de la siguiente manera:
   oscuro no es una inversión de colores). La tienda tiene su propio tema por negocio y no altera el del panel.
   Identidad visual: Light SaaS profesional sobre los tokens vigentes; no se inventan colores de marca.
 - Herramientas de desarrollo (catálogo `/ui`, su vista previa y el panel de escenarios del mock): solo con
-  `isDevelopmentMode`, nunca con otra detección; no existen en pruebas de producción ni en la tienda. Todo
+  `isDevelopmentMode`, nunca con otra detección; no existen en producción ni en la tienda pública (ni siquiera en desarrollo:
+  los escenarios de la tienda entran por la URL `?mock=`, que arma el panel). Todo
   componente nuevo de `shared/ui` entra al inventario y al catálogo con los mismos componentes reales (sin
   copias de demostración). El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
