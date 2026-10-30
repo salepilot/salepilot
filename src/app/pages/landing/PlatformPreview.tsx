@@ -1,6 +1,6 @@
-/* eslint-disable i18next/no-literal-string */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { formatCurrencyCOP, formatDateTime } from '@/shared/i18n/formatters';
 import { BrandLogo, Icon, Tooltip } from '@/shared/ui';
 
 export const PlatformPreview = () => {
@@ -15,64 +15,61 @@ export const PlatformPreview = () => {
   useEffect(() => {
     const updateTimes = () => {
       const now = new Date();
-      setSystemTimes([
-        new Date(now.getTime() - 3 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        new Date(now.getTime() - 2 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        new Date(now.getTime() - 1 * 60 * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      ]);
+      const time = (offsetMinutes: number) =>
+        formatDateTime(new Date(now.getTime() - offsetMinutes * 60 * 1000), {
+          dateStyle: undefined,
+          timeStyle: 'short',
+        });
+      setSystemTimes([time(3), time(2), time(1), time(0)]);
     };
     updateTimes();
     const interval = setInterval(updateTimes, 30000);
     return () => clearInterval(interval);
   }, []);
 
+  /* eslint-disable i18next/no-literal-string -- ids y clases de color del mock; los textos visibles salen de i18n */
   const steps = [
     {
       id: 'lead',
-      badgeText: t('marketing.flowStep0Title') || 'Lead entrante',
+      badgeText: t('marketing.flowStep0Title'),
       badgeColor: 'bg-amber-500 text-white',
-      senderName: 'Sofía Gómez (Lead WhatsApp)',
-      senderAvatar: '💬',
-      message: t('marketing.flowStep0Msg') || '¡Hola! ¿Tienen disponible el set de cuidado facial en stock?',
-      metaLabel: 'Canal: WhatsApp • Calificación: Interesado',
-      time: '10:42 AM',
+      senderName: t('marketing.previewLeadSender'),
+      message: t('marketing.flowStep0Msg'),
+      metaLabel: t('marketing.previewLeadMeta'),
       isCustomer: true,
     },
     {
       id: 'catalog',
-      badgeText: t('marketing.flowStep1Title') || 'Catálogo recomendado',
+      badgeText: t('marketing.flowStep1Title'),
       badgeColor: 'bg-blue-600 text-white',
-      senderName: 'SalePilot Bot / Asesor',
-      senderAvatar: '🤖',
-      message: t('marketing.flowStep1Msg') || '¡Hola! Sí, tenemos el Set Facial Botánico Pro ($180.000). ¿Te comparto el enlace de pago?',
-      metaLabel: 'Producto adjunto: Set Facial Botánico Pro • $180.000',
-      time: '10:42 AM',
+      senderName: t('marketing.previewBotSender'),
+      message: t('marketing.flowStep1Msg'),
+      metaLabel: t('marketing.previewCatalogMeta', {
+        product: t('marketing.previewProductName'),
+        price: formatCurrencyCOP(180000),
+      }),
       isCustomer: false,
     },
     {
       id: 'order',
-      badgeText: t('marketing.flowStep2Title') || 'Aceptación de pedido',
+      badgeText: t('marketing.flowStep2Title'),
       badgeColor: 'bg-purple-600 text-white',
-      senderName: 'Sofía Gómez',
-      senderAvatar: '🛒',
-      message: t('marketing.flowStep2Msg') || '¡Sí, por favor! Confirmo la compra para envío a domicilio.',
-      metaLabel: 'Pedido #3049 • Estado: Aceptado y pendiente de pago',
-      time: '10:43 AM',
+      senderName: t('marketing.previewCustomerName'),
+      message: t('marketing.flowStep2Msg'),
+      metaLabel: t('marketing.previewOrderMeta'),
       isCustomer: true,
     },
     {
       id: 'success',
-      badgeText: t('marketing.flowStep3Title') || '¡Compra exitosa!',
+      badgeText: t('marketing.flowStep3Title'),
       badgeColor: 'bg-emerald-600 text-white',
-      senderName: 'Sistema SalePilot',
-      senderAvatar: '🎉',
-      message: t('marketing.flowStep3Msg') || '¡Pago confirmado y pedido #3049 completado con éxito! 🎉 Guía de despacho generada.',
-      metaLabel: 'Venta cerrada con éxito • Conversión exitosa',
-      time: '10:43 AM',
+      senderName: t('marketing.previewSystemSender'),
+      message: t('marketing.flowStep3Msg'),
+      metaLabel: t('marketing.previewSuccessMeta'),
       isCustomer: false,
     },
   ];
+  /* eslint-enable i18next/no-literal-string */
 
   const [phase, setPhase] = useState<'typing' | 'sending' | 'delivered' | 'read'>('typing');
   const [typedText, setTypedText] = useState('');
@@ -252,11 +249,11 @@ export const PlatformPreview = () => {
                     <Icon size={40} name="Check" className="h-8 w-8 sm:h-10 sm:w-10 stroke-[3]" />
                     <span className="absolute -inset-1 rounded-full border-2 border-emerald-400 animate-ping opacity-40" />
                   </div>
-                  <span className="mt-2 text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 tracking-wide">
-                    ¡Compra exitosa!
+                  <span className="mt-2 text-sm sm:text-base font-extrabold text-[var(--color-success-text)] tracking-wide">
+                    {t('marketing.previewSuccessTitle')}
                   </span>
                   <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
-                    Pedido #3049 completado
+                    {t('marketing.previewSuccessOrder')}
                   </span>
                 </div>
               </div>
@@ -265,7 +262,7 @@ export const PlatformPreview = () => {
                 <button
                   type="button"
                   onClick={handlePlay}
-                  aria-label="Volver a reproducir animación"
+                  aria-label={t('marketing.previewReplayAria')}
                   className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/50 dark:bg-black/70 backdrop-blur-xs transition-all duration-300 group cursor-pointer"
                 >
                   <div className="flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-primary)]/40 shadow-2xl group-hover:scale-105 transition-transform">
@@ -273,10 +270,10 @@ export const PlatformPreview = () => {
                       <Icon size={32} name="Play" className="h-7 w-7 sm:h-8 sm:w-8 ml-1 fill-white" />
                     </div>
                     <span className="mt-2.5 text-xs sm:text-sm font-bold text-[var(--color-text)]">
-                      Ver animación de nuevo
+                      {t('marketing.previewReplay')}
                     </span>
                     <span className="text-[10px] font-medium text-[var(--color-text-muted)]">
-                      Haz clic para reiniciar la demostración
+                      {t('marketing.previewReplayHint')}
                     </span>
                   </div>
                 </button>
@@ -286,16 +283,16 @@ export const PlatformPreview = () => {
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
                   <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
                     <Icon size={14} name="MessageSquare" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                    Chat en vivo • Sofía Gómez
+                    {t('marketing.previewChatTitle')}
                   </span>
-                  <span>Canal WhatsApp</span>
+                  <span>{t('marketing.previewChannelLabel')}</span>
                 </div>
 
                 {steps
                   .slice(0, phase === 'typing' ? currentStep : currentStep + 1)
                   .map((msg, idx) => {
                     const isLatest = idx === currentStep;
-                    const stepTime = systemTimes[idx] || msg.time;
+                    const stepTime = systemTimes[idx] ?? '';
 
                     let checkStatus: 'sending' | 'delivered' | 'read' = 'read';
                     if (isLatest) {
@@ -311,8 +308,8 @@ export const PlatformPreview = () => {
                       >
                         {msg.isCustomer ? (
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-xs border border-amber-200 dark:border-amber-800">
-                            SG
-                          </span>
+                      {t('marketing.previewCustomerInitials')}
+                    </span>
                         ) : (
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] p-1.5 shadow-xs border border-[var(--color-border)]">
                             <BrandLogo variant="mark" className="h-4 w-4" />
@@ -329,9 +326,9 @@ export const PlatformPreview = () => {
                           }`}>
                             <span>{msg.message}</span>
                             {msg.id === 'success' && (
-                              <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--color-success-text)]">
                                 <Icon size={16} name="Check" className="h-4 w-4" />
-                                ¡Pago verificado y pedido #3049 despachado con éxito! 🎉
+                                {t('marketing.previewPaymentSuccess')}
                               </div>
                             )}
                             <span className="float-right -mb-1 ml-3 mt-1 inline-flex items-center gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
@@ -355,7 +352,7 @@ export const PlatformPreview = () => {
                 {stepData.isCustomer && phase === 'typing' && (
                   <div className="flex gap-2.5 items-center transition-all duration-300 animate-fadeIn py-1">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-xs border border-amber-200 dark:border-amber-800">
-                      SG
+                      {t('marketing.previewCustomerInitials')}
                     </span>
                     <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-surface-subtle)] px-3.5 py-2 border border-[var(--color-border)] shadow-2xs">
                       <span className="text-xs font-semibold text-[var(--color-text)]">{stepData.senderName}</span>
@@ -406,16 +403,14 @@ export const PlatformPreview = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1 shrink-0">
               <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
                 <Icon size={16} name="Bot" className="h-4 w-4" />
-                {!isPlaying 
-                  ? 'Animación finalizada' 
-                  : currentStep === 3 
-                    ? t('marketing.flowSuccessStatus') 
+                {!isPlaying
+                  ? t('marketing.previewAnimationEnded')
+                  : currentStep === 3
+                    ? t('marketing.flowSuccessStatus')
                     : t('marketing.flowAutoStatus')}
               </span>
               <span className="text-[10px] italic">
-                {!isPlaying
-                  ? 'Haz clic en el botón de reproducción para volver a ver'
-                  : t('marketing.flowHoverHint')}
+                {!isPlaying ? t('marketing.previewReplayHelp') : t('marketing.flowHoverHint')}
               </span>
             </div>
           </div>

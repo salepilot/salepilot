@@ -9,10 +9,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B integrado (C3, O4, O5); Mi tienda pasa a OpenCode (O8, antes C5). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
+> **En curso:** reparto Claude y OpenCode cerrado: todas las tareas (C1–C7, O1–O8) hechas e integradas. Falta solo verificar en navegador a 6 anchos.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** OpenCode hace O8 (Mi tienda) y luego O6 (landing); Claude ya hizo C7 (muestras del Design System, antes O7) e integra cuando OpenCode avise. C1–C4 hechas. Cerradas: textos legales (3 días) y `OfflinePage` (eliminada). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** integrada la rama de OpenCode (O8 Mi tienda `cdb9515`, O6 landing `84ba1d3`). C1–C4 y C7 hechas; textos legales (3 días) y `OfflinePage` (eliminada) cerrados. Queda verificar en navegador a 6 anchos y revisar lo de OpenCode.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -41,11 +41,11 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 | O2 | OpenCode | A | Equipo y permisos; Salud de la app. Antes, revisar qué ya cambió en `features/team` | `features/team/**`, `features/health/**` |
 | O3 | OpenCode | A | Registro, bienvenida y onboarding (resolver los dos `OnboardingPage`) | `features/onboarding/**`, `app/pages/SignupPage.tsx`, `app/pages/OnboardingPage.tsx` |
 | C3 | Claude | B | **Hecha (sesión 30).** Carrito, checkout, resultado y confirmación; ficha de producto (dinero, legal, idempotencia) | `features/storefront/pages/{Cart,Checkout,CheckoutResult,OrderConfirmation,ProductDetail}Page.tsx` |
-| O8 (antes C5) | OpenCode | B | Mi tienda (requisitos legales para publicar). Reasignada el 2026-10-30 | `features/store-settings/**` |
+| O8 (antes C5) | OpenCode | B | **Hecha (auditoría de OpenCode, `cdb9515`; a revisión de Claude).** Mi tienda (requisitos legales para publicar). Reasignada el 2026-10-30 | `features/store-settings/**` |
 | O4 | OpenCode | B | Inicio, categoría, búsqueda y políticas de la tienda | `features/storefront/pages/{StorefrontHome,CategoryPage,SearchPage,LegalPolicyPage}.tsx` |
 | O5 | OpenCode | B | Legal, 403, 404 y sin conexión | `app/pages/{LegalDocumentPage,ForbiddenPage,NotFoundPage,OfflinePage}.tsx` |
 | C4 | Claude | C | **Hecha (sesión 31).** Acceso: login, registro, olvido, reinicio, métodos y retorno (token en memoria, seguridad) | `features/auth/**` |
-| O6 | OpenCode | C | Landing de marketing (10 secciones) y sus rejillas propias del trinquete | `app/pages/landing/**`, `MarketingLandingPage.tsx` |
+| O6 | OpenCode | C | **Hecha (`84ba1d3`).** Landing de marketing (10 secciones) y sus rejillas propias del trinquete | `app/pages/landing/**`, `MarketingLandingPage.tsx` |
 | C7 (antes O7) | Claude | C | **Hecha (sesión 32; los 24 organismos con muestra).** Muestras en vivo de los organismos del catálogo | `app/pages/designSystem/**` |
 | C6 | Claude | siempre | Integración, `shared/ui`, decisiones, documentos y revisión de lo que entregue OpenCode | — |
 
@@ -54,6 +54,8 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
 - ~~Integración (sprint A)~~: integrada el 2026-10-30 (suite 819 en verde).
+- ~~O8 (Mi tienda)~~: cerrado. «Producto visible» enlaza al Catálogo cuando falta; entrega y pago son banderas que fija el servidor y el front solo las refleja (sin formulario en esta fase).
+- ~~Landing (O6)~~: cerrado. `LinkButton` acepta URLs absolutas (renderiza un `<a>`); los CTA del héroe lo usan. Las cifras de métricas y ROI siguen como ilustrativas hasta que negocio las valide (responsable: negocio).
 - ~~Integración (sprint B)~~: integrada (suite 822). Original: rama `audit/opencode` lista para `git merge --no-ff` (O4 `48fbea3`, `fc29955`, `8abb7fd`, `28afe60`; O5 `0cb8205`, `8fc1b34`, `8e44eda`, `705fedc`). 821 tests y e2e 6/6 (panel y tienda). Conflicto esperado en `es-CO.ts` y este plan.
 - ~~Catálogo a 1024 px~~: resuelto por la auditoría C1 (script en verde).
 - ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero). **En esta copia con `npm install` sí: 13 errores (`Trash2`/`History`/`Fingerprint`) en contactos, conversaciones, canales, Catálogo, bot y `shared/ui/CartLines`; revisar la versión de `lucide-react` del entorno.**
@@ -82,14 +84,14 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 2 | 7 | Políticas de la tienda | `LegalPolicyPage.tsx` | Hecha (`feat(storefront)` `28afe60`) |
 | 3 | 8 | Acceso | `features/auth/pages/*` (6 pantallas) | Hecha (`feat(auth)`, sesión 31; registro ya auditado por OpenCode) |
 | 3 | 9 | Registro y onboarding (duplicación resuelta: se eliminaron los wrappers de `app/pages`) | `features/auth/pages/Register.tsx`, `features/onboarding/pages/*` | Hecha (`feat(onboarding)` `620078f`) |
-| 4 | 10 | Mi tienda | `features/store-settings/**` | Pendiente |
+| 4 | 10 | Mi tienda | `features/store-settings/**` | Hecha (`feat(store-settings)` `cdb9515`; OpenCode, por indicación) |
 | 4 | 11 | Equipo y permisos | `features/team/pages/TeamManagement.tsx` | Hecha (`feat(team)` `b369736`) |
 | 4 | 12 | Salud de la app | `features/health/pages/AppHealth.tsx` | Hecha (`feat(health)` `00aee3c`) |
-| 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Pendiente |
+| 5 | 13 | Landing de marketing | `app/pages/MarketingLandingPage.tsx`, `landing/*` | Hecha (`feat(landing)` `84ba1d3`) |
 | 5 | 14 | Legal, sin permiso, 404 y sin conexión | `LegalDocumentPage.tsx`, `ForbiddenPage.tsx`, `NotFoundPage.tsx`, `OfflinePage.tsx` | Hecha (`feat(legal)` `0cb8205`, `feat(apoyo)` `8fc1b34`, `8e44eda`, `705fedc`) |
 | 5 | 15 | Design System (muestras en vivo de organismos) | `app/pages/designSystem/**` | Hecha (`feat(design-system)`, sesión 32; C7) |
 
 ## Deuda transversal (en paralelo)
 
-- 8 archivos con rejillas propias en el trinquete de `src/test/design-system-guard.test.ts`, todos ajenos a Claude: `PageSkeletons` (espeja la landing), 6 de la landing (O6) y `BrandingSection` (O8). Se migran con esas tareas.
+- 3 archivos con rejillas propias justificadas en el trinquete de `src/test/design-system-guard.test.ts`: héroe y `PlatformPreview` (composición asimétrica) y `PageSkeletons` (espeja la landing).
 - Verificar en navegador a 360, 640, 768, 1024, 1280 y 1536 px (pendiente desde la sesión 26).

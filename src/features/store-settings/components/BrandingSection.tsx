@@ -8,6 +8,7 @@ import { StoreThemeProvider } from '@/shared/theme';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '@/shared/theme/theme.constants';
 import { validateHexColor, validateHttpsUrl, getAccessibleTextColor } from '@/shared/theme/tenant';
 import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 import {
   useSaveStoreBranding,
@@ -159,7 +160,7 @@ const BrandingForm: React.FC<BrandingFormProps> = ({ storeId, branding, canEdit,
         <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.branding.subtitle')}</p>
       </div>
 
-      <fieldset disabled={!canEdit} className="min-w-0 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <fieldset disabled={!canEdit} className={`min-w-0 ${RESPONSIVE_GRID.form}`}>
         <div className="space-y-5">
           {colorField(
             'primaryColor',
@@ -269,14 +270,15 @@ const BrandingForm: React.FC<BrandingFormProps> = ({ storeId, branding, canEdit,
       )}
 
       {saved && !save.error && !isDirty && (
-        <p role="status" className="text-sm font-medium text-emerald-700">
+        <p role="status" className="text-sm font-medium text-[var(--color-success-text)]">
           {t('storeSettings.branding.saved')}
         </p>
       )}
 
       {canEdit && (
         <Button type="submit" variant="primary" isLoading={save.isPending} disabled={!isDirty}>
-          {t('storeSettings.branding.save')}
+          <Icon name="Save" size={16} />
+          <span>{t('storeSettings.branding.save')}</span>
         </Button>
       )}
     </form>

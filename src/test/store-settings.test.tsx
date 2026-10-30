@@ -71,6 +71,26 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(screen.getAllByText(/completa los requisitos pendientes/i).length).toBeGreaterThan(0);
   });
 
+  it('links each requirement to its section and blocks publishing while there are unsaved changes', async () => {
+    renderPage();
+    const list = await screen.findByRole('list');
+    expect(within(list).getByRole('link', { name: /datos legales completos/i })).toHaveAttribute('href', '#settings-legal');
+    expect(within(list).getByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '#settings-review');
+    expect(within(list).getByRole('link', { name: /políticas de envío/i })).toHaveAttribute('href', '#settings-policies');
+
+    const date = await screen.findByLabelText(/fecha de revisión legal/i);
+    await attachRut();
+    fireEvent.change(date, { target: { value: '2026-10-20' } });
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await screen.findByText(/cambios guardados/i);
+    await waitFor(() => expect(publishButton()).toBeEnabled());
+
+    const company = screen.getByLabelText(/razón social/i);
+    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });
+    expect(await screen.findByText(/tienes cambios sin guardar/i)).toBeInTheDocument();
+    expect(publishButton()).toBeDisabled();
+  });
+
   it('saves the legal review date, unlocks publishing and publishes after confirming', async () => {
     renderPage();
     const date = await screen.findByLabelText(/fecha de revisión legal/i);

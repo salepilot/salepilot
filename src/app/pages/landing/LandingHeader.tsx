@@ -28,7 +28,7 @@ export const LandingHeader = () => {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-8 sm:px-6 lg:px-8">
           {/* Zone 1: Single element Brand Wordmark */}
           <a
-            href="#"
+            href="/"
             aria-label={t('common.appName')}
             className="flex items-center gap-2 rounded-lg text-lg font-extrabold tracking-tight text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
           >
@@ -79,9 +79,9 @@ export const LandingHeader = () => {
               title={resolvedTheme === 'dark' ? t('marketing.themeToggleLight') : t('marketing.themeToggleDark')}
             >
               {resolvedTheme === 'dark' ? (
-                <Icon size={20} name="Sun" className="h-5 w-5 text-amber-400" />
+                <Icon size={20} name="Sun" className="h-5 w-5 text-[var(--color-warning-text)]" />
               ) : (
-                <Icon size={20} name="Moon" className="h-5 w-5 text-slate-600" />
+                <Icon size={20} name="Moon" className="h-5 w-5 text-[var(--color-text-muted)]" />
               )}
             </IconButton>
 

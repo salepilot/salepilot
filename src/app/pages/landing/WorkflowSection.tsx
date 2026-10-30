@@ -1,4 +1,5 @@
 import { Icon } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LANDING_ICONS } from './landingIcons.constants';
 import { useTranslation } from '@/shared/i18n';
 
@@ -41,7 +42,7 @@ export const WorkflowSection = () => {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`mt-12 ${RESPONSIVE_GRID.plans}`}>
           {steps.map((st) => {
             return (
               <article

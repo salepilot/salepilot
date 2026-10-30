@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { ApiError } from '@/shared/api';
-import { Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
+import { AlertBanner, Badge, Button, Card, Dialog, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { BrandingSection } from '../components/BrandingSection';
 import { StoreSettingsForm } from '../components/StoreSettingsForm';
-import { PUBLISH_BLOCKED_ID } from '../api/storeSettings.constants';
+import { PUBLISH_BLOCKED_ID, PUBLISH_DIRTY_ID } from '../api/storeSettings.constants';
 import { usePublishStore, useStoreSettings, useUnpublishStore } from '../api/useStoreSettings';
 
 type PendingAction = 'publish' | 'unpublish' | null;
@@ -19,17 +19,23 @@ export const StoreSettingsPage: React.FC = () => {
   const publish = usePublishStore();
   const unpublish = useUnpublishStore();
   const [pending, setPending] = useState<PendingAction>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isFormDirty, setIsFormDirty] = useState(false);
 
   const canEdit = user?.role === 'owner' || user?.role === 'admin';
 
   const confirm = async () => {
-    const action = pending;
-    setPending(null);
+    if (!pending) return;
+    setIsConfirming(true);
     try {
-      if (action === 'publish') await publish.mutateAsync();
-      if (action === 'unpublish') await unpublish.mutateAsync();
+      if (pending === 'publish') await publish.mutateAsync();
+      if (pending === 'unpublish') await unpublish.mutateAsync();
+      setPending(null);
     } catch {
       // El error queda en publish.error / unpublish.error y se muestra en pantalla.
+      setPending(null);
+    } finally {
+      setIsConfirming(false);
     }
   };
 
@@ -85,12 +91,7 @@ export const StoreSettingsPage: React.FC = () => {
     <div className="space-y-6 max-w-5xl mx-auto">
       {heading}
 
-      {!canEdit && (
-        <div role="note" className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3 text-amber-800 text-sm">
-          <Icon size={20} name="ShieldAlert" className="w-5 h-5 shrink-0 text-amber-600" />
-          <span>{t('storeSettings.readOnly')}</span>
-        </div>
-      )}
+      {!canEdit && <AlertBanner variant="warning" title={t('storeSettings.readOnly')} />}
 
       <Card className="p-6 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-4">
@@ -110,7 +111,6 @@ export const StoreSettingsPage: React.FC = () => {
                 {t('storeSettings.publicUrl')}{' '}
                 <TextLink href={publicUrl} external underline="always">
                   {publicUrl}
-                  <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                 </TextLink>
               </p>
             )}
@@ -118,30 +118,39 @@ export const StoreSettingsPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             {publicUrl && (
-              <a
+              <TextLink
                 href={publicUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 sm:flex-none min-h-[44px] items-center justify-center gap-2 px-4 border border-[var(--color-border)] rounded-xl text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]"
+                external
+                standalone
+                trailingIcon="ExternalLink"
+                className="flex-1 justify-center border border-[var(--color-border)] rounded-xl px-4 text-sm font-semibold no-underline sm:flex-none"
               >
-                <Icon size={16} name="ExternalLink" className="w-4 h-4" />
-                <span>{t('storeSettings.viewStore')}</span>
-              </a>
+                {t('storeSettings.viewStore')}
+              </TextLink>
             )}
             {canEdit && !isSuspended && (isPublished ? (
               <Button variant="outline" onClick={() => setPending('unpublish')} isLoading={unpublish.isPending} className="flex-1 sm:flex-none">
-                {t('storeSettings.unpublish')}
+                <Icon name="EyeOff" size={16} />
+                <span>{t('storeSettings.unpublish')}</span>
               </Button>
             ) : (
               <Button
                 variant="primary"
                 onClick={() => setPending('publish')}
                 isLoading={publish.isPending}
-                disabled={!settings.readiness.isReady}
-                aria-describedby={settings.readiness.isReady ? undefined : PUBLISH_BLOCKED_ID}
+                disabled={!settings.readiness.isReady || isFormDirty}
+                aria-describedby={
+                  [
+                    settings.readiness.isReady ? null : PUBLISH_BLOCKED_ID,
+                    isFormDirty ? PUBLISH_DIRTY_ID : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 className="flex-1 sm:flex-none"
               >
-                {t('storeSettings.publish')}
+                <Icon name="Upload" size={16} />
+                <span>{t('storeSettings.publish')}</span>
               </Button>
             ))}
           </div>
@@ -150,6 +159,12 @@ export const StoreSettingsPage: React.FC = () => {
         {canEdit && !isPublished && !isSuspended && !settings.readiness.isReady && (
           <p id={PUBLISH_BLOCKED_ID} className="text-sm text-[var(--color-text-muted)]">
             {t('storeSettings.publishBlocked')}
+          </p>
+        )}
+
+        {canEdit && !isPublished && !isSuspended && isFormDirty && (
+          <p id={PUBLISH_DIRTY_ID} className="text-sm text-[var(--color-warning-text)]">
+            {t('storeSettings.saveBeforePublish')}
           </p>
         )}
 
@@ -172,7 +187,12 @@ export const StoreSettingsPage: React.FC = () => {
       )}
 
       <Card className="p-6">
-        <StoreSettingsForm settings={settings} canEdit={canEdit} onReload={() => void refetch()} />
+        <StoreSettingsForm
+          settings={settings}
+          canEdit={canEdit}
+          onReload={() => void refetch()}
+          onDirtyChange={setIsFormDirty}
+        />
       </Card>
 
       <Dialog
@@ -181,13 +201,22 @@ export const StoreSettingsPage: React.FC = () => {
         title={pending === 'publish' ? t('storeSettings.confirmPublishTitle') : t('storeSettings.confirmUnpublishTitle')}
         description={pending === 'publish' ? t('storeSettings.confirmPublishMessage') : t('storeSettings.confirmUnpublishMessage')}
         maxWidth="sm"
+        dismissible={pending === 'publish'}
       >
         <div className="flex gap-2 pt-2">
-          <Button variant={pending === 'publish' ? 'primary' : 'danger'} className="flex-1" onClick={() => void confirm()}>
-            {pending === 'publish' ? t('storeSettings.publish') : t('storeSettings.unpublish')}
+          <Button
+            variant={pending === 'publish' ? 'primary' : 'danger'}
+            className="flex-1"
+            onClick={() => void confirm()}
+            isLoading={isConfirming}
+            disabled={isConfirming}
+          >
+            <Icon name={pending === 'publish' ? 'Upload' : 'EyeOff'} size={16} />
+            <span>{pending === 'publish' ? t('storeSettings.publish') : t('storeSettings.unpublish')}</span>
           </Button>
-          <Button variant="secondary" className="flex-1" onClick={() => setPending(null)}>
-            {t('storeSettings.cancel')}
+          <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={isConfirming}>
+            <Icon name="X" size={16} />
+            <span>{t('storeSettings.cancel')}</span>
           </Button>
         </div>
       </Dialog>

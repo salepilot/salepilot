@@ -1,5 +1,4 @@
-import { Icon } from '@/shared/ui';
-/* eslint-disable i18next/no-literal-string */
+import { Icon, LinkButton } from '@/shared/ui';
 import { useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
@@ -40,34 +39,28 @@ export const HeroSection = () => {
 
           {/* CTAs */}
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <a
-              href={`${appUrl}/signup`}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3.5 text-sm font-bold text-[var(--color-primary-contrast)] transition-all hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2 shadow-sm"
-            >
+            <LinkButton to={`${appUrl}/signup`} size="lg" fullWidth className="sm:w-auto">
               {t('marketing.heroPrimaryCta')}
-              <Icon size={16} name="ArrowRight" className="h-4 w-4" />
-            </a>
-            <a
-              href={`${appUrl}/login`}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3.5 text-sm font-bold text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2"
-            >
+              <Icon size={16} name="ArrowRight" />
+            </LinkButton>
+            <LinkButton to={`${appUrl}/login`} variant="outline" size="lg" fullWidth className="sm:w-auto">
               {t('marketing.heroSecondaryCta')}
-            </a>
+            </LinkButton>
           </div>
 
           {/* Proof Trust Bullet Row */}
           <div className="mt-8 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--color-text-muted)] border-t border-[var(--color-border)]/60 pt-5">
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Sincronización Multicanal
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustMultichannel')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Sin tarjeta de crédito
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustNoCard')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Configuración en 5 minutos
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustSetup')}
             </span>
           </div>
         </div>

@@ -1,4 +1,3 @@
-/* eslint-disable i18next/no-literal-string */
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { BrandLogo } from '@/shared/ui';
@@ -13,7 +12,7 @@ export const LandingFooter = () => {
         <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
             <a
-              href="#"
+              href="/"
               aria-label={t('common.appName')}
               className="inline-flex rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
@@ -53,10 +52,10 @@ export const LandingFooter = () => {
         </div>
 
         <div className="mt-8 border-t border-[var(--color-border)]/50 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-subtle)]">
-          <span>© SalePilot. {t('marketing.copyright')}</span>
+          <span>{t('marketing.footerCopyright')}</span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span>Sistemas y servicios operativos</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--color-success)]" />
+            <span>{t('marketing.footerStatus')}</span>
           </span>
         </div>
       </div>

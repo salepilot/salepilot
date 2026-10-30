@@ -1,7 +1,8 @@
 import { Icon, StatCard } from '@/shared/ui';
-/* eslint-disable i18next/no-literal-string */
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { formatCurrencyCOP, formatNumber } from '@/shared/i18n/formatters';
 import { panelOrigin } from '@/shared/navigation';
 
 export const RoiCalculator = () => {
@@ -12,11 +13,7 @@ export const RoiCalculator = () => {
   // Calculations
   const hoursSaved = Math.round((chats * 4.5) / 60);
   const recoveredSalesCop = Math.round(chats * 0.12 * 110000);
-  const formattedSales = new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  }).format(recoveredSalesCop);
+  const formattedSales = formatCurrencyCOP(recoveredSalesCop);
 
   return (
     <section id="calculator" className="scroll-mt-12 py-16 sm:py-24 bg-[var(--color-surface)]">
@@ -24,13 +21,13 @@ export const RoiCalculator = () => {
         <div className="mx-auto mb-12 max-w-3xl text-center">
           <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
             <Icon size={14} name="Calculator" className="h-3.5 w-3.5" />
-            {t('marketing.calcEyebrow') || 'Simulador de ahorro'}
+            {t('marketing.calcEyebrow')}
           </p>
           <h2 className="text-3xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-4xl">
-            {t('marketing.calcTitle') || 'Calcula cuánto tiempo y dinero ahorras con SalePilot'}
+            {t('marketing.calcTitle')}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[var(--color-text-muted)] sm:text-lg">
-            {t('marketing.calcSubtitle') || 'Selecciona el volumen estimado de chats que atiende tu equipo cada mes.'}
+            {t('marketing.calcSubtitle')}
           </p>
         </div>
 
@@ -38,10 +35,10 @@ export const RoiCalculator = () => {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <label htmlFor="chat-slider" className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
-                <span>{t('marketing.calcChatsLabel') || 'Mensajes / chats al mes:'}</span>
+                <span>{t('marketing.calcChatsLabel')}</span>
               </label>
               <span className="text-2xl font-black font-mono tabular-nums text-[var(--color-primary)] bg-[var(--color-primary-light)] px-4 py-1.5 rounded-xl border border-[var(--color-primary)]/20">
-                {chats.toLocaleString()} chats
+                {formatNumber(chats)} {t('marketing.calcChatsUnit')}
               </span>
             </div>
 
@@ -57,19 +54,25 @@ export const RoiCalculator = () => {
             />
 
             <div className="flex justify-between text-xs font-medium text-[var(--color-text-muted)] font-mono">
-              <span>100 chats</span>
-              <span>2.500 chats</span>
-              <span>5.000 chats</span>
+              <span>
+                {formatNumber(100)} {t('marketing.calcChatsUnit')}
+              </span>
+              <span>
+                {formatNumber(2500)} {t('marketing.calcChatsUnit')}
+              </span>
+              <span>
+                {formatNumber(5000)} {t('marketing.calcChatsUnit')}
+              </span>
             </div>
 
-            <div className="grid gap-4 border-t border-[var(--color-border)] pt-6 sm:grid-cols-3">
+            <div className={`${RESPONSIVE_GRID.plans} border-t border-[var(--color-border)] pt-6`}>
               <StatCard
                 layout="centered"
                 surface="subtle"
                 tone="warning"
                 icon={<Icon name="Clock" size={20} />}
                 value={`${hoursSaved} hrs`}
-                label={t('marketing.calcHoursSavedLabel') || 'Horas ahorradas al mes'}
+                label={t('marketing.calcHoursSavedLabel')}
               />
               <StatCard
                 layout="centered"
@@ -78,15 +81,15 @@ export const RoiCalculator = () => {
                 valueSize="sm"
                 icon={<Icon name="DollarSign" size={20} />}
                 value={formattedSales}
-                label={t('marketing.calcSalesRecoveredLabel') || 'Ventas recuperadas est.'}
+                label={t('marketing.calcSalesRecoveredLabel')}
               />
               <StatCard
                 layout="centered"
                 surface="subtle"
                 tone="primary"
                 icon={<Icon name="Sparkles" size={20} />}
-                value="+85%"
-                label={t('marketing.calcEfficiencyLabel') || 'Eficiencia operativa'}
+                value={t('marketing.calcEfficiencyValue')}
+                label={t('marketing.calcEfficiencyLabel')}
               />
             </div>
 
@@ -101,7 +104,7 @@ export const RoiCalculator = () => {
                 href={`${appUrl}/signup`}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               >
-                {t('marketing.calcCta') || 'Impulsar mi negocio ahora'}
+                {t('marketing.calcCta')}
                 <Icon size={16} name="ArrowRight" className="h-4 w-4" />
               </a>
             </div>
