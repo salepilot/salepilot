@@ -8,10 +8,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sigue el sprint B: C3 y C5 (Claude); O4 y O5 (OpenCode). Abierto: 11 px de desbordamiento en `/catalog` a 1024 px.
+> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sigue el sprint B: C3 y C5 (Claude); O4 y O5 (OpenCode). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** corregir el desbordamiento de `/catalog` a 1024 px; luego sprint B (C3, C5). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** sprint B (C3, C5). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -53,7 +53,7 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
 - ~~Integración (sprint A)~~: integrada el 2026-10-30 (suite 819 en verde).
-- **Catálogo (C1, O1):** el script responsive detecta 11 px de desbordamiento del contenido a 1024 px en `/catalog` (elementos `inline-flex items-center gap-1`); en 360, 640, 768, 1280 y 1536 no hay scroll horizontal. O1 no toca la pantalla.
+- ~~Catálogo a 1024 px~~: resuelto por la auditoría C1 (script en verde).
 - ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero).
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
