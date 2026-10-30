@@ -29,6 +29,9 @@ describe('Feature: Estado del sistema', { timeout: 40_000 }, () => {
     const table = await screen.findByRole('table');
     await waitFor(() => expect(within(table).getAllByText(/^operativo$/i)).toHaveLength(4), { timeout: 25_000 });
     expect(within(table).getByText('Conversaciones')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /todo operativo/i })).toBeInTheDocument();
+    expect(screen.getByText(/4 de 4 servicios respondieron a tiempo/i)).toBeInTheDocument();
+    expect(screen.getByText(/última comprobación:/i)).toBeInTheDocument();
     expect(within(table).getByText('Configuración del bot')).toBeInTheDocument();
     expect(within(table).getAllByText(/ms$/)).toHaveLength(4);
   });
