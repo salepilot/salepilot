@@ -196,6 +196,29 @@ describe('Feature: Orders Expanded Tests', () => {
       expect(screen.getByDisplayValue('ZAP-01')).toBeInTheDocument();
     });
 
+    it('ProductModal asks before discarding typed data and closes straight away when untouched', async () => {
+      const onClose = vi.fn();
+      render(<ProductModal isOpen={true} onClose={onClose} onSave={vi.fn()} categories={[]} collections={[]} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+
+      fireEvent.change(
+        within(screen.getByRole('region', { name: 'Información del producto' })).getByLabelText(/Nombre/),
+        { target: { value: 'Bufanda' } },
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(await screen.findByText(/cambios sin guardar en el producto/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+      expect(screen.queryByText(/cambios sin guardar en el producto/i)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
+      expect(onClose).toHaveBeenCalledTimes(2);
+    });
+
     it('ProductModal validates required fields and saves a valid product', async () => {
       const onClose = vi.fn();
       const onSave = vi.fn();
@@ -228,7 +251,7 @@ describe('Feature: Orders Expanded Tests', () => {
         seoDescription: '',
         optionNames: [],
         variants: [{
-          title: 'Default',
+          title: 'Predeterminada',
           sku: 'BUF-01',
           priceCop: 35000,
           compareAtPriceCop: null,

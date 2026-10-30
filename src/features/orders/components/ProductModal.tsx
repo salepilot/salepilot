@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import type {
-  CatalogCategory,
-  CatalogCollection,
-  CatalogProduct,
-  CatalogProductInput,
-} from '@/shared/api';
+import type { CatalogCategory, CatalogCollection, CatalogProduct, CatalogProductInput } from '@/shared/api';
 import { catalogProductInputSchema } from '@/shared/commerce';
 import { ApiError, withRequestId } from '@/shared/api';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
-import { Button, Checkbox, Dialog, FormField, Icon, Input, Select, Textarea } from '@/shared/ui';
+import {
+  emptyVariant,
+  productFormSchema,
+  slugify,
+  toFormValues,
+  toProductInput,
+  type ProductFormValues,
+} from '../model/productForm';
+import { Button, Checkbox, Dialog, FormField, Icon, IconButton, Input, Select, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
@@ -24,133 +26,6 @@ interface ProductModalProps {
   collections: CatalogCollection[];
 }
 
-interface VariantFormValues {
-  title: string;
-  sku: string;
-  priceCop: number;
-  compareAtPriceCop: string;
-  quantity: number;
-  options: string;
-}
-
-interface ProductFormValues {
-  title: string;
-  slug: string;
-  descriptionHtml: string;
-  status: CatalogProduct['status'];
-  categoryId: string;
-  collectionIds: string[];
-  tags: string;
-  images: string;
-  seoTitle: string;
-  seoDescription: string;
-  optionNames: string;
-  variants: VariantFormValues[];
-  trackInventory: boolean;
-}
-
-const EMPTY_PRODUCT: ProductFormValues = {
-  title: '',
-  slug: '',
-  descriptionHtml: '',
-  status: CATALOG_PRODUCT_STATUS.draft,
-  categoryId: '',
-  collectionIds: [],
-  tags: '',
-  images: '',
-  seoTitle: '',
-  seoDescription: '',
-  optionNames: '',
-  variants: [{ title: 'Default', sku: '', priceCop: 0, compareAtPriceCop: '', quantity: 0, options: '' }],
-  trackInventory: true,
-};
-
-const productFormSchema = z.object({
-  title: z.string().trim().min(2).max(180),
-  slug: z.string().trim().min(2).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  descriptionHtml: z.string().max(20_000),
-  status: z.enum([
-    CATALOG_PRODUCT_STATUS.draft,
-    CATALOG_PRODUCT_STATUS.active,
-    CATALOG_PRODUCT_STATUS.archived,
-  ]),
-  categoryId: z.string(),
-  collectionIds: z.array(z.string()),
-  tags: z.string(),
-  images: z.string(),
-  seoTitle: z.string().max(70),
-  seoDescription: z.string().max(320),
-  optionNames: z.string(),
-  variants: z.array(z.object({
-    title: z.string().trim().min(1).max(100),
-    sku: z.string().max(100),
-    priceCop: z.number().int().min(0),
-    compareAtPriceCop: z.string().regex(/^\d*$/),
-    quantity: z.number().int().min(0),
-    options: z.string(),
-  })).min(1),
-  trackInventory: z.boolean(),
-});
-
-const splitList = (value: string): string[] =>
-  value.split('|').map((item) => item.trim()).filter(Boolean);
-
-const slugify = (value: string): string =>
-  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-const toFormValues = (product?: CatalogProduct): ProductFormValues => {
-  if (!product) return EMPTY_PRODUCT;
-  return {
-    title: product.title,
-    slug: product.slug,
-    descriptionHtml: product.descriptionHtml,
-    status: product.status,
-    categoryId: product.categoryId ?? '',
-    collectionIds: product.collectionIds,
-    tags: product.tags.join(', '),
-    images: product.images.map((image) => `${image.url} | ${image.altText}`).join('\n'),
-    seoTitle: product.seoTitle,
-    seoDescription: product.seoDescription,
-    optionNames: product.optionNames.join('|'),
-    variants: product.variants.map((variant) => ({
-      title: variant.title,
-      sku: variant.sku,
-      priceCop: variant.priceCop,
-      compareAtPriceCop: variant.compareAtPriceCop === null ? '' : String(variant.compareAtPriceCop),
-      quantity: variant.quantity,
-      options: variant.options.join('|'),
-    })),
-    trackInventory: product.trackInventory,
-  };
-};
-
-const toProductInput = (values: ProductFormValues): CatalogProductInput => ({
-  title: values.title.trim(),
-  slug: values.slug.trim(),
-  descriptionHtml: values.descriptionHtml,
-  status: values.status,
-  categoryId: values.categoryId || null,
-  collectionIds: values.collectionIds,
-  tags: splitList(values.tags.replaceAll(',', '|')),
-  images: values.images.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
-    const [url = '', ...altParts] = line.split('|');
-    return { url: url.trim(), altText: altParts.join('|').trim() || values.title.trim() };
-  }),
-  seoTitle: values.seoTitle,
-  seoDescription: values.seoDescription,
-  optionNames: splitList(values.optionNames),
-  variants: values.variants.map((variant) => ({
-    title: variant.title.trim(),
-    sku: variant.sku.trim(),
-    priceCop: variant.priceCop,
-    compareAtPriceCop: variant.compareAtPriceCop === '' ? null : Number(variant.compareAtPriceCop),
-    quantity: variant.quantity,
-    options: splitList(variant.options),
-  })),
-  trackInventory: values.trackInventory,
-});
-
 export const ProductModal = ({
   isOpen,
   onClose,
@@ -162,17 +37,19 @@ export const ProductModal = ({
   const { t } = useTranslation();
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const [saveError, setSaveError] = useState('');
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const {
     register,
     handleSubmit,
     setValue,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
-    defaultValues: toFormValues(product),
+    defaultValues: toFormValues(t('catalog.defaultVariantTitle'), product),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'variants' });
+  const hasSeoContent = Boolean(product?.seoTitle || product?.seoDescription);
   const titleField = register('title');
   const slugField = register('slug');
 
@@ -192,17 +69,24 @@ export const ProductModal = ({
     }
   });
 
+  const handleClose = () => {
+    if (isDirty && !confirmingDiscard) {
+      setConfirmingDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
     <Dialog
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
+      dismissible={false}
       title={product ? t('catalog.modalEditTitle') : t('catalog.modalAddTitle')}
       description={t('catalog.editorDescription')}
       maxWidth="full"
     >
       <form onSubmit={submit} noValidate className="space-y-6">
-        {saveError && <p role="alert" className="text-sm text-[var(--color-danger)]">{saveError}</p>}
-
         <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.productDetails')}>
           <FormField label={t('catalog.name')} error={errors.title ? t('catalog.validationTitle') : undefined} required>
             <Input
@@ -250,7 +134,7 @@ export const ProductModal = ({
           <FormField label={t('catalog.images')} hint={t('catalog.imagesHint')}>
             <Textarea {...register('images')} rows={3} />
           </FormField>
-          <fieldset className="space-y-2 md:col-span-2">
+          <fieldset className="space-y-2 sm:col-span-2">
             <legend className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.collections')}</legend>
             <div className="flex flex-wrap gap-3">
               {collections.map((collection) => (
@@ -267,7 +151,7 @@ export const ProductModal = ({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => append({ title: '', sku: '', priceCop: 0, compareAtPriceCop: '', quantity: 0, options: '' })}
+              onClick={() => append(emptyVariant())}
             >
               <Icon name="Plus" size={16} /> {t('catalog.addVariant')}
             </Button>
@@ -300,32 +184,69 @@ export const ProductModal = ({
                 <Input {...register(`variants.${index}.options`)} />
               </FormField>
               {fields.length > 1 && (
-                <div className="flex items-end">
-                  <Button type="button" variant="danger" size="sm" onClick={() => remove(index)}>
-                    <Icon name="Trash2" size={16} /> {t('catalog.removeVariant')}
-                  </Button>
+                <div className="flex items-end justify-end sm:col-span-2">
+                  <IconButton
+                    type="button"
+                    variant="danger"
+                    aria-label={t('catalog.removeVariantNamed', { number: index + 1 })}
+                    onClick={() => remove(index)}
+                  >
+                    <Icon name="Trash2" size={16} />
+                  </IconButton>
                 </div>
               )}
             </fieldset>
           ))}
         </section>
 
-        <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.searchPreview')}>
-          <FormField label={t('catalog.seoTitle')} hint={t('catalog.characterCount', { count: 70 })}>
-            <Input maxLength={70} {...register('seoTitle')} />
-          </FormField>
-          <FormField label={t('catalog.seoDescription')} hint={t('catalog.characterCount', { count: 320 })}>
-            <Textarea {...register('seoDescription')} maxLength={320} rows={3} />
-          </FormField>
-        </section>
+        <details open={hasSeoContent} className="group rounded-xl border border-[var(--color-border)] p-4">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--color-text)]">
+            <Icon name="ChevronRight" size={16} className="transition-transform group-open:rotate-90" />
+            {t('catalog.searchPreview')}
+            <span className="font-normal text-[var(--color-text-muted)]">{t('catalog.optional')}</span>
+          </summary>
+          <div className={`${RESPONSIVE_GRID.form} pt-3`}>
+            <FormField label={t('catalog.seoTitle')} hint={t('catalog.characterCount', { count: 70 })}>
+              <Input maxLength={70} {...register('seoTitle')} />
+            </FormField>
+            <FormField label={t('catalog.seoDescription')} hint={t('catalog.characterCount', { count: 320 })}>
+              <Textarea {...register('seoDescription')} maxLength={320} rows={3} />
+            </FormField>
+          </div>
+        </details>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-[var(--color-border)] pt-4 sm:flex-row">
-          <Button type="submit" variant="primary" isLoading={isSubmitting} className="sm:flex-1">
-            {t('catalog.save')}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting} className="sm:flex-1">
-            {t('catalog.cancel')}
-          </Button>
+        <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+          {saveError && (
+            <p role="alert" className="flex items-start gap-2 text-sm text-[var(--color-danger)]">
+              <Icon name="TriangleAlert" size={16} className="mt-0.5 shrink-0" />
+              <span>{saveError}</span>
+            </p>
+          )}
+          {confirmingDiscard && (
+            <div role="alert" className="flex flex-col gap-3 rounded-xl bg-[var(--color-warning-bg)] p-3 text-sm text-[var(--color-warning-text)]">
+              <span className="font-medium">{t('catalog.discardMessage')}</span>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={onClose}>
+                  <Icon name="Undo2" size={14} />
+                  <span>{t('catalog.discardConfirm')}</span>
+                </Button>
+                <Button type="button" variant="primary" size="sm" onClick={() => setConfirmingDiscard(false)}>
+                  <Icon name="Pencil" size={14} />
+                  <span>{t('catalog.discardKeep')}</span>
+                </Button>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button type="submit" variant="primary" isLoading={isSubmitting} className="sm:flex-1">
+              <Icon name="Save" size={16} />
+              <span>{t('catalog.save')}</span>
+            </Button>
+            <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting} className="sm:flex-1">
+              <Icon name="X" size={16} />
+              <span>{t('catalog.cancel')}</span>
+            </Button>
+          </div>
         </div>
       </form>
     </Dialog>
