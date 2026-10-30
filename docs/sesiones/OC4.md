@@ -7,7 +7,6 @@
 
 ## Qué se hizo
 - La duplicación de `OnboardingPage` y el redirect muerto de `SignupPage` desaparecen. El flujo de registro conserva código, captcha y términos; no se toca login ni el envío de códigos (tarea C4).
-
 ## Archivos clave
 - `src/app/App.tsx`, `src/app/pages/index.ts`; `src/features/auth/pages/Register.tsx`, `components/SignupDetailsStep.tsx`; `src/features/onboarding/pages/{OnboardingPage,WelcomePage}.tsx`; `src/shared/i18n/locales/es-CO.ts`; `src/test/onboarding-audit.test.tsx`.
 
