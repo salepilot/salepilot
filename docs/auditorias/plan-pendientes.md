@@ -8,10 +8,10 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B integrado (C3, O4, O5); queda C5 (Mi tienda). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
+> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Sprint A integrado (C1, C2, O1–O3). Sprint B integrado (C3, O4, O5); Mi tienda pasa a OpenCode (O8, antes C5). Verificación a 6 anchos del panel (`e2e/responsive-panel.spec.ts`) en verde sobre el HEAD integrado.
 > **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
-> **Siguiente paso:** C5 (Mi tienda). Abiertas: textos legales con «14 días» (los aporta la gente) y ruta de `OfflinePage` (decidir). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
+> **Siguiente paso:** OpenCode hace O8 (Mi tienda); Claude integra cuando avise y sigue con C4 (Acceso, sprint C) si se le pide. Abiertas: textos legales con «14 días» (los aporta la gente) y ruta de `OfflinePage` (decidir). OpenCode debe rebasar/mergear la rama base antes de seguir. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
 
@@ -40,7 +40,7 @@ Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git wor
 | O2 | OpenCode | A | Equipo y permisos; Salud de la app. Antes, revisar qué ya cambió en `features/team` | `features/team/**`, `features/health/**` |
 | O3 | OpenCode | A | Registro, bienvenida y onboarding (resolver los dos `OnboardingPage`) | `features/onboarding/**`, `app/pages/SignupPage.tsx`, `app/pages/OnboardingPage.tsx` |
 | C3 | Claude | B | **Hecha (sesión 30).** Carrito, checkout, resultado y confirmación; ficha de producto (dinero, legal, idempotencia) | `features/storefront/pages/{Cart,Checkout,CheckoutResult,OrderConfirmation,ProductDetail}Page.tsx` |
-| C5 | Claude | B | Mi tienda (requisitos legales para publicar) | `features/store-settings/**` |
+| O8 (antes C5) | OpenCode | B | Mi tienda (requisitos legales para publicar). Reasignada el 2026-10-30 | `features/store-settings/**` |
 | O4 | OpenCode | B | Inicio, categoría, búsqueda y políticas de la tienda | `features/storefront/pages/{StorefrontHome,CategoryPage,SearchPage,LegalPolicyPage}.tsx` |
 | O5 | OpenCode | B | Legal, 403, 404 y sin conexión | `app/pages/{LegalDocumentPage,ForbiddenPage,NotFoundPage,OfflinePage}.tsx` |
 | C4 | Claude | C | Acceso: login, registro, olvido, reinicio, métodos y retorno (token en memoria, seguridad) | `features/auth/**` |
