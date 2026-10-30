@@ -15,6 +15,8 @@ import { isSameDay } from 'date-fns';
 
 const CLOCK_TICK_MS = 60_000;
 const BOTTOM_THRESHOLD_PX = 50;
+/** Retardo antes de anunciar mensajes: al abrir, el historial no debe leerse entero. */
+const LIVE_REGION_DELAY_MS = 1200;
 
 interface ChatViewProps {
   conversation: ConversationViewModel;
@@ -78,7 +80,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
   const [now, setNow] = useState(() => Date.now());
+  const [announceMessages, setAnnounceMessages] = useState(false);
   const lastMessageId = messages.length > 0 ? messages[messages.length - 1]?.id : null;
+
+  // La lista se anuncia solo después de montar: el historial completo no debe leerse al abrir.
+  useEffect(() => {
+    const timer = setTimeout(() => setAnnounceMessages(true), LIVE_REGION_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Pasa el tiempo aunque no lleguen mensajes: así el aviso de la ventana aparece solo.
   useEffect(() => {
@@ -179,7 +188,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 lg:p-6 flex flex-col"
         role="log"
-        aria-live="polite"
+        aria-live={announceMessages ? 'polite' : 'off'}
+        aria-relevant="additions"
         aria-label={t('conversations.messages.logLabel')}
       >
         {isLoadingMessages ? (

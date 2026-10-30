@@ -73,6 +73,9 @@ export const ContactPanel: React.FC<ContactPanelProps> = ({ conversation }) => {
             <Icon name="ShoppingBag" size={14} />
             <span>{t('conversations.contactPanel.viewOrders')}</span>
           </LinkButton>
+          <p className="text-[11px] leading-snug text-[var(--color-text-muted)]">
+            {t('conversations.contactPanel.viewOrdersHint')}
+          </p>
         </div>
       </div>
     </aside>

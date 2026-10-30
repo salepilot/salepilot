@@ -57,6 +57,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onLoadMore,
 }) => {
   const { t } = useTranslation();
+  const hasFilters = Boolean(searchTerm) || statusFilter !== 'all' || unreplied || view !== 'all';
 
   return (
     <section aria-label={t('conversations.list.label')} className="flex h-full w-full flex-col overflow-hidden border-r border-[var(--color-border)] bg-[var(--color-surface)] lg:w-80 xl:w-96">
@@ -104,17 +105,13 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         ) : conversations.length === 0 ? (
           <EmptyState
             className="m-4 border-solid"
-            icon={<Icon name="MessageSquare" size={24} />}
+            icon={<Icon name={hasFilters ? 'SearchX' : 'MessageSquare'} size={24} />}
             headingLevel="h2"
-            title={t('conversations.empty.title')}
-            description={t('conversations.empty.description')}
-            {...(canCreateLead
-              ? {
-                  actionLabel: t('conversations.new_lead'),
-                  actionIcon: <Icon name="Plus" size={14} />,
-                  onAction: onNewLeadClick,
-                }
-              : {})}
+            title={hasFilters ? t('conversations.empty.noResultsTitle') : t('conversations.empty.title')}
+            description={hasFilters ? t('conversations.empty.description') : t('conversations.empty.noChatsDesc')}
+            actionLabel={hasFilters ? t('conversations.filters.clear') : canCreateLead ? t('conversations.new_lead') : undefined}
+            actionIcon={<Icon name={hasFilters ? 'FunnelX' : 'Plus'} size={14} />}
+            onAction={hasFilters ? onClearFilters : canCreateLead ? onNewLeadClick : undefined}
           />
         ) : (
           <>

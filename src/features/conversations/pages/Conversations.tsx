@@ -2,15 +2,16 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useBackNavigation } from '@/shared/navigation';
-import { useUrlFilters } from '@/app/hooks/useUrlFilters';
+import { useUrlFilters, QUERY_PARAM } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
+import { useMediaQuery } from '@/shared/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { withRequestId } from '@/shared/api/errors';
 import { Sheet, Dialog, Button, ErrorState, useToast, Icon } from '@/shared/ui';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { can } from '@/shared/permissions';
 import { ConversationDetailSkeleton, ConversationList, ChatView, ContactPanel, NewLeadModal } from '../components';
+import { useFitViewportHeight } from '../hooks';
 import { useConversationsList, useConversation, useConversationMessages } from '../api/useConversations';
 import { useSendMessage, useTakeConversation, useReleaseConversation, useCloseConversation } from '../api/useConversationMutations';
 import { useCreateLead } from '../api/useCreateLead';
@@ -25,12 +26,10 @@ import {
   parseConversationView,
   ACTIVE_PARAM,
   UNASSIGNED_ASSIGNEE,
+  PANEL_PARAM,
+  PANEL_STATES,
 } from '../api/conversations.constants';
 import { useAssignConversation, useConversationAssignees } from '../api/useConversationMutations';
-
-const CONTACT_PANEL_STATES = ['open', 'closed'] as const;
-const DESKTOP_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.desktop';
-const MOBILE_CONTACT_PANEL_STORAGE_KEY = 'salepilot.ui.conversations.contact-panel.mobile';
 
 export const Conversations = () => {
   const { id } = useParams<{ id: string }>();
@@ -52,20 +51,17 @@ export const Conversations = () => {
   const unreplied = getParam(UNREPLIED_PARAM) === 'true';
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
 
-  const [desktopPanelState, setDesktopPanelState] = usePersistentSelection(
-    DESKTOP_CONTACT_PANEL_STORAGE_KEY,
-    CONTACT_PANEL_STATES,
-    'open',
-  );
-  const [mobilePanelState, setMobilePanelState] = usePersistentSelection(
-    MOBILE_CONTACT_PANEL_STORAGE_KEY,
-    CONTACT_PANEL_STATES,
-    'closed',
-  );
-  const desktopPanelOpen = desktopPanelState === 'open';
-  const mobilePanelOpen = mobilePanelState === 'open';
   const [showNewLeadModal, setShowNewLeadModal] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitViewportHeight(pageRef);
+
+  /**
+   * La ficha vive en la dirección (`?panel=open|closed`). Sin parámetro, se abre en pantallas
+   * donde cabe en línea y se mantiene cerrada en móvil.
+   */
+  const panelParam = getParam(PANEL_PARAM);
+  const panelOpen = panelParam ? panelParam === PANEL_STATES.open : isWideDesktop;
 
   const listQuery = useConversationsList(
     {
@@ -131,15 +127,16 @@ export const Conversations = () => {
   };
 
   const togglePanel = () => {
-    if (isWideDesktop) setDesktopPanelState(desktopPanelOpen ? 'closed' : 'open');
-    else setMobilePanelState(mobilePanelOpen ? 'closed' : 'open');
+    setParam(PANEL_PARAM, panelOpen ? PANEL_STATES.closed : PANEL_STATES.open);
   };
-  const panelOpen = isWideDesktop ? desktopPanelOpen : mobilePanelOpen;
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
   const activeConversation = detailQuery.data;
 
   return (
-    <div className="flex h-[calc(100dvh-16rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row">
+    <div
+      ref={pageRef}
+      className="flex h-[calc(100dvh-16rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)] lg:flex-row"
+    >
       <div className={`h-full w-full min-w-0 lg:w-auto lg:shrink-0 ${id ? 'hidden lg:block' : 'block'}`}>
         <ConversationList
           conversations={allConversations}
@@ -158,11 +155,14 @@ export const Conversations = () => {
           onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
           unreplied={unreplied}
           onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
-          onClearFilters={() => setMultipleParams({
-            [STATUS_PARAM]: null,
-            [SORT_PARAM]: null,
-            [UNREPLIED_PARAM]: null,
-          })}
+          onClearFilters={() => {
+            setMultipleParams({
+              [STATUS_PARAM]: null,
+              [SORT_PARAM]: null,
+              [UNREPLIED_PARAM]: null,
+              [QUERY_PARAM]: null,
+            });
+          }}
           onNewLeadClick={() => setShowNewLeadModal(true)}
           canCreateLead={canCreateLead}
           hasNextPage={Boolean(listQuery.hasNextPage)}
@@ -207,10 +207,10 @@ export const Conversations = () => {
             onBack={() => goBack(`${CONVERSATIONS_PATH}${search}`)}
             onToggleContactPanel={togglePanel}
             showContactPanel={panelOpen}
-            compactBanner={isWideDesktop && desktopPanelOpen}
+            compactBanner={isWideDesktop && panelOpen}
           />
         ) : id && detailQuery.isLoading ? (
-          <ConversationDetailSkeleton showContactPanel={isWideDesktop && desktopPanelOpen} />
+          <ConversationDetailSkeleton showContactPanel={isWideDesktop && panelOpen} />
         ) : id ? (
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <ErrorState error={detailQuery.error} title={t('conversations.detail.loadError')} message={t('conversations.detail.loadErrorDesc')} onRetry={() => void detailQuery.refetch()} />
@@ -230,14 +230,19 @@ export const Conversations = () => {
         )}
       </div>
 
-      {id && activeConversation && isWideDesktop && desktopPanelOpen && (
+      {id && activeConversation && isWideDesktop && panelOpen && (
         <div className="h-full border-l border-[var(--color-border)]">
           <ContactPanel conversation={activeConversation} />
         </div>
       )}
 
       {id && activeConversation && !isWideDesktop && (
-        <Sheet isOpen={mobilePanelOpen} onClose={() => setMobilePanelState('closed')} title={t('conversations.contactPanel.title')} position="right">
+        <Sheet
+          isOpen={panelOpen}
+          onClose={() => setParam(PANEL_PARAM, PANEL_STATES.closed)}
+          title={t('conversations.contactPanel.title')}
+          position="right"
+        >
           <ContactPanel conversation={activeConversation} />
         </Sheet>
       )}

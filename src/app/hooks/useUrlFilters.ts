@@ -4,6 +4,9 @@ import { useSearchParams } from 'react-router-dom';
 /** Nombres de los parámetros de URL (identificadores, no texto visible). */
 const URL_PARAMS = { page: 'page', limit: 'limit', query: 'q' } as const;
 
+/** Parámetro de búsqueda compartido (la bandeja lo limpia junto con sus filtros). */
+export const QUERY_PARAM = URL_PARAMS.query;
+
 export interface UrlFiltersOptions {
   defaultPage?: number;
   defaultLimit?: number;

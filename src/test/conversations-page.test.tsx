@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -24,11 +24,17 @@ vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }))
 
 type Message = components['schemas']['Message'];
 
+const LocationProbe = () => {
+  const location = useLocation();
+  return <span data-testid="location-search">{location.search}</span>;
+};
+
 const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <ToastProvider>
         <MemoryRouter initialEntries={[path]}>
+          <LocationProbe />
           <Routes>
             <Route path="/conversations" element={<Conversations />} />
             <Route path="/conversations/:id" element={<Conversations />} />
@@ -140,6 +146,24 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(
         await screen.findByRole('button', { name: /abrir la conversación con laura gómez, 1 sin leer/i }),
       ).toBeInTheDocument();
+    });
+
+    it('offers to create a lead when the inbox is empty', async () => {
+      server.use(http.get('/api/v1/conversations', () => HttpResponse.json({ items: [], nextCursor: null })));
+      renderAt('/conversations');
+
+      expect(await screen.findByRole('heading', { level: 2, name: /sin conversaciones/i })).toBeInTheDocument();
+      fireEvent.click(screen.getAllByRole('button', { name: /nuevo lead/i }).at(-1)!);
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('offers to clear the filters when the search returns nothing', async () => {
+      server.use(http.get('/api/v1/conversations', () => HttpResponse.json({ items: [], nextCursor: null })));
+      renderAt('/conversations?q=zzz');
+
+      expect(await screen.findByRole('heading', { level: 2, name: /sin resultados/i })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /limpiar/i }));
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent('q=zzz');
     });
 
     it('shows the error with request id and retries', async () => {
@@ -303,6 +327,13 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       renderAt('/conversations/conv_nope');
       expect(await screen.findByText(/no pudimos abrir esta conversación/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /volver a la lista/i })).toBeInTheDocument();
+    });
+
+    it('stores the contact panel state in the address instead of browser storage', async () => {
+      renderAt(`/conversations/${MINE}`);
+      fireEvent.click(await screen.findByRole('button', { name: /información del contacto/i }));
+      expect(screen.getByTestId('location-search')).toHaveTextContent('panel=open');
+      expect(Object.keys(localStorage).some((key) => key.includes('conversations.contact-panel'))).toBe(false);
     });
 
     it('has no detectable accessibility violations in the chat', async () => {

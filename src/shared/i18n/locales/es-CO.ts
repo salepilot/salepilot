@@ -526,6 +526,8 @@ export const esCO = {
     empty: {
       title: 'Sin conversaciones',
       description: 'No encontramos chats que coincidan con tus filtros.',
+      noResultsTitle: 'Sin resultados',
+      noChatsDesc: 'Cuando alguien te escriba, su conversación aparecerá aquí.',
     },
     messages: {
       incoming: 'Último mensaje del cliente',
@@ -597,6 +599,7 @@ export const esCO = {
       noTags: 'Sin etiquetas',
       viewContact: 'Ver contacto',
       viewOrders: 'Ver pedidos',
+      viewOrdersHint: 'La búsqueda se hace por nombre: pueden aparecer pedidos de otras personas con el mismo nombre.',
       close: 'Cerrar información del contacto',
     },
     composer: {

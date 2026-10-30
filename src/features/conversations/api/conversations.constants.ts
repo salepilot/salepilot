@@ -43,6 +43,9 @@ export const STATUS_PARAM = 'status';
 export const VIEW_PARAM = 'view';
 export const SORT_PARAM = 'sort';
 export const UNREPLIED_PARAM = 'unreplied';
+/** La ficha del contacto abierta o cerrada vive en la dirección (compartible, sin almacenamiento). */
+export const PANEL_PARAM = 'panel';
+export const PANEL_STATES = { open: 'open', closed: 'closed' } as const;
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned'] as const;
 export type ConversationView = (typeof CONVERSATION_VIEWS)[number];
 
