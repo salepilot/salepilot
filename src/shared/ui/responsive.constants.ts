@@ -1,0 +1,38 @@
+/**
+ * Estrategia responsive única del panel y la tienda (mobile first).
+ * Debe coincidir con los tokens `--breakpoint-*` declarados en `src/index.css`:
+ * base < 640 px · sm 640 px · md 768 px · lg 1024 px · xl 1280 px · 2xl 1536 px.
+ */
+export const RESPONSIVE_BREAKPOINTS = {
+  sm: '40rem',
+  md: '48rem',
+  lg: '64rem',
+  xl: '80rem',
+  '2xl': '96rem',
+} as const;
+
+/** La navegación lateral del panel y la de la tienda se despliegan desde lg. */
+export const DESKTOP_NAV_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg})`;
+/** Los filtros laterales reemplazan a la hoja desplegable desde lg. */
+export const DESKTOP_FILTERS_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.lg})`;
+
+/** Contenedor común de todas las superficies: 360 px fluidos hasta 1280 px. */
+export const APP_CONTAINER_CLASSES =
+  'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
+
+/**
+ * Rejillas semánticas. Se elige una según la densidad del contenido:
+ * - `catalog`: catálogos de productos/tarjetas visuales, escala completa 1→5.
+ * - `entity`: listados de pedidos, contactos, canales o equipos, 1→4.
+ * - `metrics`: indicadores del dashboard, 1→4→5.
+ * - `plans`: planes y comparativas de 2 a 3 columnas.
+ * - `form`: campos y requisitos, 1→2.
+ */
+export const RESPONSIVE_GRID = {
+  catalog:
+    'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5',
+  entity: 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4',
+  metrics: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5',
+  plans: 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',
+  form: 'grid grid-cols-1 gap-4 sm:grid-cols-2',
+} as const;

@@ -16,6 +16,7 @@ import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { ProductSpecifications } from '@/shared/ui/commerce/molecules/ProductSpecifications';
 import { AvailabilityBadge } from '@/shared/ui/commerce/atoms/AvailabilityBadge';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
 import { ProductCard } from '@/shared/ui/commerce/organisms/ProductCard';
 import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
@@ -191,7 +192,7 @@ export const ProductDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-10 animate-pulse" aria-busy="true">
+      <div className="space-y-10 animate-pulse" aria-busy="true">
         <Skeleton className="h-6 w-48 rounded-lg" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           <Skeleton className="aspect-square w-full rounded-2xl" />
@@ -251,7 +252,7 @@ export const ProductDetailPage: React.FC = () => {
   const totalCartItemsCount = cart?.lines?.reduce((acc, item) => acc + item.quantity, 0) || 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
+    <div className="space-y-10">
       {productLd && <JsonLd data={productLd} />}
       {/* Breadcrumbs */}
       <Breadcrumbs
@@ -350,7 +351,7 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]">
+            <div className="grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)] sm:grid-cols-2 lg:grid-cols-3">
               {policyBadges.map(({ Icon, title, text }) => (
                 <PolicyHighlight
                   key={title}
@@ -395,7 +396,7 @@ export const ProductDetailPage: React.FC = () => {
       {relatedProducts.length > 0 && (
         <div className="border-t pt-10 space-y-6">
           <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className={RESPONSIVE_GRID.catalog}>
             {relatedProducts.map((relProd) => (
               <ProductCard key={relProd.id} product={relProd} />
             ))}

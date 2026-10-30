@@ -71,6 +71,13 @@ describe('DesktopSidebar', () => {
     expect(sidebar).not.toHaveClass('h-[100dvh]');
   });
 
+  it('se muestra solo desde el breakpoint de escritorio (lg)', () => {
+    renderSidebar();
+
+    const sidebar = screen.getByRole('complementary');
+    expect(sidebar).toHaveClass('hidden', 'lg:flex');
+  });
+
   it('moves the collapse control into the brand header', () => {
     renderSidebar();
 

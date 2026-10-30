@@ -53,6 +53,6 @@ describe('page-specific loading skeletons', () => {
   it('keeps the generic internal layout skeleton available for panel routes', () => {
     const { container } = render(<InternalPageSkeleton />);
 
-    expect(container.querySelector('.max-w-5xl')).not.toBeNull();
+    expect(container.querySelector('.max-w-7xl')).not.toBeNull();
   });
 });

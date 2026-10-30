@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, LayoutGrid, List } from 'lucide-react';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { orderKeys } from '../api/queryKeys';
 import { useOrdersList } from '../api/useOrders';
@@ -70,7 +71,7 @@ export const Orders: React.FC = () => {
           {allOrders.length} {t(allOrders.length === 1 ? 'orders.found_one' : 'orders.found_other')}
         </span>
 
-        <div role="group" aria-label={t('catalog.viewMode')} className="hidden sm:flex items-center gap-1">
+        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
           <Button
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             size="sm"
@@ -107,19 +108,19 @@ export const Orders: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          <div className="block sm:hidden space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:hidden">
             {allOrders.map((order) => (
               <OrderCard key={order.id} order={order} onSelect={openOrder} />
             ))}
           </div>
 
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             {viewMode === 'table' ? (
               <Card className="p-0 overflow-x-auto">
                 <OrderTable orders={allOrders} onSelectOrder={openOrder} />
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className={RESPONSIVE_GRID.entity}>
                 {allOrders.map((order) => (
                   <OrderCard key={order.id} order={order} onSelect={openOrder} />
                 ))}

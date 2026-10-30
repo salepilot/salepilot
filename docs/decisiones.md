@@ -30,6 +30,32 @@ Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesion
 | **Accesibilidad rigurosa (WCAG 2.2 AA)** | Todo botón o elemento interactivo de solo icono exige etiqueta accesible (`aria-label`, `title` accesible o tooltip descriptivo con textos del catálogo i18n), contraste conforme a norma y área táctil mínima de 44×44 px (`IconButton` de `shared/ui`). En acciones destructivas o críticas se preserva confirmación o texto explícito. |
 | **Estandarización en Design System** | Uso coherente de los átomos y moléculas de `shared/ui` (`IconButton`, `Badge`, `Card`, navegación, etc.) sin iconos heterogéneos ni estilos dispersos en las features. |
 
+## 1C. Estrategia responsive global (panel y tienda)
+
+Mobile first desde 360 px. Los cinco rangos usan exclusivamente los prefijos estándar de Tailwind, declarados como tokens en `src/index.css` (`@theme`) y espejados en `src/shared/ui/responsive.constants.ts`. No se inventan breakpoints por pantalla.
+
+| Rango | Prefijo | Comportamiento base |
+|---|---|---|
+| < 640 px | base | 1 columna; navegación colapsada; acciones apiladas; áreas táctiles de 44×44 px |
+| 640–767 px | `sm:` | 2 columnas en formularios y tarjetas; navegación sigue colapsada |
+| 768–1023 px | `md:` | 3 columnas en catálogos y listados; las tablas de datos reemplazan a las tarjetas |
+| 1024–1279 px | `lg:` | shell de escritorio: barra lateral, header completo, filtros laterales y 4 columnas de catálogo |
+| ≥ 1280 px | `xl:` / `2xl:` | contenedor `max-w-7xl`; en `2xl` hasta 5 columnas de catálogo y 4 de listados densos |
+
+**Recetas de rejilla (`RESPONSIVE_GRID`).** Se elige según la densidad; no todas las pantallas usan cinco columnas:
+
+| Receta | Escala | Uso |
+|---|---|---|
+| `catalog` | 1 → 2 → 3 → 4 → 5 | productos de tienda, catálogo del panel y relacionados |
+| `entity` | 1 → 2 → 3 → 4 | pedidos, contactos, canales, integraciones y equipos |
+| `metrics` | 1 → 2 → 4 → 5 | KPIs y resúmenes del dashboard |
+| `plans` | 1 → 2 → 3 | planes y comparativas de facturación |
+| `form` | 1 → 2 | campos, requisitos y formularios |
+
+**Shell y navegación.** El panel usa barra inferior + hoja «Más» por debajo de `lg` y barra lateral desde `lg`; la tienda usa menú colapsado + hoja lateral por debajo de `lg` y barra de categorías desde `lg`. Los filtros laterales se reemplazan por una hoja desplegable por debajo de `lg`. Todos los contenedores de listados y catálogos usan `APP_CONTAINER_CLASSES` (`max-w-7xl`, padding 4/6/8). Las pantallas de lectura o ajustes pueden limitarse a `max-w-5xl`/`6xl` para conservar la medida de línea, sin cambiar los breakpoints.
+
+**Verificación.** Toda pantalla debe revisarse a 360, 640, 768, 1024, 1280 y 1536 px; la prueba `e2e/storefront-responsive.spec.ts` cubre la tienda y las pruebas de `src/test` cubren los componentes compartidos.
+
 ## 2. Librerías
 
 | Área | Hoy en el front | Se conserva / se adopta la de la guía | Motivo |
@@ -254,3 +280,4 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 | 2026-10-29 | Herramientas | Se usa Node con npm (y `npx`) como gestor de paquetes; ya no pnpm. Sustituye la decisión del 2026-10-27 (Sesión 17). Los registros de las sesiones 12F a 19 conservan los comandos `pnpm` como historial | Decisión del equipo; `CLAUDE.md` y las guías vivas ya usan npm. Falta generar `package-lock.json` y retirar `pnpm-workspace.yaml` si existe. |
 | 2026-10-29 | Mocks | El panel de desarrollo se amplía con pestañas (Red, Escenarios, Datos, Registro, Sesión y Entorno), presets, overrides con código/demora y un registro en vivo de MSW en memoria (100 entradas, sin cuerpos) alimentado por sus eventos de ciclo de vida. El diagnóstico copiable excluye `storeSettings` y no se persiste nada nuevo: sigue valiendo solo `sessionStorage` para la configuración de escenarios | Acelera la verificación de estados de la plantilla de calidad y conserva la regla de no guardar datos de personas ni tokens; el panel sigue existiendo solo con MSW activo en modo desarrollo. |
 | 2026-10-29 | Diseño / UI | Diseño basado en iconografía funcional y UI orientada a iconos como estándar global en panel y tienda | Principio rector transversal de Clean UI y minimalismo funcional en todas las páginas de la app, reduciendo sobrecarga cognitiva y ruido visual, y optimizando la ergonomía de acción e interacción, cumpliendo WCAG 2.2 AA. |
+| 2026-10-29 | Diseño / UI | Estrategia responsive global única (sección 1C): breakpoints Tailwind `sm` 640, `md` 768, `lg` 1024, `xl` 1280 y `2xl` 1536; navegación colapsada hasta `lg`; contenedor `max-w-7xl`; recetas `catalog`, `entity`, `metrics`, `plans` y `form` en `shared/ui/responsive.constants.ts` | Evitar breakpoints y anchos improvisados por pantalla, garantizar el mismo comportamiento en panel y tienda y hacer verificable la adaptación a los cinco rangos de dispositivo. |

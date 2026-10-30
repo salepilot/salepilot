@@ -203,7 +203,7 @@ export const ProductModal = ({
       <form onSubmit={submit} noValidate className="space-y-6">
         {saveError && <p role="alert" className="text-sm text-[var(--color-danger)]">{saveError}</p>}
 
-        <section className="grid gap-4 md:grid-cols-2" aria-label={t('catalog.productDetails')}>
+        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.productDetails')}>
           <FormField label={t('catalog.name')} error={errors.title ? t('catalog.validationTitle') : undefined} required>
             <Input
               autoComplete="off"
@@ -253,7 +253,7 @@ export const ProductModal = ({
           />
         </FormField>
 
-        <section className="grid gap-4 md:grid-cols-2" aria-label={t('catalog.organizeProduct')}>
+        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.organizeProduct')}>
           <FormField label={t('catalog.tags')} hint={t('catalog.tagsHint')}>
             <Input {...register('tags')} />
           </FormField>
@@ -330,7 +330,7 @@ export const ProductModal = ({
           ))}
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2" aria-label={t('catalog.searchPreview')}>
+        <section className="grid gap-4 sm:grid-cols-2" aria-label={t('catalog.searchPreview')}>
           <FormField label={t('catalog.seoTitle')} hint={t('catalog.characterCount', { count: 70 })}>
             <Input maxLength={70} {...register('seoTitle')} />
           </FormField>

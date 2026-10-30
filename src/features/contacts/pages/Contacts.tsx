@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, LayoutGrid, List } from 'lucide-react';
 import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
@@ -54,7 +55,7 @@ export const Contacts: React.FC = () => {
           {allContacts.length} {t(allContacts.length === 1 ? 'contacts.found_one' : 'contacts.found_other')}
         </span>
 
-        <div role="group" aria-label={t('catalog.viewMode')} className="hidden sm:flex items-center gap-1">
+        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
           <Button
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             size="sm"
@@ -91,7 +92,7 @@ export const Contacts: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          <ul className="block sm:hidden space-y-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:hidden">
             {allContacts.map((contact) => (
               <li key={contact.id}>
                 <ContactCard contact={contact} />
@@ -99,13 +100,13 @@ export const Contacts: React.FC = () => {
             ))}
           </ul>
 
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             {viewMode === 'table' ? (
               <Card className="p-0 overflow-x-auto">
                 <ContactTable contacts={allContacts} />
               </Card>
             ) : (
-              <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <ul className={RESPONSIVE_GRID.entity}>
                 {allContacts.map((contact) => (
                   <li key={contact.id}>
                     <ContactCard contact={contact} />

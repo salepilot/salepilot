@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 import {
@@ -198,8 +199,8 @@ export const Catalog = () => {
       <div className="space-y-6 pb-20">
         <div className="space-y-2"><Skeleton width="14rem" height="2rem" /><Skeleton width="22rem" height="1rem" /></div>
         <Skeleton height="5rem" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} height="10rem" />)}
+        <div className={RESPONSIVE_GRID.catalog}>
+          {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="10rem" />)}
         </div>
       </div>
     );
@@ -314,7 +315,7 @@ export const Catalog = () => {
       )}
 
       <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4" aria-label={t('catalog.filters')}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             type="search"
             aria-label={t('catalog.searchLabel')}
@@ -388,7 +389,7 @@ export const Catalog = () => {
             : {})}
         />
       ) : viewMode === 'cards' ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={RESPONSIVE_GRID.catalog}>
           {products.map((product) => (
             <Card key={product.id} className="flex flex-col justify-between p-5">
               <div>

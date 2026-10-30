@@ -6,7 +6,7 @@ import { StoreLogo } from '../atoms/StoreLogo';
 import { CartIndicator } from '../molecules/CartIndicator';
 import { SearchBox } from '../molecules/SearchBox';
 import { CategoryMenu } from './CategoryMenu';
-import { DESKTOP_NAV_MEDIA_QUERY } from '../responsive.constants';
+import { APP_CONTAINER_CLASSES, DESKTOP_NAV_MEDIA_QUERY } from '../../responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 
 export interface StoreHeaderCategory {
@@ -85,7 +85,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
         </div>
       )}
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className={APP_CONTAINER_CLASSES}>
         <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-3 sm:py-4 md:flex-nowrap md:gap-4 xl:gap-6">
           <button
             type="button"
@@ -128,7 +128,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
 
       {/* Header completo de e-commerce: navegación por categorías desde lg. */}
       <div className="hidden lg:block">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={APP_CONTAINER_CLASSES}>
           <CategoryMenu
             categories={categories}
             {...(activeCategory ? { activeCategory } : {})}

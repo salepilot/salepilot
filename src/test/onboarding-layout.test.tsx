@@ -142,7 +142,7 @@ describe('Marco del panel', () => {
     const main = screen.getByRole('main');
     expect(main).toHaveClass('min-w-0', 'overflow-y-auto', 'scroll-thin');
     expect(main).not.toHaveClass('max-w-[var(--container-max-width)]', 'mx-auto');
-    expect(main.firstElementChild).toHaveClass('max-w-[var(--container-max-width)]', 'mx-auto', 'w-full');
+    expect(main.firstElementChild).toHaveClass('max-w-7xl', 'mx-auto', 'w-full');
   });
 });
 

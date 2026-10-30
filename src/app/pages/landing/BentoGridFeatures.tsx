@@ -23,7 +23,7 @@ export const BentoGridFeatures = () => {
         </div>
 
         {/* Asymmetric Bento Grid Layout */}
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {/* Bento Card 1: Multichannel Inbox (Span 2) */}
           <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 sm:p-8 shadow-xs md:col-span-2 transition-all hover:border-[var(--color-primary)]/50">
             <div className="space-y-3 max-w-xl">

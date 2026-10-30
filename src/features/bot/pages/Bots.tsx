@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bot as BotIcon, Clock, Headset, MessageSquareQuote, Settings2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useBotConfig } from '../api/useBotConfig';
@@ -52,7 +53,7 @@ export const Bots: React.FC = () => {
       <div className="space-y-6 pb-20" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={RESPONSIVE_GRID.entity}>
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-32 w-full rounded-2xl" />
@@ -111,7 +112,7 @@ export const Bots: React.FC = () => {
         </blockquote>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className={RESPONSIVE_GRID.form}>
         <Card className="p-5 space-y-2">
           <h2 className="flex items-center gap-2 font-bold text-sm text-[var(--color-text)]">
             <Headset aria-hidden="true" size={16} /> {t('botOverview.handoffTitle')}
@@ -157,7 +158,7 @@ export const Bots: React.FC = () => {
             onAction={() => navigate(CHANNELS_PATH)}
           />
         ) : (
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <ul className={RESPONSIVE_GRID.entity}>
             {channelList.map((channel) => {
               const status = CHANNEL_STATUS[channel.status];
               return (

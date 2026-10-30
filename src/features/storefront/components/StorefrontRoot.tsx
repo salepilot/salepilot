@@ -11,6 +11,7 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreThemeProvider } from '@/shared/theme';
 import { useMatch, useNavigate, Outlet, ScrollRestoration } from 'react-router-dom';
 import { STORE_ROUTE } from '@/shared/navigation';
+import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 
 class SafeScrollRestoration extends React.Component {
   override state = { hasError: false };
@@ -90,7 +91,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 pb-28 focus:outline-none sm:px-6 lg:px-8"
+          className={`${APP_CONTAINER_CLASSES} flex-1 pt-8 pb-28 focus:outline-none`}
         >
           {children || <Outlet />}
         </main>

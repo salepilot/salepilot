@@ -8,6 +8,7 @@ import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
 import { Skeleton } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { firstParagraph } from '@/shared/commerce/policies';
@@ -38,7 +39,7 @@ export const StorefrontHome: React.FC = () => {
           <Skeleton className="h-10 w-72 rounded-xl" />
           <Skeleton className="h-5 w-full max-w-sm rounded-lg" />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5">
+        <div className={RESPONSIVE_GRID.catalog}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-64 w-full rounded-xl" />
           ))}

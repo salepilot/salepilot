@@ -1,5 +1,6 @@
 import React from 'react';
 import { ProductSummary } from '../../../commerce/types';
+import { RESPONSIVE_GRID } from '../../responsive.constants';
 import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
@@ -11,8 +12,7 @@ interface ProductGridProps {
  * Rejilla de productos mobile first:
  * 1 columna (<640) → 2 (sm) → 3 (md) → 4 (lg) → 5 (2xl).
  */
-export const PRODUCT_GRID_CLASSES =
-  'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5';
+export const PRODUCT_GRID_CLASSES = RESPONSIVE_GRID.catalog;
 
 export const ProductGrid: React.FC<ProductGridProps> = ({ products, priorityCount = 0 }) => {
   return (

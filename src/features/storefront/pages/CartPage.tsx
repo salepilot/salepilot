@@ -188,7 +188,7 @@ export const CartPage: React.FC = () => {
   // 1. Loading Skeleton
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
+      <div className="space-y-8 animate-pulse" aria-busy="true" aria-label={t('common.loading')}>
         <Skeleton className="h-9 w-64 rounded-xl" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
@@ -224,7 +224,7 @@ export const CartPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 pb-28 sm:pb-8">
+    <div className="space-y-8">
       {/* Header & Back Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
         <div>

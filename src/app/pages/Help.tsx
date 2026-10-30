@@ -249,7 +249,7 @@ export const HelpPage = () => {
                         {t('help.guides.count', { count: searchArticles.length })}
                       </Badge>
                     </div>
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {searchArticles.map((article) => (
                         <HelpArticleCard key={article.id} article={article} onOpen={openArticle} />
                       ))}
@@ -283,7 +283,7 @@ export const HelpPage = () => {
                 <p className="text-sm text-[var(--color-text-muted)]">{t('help.quickStart.description')}</p>
               </div>
 
-              <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {HELP_QUICK_START.map((article, index) => {
                   const Icon = article.icon;
                   const canOpen = article.link ? canAccessHelpLink(article.link.audience, role) : false;
@@ -339,7 +339,7 @@ export const HelpPage = () => {
                 <p className="text-sm text-[var(--color-text-muted)]">{t('help.categories.description')}</p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {HELP_CATEGORIES.map((category) => {
                   const Icon = category.icon;
                   const count = HELP_ARTICLES.filter((article) => article.categoryId === category.id).length;
@@ -414,7 +414,7 @@ export const HelpPage = () => {
                   icon={<SearchX aria-hidden="true" className="h-6 w-6" />}
                 />
               ) : (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {visibleArticles.map((article) => (
                     <HelpArticleCard key={article.id} article={article} onOpen={openArticle} />
                   ))}
@@ -440,7 +440,7 @@ export const HelpPage = () => {
                 <p className="text-sm text-[var(--color-text-muted)]">{t('help.support.description')}</p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="space-y-4">
                   <div className="flex items-center gap-2">
                     <LifeBuoy aria-hidden="true" className="h-5 w-5 text-[var(--color-primary)]" />

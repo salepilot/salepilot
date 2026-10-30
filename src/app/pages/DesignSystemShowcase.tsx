@@ -338,7 +338,7 @@ export const DesignSystemShowcase: React.FC = () => {
                       <CardTitle>{t('designSystem.atoms.forms.title')}</CardTitle>
                       <CardDescription>{t('designSystem.atoms.forms.description')}</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <CardContent className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <FormField
                         label={t('designSystem.atoms.forms.inputLabel')}
                         hint={t('designSystem.atoms.forms.inputHint')}

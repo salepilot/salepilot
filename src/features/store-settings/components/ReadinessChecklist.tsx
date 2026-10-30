@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { ReadinessKey, StoreSettings } from '../api/useStoreSettings';
 
@@ -26,7 +27,7 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
       <h2 id="readiness-title" className="text-base font-bold text-[var(--color-text)]">
         {t('storeSettings.readiness.title')}
       </h2>
-      <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+      <ul className={`${RESPONSIVE_GRID.form} text-sm`}>
         {readiness.items.map((item) => (
           <li
             key={item.key}

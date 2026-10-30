@@ -4,7 +4,8 @@
 @theme {
   /* Breakpoints responsivos (mobile first). Se declaran en @theme para que Tailwind
      genere sm:, md:, lg:, xl: y 2xl: con estos valores:
-     base < 40rem | sm ≥ 640px | md ≥ 768px | lg ≥ 1024px | xl ≥ 1280px | 2xl ≥ 1536px. */
+     base < 40rem | sm ≥ 640px | md ≥ 768px | lg ≥ 1024px | xl ≥ 1280px | 2xl ≥ 1536px.
+     Espejo para lógica JS: src/shared/ui/responsive.constants.ts. */
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;

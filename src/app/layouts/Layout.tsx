@@ -3,6 +3,7 @@ import { authPath, panelPath } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
+import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import {
@@ -183,7 +184,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         {/* Main Section */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Header Bar */}
-          <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
+          <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 lg:px-8 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
             {/* Mobile Brand / Desktop Title */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="lg:hidden flex items-center gap-2">
@@ -209,7 +210,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 onClick={toggleTheme}
                 aria-label={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
                 aria-pressed={resolvedTheme === 'dark'}
-                className="p-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                className="p-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-11 min-w-11 flex items-center justify-center"
               >
                 {resolvedTheme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
               </button>
@@ -295,7 +296,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             tabIndex={-1}
             className="min-w-0 flex-1 overflow-y-auto scroll-thin outline-none"
           >
-            <div className="mx-auto w-full max-w-[var(--container-max-width)] p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
+            <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 sm:pb-24 lg:py-8 lg:pb-8`}>
               {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
               <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
             </div>

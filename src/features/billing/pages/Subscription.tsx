@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Skeleton, ErrorState } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
@@ -48,7 +49,7 @@ export const SubscriptionPage = () => {
       <div role="status" aria-busy="true" className="space-y-6 max-w-6xl mx-auto">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-10 w-full max-w-72" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className={RESPONSIVE_GRID.plans}>
           <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-96 rounded-2xl" />
@@ -94,7 +95,7 @@ export const SubscriptionPage = () => {
       {plans.length === 0 ? (
         <p className="text-sm text-[var(--color-text-muted)]">{t('billing.plansEmpty')}</p>
       ) : (
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ul className={RESPONSIVE_GRID.plans}>
           {plans.map((plan) => (
             <li key={plan.id}>
               <PlanCard

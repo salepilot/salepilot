@@ -49,7 +49,7 @@ export const AppHealth: React.FC = () => {
   return (
     <PageShell title={t('health.title')} description={t('health.description')}>
       <div className="space-y-6 pb-12">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               {isOnline ? <Wifi aria-hidden="true" className="w-5 h-5" /> : <WifiOff aria-hidden="true" className="w-5 h-5" />}

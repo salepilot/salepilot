@@ -12,6 +12,12 @@
 - Solo front. React + TypeScript estricto + Vite. Backend simulado con OpenAPI + MSW.
 - Páginas existentes: NO reescribir desde cero; auditar, refactorizar y completar.
 - Mobile first (360 px). Clean code y SOLID: la UI depende de puertos, no de fetch/SSE.
+- Responsive global (panel y tienda; detalle en `docs/decisiones.md`, sección 1C): solo los breakpoints
+  estándar de Tailwind `sm` 640, `md` 768, `lg` 1024, `xl` 1280 y `2xl` 1536, declarados en `@theme`.
+  Navegación colapsada hasta `lg`; contenedores de catálogo/listado con `max-w-7xl` y las recetas de
+  `shared/ui/responsive.constants.ts` (`catalog` 1→2→3→4→5; `entity` 1→2→3→4; `metrics` 1→2→4→5;
+  `plans` 1→2→3; `form` 1→2). Ninguna pantalla inventa breakpoints, anchos ni columnas propias.
+  Toda pantalla se verifica a 360, 640, 768, 1024, 1280 y 1536 px.
 - Dos superficies separadas por host: PANEL (privado; "/" = dashboard o login) y TIENDA (pública, del
   host de cada negocio; "/" = inicio de la tienda). Las rutas de una nunca se registran en el router de
   la otra. La tienda se configura y publica desde el panel ("Mi tienda", Sesión 11B).

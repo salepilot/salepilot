@@ -1,11 +1,12 @@
 import { useTranslation } from '@/shared/i18n';
 import { Skeleton } from '@/shared/ui';
+import { APP_CONTAINER_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 export const InternalPageSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-8" aria-busy="true" aria-label={t('common.loading')}>
+    <div className={`${APP_CONTAINER_CLASSES} space-y-6 py-4 sm:py-6 lg:py-8`} aria-busy="true" aria-label={t('common.loading')}>
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-8 w-24 rounded-xl" />
@@ -194,28 +195,27 @@ export const StorefrontPageSkeleton = () => {
   return (
     <div className="min-h-screen animate-pulse bg-[var(--color-surface)]" aria-busy="true" aria-label={t('common.loading')}>
       <header className="border-b border-[var(--color-border)]">
-        <div className="mx-auto max-w-7xl space-y-4 px-4 py-4">
+        <div className={`${APP_CONTAINER_CLASSES} space-y-4 py-4`}>
           <div className="flex items-center justify-between gap-4">
             <Skeleton className="h-8 w-36" />
-            <Skeleton className="h-11 w-11 rounded-lg md:hidden" />
-            <Skeleton className="hidden h-11 w-36 rounded-full md:block" />
+            <Skeleton className="h-11 w-11 rounded-lg lg:hidden" />
+            <Skeleton className="hidden h-11 w-36 rounded-full lg:block" />
           </div>
           <Skeleton className="h-11 w-full rounded-xl md:hidden" />
           <Skeleton className="hidden h-11 w-full max-w-lg rounded-xl md:block" />
-          <div className="flex gap-3 overflow-hidden">
+          <div className="hidden gap-3 overflow-hidden lg:flex">
             <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
             <Skeleton className="h-8 w-24 shrink-0 rounded-full" />
             <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8">
+      <main className={`${APP_CONTAINER_CLASSES} space-y-8 py-8`}>
         <Skeleton className="h-64 w-full rounded-2xl sm:h-80" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          <Skeleton className="h-56 rounded-xl" />
-          <Skeleton className="h-56 rounded-xl" />
-          <Skeleton className="h-56 rounded-xl" />
-          <Skeleton className="hidden h-56 rounded-xl sm:block" />
+        <div className={RESPONSIVE_GRID.catalog}>
+          {[1, 2, 3, 4, 5].map((item) => (
+            <Skeleton key={item} className="h-56 rounded-xl" />
+          ))}
         </div>
       </main>
     </div>

@@ -5,6 +5,7 @@ import { Plus, Radio, Unplug, UserCheck } from 'lucide-react';
 import { useSession } from '@/shared/session';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Card, Skeleton, ErrorState, Toast, Tabs, type TabItem } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import {
   useChannelsList,
   useIntegrationsList,
@@ -123,7 +124,7 @@ export const Settings: React.FC = () => {
       <div className="space-y-6 max-w-5xl mx-auto pb-20" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className={RESPONSIVE_GRID.entity}>
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
@@ -153,7 +154,7 @@ export const Settings: React.FC = () => {
       label: t('settings.tabChannels'),
       content: (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className={RESPONSIVE_GRID.entity}>
             {channels.map((channel) => (
               <ChannelCard
                 key={channel.id}
@@ -185,7 +186,7 @@ export const Settings: React.FC = () => {
       label: t('settings.tabIntegrations'),
       content: (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className={RESPONSIVE_GRID.entity}>
             {integrations.map((integration) => (
               <IntegrationCard
                 key={integration.id}

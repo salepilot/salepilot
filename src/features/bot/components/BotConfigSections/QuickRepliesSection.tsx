@@ -48,7 +48,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
             {!readOnly && (
               <Card className="p-3.5 space-y-3">
                 <h4 className="text-xs font-semibold text-[var(--color-text)]">{t('botForm.replies.addTitle')}</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <FormField label={t('botForm.replies.shortcut')}>
                     <Input value={newShortcut} onChange={(event) => setNewShortcut(event.target.value)} placeholder={t('botForm.replies.shortcutPlaceholder')} className="text-xs font-mono" />
                   </FormField>

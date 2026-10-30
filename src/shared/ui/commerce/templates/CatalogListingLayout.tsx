@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DESKTOP_FILTERS_MEDIA_QUERY } from '../responsive.constants';
+import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '../../responsive.constants';
 import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { FiltersPanel, type FilterFacet } from '../organisms/FiltersPanel';
@@ -86,7 +86,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
         <Skeleton className="h-8 w-64 max-w-full rounded-xl" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8">
           <Skeleton className="hidden h-96 w-full rounded-xl lg:block" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:col-span-3 lg:grid-cols-4">
+          <div className={`${RESPONSIVE_GRID.catalog} lg:col-span-3`}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <Skeleton key={i} className="h-72 w-full rounded-xl" />
             ))}
