@@ -1,6 +1,6 @@
 import { Icon, StatCard, type IconName, type StatCardTone } from '@/shared/ui';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LANDING_ICONS } from './landingIcons.constants';
-/* eslint-disable i18next/no-literal-string */
 import { useTranslation } from '@/shared/i18n';
 
 interface LandingMetric {
@@ -17,30 +17,30 @@ export const MetricsGrid = () => {
   const metrics: LandingMetric[] = [
     {
       icon: LANDING_ICONS.trendingUp,
-      value: t('marketing.metric1Value') || '+140%',
-      label: t('marketing.metric1Label') || 'Conversión en chats',
-      desc: t('marketing.metric1Desc') || 'Mayor tasa de cierre gracias a respuestas instantáneas y catálogo integrado.',
+      value: t('marketing.metric1Value'),
+      label: t('marketing.metric1Label'),
+      desc: t('marketing.metric1Desc'),
       tone: 'success',
     },
     {
       icon: LANDING_ICONS.zap,
-      value: t('marketing.metric2Value') || '< 5s',
-      label: t('marketing.metric2Label') || 'Respuesta de IA',
-      desc: t('marketing.metric2Desc') || 'Atención inmediata 24/7 sin dejar prospectos esperando en horas pico.',
+      value: t('marketing.metric2Value'),
+      label: t('marketing.metric2Label'),
+      desc: t('marketing.metric2Desc'),
       tone: 'primary',
     },
     {
       icon: LANDING_ICONS.clock,
-      value: t('marketing.metric3Value') || '3x',
-      label: t('marketing.metric3Label') || 'Rapidez de despacho',
-      desc: t('marketing.metric3Desc') || 'Flujo directo de chat a orden con guía de envío autogenerada.',
+      value: t('marketing.metric3Value'),
+      label: t('marketing.metric3Label'),
+      desc: t('marketing.metric3Desc'),
       tone: 'warning',
     },
     {
       icon: LANDING_ICONS.verified,
-      value: t('marketing.metric4Value') || '100%',
-      label: t('marketing.metric4Label') || 'Stock sincronizado',
-      desc: t('marketing.metric4Desc') || 'Cero ventas perdidas por productos agotados o precios desactualizados.',
+      value: t('marketing.metric4Value'),
+      label: t('marketing.metric4Label'),
+      desc: t('marketing.metric4Desc'),
       tone: 'info',
     },
   ];
@@ -50,17 +50,17 @@ export const MetricsGrid = () => {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.15em] text-[var(--color-primary)]">
-            {t('marketing.metricsEyebrow') || 'Resultados comprobados'}
+            {t('marketing.metricsEyebrow')}
           </p>
           <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-3xl lg:text-4xl">
-            {t('marketing.metricsTitle') || 'El impacto real de sincronizar tus ventas por chat'}
+            {t('marketing.metricsTitle')}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-muted)] sm:text-base">
-            {t('marketing.metricsSubtitle') || 'Métricas promedio obtenidas por marcas y negocios retail en los primeros 60 días.'}
+            {t('marketing.metricsSubtitle')}
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={RESPONSIVE_GRID.entity}>
           {metrics.map((metric) => (
             <StatCard
               key={metric.label}

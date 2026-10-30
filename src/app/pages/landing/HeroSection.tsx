@@ -1,5 +1,4 @@
 import { Icon } from '@/shared/ui';
-/* eslint-disable i18next/no-literal-string */
 import { useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
@@ -58,16 +57,16 @@ export const HeroSection = () => {
           {/* Proof Trust Bullet Row */}
           <div className="mt-8 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--color-text-muted)] border-t border-[var(--color-border)]/60 pt-5">
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Sincronización Multicanal
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustMultichannel')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Sin tarjeta de crédito
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustNoCard')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Configuración en 5 minutos
+              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              {t('marketing.heroTrustSetup')}
             </span>
           </div>
         </div>

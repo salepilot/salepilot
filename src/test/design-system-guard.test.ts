@@ -22,12 +22,8 @@ const toPosix = (path: string) => path.split(/[\\/]/).join('/');
 const RESPONSIVE_GRID_BASELINE = [
   'app/components/PageSkeletons.tsx',
   'app/pages/DesignSystemShowcase.tsx',
-  'app/pages/landing/BentoGridFeatures.tsx',
   'app/pages/landing/HeroSection.tsx',
-  'app/pages/landing/MetricsGrid.tsx',
   'app/pages/landing/PlatformPreview.tsx',
-  'app/pages/landing/RoiCalculator.tsx',
-  'app/pages/landing/WorkflowSection.tsx',
   'features/bot/components/BotConfigSections/QuickRepliesSection.tsx',
   'features/orders/components/ProductModal.tsx',
   'features/storefront/pages/ProductDetailPage.tsx',
