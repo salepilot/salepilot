@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { contactKeys } from './queryKeys';
 import { mapContactDtoToViewModel, type ContactViewModel } from './mappers';
-import { EMPTY_CONTACT_ERROR } from './contacts.constants';
+import { EMPTY_CONTACT_ERROR, MAX_TAGS } from './contacts.constants';
 
 export interface CreateContactInput {
   name: string;
@@ -17,6 +17,19 @@ export interface UpdateContactInput {
   tags?: string[] | undefined;
   notes?: string | null | undefined;
 }
+
+export interface BulkTagInput {
+  /** Contactos seleccionados con sus etiquetas actuales (las de la lista). */
+  contacts: Pick<ContactViewModel, 'id' | 'tags'>[];
+  tag: string;
+  action: 'add' | 'remove';
+}
+
+export interface BulkTagResult {
+  updated: number;
+  failed: number;
+}
+
 
 /** Crea un contacto en el servidor (POST /contacts). */
 export const useCreateContact = () => {
@@ -53,6 +66,40 @@ export const useUpdateContact = () => {
     onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: contactKeys.detail(variables.id) });
       void queryClient.invalidateQueries({ queryKey: contactKeys.lists() });
+    },
+  });
+};
+
+/**
+ * Aplica o quita una etiqueta a varios contactos.
+ * El contrato actual solo expone PATCH por contacto, así que se resuelve en paralelo y se
+ * informa de los fallos parciales. Si el contrato incorpora un endpoint masivo, basta con
+ * sustituir la función por una sola llamada.
+ */
+export const useBulkTagContacts = () => {
+  const queryClient = useQueryClient();
+  return useMutation<BulkTagResult, Error, BulkTagInput>({
+    mutationFn: async ({ contacts, tag, action }) => {
+      const nextTags = (tags: string[]): string[] => {
+        if (action === 'remove') return tags.filter((current) => current !== tag);
+        if (tags.includes(tag) || tags.length >= MAX_TAGS) return tags;
+        return [...tags, tag];
+      };
+
+      const results = await Promise.allSettled(
+        contacts.map((contact) =>
+          apiClient.PATCH('/contacts/{id}', {
+            params: { path: { id: contact.id } },
+            body: { tags: nextTags(contact.tags) },
+          }),
+        ),
+      );
+
+      const failed = results.filter((result) => result.status === 'rejected').length;
+      return { updated: results.length - failed, failed };
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: contactKeys.all });
     },
   });
 };

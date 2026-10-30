@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Card, Badge, Icon, LinkButton } from '@/shared/ui';
+import { Card, Badge, Icon, LinkButton, Checkbox } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -10,17 +10,29 @@ import { useContactChannelLabel } from '../api/useContactChannelLabel';
 
 interface ContactCardProps {
   contact: ContactViewModel;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggle?: (id: string) => void;
 }
 
 const NAME_LINK_CLASSES =
   'font-semibold text-[var(--color-text)] text-sm break-words underline-offset-2 hover:text-[var(--color-primary)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]';
 
-export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
+export const ContactCard: React.FC<ContactCardProps> = ({
+  contact,
+  selectable = false,
+  selected = false,
+  onToggle,
+}) => {
   const { t } = useTranslation();
   const channelLabel = useContactChannelLabel();
 
   return (
-    <Card className="p-4 flex flex-col justify-between space-y-3 h-full">
+    <Card
+      className={`p-4 flex flex-col justify-between space-y-3 h-full ${
+        selected ? 'ring-2 ring-[var(--color-primary)]' : ''
+      }`}
+    >
       <div className="flex justify-between items-start gap-2">
         <div className="min-w-0">
           <h2 className="m-0">
@@ -30,9 +42,18 @@ export const ContactCard: React.FC<ContactCardProps> = ({ contact }) => {
           </h2>
           <span className="text-xs text-[var(--color-text-muted)]">{channelLabel(contact.channel)}</span>
         </div>
-        <Badge variant="neutral" className="text-xs shrink-0">
-          {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', { count: contact.totalOrders })}
-        </Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge variant="neutral" className="text-xs">
+            {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', { count: contact.totalOrders })}
+          </Badge>
+          {selectable && (
+            <Checkbox
+              checked={selected}
+              onChange={() => onToggle?.(contact.id)}
+              aria-label={t('contacts.bulk.selectAria', { name: contact.name })}
+            />
+          )}
+        </div>
       </div>
 
       <dl className="space-y-1 text-xs">

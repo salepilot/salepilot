@@ -5,3 +5,4 @@ export * from './DeleteContactDataDialog';
 export * from './ContactFilters';
 export * from './ContactCard';
 export * from './ContactTable';
+export * from './BulkTagDialog';

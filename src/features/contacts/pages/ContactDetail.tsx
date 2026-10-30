@@ -28,6 +28,12 @@ export const ContactDetail: React.FC = () => {
     h1Ref.current?.focus({ preventScroll: true });
   }, [contact?.id]);
 
+  /** Título propio por contacto: la ruta dinámica no está en el mapa de títulos. */
+  useEffect(() => {
+    if (!contact?.name) return;
+    document.title = t('contacts.detail.documentTitle', { name: contact.name, app: t('common.appName') });
+  }, [contact?.name, t]);
+
   if (isLoading) {
     return (
       <div role="status" aria-busy="true" className="space-y-6 max-w-4xl mx-auto">

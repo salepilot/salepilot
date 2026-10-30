@@ -1,7 +1,7 @@
 /* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner } from '@/shared/ui';
 import { MD_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
@@ -9,7 +9,7 @@ import { useContactsList } from '../api/useContacts';
 import { CONTACT_PARAMS } from '../api/contacts.constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
-import { ContactFilters, ContactTable, ContactCard } from '../components';
+import { ContactFilters, ContactTable, ContactCard, BulkTagDialog } from '../components';
 import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
@@ -33,7 +33,46 @@ export const Contacts: React.FC = () => {
   const query = searchParams.get(CONTACT_PARAMS.query) || undefined;
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useContactsList({ q: query });
   const allContacts = data?.pages.flatMap((page) => page.items) ?? [];
+  const canEdit = can(user?.role, 'contacts:write');
   const canConnectChannel = can(user?.role, 'channels:write');
+
+  /**
+   * La selección se ata a la búsqueda actual: si cambia el filtro, no se actúa sobre
+   * contactos que la persona ya no ve.
+   */
+  const filterSignature = JSON.stringify({ q: query ?? '' });
+  const [selection, setSelection] = useState<{ signature: string; ids: string[] }>({
+    signature: filterSignature,
+    ids: [],
+  });
+  const selectedIds = selection.signature === filterSignature ? selection.ids : [];
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const updateSelectedIds = (update: (current: string[]) => string[]) =>
+    setSelection((current) => ({
+      signature: filterSignature,
+      ids: update(current.signature === filterSignature ? current.ids : []),
+    }));
+
+  const toggleContact = (id: string) =>
+    updateSelectedIds((current) =>
+      current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id],
+    );
+
+  const toggleAllVisible = () =>
+    updateSelectedIds((current) => {
+      const allSelected = allContacts.length > 0 && allContacts.every((contact) => current.includes(contact.id));
+      return allSelected
+        ? current.filter((id) => !allContacts.some((contact) => contact.id === id))
+        : [...new Set([...current, ...allContacts.map((contact) => contact.id)])];
+    });
+
+  const selectedContacts = allContacts.filter((contact) => selectedIds.includes(contact.id));
+  const suggestions = [...new Set(allContacts.flatMap((contact) => contact.tags))].sort((a, b) => a.localeCompare(b, 'es'));
+  const selectionLabel = t(selectedIds.length === 1 ? 'contacts.bulk.selected_one' : 'contacts.bulk.selected_other', {
+    count: selectedIds.length,
+  });
 
   /** Quita la búsqueda sin dejar una entrada de historial por cada intento. */
   const clearSearch = () => {
@@ -93,6 +132,37 @@ export const Contacts: React.FC = () => {
         )}
       </div>
 
+      {canEdit && selectedIds.length > 0 && (
+        <div
+          role="region"
+          aria-label={t('contacts.bulk.barLabel')}
+          className="flex flex-col gap-3 rounded-2xl border border-[var(--color-primary)]/40 bg-[var(--color-primary-light)] p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="text-sm font-semibold text-[var(--color-text)]" aria-live="polite">
+            {selectionLabel}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setIsBulkOpen(true)} className="text-xs">
+              <Icon name="Tags" size={14} />
+              <span>{t('contacts.bulk.action')}</span>
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => updateSelectedIds(() => [])} className="text-xs">
+              <Icon name="X" size={14} />
+              <span>{t('contacts.bulk.clear')}</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <AlertBanner
+          variant="success"
+          title={notice}
+          onDismiss={() => setNotice(null)}
+          dismissLabel={t('common.close')}
+        />
+      )}
+
       {isLoading ? (
         <div role="status" aria-busy="true" className="space-y-3">
           <span className="sr-only">{t('common.loading')}</span>
@@ -127,13 +197,24 @@ export const Contacts: React.FC = () => {
         <div className="space-y-4">
           {isDesktop && viewMode === 'table' ? (
             <Card className="p-0">
-              <ContactTable contacts={allContacts} />
+              <ContactTable
+                contacts={allContacts}
+                selectable={canEdit}
+                selectedIds={selectedIds}
+                onToggle={toggleContact}
+                onToggleAll={toggleAllVisible}
+              />
             </Card>
           ) : isDesktop ? (
             <ul className={RESPONSIVE_GRID.entity}>
               {allContacts.map((contact) => (
                 <li key={contact.id}>
-                  <ContactCard contact={contact} />
+                  <ContactCard
+                    contact={contact}
+                    selectable={canEdit}
+                    selected={selectedIds.includes(contact.id)}
+                    onToggle={toggleContact}
+                  />
                 </li>
               ))}
             </ul>
@@ -141,7 +222,12 @@ export const Contacts: React.FC = () => {
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               {allContacts.map((contact) => (
                 <li key={contact.id}>
-                  <ContactCard contact={contact} />
+                  <ContactCard
+                    contact={contact}
+                    selectable={canEdit}
+                    selected={selectedIds.includes(contact.id)}
+                    onToggle={toggleContact}
+                  />
                 </li>
               ))}
             </ul>
@@ -156,6 +242,19 @@ export const Contacts: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {canEdit && (
+        <BulkTagDialog
+          isOpen={isBulkOpen}
+          onClose={() => setIsBulkOpen(false)}
+          contacts={selectedContacts}
+          suggestions={suggestions}
+          onDone={(message) => {
+            setNotice(message);
+            updateSelectedIds(() => []);
+          }}
+        />
       )}
     </div>
   );

@@ -110,10 +110,54 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     });
   });
 
+  describe('selección y etiquetado en lote', () => {
+    it('etiqueta varios contactos seleccionados de una vez', async () => {
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+
+      const checks = screen.getAllByRole('checkbox', { name: /^seleccionar a /i });
+      fireEvent.click(checks[0]!);
+      fireEvent.click(checks[1]!);
+      expect(screen.getByText(/2 contactos seleccionados/i)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /^etiquetar$/i }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.change(within(dialog).getByLabelText(/^etiqueta$/i), { target: { value: 'Mayorista' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /aplicar a 2/i }));
+
+      await waitFor(() => expect(db.contacts.filter((contact) => contact.tags.includes('Mayorista'))).toHaveLength(2));
+      expect(await screen.findByText(/se añadió «mayorista» a 2 contactos/i)).toBeInTheDocument();
+      expect(screen.queryByText(/2 contactos seleccionados/i)).toBeNull();
+    });
+
+    it('avisa cuando no se pudieron actualizar todos los contactos', async () => {
+      server.use(
+        http.patch('/api/v1/contacts/:id', () =>
+          HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_bulk' }, { status: 500 }),
+        ),
+      );
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+
+      const checks = screen.getAllByRole('checkbox', { name: /^seleccionar a /i });
+      fireEvent.click(checks[0]!);
+      fireEvent.click(checks[1]!);
+      fireEvent.click(screen.getByRole('button', { name: /^etiquetar$/i }));
+
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.change(within(dialog).getByLabelText(/^etiqueta$/i), { target: { value: 'Fallida' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /aplicar a 2/i }));
+
+      expect(await within(dialog).findByText(/2 de 2 contactos no se pudieron actualizar/i)).toBeInTheDocument();
+      expect(db.contacts.some((contact) => contact.tags.includes('Fallida'))).toBe(false);
+    });
+  });
+
   describe('detalle', () => {
     it('renders the contract data without invented city, last contact or consent', async () => {
       renderAt(`/contacts/${FIRST_ID}`);
       expect(await screen.findByRole('heading', { level: 1, name: 'Laura Gómez' })).toBeInTheDocument();
+      expect(document.title).toBe('Laura Gómez · Contactos · SalePilot');
       expect(screen.getByText('WhatsApp')).toBeInTheDocument();
       expect(screen.queryByText(/ciudad/i)).toBeNull();
       expect(screen.queryByText(/último contacto/i)).toBeNull();

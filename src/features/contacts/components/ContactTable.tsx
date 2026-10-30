@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Checkbox } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -9,18 +9,39 @@ import { contactDetailPath } from '../api/contacts.constants';
 
 interface ContactTableProps {
   contacts: ContactViewModel[];
+  /** Solo se muestra la columna de selección cuando la persona puede editar contactos. */
+  selectable?: boolean;
+  selectedIds?: string[];
+  onToggle?: (id: string) => void;
+  onToggleAll?: () => void;
 }
 
 const NAME_LINK_CLASSES =
   'font-semibold text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]';
 
-export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
+export const ContactTable: React.FC<ContactTableProps> = ({
+  contacts,
+  selectable = false,
+  selectedIds = [],
+  onToggle,
+  onToggleAll,
+}) => {
   const { t } = useTranslation();
+  const allSelected = contacts.length > 0 && contacts.every((contact) => selectedIds.includes(contact.id));
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
+          {selectable && (
+            <TableHead className="w-14">
+              <Checkbox
+                checked={allSelected}
+                onChange={() => onToggleAll?.()}
+                aria-label={t('contacts.bulk.selectAll', { count: contacts.length })}
+              />
+            </TableHead>
+          )}
           <TableHead>{t('contacts.table.name')}</TableHead>
           <TableHead>{t('contacts.table.phone')}</TableHead>
           <TableHead>{t('contacts.table.email')}</TableHead>
@@ -35,6 +56,15 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
       <TableBody>
         {contacts.map((contact) => (
           <TableRow key={contact.id}>
+            {selectable && (
+              <TableCell>
+                <Checkbox
+                  checked={selectedIds.includes(contact.id)}
+                  onChange={() => onToggle?.(contact.id)}
+                  aria-label={t('contacts.bulk.selectAria', { name: contact.name })}
+                />
+              </TableCell>
+            )}
             <TableCell>
               <Link to={contactDetailPath(contact.id)} className={NAME_LINK_CLASSES}>
                 {contact.name}
