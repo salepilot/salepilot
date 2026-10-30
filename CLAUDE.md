@@ -87,6 +87,24 @@ Estructura tus auditorías de la siguiente manera:
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.
+- Tablas (patrón único): `Table` con `density="compact"` cuando hay muchas columnas; cabeceras
+  ordenables con `SortableTableHead` + `useTableSort` (`aria-sort`, ascendente/descendente, ordenando
+  lo cargado hasta que el contrato exponga `sort`); la celda principal es un enlace a la ficha y las
+  acciones por fila son de solo icono (44×44). No se envuelve una `Table` en otro contenedor con scroll.
+- Listados: búsqueda con `useDebounce` (300 ms) y `replace` en la dirección; contador honesto
+  («Mostrando N»); vacío con acción (limpiar filtros, ver catálogo, crear); una sola vista montada con
+  `useMediaQuery` en lugar de duplicar tarjetas y tabla en el DOM; la tabla aparece cuando cabe
+  (`lg`/`xl` según el número de columnas).
+- Rutas y errores: 404 distinto de error de red (`ApiError.status`); `document.title` propio también en
+  rutas dinámicas; foco al `h1` tras cargar; `ErrorState` con `requestId` y `withRequestId` (nunca el
+  mensaje crudo del servidor); diálogos con `aria-labelledby` y `dismissible={false}` si son destructivos.
+- Privacidad: `MaskedValue` con `revealable` según permiso (`see_full_pii`); sin botón de revelar ni
+  copiar cuando no hay permiso, también en cabeceras de chat y paneles.
+- Gráficas: SVG fuera del árbol accesible (`aria-hidden`) + resumen `sr-only` con los totales y vista de
+  tabla como alternativa.
+- Preferencias de interfaz: lo que se comparte o debe sobrevivir a la recarga va en la URL (`?view=`,
+  `?tab=`, `?panel=`, `?chart=`); `usePersistentSelection` queda solo para estado de la interfaz (barra
+  lateral, tarjeta de prueba) y nunca guarda datos de personas.
 - HTML de terceros (descripciones del catálogo): solo con el componente SafeHtml de shared/ui (lista
   blanca de etiquetas); es la ÚNICA excepción a la prohibición de dangerouslySetInnerHTML.
 - Aserciones de tipo: prohibidas salvo "as const" (regla @typescript-eslint/consistent-type-assertions).

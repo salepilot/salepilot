@@ -8,7 +8,13 @@ export const MAX_NOTES_LENGTH = 2000;
 export const CONTACTS_PAGE_SIZE = 20;
 
 /** Parámetros de URL de la lista (identificadores, no texto visible). */
-export const CONTACT_PARAMS = { query: 'q' } as const;
+export const CONTACT_PARAMS = { query: 'q', view: 'view' } as const;
+
+export const CONTACT_VIEWS = ['table', 'cards'] as const;
+export type ContactView = (typeof CONTACT_VIEWS)[number];
+
+export const parseContactView = (value: string | null | undefined): ContactView =>
+  CONTACT_VIEWS.find((view) => view === value) ?? 'table';
 
 /** Espera antes de consultar al servidor mientras se escribe. */
 export const SEARCH_DEBOUNCE_MS = 300;

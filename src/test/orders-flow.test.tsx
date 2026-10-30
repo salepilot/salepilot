@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -46,6 +46,21 @@ const PENDING_ORDER = 'ord_2000';
 describe('Feature: Pedidos (lista, detalle y estado)', () => {
   beforeEach(() => {
     currentRole = 'owner';
+    // La tabla solo se monta desde lg: en jsdom se simula un escritorio.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('64rem'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('lists orders from the server and filters them by status through the URL', async () => {

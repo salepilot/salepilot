@@ -6,11 +6,11 @@ import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constant
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
-import { CONTACT_PARAMS } from '../api/contacts.constants';
+import { CONTACT_PARAMS, parseContactView, type ContactView } from '../api/contacts.constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { ContactFilters, ContactTable, ContactCard, BulkTagDialog } from '../components';
-import { useMediaQuery, usePersistentSelection } from '@/shared/hooks';
+import { useMediaQuery } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
 import { panelPath } from '@/shared/navigation';
@@ -24,11 +24,19 @@ export const Contacts: React.FC = () => {
   const queryClient = useQueryClient();
   const { user } = useSession();
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
-  const [viewMode, setViewMode] = usePersistentSelection(
-    'salepilot.ui.contacts.view',
-    ['table', 'cards'],
-    'table',
-  );
+  /** La vista (tabla o tarjetas) vive en la dirección: compartible y sin almacenamiento. */
+  const viewMode = parseContactView(searchParams.get(CONTACT_PARAMS.view));
+  const setViewMode = (mode: ContactView) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (mode === 'table') next.delete(CONTACT_PARAMS.view);
+        else next.set(CONTACT_PARAMS.view, mode);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const query = searchParams.get(CONTACT_PARAMS.query) || undefined;
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useContactsList({ q: query });

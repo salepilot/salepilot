@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
 import { orderKeys } from '../api/queryKeys';
@@ -22,6 +23,7 @@ export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isTableAvailable = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
   /** La vista (tabla o tarjetas) vive en la dirección: compartible y sin almacenamiento. */
   const viewMode = parseOrderView(searchParams.get(ORDER_PARAMS.view));
   const setViewMode = (mode: OrderView) => {
@@ -88,7 +90,8 @@ export const Orders: React.FC = () => {
           {t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}
         </span>
 
-        <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 lg:flex">
+        {isTableAvailable && (
+          <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
           <IconButton
             variant={viewMode === 'table' ? 'secondary' : 'ghost'}
             aria-pressed={viewMode === 'table'}
@@ -107,7 +110,8 @@ export const Orders: React.FC = () => {
           >
             <Icon name="LayoutGrid" size={16} />
           </IconButton>
-        </div>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -141,23 +145,15 @@ export const Orders: React.FC = () => {
         )
       ) : (
         <div className="space-y-4">
-          <div className={`${RESPONSIVE_GRID.form} lg:hidden`}>
-            {allOrders.map((order) => (
-              <OrderCard key={order.id} order={order} onSelect={openOrder} />
-            ))}
-          </div>
-
-          <div className="hidden lg:block">
-            {viewMode === 'table' ? (
-              <OrderTable orders={allOrders} onSelectOrder={openOrder} />
-            ) : (
-              <div className={RESPONSIVE_GRID.entity}>
-                {allOrders.map((order) => (
-                  <OrderCard key={order.id} order={order} onSelect={openOrder} />
-                ))}
-              </div>
-            )}
-          </div>
+          {isTableAvailable && viewMode === 'table' ? (
+            <OrderTable orders={allOrders} onSelectOrder={openOrder} />
+          ) : (
+            <div className={RESPONSIVE_GRID.entity}>
+              {allOrders.map((order) => (
+                <OrderCard key={order.id} order={order} onSelect={openOrder} />
+              ))}
+            </div>
+          )}
 
           {hasNextPage && (
             <div className="flex justify-center pt-2">
