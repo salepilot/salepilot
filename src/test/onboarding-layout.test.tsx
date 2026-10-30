@@ -13,6 +13,7 @@ vi.mock('@/features/auth', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/features/auth')>();
   return {
     ...original,
+    BusinessSwitcher: () => null,
     useAuth: () => ({
       isAuthenticated: true,
       user: { id: 'usr_1', email: 'laura@ejemplo.co', fullName: 'Laura Gómez', role: 'owner', tenantId: 'ten_1', companyName: 'Dulces Laura' },
@@ -20,6 +21,46 @@ vi.mock('@/features/auth', async (importOriginal) => {
       clearPostAuthPath,
       memberships: [],
     }),
+  };
+});
+
+vi.mock('@/app/providers/AppContext', () => ({
+  useApp: () => ({ isSidebarOpen: false, toggleSidebar: vi.fn() }),
+}));
+
+vi.mock('@/shared/theme', () => ({
+  useTheme: () => ({ resolvedTheme: 'light', setThemeMode: vi.fn() }),
+}));
+
+vi.mock('@/app/hooks/useRouteFocusAndTitle', () => ({
+  useRouteFocusAndTitle: () => ({ isOffline: false }),
+}));
+
+vi.mock('@/shared/realtime/hooks', () => ({
+  useRealtimeSync: vi.fn(),
+}));
+
+vi.mock('@/shared/realtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/shared/realtime')>();
+  return {
+    ...original,
+    RealtimeStatusBanner: () => null,
+  };
+});
+
+vi.mock('@/shared/ui', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/shared/ui')>();
+  return {
+    ...original,
+    TrialManagerBanner: () => null,
+  };
+});
+
+vi.mock('@/features/onboarding', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/features/onboarding')>();
+  return {
+    ...original,
+    SetupProgressBanner: () => null,
   };
 });
 
@@ -31,6 +72,17 @@ const renderLayout = () =>
           <Route path="/bienvenida" element={<h1>Contenido de bienvenida</h1>} />
         </Route>
         <Route path="/login" element={<h1>Ingreso</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const renderPanelLayout = () =>
+  render(
+    <MemoryRouter initialEntries={['/orders']}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/orders" element={<h1>Pedidos</h1>} />
+        </Route>
       </Routes>
     </MemoryRouter>,
   );
@@ -80,6 +132,17 @@ describe('Marco del onboarding', () => {
   it('clears the pending post-login destination once the person arrives', async () => {
     renderLayout();
     await waitFor(() => expect(clearPostAuthPath).toHaveBeenCalled());
+  });
+});
+
+describe('Marco del panel', () => {
+  it('keeps the main scrollbar at the edge while constraining the content width', () => {
+    renderPanelLayout();
+
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('min-w-0', 'overflow-y-auto', 'scroll-thin');
+    expect(main).not.toHaveClass('max-w-[var(--container-max-width)]', 'mx-auto');
+    expect(main.firstElementChild).toHaveClass('max-w-[var(--container-max-width)]', 'mx-auto', 'w-full');
   });
 });
 

@@ -16,7 +16,7 @@ export const PRODUCT_GRID_CLASSES =
 
 export const ProductGrid: React.FC<ProductGridProps> = ({ products, priorityCount = 0 }) => {
   return (
-    <div className={PRODUCT_GRID_CLASSES}>
+    <div className={PRODUCT_GRID_CLASSES} data-testid="product-grid">
       {products.map((product, index) => (
         <ProductCard 
           key={product.id} 

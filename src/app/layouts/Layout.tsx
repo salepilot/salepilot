@@ -293,10 +293,12 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto scroll-thin p-4 sm:p-6 lg:p-8 max-w-[var(--container-max-width)] mx-auto w-full pb-24 lg:pb-8 outline-none"
+            className="min-w-0 flex-1 overflow-y-auto scroll-thin outline-none"
           >
-            {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
-            <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
+            <div className="mx-auto w-full max-w-[var(--container-max-width)] p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
+              {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
+              <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
+            </div>
           </main>
         </div>
       </div>
