@@ -2056,6 +2056,11 @@ export interface components {
             orderNumber: string;
             /** @example con_5001 */
             contactId: string;
+            /**
+             * @description Conversación de la que nació el pedido (bot o asesor). `null` si el pedido llegó directo desde la tienda, sin conversación; el panel no ofrece "Ver conversación" en ese caso.
+             * @example conv_1001
+             */
+            conversationId?: string | null;
             /** @example María Paula Torres */
             contactName: string;
             /** @example +573001234567 */
@@ -3790,6 +3795,7 @@ export interface operations {
                 sort?: "newest" | "oldest";
                 /** @description Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta. */
                 unreplied?: boolean;
+                /** @description Busca por nombre o teléfono del contacto. No busca por número de pedido; para llegar a la conversación de un pedido se usa `Order.conversationId`. */
                 q?: string;
                 cursor?: string;
                 limit?: number;
@@ -4194,6 +4200,8 @@ export interface operations {
             query?: {
                 status?: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
                 paymentStatus?: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded";
+                /** @description Solo los pedidos de ese contacto. Es la forma exacta de listar los pedidos de una persona; `q` por nombre puede mezclar homónimos. */
+                contactId?: string;
                 q?: string;
                 cursor?: string;
                 limit?: number;

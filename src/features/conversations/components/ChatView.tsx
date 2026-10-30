@@ -3,6 +3,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Badge, Button, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
+import { can } from '@/shared/permissions';
 import type { components } from '@/shared/api';
 import { ChatActionRail } from './ChatActionRail';
 import { MessageBubble } from './MessageBubble';
@@ -10,6 +11,8 @@ import { DaySeparator } from './DaySeparator';
 import { HandoffBanner } from './HandoffBanner';
 import { Composer } from './Composer';
 import { Window24hNotice } from './Window24hNotice';
+import { ContactOrdersPanel } from './ContactOrdersPanel';
+import { useContactOrders } from '../api/useContactOrders';
 import type { ConversationViewModel, MessageViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 import { isSameDay } from 'date-fns';
@@ -81,6 +84,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const { t } = useTranslation();
   const { user, checkPermission } = useRBAC();
   const canSeeFullPii = checkPermission('see_full_pii').allowed;
+  const canViewOrders = user?.role ? can(user.role, 'orders:read') : false;
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const contactOrders = useContactOrders(conversation.contactId, canViewOrders);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
   const [now, setNow] = useState(() => Date.now());
@@ -135,6 +141,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         nextHref={neighbors?.nextHref ?? null}
         showNeighbors={neighbors !== undefined}
         contactHref={contactHref}
+        {...(canViewOrders ? { onOpenOrders: () => setIsOrdersOpen(true), ordersCount: contactOrders.data ? contactOrders.data.items.length : null } : {})}
         canRelease={isAssignedToMe}
         canClose={isAssignedToMe}
         onRelease={onRelease}
@@ -250,6 +257,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </p>
       )}
       </div>
+
+      {canViewOrders && (
+        <ContactOrdersPanel
+          isOpen={isOrdersOpen}
+          onClose={() => setIsOrdersOpen(false)}
+          contactId={conversation.contactId}
+          contactName={conversation.contactName}
+          query={contactOrders}
+        />
+      )}
     </div>
   );
 };

@@ -12,6 +12,10 @@ interface ChatActionRailProps {
   showNeighbors: boolean;
   /** Detalle real del contacto (Contactos): etiquetas, pedidos y datos completos. */
   contactHref: string;
+  /** Abre los pedidos del cliente; ausente si la persona no puede ver pedidos (el botón no se muestra). */
+  onOpenOrders?: () => void;
+  /** Cantidad de pedidos del cliente; `null` mientras carga o si no se pudo leer. */
+  ordersCount?: number | null;
   canRelease: boolean;
   canClose: boolean;
   onRelease: () => void;
@@ -30,6 +34,8 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
   nextHref,
   showNeighbors,
   contactHref,
+  onOpenOrders,
+  ordersCount = null,
   canRelease,
   canClose,
   onRelease,
@@ -71,6 +77,26 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
           <Icon name="UserRound" size={20} />
         </LinkButton>
       </Tooltip>
+      {onOpenOrders && (
+        <div className="relative">
+          <IconButton
+            icon={<Icon name="ShoppingBag" size={20} />}
+            variant="ghost"
+            onClick={onOpenOrders}
+            aria-haspopup="dialog"
+            aria-label={ordersCount ? t('conversations.orders.openRailCount', { count: ordersCount }) : t('conversations.orders.openRail')}
+            tooltipPosition="right"
+          />
+          {ordersCount ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-[var(--color-primary)] px-1 text-center text-[11px] font-bold leading-5 text-[var(--color-primary-contrast)]"
+            >
+              {ordersCount}
+            </span>
+          ) : null}
+        </div>
+      )}
 
       <div className="ml-auto flex items-center gap-1 md:ml-0 md:mt-auto md:flex-col">
         {canRelease && (

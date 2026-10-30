@@ -26,6 +26,7 @@ export const ordersHandlers = [
     const url = new URL(request.url);
     const status = url.searchParams.get('status');
     const paymentStatus = url.searchParams.get('paymentStatus');
+    const contactId = url.searchParams.get('contactId');
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
     const offset = Number(url.searchParams.get('cursor')?.replace('cur_orders_', '') ?? '0') || 0;
     const limit = Number(url.searchParams.get('limit')) || PAGE_SIZE_DEFAULT;
@@ -33,6 +34,7 @@ export const ordersHandlers = [
     let items = db.orders;
     if (status) items = items.filter((order) => order.orderStatus === status);
     if (paymentStatus) items = items.filter((order) => order.paymentStatus === paymentStatus);
+    if (contactId) items = items.filter((order) => order.contactId === contactId);
     if (q) {
       items = items.filter(
         (order) => order.orderNumber.toLowerCase().includes(q) || order.contactName.toLowerCase().includes(q),

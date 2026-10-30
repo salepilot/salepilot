@@ -31,3 +31,9 @@ export const conversationKeys = {
   messagesLists: () => [...conversationKeys.all, 'messages'] as const,
   messages: (conversationId: string) => [...conversationKeys.messagesLists(), conversationId] as const,
 };
+
+/**
+ * Pedidos de un contacto, leídos desde el chat. La raíz `orders` es la que invalida el evento
+ * `order:created` (REALTIME_QUERY_ROOTS.orders), así el contador se actualiza sin recargar.
+ */
+export const contactOrdersKey = (contactId: string) => ['orders', 'by-contact', contactId] as const;

@@ -801,6 +801,7 @@ paths:
         - name: q
           in: query
           required: false
+          description: Busca por nombre o teléfono del contacto. No busca por número de pedido; para llegar a la conversación de un pedido se usa `Order.conversationId`.
           schema:
             type: string
             example: María
@@ -1270,6 +1271,13 @@ paths:
           schema:
             type: string
             enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
+        - name: contactId
+          in: query
+          required: false
+          description: Solo los pedidos de ese contacto. Es la forma exacta de listar los pedidos de una persona; `q` por nombre puede mezclar homónimos.
+          schema:
+            type: string
+            example: con_5001
         - name: q
           in: query
           required: false
@@ -4303,6 +4311,10 @@ components:
         contactId:
           type: string
           example: con_5001
+        conversationId:
+          type: [string, "null"]
+          description: Conversación de la que nació el pedido (bot o asesor). `null` si el pedido llegó directo desde la tienda, sin conversación; el panel no ofrece "Ver conversación" en ese caso.
+          example: conv_1001
         contactName:
           type: string
           example: María Paula Torres

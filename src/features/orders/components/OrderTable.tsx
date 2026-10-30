@@ -79,13 +79,15 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
             </TableCell>
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
-                <Link
-                  to={panelPath.conversations(order.orderNumber)}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                  aria-label={t('ordersUi.table.viewConversation', { number: order.orderNumber })}
-                >
-                  <Icon name="MessageSquare" size={16} />
-                </Link>
+                {order.conversationId && (
+                  <Link
+                    to={panelPath.conversation(order.conversationId)}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                    aria-label={t('ordersUi.table.viewConversation', { number: order.orderNumber })}
+                  >
+                    <Icon name="MessageSquare" size={16} />
+                  </Link>
+                )}
                 <IconButton
                   variant="outline"
                   onClick={() => onSelectOrder?.(order)}

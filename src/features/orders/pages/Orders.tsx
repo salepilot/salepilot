@@ -42,13 +42,14 @@ export const Orders: React.FC = () => {
   const filters: OrderListFilters = {
     orderStatus: firstMatch(ORDER_STATUSES, searchParams.get(ORDER_PARAMS.status)),
     paymentStatus: firstMatch(PAYMENT_STATUSES, searchParams.get(ORDER_PARAMS.paymentStatus)),
+    contactId: searchParams.get(ORDER_PARAMS.contactId) || undefined,
     q: searchParams.get(ORDER_PARAMS.query) || undefined,
   };
 
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useOrdersList(filters);
   const allOrders = data?.pages.flatMap((page) => page.items) ?? [];
-  const hasFilters = Boolean(filters.orderStatus || filters.paymentStatus || filters.q);
-  const exportFilters = compactFilters({ orderStatus: filters.orderStatus, paymentStatus: filters.paymentStatus, q: filters.q });
+  const hasFilters = Boolean(filters.orderStatus || filters.paymentStatus || filters.contactId || filters.q);
+  const exportFilters = compactFilters({ orderStatus: filters.orderStatus, paymentStatus: filters.paymentStatus, contactId: filters.contactId, q: filters.q });
 
   /** Limpia filtros y reinicia la paginación sin apilar historial. */
   const clearFilters = () => {
@@ -57,7 +58,21 @@ export const Orders: React.FC = () => {
         const next = new URLSearchParams(previous);
         next.delete(ORDER_PARAMS.status);
         next.delete(ORDER_PARAMS.paymentStatus);
+        next.delete(ORDER_PARAMS.contactId);
         next.delete(ORDER_PARAMS.query);
+        next.delete(ORDER_PARAMS.cursor);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const contactName = allOrders[0]?.customerName;
+  const clearContactFilter = () => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(ORDER_PARAMS.contactId);
         next.delete(ORDER_PARAMS.cursor);
         return next;
       },
@@ -82,6 +97,19 @@ export const Orders: React.FC = () => {
           <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
         </div>
       </div>
+
+      {filters.contactId && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3">
+          <p className="flex items-center gap-2 text-sm font-medium text-[var(--color-text)]">
+            <Icon name="UserRound" size={16} className="text-[var(--color-primary)]" />
+            <span>{contactName ? t('ordersUi.filters.ofContact', { name: contactName }) : t('ordersUi.filters.ofContactGeneric')}</span>
+          </p>
+          <Button variant="outline" size="sm" onClick={clearContactFilter}>
+            <Icon name="X" size={14} />
+            <span>{t('ordersUi.filters.clearContact')}</span>
+          </Button>
+        </div>
+      )}
 
       <OrderFilters />
 

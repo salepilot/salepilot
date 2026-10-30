@@ -187,7 +187,7 @@ export const ContactDetail: React.FC = () => {
             </dl>
 
             <LinkButton
-              to={panelPath.orders(contact.name)}
+              to={panelPath.ordersOfContact(contact.id)}
               variant="outline"
               size="sm"
               fullWidth

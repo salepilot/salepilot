@@ -43,6 +43,9 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
     id: `ord_${2000 + index}`,
     orderNumber: `PED-${String(100000 + index)}`,
     contactId: contactIdAt(contactIndex),
+    // Uno de cada tres pedidos llegó directo desde la tienda, sin conversación.
+    // La primera conversación de cada contacto es `conv_1000 + índice` (60 conversaciones, 40 contactos).
+    conversationId: index % 3 === 0 ? null : `conv_${1000 + contactIndex}`,
     contactName: contactNameAt(contactIndex),
     contactPhone: contactPhoneAt(contactIndex),
     orderStatus,

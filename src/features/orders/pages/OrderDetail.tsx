@@ -76,10 +76,12 @@ export const OrderDetail: React.FC = () => {
           </div>
         </div>
 
-        <LinkButton to={panelPath.conversations(order.orderNumber)} variant="secondary" size="md" className="text-sm">
-          <Icon name="MessageSquare" size={16} />
-          <span>{t('ordersUi.detail.viewConversation')}</span>
-        </LinkButton>
+        {order.conversationId && (
+          <LinkButton to={panelPath.conversation(order.conversationId)} variant="secondary" size="md" className="text-sm">
+            <Icon name="MessageSquare" size={16} />
+            <span>{t('ordersUi.detail.viewConversation')}</span>
+          </LinkButton>
+        )}
       </div>
 
       <div className={RESPONSIVE_GRID.split}>

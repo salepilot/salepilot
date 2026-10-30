@@ -141,3 +141,9 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 ## Personalización de tienda (2026-10-30)
 
 - Se retiran `GET /api/stores/{store_id}/branding` y `PUT /api/stores/{store_id}/branding`, los esquemas `StoreBranding`, `StoreBrandingTokens` y `StoreBrandingUpdate`, y los campos `logoUrl` y `allowedThemeTokens` de `StoreConfig`. Todas las tiendas usan el tema visual del sistema; el backend no debe devolver ni aceptar tokens de diseño por negocio.
+
+## Pedidos y conversaciones (2026-10-30)
+
+- PROPUESTA, pendiente de aprobación de negocio y técnica: `Order.conversationId` (nullable; `null` si el pedido llegó directo desde la tienda) y el filtro `contactId` en `GET /orders`.
+- `q` de `GET /conversations` busca solo por nombre o teléfono del contacto, no por número de pedido.
+- Motivo: el panel enlazaba pedido → conversación y contacto → pedidos con búsquedas por texto que devolvían listas vacías o mezclaban homónimos.

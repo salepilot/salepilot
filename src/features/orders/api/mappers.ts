@@ -29,6 +29,8 @@ export interface OrderViewModel {
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  /** Conversación de origen; ausente si el pedido llegó directo desde la tienda. */
+  conversationId?: string | undefined;
   trackingNumber?: string | undefined;
   carrier?: string | undefined;
   createdAt: Date;
@@ -61,6 +63,7 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
   orderStatus: dto.orderStatus,
   paymentStatus: dto.paymentStatus,
   paymentMethod: dto.paymentMethodKind,
+  conversationId: dto.conversationId ?? undefined,
   trackingNumber: dto.trackingNumber ?? undefined,
   carrier: dto.carrier ?? undefined,
   createdAt: new Date(dto.createdAt),

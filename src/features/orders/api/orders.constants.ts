@@ -1,3 +1,4 @@
+import { PANEL_CONTACT_PARAM } from '@/shared/navigation';
 import type { components } from '@/shared/api';
 
 export type OrderStatus = components['schemas']['Order']['orderStatus'];
@@ -12,6 +13,8 @@ export const ORDER_PARAMS = {
   query: 'q',
   status: 'status',
   paymentStatus: 'paymentStatus',
+  /** Pedidos de un solo contacto (llega desde su ficha). */
+  contactId: PANEL_CONTACT_PARAM,
   cursor: 'cursor',
   /** Vista de la lista: tabla o tarjetas (se guarda en la dirección). */
   view: 'view',

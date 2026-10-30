@@ -624,6 +624,20 @@ export const esCO = {
     rail: {
       label: 'Acciones de la conversación',
     },
+    orders: {
+      title: 'Pedidos de este cliente',
+      subtitle: 'Pedidos recientes de {{name}}, sin salir de la conversación.',
+      openRail: 'Ver pedidos del cliente',
+      openRailCount: 'Ver pedidos del cliente ({{count}})',
+      emptyTitle: 'Este cliente aún no tiene pedidos',
+      emptyDesc: 'Cuando compre, sus pedidos aparecerán aquí.',
+      loadError: 'No pudimos cargar los pedidos',
+      loadErrorDesc: 'Revisa tu conexión e intenta de nuevo.',
+      open: 'Abrir pedido',
+      openOrder: 'Abrir el pedido {{number}}',
+      viewAll: 'Ver todos en Pedidos',
+      hasMore: 'Se muestran los más recientes. El resto está en Pedidos.',
+    },
     table: {
       contact: 'Contacto',
       channel: 'Canal',
@@ -1112,6 +1126,9 @@ export const esCO = {
       paymentLabel: 'Filtrar por estado de pago',
       allPayments: 'Cualquier pago',
       clear: 'Limpiar filtros',
+      ofContact: 'Pedidos de {{name}}',
+      ofContactGeneric: 'Pedidos de un contacto',
+      clearContact: 'Ver todos los pedidos',
     },
     table: {
       number: 'Número',
@@ -1123,7 +1140,7 @@ export const esCO = {
       actions: 'Acciones',
       viewDetail: 'Ver detalle',
       viewDetailOf: 'Ver detalle del pedido {{number}}',
-      viewConversation: 'Ver conversaciones del pedido {{number}}',
+      viewConversation: 'Ver la conversación del pedido {{number}}',
       view: 'Ver',
     },
     timeline: {
@@ -1171,7 +1188,7 @@ export const esCO = {
       backAria: 'Volver a la lista de pedidos',
       title: 'Pedido {{number}}',
       registered: 'Registrado el {{date}}',
-      viewConversation: 'Ver conversaciones',
+      viewConversation: 'Ver conversación',
       customerSection: 'Cliente y datos de entrega',
       customer: 'Cliente',
       phone: 'Teléfono',

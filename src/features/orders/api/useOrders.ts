@@ -19,6 +19,7 @@ export const useOrdersList = (filters: OrderListFilters = {}) => {
           query: {
             ...(filters.orderStatus ? { status: filters.orderStatus } : {}),
             ...(filters.paymentStatus ? { paymentStatus: filters.paymentStatus } : {}),
+            ...(filters.contactId ? { contactId: filters.contactId } : {}),
             ...(filters.q ? { q: filters.q } : {}),
             ...(typeof pageParam === 'string' ? { cursor: pageParam } : {}),
             limit: 20,

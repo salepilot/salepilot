@@ -58,6 +58,9 @@ export const PANEL_ROUTE = {
 /** Parámetro de búsqueda de las listas del panel (conversaciones, pedidos, contactos). */
 export const PANEL_QUERY_PARAM = 'q';
 
+/** Filtro exacto por contacto de la lista de pedidos (evita mezclar homónimos al buscar por nombre). */
+export const PANEL_CONTACT_PARAM = 'contactId';
+
 export const panelPath = {
   root: (): string => PANEL_ROUTE.root,
   dashboard: (): string => fillPath(PANEL_ROUTE.dashboard),
@@ -68,6 +71,7 @@ export const panelPath = {
   conversationNew: (): string => fillPath(PANEL_ROUTE.conversationNew),
   conversation: (id: string): string => fillPath(PANEL_ROUTE.conversation, { id }),
   orders: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.orders), PANEL_QUERY_PARAM, query),
+  ordersOfContact: (contactId: string): string => withQuery(fillPath(PANEL_ROUTE.orders), PANEL_CONTACT_PARAM, contactId),
   order: (id: string): string => fillPath(PANEL_ROUTE.order, { id }),
   catalog: (): string => fillPath(PANEL_ROUTE.catalog),
   catalogNew: (): string => fillPath(PANEL_ROUTE.catalogNew),
