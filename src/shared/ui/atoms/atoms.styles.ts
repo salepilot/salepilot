@@ -82,7 +82,7 @@ export const ICON_NUMERIC_SIZES = {
 } as const;
 
 export const ICON_VARIANTS = {
-  default: 'text-current',
+  default: '',
   muted: 'text-[var(--color-text-muted)]',
   primary: 'text-[var(--color-primary)]',
   success: 'text-[var(--color-success-text)]',

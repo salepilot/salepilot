@@ -25,14 +25,14 @@ export const LandingHeader = () => {
 
       {/* Header following Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-8 sm:px-6 lg:px-8">
           {/* Zone 1: Single element Brand Wordmark */}
           <a
             href="#"
             aria-label={t('common.appName')}
             className="flex items-center gap-2 rounded-lg text-lg font-extrabold tracking-tight text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
           >
-            <BrandLogo variant="full" className="h-9 w-[152px]" />
+            <BrandLogo variant="full" className="h-8 w-[132px] sm:h-9 sm:w-[152px]" />
           </a>
 
           {/* Zone 2: 4-5 concise single-line text navigation links */}
@@ -70,7 +70,7 @@ export const LandingHeader = () => {
           </nav>
 
           {/* Zone 3: Single primary action & utility controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Theme Toggle Button */}
             <IconButton
               variant="outline"
@@ -96,7 +96,7 @@ export const LandingHeader = () => {
             {/* Create Account Primary CTA */}
             <a
               href={`${appUrl}/signup`}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2 sm:px-5 whitespace-nowrap"
+              className="hidden min-h-[44px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2 min-[420px]:inline-flex sm:px-5 whitespace-nowrap"
             >
               {t('marketing.createAccount')}
             </a>
