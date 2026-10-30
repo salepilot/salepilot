@@ -23,7 +23,6 @@ export const INTEGRATION_STATUSES = {
 export const CHANNEL_TABS = {
   channels: 'channels',
   integrations: 'integrations',
-  branding: 'branding',
 } as const;
 
 /** Parámetros con los que el servidor devuelve a /channels tras la autorización del proveedor. */
@@ -42,8 +41,6 @@ export const CHANNEL_OPTIONS = [
   { id: CHANNEL_TYPES.webchat, label: 'settings.wizard.webchatWidget', color: 'text-indigo-600 bg-indigo-50' },
 ] as const;
 
-export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-export const ALLOWED_LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 /**
  * Sale hacia la dirección de autorización que entregó el servidor. Solo se acepta https o una ruta

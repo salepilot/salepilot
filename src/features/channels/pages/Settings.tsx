@@ -1,11 +1,10 @@
 /* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Radio, Unplug, UserCheck, LogOut, User as UserIcon } from 'lucide-react';
+import { Plus, Radio, Unplug, UserCheck } from 'lucide-react';
 import { useSession } from '@/shared/session';
-import { useTheme } from '@/shared/theme';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Card, Skeleton, ErrorState, Toast, Badge, Tabs, type TabItem } from '@/shared/ui';
+import { Button, Card, Skeleton, ErrorState, Toast, Tabs, type TabItem } from '@/shared/ui';
 import {
   useChannelsList,
   useIntegrationsList,
@@ -16,7 +15,7 @@ import {
 import { ChannelCard } from '../components/ChannelCard';
 import { IntegrationCard } from '../components/IntegrationCard';
 import { ConnectChannelDialog } from '../components/ConnectChannelDialog';
-import { ALLOWED_LOGO_TYPES, CHANNEL_TABS, CONNECT_RESULT_PARAMS, MAX_LOGO_BYTES } from '../channels.constants';
+import { CHANNEL_TABS, CONNECT_RESULT_PARAMS } from '../channels.constants';
 
 type SettingsToast = { title: string; variant: 'success' | 'danger' };
 
@@ -30,8 +29,7 @@ const getErrorMessage = (error: unknown, fallback: string): string => (error ins
 
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
-  const { user, logout } = useSession();
-  const { setPrimaryColor, setLogo } = useTheme();
+  const { user } = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
@@ -100,24 +98,6 @@ export const Settings: React.FC = () => {
     } catch (error: unknown) {
       setToast({ title: getErrorMessage(error, t('settings.disconnectError')), variant: 'danger' });
     }
-  };
-
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_LOGO_BYTES) {
-      setToast({ title: t('settings.logoTooLarge'), variant: 'danger' });
-      return;
-    }
-    if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-      setToast({ title: t('settings.invalidLogoFormat'), variant: 'danger' });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') setLogo(reader.result);
-    };
-    reader.readAsDataURL(file);
   };
 
   const heading = (
@@ -225,67 +205,6 @@ export const Settings: React.FC = () => {
               <p className="text-xs text-[var(--color-text-muted)]">{t('settings.noIntegrationsDesc')}</p>
             </Card>
           )}
-        </div>
-      ),
-    },
-    {
-      id: CHANNEL_TABS.branding,
-      label: t('settings.tabBranding'),
-      content: (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="p-5 sm:p-6 space-y-5">
-            <h2 className="font-bold text-sm text-[var(--color-text)] border-b border-[var(--color-border)] pb-2">{t('settings.brandingTitle')}</h2>
-
-            <div className="space-y-2">
-              <label htmlFor="company-logo" className="block text-xs font-semibold text-[var(--color-text)]">
-                {t('settings.companyLogo')}
-              </label>
-              <input
-                id="company-logo"
-                type="file"
-                accept={ALLOWED_LOGO_TYPES.join(',')}
-                onChange={handleLogoUpload}
-                disabled={isReadOnly}
-                className="w-full text-xs text-[var(--color-text-muted)]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="primary-color" className="block text-xs font-semibold text-[var(--color-text)]">
-                {t('settings.primaryColor')}
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  id="primary-color"
-                  type="color"
-                  onChange={(event) => setPrimaryColor(event.target.value)}
-                  disabled={isReadOnly}
-                  className="w-12 h-11 rounded-xl border border-[var(--color-border)] cursor-pointer p-1 bg-[var(--color-surface)]"
-                />
-                <span className="text-xs text-[var(--color-text-muted)]">{t('settings.primaryColorDesc')}</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-5 sm:p-6 space-y-4">
-            <h2 className="font-bold text-sm text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <UserIcon aria-hidden="true" size={16} className="text-[var(--color-primary)]" />
-              <span>{t('settings.accountSection')}</span>
-            </h2>
-
-            <div className="p-3.5 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-bold text-xs text-[var(--color-text)] truncate">{user?.fullName}</p>
-                <p className="text-[11px] text-[var(--color-text-muted)] truncate">{user?.email}</p>
-              </div>
-              {currentRole && <Badge variant="info" className="capitalize text-xs">{currentRole}</Badge>}
-            </div>
-
-            <Button type="button" variant="danger" fullWidth onClick={() => void logout()} className="text-xs gap-1.5">
-              <LogOut aria-hidden="true" size={14} />
-              <span>{t('navigation.logout')}</span>
-            </Button>
-          </Card>
         </div>
       ),
     },
