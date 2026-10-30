@@ -26,7 +26,7 @@ export const BusinessSwitcher = () => {
   };
 
   return (
-    <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:max-w-[14rem]">
+    <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:max-w-[14rem] lg:max-w-[16rem] xl:max-w-[18rem]">
       <label htmlFor={selectId} className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)] sm:sr-only">
         {t('layout.businessSwitcher.label')}
       </label>

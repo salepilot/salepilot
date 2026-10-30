@@ -82,8 +82,8 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
 
   return (
     <>
-      {/* Desktop View */}
-      <aside className="hidden md:flex flex-col gap-8 w-64 shrink-0">
+      {/* Desktop View (desde lg: 1024 px) */}
+      <aside className="hidden w-56 shrink-0 flex-col gap-8 lg:flex xl:w-64">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('storefront.filters.title')}</h2>
           <button
@@ -96,8 +96,8 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
         {content}
       </aside>
 
-      {/* Mobile View */}
-      <div className="md:hidden">
+      {/* Mobile/tablet View: filtros desplegables en una hoja */}
+      <div className="lg:hidden">
         <Sheet isOpen={isOpen} onClose={onClose} title={t('storefront.filters.title')}>
           <div className="flex flex-col h-full">
             <div className="flex-1 overflow-y-auto scroll-thin">{content}</div>

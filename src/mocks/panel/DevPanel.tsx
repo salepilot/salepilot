@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Copy, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X, Check } from 'lucide-react';
+import { Activity, Check, Cog, Copy, Database, FlaskConical, Info, KeyRound, RefreshCw, RotateCcw, Wifi, X } from 'lucide-react';
 import { env, isMockingEnabled } from '@/shared/config/env';
-import { DEV_PANEL_SLOT_ID } from '@/shared/config/devPanelSlot';
 import { queryClient } from '@/shared/api';
 import { db } from '../db';
 import {
@@ -113,21 +112,11 @@ export const DevPanel = () => {
   const logEntries = useSyncExternalStore(subscribeRequestLog, getRequestLogSnapshot, getRequestLogSnapshot);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('red');
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
   const [confirmingReset, setConfirmingReset] = useState(false);
   const panelId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
-
-  // El disparador vive en el header del panel si hay hueco; el cajón siempre se monta sobre la app.
-  useEffect(() => {
-    const find = () => setSlot(document.getElementById(DEV_PANEL_SLOT_ID));
-    find();
-    const observer = new MutationObserver(find);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
 
   // Atajo global: Ctrl/Cmd + Shift + D abre o cierra el panel.
   useEffect(() => {
@@ -185,6 +174,7 @@ export const DevPanel = () => {
     (entry) => entry.outcome === 'error' || (entry.status !== null && entry.status >= 400),
   ).length;
   const signals = activeSignals(state);
+  const collapsed = state.triggerCollapsed;
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
@@ -228,26 +218,50 @@ export const DevPanel = () => {
     window.location.reload();
   };
 
+  const triggerBadge =
+    signals.length > 0 ? (
+      <span
+        aria-hidden="true"
+        className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-50"
+      >
+        {signals.length}
+      </span>
+    ) : null;
+
+  // Un solo botón: el engranaje lo contrae a su versión mínima y la vuelve a expandir.
   const trigger = (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-controls={panelId}
-      aria-haspopup="dialog"
-      onClick={() => setOpen((value) => !value)}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-600 bg-amber-300 px-3 py-1.5 text-xs font-bold text-amber-950 shadow-md transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1"
-    >
-      <FlaskConical size={14} aria-hidden="true" />
-      Mock · Solo desarrollo
-      {signals.length > 0 ? (
-        <span
-          aria-hidden="true"
-          className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-50"
+    <div className="inline-flex items-center rounded-full border border-amber-600 bg-amber-300 text-amber-950 shadow-md">
+      <button
+        type="button"
+        onClick={() => updateDevState({ triggerCollapsed: !collapsed })}
+        aria-label={collapsed ? 'Expandir el botón de desarrollo' : 'Contraer el botón de desarrollo'}
+        title={collapsed ? 'Expandir el botón de desarrollo' : 'Contraer el botón de desarrollo'}
+        className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
+      >
+        <Cog size={16} aria-hidden="true" />
+        {collapsed && signals.length > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-950 px-1 text-[9px] font-bold leading-none text-amber-50 ring-2 ring-amber-300"
+          >
+            {signals.length > 9 ? '9+' : signals.length}
+          </span>
+        ) : null}
+      </button>
+      {!collapsed ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-haspopup="dialog"
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full py-1.5 pl-1 pr-3 text-xs font-bold transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
         >
-          {signals.length}
-        </span>
+          Modo desarrollo
+          {triggerBadge}
+        </button>
       ) : null}
-    </button>
+    </div>
   );
 
   const draw = () => {
@@ -261,16 +275,19 @@ export const DevPanel = () => {
 
   return (
     <>
-      {slot ? createPortal(trigger, slot) : <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4">{trigger}</div>}
+      {/* Misma posición en toda la app: flotante abajo a la izquierda, como en las páginas públicas. */}
+      <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4 lg:left-[calc(var(--app-sidebar-width,0rem)+0.5rem)]">
+        {trigger}
+      </div>
       {open
         ? createPortal(
-            <div className="fixed inset-0 z-[2147483000]">
+            <div className="fixed inset-0 z-[2147483000] flex items-stretch justify-center sm:items-center sm:p-6">
               <button
                 type="button"
                 tabIndex={-1}
                 aria-label="Cerrar panel de desarrollo"
                 onClick={() => setOpen(false)}
-                className="absolute inset-0 h-full w-full cursor-default bg-black/40"
+                className="absolute inset-0 h-full w-full cursor-default bg-black/50"
               />
               <div
                 ref={dialogRef}
@@ -278,7 +295,7 @@ export const DevPanel = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={`${panelId}-title`}
-                className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-[27rem] sm:rounded-2xl"
+                className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:w-[46rem] sm:max-w-full sm:rounded-2xl sm:border sm:border-[var(--color-border)]"
               >
                 <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-4 pb-2 pt-3">
                   <div className="flex items-start justify-between gap-3">
@@ -318,7 +335,7 @@ export const DevPanel = () => {
                 <div
                   role="tablist"
                   aria-label="Secciones del panel de desarrollo"
-                  className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--color-border)] px-2 py-1.5"
+                  className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--color-border)] px-2 py-1.5 sm:grid-cols-6"
                 >
                   {TABS.map((item, index) => {
                     const Icon = item.icon;
@@ -359,7 +376,7 @@ export const DevPanel = () => {
                   role="tabpanel"
                   id={`${panelId}-panel-${tab}`}
                   aria-labelledby={`${panelId}-tab-${tab}`}
-                  className="min-h-0 flex-1 overflow-y-auto p-4"
+                  className="min-h-0 flex-1 overflow-y-auto scrollbar-thin p-4"
                 >
                   {draw()}
                 </div>

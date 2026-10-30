@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { DESKTOP_FILTERS_MEDIA_QUERY } from '../responsive.constants';
 import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { FiltersPanel, type FilterFacet } from '../organisms/FiltersPanel';
@@ -65,15 +66,28 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
     if (focusHeading && !isLoading) h1Ref.current?.focus();
   }, [title, isLoading, focusHeading]);
 
+  // Al pasar al layout de escritorio, el panel lateral reemplaza la hoja de filtros:
+  // se cierra para que no quede un diálogo abierto e invisible tras redimensionar.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia(DESKTOP_FILTERS_MEDIA_QUERY);
+    const closeFiltersOnDesktop = () => {
+      if (mediaQuery.matches) setIsMobileFiltersOpen(false);
+    };
+    closeFiltersOnDesktop();
+    mediaQuery.addEventListener('change', closeFiltersOnDesktop);
+    return () => mediaQuery.removeEventListener('change', closeFiltersOnDesktop);
+  }, []);
+
   if (isLoading) {
     return (
       <div role="status" className="space-y-6" aria-busy="true">
         <span className="sr-only">{loadingLabel}</span>
         <Skeleton className="h-8 w-64 max-w-full rounded-xl" />
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Skeleton className="hidden md:block h-96 w-full rounded-xl" />
-          <div className="md:col-span-3 grid grid-cols-2 md:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8">
+          <Skeleton className="hidden h-96 w-full rounded-xl lg:block" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:col-span-3 lg:grid-cols-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <Skeleton key={i} className="h-72 w-full rounded-xl" />
             ))}
           </div>
@@ -92,15 +106,19 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
       : t('storefront.catalog.foundMany', { count: products.length });
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 xl:gap-10">
       <div className="flex flex-col gap-2 border-b border-[var(--color-border)] pb-6">
         {breadcrumb}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 ref={h1Ref} tabIndex={-1} className="text-3xl font-extrabold text-[var(--color-text)] outline-none">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <h1
+            ref={h1Ref}
+            tabIndex={-1}
+            className="text-2xl font-extrabold text-[var(--color-text)] outline-none sm:text-3xl xl:text-4xl"
+          >
             {title}
           </h1>
-          <div className="flex items-center gap-4 justify-between md:justify-end">
-            <Button variant="outline" className="md:hidden" onClick={() => setIsMobileFiltersOpen(true)}>
+          <div className="flex items-center justify-between gap-4 md:justify-end">
+            <Button variant="outline" className="lg:hidden" onClick={() => setIsMobileFiltersOpen(true)}>
               {t('storefront.catalog.filtersButton')}
             </Button>
             <SortSelect value={sort} onChange={onSortChange} />
@@ -111,7 +129,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4 xl:gap-10">
         <FiltersPanel
           facets={facets}
           activeFilters={activeFilters}
@@ -122,7 +140,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
           resultsCount={products.length}
         />
 
-        <div className="md:col-span-3 flex flex-col gap-8">
+        <div className="flex flex-col gap-8 lg:col-span-3">
           {products.length === 0 ? (
             emptyState
           ) : (

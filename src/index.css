@@ -2,6 +2,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Breakpoints responsivos (mobile first). Se declaran en @theme para que Tailwind
+     genere sm:, md:, lg:, xl: y 2xl: con estos valores:
+     base < 40rem | sm ≥ 640px | md ≥ 768px | lg ≥ 1024px | xl ≥ 1280px | 2xl ≥ 1536px. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
   --font-xs: 0.75rem;
   --font-sm: 0.875rem;
   --font-md: 1rem;
@@ -108,12 +117,6 @@
     --z-sheet: 40;
     --z-dialog: 50;
     --z-toast: 100;
-
-    /* Breakpoints (reference values) */
-    --breakpoint-sm: 640px;
-    --breakpoint-md: 768px;
-    --breakpoint-lg: 1024px;
-    --breakpoint-xl: 1280px;
 
     /* Layout Containers */
     --container-max-width: 1280px;

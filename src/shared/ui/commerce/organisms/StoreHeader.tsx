@@ -1,10 +1,12 @@
-import React from 'react';
-import { Search } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Menu, Search } from 'lucide-react';
 import { IconButton } from '../../atoms/IconButton';
+import { Sheet } from '../../organisms/Sheet';
 import { StoreLogo } from '../atoms/StoreLogo';
 import { CartIndicator } from '../molecules/CartIndicator';
 import { SearchBox } from '../molecules/SearchBox';
 import { CategoryMenu } from './CategoryMenu';
+import { DESKTOP_NAV_MEDIA_QUERY } from '../responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 
 export interface StoreHeaderCategory {
@@ -32,6 +34,9 @@ interface StoreHeaderProps {
 /**
  * Cabecera pública de la tienda. Compone los átomos y moléculas de comercio
  * (logo, buscador, indicador de carrito y menú de categorías) en un solo organismo.
+ *
+ * Responsive: en móvil/tablet la navegación vive en una hoja colapsada; desde lg
+ * (1024 px) aparece la fila completa de categorías propia del header de e-commerce.
  */
 export const StoreHeader: React.FC<StoreHeaderProps> = ({
   businessName,
@@ -48,12 +53,31 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
   onSelectCategory,
 }) => {
   const { t } = useTranslation();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+
+  // Si se amplía la ventana hasta el layout de escritorio, la hoja móvil deja de ser
+  // necesaria: cerrarla evita un diálogo abierto e invisible detrás del header completo.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia(DESKTOP_NAV_MEDIA_QUERY);
+    const closeNavOnDesktop = () => {
+      if (mediaQuery.matches) setIsMobileNavOpen(false);
+    };
+    closeNavOnDesktop();
+    mediaQuery.addEventListener('change', closeNavOnDesktop);
+    return () => mediaQuery.removeEventListener('change', closeNavOnDesktop);
+  }, []);
+
+  const handleMobileCategory = (slug: string) => {
+    setIsMobileNavOpen(false);
+    onSelectCategory(slug);
+  };
 
   return (
-    <header className="border-b border-[var(--color-border-subtle)] sticky top-0 z-40 bg-[var(--color-surface)]/95 backdrop-blur shadow-xs">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface)]/95 shadow-xs backdrop-blur">
       {shippingNotice && (
         <div
-          className="bg-[var(--primary-color-hover)] text-[var(--primary-color-contrast)] text-xs py-2 px-4 text-center font-medium"
+          className="bg-[var(--primary-color-hover)] px-4 py-2 text-center text-xs font-medium text-[var(--primary-color-contrast)]"
           role="region"
           aria-label={shippingRegionLabel}
         >
@@ -61,44 +85,74 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center justify-between w-full md:w-auto">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-3 sm:py-4 md:flex-nowrap md:gap-4 xl:gap-6">
           <button
             type="button"
             onClick={onHome}
-            className="flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)] rounded-lg p-1 min-h-11"
+            className="order-1 flex min-w-0 items-center gap-3 rounded-lg p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)]"
           >
             <StoreLogo businessName={businessName} fallbackLabel={logoFallbackLabel} />
           </button>
 
-          <div className="flex items-center gap-1 md:hidden">
+          {/* En móvil el buscador ocupa su propia fila; desde md se integra en la barra. */}
+          <div className="order-3 w-full min-w-0 md:order-2 md:w-auto md:flex-1 md:max-w-lg lg:max-w-xl xl:max-w-2xl">
+            <SearchBox onSearch={onSearch} />
+          </div>
+
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:order-3">
             <IconButton
               aria-label={t('storefront.header.searchProducts')}
               variant="ghost"
+              className="md:hidden"
               onClick={onOpenSearch}
             >
-              <Search aria-hidden="true" className="w-5 h-5" />
+              <Search aria-hidden="true" className="h-5 w-5" />
             </IconButton>
+
+            <IconButton
+              aria-label={t('storefront.header.openMenu')}
+              aria-expanded={isMobileNavOpen}
+              aria-haspopup="dialog"
+              variant="ghost"
+              className="lg:hidden"
+              onClick={() => setIsMobileNavOpen(true)}
+            >
+              <Menu aria-hidden="true" className="h-5 w-5" />
+            </IconButton>
+
             <CartIndicator count={cartCount} onClick={onCart} />
           </div>
         </div>
+      </div>
 
-        <div className="w-full md:w-auto flex-1 max-w-lg px-2">
-          <SearchBox onSearch={onSearch} />
-        </div>
-
-        <div className="hidden md:flex items-center gap-2">
-          <CartIndicator count={cartCount} onClick={onCart} />
+      {/* Header completo de e-commerce: navegación por categorías desde lg. */}
+      <div className="hidden lg:block">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <CategoryMenu
+            categories={categories}
+            {...(activeCategory ? { activeCategory } : {})}
+            onSelect={onSelectCategory}
+          />
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4">
-        <CategoryMenu
-          categories={categories}
-          {...(activeCategory ? { activeCategory } : {})}
-          onSelect={onSelectCategory}
-        />
-      </div>
+      <Sheet
+        isOpen={isMobileNavOpen}
+        onClose={() => setIsMobileNavOpen(false)}
+        title={t('storefront.header.categoriesNav')}
+        ariaLabel={t('storefront.header.categoriesNav')}
+        position="right"
+      >
+        <div className="lg:hidden">
+          <CategoryMenu
+            categories={categories}
+            {...(activeCategory ? { activeCategory } : {})}
+            onSelect={handleMobileCategory}
+            orientation="vertical"
+          />
+        </div>
+      </Sheet>
     </header>
   );
 };

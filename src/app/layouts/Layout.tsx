@@ -22,8 +22,6 @@ import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar } from '@/shared/ui';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
-import { isDevelopmentMode } from '@/shared/config/env';
-import { DEV_PANEL_SLOT_ID } from '@/shared/config/devPanelSlot';
 import { useApp } from '@/app/providers/AppContext';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { RealtimeStatusBanner } from '@/shared/realtime';
@@ -64,6 +62,17 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   useEffect(() => {
     clearPostAuthPath();
   }, [clearPostAuthPath]);
+
+  // El disparador flotante del panel de desarrollo (otra raíz de React) se aparta del menú lateral en escritorio.
+  /* eslint-disable i18next/no-literal-string -- nombre de variable CSS y medidas, no es texto visible */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--app-sidebar-width', isSidebarOpen ? '16rem' : '4.5rem');
+    return () => {
+      root.style.removeProperty('--app-sidebar-width');
+    };
+  }, [isSidebarOpen]);
+  /* eslint-enable i18next/no-literal-string */
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -191,13 +200,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
             <BusinessSwitcher />
 
-            {/* Hueco del panel de escenarios del mock (solo desarrollo): fila propia hasta xl, centrado en el header desde xl. */}
-            {isDevelopmentMode && (
-              <div
-                id={DEV_PANEL_SLOT_ID}
-                className="order-4 flex w-full justify-center xl:absolute xl:left-1/2 xl:top-1/2 xl:w-auto xl:-translate-x-1/2 xl:-translate-y-1/2"
-              />
-            )}
+            {/* El disparador del panel de escenarios del mock es flotante (ver `mocks/panel/DevPanel`). */}
 
             {/* Header Right Actions: Theme Selector & User Menu */}
             <div className="order-2 flex items-center gap-2 sm:order-3 sm:gap-3">

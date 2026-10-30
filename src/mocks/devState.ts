@@ -54,6 +54,8 @@ export interface DevState {
   forbidden: boolean;
   overrides: EndpointOverride[];
   latencyMs: number;
+  /** El disparador del panel queda reducido al engranaje (preferencia de esta pestaña). */
+  triggerCollapsed: boolean;
 }
 
 const defaultDevState: DevState = {
@@ -88,6 +90,7 @@ const defaultDevState: DevState = {
   overrides: [],
   // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.
   latencyMs: 0,
+  triggerCollapsed: false,
 };
 
 let currentDevState: DevState = { ...defaultDevState };

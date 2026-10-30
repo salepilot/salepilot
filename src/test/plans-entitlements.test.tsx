@@ -266,6 +266,40 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     expect(screen.getByRole('link', { name: /ver opciones/i })).toHaveAttribute('href', '/subscription');
     expect(screen.queryByRole('button', { name: /cerrar/i })).toBeNull();
   });
+
+  it('lets the user minimize the trial card and remembers the preference', async () => {
+    rbac.role = 'owner';
+    localStorage.removeItem('salepilot.ui.trial-status.card');
+    renderTrial(2, <TrialStatus variant="card" />);
+    const toggle = await screen.findByRole('button', { name: /^prueba gratuita$/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-controls', 'trial-status-card-detail');
+    expect(screen.getByText(/quedan 2 días/i)).toBeVisible();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(/quedan 2 días/i)).not.toBeVisible();
+    expect(screen.getByText('2 d')).toBeVisible();
+    expect(toggle).toHaveAccessibleName(/prueba gratuita 2 d/i);
+    expect(localStorage.getItem('salepilot.ui.trial-status.card')).toBe('minimized');
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/quedan 2 días/i)).toBeVisible();
+    localStorage.removeItem('salepilot.ui.trial-status.card');
+  });
+
+  it('starts minimized when the preference was saved earlier', async () => {
+    rbac.role = 'owner';
+    localStorage.setItem('salepilot.ui.trial-status.card', 'minimized');
+    renderTrial(2, <TrialStatus variant="card" />);
+    const toggle = await screen.findByRole('button', { name: /prueba gratuita/i });
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    expect(screen.getByText(/quedan 2 días/i)).not.toBeVisible();
+    localStorage.removeItem('salepilot.ui.trial-status.card');
+  });
 });
 
 describe('Página de planes y consumo', { timeout: 30_000 }, () => {

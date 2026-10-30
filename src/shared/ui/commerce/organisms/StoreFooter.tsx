@@ -40,7 +40,7 @@ export const StoreFooter: React.FC = () => {
 
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-10 px-4 sm:px-6 mt-12">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         <section aria-labelledby="footer-seller" className="space-y-2">
           <h2 id="footer-seller" className="font-bold text-[var(--color-text)]">
             {t('storefront.footer.sellerData')}

@@ -36,6 +36,7 @@ export const persistedScenariosSchema = z.object({
   forbidden: z.boolean(),
   overrides: z.array(overrideSchema).max(30),
   latencyMs: z.number().int().min(0).max(30000),
+  triggerCollapsed: z.boolean().default(false),
 });
 
 type PersistedScenarios = z.infer<typeof persistedScenariosSchema>;
@@ -53,6 +54,7 @@ const pickPersisted = (state: DevState): PersistedScenarios => ({
   forbidden: state.forbidden,
   overrides: state.overrides,
   latencyMs: state.latencyMs,
+  triggerCollapsed: state.triggerCollapsed,
 });
 
 const readStored = (): PersistedScenarios | null => {

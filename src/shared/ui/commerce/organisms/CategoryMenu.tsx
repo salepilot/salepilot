@@ -1,5 +1,10 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
+import {
+  CATEGORY_ITEM_BASE_CLASSES,
+  CATEGORY_ITEM_STATE_CLASSES,
+  CATEGORY_NAV_CLASSES,
+} from './categoryMenu.styles';
 
 interface Category {
   id: string;
@@ -11,22 +16,40 @@ interface CategoryMenuProps {
   categories: Category[];
   activeCategory?: string;
   onSelect: (slug: string) => void;
+  /** `vertical` se usa en la navegación móvil colapsada (hoja lateral). */
+  orientation?: 'horizontal' | 'vertical';
 }
 
 export const CategoryMenu: React.FC<CategoryMenuProps> = ({
   categories,
   activeCategory,
   onSelect,
+  orientation = 'horizontal',
 }) => {
   const { t } = useTranslation();
+  const isVertical = orientation === 'vertical';
+
+  const itemClassName = (isActive: boolean) => {
+    const base = isVertical ? CATEGORY_ITEM_BASE_CLASSES.vertical : CATEGORY_ITEM_BASE_CLASSES.horizontal;
+    const state = isVertical
+      ? isActive
+        ? CATEGORY_ITEM_STATE_CLASSES.verticalActive
+        : CATEGORY_ITEM_STATE_CLASSES.verticalIdle
+      : isActive
+        ? CATEGORY_ITEM_STATE_CLASSES.horizontalActive
+        : CATEGORY_ITEM_STATE_CLASSES.horizontalIdle;
+    return `${base} ${state}`;
+  };
+
   return (
-    <nav className="flex items-center gap-6 overflow-x-auto pb-4 scrollbar-hide snap-rail border-b border-[var(--color-border-subtle)]">
+    <nav
+      aria-label={t('storefront.header.categoriesNav')}
+      className={isVertical ? CATEGORY_NAV_CLASSES.vertical : CATEGORY_NAV_CLASSES.horizontal}
+    >
       <button
         onClick={() => onSelect('')}
         aria-current={!activeCategory ? 'page' : undefined}
-        className={`whitespace-nowrap pb-2 text-sm font-medium transition-colors border-b-2 ${
-          !activeCategory ? 'border-[var(--primary-color)] text-[var(--primary-color)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-        }`}
+        className={itemClassName(!activeCategory)}
       >
         {t('storefront.ui.allCategories')}
       </button>
@@ -35,9 +58,7 @@ export const CategoryMenu: React.FC<CategoryMenuProps> = ({
           key={cat.id}
           onClick={() => onSelect(cat.slug)}
           aria-current={activeCategory === cat.slug ? 'page' : undefined}
-          className={`whitespace-nowrap pb-2 text-sm font-medium transition-colors border-b-2 ${
-            activeCategory === cat.slug ? 'border-[var(--primary-color)] text-[var(--primary-color)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-          }`}
+          className={itemClassName(activeCategory === cat.slug)}
         >
           {cat.name}
         </button>

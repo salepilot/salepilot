@@ -54,7 +54,8 @@
   conversationId) con caducidad; nunca datos personales, borradores de mensajes, tokens,
   entitlements ni estado de suscripción. Única excepción: el panel de escenarios del mock (solo
   `npm run dev`, sessionStorage, clave `salepilot.mock.scenarios.v1`) guarda la configuración de escenarios
-  (banderas de red, overrides, plan simulado), nunca datos de personas, tokens ni la base simulada.
+  (banderas de red, overrides, plan simulado) y si su disparador está contraído, nunca datos de personas,
+  tokens ni la base simulada.
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
