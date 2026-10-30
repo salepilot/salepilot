@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../../atoms/Icon';
 import { Money } from '../../../commerce/types';
 import { Button } from '../../atoms/Button';
+import { MoneyText } from '../../molecules/MoneyText';
 import { useTranslation } from '@/shared/i18n';
 
 interface CartSummaryProps {
@@ -32,7 +33,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
       <div className="space-y-3 text-sm">
         <div className="flex justify-between items-center text-[var(--color-text-muted)]">
           <span>{t('storefront.cart.subtotal')}</span>
-          <span className="font-semibold text-[var(--color-text)]">{subtotal.formatted}</span>
+          <MoneyText amount={subtotal.amount} mode="exact" size="md" className="font-semibold text-[var(--color-text)]" />
         </div>
 
         <div className="flex justify-between items-center text-[var(--color-text-muted)]">
@@ -55,9 +56,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
           <span className="text-base font-bold text-[var(--color-text)]">{t('storefront.cart.totalToPay')}</span>
           <span className="text-xs text-[var(--color-text-muted)]">{t('storefront.cart.taxesIncludedNote')}</span>
         </div>
-        <span className="text-2xl font-black text-[var(--color-primary)] tracking-tight">
-          {total.formatted}
-        </span>
+        <MoneyText amount={total.amount} mode="exact" size="xl" className="font-black text-[var(--color-primary)] tracking-tight" />
       </div>
 
       {/* Checkout Action Button */}

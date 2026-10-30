@@ -1763,6 +1763,9 @@ export const esCO = {
       errorStockDesc: 'Por favor ajusta la cantidad o quita el producto para continuar.',
       errorPrice: 'El precio de algunos productos en tu carrito ha cambiado.',
       errorPriceDesc: 'Hemos actualizado el total con los precios vigentes del catálogo.',
+      loadError: 'No pudimos cargar tu carrito.',
+      removeError: 'No pudimos quitar el producto del carrito.',
+      undoError: 'No pudimos devolver el producto al carrito.',
     },
     home: {
       heroTitle: 'Bienvenido a nuestra tienda',
