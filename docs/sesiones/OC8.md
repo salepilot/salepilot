@@ -1,11 +1,23 @@
 # OC8: Políticas de la tienda (O4, sprint B)
 
-## Plan (5 líneas)
-1. Una clave de política inválida mostraba el mismo título dos veces (h1 y `EmptyState`); separar el estado de ruta inexistente.
-2. Preservar los saltos de línea del texto que aporta el negocio (`whitespace-pre-line`) en vez de unirlos.
-3. Añadir el nombre del negocio como contexto y un error de carga con título propio y reintento.
-4. Enlazar las otras políticas al final para no dejar un callejón sin salida.
-5. No tocar ni completar el texto legal; verificar a 6 anchos y las pruebas de la tienda.
+## Auditoría
+- **Diagnóstico general:** Saludable con una salida única y poca jerarquía.
+- **Puntos de fricción:** una clave inválida repetía el mismo título en `h1` y `EmptyState`; los saltos de línea del texto del negocio se perdían; el error de carga era genérico; solo se podía volver al inicio, sin pasar a otra política.
+- **Propuesta de mejora (implementada):** estado propio para clave inexistente; `whitespace-pre-line`; nombre del negocio como contexto; error con título y reintento; navegación a las otras políticas y «Volver a la tienda».
 
-## Decisiones abiertas
-- Los textos legales siguen siendo provisionales y los aporta la gente; se detectó que los Términos hablan de 14 días de prueba cuando la decisión vigente es 3. No se editan aquí.
+## Qué se hizo
+- El texto legal se muestra tal como lo aporta el negocio; no se redacta ni se completa.
+
+## Archivos clave
+- `src/features/storefront/pages/LegalPolicyPage.tsx`.
+
+## Deuda pendiente
+- Los Términos siguen diciendo prueba de 14 días y la decisión vigente es 3; lo corrige la gente.
+- Faltan fecha de actualización y datos del vendedor en el contrato para mostrar contexto legal completo.
+
+## Comandos para verificar
+- `npx vitest run src/test/session12c-storefront.test.tsx src/test/storefront-medium-priority.test.tsx`.
+- `$env:PORT='3210'; npx playwright test e2e/storefront-pages-responsive.spec.ts --project=chromium-desktop` (6/6).
+
+## Decisiones nuevas
+- 2026-10-30, las políticas no se completan con texto por defecto: si el negocio no la escribió, se muestra el vacío y se enlazan las demás.
