@@ -27,7 +27,8 @@ export const useListingSearchParams = () => {
       const params = new URLSearchParams(searchParams);
       params.set(STORE_SEARCH_PARAMS.sort, parseSort(next));
       params.delete(STORE_SEARCH_PARAMS.cursor);
-      setSearchParams(params);
+      // Un filtro no es una pantalla nueva: reemplaza para no llenar el historial.
+      setSearchParams(params, { replace: true });
     },
     [searchParams, setSearchParams],
   );
@@ -43,19 +44,19 @@ export const useListingSearchParams = () => {
         [...existing, value].forEach((current) => params.append(key, current));
       }
       params.delete(STORE_SEARCH_PARAMS.cursor);
-      setSearchParams(params);
+      setSearchParams(params, { replace: true });
       analytics.track(STORE_EVENTS.filterApplied, { filter_key: key, filter_value: value });
     },
     [searchParams, setSearchParams],
   );
 
-  /** Quita los filtros y conserva la búsqueda y el orden. */
+  /** Quita los filtros y el cursor; conserva búsqueda, orden, categoría y flags de la URL (`?mock=`). */
   const clearFilters = useCallback(() => {
-    const params = new URLSearchParams();
-    if (q) params.set(STORE_SEARCH_PARAMS.query, q);
-    params.set(STORE_SEARCH_PARAMS.sort, sort);
-    setSearchParams(params);
-  }, [q, sort, setSearchParams]);
+    const params = new URLSearchParams(searchParams);
+    Object.keys(filters).forEach((key) => params.delete(key));
+    params.delete(STORE_SEARCH_PARAMS.cursor);
+    setSearchParams(params, { replace: true });
+  }, [filters, searchParams, setSearchParams]);
 
   return { sort, q, filters, setSort, toggleFilter, clearFilters };
 };
