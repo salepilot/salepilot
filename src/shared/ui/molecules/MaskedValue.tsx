@@ -15,6 +15,13 @@ interface MaskedValueProps {
   label?: string;
   /** Muestra el botón de copiar (útil en la ficha, innecesario en listas densas). */
   copyable?: boolean;
+  /**
+   * Fuerza el estado de visibilidad. La lista lo usa para un único control de privacidad
+   * en lugar de un botón por celda. Si se omite, el propio componente gestiona el estado.
+   */
+  visible?: boolean;
+  /** Oculta el botón de revelar (listas con control global). */
+  showToggle?: boolean;
 }
 
 const COPY_FEEDBACK_MS = 2000;
@@ -25,10 +32,13 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
   type = 'text',
   label,
   copyable = false,
+  visible,
+  showToggle = true,
 }) => {
   const { t } = useTranslation();
-  const [isVisible, setIsVisible] = useState(!initiallyMasked);
+  const [isVisibleState, setIsVisibleState] = useState(!initiallyMasked);
   const [isCopied, setIsCopied] = useState(false);
+  const isVisible = visible ?? isVisibleState;
 
   useEffect(() => {
     if (!isCopied) return;
@@ -67,19 +77,25 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
 
   return (
     <div className="flex items-center gap-2">
-      <span className={`transition-all duration-200 ${!isVisible ? 'text-[var(--color-text-subtle)] font-mono tracking-widest' : ''}`}>
+      <span
+        className={`whitespace-nowrap transition-all duration-200 ${
+          !isVisible ? 'text-[var(--color-text-subtle)] font-mono tracking-widest' : ''
+        }`}
+      >
         {getMaskedText()}
       </span>
-      <IconButton
-        size="sm"
-        variant="ghost"
-        onClick={() => setIsVisible(!isVisible)}
-        className="bg-[var(--color-surface-subtle)]"
-        aria-label={revealLabel}
-        title={revealLabel}
-      >
-        {isVisible ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
-      </IconButton>
+      {showToggle && (
+        <IconButton
+          size="sm"
+          variant="ghost"
+          onClick={() => setIsVisibleState(!isVisibleState)}
+          className="bg-[var(--color-surface-subtle)]"
+          aria-label={revealLabel}
+          title={revealLabel}
+        >
+          {isVisible ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+        </IconButton>
+      )}
       {copyable && (
         <IconButton
           size="sm"

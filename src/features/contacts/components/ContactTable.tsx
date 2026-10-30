@@ -14,6 +14,8 @@ interface ContactTableProps {
   selectedIds?: string[];
   onToggle?: (id: string) => void;
   onToggleAll?: () => void;
+  /** Control único de privacidad: la tabla no repite un botón por celda. */
+  showData?: boolean;
 }
 
 const NAME_LINK_CLASSES =
@@ -25,12 +27,13 @@ export const ContactTable: React.FC<ContactTableProps> = ({
   selectedIds = [],
   onToggle,
   onToggleAll,
+  showData = false,
 }) => {
   const { t } = useTranslation();
   const allSelected = contacts.length > 0 && contacts.every((contact) => selectedIds.includes(contact.id));
 
   return (
-    <Table>
+    <Table density="compact">
       <TableHeader>
         <TableRow>
           {selectable && (
@@ -46,8 +49,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({
           <TableHead>{t('contacts.table.phone')}</TableHead>
           <TableHead>{t('contacts.table.email')}</TableHead>
           <TableHead>{t('contacts.table.tags')}</TableHead>
-          <TableHead>{t('contacts.table.orders')}</TableHead>
-          <TableHead>{t('contacts.table.spent')}</TableHead>
+          <TableHead>{t('contacts.table.purchase')}</TableHead>
           <TableHead className="text-right">
             {t('contacts.table.actions')}
           </TableHead>
@@ -65,17 +67,17 @@ export const ContactTable: React.FC<ContactTableProps> = ({
                 />
               </TableCell>
             )}
-            <TableCell>
+            <TableCell className="min-w-40">
               <Link to={contactDetailPath(contact.id)} className={NAME_LINK_CLASSES}>
                 {contact.name}
               </Link>
             </TableCell>
             <TableCell>
-              <MaskedValue value={contact.phone} type="phone" label={t('contacts.a11y.phoneOf', { name: contact.name })} />
+              <MaskedValue value={contact.phone} type="phone" visible={showData} showToggle={false} />
             </TableCell>
             <TableCell>
               {contact.email ? (
-                <MaskedValue value={contact.email} type="email" label={t('contacts.a11y.emailOf', { name: contact.name })} />
+                <MaskedValue value={contact.email} type="email" visible={showData} showToggle={false} />
               ) : (
                 <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.notRegistered')}</span>
               )}
@@ -93,26 +95,33 @@ export const ContactTable: React.FC<ContactTableProps> = ({
                 )}
               </div>
             </TableCell>
-            <TableCell className="text-xs">{contact.totalOrders}</TableCell>
-            <TableCell className="font-bold text-[var(--color-text)]">{contact.totalSpent.formatted}</TableCell>
+            <TableCell>
+              <span className="block font-bold text-[var(--color-text)]">{contact.totalSpent.formatted}</span>
+              <span className="block text-[11px] text-[var(--color-text-muted)]">
+                {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', {
+                  count: contact.totalOrders,
+                })}
+              </span>
+            </TableCell>
             <TableCell className="text-right">
               <div className="flex items-center justify-end gap-2">
-                <Link
+                <LinkButton
                   to={panelPath.conversations(contact.phone || contact.name)}
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]"
+                  variant="outline"
+                  size="md"
                   aria-label={t('contacts.table.searchChatAria', { name: contact.name })}
                   title={t('contacts.table.searchChatAria', { name: contact.name })}
                 >
                   <Icon name="MessageSquare" size={16} />
-                </Link>
+                </LinkButton>
                 <LinkButton
                   to={contactDetailPath(contact.id)}
                   variant="outline"
-                  size="sm"
+                  size="md"
                   aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
+                  title={t('contacts.table.viewDetailAria', { name: contact.name })}
                 >
-                  <span>{t('contacts.table.viewDetail')}</span>
-                  <Icon name="ChevronRight" size={14} />
+                  <Icon name="Eye" size={16} />
                 </LinkButton>
               </div>
             </TableCell>

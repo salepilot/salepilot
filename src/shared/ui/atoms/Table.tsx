@@ -1,20 +1,43 @@
 import React from 'react';
 
+/* eslint-disable i18next/no-literal-string -- clases de Tailwind (tokens), nunca texto visible */
+
+export type TableDensity = 'comfortable' | 'compact';
+
+const TABLE_DENSITY_CONTEXT = React.createContext<TableDensity>('comfortable');
+
+/** Relleno de celda según la densidad pedida a `Table`; las tablas densas muestran más columnas. */
+const useCellPadding = (): string => {
+  const density = React.useContext(TABLE_DENSITY_CONTEXT);
+  return density === 'compact' ? 'px-3 py-3' : 'px-4 py-3.5 sm:px-6 sm:py-4';
+};
+
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   containerClassName?: string;
+  /**
+   * `comfortable` (por defecto) para tablas de pocas columnas;
+   * `compact` reduce el relleno horizontal para que quepan más columnas sin scroll.
+   */
+  density?: TableDensity;
+  /** Sin marco propio: para tablas que ya viven dentro de una Card (evita la doble tarjeta). */
+  bare?: boolean;
 }
 
+const FRAME = 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-sm';
+
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className = '', containerClassName = '', children, ...props }, ref) => (
-    <div className={`w-full overflow-x-auto scroll-thin rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] shadow-sm scrollbar-thin scrollbar-thumb-[var(--color-border)] ${containerClassName}`}>
-      <table
-        ref={ref}
-        className={`w-full text-left text-sm text-[var(--color-text)] whitespace-nowrap md:whitespace-normal ${className}`}
-        {...props}
-      >
-        {children}
-      </table>
-    </div>
+  ({ className = '', containerClassName = '', density = 'comfortable', bare = false, children, ...props }, ref) => (
+    <TABLE_DENSITY_CONTEXT.Provider value={density}>
+      <div className={`w-full overflow-x-auto scroll-thin ${bare ? '' : FRAME} scrollbar-thin scrollbar-thumb-[var(--color-border)] ${containerClassName}`}>
+        <table
+          ref={ref}
+          className={`w-full text-left text-sm text-[var(--color-text)] whitespace-nowrap md:whitespace-normal ${className}`}
+          {...props}
+        >
+          {children}
+        </table>
+      </div>
+    </TABLE_DENSITY_CONTEXT.Provider>
   )
 );
 
@@ -51,7 +74,7 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
     <th
       ref={ref}
       scope="col"
-      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-xs font-bold text-[var(--color-text)] tracking-wider text-left ${className}`}
+      className={`${useCellPadding()} text-xs font-bold text-[var(--color-text)] tracking-wider text-left ${className}`}
       {...props}
     >
       {children}
@@ -63,7 +86,7 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttr
   ({ className = '', children, ...props }, ref) => (
     <td
       ref={ref}
-      className={`px-4 py-3.5 sm:px-6 sm:py-4 text-sm text-[var(--color-text)] align-middle ${className}`}
+      className={`${useCellPadding()} text-sm text-[var(--color-text)] align-middle ${className}`}
       {...props}
     >
       {children}

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner } from '@/shared/ui';
-import { MD_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
@@ -23,7 +23,7 @@ export const Contacts: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useSession();
-  const isDesktop = useMediaQuery(MD_MEDIA_QUERY);
+  const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
   const [viewMode, setViewMode] = usePersistentSelection(
     'salepilot.ui.contacts.view',
     ['table', 'cards'],
@@ -48,6 +48,8 @@ export const Contacts: React.FC = () => {
   const selectedIds = selection.signature === filterSignature ? selection.ids : [];
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Un solo control de privacidad para toda la lista (no un botón por celda). */
+  const [showData, setShowData] = useState(false);
 
   const updateSelectedIds = (update: (current: string[]) => string[]) =>
     setSelection((current) => ({
@@ -108,28 +110,40 @@ export const Contacts: React.FC = () => {
           {countLabel}
         </span>
 
-        {isDesktop && (
-          <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
-            <IconButton
-              variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-              aria-pressed={viewMode === 'table'}
-              aria-label={t('contacts.viewTable')}
-              title={t('contacts.viewTable')}
-              onClick={() => setViewMode('table')}
-            >
-              <Icon name="List" size={16} />
-            </IconButton>
-            <IconButton
-              variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-              aria-pressed={viewMode === 'cards'}
-              aria-label={t('contacts.viewCards')}
-              title={t('contacts.viewCards')}
-              onClick={() => setViewMode('cards')}
-            >
-              <Icon name="LayoutGrid" size={16} />
-            </IconButton>
-          </div>
-        )}
+        <div className="flex items-center gap-1">
+          <IconButton
+            variant={showData ? 'secondary' : 'ghost'}
+            aria-pressed={showData}
+            aria-label={t(showData ? 'contacts.privacy.hide' : 'contacts.privacy.show')}
+            title={t(showData ? 'contacts.privacy.hide' : 'contacts.privacy.show')}
+            onClick={() => setShowData((current) => !current)}
+          >
+            <Icon name={showData ? 'EyeOff' : 'Eye'} size={16} />
+          </IconButton>
+
+          {isTableAvailable && (
+            <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
+              <IconButton
+                variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+                aria-pressed={viewMode === 'table'}
+                aria-label={t('contacts.viewTable')}
+                title={t('contacts.viewTable')}
+                onClick={() => setViewMode('table')}
+              >
+                <Icon name="List" size={16} />
+              </IconButton>
+              <IconButton
+                variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+                aria-pressed={viewMode === 'cards'}
+                aria-label={t('contacts.viewCards')}
+                title={t('contacts.viewCards')}
+                onClick={() => setViewMode('cards')}
+              >
+                <Icon name="LayoutGrid" size={16} />
+              </IconButton>
+            </div>
+          )}
+        </div>
       </div>
 
       {canEdit && selectedIds.length > 0 && (
@@ -195,17 +209,16 @@ export const Contacts: React.FC = () => {
         )
       ) : (
         <div className="space-y-4">
-          {isDesktop && viewMode === 'table' ? (
-            <Card className="p-0">
-              <ContactTable
-                contacts={allContacts}
-                selectable={canEdit}
-                selectedIds={selectedIds}
-                onToggle={toggleContact}
-                onToggleAll={toggleAllVisible}
-              />
-            </Card>
-          ) : isDesktop ? (
+          {isTableAvailable && viewMode === 'table' ? (
+            <ContactTable
+              contacts={allContacts}
+              selectable={canEdit}
+              selectedIds={selectedIds}
+              onToggle={toggleContact}
+              onToggleAll={toggleAllVisible}
+              showData={showData}
+            />
+          ) : (
             <ul className={RESPONSIVE_GRID.entity}>
               {allContacts.map((contact) => (
                 <li key={contact.id}>
@@ -214,19 +227,7 @@ export const Contacts: React.FC = () => {
                     selectable={canEdit}
                     selected={selectedIds.includes(contact.id)}
                     onToggle={toggleContact}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              {allContacts.map((contact) => (
-                <li key={contact.id}>
-                  <ContactCard
-                    contact={contact}
-                    selectable={canEdit}
-                    selected={selectedIds.includes(contact.id)}
-                    onToggle={toggleContact}
+                    showData={showData}
                   />
                 </li>
               ))}
@@ -259,3 +260,4 @@ export const Contacts: React.FC = () => {
     </div>
   );
 };
+

@@ -89,6 +89,17 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       expect(screen.queryByText(/sin resultados para esa búsqueda/i)).toBeNull();
     });
 
+    it('reveals every phone and email with a single privacy control', async () => {
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+      expect(screen.getByText('+573 **** **00')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /mostrar teléfonos y correos/i }));
+
+      expect(screen.getByText('+573001000000')).toBeInTheDocument();
+      expect(screen.queryByText('+573 **** **00')).toBeNull();
+    });
+
     it('shows the error with request id and retries', async () => {
       server.use(
         http.get('/api/v1/contacts', () =>

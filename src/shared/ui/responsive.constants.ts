@@ -19,6 +19,8 @@ export const DESKTOP_FILTERS_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS
 export const SM_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.sm})`;
 /** Desde md la lista de contactos usa tabla o tarjetas según la preferencia guardada. */
 export const MD_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.md})`;
+/** La tabla de 7 columnas solo cabe sin scroll horizontal desde xl; por debajo, tarjetas. */
+export const XL_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS.xl})`;
 /** La ficha de contacto inline solo cabe con holgura en pantallas grandes (2xl). */
 export const WIDE_DESKTOP_MEDIA_QUERY = `(min-width: ${RESPONSIVE_BREAKPOINTS['2xl']})`;
 
