@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
-import { useParams, Link } from 'react-router-dom';
-import { Card, Button, ErrorState, Skeleton, Icon, BackButton } from '@/shared/ui';
+import { useParams } from 'react-router-dom';
+import { Card, Button, ErrorState, Skeleton, Icon, BackButton, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
+import { ApiError } from '@/shared/api';
 import { useOrder } from '../api/useOrders';
 import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
@@ -16,6 +17,17 @@ export const OrderDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { goBack } = useBackNavigation();
   const { data: order, isLoading, error, refetch } = useOrder(id);
+  const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    heading?.focus({ preventScroll: true });
+  }, [order?.id, heading]);
+
+  /** Título propio por pedido: la ruta dinámica no está en el mapa de títulos. */
+  useEffect(() => {
+    if (!order?.orderNumber) return;
+    document.title = t('ordersUi.detail.documentTitle', { number: order.orderNumber, app: t('common.appName') });
+  }, [order?.orderNumber, t]);
 
   if (isLoading) {
     return (
@@ -28,17 +40,20 @@ export const OrderDetail: React.FC = () => {
   }
 
   if (error || !order) {
+    // Solo un 404 significa que el pedido no existe; un fallo de red o del servidor no.
+    const isNotFound = !order && (!error || (error instanceof ApiError && error.status === 404));
+    const title = isNotFound ? t('ordersUi.detail.notFoundTitle') : t('ordersUi.detail.loadErrorTitle');
+    const description = isNotFound ? t('ordersUi.detail.notFoundDesc') : t('ordersUi.detail.loadErrorDesc');
+
     return (
       <div className="max-w-4xl mx-auto space-y-4">
-        <h1 className="text-xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.notFoundTitle')}</h1>
-        <ErrorState
-          title={t('ordersUi.detail.notFoundTitle')}
-          message={t('ordersUi.detail.notFoundDesc')}
-          error={error}
-          {...(error ? { onRetry: () => void refetch() } : {})}
-        />
+        <h1 ref={setHeading} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
+          {title}
+        </h1>
+        <ErrorState message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
         <Button variant="outline" onClick={() => goBack(ORDERS_PATH)}>
-          {t('ordersUi.detail.backToOrders')}
+          <Icon name="ArrowLeft" size={16} />
+          <span>{t('ordersUi.detail.backToOrders')}</span>
         </Button>
       </div>
     );
@@ -51,7 +66,9 @@ export const OrderDetail: React.FC = () => {
           <BackButton fallback={ORDERS_PATH} label={t('ordersUi.detail.backAria')} />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('ordersUi.detail.title', { number: order.orderNumber })}</h1>
+              <h1 ref={setHeading} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none break-words">
+                {t('ordersUi.detail.title', { number: order.orderNumber })}
+              </h1>
               <OrderStatusBadge status={order.orderStatus} />
               <PaymentStatusBadge status={order.paymentStatus} />
             </div>
@@ -59,17 +76,14 @@ export const OrderDetail: React.FC = () => {
           </div>
         </div>
 
-        <Link
-          to={panelPath.conversations(order.orderNumber)}
-          className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
-        >
+        <LinkButton to={panelPath.conversations(order.orderNumber)} variant="secondary" size="md" className="text-sm">
           <Icon name="MessageSquare" size={16} />
           <span>{t('ordersUi.detail.viewConversation')}</span>
-        </Link>
+        </LinkButton>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 space-y-6">
+      <div className={RESPONSIVE_GRID.split}>
+        <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
               <Icon name="MapPin" size={18} className="text-[var(--color-primary)]" />
@@ -90,12 +104,12 @@ export const OrderDetail: React.FC = () => {
                 <span className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block">
                   {t('ordersUi.detail.address')}
                 </span>
-                <p className="text-[var(--color-text)] font-medium">{order.shippingAddress.address}</p>
-                <p className="text-xs text-[var(--color-text-muted)]">
+                <p className="text-[var(--color-text)] font-medium break-words">{order.shippingAddress.address}</p>
+                <p className="text-xs text-[var(--color-text-muted)] break-words">
                   {order.shippingAddress.city}, {order.shippingAddress.department}
                 </p>
                 {order.shippingAddress.notes && (
-                  <p className="text-xs text-[var(--color-text-muted)]">{t('ordersUi.detail.addressNotes', { notes: order.shippingAddress.notes })}</p>
+                  <p className="text-xs text-[var(--color-text-muted)] break-words">{t('ordersUi.detail.addressNotes', { notes: order.shippingAddress.notes })}</p>
                 )}
               </div>
             </div>
@@ -114,33 +128,33 @@ export const OrderDetail: React.FC = () => {
                 order.items.map((item) => (
                   <li key={item.id} className="py-3 flex justify-between items-center gap-3 text-sm">
                     <div className="min-w-0">
-                      <p className="font-semibold text-[var(--color-text)]">{item.name}</p>
+                      <p className="font-semibold text-[var(--color-text)] break-words">{item.name}</p>
                       <p className="text-xs text-[var(--color-text-muted)]">
                         {t('ordersUi.detail.quantityLine', { quantity: item.quantity, price: item.unitPrice.formatted })}
                       </p>
                     </div>
-                    <span className="font-bold text-[var(--color-text)] shrink-0">{item.subtotal.formatted}</span>
+                    <span className="font-bold text-[var(--color-text)] shrink-0 whitespace-nowrap">{item.subtotal.formatted}</span>
                   </li>
                 ))
               )}
             </ul>
 
             <dl className="bg-[var(--color-surface-subtle)] p-4 rounded-xl space-y-2 border border-[var(--color-border)] text-sm">
-              <div className="flex justify-between text-[var(--color-text-muted)]">
+              <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.subtotal')}</dt>
-                <dd>{order.subtotal.formatted}</dd>
+                <dd className="whitespace-nowrap">{order.subtotal.formatted}</dd>
               </div>
-              <div className="flex justify-between text-[var(--color-text-muted)]">
+              <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.tax')}</dt>
-                <dd>{order.tax.formatted}</dd>
+                <dd className="whitespace-nowrap">{order.tax.formatted}</dd>
               </div>
-              <div className="flex justify-between text-[var(--color-text-muted)]">
+              <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
                 <dt>{t('ordersUi.detail.shipping')}</dt>
-                <dd>{order.shipping.formatted}</dd>
+                <dd className="whitespace-nowrap">{order.shipping.formatted}</dd>
               </div>
-              <div className="flex justify-between text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
+              <div className="flex justify-between gap-3 text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
                 <dt>{t('ordersUi.detail.total')}</dt>
-                <dd className="text-[var(--color-primary)] text-lg">{order.total.formatted}</dd>
+                <dd className="text-[var(--color-primary)] text-lg whitespace-nowrap">{order.total.formatted}</dd>
               </div>
             </dl>
           </Card>

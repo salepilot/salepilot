@@ -45,9 +45,9 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         .filter(Boolean)
         .join(' '),
       icon: isPaid ? (
-        <Icon name="CircleCheck" size={16} className="text-emerald-600" />
+        <Icon name="CircleCheck" size={16} className="text-[var(--color-success-text)]" />
       ) : (
-        <Icon name="CircleAlert" size={16} className="text-amber-500" />
+        <Icon name="CircleAlert" size={16} className="text-[var(--color-warning-text)]" />
       ),
     },
     {
@@ -67,7 +67,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       id: TIMELINE_IDS.delivered,
       title: t('ordersUi.timeline.delivered'),
       description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
-      icon: <Icon name="PackageCheck" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,
+      icon: <Icon name="PackageCheck" size={16} className={isDelivered ? 'text-[var(--color-success-text)]' : 'text-[var(--color-text-subtle)]'} />,
     },
   ];
 

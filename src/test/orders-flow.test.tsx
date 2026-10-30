@@ -1,8 +1,11 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { Orders } from '@/features/orders/pages/Orders';
 import { OrderDetail } from '@/features/orders/pages/OrderDetail';
@@ -120,5 +123,44 @@ describe('Feature: Pedidos (lista, detalle y estado)', () => {
     renderAt('/orders');
     const exportButton = await screen.findByRole('button', { name: /exportar csv/i });
     await waitFor(() => expect(exportButton).toBeEnabled());
+  });
+
+  it('shows how many orders are loaded and links the number to the detail', async () => {
+    renderAt('/orders');
+    await screen.findByRole('table');
+
+    expect(screen.getByText(/mostrando \d+ pedidos?/i)).toBeInTheDocument();
+    const numberLink = screen.getAllByRole('link', { name: 'PED-100000' })[0];
+    expect(numberLink).toHaveAttribute('href', `/orders/${PENDING_ORDER}`);
+  });
+
+  it('does not claim the order is missing when the server fails', async () => {
+    server.use(
+      http.get('/api/v1/orders/:id', () =>
+        HttpResponse.json({ code: 'server_error', message: 'caído', requestId: 'req_ord_1' }, { status: 500 }),
+      ),
+    );
+    renderAt(`/orders/${PENDING_ORDER}`);
+
+    expect(await screen.findByRole('heading', { level: 1, name: /no pudimos cargar el pedido/i })).toBeInTheDocument();
+    expect(screen.getByText(/req_ord_1/)).toBeInTheDocument();
+    expect(screen.queryByText(/el pedido no existe/i)).toBeNull();
+  });
+
+  it('shows a real not-found message when the order does not exist', async () => {
+    renderAt('/orders/ord_inexistente');
+
+    expect(await screen.findByRole('heading', { level: 1, name: /pedido no encontrado/i })).toBeInTheDocument();
+  });
+
+  it('has no detectable accessibility violations in the list and the detail', async () => {
+    const list = renderAt('/orders');
+    await screen.findByRole('table');
+    expect((await axe(list.container)).violations).toEqual([]);
+    list.unmount();
+
+    const detail = renderAt(`/orders/${PENDING_ORDER}`);
+    await screen.findByRole('heading', { level: 1, name: /pedido ped-100000/i });
+    expect((await axe(detail.container)).violations).toEqual([]);
   });
 });

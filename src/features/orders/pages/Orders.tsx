@@ -1,9 +1,10 @@
 /* eslint-disable i18next/no-literal-string */
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 import { orderKeys } from '../api/queryKeys';
 import { useOrdersList } from '../api/useOrders';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,13 +23,12 @@ export const Orders: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = usePersistentSelection(
     'salepilot.ui.orders.view',
     ['cards', 'table'],
     'table',
   );
-  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const filters: OrderListFilters = {
     orderStatus: firstMatch(ORDER_STATUSES, searchParams.get(ORDER_PARAMS.status)),
@@ -41,9 +41,20 @@ export const Orders: React.FC = () => {
   const hasFilters = Boolean(filters.orderStatus || filters.paymentStatus || filters.q);
   const exportFilters = compactFilters({ orderStatus: filters.orderStatus, paymentStatus: filters.paymentStatus, q: filters.q });
 
-  useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
-  }, []);
+  /** Limpia filtros y reinicia la paginación sin apilar historial. */
+  const clearFilters = () => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(ORDER_PARAMS.status);
+        next.delete(ORDER_PARAMS.paymentStatus);
+        next.delete(ORDER_PARAMS.query);
+        next.delete(ORDER_PARAMS.cursor);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const openOrder = (order: OrderViewModel) => navigate(orderDetailPath(order.id));
 
@@ -51,7 +62,7 @@ export const Orders: React.FC = () => {
     <div className="space-y-6 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
+          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
             <Icon name="ShoppingBag" className="text-[var(--color-primary)]" size={24} />
             <span>{t('orders.managementTitle')}</span>
           </h1>
@@ -67,7 +78,7 @@ export const Orders: React.FC = () => {
 
       <div className="flex justify-between items-center bg-[var(--color-surface)] p-3 rounded-2xl border border-[var(--color-border)]">
         <span className="text-xs text-[var(--color-text-muted)] font-medium px-2" aria-live="polite">
-          {allOrders.length} {t(allOrders.length === 1 ? 'orders.found_one' : 'orders.found_other')}
+          {t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}
         </span>
 
         <div role="group" aria-label={t('catalog.viewMode')} className="hidden items-center gap-1 md:flex">
@@ -93,27 +104,43 @@ export const Orders: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className="space-y-4">
+        <div role="status" aria-busy="true" className="space-y-3">
           <span className="sr-only">{t('common.loading')}</span>
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-14 w-full rounded-xl" />
+          ))}
         </div>
       ) : isError ? (
         <ErrorState error={error} title={t('orders.loadError')} message={t('orders.loadErrorDesc')} onRetry={() => void refetch()} />
       ) : allOrders.length === 0 ? (
-        <EmptyState
-          title={hasFilters ? t('orders.emptyTitle') : t('ordersUi.empty.noOrdersTitle')}
-          description={hasFilters ? t('orders.emptyDesc') : t('ordersUi.empty.noOrdersDesc')}
-        />
+        hasFilters ? (
+          <EmptyState
+            headingLevel="h2"
+            title={t('orders.emptyTitle')}
+            description={t('orders.emptyDesc')}
+            actionLabel={t('ordersUi.filters.clear')}
+            actionIcon={<Icon name="FunnelX" size={14} />}
+            onAction={clearFilters}
+          />
+        ) : (
+          <EmptyState
+            headingLevel="h2"
+            title={t('ordersUi.empty.noOrdersTitle')}
+            description={t('ordersUi.empty.noOrdersDesc')}
+            actionLabel={t('ordersUi.empty.viewCatalog')}
+            actionIcon={<Icon name="Package" size={14} />}
+            onAction={() => navigate(panelPath.catalog())}
+          />
+        )
       ) : (
         <div className="space-y-4">
-          <div className={`${RESPONSIVE_GRID.form} md:hidden`}>
+          <div className={`${RESPONSIVE_GRID.form} lg:hidden`}>
             {allOrders.map((order) => (
               <OrderCard key={order.id} order={order} onSelect={openOrder} />
             ))}
           </div>
 
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             {viewMode === 'table' ? (
               <OrderTable orders={allOrders} onSelectOrder={openOrder} />
             ) : (
@@ -128,7 +155,8 @@ export const Orders: React.FC = () => {
           {hasNextPage && (
             <div className="flex justify-center pt-2">
               <Button variant="outline" onClick={() => void fetchNextPage()} isLoading={isFetchingNextPage}>
-                {t('orders.loadMore')}
+                <Icon name="ChevronDown" size={16} />
+                <span>{t('orders.loadMore')}</span>
               </Button>
             </div>
           )}

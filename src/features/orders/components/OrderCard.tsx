@@ -14,13 +14,13 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
   const { t } = useTranslation();
 
   return (
-    <Card className="p-4 flex flex-col justify-between space-y-3 hover:shadow-md transition-shadow">
+    <Card className="p-4 flex flex-col justify-between space-y-3 h-full">
       <div className="flex justify-between items-start gap-2">
         <div className="min-w-0">
-          <span className="text-xs font-mono font-bold text-[var(--color-text-muted)] bg-[var(--color-surface-subtle)] px-2 py-0.5 rounded-md">
+          <span className="text-xs font-mono font-bold text-[var(--color-text-muted)] bg-[var(--color-surface-subtle)] px-2 py-0.5 rounded-md whitespace-nowrap">
             {order.orderNumber}
           </span>
-          <h3 className="font-semibold text-[var(--color-text)] text-sm mt-1 truncate">{order.customerName}</h3>
+          <h2 className="font-semibold text-[var(--color-text)] text-sm mt-1 truncate" title={order.customerName}>{order.customerName}</h2>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
           <OrderStatusBadge status={order.orderStatus} />
@@ -28,10 +28,10 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
         </div>
       </div>
 
-      <div className="flex justify-between items-center pt-2 border-t border-[var(--color-border)]">
-        <div>
+      <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[var(--color-border)]">
+        <div className="min-w-0">
           <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.table.total')}</span>
-          <span className="font-bold text-base text-[var(--color-text)]">{order.total.formatted}</span>
+          <span className="font-bold text-base text-[var(--color-text)] whitespace-nowrap" title={order.total.formatted}>{order.total.formatted}</span>
         </div>
 
         <Button

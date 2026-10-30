@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Dialog, Icon } from '@/shared/ui';
+import { Button, Dialog, Icon, type IconName } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
@@ -22,6 +22,17 @@ const errorMessageKey = (error: unknown): TranslationKey => {
     if (error.status === 403) return 'ordersUi.action.forbidden';
   }
   return 'ordersUi.action.genericError';
+};
+
+/** Icono de cada transición: la acción se reconoce antes de leer el texto. */
+const ACTION_ICON: Record<OrderStatus, IconName> = {
+  pending_confirmation: 'Clock',
+  confirmed: 'CircleCheck',
+  preparing: 'Package',
+  shipped: 'Truck',
+  delivered: 'PackageCheck',
+  cancelled: 'CircleX',
+  returned: 'RotateCcw',
 };
 
 export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onRefreshNeeded }) => {
@@ -104,7 +115,8 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
               }}
               className="text-xs"
             >
-              {t(ORDER_ACTION_LABEL[status])}
+              <Icon name={ACTION_ICON[status]} size={14} />
+              <span>{t(ORDER_ACTION_LABEL[status])}</span>
             </Button>
           ))}
         </div>
@@ -118,12 +130,14 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
               status: selected ? t(ORDER_STATUS_LABEL[selected]) : '',
             })}
           </p>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button variant="outline" size="sm" onClick={() => setSelected(null)}>
-              {t('ordersUi.action.cancel')}
+              <Icon name="X" size={14} />
+              <span>{t('ordersUi.action.cancel')}</span>
             </Button>
             <Button variant={selected === 'cancelled' ? 'danger' : 'primary'} size="sm" isLoading={updateStatus.isPending} onClick={() => void confirmChange()}>
-              {t('ordersUi.action.confirm')}
+              <Icon name={selected ? ACTION_ICON[selected] : 'CircleCheck'} size={14} />
+              <span>{t('ordersUi.action.confirm')}</span>
             </Button>
           </div>
         </div>
