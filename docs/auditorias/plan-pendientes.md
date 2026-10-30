@@ -8,12 +8,49 @@
 
 ## NOTA PARA OTRA IA: dónde voy
 
-> **En curso:** Fase 1, pantalla 2 (`Catalog`, `src/features/orders/pages/Catalog.tsx`). Antes, confirmar si ya se auditó.
-> **Última actualización:** 2026-10-30. Rama `feat/iconografia-funcional`.
+> **En curso:** reparto de trabajo entre Claude y OpenCode (sección «Reparto de trabajo»). Claude empieza por `Catalog`; OpenCode por el script de verificación a 6 anchos.
+> **Última actualización:** 2026-10-30. Rama base `feat/iconografia-funcional`.
 > **Hecho:** pantalla 1 (`Subscription`), commit `feat(billing): auditoria de suscripcion`. Detalle en `docs/sesiones/27.md` y `docs/decisiones.md`.
 > **Siguiente paso:** auditar `Catalog`, luego `Bots` y `BotConfigDetail`. Pendiente transversal de la pantalla 1: verificar en navegador a 6 anchos.
 > **Desvío ya cerrado (2026-10-30):** herramientas de desarrollo. Ruta `/ui` solo con `isDevelopmentMode`, «Banco de pruebas» (ancho 360–1536 px por iframe y estado deshabilitado) y tema registrado. Sirve para verificar cada pantalla de los componentes compartidos a 6 anchos. No hay que rehacerlo.
 > Si retomas el trabajo: actualiza esta nota al empezar y al cerrar cada pantalla, y no dupliques una pantalla marcada «Hecha».
+
+## Reparto de trabajo (Claude y OpenCode)
+
+Los dos agentes trabajan **en paralelo, en ramas y carpetas distintas** (git worktree), con archivos que no se cruzan. Claude integra.
+
+### Reglas de convivencia
+
+1. **Ramas.** Claude: `feat/iconografia-funcional` (esta carpeta). OpenCode: rama `audit/opencode` en `../salepilot-oc` (`git worktree add ../salepilot-oc -b audit/opencode feat/iconografia-funcional`). Nadie hace push a `main`.
+2. **Propiedad de archivos.** Solo Claude edita `src/shared/ui/**`, `src/shared/navigation/**`, `src/mocks/**`, `api/openapi.yaml`, `CLAUDE.md`, `docs/decisiones.md` y este plan. OpenCode edita solo los archivos de sus tareas (tabla de abajo) y los textos de `src/shared/i18n/locales/es-CO.ts` dentro del bloque de su feature.
+3. **Si OpenCode necesita un componente compartido o un cambio de contrato:** lo anota en «Peticiones para Claude» (abajo) y sigue con otra pantalla. No copia ni crea componentes compartidos.
+4. **Decisiones.** OpenCode no escribe en `decisiones.md`: las deja en «Decisiones nuevas» de su nota `docs/sesiones/OC<N>.md` (una línea: fecha, decisión, motivo). Claude las copia al integrar (regla de `docs/sesiones/README.md` para ramas paralelas).
+5. **Una pantalla = un commit** `feat(<área>): auditoria de <pantalla>`, tras `npm run typecheck && npm run lint && npm test` en verde (mostrar solo errores). Antes de cambiar código: plan de 5 líneas y decisiones abiertas, en la nota de sesión.
+6. **Integración.** Al cerrar cada sprint OpenCode avisa; Claude hace `git merge --no-ff audit/opencode`, resuelve conflictos (los esperables: `es-CO.ts`), corre la suite completa y actualiza la tabla de abajo. Después OpenCode hace `git rebase`/`merge` de la rama base antes de seguir.
+7. **Subagentes.** Solo para lectura y barridos (un agente por pantalla que devuelve el diagnóstico de los 4 criterios). Quien edita es el agente principal. Nunca dos agentes editan el mismo archivo.
+8. **Cada pantalla se entrega con el formato de `CLAUDE.md`:** Diagnóstico General, Puntos de Fricción Detectados y Propuesta de Mejora, más verificación a 360, 640, 768, 1024, 1280 y 1536 px con el script de la tarea O1 (cuando exista) o con el «Banco de pruebas» (`/ui`).
+
+### Tareas
+
+| ID | Responsable | Sprint | Pantalla o tarea | Archivos |
+|---|---|---|---|---|
+| C1 | Claude | A | Catálogo (+ `ProductModal`, importar y exportar). Confirmar si ya se auditó | `features/orders/pages/Catalog.tsx` y componentes |
+| C2 | Claude | A | Bots y configuración del bot (la más compleja) | `features/bot/**` |
+| O1 | OpenCode | A | **Primero:** script Playwright que recorre las pantallas a 6 anchos y falla si hay scroll horizontal; entra al panel con el usuario del mock | `e2e/responsive-*.spec.ts` (nuevo) |
+| O2 | OpenCode | A | Equipo y permisos; Salud de la app. Antes, revisar qué ya cambió en `features/team` | `features/team/**`, `features/health/**` |
+| O3 | OpenCode | A | Registro, bienvenida y onboarding (resolver los dos `OnboardingPage`) | `features/onboarding/**`, `app/pages/SignupPage.tsx`, `app/pages/OnboardingPage.tsx` |
+| C3 | Claude | B | Carrito, checkout, resultado y confirmación; ficha de producto (dinero, legal, idempotencia) | `features/storefront/pages/{Cart,Checkout,CheckoutResult,OrderConfirmation,ProductDetail}Page.tsx` |
+| C5 | Claude | B | Mi tienda (requisitos legales para publicar) | `features/store-settings/**` |
+| O4 | OpenCode | B | Inicio, categoría, búsqueda y políticas de la tienda | `features/storefront/pages/{StorefrontHome,CategoryPage,SearchPage,LegalPolicyPage}.tsx` |
+| O5 | OpenCode | B | Legal, 403, 404 y sin conexión | `app/pages/{LegalDocumentPage,ForbiddenPage,NotFoundPage,OfflinePage}.tsx` |
+| C4 | Claude | C | Acceso: login, registro, olvido, reinicio, métodos y retorno (token en memoria, seguridad) | `features/auth/**` |
+| O6 | OpenCode | C | Landing de marketing (10 secciones) y sus rejillas propias del trinquete | `app/pages/landing/**`, `MarketingLandingPage.tsx` |
+| O7 | OpenCode | C | Muestras en vivo de los organismos del catálogo | `app/pages/designSystem/**` |
+| C6 | Claude | siempre | Integración, `shared/ui`, decisiones, documentos y revisión de lo que entregue OpenCode | — |
+
+### Peticiones para Claude
+
+_(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shared/ui` o en el contrato, y qué hiciste mientras tanto.)_
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
