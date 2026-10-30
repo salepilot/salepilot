@@ -54,7 +54,11 @@ _(OpenCode: añade aquí una línea por petición: pantalla, qué falta en `shar
 
 - ~~Integración (sprint A)~~: integrada el 2026-10-30 (suite 819 en verde).
 - ~~Catálogo a 1024 px~~: resuelto por la auditoría C1 (script en verde).
-- ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero).
+- ~~Iconos inexistentes~~: no se reproduce en el HEAD integrado (typecheck y lint en cero). **En esta copia con `npm install` sí: 13 errores (`Trash2`/`History`/`Fingerprint`) en contactos, conversaciones, canales, Catálogo, bot y `shared/ui/CartLines`; revisar la versión de `lucide-react` del entorno.**
+- **Filtros de la tienda (O4):** `FiltersPanel` muestra los chips como `clave: valor` sin traducir y usa un `<button>` crudo para «Limpiar todo»; necesita el nombre de la faceta y la etiqueta de la opción, y un botón del DS. No lo edito (`shared/ui`).
+- **Contador de listados (O4):** `CatalogListingLayout` dice «N productos encontrados» con la página cargada; con cursor debería ser «Mostrando N». No lo edito (`shared/ui`).
+- **SearchBox (O4):** no acepta valor inicial; en `/search` se usa vacío como «buscar de nuevo». Para precargar `q` hace falta la prop.
+- **Textos legales (O5):** los Términos dicen prueba de 14 días y la decisión vigente es 3; no los edito (los aporta la gente).
 
 ## Ya auditadas (según commits `audit*`/`feat(...)`)
 
