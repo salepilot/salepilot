@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { t } from '@/shared/i18n';
 import { channelKeys } from './queryKeys';
-import { CHANNEL_STATUSES, EMPTY_CONNECT_ERROR, INTEGRATION_STATUSES } from '../channels.constants';
+import { CHANNEL_STATUSES, EMPTY_CONNECT_ERROR, INTEGRATION_STATUSES, LIST_PAGE_SIZE } from '../channels.constants';
 import type { components } from '@/shared/api';
 import {
   mapChannelDtoToViewModel,
@@ -15,7 +15,7 @@ export const useChannelsList = () => {
   return useQuery<ChannelViewModel[], Error>({
     queryKey: channelKeys.channels(),
     queryFn: async () => {
-      const response = await apiClient.GET('/channels');
+      const response = await apiClient.GET('/channels', { params: { query: { limit: LIST_PAGE_SIZE } } });
       if (response.error || !response.data) {
         throw new Error(t('settings.loadError'));
       }
@@ -29,7 +29,7 @@ export const useIntegrationsList = () => {
   return useQuery<IntegrationViewModel[], Error>({
     queryKey: channelKeys.integrations(),
     queryFn: async () => {
-      const response = await apiClient.GET('/integrations');
+      const response = await apiClient.GET('/integrations', { params: { query: { limit: LIST_PAGE_SIZE } } });
       if (response.error || !response.data) {
         throw new Error(t('settings.loadError'));
       }
@@ -132,14 +132,45 @@ export const useDisconnectIntegration = () => {
 };
 
 export type ChannelTypeValue = components['schemas']['Channel']['type'];
+export type IntegrationProviderValue = components['schemas']['Integration']['provider'];
+
+export interface ConnectChannelInput {
+  type: ChannelTypeValue;
+  name: string;
+  /** Canal existente cuya autorización se renueva (no gasta cupo del plan). */
+  reconnectChannelId?: string;
+}
 
 /** Pide al servidor iniciar la conexión y devuelve la dirección de autorización del proveedor. */
 export const useConnectChannel = () => {
-  return useMutation<string, Error, { type: ChannelTypeValue; name: string }>({
+  return useMutation<string, Error, ConnectChannelInput>({
     mutationFn: async (body) => {
       const { data } = await apiClient.POST('/channels/connect-sessions', { body });
       if (!data) throw new Error(EMPTY_CONNECT_ERROR);
       return data.authorizationUrl;
+    },
+  });
+};
+
+export const useConnectIntegration = () => {
+  return useMutation<string, Error, { provider: IntegrationProviderValue; name: string }>({
+    mutationFn: async (body) => {
+      const { data } = await apiClient.POST('/integrations/connect-sessions', { body });
+      if (!data) throw new Error(EMPTY_CONNECT_ERROR);
+      return data.authorizationUrl;
+    },
+  });
+};
+
+export const useDeleteChannel = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.DELETE('/channels/{id}', { params: { path: { id } } });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: channelKeys.channels() });
     },
   });
 };

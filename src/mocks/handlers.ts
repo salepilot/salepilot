@@ -144,9 +144,9 @@ export const handlers = [
       usageResetsAt: new Date(Date.now() + 9 * 86400000).toISOString(),
       usage: {
         messages_month: Math.round((limits.messages_month * usagePercentage) / 100),
-        channels: Math.min(limits.channels, 2),
+        channels: Math.min(limits.channels, db.channels.length),
         seats: Math.min(limits.seats, 3),
-        connectors: Math.min(limits.connectors, 1),
+        connectors: Math.min(limits.connectors, db.integrations.length),
         ai_tokens: Math.round((limits.ai_tokens * usagePercentage) / 100),
       },
     });

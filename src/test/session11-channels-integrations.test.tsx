@@ -13,6 +13,8 @@ import { IntegrationCard } from '@/features/channels/components/IntegrationCard'
 import { Settings } from '@/features/channels/pages/Settings';
 import { ThemeProvider } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
+import { SubscriptionProvider } from '@/shared/entitlements';
+import { ConnectIntegrationDialog } from '@/features/channels/components/ConnectIntegrationDialog';
 import { redirectToProvider } from '@/features/channels/channels.constants';
 import type { ChannelViewModel, IntegrationViewModel } from '@/features/channels/api/mappers';
 
@@ -43,17 +45,23 @@ const mockIntegration: IntegrationViewModel = {
   status: 'connected',
 };
 
-const renderWithProviders = (ui: React.ReactElement, path = '/channels') => {
+const renderWithProviders = (ui: React.ReactElement, path = '/channels', withPlan = false) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const content = withPlan ? <SubscriptionProvider>{ui}</SubscriptionProvider> : ui;
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ToastProvider>
-          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+          <MemoryRouter initialEntries={[path]}>{content}</MemoryRouter>
         </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>,
   );
+};
+
+const confirmDialog = async (name: RegExp) => {
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name }));
 };
 
 describe('Sesión 11 - Canales e Integraciones', () => {
@@ -75,11 +83,42 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       expect(screen.getByText(/cuenta no informada/i)).toBeInTheDocument();
     });
 
-    it('ChannelCard switch reports the new state: turning it off asks for inactive', () => {
+    it('ChannelCard asks for confirmation before turning a channel off, and turns it on directly', async () => {
       const onToggle = vi.fn();
-      render(<ChannelCard channel={mockChannel} onToggleStatus={onToggle} />);
+      const { rerender } = render(<ChannelCard channel={mockChannel} onToggleStatus={onToggle} />);
       fireEvent.click(screen.getByRole('switch', { name: /whatsapp oficial ventas/i }));
+      expect(onToggle).not.toHaveBeenCalled();
+      await confirmDialog(/desactivar/i);
       expect(onToggle).toHaveBeenCalledWith('chan_wa_01', 'inactive');
+
+      onToggle.mockClear();
+      rerender(<ChannelCard channel={{ ...mockChannel, status: 'inactive', connectionStatus: 'disconnected' }} onToggleStatus={onToggle} />);
+      fireEvent.click(screen.getByRole('switch', { name: /whatsapp oficial ventas/i }));
+      expect(onToggle).toHaveBeenCalledWith('chan_wa_01', 'active');
+    });
+
+    it('ChannelCard explains why a channel needs attention and offers to reconnect it', () => {
+      const onReconnect = vi.fn();
+      const channel: ChannelViewModel = { ...mockChannel, status: 'inactive', connectionStatus: 'needs_attention', statusReason: 'token_expired' };
+      render(<ChannelCard channel={channel} onToggleStatus={vi.fn()} onReconnect={onReconnect} />);
+      expect(screen.getByText(/la autorización caducó/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /reconectar el canal whatsapp oficial ventas/i }));
+      expect(onReconnect).toHaveBeenCalledWith(channel);
+    });
+
+    it('ChannelCard asks for confirmation before deleting a channel', async () => {
+      const onDelete = vi.fn();
+      render(<ChannelCard channel={mockChannel} onToggleStatus={vi.fn()} onDelete={onDelete} />);
+      fireEvent.click(screen.getByRole('button', { name: /eliminar el canal whatsapp oficial ventas/i }));
+      expect(onDelete).not.toHaveBeenCalled();
+      await confirmDialog(/^eliminar$/i);
+      expect(onDelete).toHaveBeenCalledWith('chan_wa_01');
+    });
+
+    it('ChannelCard hides reconnect and delete for read only roles', () => {
+      const channel: ChannelViewModel = { ...mockChannel, status: 'inactive', connectionStatus: 'needs_attention' };
+      render(<ChannelCard channel={channel} onToggleStatus={vi.fn()} onReconnect={vi.fn()} onDelete={vi.fn()} readOnly />);
+      expect(screen.queryByRole('button', { name: /reconectar|eliminar/i })).toBeNull();
     });
 
     it('IntegrationCard triggers sync and asks for confirmation before disconnecting', async () => {
@@ -155,6 +194,41 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       expect(screen.getByText(/req_plan_1/)).toBeInTheDocument();
     });
 
+    it('locks Instagram when the plan does not include it', async () => {
+      server.use(
+        http.get('/api/v1/billing/entitlements', () =>
+          HttpResponse.json({
+            limits: { messages_month: 500, channels: 5, seats: 1, connectors: 1, ai_tokens: 1, import_rows_per_job: 1 },
+            features: { 'channels.instagram': false },
+            usage: { messages_month: 0, channels: 0, seats: 0, connectors: 0, ai_tokens: 0 },
+            usageResetsAt: new Date().toISOString(),
+          }),
+        ),
+      );
+      renderWithProviders(<ConnectChannelDialog isOpen onClose={vi.fn()} navigateTo={vi.fn()} />, '/channels', true);
+      await waitFor(() => expect(screen.getByRole('radio', { name: /instagram/i })).toBeDisabled());
+      expect(screen.getByText(/requiere un plan superior/i)).toBeInTheDocument();
+    });
+
+    it('does not let the form be sent while offline', () => {
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      renderWithProviders(<ConnectChannelDialog isOpen onClose={vi.fn()} navigateTo={vi.fn()} />);
+      expect(screen.getByRole('button', { name: /continuar con el proveedor/i })).toBeDisabled();
+      online.mockRestore();
+    });
+
+    it('integration dialog explains a plan limit', async () => {
+      server.use(
+        http.post('/api/v1/integrations/connect-sessions', () =>
+          HttpResponse.json({ code: 'plan_limit_reached', message: 'límite', requestId: 'req_int_1' }, { status: 402 }),
+        ),
+      );
+      renderWithProviders(<ConnectIntegrationDialog isOpen onClose={vi.fn()} navigateTo={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
+      expect(await screen.findByText(/tu plan no permite más integraciones/i)).toBeInTheDocument();
+      expect(screen.getByText(/req_int_1/)).toBeInTheDocument();
+    });
+
     it('only redirects to https providers or to this same application', () => {
       expect(() => redirectToProvider('javascript:alert(1)')).toThrow();
       expect(() => redirectToProvider('http://sitio-externo.com/oauth')).toThrow();
@@ -180,6 +254,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       const toggle = await screen.findByRole('switch', { name: /whatsapp business principal/i });
       expect(toggle).toBeChecked();
       fireEvent.click(toggle);
+      await confirmDialog(/desactivar/i);
 
       await waitFor(() => expect(db.channels.find((channel) => channel.id === 'ch_whatsapp')?.status).toBe('disconnected'));
     });
@@ -191,7 +266,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
 
     it('shows an error message when the provider reports a failure', async () => {
       renderWithProviders(<Settings />, '/channels?error=access_denied');
-      expect(await screen.findByText(/no se pudo conectar el canal/i)).toBeInTheDocument();
+      expect(await screen.findByText(/no se concedieron los permisos/i)).toBeInTheDocument();
     });
 
     it('is read only for roles that cannot manage channels', async () => {
@@ -222,9 +297,70 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       renderWithProviders(<Settings />);
       const toggle = await screen.findByRole('switch', { name: /whatsapp business principal/i });
       fireEvent.click(toggle);
+      await confirmDialog(/desactivar/i);
 
       expect(await screen.findByText(/req_ch_9/)).toBeInTheDocument();
       expect(db.channels.find((channel) => channel.id === 'ch_whatsapp')?.status).toBe('connected');
+    });
+
+    it('explains a missing permission instead of a generic error when the server answers 403', async () => {
+      server.use(
+        http.patch('/api/v1/channels/:id', () =>
+          HttpResponse.json({ code: 'forbidden', message: 'no', requestId: 'req_403' }, { status: 403 }),
+        ),
+      );
+      renderWithProviders(<Settings />);
+      fireEvent.click(await screen.findByRole('switch', { name: /whatsapp business principal/i }));
+      await confirmDialog(/desactivar/i);
+      expect(await screen.findByText(/tu rol no puede hacer este cambio/i)).toBeInTheDocument();
+    });
+
+    it('reconnects a channel that needs attention without creating another one', async () => {
+      let received: unknown = null;
+      server.use(
+        http.post('/api/v1/channels/connect-sessions', async ({ request }) => {
+          received = await request.json();
+          return HttpResponse.json({ authorizationUrl: window.location.origin + '/channels?connected=ch_instagram' }, { status: 201 });
+        }),
+      );
+      renderWithProviders(<Settings />);
+      fireEvent.click(await screen.findByRole('button', { name: /reconectar el canal instagram direct/i }));
+      await waitFor(() => expect(received).toEqual({ type: 'instagram', name: 'Instagram Direct', reconnectChannelId: 'ch_instagram' }));
+    });
+
+    it('deletes a channel after confirming', async () => {
+      renderWithProviders(<Settings />);
+      fireEvent.click(await screen.findByRole('button', { name: /eliminar el canal instagram direct/i }));
+      await confirmDialog(/^eliminar$/i);
+      await waitFor(() => expect(db.channels.some((channel) => channel.id === 'ch_instagram')).toBe(false));
+    });
+
+    it('invites to upgrade instead of opening the dialog when the plan has no channels left', async () => {
+      renderWithProviders(<Settings />, '/channels', true);
+      expect(await screen.findByText(/1 de 1 canales/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /conectar canal/i }));
+      expect(await screen.findByText(/más canales/i)).toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /whatsapp/i })).toBeNull();
+    });
+
+    it('connects an integration from the integrations tab', async () => {
+      let received: unknown = null;
+      server.use(
+        http.post('/api/v1/integrations/connect-sessions', async ({ request }) => {
+          received = await request.json();
+          return HttpResponse.json({ authorizationUrl: window.location.origin + '/channels?tab=integrations&connected=int_9' }, { status: 201 });
+        }),
+      );
+      renderWithProviders(<Settings />, '/channels?tab=integrations');
+      fireEvent.click(await screen.findByRole('button', { name: /conectar integración/i }));
+      fireEvent.click(await screen.findByRole('radio', { name: /woocommerce/i }));
+      fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
+      await waitFor(() => expect(received).toEqual({ provider: 'woocommerce', name: 'WooCommerce' }));
+    });
+
+    it('shows the integration result when the provider sends the person back', async () => {
+      renderWithProviders(<Settings />, '/channels?tab=integrations&connected=int_9');
+      expect(await screen.findByText(/integración conectada correctamente/i)).toBeInTheDocument();
     });
 
     it('has no detectable accessibility violations on the channels screen', async () => {

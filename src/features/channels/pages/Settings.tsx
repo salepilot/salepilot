@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
-import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, useToast } from '@/shared/ui';
+import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, PlanGateModal, useToast } from '@/shared/ui';
+import { useLimit } from '@/shared/entitlements';
+import { ApiError } from '@/shared/api';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
@@ -14,11 +16,24 @@ import {
   useToggleChannel,
   useSyncIntegration,
   useDisconnectIntegration,
+  useConnectChannel,
+  useDeleteChannel,
 } from '../api/useChannels';
 import { ChannelCard } from '../components/ChannelCard';
 import { IntegrationCard } from '../components/IntegrationCard';
 import { ConnectChannelDialog } from '../components/ConnectChannelDialog';
-import { CHANNEL_TABS, CHANNEL_TAB_PARAM, CONNECT_RESULT_PARAMS } from '../channels.constants';
+import { ConnectIntegrationDialog } from '../components/ConnectIntegrationDialog';
+import type { ChannelViewModel } from '../api/mappers';
+import {
+  CHANNEL_LIMIT_KEY,
+  CHANNEL_TABS,
+  CHANNEL_TAB_PARAM,
+  CONNECTOR_LIMIT_KEY,
+  CONNECT_ERROR_MESSAGES,
+  CONNECT_RESULT_PARAMS,
+  connectErrorCodeSchema,
+  redirectToProvider,
+} from '../channels.constants';
 
 const SKELETON_CARDS = 4;
 
@@ -30,6 +45,7 @@ export const Settings: React.FC = () => {
   const isOnline = useOnlineStatus();
 
   const [isConnectOpen, setIsConnectOpen] = useState(false);
+  const [isPlanGateOpen, setIsPlanGateOpen] = useState(false);
   const returnToastShown = useRef(false);
 
   const tabParam = searchParams.get(CHANNEL_TAB_PARAM);
@@ -48,10 +64,19 @@ export const Settings: React.FC = () => {
   const { data: channels = [] } = channelsQuery;
   const { data: integrations = [] } = integrationsQuery;
   const { refetch: refetchChannels } = channelsQuery;
+  const { refetch: refetchIntegrations } = integrationsQuery;
 
   const toggleMutation = useToggleChannel();
   const syncMutation = useSyncIntegration();
   const disconnectMutation = useDisconnectIntegration();
+  const reconnectMutation = useConnectChannel();
+  const deleteMutation = useDeleteChannel();
+
+  // Solo guía: el cupo y el acceso los decide el servidor (402/403).
+  const channelLimit = useLimit(CHANNEL_LIMIT_KEY);
+  const connectorLimit = useLimit(CONNECTOR_LIMIT_KEY);
+  const isIntegrationsTab = activeTab === CHANNEL_TABS.integrations;
+  const activeLimit = isIntegrationsTab ? connectorLimit : channelLimit;
 
   // Sin rol conocido no se concede nada: el servidor valida el permiso real.
   const isReadOnly = !can(user?.role, 'channels:write');
@@ -65,10 +90,12 @@ export const Settings: React.FC = () => {
     if (!returnToastShown.current) {
       returnToastShown.current = true;
       if (connectedId) {
-        showSuccess(t('settings.connect.connectedResult'));
+        showSuccess(t(activeTab === CHANNEL_TABS.integrations ? 'settings.connect.connectedIntegrationResult' : 'settings.connect.connectedResult'));
         void refetchChannels();
+        void refetchIntegrations();
       } else {
-        showError(t('settings.connect.errorResult'));
+        const parsed = connectErrorCodeSchema.safeParse(errorCode);
+        showError(t(parsed.success ? CONNECT_ERROR_MESSAGES[parsed.data] : 'settings.connect.errorResult'));
       }
     }
 
@@ -76,7 +103,13 @@ export const Settings: React.FC = () => {
     cleaned.delete(CONNECT_RESULT_PARAMS.connected);
     cleaned.delete(CONNECT_RESULT_PARAMS.error);
     setSearchParams(cleaned, { replace: true });
-  }, [searchParams, setSearchParams, refetchChannels, showSuccess, showError, t]);
+  }, [searchParams, setSearchParams, refetchChannels, refetchIntegrations, activeTab, showSuccess, showError, t]);
+
+  /** El rol sin permiso (403) se explica aparte; el resto lleva el id de solicitud para soporte. */
+  const failureMessage = (fallback: string, error: unknown): string =>
+    error instanceof ApiError && error.status === 403
+      ? withRequestId(t('settings.noPermission'), error, t('errors.requestId'))
+      : withRequestId(fallback, error, t('errors.requestId'));
 
   const handleToggleChannel = async (id: string, newStatus: 'active' | 'inactive') => {
     if (isReadOnly) return;
@@ -88,8 +121,39 @@ export const Settings: React.FC = () => {
         }),
       );
     } catch (error: unknown) {
-      showError(withRequestId(t('settings.channelToggleError'), error, t('errors.requestId')));
+      showError(failureMessage(t('settings.channelToggleError'), error));
     }
+  };
+
+  const handleDeleteChannel = async (id: string) => {
+    if (isReadOnly) return;
+    try {
+      await deleteMutation.mutateAsync(id);
+      showSuccess(t('settings.channelDeleteSuccess'));
+    } catch (error: unknown) {
+      showError(failureMessage(t('settings.channelDeleteError'), error));
+    }
+  };
+
+  /** Renueva la autorización del canal con el proveedor; no crea otro ni gasta cupo. */
+  const handleReconnectChannel = async (channel: ChannelViewModel) => {
+    if (isReadOnly) return;
+    try {
+      const authorizationUrl = await reconnectMutation.mutateAsync({
+        type: channel.type,
+        name: channel.name,
+        reconnectChannelId: channel.id,
+      });
+      redirectToProvider(authorizationUrl);
+    } catch (error: unknown) {
+      showError(failureMessage(t('settings.connect.error'), error));
+    }
+  };
+
+  /** Con el cupo agotado se invita a mejorar el plan en lugar de abrir un diálogo que fallaría. */
+  const handleConnectClick = () => {
+    if (activeLimit?.isExceeded) setIsPlanGateOpen(true);
+    else setIsConnectOpen(true);
   };
 
   const handleSyncIntegration = async (id: string) => {
@@ -98,7 +162,7 @@ export const Settings: React.FC = () => {
       await syncMutation.mutateAsync(id);
       showSuccess(t('settings.syncSuccess'));
     } catch (error: unknown) {
-      showError(withRequestId(t('settings.syncError'), error, t('errors.requestId')));
+      showError(failureMessage(t('settings.syncError'), error));
     }
   };
 
@@ -108,7 +172,7 @@ export const Settings: React.FC = () => {
       await disconnectMutation.mutateAsync(id);
       showSuccess(t('settings.disconnectSuccess'));
     } catch (error: unknown) {
-      showError(withRequestId(t('settings.disconnectError'), error, t('errors.requestId')));
+      showError(failureMessage(t('settings.disconnectError'), error));
     }
   };
 
@@ -120,19 +184,27 @@ export const Settings: React.FC = () => {
           <span>{t('settings.managementTitle')}</span>
         </h1>
         <p className="text-xs text-[var(--color-text-muted)]">{t('settings.managementSubtitle')}</p>
+        {activeLimit && (
+          <p className="text-xs font-medium text-[var(--color-text-muted)] mt-1">
+            {t(isIntegrationsTab ? 'settings.usage.connectors' : 'settings.usage.channels', {
+              used: activeLimit.used,
+              limit: activeLimit.limit,
+            })}
+          </p>
+        )}
       </div>
 
       {!isReadOnly && (
         <Button
           type="button"
           variant="primary"
-          onClick={() => setIsConnectOpen(true)}
+          onClick={handleConnectClick}
           disabled={!isOnline}
           className="w-full sm:w-auto text-xs gap-1.5"
           {...(!isOnline ? { title: t('common.offline') } : {})}
         >
           <Icon name="Plus" size={16} />
-          <span>{t('settings.connectChannel')}</span>
+          <span>{t(isIntegrationsTab ? 'settings.connectIntegration' : 'settings.connectChannel')}</span>
         </Button>
       )}
     </div>
@@ -182,7 +254,13 @@ export const Settings: React.FC = () => {
                   key={channel.id}
                   channel={channel}
                   onToggleStatus={(id, status) => void handleToggleChannel(id, status)}
-                  isUpdating={toggleMutation.isPending && toggleMutation.variables?.id === channel.id}
+                  onReconnect={(target) => void handleReconnectChannel(target)}
+                  onDelete={(id) => void handleDeleteChannel(id)}
+                  isUpdating={
+                    (toggleMutation.isPending && toggleMutation.variables?.id === channel.id) ||
+                    (deleteMutation.isPending && deleteMutation.variables === channel.id) ||
+                    (reconnectMutation.isPending && reconnectMutation.variables?.reconnectChannelId === channel.id)
+                  }
                   readOnly={isReadOnly}
                   offline={!isOnline}
                 />
@@ -198,7 +276,7 @@ export const Settings: React.FC = () => {
                 ? {
                     actionLabel: t('settings.connectFirstChannel'),
                     actionIcon: <Icon name="Plus" size={14} />,
-                    onAction: () => setIsConnectOpen(true),
+                    onAction: handleConnectClick,
                   }
                 : {})}
             />
@@ -231,6 +309,13 @@ export const Settings: React.FC = () => {
               headingLevel="h2"
               title={t('settings.noIntegrationsTitle')}
               description={t('settings.noIntegrationsDesc')}
+              {...(!isReadOnly
+                ? {
+                    actionLabel: t('settings.connectFirstIntegration'),
+                    actionIcon: <Icon name="Plus" size={14} />,
+                    onAction: handleConnectClick,
+                  }
+                : {})}
             />
           )}
         </div>
@@ -254,7 +339,13 @@ export const Settings: React.FC = () => {
 
       <Tabs items={tabsItems} activeTabId={activeTab} onChange={selectTab} />
 
-      <ConnectChannelDialog isOpen={isConnectOpen} onClose={() => setIsConnectOpen(false)} />
+      <ConnectChannelDialog isOpen={isConnectOpen && !isIntegrationsTab} onClose={() => setIsConnectOpen(false)} />
+      <ConnectIntegrationDialog isOpen={isConnectOpen && isIntegrationsTab} onClose={() => setIsConnectOpen(false)} />
+      <PlanGateModal
+        isOpen={isPlanGateOpen}
+        onClose={() => setIsPlanGateOpen(false)}
+        featureName={t(isIntegrationsTab ? 'settings.gate.connectors' : 'settings.gate.channels')}
+      />
     </div>
   );
 };

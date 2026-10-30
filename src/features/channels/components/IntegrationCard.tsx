@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
 import type { IntegrationViewModel } from '../api/mappers';
-import { Card, Badge, Button, Dialog, Icon } from '@/shared/ui';
-import { formatDateTime, useTranslation } from '@/shared/i18n';
-import { INTEGRATION_STATUSES } from '../channels.constants';
+import { Card, Badge, Button, Dialog, Icon, IconButton } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { IntegrationProviderIcon } from './IntegrationProviderIcon';
+import { LastSyncRow } from './LastSyncRow';
+import { INTEGRATION_OPTIONS, INTEGRATION_STATUSES } from '../channels.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 const PROVIDER_LABELS: Record<IntegrationViewModel['provider'], TranslationKey> = {
   shopify: 'settings.integrationCard.providerShopify',
   woocommerce: 'settings.integrationCard.providerWoo',
   custom_webhook: 'settings.integrationCard.providerWebhook',
+};
+
+const ERROR_MESSAGES: Record<NonNullable<IntegrationViewModel['lastErrorCode']>, TranslationKey> = {
+  invalid_credentials: 'settings.integrationCard.errors.invalid_credentials',
+  rate_limited: 'settings.integrationCard.errors.rate_limited',
+  provider_unavailable: 'settings.integrationCard.errors.provider_unavailable',
 };
 
 interface IntegrationCardProps {
@@ -32,6 +40,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const { t } = useTranslation();
   const [showConfirmDisconnect, setShowConfirmDisconnect] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const tone = INTEGRATION_OPTIONS.find((option) => option.id === integration.provider)?.color ?? '';
 
   const handleSyncClick = async () => {
     setIsActionLoading(true);
@@ -49,17 +58,6 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
       setShowConfirmDisconnect(false);
     } finally {
       setIsActionLoading(false);
-    }
-  };
-
-  const renderProviderIcon = () => {
-    switch (integration.provider) {
-      case 'shopify':
-        return <Icon name="ShoppingBag" size={20} className="text-[var(--color-success-text)]" />;
-      case 'woocommerce':
-        return <Icon name="ShoppingBag" size={20} className="text-[var(--color-primary)]" />;
-      case 'custom_webhook':
-        return <Icon name="Database" size={20} className="text-[var(--color-info-text)]" />;
     }
   };
 
@@ -95,8 +93,8 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   return (
     <Card className="p-5 space-y-4 h-full">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-          {renderProviderIcon()}
+        <div className={`w-11 h-11 rounded-2xl border border-[var(--color-border)] flex items-center justify-center shrink-0 ${tone}`}>
+          <IntegrationProviderIcon provider={integration.provider} />
         </div>
         <div className="min-w-0">
           <h2 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{integration.name}</h2>
@@ -111,19 +109,15 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
       {integration.status === INTEGRATION_STATUSES.syncError && (
         <div className="p-3 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/20 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
           <Icon name="TriangleAlert" size={15} className="text-[var(--color-danger)] shrink-0" />
-          <span>{t('settings.integrationCard.syncFailure')}</span>
+          <span>{t(integration.lastErrorCode ? ERROR_MESSAGES[integration.lastErrorCode] : 'settings.integrationCard.syncFailure')}</span>
         </div>
       )}
 
-      <div className="p-3 bg-[var(--color-surface-subtle)]/80 rounded-xl flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-text-muted)] border border-[var(--color-border)]">
-        <span className="flex items-center gap-1.5">
-          <Icon name="Clock" size={13} className="text-[var(--color-text-subtle)]" />
-          <span>{t('settings.integrationCard.lastSync')}</span>
-        </span>
-        <span className="whitespace-nowrap font-medium text-[var(--color-text)]">
-          {integration.lastSyncAt ? formatDateTime(integration.lastSyncAt) : t('settings.integrationCard.pending')}
-        </span>
-      </div>
+      <LastSyncRow
+        label={t('settings.integrationCard.lastSync')}
+        emptyLabel={t('settings.integrationCard.pending')}
+        value={integration.lastSyncAt}
+      />
 
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
         {integration.status === 'connected' ? (
@@ -142,19 +136,14 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
             )}
-            <Button
-              type="button"
+            <IconButton
+              aria-label={t('settings.integrationCard.syncNow')}
               variant="primary"
-              size="sm"
               onClick={handleSyncClick}
               isLoading={isActionLoading || isSyncing}
-              disabled={offline}
-              className="text-xs py-1.5 gap-1"
-              {...(offline ? { title: t('common.offline') } : {})}
-            >
-              <Icon name="RefreshCw" size={13} />
-              <span>{t('settings.integrationCard.syncNow')}</span>
-            </Button>
+              disabled={readOnly || offline}
+              icon={<Icon name="RefreshCw" size={18} />}
+            />
           </>
         ) : (
           <Button
@@ -173,7 +162,6 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
         )}
       </div>
 
-      {/* Disconnect confirmation dialog */}
       <Dialog
         isOpen={showConfirmDisconnect}
         onClose={() => setShowConfirmDisconnect(false)}
@@ -188,22 +176,11 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
           </p>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowConfirmDisconnect(false)}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowConfirmDisconnect(false)}>
               <Icon name="X" size={13} />
               <span>{t('common.cancel')}</span>
             </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              isLoading={isActionLoading}
-              onClick={handleDisconnectConfirm}
-            >
+            <Button type="button" variant="danger" size="sm" isLoading={isActionLoading} onClick={handleDisconnectConfirm}>
               <Icon name="Unplug" size={13} />
               <span>{t('settings.integrationCard.disconnect')}</span>
             </Button>

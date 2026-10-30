@@ -2,11 +2,13 @@ import type { Channel, Integration } from '@/shared/api';
 
 export interface ChannelViewModel {
   id: string;
-  type: 'whatsapp' | 'instagram' | 'messenger' | 'web_chat';
+  type: Channel['type'];
   name: string;
   status: 'active' | 'inactive';
   connectionStatus: Channel['status'];
   phoneNumber?: string | undefined;
+  accountLabel?: string | undefined;
+  statusReason?: NonNullable<Channel['statusReason']> | undefined;
   lastSyncAt?: Date | undefined;
 }
 
@@ -15,17 +17,20 @@ export interface IntegrationViewModel {
   provider: Integration['provider'];
   name: string;
   status: Integration['status'];
+  lastErrorCode?: NonNullable<Integration['lastErrorCode']> | undefined;
   lastSyncAt?: Date | undefined;
 }
 
 export const mapChannelDtoToViewModel = (dto: Channel): ChannelViewModel => {
   return {
     id: dto.id,
-    type: dto.type === 'webchat' ? 'web_chat' : dto.type,
+    type: dto.type,
     name: dto.name,
     status: dto.status === 'connected' ? 'active' : 'inactive',
     connectionStatus: dto.status,
     ...(dto.phoneNumber ? { phoneNumber: dto.phoneNumber } : {}),
+    ...(dto.accountLabel ? { accountLabel: dto.accountLabel } : {}),
+    ...(dto.statusReason ? { statusReason: dto.statusReason } : {}),
     ...(dto.lastSyncAt ? { lastSyncAt: new Date(dto.lastSyncAt) } : {}),
   };
 };
@@ -36,6 +41,7 @@ export const mapIntegrationDtoToViewModel = (dto: Integration): IntegrationViewM
     provider: dto.provider,
     name: dto.name,
     status: dto.status,
+    ...(dto.lastErrorCode ? { lastErrorCode: dto.lastErrorCode } : {}),
     ...(dto.lastSyncAt ? { lastSyncAt: new Date(dto.lastSyncAt) } : {}),
   };
 };

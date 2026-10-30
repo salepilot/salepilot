@@ -717,8 +717,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
-         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}.
+         * Iniciar la conexión (o reconexión) de un canal con el proveedor
+         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}, donde code es un valor de ChannelConnectErrorCode. Con reconnectChannelId se renueva la autorización de un canal que requiere atención, sin crear otro ni consumir cupo del plan.
          */
         post: operations["createChannelConnectSession"];
         delete?: never;
@@ -737,7 +737,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Eliminar un canal
+         * @description Quita el canal y revoca su autorización con el proveedor. Las conversaciones existentes se conservan.
+         */
+        delete: operations["deleteChannel"];
         options?: never;
         head?: never;
         /** Actualizar estado o ajustes de un canal */
@@ -755,6 +759,26 @@ export interface paths {
         get: operations["listIntegrations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/connect-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar la conexión de una integración con el proveedor
+         * @description Igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización; el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo connectors del plan.
+         */
+        post: operations["createIntegrationConnectSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2252,9 +2276,23 @@ export interface components {
             status: "connected" | "needs_attention" | "disconnected";
             /** @example +573009998877 */
             phoneNumber?: string | null;
+            /**
+             * @description Identificador público de la cuenta (usuario o página) para canales sin teléfono.
+             * @example @mi_tienda
+             */
+            accountLabel?: string | null;
+            /** @description Por qué el canal requiere atención; null si no aplica. */
+            statusReason?: components["schemas"]["ChannelStatusReason"] | null;
             /** @example 2026-10-22T12:00:00Z */
             lastSyncAt?: string | null;
         };
+        /** @enum {string} */
+        ChannelStatusReason: "token_expired" | "permission_revoked" | "provider_error";
+        /**
+         * @description Valores del parámetro error con que el servidor devuelve a /channels tras la autorización.
+         * @enum {string}
+         */
+        ChannelConnectErrorCode: "access_denied" | "provider_unavailable" | "state_mismatch" | "session_expired" | "plan_limit_reached";
         Integration: {
             /** @example int_shp01 */
             id: string;
@@ -2270,9 +2308,13 @@ export interface components {
              * @enum {string}
              */
             status: "connected" | "syncing" | "sync_error" | "disconnected";
+            /** @description Causa del último fallo de sincronización; null si no hay. */
+            lastErrorCode?: components["schemas"]["IntegrationErrorCode"] | null;
             /** @example 2026-10-22T11:45:00Z */
             lastSyncAt?: string | null;
         };
+        /** @enum {string} */
+        IntegrationErrorCode: "invalid_credentials" | "rate_limited" | "provider_unavailable";
         TeamMember: {
             /** @example usr_1002 */
             id: string;
@@ -4556,14 +4598,17 @@ export interface operations {
     };
     listChannels: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Lista de canales */
+            /** @description Lista paginada de canales */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4575,6 +4620,8 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
         };
     };
     createChannelConnectSession: {
@@ -4591,6 +4638,11 @@ export interface operations {
                     type: "whatsapp" | "instagram" | "messenger" | "webchat";
                     /** @example WhatsApp Ventas */
                     name: string;
+                    /**
+                     * @description Canal existente cuya autorización se renueva.
+                     * @example chn_wa01
+                     */
+                    reconnectChannelId?: string;
                 };
             };
         };
@@ -4610,7 +4662,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description El plan no permite más canales (code plan_limit_reached) */
+            401: components["responses"]["401Error"];
+            /** @description El plan no permite más canales (code plan_limit_reached) o no incluye este tipo de canal (code feature_not_in_plan). */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4620,7 +4673,31 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    deleteChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canal eliminado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
         };
     };
     updateChannel: {
@@ -4650,18 +4727,25 @@ export interface operations {
                     "application/json": components["schemas"]["Channel"];
                 };
             };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
         };
     };
     listIntegrations: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Lista de integraciones */
+            /** @description Lista paginada de integraciones */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4673,6 +4757,55 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    createIntegrationConnectSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    provider: "shopify" | "woocommerce" | "custom_webhook";
+                    /** @example Tienda Shopify */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @example https://example.myshopify.com/admin/oauth/authorize?client_id=1
+                         */
+                        authorizationUrl: string;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            /** @description El plan no permite más integraciones (code plan_limit_reached) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     updateIntegration: {
@@ -4702,6 +4835,10 @@ export interface operations {
                     "application/json": components["schemas"]["Integration"];
                 };
             };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
         };
     };
     listTeamMembers: {

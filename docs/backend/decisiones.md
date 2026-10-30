@@ -123,3 +123,13 @@ Decisiones y límites en `docs/decisiones.md` (sección 7B). Lo que el backend d
 - [ ] Confirmar la política de retención de datos.
 
 Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
+
+## Canales e integraciones (2026-10-30)
+
+- `POST /channels/connect-sessions` queda aprobado. Nuevo `reconnectChannelId` opcional: renueva la autorización de un canal que requiere atención sin crear otro ni gastar cupo.
+- Nuevo `POST /integrations/connect-sessions` (`provider`, `name`): mismo patrón que canales (el servidor crea la sesión y el state; el front solo redirige). Consume el cupo `connectors`.
+- Nuevo `DELETE /channels/{id}`: revoca la autorización con el proveedor; las conversaciones se conservan.
+- `Channel` suma `accountLabel` y `statusReason` (`token_expired`, `permission_revoked`, `provider_error`); `Integration` suma `lastErrorCode` (`invalid_credentials`, `rate_limited`, `provider_unavailable`).
+- `ChannelConnectErrorCode` documenta los valores de `?error=` al volver del proveedor.
+- `GET /channels` y `GET /integrations` aceptan `cursor` y `limit`; todas las operaciones declaran 401, 403, 404 y 422 según corresponda. Los 402 distinguen `plan_limit_reached` y `feature_not_in_plan` (Instagram).
+- Pendiente de backend: confirmar los mismos códigos de error y que el servidor valide cupo y funciones del plan en cada conexión.

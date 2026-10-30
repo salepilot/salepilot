@@ -2,7 +2,7 @@ import React from 'react';
 import { FacebookBrandIcon, Icon, InstagramBrandIcon } from '@/shared/ui';
 
 interface ChannelTypeIconProps {
-  type: 'whatsapp' | 'instagram' | 'messenger' | 'webchat' | 'web_chat';
+  type: 'whatsapp' | 'instagram' | 'messenger' | 'webchat';
   size?: number;
   className?: string;
 }

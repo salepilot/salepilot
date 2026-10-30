@@ -1583,9 +1583,23 @@ paths:
       summary: Listar canales de comunicación
       operationId: listChannels
       x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         '200':
-          description: Lista de canales
+          description: Lista paginada de canales
           content:
             application/json:
               schema:
@@ -1598,14 +1612,20 @@ paths:
                       $ref: '#/components/schemas/Channel'
                   nextCursor:
                     type: [string, "null"]
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
 
   /channels/connect-sessions:
     post:
-      summary: Iniciar la conexión de un canal con el proveedor (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Iniciar la conexión (o reconexión) de un canal con el proveedor
       description: >
         El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor.
         El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor
-        vuelve a /channels?connected={channelId} o /channels?error={code}.
+        vuelve a /channels?connected={channelId} o /channels?error={code}, donde code es un valor de
+        ChannelConnectErrorCode. Con reconnectChannelId se renueva la autorización de un canal que
+        requiere atención, sin crear otro ni consumir cupo del plan.
       operationId: createChannelConnectSession
       x-roles: [owner, admin]
       requestBody:
@@ -1621,8 +1641,13 @@ paths:
                   enum: [whatsapp, instagram, messenger, webchat]
                 name:
                   type: string
+                  minLength: 2
                   maxLength: 80
                   example: WhatsApp Ventas
+                reconnectChannelId:
+                  type: string
+                  description: Canal existente cuya autorización se renueva.
+                  example: chn_wa01
       responses:
         '201':
           description: Sesión creada
@@ -1636,14 +1661,33 @@ paths:
                     type: string
                     format: uri
                     example: https://www.facebook.com/dialog/oauth?client_id=1
+        '401':
+          $ref: '#/components/responses/401Error'
         '402':
-          description: El plan no permite más canales (code plan_limit_reached)
+          description: >
+            El plan no permite más canales (code plan_limit_reached) o no incluye este tipo de canal
+            (code feature_not_in_plan).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+              examples:
+                planLimitReached:
+                  summary: Cupo de canales agotado
+                  value:
+                    code: plan_limit_reached
+                    message: Tu plan no permite más canales.
+                    requestId: req_402
+                featureNotInPlan:
+                  summary: El plan no incluye Instagram
+                  value:
+                    code: feature_not_in_plan
+                    message: Tu plan no incluye este canal.
+                    requestId: req_402
         '403':
           $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
 
@@ -1676,15 +1720,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Channel'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar un canal
+      description: Quita el canal y revoca su autorización con el proveedor. Las conversaciones existentes se conservan.
+      operationId: deleteChannel
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: chn_wa01
+      responses:
+        '204':
+          description: Canal eliminado
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
 
   /integrations:
     get:
       summary: Listar integraciones externas
       operationId: listIntegrations
       x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         '200':
-          description: Lista de integraciones
+          description: Lista paginada de integraciones
           content:
             application/json:
               schema:
@@ -1697,6 +1784,62 @@ paths:
                       $ref: '#/components/schemas/Integration'
                   nextCursor:
                     type: [string, "null"]
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /integrations/connect-sessions:
+    post:
+      summary: Iniciar la conexión de una integración con el proveedor
+      description: >
+        Igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización;
+        el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a
+        /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo
+        connectors del plan.
+      operationId: createIntegrationConnectSession
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, name]
+              properties:
+                provider:
+                  type: string
+                  enum: [shopify, woocommerce, custom_webhook]
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  example: Tienda Shopify
+      responses:
+        '201':
+          description: Sesión creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizationUrl]
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+                    example: https://example.myshopify.com/admin/oauth/authorize?client_id=1
+        '401':
+          $ref: '#/components/responses/401Error'
+        '402':
+          description: El plan no permite más integraciones (code plan_limit_reached)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
   /integrations/{id}:
     patch:
@@ -1727,6 +1870,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Integration'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
   # EQUIPO DE TRABAJO
@@ -4493,9 +4644,27 @@ components:
         phoneNumber:
           type: [string, "null"]
           example: "+573009998877"
+        accountLabel:
+          type: [string, "null"]
+          description: Identificador público de la cuenta (usuario o página) para canales sin teléfono.
+          example: "@mi_tienda"
+        statusReason:
+          oneOf:
+            - $ref: '#/components/schemas/ChannelStatusReason'
+            - type: "null"
+          description: Por qué el canal requiere atención; null si no aplica.
         lastSyncAt:
           type: [string, "null"]
           example: "2026-10-22T12:00:00Z"
+
+    ChannelStatusReason:
+      type: string
+      enum: [token_expired, permission_revoked, provider_error]
+
+    ChannelConnectErrorCode:
+      type: string
+      description: Valores del parámetro error con que el servidor devuelve a /channels tras la autorización.
+      enum: [access_denied, provider_unavailable, state_mismatch, session_expired, plan_limit_reached]
 
     Integration:
       type: object
@@ -4515,9 +4684,18 @@ components:
           type: string
           enum: [connected, syncing, sync_error, disconnected]
           example: connected
+        lastErrorCode:
+          oneOf:
+            - $ref: '#/components/schemas/IntegrationErrorCode'
+            - type: "null"
+          description: Causa del último fallo de sincronización; null si no hay.
         lastSyncAt:
           type: [string, "null"]
           example: "2026-10-22T11:45:00Z"
+
+    IntegrationErrorCode:
+      type: string
+      enum: [invalid_credentials, rate_limited, provider_unavailable]
 
     TeamMember:
       type: object

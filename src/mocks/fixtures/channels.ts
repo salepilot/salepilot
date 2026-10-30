@@ -11,6 +11,8 @@ export const channelsFixture: ChannelFixture[] = [
     name: 'WhatsApp Business Principal',
     status: 'connected',
     phoneNumber: '+573001234567',
+    accountLabel: null,
+    statusReason: null,
     lastSyncAt: new Date().toISOString(),
   },
   {
@@ -19,6 +21,8 @@ export const channelsFixture: ChannelFixture[] = [
     name: 'Instagram Direct',
     status: 'needs_attention',
     phoneNumber: null,
+    accountLabel: '@mi_tienda',
+    statusReason: 'token_expired',
     lastSyncAt: null,
   },
 ];
@@ -29,6 +33,7 @@ export const integrationsFixture: IntegrationFixture[] = [
     provider: 'shopify',
     name: 'Tienda Shopify',
     status: 'connected',
+    lastErrorCode: null,
     lastSyncAt: new Date().toISOString(),
   },
   {
@@ -36,6 +41,7 @@ export const integrationsFixture: IntegrationFixture[] = [
     provider: 'woocommerce',
     name: 'WooCommerce',
     status: 'disconnected',
+    lastErrorCode: null,
     lastSyncAt: null,
   },
 ];
