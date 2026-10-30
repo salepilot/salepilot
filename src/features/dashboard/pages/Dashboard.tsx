@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MessageSquare, Clock, ShoppingCart, DollarSign } from 'lucide-react';
-import { ErrorState, EmptyState, Button } from '@/shared/ui';
+import { ErrorState, EmptyState, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ErrorBoundary } from '@/app/errors';
 import { useDashboardMetrics } from '../api/useDashboard';
@@ -50,7 +49,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
         <EmptyState
           title={t('dashboard.emptyTitle')}
           description={t('dashboard.emptyDesc')}
-          icon={<MessageSquare aria-hidden="true" className="w-6 h-6" />}
+          icon={<Icon name="MessageSquare" aria-hidden="true" size="sm" />}
         />
       ) : null}
 
@@ -69,14 +68,14 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
               title={t('dashboard.metrics.totalConversations')}
               value={kpis?.totalConversations.formattedValue ?? ''}
               variation={kpis?.totalConversations.variation}
-              icon={<MessageSquare size={24} />}
+              icon={<Icon name="MessageSquare" size="lg" />}
               isLoading={isLoading}
             />
             <KpiCard
               title={t('dashboard.metrics.closedSales')}
               value={kpis?.closedSales.formattedValue ?? ''}
               variation={kpis?.closedSales.variation}
-              icon={<ShoppingCart size={24} />}
+              icon={<Icon name="ShoppingCart" size="lg" />}
               iconColorClass={SUCCESS_ICON_CLASS}
               isLoading={isLoading}
             />
@@ -84,7 +83,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
               title={t('dashboard.metrics.totalRevenue')}
               value={kpis?.totalRevenueCop.formattedValue ?? ''}
               variation={kpis?.totalRevenueCop.variation}
-              icon={<DollarSign size={24} />}
+              icon={<Icon name="DollarSign" size="lg" />}
               iconColorClass={SUCCESS_ICON_CLASS}
               isLoading={isLoading}
             />
@@ -93,7 +92,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
               value={kpis?.avgResponseTimeSeconds.formattedValue ?? ''}
               variation={kpis?.avgResponseTimeSeconds.variation}
               lowerIsBetter
-              icon={<Clock size={24} />}
+              icon={<Icon name="Clock" size="lg" />}
               isLoading={isLoading}
             />
           </>

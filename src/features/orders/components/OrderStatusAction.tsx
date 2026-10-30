@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Dialog } from '@/shared/ui';
+import { Button, Dialog, Icon } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
@@ -63,7 +63,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
     <div className="space-y-3">
       {succeeded && (
         <div role="status" className="p-3 bg-[var(--color-success-bg)] text-[var(--color-success-text)] text-xs rounded-xl flex items-center gap-2">
-          <CheckCircle2 aria-hidden="true" size={16} />
+          <Icon icon={CheckCircle2} size="sm" variant="success" aria-hidden="true" />
           <span>{t('ordersUi.action.success')}</span>
         </div>
       )}
@@ -71,7 +71,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
       {errorKey && (
         <div role="alert" className="p-3 bg-[var(--color-warning-bg)] border border-[var(--color-warning)] text-[var(--color-warning-text)] text-xs rounded-xl flex flex-col gap-2">
           <div className="flex items-start gap-2">
-            <AlertTriangle aria-hidden="true" size={16} className="shrink-0 mt-0.5" />
+            <Icon icon={AlertTriangle} size="sm" variant="warning" className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>{t(errorKey)}</span>
           </div>
           {isConflict && (
@@ -84,7 +84,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
               }}
               className="self-end text-xs flex items-center gap-1"
             >
-              <RefreshCw aria-hidden="true" size={14} />
+              <Icon icon={RefreshCw} size="xs" aria-hidden="true" />
               <span>{t('ordersUi.action.reload')}</span>
             </Button>
           )}

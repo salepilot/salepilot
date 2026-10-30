@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw, Wifi, WifiOff, Radio, Gauge } from 'lucide-react';
-import { Badge, Button, Card, PageShell, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui';
+import { Badge, Button, Card, PageShell, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
@@ -52,7 +52,7 @@ export const AppHealth: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {isOnline ? <Wifi aria-hidden="true" className="w-5 h-5" /> : <WifiOff aria-hidden="true" className="w-5 h-5" />}
+              <Icon icon={isOnline ? Wifi : WifiOff} size="md" variant={isOnline ? 'success' : 'danger'} aria-hidden="true" />
               <div>
                 <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.connection')}</h2>
                 <p className="font-bold text-[var(--color-text)]">{isOnline ? t('health.online') : t('health.offline')}</p>
@@ -63,7 +63,7 @@ export const AppHealth: React.FC = () => {
 
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Radio aria-hidden="true" className="w-5 h-5" />
+              <Icon icon={Radio} size="md" variant={realtimeStatus === 'connected' ? 'success' : 'warning'} aria-hidden="true" />
               <div>
                 <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.realtime')}</h2>
                 <p className="font-bold text-[var(--color-text)]">{t(REALTIME_LABELS[realtimeStatus])}</p>
@@ -75,7 +75,7 @@ export const AppHealth: React.FC = () => {
           </Card>
 
           <Card className="flex items-center gap-3">
-            <Gauge aria-hidden="true" className="w-5 h-5" />
+            <Icon icon={Gauge} size="md" variant="muted" aria-hidden="true" />
             <div>
               <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.pageLoad')}</h2>
               <p className="font-bold text-[var(--color-text)]">{loadMs === null ? t('health.noData') : `${loadMs} ms`}</p>
@@ -87,7 +87,7 @@ export const AppHealth: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-bold text-[var(--color-text)]">{t('health.servicesTitle')}</h2>
             <Button variant="outline" size="sm" onClick={() => void rerun()} isLoading={isRunning}>
-              <RefreshCw aria-hidden="true" size={14} /> <span>{t('health.recheck')}</span>
+              <Icon icon={RefreshCw} size="xs" aria-hidden="true" /> <span>{t('health.recheck')}</span>
             </Button>
           </div>
           <p className="text-xs text-[var(--color-text-muted)]">{t('health.servicesNote')}</p>

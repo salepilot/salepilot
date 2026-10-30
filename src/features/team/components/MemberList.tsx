@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, UserX } from 'lucide-react';
-import { Button, Card, Badge, Avatar } from '@/shared/ui';
+import { Button, Card, Badge, Avatar, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamMemberViewModel } from '../api/mappers';
@@ -47,7 +47,7 @@ export const MemberList: React.FC<MemberListProps> = ({
           )}
         </div>
         <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1 mt-0.5 min-w-0">
-          <Mail size={12} aria-hidden="true" className="shrink-0" />
+          <Icon icon={Mail} size="xs" aria-hidden="true" className="shrink-0" />
           <span className="truncate">{member.email}</span>
         </p>
       </div>
@@ -137,7 +137,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.members.removeAria', { name: member.name })}
                     >
-                      <UserX size={16} aria-hidden="true" />
+                      <Icon icon={UserX} size="sm" aria-hidden="true" />
                     </Button>
                   </td>
                 )}
@@ -172,7 +172,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                     className="text-[var(--color-danger)]"
                     aria-label={t('team.members.removeAria', { name: member.name })}
                   >
-                    <UserX size={14} className="mr-1" aria-hidden="true" /> {t('team.members.remove')}
+                    <Icon icon={UserX} size="xs" className="mr-1" aria-hidden="true" /> {t('team.members.remove')}
                   </Button>
                 </div>
               )}

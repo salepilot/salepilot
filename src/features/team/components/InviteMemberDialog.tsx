@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { UserPlus } from 'lucide-react';
-import { Button, Dialog, FormField, Input, Select } from '@/shared/ui';
+import { Button, Dialog, FormField, Input, Select, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { INVITABLE_ROLES, INVITE_ROLE_LABEL, type InvitableRole } from '../api/team.constants';
 
@@ -65,7 +65,7 @@ export const InviteMemberDialog: React.FC<InviteMemberDialogProps> = ({
       title={
         <span className="flex items-center gap-2.5">
           <span className="p-2 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
-            <UserPlus size={20} aria-hidden="true" />
+            <Icon icon={UserPlus} size="md" aria-hidden="true" />
           </span>
           <span>{t('teamDialogs.inviteTitle')}</span>
         </span>

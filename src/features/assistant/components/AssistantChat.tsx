@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, ErrorState, Input } from '@/shared/ui';
+import { Send } from 'lucide-react';
+import { Button, ErrorState, Icon, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useAssistantChat } from '../hooks/useAssistantChat';
 import { AssistantBlocks } from './AssistantBlocks';
@@ -82,8 +83,9 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({ context }) => {
           placeholder={t('storefront.assistant.inputPlaceholder')}
           autoComplete="off"
         />
-        <Button type="submit" disabled={isStreaming || !input.trim()}>
-          {t('storefront.assistant.send')}
+        <Button type="submit" disabled={isStreaming || !input.trim()} className="flex items-center gap-2">
+          <Icon icon={Send} size="sm" aria-hidden="true" />
+          <span>{t('storefront.assistant.send')}</span>
         </Button>
       </form>
     </div>

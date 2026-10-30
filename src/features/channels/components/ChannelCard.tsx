@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ChannelViewModel } from '../api/mappers';
-import { Card, Badge, Switch } from '@/shared/ui';
+import { Card, Badge, Switch, Icon } from '@/shared/ui';
 import { MessageSquare, Globe, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { InstagramIcon, FacebookIcon } from './channelIcons';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
@@ -22,26 +22,26 @@ const ICONS = {
 
 export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatus, isUpdating = false, readOnly = false }) => {
   const { t } = useTranslation();
-  const { Icon, color } = ICONS[channel.type];
+  const { Icon: ChannelIconComponent, color } = ICONS[channel.type];
 
   const renderStatusBadge = () => {
     if (channel.status === 'active') {
       return (
         <Badge variant="success" className="gap-1 text-xs">
-          <CheckCircle2 aria-hidden="true" size={12} /> {t('settings.channelCard.connected')}
+          <Icon icon={CheckCircle2} size="xs" aria-hidden="true" /> {t('settings.channelCard.connected')}
         </Badge>
       );
     }
     if (channel.connectionStatus === CHANNEL_STATUSES.needsAttention) {
       return (
         <Badge variant="warning" className="gap-1 text-xs">
-          <AlertTriangle aria-hidden="true" size={12} /> {t('settings.channelCard.needsAttention')}
+          <Icon icon={AlertTriangle} size="xs" aria-hidden="true" /> {t('settings.channelCard.needsAttention')}
         </Badge>
       );
     }
     return (
       <Badge variant="neutral" className="gap-1 text-xs">
-        <XCircle aria-hidden="true" size={12} /> {t('settings.channelCard.disconnected')}
+        <Icon icon={XCircle} size="xs" aria-hidden="true" /> {t('settings.channelCard.disconnected')}
       </Badge>
     );
   };
@@ -54,7 +54,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({ channel, onToggleStatu
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-            <Icon aria-hidden size={20} className={color} />
+            <Icon icon={ChannelIconComponent} size="md" aria-hidden="true" className={color} />
           </div>
           <div className="min-w-0">
             <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{channel.name}</h3>

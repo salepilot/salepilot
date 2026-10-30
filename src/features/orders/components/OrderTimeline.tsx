@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, CheckCircle2, Truck, PackageCheck, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
+import { Icon } from '@/shared/ui';
 import type { OrderViewModel } from '../api/mappers';
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
 
@@ -32,7 +33,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       title: t('ordersUi.timeline.created'),
       date: order.createdAt,
       description: t('ordersUi.timeline.createdDesc', { number: order.orderNumber }),
-      icon: <Clock aria-hidden="true" size={16} className="text-[var(--color-primary)]" />,
+      icon: <Icon icon={Clock} size="sm" variant="primary" aria-hidden="true" />,
     },
     {
       id: TIMELINE_IDS.payment,
@@ -45,9 +46,9 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
         .filter(Boolean)
         .join(' '),
       icon: isPaid ? (
-        <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-600" />
+        <Icon icon={CheckCircle2} size="sm" variant="success" aria-hidden="true" />
       ) : (
-        <AlertCircle aria-hidden="true" size={16} className="text-amber-500" />
+        <Icon icon={AlertCircle} size="sm" variant="warning" aria-hidden="true" />
       ),
     },
     {
@@ -61,13 +62,13 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
       ]
         .filter(Boolean)
         .join(' '),
-      icon: <Truck aria-hidden="true" size={16} className={isShipped ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'} />,
+      icon: <Icon icon={Truck} size="sm" variant={isShipped ? 'primary' : 'muted'} aria-hidden="true" />,
     },
     {
       id: TIMELINE_IDS.delivered,
       title: t('ordersUi.timeline.delivered'),
       description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
-      icon: <PackageCheck aria-hidden="true" size={16} className={isDelivered ? 'text-emerald-600' : 'text-[var(--color-text-subtle)]'} />,
+      icon: <Icon icon={PackageCheck} size="sm" variant={isDelivered ? 'success' : 'muted'} aria-hidden="true" />,
     },
   ];
 

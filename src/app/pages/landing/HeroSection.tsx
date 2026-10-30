@@ -1,7 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import { useRef } from 'react';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { Icon } from '@/shared/ui';
 import { panelOrigin } from '@/shared/navigation';
 import { PlatformPreview } from './PlatformPreview';
 
@@ -20,7 +20,7 @@ export const HeroSection = () => {
         <div className="flex flex-col items-start text-left">
           {/* Eyebrow badge */}
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-primary)] shadow-2xs backdrop-blur-xs">
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
+            <Icon name="Sparkles" aria-hidden="true" size="sm" />
             <span>{t('marketing.heroEyebrow')}</span>
           </div>
 
@@ -45,7 +45,7 @@ export const HeroSection = () => {
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3.5 text-sm font-bold text-[var(--color-primary-contrast)] transition-all hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2 shadow-sm"
             >
               {t('marketing.heroPrimaryCta')}
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              <Icon name="ArrowRight" size="sm" aria-hidden="true" />
             </a>
             <a
               href={`${appUrl}/login`}
@@ -58,15 +58,15 @@ export const HeroSection = () => {
           {/* Proof Trust Bullet Row */}
           <div className="mt-8 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--color-text-muted)] border-t border-[var(--color-border)]/60 pt-5">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Icon name="CheckCircle2" size="sm" className="text-emerald-600 dark:text-emerald-400" />
               Sincronización Multicanal
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Icon name="CheckCircle2" size="sm" className="text-emerald-600 dark:text-emerald-400" />
               Sin tarjeta de crédito
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Icon name="CheckCircle2" size="sm" className="text-emerald-600 dark:text-emerald-400" />
               Configuración en 5 minutos
             </span>
           </div>

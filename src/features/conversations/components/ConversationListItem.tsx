@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { Badge } from '@/shared/ui';
+import { Badge, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
@@ -39,7 +39,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
         </div>
 
         <div className="mb-2 flex items-center gap-1.5">
-          <LastMessageIcon size={13} aria-hidden="true" className="shrink-0 text-[var(--color-text-subtle)]" />
+          <Icon icon={LastMessageIcon} size="xs" variant="muted" aria-hidden="true" className="shrink-0" />
           <span className="sr-only">
             {t(conversation.lastMessageDirection === 'inbound' ? 'conversations.messages.incoming' : 'conversations.messages.outgoing')}
           </span>

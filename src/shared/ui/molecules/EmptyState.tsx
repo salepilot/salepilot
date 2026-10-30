@@ -1,6 +1,7 @@
 import React from 'react';
-import { Inbox } from 'lucide-react';
 import { Button } from '../atoms/Button';
+import { Icon } from '../atoms/Icon';
+import type { IconName } from '../atoms/Icon';
 import {
   EMPTY_STATE_HEADING,
   EMPTY_STATE_HEADING_CLASSES,
@@ -11,7 +12,7 @@ import {
 export interface EmptyStateProps {
   title: string;
   description?: string;
-  icon?: React.ReactNode;
+  icon?: IconName;
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
@@ -48,7 +49,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       className={`flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] my-4 ${className}`}
     >
       <div className="w-12 h-12 rounded-full bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] flex items-center justify-center mb-3 shrink-0">
-        {icon || <Inbox className="w-6 h-6" />}
+        <Icon name={icon || 'Inbox'} size="lg" />
       </div>
       {heading}
       {description && (

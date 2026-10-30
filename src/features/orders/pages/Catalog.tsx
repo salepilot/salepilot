@@ -11,6 +11,7 @@ import {
   Card,
   Dialog,
   EmptyState,
+  Icon,
   Input,
   Skeleton,
   Table,
@@ -286,7 +287,7 @@ export const Catalog = () => {
           <ExportButton entity="catalog_products" filters={exportFilters} />
           {canEdit && (
             <Button onClick={openNewProduct}>
-              <Plus size={16} aria-hidden="true" /> {t('catalog.newProduct')}
+              <Icon icon={Plus} size="sm" aria-hidden="true" /> {t('catalog.newProduct')}
             </Button>
           )}
         </div>
@@ -307,7 +308,7 @@ export const Catalog = () => {
           <div className="flex items-start justify-between gap-3">
             <span>{notice}</span>
             <button type="button" onClick={() => setNotice('')} aria-label={t('common.close')} className="rounded p-1">
-              <X size={16} aria-hidden="true" />
+              <Icon icon={X} size="sm" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -372,7 +373,7 @@ export const Catalog = () => {
                 {t('catalog.bulkDraft')}
               </Button>
               <Button size="sm" variant="danger" onClick={() => setIsBulkArchiveOpen(true)}>
-                <Archive size={14} aria-hidden="true" /> {t('catalog.bulkArchive')}
+                <Icon icon={Archive} size="xs" aria-hidden="true" /> {t('catalog.bulkArchive')}
               </Button>
             </div>
           )}
@@ -427,11 +428,11 @@ export const Catalog = () => {
               {canEdit && (
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-3">
                   <Button variant="outline" size="sm" onClick={() => openProductEditor(product)}>
-                    <Edit size={14} aria-hidden="true" /> {t('catalog.edit')}
+                    <Icon icon={Edit} size="xs" aria-hidden="true" /> {t('catalog.edit')}
                   </Button>
                   {product.trackInventory && (
                     <Button variant="outline" size="sm" onClick={() => openInventoryDialog(product)}>
-                      <PackagePlus size={14} aria-hidden="true" /> {t('catalog.adjustInventory')}
+                      <Icon icon={PackagePlus} size="xs" aria-hidden="true" /> {t('catalog.adjustInventory')}
                     </Button>
                   )}
                   {canDelete && <Button variant="danger" size="sm" onClick={() => setProductToDelete(product)}>{t('catalog.delete')}</Button>}
@@ -489,16 +490,16 @@ export const Catalog = () => {
                     {canEdit && (
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" size="sm" onClick={() => openProductEditor(product)} aria-label={t('catalog.editProduct', { name: product.title })}>
-                          <Edit size={14} aria-hidden="true" />
+                          <Icon icon={Edit} size="xs" aria-hidden="true" />
                         </Button>
                         {product.trackInventory && (
                           <Button variant="outline" size="sm" onClick={() => openInventoryDialog(product)} aria-label={t('catalog.adjustInventory')}>
-                            <PackagePlus size={14} aria-hidden="true" />
+                            <Icon icon={PackagePlus} size="xs" aria-hidden="true" />
                           </Button>
                         )}
                         {canDelete && (
                           <Button variant="danger" size="sm" onClick={() => setProductToDelete(product)} aria-label={t('catalog.deleteProduct', { name: product.title })}>
-                            <Trash2 size={14} aria-hidden="true" />
+                            <Icon icon={Trash2} size="xs" aria-hidden="true" />
                           </Button>
                         )}
                       </div>
@@ -514,7 +515,7 @@ export const Catalog = () => {
       {canEdit && products.length > 0 && viewMode === 'cards' && (
         <div className="flex justify-end">
           <Button variant="outline" size="sm" onClick={toggleVisibleProducts}>
-            <CheckSquare size={16} aria-hidden="true" />
+            <Icon icon={CheckSquare} size="sm" aria-hidden="true" />
             {t(allVisibleSelected ? 'catalog.deselectVisible' : 'catalog.selectedVisibleCount', { count: products.length })}
           </Button>
         </div>

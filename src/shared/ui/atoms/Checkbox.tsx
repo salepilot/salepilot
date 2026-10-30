@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Check } from 'lucide-react';
+import { Icon } from './Icon';
 
 export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: React.ReactNode;
@@ -27,7 +27,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             } ${className}`}
             {...props}
           />
-          <Check className="w-4 h-4 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 stroke-[3] transition-opacity" />
+          <Icon 
+            name="Check" 
+            size="sm" 
+            strokeWidth={3}
+            className="text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" 
+          />
         </div>
         {(label || description) && (
           <label htmlFor={inputId} className="cursor-pointer text-sm leading-tight flex-1 pt-1">

@@ -1,7 +1,6 @@
 /* eslint-disable i18next/no-literal-string */
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Card, Button, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui';
-import { ChartBar, Table as TableIcon } from 'lucide-react';
+import { Card, Button, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Icon } from '@/shared/ui';
 import { useTranslation, formatCurrencyCOP, formatDate } from '@/shared/i18n';
 import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS } from './chart.constants';
 import { ChartTooltip } from './ChartTooltip';
@@ -49,10 +48,10 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
 
         <div role="group" aria-label={t('dashboard.chart.performanceTitle')} className="flex items-center gap-2 bg-[var(--color-surface-subtle)] p-1 rounded-lg border border-[var(--color-border-subtle)]">
           <Button variant={view === 'chart' ? 'primary' : 'ghost'} size="sm" aria-pressed={view === 'chart'} onClick={() => setView('chart')} className="min-h-11 px-3" aria-label={t('dashboard.chart.toggleChart')}>
-            <ChartBar size={16} aria-hidden="true" />
+            <Icon name="ChartBar" size="sm" aria-hidden="true" />
           </Button>
           <Button variant={view === 'table' ? 'primary' : 'ghost'} size="sm" aria-pressed={view === 'table'} onClick={() => setView('table')} className="min-h-11 px-3" aria-label={t('dashboard.chart.toggleTable')}>
-            <TableIcon size={16} aria-hidden="true" />
+            <Icon name="Table" size="sm" aria-hidden="true" />
           </Button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Icon } from './Icon';
 
 export interface SelectOption {
   value: string;
@@ -37,7 +37,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             : children}
         </select>
         <div className="absolute right-3.5 pointer-events-none text-[var(--color-text-muted)]">
-          <ChevronDown className="w-5 h-5" />
+          <Icon name="ChevronDown" size="md" />
         </div>
       </div>
     );

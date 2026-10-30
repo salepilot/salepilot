@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge } from '@/shared/ui';
+import { Badge, Icon } from '@/shared/ui';
 import { CreditCard, AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -21,10 +21,10 @@ const STATUS_CONFIG: Record<PaymentStatus, { label: TranslationKey; Icon: React.
 export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status }) => {
   const { t } = useTranslation();
   const config = STATUS_CONFIG[status];
-  const Icon = config?.Icon ?? CreditCard;
+  const IconComponent = config?.Icon ?? CreditCard;
   return (
     <Badge variant={config?.variant ?? 'neutral'} className="inline-flex items-center gap-1 font-medium">
-      <Icon size={12} aria-hidden />
+      <Icon icon={IconComponent} size="xs" aria-hidden="true" />
       <span>{config ? t(config.label) : status}</span>
     </Badge>
   );

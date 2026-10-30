@@ -1,6 +1,6 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button, Icon } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 import type { OrderViewModel } from '../api/mappers';
@@ -49,7 +49,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] rounded-lg hover:bg-[var(--color-surface-subtle)] transition-colors"
                   aria-label={t('ordersUi.table.viewConversation', { number: order.orderNumber })}
                 >
-                  <MessageSquare aria-hidden="true" size={16} />
+                  <Icon icon={MessageSquare} size="sm" aria-hidden="true" />
                 </Link>
                 <Button
                   variant="outline"
@@ -59,7 +59,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({ orders, onSelectOrder })
                   aria-label={t('ordersUi.table.viewDetailOf', { number: order.orderNumber })}
                 >
                   <span>{t('ordersUi.table.viewDetail')}</span>
-                  <ChevronRight aria-hidden="true" size={14} />
+                  <Icon icon={ChevronRight} size="xs" aria-hidden="true" />
                 </Button>
               </div>
             </TableCell>

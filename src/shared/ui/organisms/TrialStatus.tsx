@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import { Icon } from '../atoms/Icon';
 import { SubscriptionStatusChip } from '../molecules/SubscriptionStatusChip';
 import type { SubscriptionStatus } from '@/shared/entitlements';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -129,7 +129,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
         : t('trialStatus.pill', { days: daysRemaining });
     const content = (
       <>
-        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <Icon name="Clock" size="xs" className="shrink-0" aria-hidden="true" />
         <span aria-hidden="true">{pillText}</span>
         <span className="sr-only">{fullText}</span>
       </>

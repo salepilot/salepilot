@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { Icon } from '@/shared/ui';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
 import { BrandLogo } from '@/shared/ui';
@@ -80,9 +80,9 @@ export const LandingHeader = () => {
               className="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="h-5 w-5 text-amber-400" />
+                <Icon name="Sun" size="sm" className="text-amber-400" />
               ) : (
-                <Moon className="h-5 w-5 text-slate-600" />
+                <Icon name="Moon" size="sm" className="text-slate-600" />
               )}
             </button>
 
@@ -110,7 +110,7 @@ export const LandingHeader = () => {
               aria-label={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
               className="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] p-2.5 text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] lg:hidden"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <Icon name="X" size="sm" /> : <Icon name="Menu" size="sm" />}
             </button>
           </div>
         </div>

@@ -1,8 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users, LayoutGrid, List } from 'lucide-react';
-import { Card, Button, Skeleton, EmptyState, ErrorState } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
@@ -36,7 +35,7 @@ export const Contacts: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-            <Users aria-hidden="true" className="text-[var(--color-primary)]" size={24} />
+            <Icon name="Users" aria-hidden="true" className="text-[var(--color-primary)]" size="lg" />
             <span>{t('contacts.managementTitle')}</span>
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
@@ -62,7 +61,7 @@ export const Contacts: React.FC = () => {
             aria-label={t('contacts.viewTable')}
             onClick={() => setViewMode('table')}
           >
-            <List aria-hidden="true" size={16} />
+            <Icon name="List" aria-hidden="true" size="sm" />
           </Button>
           <Button
             variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
@@ -71,7 +70,7 @@ export const Contacts: React.FC = () => {
             aria-label={t('contacts.viewCards')}
             onClick={() => setViewMode('cards')}
           >
-            <LayoutGrid aria-hidden="true" size={16} />
+            <Icon name="LayoutGrid" aria-hidden="true" size="sm" />
           </Button>
         </div>
       </div>

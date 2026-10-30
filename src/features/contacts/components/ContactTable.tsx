@@ -1,8 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { ChevronRight, MessageSquare } from 'lucide-react';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -66,7 +65,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
                   className="inline-flex items-center justify-center min-h-11 min-w-11 text-[var(--color-text-muted)] rounded-lg"
                   aria-label={t('contacts.table.viewChatAria', { name: contact.name })}
                 >
-                  <MessageSquare size={16} aria-hidden="true" />
+                  <Icon name="MessageSquare" size="sm" aria-hidden="true" />
                 </Link>
                 <Link
                   to={contactDetailPath(contact.id)}
@@ -74,7 +73,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({ contacts }) => {
                   aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
                 >
                   <span>{t('contacts.table.viewDetail')}</span>
-                  <ChevronRight size={14} aria-hidden="true" />
+                  <Icon name="ChevronRight" size="xs" aria-hidden="true" />
                 </Link>
               </div>
             </TableCell>

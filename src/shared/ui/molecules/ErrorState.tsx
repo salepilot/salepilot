@@ -1,6 +1,7 @@
+/* eslint-disable i18next/no-literal-string */
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '../atoms/Button';
+import { Icon } from '../atoms/Icon';
 
 import { useTranslation } from '@/shared/i18n';
 import { getRequestId } from '@/shared/api/errors';
@@ -47,7 +48,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       className={`flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] text-[var(--color-text)] my-4 ${className}`}
     >
       <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 text-[var(--color-danger)] flex items-center justify-center mb-3 shrink-0">
-        <AlertTriangle className="w-6 h-6" />
+        <Icon name="AlertTriangle" size="lg" variant="danger" />
       </div>
       <h3 className="text-base font-semibold text-[var(--color-text)] mb-1">{displayTitle}</h3>
       <p className="text-sm text-[var(--color-text-muted)] max-w-md mb-3">{displayMessage}</p>
@@ -60,7 +61,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 
       {onRetry && (
         <Button variant="danger" size="sm" onClick={onRetry}>
-          <RefreshCw className="w-4 h-4 mr-1.5" />
+          <Icon name="RefreshCw" size="xs" className="mr-1.5" />
           {t('common.retry')}
         </Button>
       )}

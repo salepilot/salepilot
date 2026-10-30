@@ -4,8 +4,9 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Truck, Store, CreditCard, Banknote, Landmark, Wallet, AlertCircle } from 'lucide-react';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, Checkbox, EmptyState, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
+import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, Select, Skeleton } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -169,13 +170,22 @@ export const CheckoutPage: React.FC = () => {
     title: option.name,
     description: t('storefront.checkout.deliveryEta', { eta: option.estimatedDays }),
     trailing: formatCurrencyCOP(option.costCop),
+    icon: option.name.toLowerCase().includes('tienda') || option.name.toLowerCase().includes('local') ? Store : Truck,
   }));
-  const paymentCards: OptionCard[] = paymentMethods.map((method) => ({
-    id: method.id,
-    value: method.kind,
-    title: method.name,
-    description: method.instructions ?? undefined,
-  }));
+  const paymentCards: OptionCard[] = paymentMethods.map((method) => {
+    let PaymentIcon = CreditCard;
+    if (method.kind === 'bank_transfer') PaymentIcon = Landmark;
+    if (method.kind === 'cash_on_delivery') PaymentIcon = Banknote;
+    if (method.kind === 'cash_voucher') PaymentIcon = Wallet;
+
+    return {
+      id: method.id,
+      value: method.kind,
+      title: method.name,
+      description: method.instructions ?? undefined,
+      icon: PaymentIcon,
+    };
+  });
 
   const termsUrl = safeExternalUrl(config?.termsUrl);
   const privacyUrl = safeExternalUrl(config?.privacyUrl);
@@ -232,7 +242,8 @@ export const CheckoutPage: React.FC = () => {
               role="alert"
               className="p-4 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
             >
-              <h2 className="font-bold text-[var(--color-danger-text)] text-sm mb-2">
+              <h2 className="font-bold text-[var(--color-danger-text)] text-sm mb-2 flex items-center gap-2">
+                <Icon icon={AlertCircle} size="sm" variant="danger" aria-hidden="true" />
                 {t('storefront.checkout.errorSummaryTitle')}
               </h2>
               <ul className="list-disc list-inside text-sm text-[var(--color-danger-text)] space-y-1">

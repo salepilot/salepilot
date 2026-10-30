@@ -6,6 +6,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, ArrowLeft, ArrowRight, RefreshCw } from 'lucide-react';
 import { useCart, useStoreConfig } from '@/shared/commerce/hooks';
+import { Icon } from '@/shared/ui/atoms/Icon';
 import { CartLines, CartLineItem } from '@/shared/ui/commerce/organisms/CartLines';
 import { CartSummary } from '@/shared/ui/commerce/organisms/CartSummary';
 import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
@@ -213,7 +214,7 @@ export const CartPage: React.FC = () => {
         <EmptyState
           headingLevel="h1"
           headingRef={headingRef}
-          icon={<ShoppingCart className="w-6 h-6" />}
+          icon={<Icon icon={ShoppingCart} size="lg" aria-hidden="true" />}
           title={t('storefront.cart.empty')}
           description={t('storefront.cart.emptyDescription')}
           actionLabel={t('storefront.home.exploreButton')}
@@ -245,7 +246,7 @@ export const CartPage: React.FC = () => {
           onClick={() => navigate(storePath.home())}
           className="flex items-center gap-2 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] w-fit"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <Icon icon={ArrowLeft} size="sm" aria-hidden="true" />
           <span>{t('storefront.cart.keepShopping')}</span>
         </Button>
       </div>
@@ -258,7 +259,7 @@ export const CartPage: React.FC = () => {
           description={conflictNotice.details}
         >
           <Button size="sm" variant="outline" onClick={() => refetch()} className="flex items-center gap-1.5 text-xs">
-            <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
+            <Icon icon={RefreshCw} size="xs" aria-hidden="true" />
             <span>{t('storefront.cart.refresh')}</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">
@@ -330,7 +331,7 @@ export const CartPage: React.FC = () => {
           className="flex-1 max-w-[220px] py-3.5 font-bold flex items-center justify-center gap-2 shadow-md"
         >
           <span>{t('storefront.cart.checkout')}</span>
-          <ArrowRight className="w-5 h-5" />
+          <Icon icon={ArrowRight} size="md" aria-hidden="true" />
         </Button>
       </div>
     </div>

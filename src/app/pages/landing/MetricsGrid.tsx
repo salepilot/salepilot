@@ -1,34 +1,34 @@
 /* eslint-disable i18next/no-literal-string */
-import { TrendingUp, Zap, Clock, CheckCircle2, Info } from 'lucide-react';
 import { useTranslation } from '@/shared/i18n';
+import { Icon, type IconName } from '@/shared/ui';
 
 export const MetricsGrid = () => {
   const { t } = useTranslation();
 
   const metrics = [
     {
-      icon: TrendingUp,
+      icon: 'TrendingUp',
       value: t('marketing.metric1Value') || '+140%',
       label: t('marketing.metric1Label') || 'Conversión en chats',
       desc: t('marketing.metric1Desc') || 'Mayor tasa de cierre gracias a respuestas instantáneas y catálogo integrado.',
       accent: 'text-emerald-600 dark:text-emerald-400',
     },
     {
-      icon: Zap,
+      icon: 'Zap',
       value: t('marketing.metric2Value') || '< 5s',
       label: t('marketing.metric2Label') || 'Respuesta de IA',
       desc: t('marketing.metric2Desc') || 'Atención inmediata 24/7 sin dejar prospectos esperando en horas pico.',
       accent: 'text-indigo-600 dark:text-indigo-400',
     },
     {
-      icon: Clock,
+      icon: 'Clock',
       value: t('marketing.metric3Value') || '3x',
       label: t('marketing.metric3Label') || 'Rapidez de despacho',
       desc: t('marketing.metric3Desc') || 'Flujo directo de chat a orden con guía de envío autogenerada.',
       accent: 'text-amber-600 dark:text-amber-400',
     },
     {
-      icon: CheckCircle2,
+      icon: 'CheckCircle2',
       value: t('marketing.metric4Value') || '100%',
       label: t('marketing.metric4Label') || 'Stock sincronizado',
       desc: t('marketing.metric4Desc') || 'Cero ventas perdidas por productos agotados o precios desactualizados.',
@@ -53,7 +53,7 @@ export const MetricsGrid = () => {
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map((m) => {
-            const Icon = m.icon;
+            const iconName = m.icon as IconName;
             return (
               <div
                 key={m.label}
@@ -62,7 +62,7 @@ export const MetricsGrid = () => {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-                      <Icon className="h-5 w-5" />
+                      <Icon name={iconName} size="sm" />
                     </span>
                     <span className={`text-2xl sm:text-3xl font-black font-mono tabular-nums ${m.accent}`}>
                       {m.value}
@@ -83,7 +83,7 @@ export const MetricsGrid = () => {
 
         {/* Source citation footnote */}
         <p className="mt-8 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 font-medium px-4">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+          <Icon name="Info" size="xs" className="shrink-0 text-[var(--color-primary)]" />
           <span>{t('marketing.metricsSource')}</span>
         </p>
       </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 
 interface CartIndicatorProps {
@@ -29,7 +29,7 @@ export const CartIndicator: React.FC<CartIndicatorProps> = ({ count, onClick, cl
       aria-label={ariaLabel}
       className={`relative inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl text-[var(--color-text)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${className}`}
     >
-      <ShoppingCart aria-hidden="true" className="w-6 h-6" />
+      <Icon name="ShoppingCart" size="md" aria-hidden="true" />
       <span
         aria-hidden="true"
         className="absolute top-0.5 right-0.5 bg-[var(--color-primary)] text-[var(--color-primary-contrast)] text-[10px] font-bold min-w-5 h-5 px-1 rounded-full flex items-center justify-center border-2 border-[var(--color-surface)] translate-x-1 -translate-y-1"

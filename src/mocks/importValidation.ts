@@ -1,4 +1,3 @@
-/* eslint-disable i18next/no-literal-string -- Mock del servidor: encabezados del CSV y mensajes de validación. */
 import type { components } from '@/shared/api';
 import { db } from './db';
 

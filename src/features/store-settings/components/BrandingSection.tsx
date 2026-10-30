@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Palette } from 'lucide-react';
 import { ApiError } from '@/shared/api';
-import { Button, ErrorState, FormField, Input, Select, Skeleton } from '@/shared/ui';
+import { Button, ErrorState, FormField, Icon, Input, Select, Skeleton } from '@/shared/ui';
 import { StoreThemeProvider } from '@/shared/theme';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '@/shared/theme/theme.constants';
 import { validateHexColor, validateHttpsUrl, getAccessibleTextColor } from '@/shared/theme/tenant';
@@ -156,7 +156,7 @@ const BrandingForm: React.FC<BrandingFormProps> = ({ storeId, branding, canEdit,
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
-          <Palette aria-hidden="true" className="w-5 h-5 text-[var(--color-primary)] shrink-0" />
+          <Icon icon={Palette} size="md" variant="primary" aria-hidden="true" className="shrink-0" />
           {t('storeSettings.branding.title')}
         </h2>
         <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.branding.subtitle')}</p>

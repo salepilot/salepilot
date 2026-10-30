@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import { Badge, Button, Input } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { withRequestId } from '@/shared/api/errors';
-import { Plus, X, Tag as TagIcon } from 'lucide-react';
+import { Badge, Button, Input, Icon } from '@/shared/ui';
 import { useUpdateContact } from '../api/useContactMutations';
 import type { ContactViewModel } from '../api/mappers';
 import { MAX_TAGS, MAX_TAG_LENGTH } from '../api/contacts.constants';
@@ -64,12 +61,12 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-1">
-          <TagIcon size={12} aria-hidden="true" />
+          <Icon name="Tag" size="xs" aria-hidden="true" />
           <span>{t('contacts.tags.title')}</span>
         </h3>
         {canEdit && !isAdding && (
           <Button variant="ghost" size="sm" onClick={() => setIsAdding(true)} aria-label={t('contacts.tags.addAria')} className="text-xs">
-            <Plus size={12} aria-hidden="true" />
+            <Icon name="Plus" size="xs" aria-hidden="true" />
             <span>{t('contacts.tags.add')}</span>
           </Button>
         )}
@@ -96,7 +93,7 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
                 className="inline-flex items-center justify-center min-h-6 min-w-6 rounded-full"
                 aria-label={t('contacts.tags.removeAria', { tag })}
               >
-                <X size={12} aria-hidden="true" />
+                <Icon name="X" size="xs" aria-hidden="true" />
               </button>
             )}
           </Badge>

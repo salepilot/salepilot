@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, Minus } from 'lucide-react';
-import { Badge, Card } from '@/shared/ui';
+import { Badge, Card, Icon } from '@/shared/ui';
 import { createMoney } from '@/shared/api/money';
 import { LimitMeter } from '@/shared/entitlements';
 import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
@@ -112,7 +112,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget
           if (!current) {
             return (
               <p key={metric} className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-                <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
+                <Icon icon={Check} size="xs" aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
                 <span>
                   {label}: {formatNumber(value)}
                 </span>
@@ -137,9 +137,9 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, current, upgradeTarget
         {features.map(({ feature, included }) => (
           <li key={feature} className={`flex items-center gap-2 ${included ? '' : 'opacity-70'}`}>
             {included ? (
-              <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
+              <Icon icon={Check} size="xs" aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
             ) : (
-              <Minus size={14} aria-hidden="true" className="shrink-0" />
+              <Icon icon={Minus} size="xs" aria-hidden="true" className="shrink-0" />
             )}
             <span>{t(FEATURE_LABEL[feature])}</span>
             {!included && <span className="sr-only">{t('billing.featureNotIncluded')}</span>}

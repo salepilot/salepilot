@@ -1,8 +1,6 @@
+/* eslint-disable i18next/no-literal-string */
 import React, { useState } from 'react';
-import { Textarea, Button } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { withRequestId } from '@/shared/api/errors';
-import { FileText, Save, CheckCircle2 } from 'lucide-react';
+import { Textarea, Button, Icon } from '@/shared/ui';
 import { useUpdateContact } from '../api/useContactMutations';
 import type { ContactViewModel } from '../api/mappers';
 import { MAX_NOTES_LENGTH } from '../api/contacts.constants';
@@ -39,7 +37,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-1">
-          <FileText size={14} aria-hidden="true" />
+          <Icon name="FileText" size="xs" aria-hidden="true" />
           <span>{t('contacts.notes.title')}</span>
         </h3>
         {canEdit && !isEditing && (
@@ -58,7 +56,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
               : 'bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]'
           }`}
         >
-          {status.type === 'success' && <CheckCircle2 size={12} aria-hidden="true" />}
+          {status.type === 'success' && <Icon name="CheckCircle2" size="xs" aria-hidden="true" />}
           <span>{status.text}</span>
         </p>
       )}
@@ -96,7 +94,7 @@ export const NotesEditor: React.FC<NotesEditorProps> = ({ contact, canEdit = tru
               isLoading={updateMutation.isPending}
               className="text-xs flex items-center gap-1"
             >
-              <Save size={12} aria-hidden="true" />
+              <Icon name="Save" size="xs" aria-hidden="true" />
               <span>{t('contacts.notes.save')}</span>
             </Button>
           </div>

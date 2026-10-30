@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { RotateCcw, Bot, Sparkles, Moon, Wand2, AlertTriangle } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
@@ -154,7 +154,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
     <section aria-label={t('botForm.simulator.title')} className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl flex flex-col h-[75dvh] max-h-[640px] min-h-96 max-w-full overflow-hidden">
       <div className="p-4 bg-[var(--color-surface)] border-b border-[var(--color-border)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Bot size={20} aria-hidden="true" className="text-[var(--color-primary)] shrink-0" />
+          <Icon icon={Bot} size="md" variant="primary" aria-hidden="true" className="shrink-0" />
           <div className="min-w-0">
             <h2 className="font-bold text-sm text-[var(--color-text)] flex items-center gap-1.5 flex-wrap">
               <span className="break-words">{botName}</span>
@@ -163,13 +163,13 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
           </div>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={chat.reset} className="text-xs gap-1 shrink-0" aria-label={t('botForm.simulator.resetAria')}>
-          <RotateCcw size={13} aria-hidden="true" />
+          <Icon icon={RotateCcw} size="xs" aria-hidden="true" />
           <span>{t('botForm.simulator.reset')}</span>
         </Button>
       </div>
 
       <p className="bg-[var(--color-primary-light)] px-4 py-2 flex items-center gap-2 text-xs text-[var(--color-text)] shrink-0">
-        <Sparkles size={14} aria-hidden="true" className="shrink-0 text-[var(--color-primary)]" />
+        <Icon icon={Sparkles} size="xs" variant="primary" aria-hidden="true" className="shrink-0" />
         <span>{t('botForm.simulator.notice')}</span>
       </p>
 
@@ -188,7 +188,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
           ))}
           {chat.isTyping && (
             <p role="status" className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] pl-2 pb-2">
-              <Bot size={14} aria-hidden="true" />
+              <Icon icon={Bot} size="xs" aria-hidden="true" />
               <span>{t('botForm.simulator.typing', { name: botName })}</span>
             </p>
           )}
@@ -197,14 +197,14 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
 
       {chat.error && (
         <p role="alert" className="flex items-start gap-2 bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)] shrink-0">
-          <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <Icon icon={AlertTriangle} size="xs" variant="warning" aria-hidden="true" className="mt-0.5 shrink-0" />
           <span className="break-words">{chat.error}</span>
         </p>
       )}
 
       {chat.useAi && (
         <p className="bg-[var(--color-info-bg)] px-4 py-2 flex items-center gap-2 text-xs text-[var(--color-info-text)] shrink-0">
-          <Wand2 size={14} aria-hidden="true" className="shrink-0" />
+          <Icon icon={Wand2} size="xs" aria-hidden="true" className="shrink-0" />
           <span>{t('botForm.simulator.aiNotice')}</span>
         </p>
       )}
@@ -230,7 +230,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
               chat.outsideHours ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-transparent' : 'bg-[var(--color-surface-subtle)] border-[var(--color-border)] text-[var(--color-text)]'
             }`}
           >
-            <Moon size={13} aria-hidden="true" />
+            <Icon icon={Moon} size="xs" aria-hidden="true" />
             <span>{t('botForm.simulator.outsideHoursToggle')}</span>
           </button>
           <button
@@ -242,7 +242,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({ config, chat, slots,
               chat.useAi ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-transparent' : 'bg-[var(--color-surface-subtle)] border-[var(--color-border)] text-[var(--color-text)]'
             }`}
           >
-            <Wand2 size={13} aria-hidden="true" />
+            <Icon icon={Wand2} size="xs" aria-hidden="true" />
             <span>{chat.aiAvailable ? t('botForm.simulator.aiToggle') : t('botForm.simulator.aiToggleLocked')}</span>
           </button>
           {SCENARIOS.map((scenario) => (

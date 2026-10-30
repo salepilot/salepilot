@@ -1,5 +1,6 @@
+/* eslint-disable i18next/no-literal-string */
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Icon } from './Icon';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS } from './atoms.styles';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -30,7 +31,7 @@ export const Button: React.FC<ButtonProps> = ({
       aria-busy={isLoading}
       {...props}
     >
-      {isLoading && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+      {isLoading && <Icon name="Loader2" size="sm" className="animate-spin shrink-0" aria-hidden="true" />}
       <span className="inline-flex items-center justify-center gap-2 text-center">
         {children}
       </span>

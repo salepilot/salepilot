@@ -1,7 +1,8 @@
 import React from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { CLOSE_SYMBOL } from './symbols.constants';
+import { X } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 
 interface FilterChipProps {
   label: string;
@@ -19,7 +20,7 @@ export const FilterChip: React.FC<FilterChipProps> = ({ label, onRemove }) => {
       aria-label={t('storefront.filters.removeFilter', { label })}
       className="ml-1 min-h-[24px] min-w-[24px] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
     >
-      <span aria-hidden="true">{CLOSE_SYMBOL}</span>
+      <Icon icon={X} size="xs" aria-hidden="true" />
     </button>
   </span>
   );

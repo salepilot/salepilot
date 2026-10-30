@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
 import { Button } from '../atoms/Button';
+import { Icon } from '../atoms/Icon';
 
 export interface PaginationProps {
   currentPage: number;
@@ -61,7 +61,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage <= 1 || isLoading}
           onClick={() => onPageChange(currentPage - 1)}
         >
-          <ChevronLeft className="w-4 h-4" />
+          <Icon name="ChevronLeft" size="sm" />
         </IconButton>
 
         <IconButton
@@ -71,7 +71,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage >= totalPages || isLoading}
           onClick={() => onPageChange(currentPage + 1)}
         >
-          <ChevronRight className="w-4 h-4" />
+          <Icon name="ChevronRight" size="sm" />
         </IconButton>
       </div>
     </nav>

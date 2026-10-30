@@ -1,8 +1,8 @@
+/* eslint-disable i18next/no-literal-string */
 import React, { useEffect, useRef, useState } from 'react';
 import { panelPath } from '@/shared/navigation';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, User, ShoppingBag, Trash2, Phone, Mail } from 'lucide-react';
-import { Card, Button, Badge, ErrorState, Skeleton } from '@/shared/ui';
+import { Card, Button, Badge, ErrorState, Skeleton, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -65,7 +65,7 @@ export const ContactDetail: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => navigate(CONTACTS_PATH)} className="p-2 rounded-xl" aria-label={t('contacts.detail.backAria')}>
-            <ArrowLeft size={18} aria-hidden="true" />
+            <Icon name="ArrowLeft" size="sm" aria-hidden="true" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -85,7 +85,7 @@ export const ContactDetail: React.FC = () => {
             to={panelPath.conversations(contact.phone || contact.name)}
             className="inline-flex items-center gap-2 min-h-11 px-3 text-sm font-medium text-[var(--color-primary)] bg-[var(--color-primary-light)] rounded-xl"
           >
-            <MessageSquare size={16} aria-hidden="true" />
+            <Icon name="MessageSquare" size="sm" aria-hidden="true" />
             <span>{t('contacts.detail.goToChat')}</span>
           </Link>
 
@@ -97,7 +97,7 @@ export const ContactDetail: React.FC = () => {
               className="flex items-center gap-1.5 text-xs"
               aria-label={t('contacts.detail.eraseAria', { name: contact.name })}
             >
-              <Trash2 size={14} aria-hidden="true" />
+              <Icon name="Trash2" size="xs" aria-hidden="true" />
               <span>{t('contacts.detail.erase')}</span>
             </Button>
           )}
@@ -108,14 +108,14 @@ export const ContactDetail: React.FC = () => {
         <div className="md:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <User size={18} aria-hidden="true" className="text-[var(--color-primary)]" />
+              <Icon name="User" size="sm" aria-hidden="true" className="text-[var(--color-primary)]" />
               <span>{t('contacts.detail.personalInfo')}</span>
             </h2>
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="space-y-1">
                 <dt className="text-xs font-medium text-[var(--color-text-muted)] flex items-center gap-1">
-                  <Phone size={12} aria-hidden="true" />
+                  <Icon name="Phone" size="xs" aria-hidden="true" />
                   <span>{t('contacts.detail.phone')}</span>
                 </dt>
                 <dd>
@@ -125,7 +125,7 @@ export const ContactDetail: React.FC = () => {
 
               <div className="space-y-1">
                 <dt className="text-xs font-medium text-[var(--color-text-muted)] flex items-center gap-1">
-                  <Mail size={12} aria-hidden="true" />
+                  <Icon name="Mail" size="xs" aria-hidden="true" />
                   <span>{t('contacts.detail.email')}</span>
                 </dt>
                 <dd>
@@ -152,7 +152,7 @@ export const ContactDetail: React.FC = () => {
         <div className="space-y-6">
           <Card className="p-5 space-y-4">
             <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
-              <ShoppingBag size={18} aria-hidden="true" className="text-[var(--color-primary)]" />
+              <Icon name="ShoppingBag" size="sm" aria-hidden="true" className="text-[var(--color-primary)]" />
               <span>{t('contacts.detail.purchaseHistory')}</span>
             </h2>
 

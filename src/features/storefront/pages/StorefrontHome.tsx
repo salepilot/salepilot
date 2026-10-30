@@ -121,17 +121,17 @@ export const StorefrontHome: React.FC = () => {
       {config?.policies && (
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <PolicyHighlight
-            icon={<Package className="w-6 h-6" />}
+            icon={Package}
             title={t('storefront.home.shippingTitle')}
             text={firstParagraph(config.policies.shipping)}
           />
           <PolicyHighlight
-            icon={<RefreshCw className="w-6 h-6" />}
+            icon={RefreshCw}
             title={t('storefront.home.returnsTitle')}
             text={firstParagraph(config.policies.returns)}
           />
           <PolicyHighlight
-            icon={<ShieldCheck className="w-6 h-6" />}
+            icon={ShieldCheck}
             title={t('storefront.home.warrantyTitle')}
             text={firstParagraph(config.policies.warranty)}
           />

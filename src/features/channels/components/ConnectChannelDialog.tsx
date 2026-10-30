@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Globe, MessageSquare, ShieldCheck } from 'lucide-react';
 import { InstagramIcon, FacebookIcon } from './channelIcons';
 import { ApiError } from '@/shared/api';
-import { Button, Dialog, ErrorState, FormField, Input } from '@/shared/ui';
+import { Button, Dialog, ErrorState, FormField, Icon, Input } from '@/shared/ui';
 import { t, useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useConnectChannel, type ChannelTypeValue } from '../api/useChannels';
@@ -62,7 +62,7 @@ const ConnectChannelForm: React.FC<Pick<ConnectChannelDialogProps, 'onClose' | '
           <legend className="text-sm font-semibold text-[var(--color-text)] mb-2">{t('settings.connect.chooseChannel')}</legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {CHANNEL_OPTIONS.map((option) => {
-              const Icon = ICONS[option.id];
+              const ChannelIconComponent = ICONS[option.id];
               return (
                 <label
                   key={option.id}
@@ -80,7 +80,7 @@ const ConnectChannelForm: React.FC<Pick<ConnectChannelDialogProps, 'onClose' | '
                     className="h-4 w-4 accent-[var(--color-primary)]"
                   />
                   <span className={`p-2 rounded-lg ${option.color}`}>
-                    <Icon aria-hidden size={18} />
+                    <Icon icon={ChannelIconComponent} size="md" aria-hidden="true" />
                   </span>
                   <span className="text-sm font-semibold text-[var(--color-text)]">{t(option.label)}</span>
                 </label>
@@ -94,7 +94,7 @@ const ConnectChannelForm: React.FC<Pick<ConnectChannelDialogProps, 'onClose' | '
         </FormField>
 
         <p className="flex items-start gap-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
-          <ShieldCheck aria-hidden="true" size={16} className="shrink-0 text-[var(--color-success)]" />
+          <Icon icon={ShieldCheck} size="sm" variant="success" aria-hidden="true" className="shrink-0" />
           <span>{t('settings.connect.secureNotice')}</span>
         </p>
 

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { CheckCircle, FileText, Upload } from 'lucide-react';
 import { ApiError } from '@/shared/api';
-import { Button, ErrorState, FormField, Input, Switch, Textarea } from '@/shared/ui';
+import { Button, ErrorState, FormField, Icon, Input, Switch, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID } from '../api/storeSettings.constants';
@@ -211,7 +211,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
         <section aria-labelledby="settings-tax" className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs">
           <div className="space-y-1">
             <h2 id="settings-tax" className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+              <Icon icon={FileText} size="md" variant="primary" aria-hidden="true" className="shrink-0" />
               {t('storeSettings.form.taxSection')}
             </h2>
             <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.taxNotice')}</p>
@@ -251,7 +251,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
               {currentRutFileName ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)]/20">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <CheckCircle className="w-5 h-5 shrink-0 text-[var(--color-success-text)]" aria-hidden="true" />
+                    <Icon icon={CheckCircle} size="md" variant="success" aria-hidden="true" className="shrink-0" />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-[var(--color-text)] truncate">{currentRutFileName}</p>
                       <span className="inline-block text-[10px] font-medium text-[var(--color-success-text)]">
@@ -262,7 +262,7 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
                   {canEdit && (
                     <div className="flex items-center gap-2 shrink-0">
                       <Button type="button" size="sm" variant="outline" onClick={() => rutInputRef.current?.click()}>
-                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Icon icon={Upload} size="xs" aria-hidden="true" />
                         {t('storeSettings.form.uploadRut')}
                       </Button>
                       <Button
@@ -279,11 +279,11 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
                 </div>
               ) : (
                 <div className="p-4 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 text-center space-y-2">
-                  <Upload className="w-6 h-6 mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
+                  <Icon icon={Upload} size="lg" variant="muted" aria-hidden="true" className="mx-auto" />
                   <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.rutDocumentHint')}</p>
                   {canEdit && (
                     <Button type="button" size="sm" onClick={() => rutInputRef.current?.click()}>
-                      <Upload className="w-4 h-4" aria-hidden="true" />
+                      <Icon icon={Upload} size="sm" aria-hidden="true" />
                       {t('storeSettings.form.uploadRut')}
                     </Button>
                   )}

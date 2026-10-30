@@ -1,7 +1,5 @@
 import React from 'react';
-import { Badge } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
-import { ShieldAlert } from 'lucide-react';
+import { Badge, Icon } from '@/shared/ui';
 
 /**
  * El contrato aún no expone el registro de autorización (Habeas Data) del contacto, así que
@@ -17,7 +15,7 @@ export const ConsentStatus: React.FC = () => {
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2 id="contact-consent-title" className="text-xs font-semibold text-[var(--color-text)] flex items-center gap-1.5">
-          <ShieldAlert size={14} aria-hidden="true" className="text-[var(--color-warning-text)]" />
+          <Icon name="ShieldAlert" size="xs" aria-hidden="true" className="text-[var(--color-warning-text)]" />
           <span>{t('contacts.consent.title')}</span>
         </h2>
         <Badge variant="warning" className="text-xs">

@@ -1,8 +1,10 @@
 import React from 'react';
 import { Card } from '../../atoms/Card';
 
+import { Icon } from '../../atoms/Icon';
+
 interface PolicyHighlightProps {
-  icon: React.ReactNode;
+  icon: React.ElementType;
   title: string;
   text: string;
   /** `card` en el inicio; `inline` en la ficha para no competir con el botón de compra. */
@@ -21,7 +23,9 @@ export const PolicyHighlight: React.FC<PolicyHighlightProps> = ({
   if (variant === 'inline') {
     return (
       <div className={`flex items-center gap-2.5 p-2 bg-[var(--color-surface-subtle)] rounded-xl ${className}`}>
-        <span aria-hidden="true" className="text-[var(--color-primary)] shrink-0">{icon}</span>
+        <span aria-hidden="true" className="text-[var(--color-primary)] shrink-0">
+          <Icon icon={icon} size="sm" />
+        </span>
         <span className="min-w-0">
           <span className="block text-xs font-semibold text-[var(--color-text)]">{title}</span>
           <span className="block text-xs text-[var(--color-text-muted)]">{text}</span>
@@ -32,7 +36,9 @@ export const PolicyHighlight: React.FC<PolicyHighlightProps> = ({
 
   return (
     <Card className={`flex flex-col gap-2 ${className}`}>
-      <span aria-hidden="true" className="text-[var(--color-primary)]">{icon}</span>
+      <span aria-hidden="true" className="text-[var(--color-primary)]">
+        <Icon icon={icon} size="md" />
+      </span>
       <h3 className="font-bold text-[var(--color-text)]">{title}</h3>
       <p className="text-sm text-[var(--color-text-muted)]">{text}</p>
     </Card>

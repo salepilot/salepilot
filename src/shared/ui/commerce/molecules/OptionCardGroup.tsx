@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { Skeleton } from '../../atoms/Skeleton';
+import { Icon } from '../../atoms/Icon';
 
 export interface OptionCard {
   id: string;
@@ -8,6 +9,7 @@ export interface OptionCard {
   title: string;
   description?: string | undefined;
   trailing?: string | undefined;
+  icon?: React.ElementType | undefined;
 }
 
 interface OptionCardGroupProps {
@@ -62,7 +64,7 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
             <label
               key={option.id}
               htmlFor={inputId}
-              className="flex items-start gap-3 p-4 min-h-14 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer has-[:checked]:border-[var(--color-primary)] has-[:checked]:ring-2 has-[:checked]:ring-[var(--color-primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)]"
+              className="flex items-start gap-3 p-4 min-h-14 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer has-[:checked]:border-[var(--color-primary)] has-[:checked]:ring-2 has-[:checked]:ring-[var(--color-primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)] transition-all"
             >
               {register ? (
                 <input
@@ -83,6 +85,13 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
                   className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
                 />
               )}
+
+              {option.icon && (
+                <div className="mt-0.5 shrink-0">
+                  <Icon icon={option.icon} size="sm" variant="muted" aria-hidden="true" />
+                </div>
+              )}
+
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-semibold text-[var(--color-text)]">{option.title}</span>
                 {option.description && (
@@ -90,7 +99,7 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
                 )}
               </span>
               {option.trailing && (
-                <span className="text-sm font-bold text-[var(--color-text)] shrink-0">{option.trailing}</span>
+                <span className="text-sm font-bold text-[var(--color-text)] shrink-0 tabular-nums">{option.trailing}</span>
               )}
             </label>
           );

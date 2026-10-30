@@ -22,6 +22,7 @@ import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
 import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
 import { Button } from '@/shared/ui/atoms/Button';
+import { Icon } from '@/shared/ui/atoms/Icon';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { JsonLd } from '@/shared/ui/commerce/atoms/JsonLd';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -226,7 +227,7 @@ export const ProductDetailPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto text-center py-16 px-4 space-y-6">
         <div className="w-20 h-20 bg-[var(--color-surface-subtle)] text-[var(--color-text-subtle)] rounded-full flex items-center justify-center mx-auto">
-          <ShoppingBag className="w-10 h-10" />
+          <Icon icon={ShoppingBag} size="lg" aria-hidden="true" />
         </div>
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] focus:outline-none">
           {t('storefront.product.notFound')}
@@ -236,7 +237,7 @@ export const ProductDetailPage: React.FC = () => {
         </p>
         <div className="flex justify-center gap-4">
           <Button variant="primary" onClick={() => navigate(storePath.home())} className="flex items-center gap-2">
-            <ArrowLeft className="w-4 h-4" />
+            <Icon icon={ArrowLeft} size="sm" aria-hidden="true" />
             <span>{t('storefront.product.backToHome')}</span>
           </Button>
         </div>
@@ -343,7 +344,7 @@ export const ProductDetailPage: React.FC = () => {
               onClick={() => setIsAssistantOpen(true)}
               className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
             >
-              <MessageSquare className="w-5 h-5" />
+              <Icon icon={MessageSquare} size="md" aria-hidden="true" />
               <span>{t('storefront.product.askAssistant')}</span>
             </Button>
           </div>
@@ -351,11 +352,11 @@ export const ProductDetailPage: React.FC = () => {
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]">
-              {policyBadges.map(({ Icon, title, text }) => (
+              {policyBadges.map(({ Icon: BadgeIcon, title, text }) => (
                 <PolicyHighlight
                   key={title}
                   variant="inline"
-                  icon={<Icon className="w-5 h-5" />}
+                  icon={<Icon icon={BadgeIcon} size="md" variant="muted" aria-hidden="true" />}
                   title={title}
                   text={text}
                 />

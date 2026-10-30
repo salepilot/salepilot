@@ -3,8 +3,8 @@ import { useTranslation } from '@/shared/i18n';
 import { SHEET_POSITION } from './overlay.styles';
 
 const SHEET_BOTTOM = 'bottom';
-import { X } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
+import { Icon } from '../atoms/Icon';
 
 export interface SheetProps {
   isOpen: boolean;
@@ -79,7 +79,7 @@ export const Sheet: React.FC<SheetProps> = ({
             size="sm"
             onClick={onClose}
           >
-            <X className="w-5 h-5" />
+            <Icon name="X" size="md" />
           </IconButton>
         </div>
 

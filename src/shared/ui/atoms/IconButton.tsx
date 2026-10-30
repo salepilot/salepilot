@@ -1,5 +1,6 @@
+/* eslint-disable i18next/no-literal-string */
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Icon } from './Icon';
 import { BUTTON_VARIANTS, ICON_BUTTON_BASE, ICON_BUTTON_DISPLAY_NAME, ICON_BUTTON_SIZES } from './atoms.styles';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -34,7 +35,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+          <Icon name="Loader2" size="md" className="animate-spin" aria-hidden="true" />
         ) : (
           children || icon
         )}

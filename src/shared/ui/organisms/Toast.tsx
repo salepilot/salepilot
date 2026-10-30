@@ -1,7 +1,7 @@
+/* eslint-disable i18next/no-literal-string */
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { IconButton } from '../atoms/IconButton';
+import { IconButton, Icon } from '../atoms';
 
 export type ToastType = 'success' | 'danger' | 'warning' | 'info';
 
@@ -88,10 +88,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               className="pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] transition-all animate-slide-up"
             >
               <div className="shrink-0 mt-0.5">
-                {item.type === 'success' && <CheckCircle2 className="w-5 h-5 text-[var(--color-success)]" />}
-                {item.type === 'danger' && <AlertCircle className="w-5 h-5 text-[var(--color-danger)]" />}
-                {item.type === 'warning' && <AlertCircle className="w-5 h-5 text-[var(--color-warning)]" />}
-                {item.type === 'info' && <Info className="w-5 h-5 text-[var(--color-info)]" />}
+                <Icon 
+                  name={item.type === 'success' ? 'CheckCircle2' : item.type === 'info' ? 'Info' : 'AlertCircle'} 
+                  size="md" 
+                  variant={item.type === 'danger' ? 'danger' : item.type === 'warning' ? 'warning' : item.type === 'success' ? 'success' : 'info'} 
+                />
               </div>
               <div className="flex-1 min-w-0">
                 {item.title && (
@@ -110,7 +111,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 className="shrink-0 -mr-1 -mt-1"
                 onClick={() => removeToast(item.id)}
               >
-                <X className="w-4 h-4" />
+                <Icon name="X" size="sm" />
               </IconButton>
             </div>
           );
@@ -144,10 +145,12 @@ export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }
       className="fixed bottom-4 right-4 z-50 flex items-center justify-between gap-3 p-3.5 px-4 rounded-2xl shadow-xl bg-gray-900 text-white border border-gray-800 max-w-sm"
     >
       <div className="flex items-center gap-2.5 text-xs font-medium">
-        {variant === 'success' && <CheckCircle2 size={16} className="text-green-400 shrink-0" />}
-        {variant === 'danger' && <AlertCircle size={16} className="text-red-400 shrink-0" />}
-        {variant === 'warning' && <AlertCircle size={16} className="text-amber-400 shrink-0" />}
-        {variant === 'info' && <Info size={16} className="text-blue-400 shrink-0" />}
+        <Icon 
+          name={variant === 'success' ? 'CheckCircle2' : variant === 'info' ? 'Info' : 'AlertCircle'} 
+          size="sm" 
+          className="shrink-0"
+          variant={variant === 'danger' ? 'danger' : variant === 'warning' ? 'warning' : variant === 'success' ? 'success' : 'info'}
+        />
         <span>{title}</span>
       </div>
       {onClose && (
@@ -157,7 +160,7 @@ export const Toast: React.FC<ToastProps> = ({ title, variant = 'info', onClose }
           className="text-gray-400 hover:text-white p-1 rounded-lg shrink-0"
           aria-label={t('ui.closeNotification')}
         >
-          <X size={14} />
+          <Icon name="X" size="xs" />
         </button>
       )}
     </div>

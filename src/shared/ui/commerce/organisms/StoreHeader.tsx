@@ -1,6 +1,6 @@
 import React from 'react';
-import { Search } from 'lucide-react';
 import { IconButton } from '../../atoms/IconButton';
+import { Icon } from '../../atoms/Icon';
 import { StoreLogo } from '../atoms/StoreLogo';
 import { CartIndicator } from '../molecules/CartIndicator';
 import { SearchBox } from '../molecules/SearchBox';
@@ -77,7 +77,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               variant="ghost"
               onClick={onOpenSearch}
             >
-              <Search aria-hidden="true" className="w-5 h-5" />
+              <Icon name="Search" size="md" aria-hidden="true" />
             </IconButton>
             <CartIndicator count={cartCount} onClick={onCart} />
           </div>

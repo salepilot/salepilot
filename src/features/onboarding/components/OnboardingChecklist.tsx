@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Badge, Skeleton, ErrorState } from '@/shared/ui';
 import { CheckCircle2, Circle, ChevronDown, ChevronUp, Clock, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import { Card, Badge, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useTrial } from '@/shared/entitlements';
 import { useOnboarding, useUpdateOnboardingStep } from '../api/useOnboarding';
@@ -54,7 +54,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
             <h2 className="text-base font-bold text-[var(--color-text)]">{t('onboarding.title')}</h2>
             {isCompleted ? (
               <Badge variant="success" className="text-xs">
-                <Check className="w-3 h-3 mr-1" aria-hidden="true" />
+                <Icon icon={Check} size="xs" className="mr-1" aria-hidden="true" />
                 {t('onboarding.activated')}
               </Badge>
             ) : (
@@ -69,7 +69,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           {isTrialActive && (
             <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1.5 px-3 py-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full">
-              <Clock className="w-3.5 h-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+              <Icon icon={Clock} size="xs" variant="primary" aria-hidden="true" />
               <span>{t(daysRemaining === 1 ? 'onboarding.trialDays_one' : 'onboarding.trialDays_other', { count: daysRemaining })}</span>
             </p>
           )}
@@ -81,7 +81,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
             aria-label={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}
             className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]"
           >
-            {isExpanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+            <Icon icon={isExpanded ? ChevronUp : ChevronDown} size="sm" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -118,11 +118,12 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
                     aria-label={step.completed ? t('onboarding.markPending', { label: step.label }) : t('onboarding.markDone', { label: step.label })}
                     className="inline-flex items-center justify-center min-h-11 min-w-11 -m-2 rounded-full"
                   >
-                    {step.completed ? (
-                      <CheckCircle2 className="w-5 h-5 text-[var(--color-success-text)]" aria-hidden="true" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-[var(--color-text-muted)]" aria-hidden="true" />
-                    )}
+                    <Icon 
+                      icon={step.completed ? CheckCircle2 : Circle} 
+                      size="md" 
+                      variant={step.completed ? 'success' : 'muted'} 
+                      aria-hidden="true" 
+                    />
                   </button>
 
                   <div className="space-y-0.5 min-w-0">
@@ -139,7 +140,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
                   className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)] self-end sm:self-center shrink-0"
                 >
                   <span>{step.completed ? t('onboarding.viewConfig') : t('onboarding.configure')}</span>
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  <Icon icon={ArrowRight} size="xs" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -147,7 +148,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
 
           {isCompleted && (
             <p role="status" className="p-3.5 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-2xl flex items-center gap-3 text-xs">
-              <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <Icon icon={ShieldCheck} size="md" variant="success" aria-hidden="true" />
               <span>
                 <strong>{t('onboarding.doneTitle')}</strong> {t('onboarding.doneBody')}
               </span>

@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { DIALOG_MAX_WIDTH } from './overlay.styles';
-import { X } from 'lucide-react';
 import { IconButton } from '../atoms/IconButton';
+import { Icon } from '../atoms/Icon';
 
 export interface DialogProps {
   isOpen: boolean;
@@ -99,7 +99,7 @@ export const Dialog: React.FC<DialogProps> = ({
                 size="sm"
                 onClick={onClose}
               >
-                <X className="w-5 h-5" />
+                <Icon name="X" size="md" />
               </IconButton>
             )}
           </div>

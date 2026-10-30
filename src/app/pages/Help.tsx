@@ -450,7 +450,7 @@ export const HelpPage = () => {
                   </div>
                   <ol className="space-y-3">
                     {SUPPORT_STEP_KEYS.map((stepKey, index) => (
-                      <li key={stepKey} className="flex items-start gap-3">
+                      <li key={`support-step-${index}-${stepKey}`} className="flex items-start gap-3">
                         <span
                           aria-hidden="true"
                           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-subtle)] text-xs font-bold text-[var(--color-text-muted)]"

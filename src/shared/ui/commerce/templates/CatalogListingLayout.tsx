@@ -5,6 +5,8 @@ import { FiltersPanel, type FilterFacet } from '../organisms/FiltersPanel';
 import { ProductGrid } from '../organisms/ProductGrid';
 import { ResultStates } from '../organisms/ResultStates';
 import { SortSelect } from '../organisms/SortSelect';
+import { SlidersHorizontal } from 'lucide-react';
+import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import type { ProductSummary } from '../../../commerce/types';
 
@@ -100,8 +102,9 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
             {title}
           </h1>
           <div className="flex items-center gap-4 justify-between md:justify-end">
-            <Button variant="outline" className="md:hidden" onClick={() => setIsMobileFiltersOpen(true)}>
-              {t('storefront.catalog.filtersButton')}
+            <Button variant="outline" className="md:hidden flex items-center gap-2" onClick={() => setIsMobileFiltersOpen(true)}>
+              <Icon icon={SlidersHorizontal} size="xs" aria-hidden="true" />
+              <span>{t('storefront.catalog.filtersButton')}</span>
             </Button>
             <SortSelect value={sort} onChange={onSortChange} />
           </div>
