@@ -7,7 +7,7 @@ import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
-import { Skeleton, Icon } from '@/shared/ui';
+import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
@@ -60,6 +60,10 @@ export const StorefrontHome: React.FC = () => {
   }
 
   const products = productsData?.items || [];
+  const shippingText = config?.policies ? firstParagraph(config.policies.shipping) : '';
+  const returnsText = config?.policies ? firstParagraph(config.policies.returns) : '';
+  const warrantyText = config?.policies ? firstParagraph(config.policies.warranty) : '';
+  const hasPolicyHighlights = Boolean(shippingText || returnsText || warrantyText);
 
   return (
     <div className="flex flex-col gap-12">
@@ -86,7 +90,7 @@ export const StorefrontHome: React.FC = () => {
       {categories.length > 0 && (
         <section className="flex flex-col gap-6">
           <h2 className="text-2xl font-bold text-[var(--color-text)]">{t('storefront.home.featuredCategories')}</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+          <div className={RESPONSIVE_GRID.catalog}>
             {categories.map((cat) => (
               <CategoryCard
                 key={cat.id}
@@ -101,9 +105,17 @@ export const StorefrontHome: React.FC = () => {
 
       {/* Featured Products Section */}
       <section className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold text-[var(--color-text)]">{t('storefront.home.featuredProducts')}</h2>
-          <span className="text-sm text-[var(--color-text-muted)]">{t('storefront.home.productsCount', { count: products.length })}</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-[var(--color-text-muted)]">
+              {t('storefront.home.showingCount', { count: products.length })}
+            </span>
+            <LinkButton to={storePath.search()} variant="outline" size="sm">
+              <Icon name="ArrowRight" size={14} />
+              <span>{t('storefront.home.viewAll')}</span>
+            </LinkButton>
+          </div>
         </div>
 
         {products.length === 0 ? (
@@ -117,24 +129,30 @@ export const StorefrontHome: React.FC = () => {
         )}
       </section>
 
-      {/* Policy highlights */}
-      {config?.policies && (
-        <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <PolicyHighlight
-            icon={<Icon name="Package" size={24} />}
-            title={t('storefront.home.shippingTitle')}
-            text={firstParagraph(config.policies.shipping)}
-          />
-          <PolicyHighlight
-            icon={<Icon name="RefreshCw" size={24} />}
-            title={t('storefront.home.returnsTitle')}
-            text={firstParagraph(config.policies.returns)}
-          />
-          <PolicyHighlight
-            icon={<Icon name="ShieldCheck" size={24} />}
-            title={t('storefront.home.warrantyTitle')}
-            text={firstParagraph(config.policies.warranty)}
-          />
+      {/* Policy highlights: solo las que el negocio escribió; nunca un título con el cuerpo vacío. */}
+      {hasPolicyHighlights && (
+        <section className={RESPONSIVE_GRID.plans}>
+          {shippingText && (
+            <PolicyHighlight
+              icon={<Icon name="Package" size={24} />}
+              title={t('storefront.home.shippingTitle')}
+              text={shippingText}
+            />
+          )}
+          {returnsText && (
+            <PolicyHighlight
+              icon={<Icon name="RefreshCw" size={24} />}
+              title={t('storefront.home.returnsTitle')}
+              text={returnsText}
+            />
+          )}
+          {warrantyText && (
+            <PolicyHighlight
+              icon={<Icon name="ShieldCheck" size={24} />}
+              title={t('storefront.home.warrantyTitle')}
+              text={warrantyText}
+            />
+          )}
         </section>
       )}
     </div>
