@@ -104,7 +104,9 @@ export const apiClient = createClient<paths>({
       const response = await globalThis.fetch(...args);
       const contentType = response.headers.get('content-type');
       const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
-      const isDevServer404 = response.status === 404;
+      const isJsonResponse = Boolean(contentType && contentType.includes('json'));
+      // Solo el 404 del servidor de desarrollo (sin cuerpo JSON) se resuelve con los mocks: un 404 JSON es la respuesta real de la API.
+      const isDevServer404 = response.status === 404 && !isJsonResponse;
 
       if (isHtmlResponse || isDevServer404) {
         const input = args[0];
