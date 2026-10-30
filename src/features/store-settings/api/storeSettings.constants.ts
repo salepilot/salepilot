@@ -4,6 +4,16 @@ export const EMPTY_RESPONSE_ERROR = 'empty_store_settings';
 /** Id del texto que explica por qué no se puede publicar (para aria-describedby). */
 export const PUBLISH_BLOCKED_ID = 'publish-blocked';
 
+/** Id del aviso de «guarda antes de publicar» (para aria-describedby). */
+export const PUBLISH_DIRTY_ID = 'publish-dirty';
+
+/** Ids de las secciones del formulario que resuelven requisitos de publicación (no texto visible). */
+export const SETTINGS_SECTION_IDS = {
+  legal: 'settings-legal',
+  review: 'settings-review',
+  policies: 'settings-policies',
+} as const;
+
 /** Límites de la copia del RUT; el servidor vuelve a validarlos. */
 export const RUT_MAX_BYTES = 512 * 1024;
 export const RUT_ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;

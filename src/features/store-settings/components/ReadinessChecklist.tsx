@@ -1,8 +1,9 @@
 import React from 'react';
-import { Icon } from '@/shared/ui';
+import { Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
+import { SETTINGS_SECTION_IDS } from '../api/storeSettings.constants';
 import type { ReadinessKey, StoreSettings } from '../api/useStoreSettings';
 
 const LABEL_KEYS: Record<ReadinessKey, TranslationKey> = {
@@ -12,6 +13,13 @@ const LABEL_KEYS: Record<ReadinessKey, TranslationKey> = {
   delivery_method: 'storeSettings.readiness.deliveryMethod',
   payment_method: 'storeSettings.readiness.paymentMethod',
   visible_product: 'storeSettings.readiness.visibleProduct',
+};
+
+/** Requisitos que se resuelven en esta misma pantalla; el resto se configura fuera. */
+const SECTION_ANCHORS: Partial<Record<ReadinessKey, string>> = {
+  legal_data: SETTINGS_SECTION_IDS.legal,
+  legal_review: SETTINGS_SECTION_IDS.review,
+  policies: SETTINGS_SECTION_IDS.policies,
 };
 
 interface ReadinessChecklistProps {
@@ -28,22 +36,29 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
         {t('storeSettings.readiness.title')}
       </h2>
       <ul className={`${RESPONSIVE_GRID.form} text-sm`}>
-        {readiness.items.map((item) => (
-          <li
-            key={item.key}
-            className="p-3 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center gap-2.5"
-          >
-            {item.isMet ? (
-              <Icon size={16} name="CircleCheck" className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <Icon size={16} name="Circle" className="w-4 h-4 text-amber-600 shrink-0" />
-            )}
-            <span className="flex-1">{t(LABEL_KEYS[item.key])}</span>
-            <span className="text-xs font-semibold text-[var(--color-text-muted)]">
-              {item.isMet ? t('storeSettings.readiness.met') : t('storeSettings.readiness.pending')}
-            </span>
-          </li>
-        ))}
+        {readiness.items.map((item) => {
+          const label = t(LABEL_KEYS[item.key]);
+          const anchor = SECTION_ANCHORS[item.key];
+
+          return (
+            <li
+              key={item.key}
+              className="p-3 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center gap-2.5"
+            >
+              {item.isMet ? (
+                <Icon size={16} name="CircleCheck" className="w-4 h-4 text-[var(--color-success-text)] shrink-0" />
+              ) : (
+                <Icon size={16} name="Circle" className="w-4 h-4 text-[var(--color-warning-text)] shrink-0" />
+              )}
+              <span className="flex-1">
+                {anchor ? <TextLink href={`#${anchor}`}>{label}</TextLink> : label}
+              </span>
+              <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                {item.isMet ? t('storeSettings.readiness.met') : t('storeSettings.readiness.pending')}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

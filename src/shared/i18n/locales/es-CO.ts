@@ -832,6 +832,7 @@ export const esCO = {
     actionErrorMessage: 'Intenta de nuevo en unos minutos.',
     notReadyTitle: 'Tu tienda aún no puede publicarse',
     publishBlocked: 'Completa los requisitos pendientes de la lista para poder publicar. Los requisitos los verifica el servidor.',
+    saveBeforePublish: 'Tienes cambios sin guardar. Guárdalos antes de publicar para que la tienda los incluya.',
     confirmPublishTitle: '¿Publicar la tienda?',
     confirmPublishMessage: 'Tus clientes podrán ver y comprar en la tienda. Verifica que tus datos legales y políticas estén revisados.',
     confirmUnpublishTitle: '¿Despublicar la tienda?',

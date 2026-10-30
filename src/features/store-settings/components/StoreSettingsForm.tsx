@@ -95,9 +95,11 @@ interface StoreSettingsFormProps {
   settings: StoreSettings;
   canEdit: boolean;
   onReload: () => void;
+  /** Avisa a la página si hay cambios sin guardar (publicar no los aplica). */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
-export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, canEdit, onReload }) => {
+export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, canEdit, onReload, onDirtyChange }) => {
   const { t } = useTranslation();
   const save = useSaveStoreSettings();
   const [saved, setSaved] = useState(false);
@@ -124,6 +126,10 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
   useEffect(() => {
     reset(toFormValues(settings));
   }, [settings, reset]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const handleRutFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
@@ -262,10 +268,11 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
                         type="button"
                         size="sm"
                         variant="ghost"
-                                        aria-label={`${t('storeSettings.form.removeRutNamed')}: ${currentRutFileName}`}
+                        aria-label={`${t('storeSettings.form.removeRutNamed')}: ${currentRutFileName}`}
                         onClick={handleRemoveRut}
                       >
-                        {t('storeSettings.form.removeRut')}
+                        <Icon name="Trash" size={14} />
+                        <span>{t('storeSettings.form.removeRut')}</span>
                       </Button>
                     </div>
                   )}
@@ -361,14 +368,15 @@ export const StoreSettingsForm: React.FC<StoreSettingsFormProps> = ({ settings, 
       )}
 
       {saved && !save.error && (
-        <p role="status" className="text-sm font-medium text-emerald-700">
+        <p role="status" className="text-sm font-medium text-[var(--color-success-text)]">
           {t('storeSettings.form.saved')}
         </p>
       )}
 
       {canEdit && (
         <Button type="submit" variant="primary" isLoading={save.isPending || uploadRut.isPending} disabled={!isDirty}>
-          {t('storeSettings.form.save')}
+          <Icon name="Save" size={16} />
+          <span>{t('storeSettings.form.save')}</span>
         </Button>
       )}
     </form>
