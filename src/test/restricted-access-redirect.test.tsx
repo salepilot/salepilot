@@ -29,7 +29,7 @@ const renderPanelAt = (path: string) => {
 };
 
 // Bajo la carga de la suite completa el panel tarda más en montar; aislado pasa en menos de 20 s.
-describe('Acceso restringido: la persona llega a Plan', { timeout: 60_000 }, () => {
+describe('Acceso restringido: la persona llega a Plan', { timeout: 120_000 }, () => {
   beforeEach(() => {
     // El cliente de consultas es compartido entre pruebas: sin esto la suscripción de un caso se reutiliza en el siguiente.
     queryClient.clear();
@@ -48,9 +48,9 @@ describe('Acceso restringido: la persona llega a Plan', { timeout: 60_000 }, () 
 
       const router = renderPanelAt('/dashboard');
 
-      await waitFor(() => expect(router.state.location.pathname).toBe('/billing'), { timeout: 25_000 });
+      await waitFor(() => expect(router.state.location.pathname).toBe('/billing'), { timeout: 45_000 });
       expect(
-        await screen.findByRole('heading', { level: 1, name: /planes y consumo/i }, { timeout: 25_000 }),
+        await screen.findByRole('heading', { level: 1, name: /planes y consumo/i }, { timeout: 45_000 }),
       ).toBeInTheDocument();
     },
   );
@@ -63,7 +63,7 @@ describe('Acceso restringido: la persona llega a Plan', { timeout: 60_000 }, () 
     const nav = await screen.findByRole(
       'navigation',
       { name: /navegación principal de escritorio/i },
-      { timeout: 25_000 },
+      { timeout: 45_000 },
     );
     expect(router.state.location.pathname).toBe('/dashboard');
     expect(nav.querySelectorAll('a').length).toBeGreaterThan(1);
@@ -75,7 +75,7 @@ describe('Acceso restringido: la persona llega a Plan', { timeout: 60_000 }, () 
     const router = renderPanelAt('/billing');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /planes y consumo/i }, { timeout: 25_000 }),
+      await screen.findByRole('heading', { level: 1, name: /planes y consumo/i }, { timeout: 45_000 }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/billing');
   });

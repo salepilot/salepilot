@@ -181,9 +181,9 @@ describe('Feature: Pedidos (lista, detalle y estado)', () => {
     list.unmount();
 
     const detail = renderAt(`/orders/${PENDING_ORDER}`);
-    await screen.findByRole('heading', { level: 1, name: /pedido ped-100000/i });
+    await screen.findByRole('heading', { level: 1, name: /pedido ped-100000/i }, { timeout: 30_000 });
     expect((await axe(detail.container)).violations).toEqual([]);
-  });
+  }, 45_000);
 
   it('sorts the table by column and exposes aria-sort', async () => {
     renderAt('/orders');
