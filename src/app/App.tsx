@@ -44,6 +44,8 @@ const ConversationDetail = lazy(() => import('@/features/conversations').then((m
 const NewLeadPage = lazy(() => import('@/features/conversations').then((m) => ({ default: m.NewLeadPage })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
 const BotConfigDetail = lazy(() => import('./pages').then((m) => ({ default: m.BotConfigRoute })));
+const BotTestPage = lazy(() => import('./pages').then((m) => ({ default: m.BotTestRoute })));
+const BotWorkspaceLayout = lazy(() => import('./pages').then((m) => ({ default: m.BotWorkspaceLayout })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
 const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductDetail })));
 const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
@@ -84,6 +86,8 @@ const FALLBACK_HOST = 'localhost';
 const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
+/** `bot:read`: todos los roles que pueden consultar la configuración; editar sigue limitado a owner/admin. */
+const BOT_READ_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
 
 const ProtectedPage = ({
   children,
@@ -174,8 +178,26 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.contacts} element={<ProtectedPage allowedRoles={ALL_ROLES}><Contacts /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CreateContactPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contact} element={<ProtectedPage allowedRoles={ALL_ROLES}><ContactDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Bots /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.botConfig} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><BotConfigDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={BOT_READ_ROLES}><Bots /></ProtectedPage>} />
+      {/* Layout sin ruta: conserva borrador y conversación al pasar de la ficha a la prueba. */}
+      <Route
+        element={
+          <ProtectedPage allowedRoles={BOT_READ_ROLES}>
+            <BotWorkspaceLayout />
+          </ProtectedPage>
+        }
+      >
+        <Route path={PANEL_PATHS.botConfig} element={<BotConfigDetail />} />
+        {/* Probar consume `bot-config/simulate`, que el servidor limita a owner/admin. */}
+        <Route
+          path={PANEL_PATHS.botTest}
+          element={
+            <ProtectedPage allowedRoles={ADMIN_ROLES}>
+              <BotTestPage />
+            </ProtectedPage>
+          }
+        />
+      </Route>
       <Route path={PANEL_PATHS.channels} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
       <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><ChannelsConnectPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage allowedRoles={STORE_VIEW_ROLES}><StoreSettingsPage /></ProtectedPage>} />
@@ -284,7 +306,7 @@ export default function App() {
     surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
 
   return (
-    <AppProviders restoreSession={surface !== 'store'} {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}>
+    <AppProviders restoreSession={surface === 'panel'} {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}>
       <RouterProvider router={activeRouter} />
     </AppProviders>
   );

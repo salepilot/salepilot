@@ -14,6 +14,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.contacts()]: 'routeTitles.contacts',
   [panelPath.bot()]: 'routeTitles.bot',
   [panelPath.botConfig()]: 'routeTitles.botConfig',
+  [panelPath.botTest()]: 'routeTitles.botTest',
   [panelPath.billing()]: 'routeTitles.billing',
   [panelPath.storeSettings()]: 'routeTitles.storeSettings',
   [panelPath.channels()]: 'routeTitles.channels',
@@ -76,6 +77,12 @@ export function useRouteFocusAndTitle(
 
       const h1Element = document.querySelector<HTMLHeadingElement>(MAIN_HEADING_SELECTOR);
       if (h1Element) {
+        // La pantalla ya movió el foco a un campo (por ejemplo, «Editar» desde la prueba): no se pisa.
+        const mainElement = document.getElementById(MAIN_CONTENT_ID);
+        const activeElement = document.activeElement;
+        if (mainElement && activeElement && activeElement !== h1Element && mainElement.contains(activeElement)) {
+          return;
+        }
         makeFocusable(h1Element);
         h1Element.focus({ preventScroll: true });
       } else {

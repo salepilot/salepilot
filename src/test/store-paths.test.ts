@@ -39,7 +39,9 @@ describe('Rutas del panel y de autenticación (única fuente)', () => {
     expect(panelPath.root()).toBe('/');
     expect(panelPath.dashboard()).toBe('/dashboard');
     expect(panelPath.accessMethods()).toBe('/acceso/metodos');
+    expect(panelPath.bot()).toBe('/bots');
     expect(panelPath.botConfig()).toBe('/bots/config');
+    expect(panelPath.botTest()).toBe('/bots/config/probar');
     expect(panelPath.billingCheckoutResult()).toBe('/billing/checkout-result');
     expect(panelPath.order('ord 1')).toBe('/orders/ord%201');
     expect(panelPath.contact('con_5000')).toBe('/contacts/con_5000');

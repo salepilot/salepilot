@@ -42,6 +42,7 @@ const mockInitialConfig: BotConfigViewModel = {
   maxUnansweredMessages: 3,
   handoffTriggers: ['asesor', 'humano', 'queja'],
   handoffMessage: 'Traspasando a un asesor humano.',
+  defaultFallbackMessage: 'No entendí tu mensaje.',
   quickReplies: [{ id: 'qr_1', shortcut: '/envio', text: 'Envíos nacionales' }],
   whatsappTemplates: [
     { id: 'tmpl_1', name: 'confirmacion', content: 'Pedido verificado', category: 'UTILITY', status: 'approved' },

@@ -1351,8 +1351,20 @@ paths:
 
     put:
       summary: Actualizar configuración del bot
+      description: >
+        Guarda la configuración del bot. Envía `If-Match` con la versión que la persona vio
+        (`v3` o `"v3"`). Si otra persona guardó antes, el servidor responde 409 `version_conflict`
+        y no aplica el cambio.
       operationId: updateBotConfig
       x-roles: [owner, admin]
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          description: Versión vigente que se está reemplazando. Sin cabecera el servidor aplica el cambio sin control optimista.
+          schema:
+            type: string
+            example: v3
       requestBody:
         required: true
         content:
@@ -1362,12 +1374,19 @@ paths:
       responses:
         '200':
           description: Configuración actualizada
+          headers:
+            ETag:
+              description: Versión nueva de la configuración, entre comillas (`"v4"`).
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/BotConfig'
         '403':
           $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
 
   # ---------------------------------------------------------------------------
   # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
@@ -6910,30 +6929,57 @@ components:
 
     BotConfig:
       type: object
-      required: [id, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions]
+      description: Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar.
+      required:
+        [id, version, botName, tone, language, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions, shippingPolicy, returnPolicy, outsideHoursMessage, handoffTriggers, handoffMessage, quickReplies, whatsappTemplates, forbiddenTopics, maxDiscountPercentage, updatedAt]
       properties:
         id:
           type: string
           example: bot_cfg_01
+        version:
+          type: integer
+          minimum: 1
+          description: Versión de la configuración; se incrementa en cada guardado.
+          example: 3
+        etag:
+          type: string
+          description: ETag de la versión vigente, por ejemplo `v3`.
+          example: v3
+        botName:
+          type: string
+          example: Asistente de La Juguetería
+        tone:
+          type: string
+          enum: [formal, cercano, neutro]
+          example: cercano
+        language:
+          type: string
+          example: es-CO
         welcomeMessage:
           type: string
           example: ¡Hola! Bienvenid@ a nuestra tienda. ¿En qué te podemos asesorar hoy?
         defaultFallbackMessage:
           type: string
-          example: Un asesor humano continuará con tu atención en breve.
+          description: Respuesta cuando el bot no entiende y el traspaso automático está desactivado. No se edita en esta pantalla.
+          example: No entendí tu mensaje. ¿Puedes contarme un poco más?
         autoHandoffEnabled:
           type: boolean
           example: true
         maxUnansweredMessages:
           type: integer
+          minimum: 1
+          maximum: 10
           example: 3
         businessHours:
           type: object
-          required: [enabled, schedule]
+          required: [enabled, timezone, schedule]
           properties:
             enabled:
               type: boolean
               example: true
+            timezone:
+              type: string
+              example: America/Bogota
             schedule:
               type: array
               items:
@@ -6942,16 +6988,91 @@ components:
                 properties:
                   dayOfWeek:
                     type: integer
+                    minimum: 0
+                    maximum: 6
+                    description: 0 = domingo; 6 = sábado.
                     example: 1
                   startTime:
                     type: string
+                    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
                     example: "08:00"
                   endTime:
                     type: string
+                    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
                     example: "18:00"
         promptInstructions:
           type: string
           example: Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo.
+        shippingPolicy:
+          type: string
+          example: Envío gratis por compras superiores a $150.000.
+        returnPolicy:
+          type: string
+          example: 30 días para cambios y devoluciones.
+        outsideHoursMessage:
+          type: string
+          example: Nuestro horario de atención es de lunes a viernes de 8am a 6pm.
+        handoffTriggers:
+          type: array
+          items:
+            type: string
+          example: [humano, asesor, persona]
+        handoffMessage:
+          type: string
+          example: Te paso con una persona del equipo.
+        quickReplies:
+          type: array
+          items:
+            type: object
+            required: [id, shortcut, text]
+            properties:
+              id:
+                type: string
+                example: qr_1
+              shortcut:
+                type: string
+                pattern: '^/'
+                example: /envio
+              text:
+                type: string
+                example: ¿Cómo va mi pedido?
+        whatsappTemplates:
+          type: array
+          items:
+            type: object
+            required: [id, name, content, category, status]
+            properties:
+              id:
+                type: string
+                example: tmpl_1
+              name:
+                type: string
+                example: confirmacion_pedido
+              content:
+                type: string
+                example: Tu pedido fue confirmado.
+              category:
+                type: string
+                example: UTILITY
+              status:
+                type: string
+                enum: [approved, pending, rejected]
+                description: Estado de aprobación que define Meta; el panel solo lo muestra.
+                example: approved
+        forbiddenTopics:
+          type: array
+          items:
+            type: string
+          example: [política, criptomonedas]
+        maxDiscountPercentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 10
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-10-31T15:00:00Z"
 
     BotSimulationRequest:
       type: object

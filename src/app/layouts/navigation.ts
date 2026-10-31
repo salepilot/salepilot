@@ -33,7 +33,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.contacts(), labelKey: 'layout.nav.contacts', icon: 'Users', group: 'operation' },
   { path: panelPath.catalog(), labelKey: 'layout.nav.catalog', icon: 'Package', group: 'business' },
   { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: 'Store', group: 'business', roles: ['owner', 'admin', 'viewer'] },
-  { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: 'Bot', group: 'business', roles: ['owner', 'admin'], badge: 'ai' },
+  { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: 'Bot', group: 'business', roles: ['owner', 'admin', 'agent', 'viewer'], badge: 'ai' },
   { path: panelPath.channels(), labelKey: 'layout.nav.channels', icon: 'Radio', group: 'business', roles: ['owner', 'admin'], badge: 'channels' },
   // `ShieldUsers` no existe en la versión instalada de lucide: ShieldCheck es el equivalente más cercano.
   { path: panelPath.team(), labelKey: 'layout.nav.team', icon: 'ShieldCheck', group: 'business', roles: ['owner', 'admin'] },

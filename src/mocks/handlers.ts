@@ -104,11 +104,36 @@ export const handlers = [
     return HttpResponse.json(db.botConfig);
   }),
 
-  // 22. PUT /bot-config
+  // 22. PUT /bot-config: control optimista con If-Match (`v3`, `"v3"` o 3).
   http.put('/api/v1/bot-config', async ({ request }) => {
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    db.botConfig = { ...db.botConfig, ...body };
-    return HttpResponse.json(db.botConfig);
+    const body = (await request.json().catch(() => ({}))) as Partial<typeof db.botConfig>;
+    const currentVersion = Number(db.botConfig.version ?? 1);
+    const ifMatch = request.headers.get('If-Match');
+    const expectedVersion = ifMatch ? Number(/"?v?(\d+)"?/.exec(ifMatch.trim())?.[1]) : Number.NaN;
+
+    if (Number.isFinite(expectedVersion) && expectedVersion !== currentVersion) {
+      return HttpResponse.json(
+        {
+          code: 'version_conflict',
+          message: 'Otra persona guardó la configuración antes. Carga la versión más reciente.',
+          details: { currentVersion },
+          requestId: 'req_bot_conflict_409',
+        },
+        { status: 409 },
+      );
+    }
+
+    const version = currentVersion + 1;
+    const etag = `v${version}`;
+    const nextConfig: typeof db.botConfig = {
+      ...db.botConfig,
+      ...body,
+      version,
+      etag,
+      updatedAt: new Date().toISOString(),
+    };
+    db.botConfig = nextConfig;
+    return HttpResponse.json(db.botConfig, { headers: { ETag: `"${etag}"` } });
   }),
 
   // 31. GET /metrics/summary: se calcula sobre los pedidos y conversaciones del mock

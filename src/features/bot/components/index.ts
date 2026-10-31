@@ -1,5 +1,6 @@
 export * from './CharCounter';
 export * from './BotSimulator';
+export * from './BotTestControls';
 export * from './BotConfigForm';
 export * from './BotConfigSections/IdentitySection';
 export * from './BotConfigSections/BusinessRulesSection';

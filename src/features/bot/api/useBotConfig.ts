@@ -4,11 +4,14 @@ import { botKeys } from './queryKeys';
 import { mapBotConfigDtoToViewModel, type BotConfigViewModel, type ServerBotConfig } from './mappers';
 import {
   CONFLICT_ERROR_NAME,
+  DEFAULT_LANGUAGE,
   DEFAULT_MAX_UNANSWERED,
   DEFAULT_TIMEZONE,
+  DEFAULT_TONE,
   EMPTY_CONFIG_ERROR,
   HTTP_CONFLICT,
   IF_MATCH_PREFIX,
+  INITIAL_VERSION,
 } from './bot.constants';
 
 export class BotConfigConflictError extends Error {
@@ -32,29 +35,30 @@ export const useBotConfig = () => {
   });
 };
 
-/** Cuerpo del PUT: lo que el contrato exige más los campos extra que el backend ya acepta. */
+/** Cuerpo del PUT: el contrato completo. La versión viaja en `If-Match`; el servidor decide la nueva. */
 const buildBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
   id: input.id ?? '',
+  version: input.version ?? INITIAL_VERSION,
+  botName: input.botName ?? '',
+  tone: input.tone ?? DEFAULT_TONE,
+  language: input.language ?? DEFAULT_LANGUAGE,
   welcomeMessage: input.welcomeMessage ?? '',
-  defaultFallbackMessage: input.handoffMessage ?? '',
+  defaultFallbackMessage: input.defaultFallbackMessage ?? '',
   autoHandoffEnabled: input.autoHandoffEnabled ?? false,
   maxUnansweredMessages: input.maxUnansweredMessages ?? DEFAULT_MAX_UNANSWERED,
   // Las instrucciones del prompt se conservan tal como las tiene el servidor.
   promptInstructions: input.promptInstructions ?? '',
   businessHours: input.businessHours ?? { enabled: false, timezone: DEFAULT_TIMEZONE, schedule: [] },
-  botName: input.botName,
-  tone: input.tone,
-  language: input.language,
-  shippingPolicy: input.shippingPolicy,
-  returnPolicy: input.returnPolicy,
-  outsideHoursMessage: input.outsideHoursMessage,
-  handoffTriggers: input.handoffTriggers,
-  handoffMessage: input.handoffMessage,
-  quickReplies: input.quickReplies,
-  whatsappTemplates: input.whatsappTemplates,
-  forbiddenTopics: input.forbiddenTopics,
-  maxDiscountPercentage: input.maxDiscountPercentage,
-  version: (input.version ?? 1) + 1,
+  shippingPolicy: input.shippingPolicy ?? '',
+  returnPolicy: input.returnPolicy ?? '',
+  outsideHoursMessage: input.outsideHoursMessage ?? '',
+  handoffTriggers: input.handoffTriggers ?? [],
+  handoffMessage: input.handoffMessage ?? '',
+  quickReplies: input.quickReplies ?? [],
+  whatsappTemplates: input.whatsappTemplates ?? [],
+  forbiddenTopics: input.forbiddenTopics ?? [],
+  maxDiscountPercentage: input.maxDiscountPercentage ?? 0,
+  updatedAt: (input.updatedAt ?? new Date()).toISOString(),
 });
 
 export const useUpdateBotConfig = () => {

@@ -48,6 +48,7 @@ const config: BotConfigViewModel = {
   maxUnansweredMessages: 2,
   handoffTriggers: ['asesor'],
   handoffMessage: 'Te paso con una persona',
+  defaultFallbackMessage: 'No entendí tu mensaje.',
   quickReplies: [],
   whatsappTemplates: [],
   forbiddenTopics: ['política'],

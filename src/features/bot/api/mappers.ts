@@ -48,6 +48,8 @@ export interface BotConfigViewModel {
   maxUnansweredMessages: number;
   handoffTriggers: string[];
   handoffMessage: string;
+  /** Respuesta de reserva cuando el bot no entiende; se conserva pero no se edita en esta pantalla. */
+  defaultFallbackMessage: string;
 
   // 4. Respuestas rápidas y plantillas
   quickReplies: QuickReplyItem[];
@@ -63,33 +65,8 @@ export interface BotConfigViewModel {
   updatedAt: Date;
 }
 
-type ServerBusinessHours = BotConfigSchema['businessHours'] & { timezone?: string };
-
-/**
- * Campos que el backend puede enviar además de los del contrato (identidad, políticas, plantillas…).
- * Si no llegan, el bot queda SIN ellos: nunca se inventan políticas, descuentos ni plantillas.
- */
-interface BotConfigExtras {
-  version?: number;
-  etag?: string;
-  botName?: string;
-  tone?: string;
-  language?: string;
-  shippingPolicy?: string;
-  returnPolicy?: string;
-  outsideHoursMessage?: string;
-  handoffTriggers?: string[];
-  handoffMessage?: string;
-  quickReplies?: QuickReplyItem[];
-  whatsappTemplates?: WhatsAppTemplateItem[];
-  forbiddenTopics?: string[];
-  maxDiscountPercentage?: number;
-  updatedAt?: string;
-}
-
-export type ServerBotConfig = Omit<BotConfigSchema, 'businessHours'> & {
-  businessHours: ServerBusinessHours;
-} & BotConfigExtras;
+/** El contrato ya describe todos los campos que el backend acepta; no hay extras tipados a mano. */
+export type ServerBotConfig = BotConfigSchema;
 
 const isTone = (value: string | undefined): value is BotConfigViewModel['tone'] => BOT_TONES.some((tone) => tone === value);
 
@@ -117,7 +94,9 @@ export const mapBotConfigDtoToViewModel = (dto: Partial<ServerBotConfig> | null 
     autoHandoffEnabled: d.autoHandoffEnabled ?? false,
     maxUnansweredMessages: d.maxUnansweredMessages ?? DEFAULT_MAX_UNANSWERED,
     handoffTriggers: d.handoffTriggers ?? [],
+    // Compatibilidad con respuestas antiguas que solo traían `defaultFallbackMessage`.
     handoffMessage: d.handoffMessage ?? d.defaultFallbackMessage ?? '',
+    defaultFallbackMessage: d.defaultFallbackMessage ?? '',
 
     quickReplies: d.quickReplies ?? [],
     whatsappTemplates: d.whatsappTemplates ?? [],

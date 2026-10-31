@@ -6,4 +6,6 @@ export * from './NotFoundPage';
 export * from './ForbiddenPage';
 export * from './DashboardRoute';
 export * from './BotConfigRoute';
+export * from './BotTestRoute';
+export * from './BotWorkspaceLayout';
 export * from './StorefrontShell';

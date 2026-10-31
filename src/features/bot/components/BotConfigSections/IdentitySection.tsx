@@ -32,6 +32,7 @@ const LANGUAGES: readonly { value: string; label: TranslationKey }[] = [
 export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, errors, watch, readOnly = false }) => {
   const { t } = useTranslation();
   const welcomeMessage = watch('welcomeMessage') || '';
+  const botName = watch('botName') || '';
 
   return (
     <div className="space-y-5">
@@ -41,9 +42,14 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
       </div>
 
       <div className={RESPONSIVE_GRID.form}>
-        <FormField label={t('botForm.identity.name')} error={errors.botName?.message} hint={t('botForm.identity.nameHint')}>
-          <Input {...register('botName')} disabled={readOnly} placeholder={t('botForm.identity.namePlaceholder')} />
-        </FormField>
+        <div>
+          <FormField label={t('botForm.identity.name')} error={errors.botName?.message} hint={t('botForm.identity.nameHint')}>
+            <Input {...register('botName')} disabled={readOnly} placeholder={t('botForm.identity.namePlaceholder')} maxLength={BOT_LIMITS.nameMax} />
+          </FormField>
+          <div className="mt-1">
+            <CharCounter current={botName.length} max={BOT_LIMITS.nameMax} />
+          </div>
+        </div>
 
         <FormField label={t('botForm.identity.language')} error={errors.language?.message} hint={t('botForm.identity.languageHint')}>
           <Select {...register('language')} disabled={readOnly}>

@@ -32,23 +32,19 @@ export const GuardrailsSection: React.FC<GuardrailsSectionProps> = ({ register, 
 
       <div {...botFieldProps('maxDiscountPercentage')} className="p-4 bg-[var(--color-danger-bg)] rounded-2xl space-y-4">
         <FormField label={t('botForm.guardrails.discount')} error={errors.maxDiscountPercentage?.message} hint={t('botForm.guardrails.discountHint')}>
-          <div className="flex items-center gap-3">
-            <div className="relative w-36">
-              <Input
-                type="number"
-                {...register('maxDiscountPercentage', { valueAsNumber: true })}
-                disabled={readOnly}
-                min={BOT_LIMITS.discountMin}
-                max={BOT_LIMITS.discountMax}
-                className="pr-8"
-              />
-              <Icon name="Percent" size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-            </div>
-            {Number.isFinite(maxDiscount) && (
-              <span className="text-xs font-semibold text-[var(--color-danger-text)]">{t('botForm.guardrails.discountValue', { value: maxDiscount })}</span>
-            )}
-          </div>
+          <Input
+            type="number"
+            {...register('maxDiscountPercentage', { valueAsNumber: true })}
+            disabled={readOnly}
+            min={BOT_LIMITS.discountMin}
+            max={BOT_LIMITS.discountMax}
+            className="w-36"
+            endIcon={<Icon name="Percent" size={14} />}
+          />
         </FormField>
+        {Number.isFinite(maxDiscount) && (
+          <p className="text-xs font-semibold text-[var(--color-danger-text)]">{t('botForm.guardrails.discountValue', { value: maxDiscount })}</p>
+        )}
       </div>
 
       <Controller

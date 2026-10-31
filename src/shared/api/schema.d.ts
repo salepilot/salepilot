@@ -553,7 +553,10 @@ export interface paths {
         };
         /** Obtener configuración global del bot de ventas */
         get: operations["getBotConfig"];
-        /** Actualizar configuración del bot */
+        /**
+         * Actualizar configuración del bot
+         * @description Guarda la configuración del bot. Envía `If-Match` con la versión que la persona vio (`v3` o `"v3"`). Si otra persona guardó antes, el servidor responde 409 `version_conflict` y no aplica el cambio.
+         */
         put: operations["updateBotConfig"];
         post?: never;
         delete?: never;
@@ -3648,12 +3651,35 @@ export interface components {
             /** @example 2026-10-22T15:05:00Z */
             paidAt?: string | null;
         };
+        /** @description Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar. */
         BotConfig: {
             /** @example bot_cfg_01 */
             id: string;
+            /**
+             * @description Versión de la configuración; se incrementa en cada guardado.
+             * @example 3
+             */
+            version: number;
+            /**
+             * @description ETag de la versión vigente, por ejemplo `v3`.
+             * @example v3
+             */
+            etag?: string;
+            /** @example Asistente de La Juguetería */
+            botName: string;
+            /**
+             * @example cercano
+             * @enum {string}
+             */
+            tone: "formal" | "cercano" | "neutro";
+            /** @example es-CO */
+            language: string;
             /** @example ¡Hola! Bienvenid@ a nuestra tienda. ¿En qué te podemos asesorar hoy? */
             welcomeMessage: string;
-            /** @example Un asesor humano continuará con tu atención en breve. */
+            /**
+             * @description Respuesta cuando el bot no entiende y el traspaso automático está desactivado. No se edita en esta pantalla.
+             * @example No entendí tu mensaje. ¿Puedes contarme un poco más?
+             */
             defaultFallbackMessage: string;
             /** @example true */
             autoHandoffEnabled: boolean;
@@ -3662,8 +3688,13 @@ export interface components {
             businessHours: {
                 /** @example true */
                 enabled: boolean;
+                /** @example America/Bogota */
+                timezone: string;
                 schedule: {
-                    /** @example 1 */
+                    /**
+                     * @description 0 = domingo; 6 = sábado.
+                     * @example 1
+                     */
                     dayOfWeek: number;
                     /** @example 08:00 */
                     startTime: string;
@@ -3673,6 +3704,60 @@ export interface components {
             };
             /** @example Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo. */
             promptInstructions: string;
+            /** @example Envío gratis por compras superiores a $150.000. */
+            shippingPolicy: string;
+            /** @example 30 días para cambios y devoluciones. */
+            returnPolicy: string;
+            /** @example Nuestro horario de atención es de lunes a viernes de 8am a 6pm. */
+            outsideHoursMessage: string;
+            /**
+             * @example [
+             *       "humano",
+             *       "asesor",
+             *       "persona"
+             *     ]
+             */
+            handoffTriggers: string[];
+            /** @example Te paso con una persona del equipo. */
+            handoffMessage: string;
+            quickReplies: {
+                /** @example qr_1 */
+                id: string;
+                /** @example /envio */
+                shortcut: string;
+                /** @example ¿Cómo va mi pedido? */
+                text: string;
+            }[];
+            whatsappTemplates: {
+                /** @example tmpl_1 */
+                id: string;
+                /** @example confirmacion_pedido */
+                name: string;
+                /** @example Tu pedido fue confirmado. */
+                content: string;
+                /** @example UTILITY */
+                category: string;
+                /**
+                 * @description Estado de aprobación que define Meta; el panel solo lo muestra.
+                 * @example approved
+                 * @enum {string}
+                 */
+                status: "approved" | "pending" | "rejected";
+            }[];
+            /**
+             * @example [
+             *       "política",
+             *       "criptomonedas"
+             *     ]
+             */
+            forbiddenTopics: string[];
+            /** @example 10 */
+            maxDiscountPercentage: number;
+            /**
+             * Format: date-time
+             * @example 2026-10-31T15:00:00Z
+             */
+            updatedAt: string;
         };
         BotSimulationRequest: {
             /** @description Configuración del formulario, aún sin guardar */
@@ -5810,7 +5895,10 @@ export interface operations {
     updateBotConfig: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Versión vigente que se está reemplazando. Sin cabecera el servidor aplica el cambio sin control optimista. */
+                "If-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5823,6 +5911,8 @@ export interface operations {
             /** @description Configuración actualizada */
             200: {
                 headers: {
+                    /** @description Versión nueva de la configuración, entre comillas (`"v4"`). */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5830,6 +5920,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
         };
     };
     simulateBotReply: {

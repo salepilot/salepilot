@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string -- las rutas de campo de Zod son identificadores internos, no texto visible. */
 import { z } from 'zod';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { BOT_TONES } from '../api/bot.constants';
@@ -33,14 +34,20 @@ export const createBotConfigSchema = (t: Translate) =>
     businessHours: z.object({
       enabled: z.boolean(),
       timezone: z.string().min(1, t('botForm.validation.timezoneRequired')),
-      schedule: z.array(z.object({ dayOfWeek: z.number().int().min(0).max(6), startTime: z.string(), endTime: z.string() })),
+      schedule: z.array(
+        z.object({
+          dayOfWeek: z.number().int().min(0).max(6),
+          startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t('botForm.validation.timeRequired')),
+          endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t('botForm.validation.timeRequired')),
+        }),
+      ),
     }),
     outsideHoursMessage: z.string().max(BOT_LIMITS.messageMax, t('botForm.validation.outsideMax')),
 
     autoHandoffEnabled: z.boolean(),
     maxUnansweredMessages: z.number().min(BOT_LIMITS.retriesMin, t('botForm.validation.retriesMin')).max(BOT_LIMITS.retriesMax, t('botForm.validation.retriesMax')),
-    handoffTriggers: z.array(z.string()).min(1, t('botForm.validation.triggersMin')),
-    handoffMessage: z.string().min(BOT_LIMITS.welcomeMin, t('botForm.validation.handoffMin')).max(BOT_LIMITS.messageMax, t('botForm.validation.handoffMax')),
+    handoffTriggers: z.array(z.string()),
+    handoffMessage: z.string().max(BOT_LIMITS.messageMax, t('botForm.validation.handoffMax')),
 
     quickReplies: z.array(
       z.object({
@@ -62,6 +69,34 @@ export const createBotConfigSchema = (t: Translate) =>
 
     forbiddenTopics: z.array(z.string()),
     maxDiscountPercentage: z.number().min(BOT_LIMITS.discountMin, t('botForm.validation.discountMin')).max(BOT_LIMITS.discountMax, t('botForm.validation.discountMax')),
+  }).superRefine((values, context) => {
+    // Los mensajes y palabras clave solo son obligatorios cuando la función que los usa está activa.
+    if (values.businessHours.enabled) {
+      if (values.businessHours.schedule.length === 0) {
+        context.addIssue({ code: 'custom', path: ['businessHours', 'schedule'], message: t('botForm.validation.scheduleRequired') });
+      }
+      if (values.outsideHoursMessage.trim().length < BOT_LIMITS.welcomeMin) {
+        context.addIssue({ code: 'custom', path: ['outsideHoursMessage'], message: t('botForm.validation.outsideRequired') });
+      }
+      values.businessHours.schedule.forEach((interval, index) => {
+        if (interval.startTime >= interval.endTime) {
+          context.addIssue({
+            code: 'custom',
+            path: ['businessHours', 'schedule', index, 'endTime'],
+            message: t('botForm.validation.scheduleOrder'),
+          });
+        }
+      });
+    }
+
+    if (values.autoHandoffEnabled) {
+      if (values.handoffTriggers.length === 0) {
+        context.addIssue({ code: 'custom', path: ['handoffTriggers'], message: t('botForm.validation.triggersMin') });
+      }
+      if (values.handoffMessage.trim().length < BOT_LIMITS.welcomeMin) {
+        context.addIssue({ code: 'custom', path: ['handoffMessage'], message: t('botForm.validation.handoffMin') });
+      }
+    }
   });
 
 export type BotConfigFormValues = z.infer<ReturnType<typeof createBotConfigSchema>>;

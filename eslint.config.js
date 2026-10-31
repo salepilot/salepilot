@@ -17,7 +17,8 @@ export default typescriptEslint.config(
     },
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json'],
+        // Incluye también los mocks: `tsconfig.json` los excluye del build, pero ESLint debe poder analizarlos.
+        project: ['./tsconfig.eslint.json'],
       },
     },
     settings: {

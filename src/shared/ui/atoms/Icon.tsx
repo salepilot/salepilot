@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, i18next/no-literal-string */
 import React from 'react';
-import { icons, type LucideIcon, type LucideProps } from 'lucide-react';
+import { Fingerprint, History, Trash2, icons, type LucideIcon, type LucideProps } from 'lucide-react';
 import {
   ICON_BASE,
   ICON_DISPLAY_NAME,
@@ -9,9 +9,21 @@ import {
   ICON_VARIANTS,
 } from './atoms.styles';
 
+/**
+ * La versión instalada de lucide-react exporta estos iconos con nombre, pero no los incluye en el
+ * mapa `icons`. Se registran aquí para que `name="Trash2"` siga siendo tipado y renderice.
+ */
+const ICON_ALIASES = { Trash2, Fingerprint, History } as const;
+
 export type IconSize = keyof typeof ICON_SIZES | number;
 export type IconVariant = keyof typeof ICON_VARIANTS;
-export type IconName = keyof typeof icons;
+export type IconName = keyof typeof icons | keyof typeof ICON_ALIASES;
+
+const resolveIcon = (name: IconName | undefined): LucideIcon | null => {
+  if (!name) return null;
+  if (name in ICON_ALIASES) return ICON_ALIASES[name as keyof typeof ICON_ALIASES];
+  return (icons as Record<string, LucideIcon>)[name] ?? null;
+};
 
 export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 'ref'> {
   /**
@@ -78,7 +90,7 @@ export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
     },
     ref
   ) => {
-    const ResolvedComponent = icon || (name ? icons[name] : null);
+    const ResolvedComponent = icon || resolveIcon(name);
 
     const isNamedSize = typeof size === 'string' && size in ICON_SIZES;
     const sizeClass = isNamedSize ? ICON_SIZES[size as keyof typeof ICON_SIZES] : '';

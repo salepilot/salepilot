@@ -12,7 +12,7 @@ export const STORE_PATHS = STORE_ROUTE;
 /** Rutas antiguas que siguen funcionando como redirección. */
 export const LEGACY_REDIRECTS = [
   { from: 'leads', to: panelPath.contacts() },
-  { from: 'bots', to: panelPath.bot() },
+  { from: 'bot', to: panelPath.bot() },
   { from: 'settings', to: panelPath.channels() },
   { from: 'subscription', to: panelPath.billing() },
   { from: 'checkout/result', to: panelPath.billingCheckoutResult() },

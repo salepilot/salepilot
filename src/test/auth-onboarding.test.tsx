@@ -196,7 +196,7 @@ describe('Guía de activación', { timeout: 30_000 }, () => {
     expect(screen.getByText('2 de 6 completados')).toBeInTheDocument();
     expect(screen.queryByText(/\d+ min/)).toBeNull();
     const links = screen.getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/channels', '/catalog', '/bot', '/bots/config', '/team', '/conversations']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/channels', '/catalog', '/bots', '/bots/config', '/team', '/conversations']);
   });
 
   it('marks a step on the server and refreshes the progress from its answer', async () => {

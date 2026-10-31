@@ -10,13 +10,30 @@ interface UnsavedChangesGuardProps {
   onDiscard: () => void;
   onSave?: () => void;
   isSaving?: boolean;
+  /**
+   * Rutas internas donde el trabajo no se pierde (el borrador sigue en memoria) y, por tanto,
+   * no hay que pedir confirmación. Se compara por prefijo de ruta.
+   */
+  bypassPaths?: readonly string[];
+  /** La pantalla ya muestra su propio aviso de cambios; solo se conserva el diálogo de salida. */
+  showBanner?: boolean;
 }
 
-export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({ isDirty, onDiscard, onSave, isSaving = false }) => {
+const matchesPath = (path: string, target: string): boolean => target === path || target.startsWith(`${path}/`);
+
+export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
+  isDirty,
+  onDiscard,
+  onSave,
+  isSaving = false,
+  bypassPaths = [],
+  showBanner = true,
+}) => {
   const { t } = useTranslation();
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname,
-  );
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (!isDirty || currentLocation.pathname === nextLocation.pathname) return false;
+    return !bypassPaths.some((path) => matchesPath(path, nextLocation.pathname));
+  });
 
   useEffect(() => {
     if (!isDirty) return;
@@ -29,7 +46,7 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({ isDirt
 
   return (
     <>
-      {isDirty && (
+      {isDirty && showBanner && (
         <div
           role="region"
           aria-label={t('ui.unsaved.region')}

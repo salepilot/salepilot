@@ -149,8 +149,6 @@ export const Tabs: React.FC<TabsProps> = ({
     event.stopPropagation();
   };
 
-  const currentTab = items.find((item) => item.id === currentId);
-
   return (
     <div className={`w-full ${className}`}>
       <div
@@ -193,17 +191,20 @@ export const Tabs: React.FC<TabsProps> = ({
         })}
       </div>
 
-      {currentTab && (
+      {/* Cada pestaña tiene su panel para que `aria-controls` apunte a un nodo real; solo el activo monta contenido. */}
+      {items.map((item) => (
         <div
+          key={item.id}
           role="tabpanel"
-          id={`panel-${currentTab.id}`}
-          aria-labelledby={`tab-${currentTab.id}`}
-          tabIndex={0}
+          id={`panel-${item.id}`}
+          aria-labelledby={`tab-${item.id}`}
+          hidden={item.id !== currentId}
+          tabIndex={item.id === currentId ? 0 : -1}
           className="pt-4 focus-visible:outline-none"
         >
-          {currentTab.content}
+          {item.id === currentId ? item.content : null}
         </div>
-      )}
+      ))}
     </div>
   );
 };

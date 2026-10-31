@@ -36,7 +36,7 @@ describe('Centro de ayuda', () => {
     const hrefs = linkHrefs();
     expect(hrefs).toContain('/channels');
     expect(hrefs).toContain('/catalog');
-    expect(hrefs).toContain('/bot');
+    expect(hrefs).toContain('/bots');
     expect(hrefs).toContain('/store-settings');
   });
 

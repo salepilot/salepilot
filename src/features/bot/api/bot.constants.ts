@@ -2,6 +2,12 @@ import { panelPath } from '@/shared/navigation';
 /** Mensaje de desarrollo cuando la API de canales responde sin cuerpo (no se muestra al público). */
 export const EMPTY_CHANNELS_ERROR = 'empty_channels';
 
+/** Rutas del workspace del bot (ficha de configuración y prueba). */
+export const BOT_CONFIG_PATH = panelPath.botConfig();
+export const BOT_TEST_PATH = panelPath.botTest();
+/** Error de programación: el workspace del bot se usó fuera de su proveedor. */
+export const BOT_WORKSPACE_CONTEXT_ERROR = 'bot_workspace_context';
+
 export const BOT_TONES = ['formal', 'cercano', 'neutro'] as const;
 
 /** Valores neutros cuando el servidor no envía el dato (no son textos ni promesas comerciales). */

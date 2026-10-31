@@ -19,6 +19,9 @@ export type BotFieldKey =
 
 export const BOT_FIELD_ATTRIBUTE = 'data-bot-field';
 
+/** Parámetro de la dirección que pide enfocar un campo al volver a la ficha (se limpia después de usarlo). */
+export const BOT_FOCUS_PARAM = 'focus';
+
 /** Marca el contenedor del campo para encontrarlo sin depender de textos ni de la estructura interna. */
 export const botFieldProps = (field: BotFieldKey): Record<typeof BOT_FIELD_ATTRIBUTE, BotFieldKey> => ({ [BOT_FIELD_ATTRIBUTE]: field });
 
@@ -72,6 +75,10 @@ export const BOT_FIELD_LABEL: Record<BotFieldKey, TranslationKey> = {
   forbiddenTopics: 'botForm.simulator.fields.forbiddenTopics',
   quickReplies: 'botForm.simulator.fields.quickReplies',
 };
+
+/** Valida el parámetro `focus` antes de convertirlo en un pedido de foco. */
+export const isBotFieldKey = (value: string): value is BotFieldKey =>
+  Object.prototype.hasOwnProperty.call(BOT_FIELD_LABEL, value);
 
 /** Pedido de salto desde el chat al formulario; `nonce` permite repetir el mismo campo. */
 export interface BotFieldFocusRequest {

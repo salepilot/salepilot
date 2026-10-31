@@ -49,6 +49,25 @@ describe('Feature: Resumen del bot', () => {
     expect(screen.getByText(/sin canales conectados/i)).toBeInTheDocument();
   });
 
+  it('shows an attention badge when a channel needs attention', async () => {
+    server.use(
+      http.get('/api/v1/channels', () =>
+        HttpResponse.json({
+          items: [{ id: 'ch_attention', name: 'Instagram', type: 'instagram', status: 'needs_attention' }],
+          nextCursor: null,
+        }),
+      ),
+    );
+    renderPage();
+    expect(await screen.findByText(/un canal requiere atención/i)).toBeInTheDocument();
+  });
+
+  it('shows the configured business hours in the summary', async () => {
+    renderPage();
+    await screen.findByText('Asistente de La Juguetería');
+    expect(screen.getByText(/horario: lun 08:00/i)).toBeInTheDocument();
+  });
+
   it('shows an error with the request id and retry when loading fails', async () => {
     server.use(
       http.get('/api/v1/bot-config', () =>

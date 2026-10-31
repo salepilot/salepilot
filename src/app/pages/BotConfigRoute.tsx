@@ -1,25 +1,3 @@
-import { BotConfigDetail, type SimulatorChatSlots } from '@/features/bot';
-import { Composer, MessageBubble } from '@/features/conversations';
+import { BotConfigDetail } from '@/features/bot';
 
-const SIMULATOR_CONVERSATION_ID = 'bot-simulator';
-
-/** El simulador del bot usa los mismos mensajes y composer del chat real; esa composición vive en la capa de aplicación. */
-const chatSlots: SimulatorChatSlots = {
-  renderMessage: (message) => (
-    <MessageBubble
-      message={{
-        id: message.id,
-        conversationId: SIMULATOR_CONVERSATION_ID,
-        author: message.author,
-        type: 'text',
-        text: message.text,
-        mediaUrl: null,
-        status: null,
-        createdAt: message.createdAt,
-      }}
-    />
-  ),
-  renderComposer: ({ onSend, disabled, quickReplies }) => <Composer onSend={onSend} disabled={disabled} quickReplies={quickReplies} />,
-};
-
-export const BotConfigRoute = () => <BotConfigDetail chatSlots={chatSlots} />;
+export const BotConfigRoute = () => <BotConfigDetail />;

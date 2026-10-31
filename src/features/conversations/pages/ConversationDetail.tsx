@@ -8,7 +8,8 @@ import { ApiError, withRequestId } from '@/shared/api';
 import { Dialog, Button, ErrorState, LinkButton, useToast, Icon } from '@/shared/ui';
 import { can } from '@/shared/permissions';
 import { ConversationDetailSkeleton, ChatView } from '../components';
-import { useConversationFilters, useFitViewportHeight } from '../hooks';
+import { useConversationFilters } from '../hooks';
+import { useFitViewportHeight } from '@/shared/hooks';
 import { useConversation, useConversationMessages } from '../api/useConversations';
 import {
   useAssignConversation,

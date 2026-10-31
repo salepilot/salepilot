@@ -13,6 +13,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WIDTHS = [360, 640, 768, 1024, 1280, 1536] as const;
 const VIEWPORT_HEIGHT = 900;
+/** La ficha del bot tiene cinco pestañas; cada una se mide por separado. */
+const BOT_CONFIG_TABS = ['identity', 'rules', 'handoff', 'replies', 'guardrails'] as const;
 
 /** Usuario de los mocks: `POST /auth/login` acepta cualquier correo y contraseña no vacíos. */
 const MOCK_EMAIL = 'carlos.mendoza@ejemplo.co';
@@ -49,8 +51,9 @@ const PANEL_SCREENS: Screen[] = [
   { name: 'Contactos', path: '/contacts' },
   { name: 'Nuevo contacto', path: '/contacts/new' },
   { name: 'Contacto', path: '/contacts/con_5000' },
-  { name: 'Bot', path: '/bot' },
+  { name: 'Bot', path: '/bots' },
   { name: 'Configuración del bot', path: '/bots/config' },
+  { name: 'Probar bot', path: '/bots/config/probar' },
   { name: 'Canales', path: '/channels' },
   { name: 'Conectar canal', path: '/channels/connect' },
   { name: 'Mi tienda', path: '/store-settings' },
@@ -173,6 +176,16 @@ test.describe('Responsive del panel y las pantallas públicas', () => {
         await expect(page).toHaveURL(new RegExp(`${screen.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
         await settle(page);
         await checkScreen(page, screen, width, violations);
+
+        // La pestaña inicial no representa a las demás: se recorren todas a cada ancho.
+        if (screen.path === '/bots/config') {
+          for (const tab of BOT_CONFIG_TABS) {
+            const tabPath = `/bots/config?tab=${tab}`;
+            await navigateInApp(page, tabPath);
+            await settle(page);
+            await checkScreen(page, { name: `Configuración del bot (${tab})`, path: tabPath }, width, violations);
+          }
+        }
       }
 
       expect(

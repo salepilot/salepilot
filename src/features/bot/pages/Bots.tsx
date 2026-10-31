@@ -4,6 +4,8 @@ import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, TextLink, 
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useGridDensity } from '@/shared/hooks';
+import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useBotConfig } from '../api/useBotConfig';
 import { useBotChannels, type BotChannel } from '../api/useBotChannels';
@@ -30,6 +32,24 @@ const CHANNEL_STATUS: Record<BotChannel['status'], { label: TranslationKey; vari
   disconnected: { label: 'botOverview.disconnected', variant: 'danger' },
 };
 
+const DAY_LABELS: Record<number, TranslationKey> = {
+  0: 'botOverview.days.sun',
+  1: 'botOverview.days.mon',
+  2: 'botOverview.days.tue',
+  3: 'botOverview.days.wed',
+  4: 'botOverview.days.thu',
+  5: 'botOverview.days.fri',
+  6: 'botOverview.days.sat',
+};
+
+type ChannelSummary = 'active' | 'attention' | 'none';
+
+const CHANNEL_SUMMARY: Record<ChannelSummary, { label: TranslationKey; variant: 'success' | 'warning' | 'neutral' }> = {
+  active: { label: 'botOverview.statusActive', variant: 'success' },
+  attention: { label: 'botOverview.statusNeedsAttention', variant: 'warning' },
+  none: { label: 'botOverview.statusNoChannels', variant: 'neutral' },
+};
+
 /** Resumen del bot de ventas con datos reales: configuración y canales donde atiende. */
 export const Bots: React.FC = () => {
   const { t } = useTranslation();
@@ -37,6 +57,8 @@ export const Bots: React.FC = () => {
   const config = useBotConfig();
   const channels = useBotChannels();
   const channelsDensity = useGridDensity('botChannels');
+  const { user } = useSession();
+  const canManageChannels = can(user?.role, 'channels:write');
 
   const heading = (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -85,7 +107,22 @@ export const Bots: React.FC = () => {
 
   const bot = config.data;
   const channelList = channels.data ?? [];
-  const hasConnectedChannel = channelList.some((channel) => channel.status === 'connected');
+  const channelSummary: ChannelSummary = channelList.some((channel) => channel.status === 'connected')
+    ? 'active'
+    : channelList.some((channel) => channel.status === 'needs_attention')
+      ? 'attention'
+      : 'none';
+  const summaryBadge = CHANNEL_SUMMARY[channelSummary];
+  const scheduleSummary = [...bot.businessHours.schedule]
+    .sort((left, right) => left.dayOfWeek - right.dayOfWeek)
+    .map((interval) =>
+      t('botOverview.scheduleInterval', {
+        day: t(DAY_LABELS[interval.dayOfWeek]),
+        start: interval.startTime,
+        end: interval.endTime,
+      }),
+    )
+    .join(t('botOverview.scheduleSeparator'));
 
   return (
     <div className="space-y-6 pb-20">
@@ -105,9 +142,7 @@ export const Bots: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Badge variant={hasConnectedChannel ? 'success' : 'warning'}>
-              {hasConnectedChannel ? t('botOverview.statusActive') : t('botOverview.statusNoChannels')}
-            </Badge>
+            <Badge variant={summaryBadge.variant}>{t(summaryBadge.label)}</Badge>
             <TextLink to={botConfigTabPath(BOT_TABS.identity)} standalone trailingIcon="ArrowRight" className="text-sm" aria-label={t('botOverview.changeOf', { section: bot.botName })}>
               {t('botOverview.change')}
             </TextLink>
@@ -152,7 +187,12 @@ export const Bots: React.FC = () => {
             {bot.businessHours.enabled ? t('botOverview.enabled') : t('botOverview.disabled')}
           </Badge>
           {bot.businessHours.enabled && (
-            <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.timezone', { zone: bot.businessHours.timezone })}</p>
+            <div className="space-y-1">
+              <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.timezone', { zone: bot.businessHours.timezone })}</p>
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {scheduleSummary ? t('botOverview.schedule', { hours: scheduleSummary }) : t('botOverview.scheduleEmpty')}
+              </p>
+            </div>
           )}
         </Card>
       </div>
@@ -164,9 +204,11 @@ export const Bots: React.FC = () => {
           </h2>
           <div className="flex items-center gap-3">
             <ViewModeToggle density={channelsDensity} />
-            <TextLink to={CHANNELS_PATH} standalone className="text-sm">
-              {t('botOverview.manageChannels')}
-            </TextLink>
+            {canManageChannels && (
+              <TextLink to={CHANNELS_PATH} standalone className="text-sm">
+                {t('botOverview.manageChannels')}
+              </TextLink>
+            )}
           </div>
         </div>
 

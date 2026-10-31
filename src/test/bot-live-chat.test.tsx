@@ -36,6 +36,7 @@ const config: BotConfigViewModel = {
   maxUnansweredMessages: 3,
   handoffTriggers: ['asesor'],
   handoffMessage: '',
+  defaultFallbackMessage: '',
   quickReplies: [],
   whatsappTemplates: [],
   forbiddenTopics: [],

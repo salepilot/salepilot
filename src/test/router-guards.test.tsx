@@ -356,7 +356,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
     '/orders/order-1',
     '/contacts',
     '/contacts/contact-1',
-    '/bot',
+    '/bots',
     '/channels',
     '/store-settings',
     '/team',
@@ -379,6 +379,26 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
           children: expect.objectContaining({ type: AppLayout }),
         },
       });
+    }
+  });
+
+  it.each([
+    ['/bots', ['owner', 'admin', 'agent', 'viewer']],
+    ['/bots/config', ['owner', 'admin', 'agent', 'viewer']],
+    ['/bots/config/probar', ['owner', 'admin']],
+  ])('%s only admits the roles declared for the bot surface', (path, expectedRoles) => {
+    const matches = matchRoutes(panelRoutes, path);
+    expect(matches).not.toBeNull();
+
+    // La última guarda del árbol es la más específica (la prueba añade su propio límite sobre el layout).
+    const guard = [...(matches ?? [])]
+      .reverse()
+      .map((match) => match.route.element)
+      .find((element) => isValidElement<{ allowedRoles?: string[] }>(element) && Array.isArray(element.props.allowedRoles));
+
+    expect(guard).toBeDefined();
+    if (guard && isValidElement<{ allowedRoles?: string[] }>(guard)) {
+      expect(guard.props.allowedRoles).toEqual(expectedRoles);
     }
   });
 
@@ -430,7 +450,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       '/conversations',
       '/orders',
       '/contacts',
-      '/bot',
+      '/bots',
       '/channels',
       '/store-settings',
       '/team',
