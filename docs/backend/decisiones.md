@@ -150,3 +150,8 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 - APROBADA por negocio y técnica (2026-10-30): aviso de sistema en el chat. `Message.type` suma `order_event` y `Message.orderEvent` (esquema `MessageOrderEvent`: `kind` created, status_changed o payment_changed; estado y pago actuales y anteriores). Lo crea el servidor solo en la conversación de origen del pedido (`Order.conversationId`), con `author: system`, y no se envía al cliente por el canal.
 - `GET /events` suma `order.status_changed` y define su carga (`PanelOrderEvent`, sin datos personales). Un pedido con conversación emite además `message.created` para el aviso, así que el chat se actualiza con el mecanismo de siempre.
 - El front dibuja el aviso con su catálogo de textos a partir de los campos estructurados; `content` queda como respaldo para exportaciones. El bot no confirma ventas: el aviso solo refleja el estado real que calcula el servidor.
+
+## Registro con Google (2026-10-30)
+
+- PROPUESTA, pendiente de aprobación de negocio y técnica: el retorno de Google para una cuenta nueva (o un `GET` de la sesión de alta) entrega el `email` verificado, para que el paso 3 del registro lo muestre y permita corregirlo. Hoy el front salta al paso 3 sin conocer el correo y por eso no muestra la fila del correo.
+- PROPUESTA: la sesión de alta expone el paso siguiente y el correo ya verificado, para retomar el registro tras recargar sin pedir otro código (cuenta para el límite de 5 envíos por hora).

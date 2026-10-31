@@ -3,6 +3,7 @@ import { authPath } from '@/shared/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MethodIcon } from './MethodIcon';
+import { EmailChip } from './EmailChip';
 import { Button, FormField, Input, Icon, IconButton, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createAccessPasswordSchema, type AccessPasswordValues } from '../model/validation';
@@ -34,13 +35,7 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2">
-        <span className="text-sm font-medium text-[var(--color-text)] break-all">{email}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail} disabled={isBusy}>
-          <Icon name="Pencil" size={14} />
-          <span>{t('auth.access.change')}</span>
-        </Button>
-      </div>
+      <EmailChip email={email} status="entered" onChange={onChangeEmail} disabled={isBusy} />
 
       <FormField label={t('auth.password')} error={errors.password?.message} required>
         <Input

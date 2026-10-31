@@ -15,3 +15,4 @@ export * from './GoogleMethodCard';
 export * from './UpcomingMethodsCard';
 export * from './MethodIcon';
 export * from './DevPreviewMethods';
+export * from './EmailChip';

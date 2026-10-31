@@ -1,41 +1,50 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { authPath, marketingOrigin } from '@/shared/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Checkbox, FormField, Input, Icon, TextLink } from '@/shared/ui';
+import { Button, Checkbox, FormField, Input, Icon, IconButton, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { createSignupDetailsSchema, type SignupDetailsValues } from '../model/signupValidation';
+import { createSignupDetailsSchema, type SignupDetailsValues, type SignupDraft } from '../model/signupValidation';
+import { EmailChip } from './EmailChip';
 
 interface SignupDetailsStepProps {
+  /** Correo verificado; vacío cuando el servidor lo verificó con Google y aún no lo entrega al front. */
   email: string;
   isSubmitting: boolean;
+  /** Lo que ya se había escrito, para no perderlo al volver a corregir el correo. */
+  initialDraft?: SignupDraft;
   onSubmit: (values: SignupDetailsValues) => void | Promise<void>;
-  /** Vuelve al paso 1 para corregir el correo (hay que verificarlo otra vez). */
-  onChangeEmail: () => void;
+  /** Vuelve al paso 1 para corregir el correo (hay que verificarlo otra vez) y entrega lo escrito. */
+  onChangeEmail: (draft: SignupDraft) => void;
 }
 
-export const SignupDetailsStep = ({ email, isSubmitting, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
+export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
   const { t } = useTranslation();
+  const [showPassword, setShowPassword] = useState(false);
   const schema = useMemo(() => createSignupDetailsSchema(t), [t]);
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<SignupDetailsValues>({
     resolver: zodResolver(schema),
-    // Los términos nunca vienen preseleccionados.
-    defaultValues: { fullName: '', businessName: '', password: '', acceptTerms: false },
+    // Los términos nunca vienen preseleccionados y la contraseña nunca se conserva fuera del formulario.
+    defaultValues: { fullName: initialDraft?.fullName ?? '', businessName: initialDraft?.businessName ?? '', password: '', acceptTerms: false },
   });
   const legalBase = marketingOrigin();
+  const passwordLabel = showPassword ? t('auth.hidePassword') : t('auth.showPassword');
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2">
-        <span className="text-sm font-medium text-[var(--color-text)] break-all">{email}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={onChangeEmail} disabled={isSubmitting}>
-          {t('auth.signup.changeEmail')}
-        </Button>
-      </div>
+      {email !== '' && (
+        <EmailChip
+          email={email}
+          status="verified"
+          disabled={isSubmitting}
+          onChange={() => onChangeEmail({ fullName: getValues('fullName'), businessName: getValues('businessName') })}
+        />
+      )}
 
       <FormField label={t('auth.name')} error={errors.fullName?.message} required>
         <Input {...register('fullName')} type="text" placeholder={t('auth.fullNamePlaceholder')} autoComplete="name" />
@@ -55,10 +64,27 @@ export const SignupDetailsStep = ({ email, isSubmitting, onSubmit, onChangeEmail
           </span>
         }
       >
-        <Input {...register('password')} type="password" autoComplete="new-password" />
+        <Input
+          {...register('password')}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          endIcon={
+            <IconButton
+              variant="ghost"
+              onClick={() => setShowPassword(!showPassword)}
+              className="pointer-events-auto"
+              aria-label={passwordLabel}
+              title={passwordLabel}
+              aria-pressed={showPassword}
+              disabled={isSubmitting}
+            >
+              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
+            </IconButton>
+          }
+        />
       </FormField>
 
-      {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012) */}
+      {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012); el texto lo aporta el equipo legal. */}
       <div role="note" className="rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-3 space-y-1">
         <p className="flex items-center gap-2 text-xs font-bold text-[var(--color-text)]">
           <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-[var(--color-primary)]" />

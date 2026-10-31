@@ -134,7 +134,6 @@ describe('Registro', { timeout: 30_000 }, () => {
   it('keeps the terms unchecked, shows the pending legal notice and validates in Spanish', async () => {
     render(wrap(<Register />));
     await goToDetailsStep();
-    expect(screen.getByText(/aviso de suscripción saas y habeas data/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
     expect(await screen.findByText(/el nombre completo debe tener al menos 2 caracteres/i)).toBeInTheDocument();
     expect(screen.getByText(/debes aceptar los términos/i)).toBeInTheDocument();

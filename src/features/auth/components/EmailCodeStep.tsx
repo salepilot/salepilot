@@ -16,12 +16,14 @@ interface EmailCodeStepProps {
   resendCooldownSeconds?: number | undefined;
   /** Texto propio del paso; por defecto, el del registro y el acceso. */
   message?: string;
+  /** Aviso corto bajo el código (por ejemplo, cuándo vence). */
+  hint?: string;
   onVerify: (code: string) => void | Promise<void>;
   onResend: () => void | Promise<void>;
   onChangeEmail: () => void;
 }
 
-export const EmailCodeStep = ({ email, message, isVerifying, isResending = false, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
+export const EmailCodeStep = ({ email, message, hint, isVerifying, isResending = false, hasError, errorId, resendCooldownSeconds, onVerify, onResend, onChangeEmail }: EmailCodeStepProps) => {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
   const isBusy = isVerifying || isResending;
@@ -46,6 +48,7 @@ export const EmailCodeStep = ({ email, message, isVerifying, isResending = false
         invalid={hasError}
         describedBy={hasError ? errorId : undefined}
       />
+      {hint && <p className="text-xs text-center text-[var(--color-text-muted)]">{hint}</p>}
       {isMockingEnabled && (
         <p className="text-xs text-center text-[var(--color-text-muted)]">{t('auth.signup.mockCodeHint')}</p>
       )}

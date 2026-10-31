@@ -12,11 +12,12 @@ import { AUTH_EVENTS, SIGNUP_STEP_TEXT } from '../model/auth.constants';
 import { toSessionUser } from '../model/sessionUser';
 import { isGoogleSignupResume } from '../model/signupResume';
 import { describeAccessError } from '../model/accessErrors';
-import type { SignupDetailsValues, SignupEmailValues } from '../model/signupValidation';
+import type { SignupDetailsValues, SignupDraft, SignupEmailValues } from '../model/signupValidation';
 
 const SIGNUP_ACTION = 'signup';
 const ERROR_ID = 'signup-error';
 const TOTAL_STEPS = 3;
+const EMPTY_DRAFT: SignupDraft = { fullName: '', businessName: '' };
 
 /** Pasos del registro. El correo vive solo en memoria; nunca se guarda en el navegador. */
 type SignupState = { step: 'email'; email: string } | { step: 'code'; email: string } | { step: 'details'; email: string };
@@ -31,16 +32,21 @@ export const Register = () => {
   // Tras «Continuar con Google» con una cuenta nueva, el servidor ya verificó la identidad: se salta al paso 3.
   const [state, setState] = useState<SignupState>(() => ({ step: isGoogleSignupResume(location.state) ? 'details' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const [isGoogleBusy, setIsGoogleBusy] = useState(false);
+  // Lo escrito en el paso 3 se conserva en memoria si la persona vuelve a corregir el correo.
+  const [draft, setDraft] = useState<SignupDraft>(EMPTY_DRAFT);
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  const startedFromEmail = useRef(state.step === 'email');
 
   const requestCode = useRequestSignupCodeMutation();
   const verifyCode = useVerifySignupCodeMutation();
   const completeSignup = useCompleteSignupMutation();
 
+  // Volver de Google ya en el paso 3 no es un registro que empiece: no se cuenta como inicio.
   useEffect(() => {
-    analytics.track(AUTH_EVENTS.signupStarted);
+    if (startedFromEmail.current) analytics.track(AUTH_EVENTS.signupStarted);
   }, []);
 
   // Foco al <h1> al cambiar de paso (WCAG 2.2).
@@ -50,6 +56,7 @@ export const Register = () => {
 
   const fail = (err: unknown) => {
     const view = describeAccessError(err, t);
+    setNotice(null);
     setError(view.message);
     setCooldown(view.retryAfterSeconds);
     if (view.restart) setState({ step: 'email', email: state.email });
@@ -57,6 +64,7 @@ export const Register = () => {
 
   const sendCode = async (email: string): Promise<boolean> => {
     setError(null);
+    setNotice(null);
     // Captcha invisible (WCAG 2.2 · 3.3.8): sin token válido no se pide el código.
     const captcha = await executeInvisibleCaptcha(SIGNUP_ACTION);
     if (!captcha.success || !captcha.token) {
@@ -80,12 +88,17 @@ export const Register = () => {
 
   const handleVerify = async (code: string) => {
     setError(null);
+    setNotice(null);
     try {
       await verifyCode.mutateAsync({ email: state.email, code });
       setState({ step: 'details', email: state.email });
     } catch (err: unknown) {
       fail(err);
     }
+  };
+
+  const handleResend = async () => {
+    if (await sendCode(state.email)) setNotice(t('auth.signup.resent'));
   };
 
   const handleComplete = async (values: SignupDetailsValues) => {
@@ -104,6 +117,13 @@ export const Register = () => {
     } catch (err: unknown) {
       fail(err);
     }
+  };
+
+  const changeEmail = (nextDraft?: SignupDraft) => {
+    setError(null);
+    setNotice(null);
+    if (nextDraft) setDraft(nextDraft);
+    setState({ step: 'email', email: state.email });
   };
 
   const stepText = SIGNUP_STEP_TEXT[state.step];
@@ -128,6 +148,13 @@ export const Register = () => {
           </div>
         )}
 
+        {notice && !error && (
+          <p role="status" className="flex items-center gap-2 rounded-xl bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success-text)]">
+            <Icon name="CircleCheck" className="w-4 h-4 shrink-0" />
+            <span>{notice}</span>
+          </p>
+        )}
+
         {state.step === 'email' && (
           <SignupEmailStep
             initialEmail={state.email}
@@ -146,14 +173,10 @@ export const Register = () => {
             hasError={error !== null}
             errorId={ERROR_ID}
             resendCooldownSeconds={cooldown}
+            hint={t('auth.signup.codeExpires')}
             onVerify={handleVerify}
-            onResend={async () => {
-              await sendCode(state.email);
-            }}
-            onChangeEmail={() => {
-              setError(null);
-              setState({ step: 'email', email: state.email });
-            }}
+            onResend={handleResend}
+            onChangeEmail={() => changeEmail()}
           />
         )}
 
@@ -161,11 +184,9 @@ export const Register = () => {
           <SignupDetailsStep
             email={state.email}
             isSubmitting={completeSignup.isPending}
+            initialDraft={draft}
             onSubmit={handleComplete}
-            onChangeEmail={() => {
-              setError(null);
-              setState({ step: 'email', email: state.email });
-            }}
+            onChangeEmail={changeEmail}
           />
         )}
 

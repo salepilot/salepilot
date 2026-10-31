@@ -33,3 +33,6 @@ export const createSignupDetailsSchema = (t: Translate) =>
   });
 
 export type SignupDetailsValues = z.infer<ReturnType<typeof createSignupDetailsSchema>>;
+
+/** Lo que se conserva al volver a corregir el correo; la contraseña y los términos nunca se guardan. */
+export type SignupDraft = Pick<SignupDetailsValues, 'fullName' | 'businessName'>;
