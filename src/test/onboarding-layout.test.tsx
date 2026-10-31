@@ -31,7 +31,7 @@ vi.mock('@/app/providers/AppContext', () => ({
 }));
 
 vi.mock('@/shared/theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light', setThemeMode: vi.fn() }),
+  useTheme: () => ({ themeMode: 'auto', resolvedTheme: 'light', setThemeMode: vi.fn() }),
 }));
 
 vi.mock('@/app/hooks/useRouteFocusAndTitle', () => ({
@@ -62,7 +62,6 @@ vi.mock('@/features/onboarding', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/features/onboarding')>();
   return {
     ...original,
-    SetupProgressBanner: () => null,
   };
 });
 

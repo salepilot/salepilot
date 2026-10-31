@@ -8,7 +8,6 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { SessionProvider } from '@/shared/session';
 import type { UserRole } from '@/shared/entitlements';
-import { SetupProgressBanner } from '@/features/onboarding/components/SetupProgressBanner';
 import { SetupGuideMenuLink } from '@/features/onboarding/components/SetupGuideMenuLink';
 
 const user = (role: UserRole) => ({ id: 'usr_1', email: 'laura@ejemplo.co', fullName: 'Laura Gómez', role, tenantId: 'ten_1' });
@@ -18,7 +17,6 @@ const wrap = (path: string, role: UserRole = 'owner') => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <SessionProvider user={user(role)} isAuthenticated logout={async () => undefined}>
         <MemoryRouter initialEntries={[path]}>
-          <SetupProgressBanner />
           <SetupGuideMenuLink className="menu-link" onNavigate={() => undefined} />
         </MemoryRouter>
       </SessionProvider>
@@ -32,15 +30,6 @@ const progress = (completed: boolean[]) =>
 describe('Guía de configuración en el panel', { timeout: 30_000 }, () => {
   afterEach(() => cleanup());
 
-  it('reminds the owner of the server progress and links back to the guide', async () => {
-    server.use(http.get('/api/v1/onboarding/progress', () => progress([true, true, false, false, false, false])));
-    render(wrap('/orders'));
-    const banner = await screen.findByRole('complementary', { name: /guía de configuración/i });
-    expect(banner).toHaveTextContent(/termina de configurar tu tienda/i);
-    expect(banner).toHaveTextContent('2 de 6 completados');
-    expect(screen.getByRole('link', { name: /continuar configuración/i })).toHaveAttribute('href', '/onboarding');
-  });
-
   it('adds the guide to the menus with the count', async () => {
     server.use(http.get('/api/v1/onboarding/progress', () => progress([true, false, false])));
     render(wrap('/orders'));
@@ -53,7 +42,6 @@ describe('Guía de configuración en el panel', { timeout: 30_000 }, () => {
     server.use(http.get('/api/v1/onboarding/progress', () => progress([true, false, false])));
     render(wrap('/onboarding'));
     await screen.findByRole('link', { name: /guía de configuración/i });
-    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it('disappears once the server says every step is done', async () => {
@@ -61,7 +49,6 @@ describe('Guía de configuración en el panel', { timeout: 30_000 }, () => {
     server.use(http.get('/api/v1/onboarding/progress', () => { calls += 1; return progress([true, true, true]); }));
     render(wrap('/orders'));
     await waitFor(() => expect(calls).toBeGreaterThan(0));
-    expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.queryByRole('link', { name: /guía de configuración/i })).toBeNull();
   });
 
@@ -71,7 +58,7 @@ describe('Guía de configuración en el panel', { timeout: 30_000 }, () => {
     render(wrap('/orders', 'agent'));
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(calls).toBe(0);
-    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('link', { name: /guía de configuración/i })).toBeNull();
   });
 
   it('stays quiet and never invents progress when the server fails', async () => {
@@ -79,7 +66,6 @@ describe('Guía de configuración en el panel', { timeout: 30_000 }, () => {
     server.use(http.get('/api/v1/onboarding/progress', () => { calls += 1; return HttpResponse.json({ code: 'server_error', message: 'x', requestId: 'r' }, { status: 500 }); }));
     render(wrap('/orders'));
     await waitFor(() => expect(calls).toBeGreaterThan(0));
-    expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.queryByRole('link', { name: /guía de configuración/i })).toBeNull();
   });
 });

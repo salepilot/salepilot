@@ -1,10 +1,24 @@
 import { env } from '@/shared/config/env';
 import { AUTH_ROUTE } from '@/shared/navigation';
 
+export interface MaintenanceWindow {
+  /** El servicio está en mantenimiento ahora: se muestra la página completa. */
+  active?: boolean;
+  /** Hay una ventana programada y toca avisarla en la barra superior. */
+  notice?: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  /** Texto que decide el servidor; si falta, se usa el genérico del catálogo. */
+  message?: string;
+  /** Página de estado externa. */
+  statusUrl?: string;
+}
+
 export interface SurfaceConfig {
   panelHosts: string[];
   marketingHosts: string[];
   storeHostPatterns: string[];
+  maintenance?: MaintenanceWindow;
 }
 
 const PUBLIC = env.VITE_PUBLIC_DOMAIN;

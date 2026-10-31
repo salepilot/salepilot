@@ -6,6 +6,7 @@ export * from './MaskedValue';
 export * from './MoneyText';
 export * from './SmartLink';
 export * from './AlertBanner';
+export * from './NoticeBar';
 export * from './SubscriptionStatusChip';
 export * from './StatCard';
 export * from './UsageMeter';

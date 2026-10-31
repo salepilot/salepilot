@@ -12,6 +12,8 @@ export interface SheetProps {
   title?: React.ReactNode;
   children: React.ReactNode;
   position?: 'bottom' | 'right';
+  /** Se pinta al pie, fuera del área con scroll. */
+  footer?: React.ReactNode;
   /** Nombre accesible del diálogo cuando el título visual no basta. */
   ariaLabel?: string;
 }
@@ -23,6 +25,7 @@ export const Sheet: React.FC<SheetProps> = ({
   children,
   position = 'bottom',
   ariaLabel,
+  footer,
 }) => {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -86,6 +89,7 @@ export const Sheet: React.FC<SheetProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto scroll-thin p-5">{children}</div>
+        {footer && <div className="shrink-0">{footer}</div>}
       </div>
     </dialog>
   );

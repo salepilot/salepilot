@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui';
 import { BookingQuoteSummary } from '@/shared/ui/commerce/molecules/BookingQuoteSummary';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
 import { useTranslation } from '@/shared/i18n';
 import { todayKey } from '@/shared/commerce/bookingTime';
+import { DS_LAYERS } from '../designSystemShowcase.constants';
+import { DsBlock } from './DsBlock';
 import { DS_SAMPLE_BOOKING_QUOTE, buildSampleBookingSlots } from './bookingSamples.constants';
 
 /** Selector de horarios y resumen de cobro de una reserva, con los componentes reales y horarios de muestra. */
@@ -13,12 +14,7 @@ export const DesignSystemBookingSamples: React.FC = () => {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('designSystem.bookingSamples.title')}</CardTitle>
-        <CardDescription>{t('designSystem.bookingSamples.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <DsBlock title={t('designSystem.bookingSamples.title')} description={t('designSystem.bookingSamples.description')} layers={[DS_LAYERS.molecule, DS_LAYERS.organism]}>
         <BookingSlotPicker
           slots={buildSampleBookingSlots(weekStart)}
           value={selected}
@@ -28,7 +24,6 @@ export const DesignSystemBookingSamples: React.FC = () => {
           canGoBack={weekStart > todayKey()}
         />
         <BookingQuoteSummary {...DS_SAMPLE_BOOKING_QUOTE} />
-      </CardContent>
-    </Card>
+    </DsBlock>
   );
 };

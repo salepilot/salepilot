@@ -1,0 +1,100 @@
+import React, { useState } from 'react';
+import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
+import { AssistantLauncher } from '@/shared/ui/commerce/organisms/AssistantLauncher';
+import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
+import { CategoryMenu } from '@/shared/ui/commerce/organisms/CategoryMenu';
+import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
+import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
+import { StoreUnavailableState } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
+import { StoreLogo } from '@/shared/ui/commerce/atoms';
+import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
+import { useTranslation } from '@/shared/i18n';
+import { DS_COMPONENT_TITLES, DS_LAYERS, DS_SAMPLE } from '../../../designSystemShowcase.constants';
+import {
+  DS_SAMPLE_ACTIVE_CATEGORY,
+  DS_SAMPLE_CART_COUNT,
+  DS_SAMPLE_CATEGORIES,
+  DS_SAMPLE_STORE_CONFIG,
+} from '../../storeSamples.constants';
+import { DsBlock, DsGroup, DsSample } from '../../DsBlock';
+
+/** Lo que rodea a toda la tienda: cabecera, menú, búsqueda, pie, aviso legal, asistente y tienda no disponible. */
+export const StoreShellGroup: React.FC = () => {
+  const { t } = useTranslation();
+  const [activeCategory, setActiveCategory] = useState(DS_SAMPLE_ACTIVE_CATEGORY);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [lastSearch, setLastSearch] = useState('');
+
+  return (
+    <DsGroup id="store-shell" title={t('designSystem.store.shell.title')} description={t('designSystem.store.shell.description')}>
+      <DsBlock
+        title={t('designSystem.storeSamples.headerTitle')}
+        description={t('designSystem.storeSamples.headerDescription')}
+        layers={[DS_LAYERS.organism]}
+      >
+        <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+          <StoreHeader
+            businessName={DS_SAMPLE_STORE_CONFIG.businessName}
+            logoFallbackLabel={DS_SAMPLE_STORE_CONFIG.businessName}
+            cartCount={DS_SAMPLE_CART_COUNT}
+            categories={DS_SAMPLE_CATEGORIES}
+            activeCategory={activeCategory}
+            shippingNotice={DS_SAMPLE_STORE_CONFIG.policies.shipping}
+            shippingRegionLabel={t('designSystem.storeSamples.shippingRegion')}
+            onHome={() => undefined}
+            onOpenSearch={() => undefined}
+            onSearch={() => undefined}
+            onCart={() => undefined}
+            onSelectCategory={setActiveCategory}
+          />
+        </div>
+        <DsSample title={t('designSystem.storeSamples.menuHorizontal')}>
+          <CategoryMenu categories={DS_SAMPLE_CATEGORIES} activeCategory={activeCategory} onSelect={setActiveCategory} />
+        </DsSample>
+        <DsSample title={t('designSystem.storeSamples.menuVertical')}>
+          <div className="max-w-xs">
+            <CategoryMenu categories={DS_SAMPLE_CATEGORIES} activeCategory={activeCategory} onSelect={setActiveCategory} orientation="vertical" />
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.store.shell.identity')} description={t('designSystem.store.shell.identityDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
+        <DsSample title={DS_COMPONENT_TITLES.logoOnly} description={t('designSystem.commerce.storeLogoNote')}>
+          <StoreLogo businessName={DS_SAMPLE.businessName} fallbackLabel={DS_SAMPLE.fallbackLabel} />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.searchBox')}>
+          <div className="max-w-md">
+            <SearchBox onSearch={setLastSearch} placeholder={t('designSystem.samples.commerce.searchPlaceholder')} />
+          </div>
+          {lastSearch && <p className="text-xs text-[var(--color-text-muted)]">{t('designSystem.samples.commerce.searchResult', { query: lastSearch })}</p>}
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock
+        title={t('designSystem.storeSamples.footerTitle')}
+        description={t('designSystem.storeSamples.footerDescription')}
+        layers={[DS_LAYERS.organism]}
+      >
+        <LegalNotice />
+        <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+          <StoreFooter />
+        </div>
+      </DsBlock>
+
+      <DsBlock
+        title={t('designSystem.storeSamples.assistantTitle')}
+        description={t('designSystem.storeSamples.assistantDescription')}
+        layers={[DS_LAYERS.organism]}
+      >
+        <AssistantLauncher isOpen={assistantOpen} onClick={() => setAssistantOpen((open) => !open)} />
+        <AssistantPanel isOpen={assistantOpen} onClose={() => setAssistantOpen(false)}>
+          <p className="p-4 text-sm text-[var(--color-text-muted)]">{t('designSystem.storeSamples.assistantBody')}</p>
+        </AssistantPanel>
+      </DsBlock>
+
+      <DsBlock title={DS_COMPONENT_TITLES.unavailable} description={t('designSystem.commerce.unavailableDescription')} layers={[DS_LAYERS.organism]}>
+        <StoreUnavailableState variant="inline" headingLevel="h2" />
+      </DsBlock>
+    </DsGroup>
+  );
+};

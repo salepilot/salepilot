@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { QueryProvider } from '@/shared/api';
 import { AppProvider } from './AppContext';
+import { MaintenanceProvider } from './MaintenanceContext';
+import type { MaintenanceWindow } from '../surface';
 import { ThemeProvider, type ResolvedTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 import { AuthProvider, useAuth } from '@/features/auth';
@@ -90,6 +92,8 @@ interface AppProvidersProps {
   forcedTheme?: ResolvedTheme;
   /** Se muestra mientras se restaura la sesión cuando la ruta ya tiene forma conocida. */
   restoringFallback?: React.ReactNode;
+  /** Ventana de mantenimiento publicada por el servidor. */
+  maintenance?: MaintenanceWindow;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({
@@ -97,36 +101,40 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   restoreSession = true,
   forcedTheme,
   restoringFallback,
+  maintenance,
 }) => {
   return (
     <ErrorBoundary>
-      <QueryProvider>
-        <AppProvider>
-          <ThemeProvider {...(forcedTheme ? { forcedTheme } : {})}>
-            <ToastProvider>
-              <RealtimeProvider>
-                <RealtimeSyncBridge>
-                  <AuthProvider
-                    restoreSession={restoreSession}
-                    {...(restoringFallback ? { restoringFallback } : {})}
-                  >
-                    <RealtimeSessionBridge>
-                      <SubscriptionBridge>
-                        <SessionBridge>
-                          <EntitlementsBridge>{children}</EntitlementsBridge>
-                        </SessionBridge>
-                      </SubscriptionBridge>
-                    </RealtimeSessionBridge>
-                  </AuthProvider>
-                </RealtimeSyncBridge>
-              </RealtimeProvider>
-            </ToastProvider>
-          </ThemeProvider>
-        </AppProvider>
-      </QueryProvider>
+      <MaintenanceProvider value={maintenance ?? null}>
+        <QueryProvider>
+          <AppProvider>
+            <ThemeProvider {...(forcedTheme ? { forcedTheme } : {})}>
+              <ToastProvider>
+                <RealtimeProvider>
+                  <RealtimeSyncBridge>
+                    <AuthProvider
+                      restoreSession={restoreSession}
+                      {...(restoringFallback ? { restoringFallback } : {})}
+                    >
+                      <RealtimeSessionBridge>
+                        <SubscriptionBridge>
+                          <SessionBridge>
+                            <EntitlementsBridge>{children}</EntitlementsBridge>
+                          </SessionBridge>
+                        </SubscriptionBridge>
+                      </RealtimeSessionBridge>
+                    </AuthProvider>
+                  </RealtimeSyncBridge>
+                </RealtimeProvider>
+              </ToastProvider>
+            </ThemeProvider>
+          </AppProvider>
+        </QueryProvider>
+      </MaintenanceProvider>
     </ErrorBoundary>
   );
 };
 
 export * from './AppContext';
+export * from './MaintenanceContext';
 export * from '@/shared/theme';

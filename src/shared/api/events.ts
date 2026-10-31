@@ -19,6 +19,7 @@ export interface ApiGlobalEvents {
   forbidden: { message?: string; requestId?: string; path?: string };
   rate_limited: { retryAfterSeconds: number; message?: string };
   server_error: { status: number; message: string; requestId: string };
+  maintenance: { requestId?: string; retryAfterSeconds?: number };
   subscription_updated: { state: string };
   payment_required: PaymentRequiredDetails;
 }

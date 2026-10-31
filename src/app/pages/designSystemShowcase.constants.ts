@@ -1,16 +1,83 @@
 import type { Cart } from '@/shared/commerce/types';
+import type { IconName } from '@/shared/ui/atoms/Icon';
 import type { OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
 import { mapToMoney } from '@/shared/commerce/mappers';
 
 /** Datos de ejemplo y nombres técnicos de la página del Design System (no son copy de producto). */
 
-export const DS_TAB_IDS = {
-  atoms: 'atoms',
-  molecules: 'molecules',
-  commerce: 'commerce',
-  organisms: 'organisms',
+/** Secciones del catálogo, ordenadas por lo que la gente quiere resolver (no por capa de Atomic Design). */
+export const DS_SECTION_IDS = {
+  foundations: 'foundations',
+  actions: 'actions',
+  data: 'data',
+  navigation: 'navigation',
+  feedback: 'feedback',
+  store: 'store',
   inventory: 'inventory',
 } as const;
+
+export type DsSectionId = (typeof DS_SECTION_IDS)[keyof typeof DS_SECTION_IDS];
+
+export const DS_SECTIONS: readonly { id: DsSectionId; icon: IconName }[] = [
+  { id: DS_SECTION_IDS.foundations, icon: 'Layers' },
+  { id: DS_SECTION_IDS.actions, icon: 'MousePointerClick' },
+  { id: DS_SECTION_IDS.data, icon: 'Table2' },
+  { id: DS_SECTION_IDS.navigation, icon: 'Navigation' },
+  { id: DS_SECTION_IDS.feedback, icon: 'BellRing' },
+  { id: DS_SECTION_IDS.store, icon: 'ShoppingBag' },
+  { id: DS_SECTION_IDS.inventory, icon: 'ClipboardList' },
+];
+
+export const DS_DEFAULT_SECTION: DsSectionId = DS_SECTION_IDS.foundations;
+
+/** Capa de Atomic Design: se muestra como badge en cada bloque. */
+export const DS_LAYERS = {
+  atom: 'atom',
+  molecule: 'molecule',
+  organism: 'organism',
+  template: 'template',
+} as const;
+
+export type DsLayer = (typeof DS_LAYERS)[keyof typeof DS_LAYERS];
+
+/** Sección del catálogo donde se muestra cada componente fuera de la tienda; el resto se muestra en «Tienda». */
+const DS_NON_STORE_SECTION: Record<string, DsSectionId> = {
+  BrandLogo: DS_SECTION_IDS.foundations,
+  BrandIcons: DS_SECTION_IDS.foundations,
+  SegmentedControl: DS_SECTION_IDS.actions,
+  Chip: DS_SECTION_IDS.actions,
+  ColorInput: DS_SECTION_IDS.actions,
+  TextLink: DS_SECTION_IDS.actions,
+  LinkButton: DS_SECTION_IDS.actions,
+  SmartLink: DS_SECTION_IDS.actions,
+  CardButton: DS_SECTION_IDS.data,
+  IconTile: DS_SECTION_IDS.data,
+  ListRowButton: DS_SECTION_IDS.data,
+  MoneyText: DS_SECTION_IDS.data,
+  Table: DS_SECTION_IDS.data,
+  SafeHtml: DS_SECTION_IDS.data,
+  MaskedValue: DS_SECTION_IDS.data,
+  BackButton: DS_SECTION_IDS.navigation,
+  DetailHeader: DS_SECTION_IDS.navigation,
+  PageHeader: DS_SECTION_IDS.navigation,
+  ListToolbar: DS_SECTION_IDS.navigation,
+  ViewModeToggle: DS_SECTION_IDS.navigation,
+  SectionHeader: DS_SECTION_IDS.navigation,
+  AlertBanner: DS_SECTION_IDS.feedback,
+  EmptyState: DS_SECTION_IDS.feedback,
+  SubscriptionStatusChip: DS_SECTION_IDS.feedback,
+  Toast: DS_SECTION_IDS.feedback,
+  PlanGateModal: DS_SECTION_IDS.feedback,
+  PaymentCheckoutModal: DS_SECTION_IDS.feedback,
+  TrialStatus: DS_SECTION_IDS.feedback,
+  TrialManagerBanner: DS_SECTION_IDS.feedback,
+  UnsavedChangesGuard: DS_SECTION_IDS.feedback,
+};
+
+export const getComponentSection = (name: string): DsSectionId => DS_NON_STORE_SECTION[name] ?? DS_SECTION_IDS.store;
+
+export const isDsSectionId = (value: string | null): value is DsSectionId =>
+  DS_SECTIONS.some((section) => section.id === value);
 
 /** Anchos del banco de pruebas: los mismos 6 puntos de verificación de `CLAUDE.md`. */
 export const DS_PREVIEW_WIDTHS = [360, 640, 768, 1024, 1280, 1536] as const;
@@ -18,7 +85,7 @@ export const DS_PREVIEW_FULL = 'full' as const;
 export const DS_LAB_STATE = { normal: 'normal', disabled: 'disabled' } as const;
 
 /** Parámetros de la vista previa. */
-export const DS_PREVIEW_PARAMS = { tab: 'tab', disabled: 'disabled' } as const;
+export const DS_PREVIEW_PARAMS = { section: 'section', disabled: 'disabled' } as const;
 
 export const DS_AVATAR_NAMES = ['Carlos Mendoza', 'Ana María', 'Tienda Colombia', 'Julián Pérez'] as const;
 
@@ -47,6 +114,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'PolicyHighlight', layer: 'Molécula', usedIn: 'Inicio y ficha (políticas)', status: 'En uso' },
   { name: 'ProductSpecifications', layer: 'Molécula', usedIn: 'Ficha (especificaciones)', status: 'En uso' },
   { name: 'AlertBanner', layer: 'Molécula', usedIn: 'Carrito (conflictos de stock y precio)', status: 'En uso' },
+  { name: 'NoticeBar', layer: 'Molécula', usedIn: 'Barra superior del panel (estado, conexión y mantenimiento)', status: 'En uso' },
   { name: 'EmptyState', layer: 'Molécula', usedIn: 'Carrito vacío', status: 'En uso' },
   { name: 'CardButton', layer: 'Átomo', usedIn: 'Centro de ayuda (temas) y CategoryCard', status: 'En uso' },
   { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },
@@ -74,7 +142,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'Toast', layer: 'Organismo', usedIn: 'Avisos del panel (useToast)', status: 'En uso' },
   { name: 'PlanGateModal', layer: 'Organismo', usedIn: 'Canales (cupo agotado)', status: 'En uso' },
   { name: 'PaymentCheckoutModal', layer: 'Organismo', usedIn: 'Facturación (cambio de plan)', status: 'En uso' },
-  { name: 'TrialStatus', layer: 'Organismo', usedIn: 'Layout y barra lateral', status: 'En uso' },
+  { name: 'TrialStatus', layer: 'Organismo', usedIn: 'Pie de la barra lateral y de la hoja «Más»', status: 'En uso' },
   { name: 'TrialManagerBanner', layer: 'Organismo', usedIn: 'Layout del panel', status: 'En uso' },
   { name: 'JsonLd', layer: 'Átomo', usedIn: 'Ficha de producto (datos estructurados)', status: 'En uso' },
   { name: 'SearchBox', layer: 'Molécula', usedIn: 'Compuesto dentro de StoreHeader', status: 'En uso' },
@@ -122,6 +190,10 @@ export const DS_COMPONENT_TITLES = {
   catalogListing: 'CatalogListingLayout',
   miniCart: 'MiniCartDrawer',
   unavailable: 'StoreUnavailableState',
+  checkoutLayout: 'CheckoutLayout',
+  cartOnly: 'CartIndicator',
+  categoryOnly: 'CategoryCard',
+  logoOnly: 'StoreLogo',
 } as const;
 
 export const DS_SELECT_OPTIONS: { value: string; label: string }[] = [

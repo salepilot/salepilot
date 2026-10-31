@@ -169,7 +169,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
 
   const StatusProbe = () => <p data-testid="plan-status">{useSubscription().status}</p>;
 
-  it('does not repeat the running trial in the top strip (it lives in the sidebar and the pill)', async () => {
+  it('does not repeat the running trial in the top strip (it lives in the navigation footer)', async () => {
     renderTrial(2, <TrialBanner />);
     await waitFor(() => expect(screen.getByTestId('plan-status')).toHaveTextContent('trialing'));
     expect(screen.queryByText(/prueba gratuita/i)).toBeNull();
@@ -178,7 +178,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
 
   it('shows the trial card with days, end date and the plan button for the owner', async () => {
     rbac.role = 'owner';
-    renderTrial(2, <TrialStatus variant="card" />);
+    renderTrial(2, <TrialStatus />);
     expect(await screen.findByText(/quedan 2 días/i)).toBeInTheDocument();
     expect(screen.getByText(/termina el/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /elegir plan/i })).toHaveAttribute('href', '/subscription');
@@ -187,28 +187,20 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
 
   it('says it is the last day with no alarm wording', async () => {
     rbac.role = 'owner';
-    renderTrial(1, <TrialStatus variant="card" />);
+    renderTrial(1, <TrialStatus />);
     expect(await screen.findByText(/último día/i)).toBeInTheDocument();
-  });
-
-  it('shows the mobile pill as a link to the plans', async () => {
-    rbac.role = 'owner';
-    renderTrial(2, <TrialStatus variant="pill" />);
-    const pill = await screen.findByRole('link', { name: /prueba gratuita/i });
-    expect(pill).toHaveAttribute('href', '/subscription');
-    expect(pill).toHaveTextContent(/prueba · 2 d/i);
   });
 
   it('shows the state without a plan button when the role cannot manage the plan', async () => {
     rbac.role = 'agent';
-    renderTrial(2, <TrialStatus variant="card" />);
+    renderTrial(2, <TrialStatus />);
     expect(await screen.findByText(/quedan 2 días/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /elegir plan/i })).toBeNull();
   });
 
   it('keeps an icon link with the full text when the sidebar is collapsed', async () => {
     rbac.role = 'owner';
-    renderTrial(2, <TrialStatus variant="card" collapsed />);
+    renderTrial(2, <TrialStatus collapsed />);
     const link = await screen.findByRole('link', { name: /prueba gratuita.*quedan 2 días/i });
     expect(link).toHaveAttribute('href', '/subscription');
   });
@@ -225,15 +217,14 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     render(
       <Wrapper>
         <EntitlementsProvider user={user} isAuthenticated subscription={{ plan: null, isTrialActive: false, hasFeature: () => true }}>
-          <TrialStatus variant="card" collapsed />
-          <TrialStatus variant="card" />
-          <TrialStatus variant="pill" />
+          <TrialStatus collapsed />
+          <TrialStatus />
         </EntitlementsProvider>
       </Wrapper>,
     );
     const link = await screen.findByRole('link', { name: /suscripción: activo/i });
     expect(link).toHaveAttribute('href', '/subscription');
-    // El menú desplegado muestra la misma tarjeta que en la prueba; el pill del header sigue sin aparecer.
+    // El pie de navegación muestra la tarjeta; la cabecera no lleva el estado del plan.
     expect(screen.getByRole('link', { name: 'Ver plan' })).toHaveAttribute('href', '/subscription');
     expect(screen.getAllByRole('link')).toHaveLength(2);
   });
@@ -243,7 +234,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
     const { container } = render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <TrialStatus variant="card" />
+          <TrialStatus />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -270,7 +261,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
   it('lets the user minimize the trial card and remembers the preference', async () => {
     rbac.role = 'owner';
     localStorage.removeItem('salepilot.ui.trial-status.card');
-    renderTrial(2, <TrialStatus variant="card" />);
+    renderTrial(2, <TrialStatus />);
     const toggle = await screen.findByRole('button', { name: /^prueba gratuita$/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveAttribute('aria-controls', 'trial-status-card-detail');
@@ -294,7 +285,7 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
   it('starts minimized when the preference was saved earlier', async () => {
     rbac.role = 'owner';
     localStorage.setItem('salepilot.ui.trial-status.card', 'minimized');
-    renderTrial(2, <TrialStatus variant="card" />);
+    renderTrial(2, <TrialStatus />);
     const toggle = await screen.findByRole('button', { name: /prueba gratuita/i });
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
     expect(screen.getByText(/quedan 2 días/i)).not.toBeVisible();

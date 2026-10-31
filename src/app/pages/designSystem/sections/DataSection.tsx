@@ -1,0 +1,173 @@
+import React, { useState } from 'react';
+import {
+  Avatar,
+  Badge,
+  Card,
+  CardButton,
+  Icon,
+  IconTile,
+  ListRowButton,
+  MaskedValue,
+  MoneyText,
+  SafeHtml,
+  StatCard,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  UsageMeter,
+} from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { DS_AVATAR_NAMES, DS_LAYERS } from '../../designSystemShowcase.constants';
+import { DsBlock, DsSample } from '../DsBlock';
+
+const SAMPLE_PHONE = '+573001234567';
+const SAMPLE_AMOUNT = 1250000;
+
+/** Cómo se muestra información: tarjetas, insignias, cifras, tablas y datos sensibles. */
+export const DataSection: React.FC = () => {
+  const { t } = useTranslation();
+  const [cardPressed, setCardPressed] = useState(false);
+  const [rowActive, setRowActive] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      <DsBlock title={t('designSystem.atoms.cards.title')} description={t('designSystem.atoms.cards.description')} layers={[DS_LAYERS.atom]}>
+        <div className={RESPONSIVE_GRID.form}>
+          <Card>
+            <p className="text-sm font-semibold text-[var(--color-text)]">{t('designSystem.atoms.cards.passiveTitle')}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.passiveHint')}</p>
+          </Card>
+          <CardButton pressed={cardPressed} onClick={() => setCardPressed((value) => !value)}>
+            <span className="block text-sm font-semibold text-[var(--color-text)]">{t('designSystem.atoms.cards.buttonTitle')}</span>
+            <span className="block text-xs text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.buttonHint')}</span>
+          </CardButton>
+        </div>
+        <DsSample title={t('designSystem.atoms.cards.tiles')}>
+          <div className="flex flex-wrap items-center gap-3">
+            <IconTile name="Rocket" size="sm" />
+            <IconTile name="Package" size="md" />
+            <IconTile name="Store" size="lg" />
+            <IconTile name="ShieldCheck" tone="neutral" />
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.labels')} description={t('designSystem.blocks.labelsDescription')} layers={[DS_LAYERS.atom]}>
+        <DsSample title={t('designSystem.atoms.feedback.badges')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="primary">{t('designSystem.atoms.feedback.badgePrimary')}</Badge>
+            <Badge variant="success">{t('designSystem.atoms.feedback.badgeSuccess')}</Badge>
+            <Badge variant="warning">{t('designSystem.atoms.feedback.badgeWarning')}</Badge>
+            <Badge variant="danger">{t('designSystem.atoms.feedback.badgeDanger')}</Badge>
+            <Badge variant="info">{t('designSystem.atoms.feedback.badgeInfo')}</Badge>
+            <Badge variant="neutral">{t('designSystem.atoms.feedback.badgeNeutral')}</Badge>
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.atoms.feedback.avatars')}>
+          <div className="flex items-center gap-3">
+            <Avatar name={DS_AVATAR_NAMES[0]} size="sm" />
+            <Avatar name={DS_AVATAR_NAMES[1]} size="md" />
+            <Avatar name={DS_AVATAR_NAMES[2]} size="lg" />
+            <Avatar name={DS_AVATAR_NAMES[3]} size="xl" />
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.metrics')} description={t('designSystem.blocks.metricsDescription')} layers={[DS_LAYERS.molecule]}>
+        <DsSample title={t('designSystem.molecules.statCard')} description={t('designSystem.molecules.statCardDescription')}>
+          <div className={RESPONSIVE_GRID.metrics}>
+            <StatCard
+              layout="showcase"
+              tone="success"
+              icon={<Icon name="TrendingUp" size={20} />}
+              value={t('designSystem.molecules.statCardValue')}
+              label={t('designSystem.molecules.statCardLabel')}
+              description={t('designSystem.molecules.statCardDescription')}
+            />
+            <StatCard
+              layout="inline"
+              tone="primary"
+              icon={<Icon name="Clock" size={20} />}
+              value={t('designSystem.molecules.statCardInlineValue')}
+              label={t('dashboard.metrics.avgResponseTime')}
+              trend={{ value: t('designSystem.molecules.statCardTrendValue'), direction: 'down', sentiment: 'good', caption: t('dashboard.variation.vsPrevious') }}
+            />
+            <StatCard
+              layout="centered"
+              tone="warning"
+              icon={<Icon name="Calculator" size={20} />}
+              value={t('designSystem.molecules.statCardCenteredValue')}
+              label={t('marketing.calcExtraOrdersLabel')}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.usageMeter')} description={t('designSystem.molecules.usageMeterDescription')}>
+          <div className="max-w-xs">
+            <UsageMeter
+              label={t('designSystem.molecules.usageMeterLabel')}
+              used={125}
+              limit={500}
+              unit={t('designSystem.molecules.usageMeterUnit')}
+              percentage={25}
+              remaining={375}
+              tone="ok"
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.samples.molecules.moneyText')} description={t('designSystem.samples.molecules.moneyTextDescription')}>
+          <div className="flex flex-wrap items-baseline gap-6">
+            <MoneyText amount={SAMPLE_AMOUNT} mode="exact" size="lg" />
+            <MoneyText amount={SAMPLE_AMOUNT} mode="compact" size="lg" />
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.tables')} description={t('designSystem.blocks.tablesDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
+        <DsSample title={t('designSystem.samples.atoms.table')}>
+          <Table density="compact">
+            <caption className="sr-only">{t('designSystem.samples.atoms.tableCaption')}</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('designSystem.samples.atoms.tableName')}</TableHead>
+                <TableHead>{t('designSystem.samples.atoms.tableChannel')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell className="font-semibold">{t('designSystem.samples.atoms.tableRowOneName')}</TableCell>
+                <TableCell>{t('designSystem.samples.atoms.tableRowOneChannel')}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className="font-semibold">{t('designSystem.samples.atoms.tableRowTwoName')}</TableCell>
+                <TableCell>{t('designSystem.samples.atoms.tableRowTwoChannel')}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.row')}>
+          <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
+            <ListRowButton active={rowActive} onClick={() => setRowActive((value) => !value)} className="p-3 text-sm">
+              {t('designSystem.molecules.rowLabel')}
+            </ListRowButton>
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.sensitive')} description={t('designSystem.blocks.sensitiveDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
+        <DsSample title={t('designSystem.samples.molecules.maskedValue')} description={t('designSystem.samples.molecules.maskedValueDescription')}>
+          <div className="flex flex-wrap items-center gap-6 text-sm">
+            <MaskedValue value={SAMPLE_PHONE} type="phone" label={t('designSystem.samples.molecules.maskedLabel')} copyable />
+            <MaskedValue value={SAMPLE_PHONE} type="phone" revealable={false} />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.samples.atoms.safeHtml')} description={t('designSystem.samples.atoms.safeHtmlDescription')}>
+          <SafeHtml html={t('designSystem.samples.atoms.safeHtmlSample')} className="text-sm text-[var(--color-text)]" />
+        </DsSample>
+      </DsBlock>
+    </div>
+  );
+};

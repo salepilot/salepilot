@@ -396,8 +396,10 @@ export const enUS: TranslationDictionary = {
     expandSidebar: 'Expand side menu',
     activeRole: 'Active role:',
     logout: 'Log out',
-    themeToLight: 'Switch to light theme',
-    themeToDark: 'Switch to dark theme',
+    theme: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeAuto: 'Auto',
     userMenu: 'User menu',
     userFallback: 'User',
     group: {

@@ -148,33 +148,26 @@ describe('Re-auditoría 1F: guardas de consistencia', () => {
 });
 
 /**
- * Todo componente de `shared/ui` tiene una muestra en vivo en el catálogo `/ui`, en la pestaña de su capa
- * (átomos, moléculas u organismos; los de comercio y las plantillas, en cualquiera). Un componente nuevo sin
- * muestra rompe la prueba; la lista de pendientes está vacía y debe seguir así.
+ * Todo componente de `shared/ui` tiene una muestra en vivo en alguna sección del catálogo `/ui` (se organiza
+ * por uso; la capa de Atomic Design es un badge del bloque, no una pestaña). Un componente nuevo sin muestra
+ * rompe la prueba; la lista de pendientes está vacía y debe seguir así.
  */
-const SAMPLE_FILE_BY_LAYER: Record<string, RegExp> = {
-  atoms: /Atom/,
-  molecules: /Molecule/,
-  organisms: /Organism/,
-  templates: /./,
-  commerce: /./,
-};
 
 /** Componentes que se muestran a través de un hook del propio sistema, no con una etiqueta. */
 const SAMPLE_VIA_HOOK: Record<string, RegExp> = {
   'organisms/Toast': /\buseToast\(\)/,
 };
 
-/** Componentes sin muestra en vivo en su pestaña. Vacía: todos tienen muestra. */
+/** Componentes sin muestra en vivo en el catálogo. Vacía: todos tienen muestra. */
 const LIVE_SAMPLE_BASELINE: string[] = [];
 
-describe('Design System: muestra en vivo en la pestaña de su capa', () => {
-  it('todo componente de shared/ui se muestra en la pestaña de su categoría', () => {
+describe('Design System: muestra en vivo en alguna sección', () => {
+  it('todo componente de shared/ui se muestra en alguna sección del catálogo', () => {
     const samples = listFiles(join(SRC, 'app', 'pages', 'designSystem'))
       .filter((file) => file.endsWith('.tsx'))
       .map((file) => ({ file: toPosix(file), source: read(file) }))
       .concat([{ file: 'DesignSystemShowcase.tsx', source: read(join(SRC, 'app', 'pages', 'DesignSystemShowcase.tsx')) }])
-      .filter((sample) => !sample.file.includes('InventoryTab'));
+      .filter((sample) => !sample.file.includes('InventorySection'));
 
     const uiRoot = join(SRC, 'shared', 'ui');
     const pending = listFiles(uiRoot)
@@ -182,8 +175,6 @@ describe('Design System: muestra en vivo en la pestaña de su capa', () => {
       .filter((file) => /(^|\/)[A-Z][A-Za-z]+\.tsx$/.test(file))
       .map((file) => file.replace(/\.tsx$/, ''))
       .filter((component) => {
-        const layer = component.split('/')[0] ?? '';
-        const allowed = SAMPLE_FILE_BY_LAYER[layer] ?? /./;
         // Un archivo puede exportar el componente con otro nombre (p. ej. `TrialBanner` en `TrialManagerBanner`).
         const names = new Set([component.split('/').pop() ?? '']);
         for (const match of read(join(uiRoot, `${component}.tsx`)).matchAll(/export (?:const|function|class) ([A-Z][A-Za-z0-9]*)/g)) {
@@ -192,7 +183,6 @@ describe('Design System: muestra en vivo en la pestaña de su capa', () => {
         const viaHook = SAMPLE_VIA_HOOK[component];
         return !samples.some(
           (sample) =>
-            allowed.test(sample.file) &&
             ([...names].some((name) => new RegExp(`<${name}\\b`).test(sample.source)) || (viaHook?.test(sample.source) ?? false)),
         );
       });

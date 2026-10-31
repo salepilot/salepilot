@@ -1,7 +1,9 @@
 import React, { useContext, useState } from 'react';
 import { UNSAFE_DataRouterContext } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Switch, UnsavedChangesGuard } from '@/shared/ui';
+import { Switch, UnsavedChangesGuard } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { DS_LAYERS } from '../designSystemShowcase.constants';
+import { DsBlock } from './DsBlock';
 
 /**
  * Muestra en vivo de `UnsavedChangesGuard`. El componente usa el bloqueo de navegación, que solo existe con un
@@ -13,12 +15,7 @@ export const DesignSystemOrganismGuardSample: React.FC = () => {
   const hasDataRouter = useContext(UNSAFE_DataRouterContext) !== null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('designSystem.samples.organisms.guardTitle')}</CardTitle>
-        <CardDescription>{t('designSystem.samples.organisms.guardDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <DsBlock title={t('designSystem.samples.organisms.guardTitle')} description={t('designSystem.samples.organisms.guardDescription')} layers={[DS_LAYERS.organism]}>
         <Switch
           label={t('designSystem.samples.organisms.guardSwitch')}
           checked={isDirty}
@@ -29,7 +26,6 @@ export const DesignSystemOrganismGuardSample: React.FC = () => {
         ) : (
           <p className="text-xs text-[var(--color-text-muted)]">{t('designSystem.samples.organisms.guardNeedsRouter')}</p>
         )}
-      </CardContent>
-    </Card>
+    </DsBlock>
   );
 };

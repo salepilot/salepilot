@@ -8,23 +8,28 @@ import { useTranslation } from '@/shared/i18n';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { requestDevPanelToggle } from '@/shared/config/devPanel';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { useTheme } from '@/shared/theme';
-import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar, Icon, IconButton } from '@/shared/ui';
+import { useTheme, type ThemeMode } from '@/shared/theme';
+import { TrialManagerBanner, TrialStatus, Sheet, Avatar, Icon, NoticeBar, TextLink } from '@/shared/ui';
+import { useTrial } from '@/shared/entitlements';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
-import { SetupGuideMenuLink, SetupProgressBanner } from '@/features/onboarding';
+import { SetupGuideMenuLink } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
+import { useMaintenance } from '@/app/providers';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
-import { RealtimeStatusBanner } from '@/shared/realtime';
+import { formatDateTime } from '@/shared/i18n/formatters';
+import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { DesktopSidebar } from './DesktopSidebar';
-import { ALL_NAV_ITEMS, type NavItem } from './navigation';
+import { isNavItemActive } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
-const PRIMARY_MOBILE_NAV: NavItem[] = [
-  { path: panelPath.root(), labelKey: 'layout.nav.home', icon: 'LayoutDashboard', group: 'operation' },
-  { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: 'MessageSquareText', group: 'operation' },
-  { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: 'ShoppingBag', group: 'operation' },
-];
+/** Enlaces de la barra inferior móvil, en el orden del catálogo de navegación. */
+const PRIMARY_MOBILE_PATHS = new Set([
+  panelPath.root(),
+  panelPath.conversations(),
+  panelPath.orders(),
+  panelPath.bookings(),
+]);
 
 const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   owner: 'layout.roles.owner',
@@ -34,6 +39,13 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   viewer: 'layout.roles.viewer',
 };
 
+/** El tema tiene tres estados; alternar solo claro/oscuro perdería «Automático». */
+const THEME_OPTIONS: { value: ThemeMode; labelKey: TranslationKey }[] = [
+  { value: 'light', labelKey: 'layout.themeLight' },
+  { value: 'dark', labelKey: 'layout.themeDark' },
+  { value: 'auto', labelKey: 'layout.themeAuto' },
+];
+
 interface AppLayoutProps {
   children?: ReactNode;
 }
@@ -42,12 +54,28 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { resolvedTheme, setThemeMode } = useTheme();
+  const { themeMode, setThemeMode } = useTheme();
   const { logout, user, clearPostAuthPath } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const isDevEnvironment = useIsDevEnvironmentActive();
   const { isOffline } = useRouteFocusAndTitle();
   useRealtimeSync();
+  const { status: subscriptionStatus, cancelAtPeriodEnd } = useTrial();
+  const { status: realtimeStatus } = useRealtime();
+  const maintenance = useMaintenance();
+
+  const isRealtimeDown = realtimeStatus === 'disconnected' || realtimeStatus === 'reconnecting';
+  const showsMaintenanceNotice = maintenance?.notice === true && !maintenance.active;
+  const maintenanceWindow =
+    maintenance?.startsAt && maintenance.endsAt
+      ? `${formatDateTime(new Date(maintenance.startsAt), { dateStyle: 'medium', timeStyle: 'short' })} — ${formatDateTime(new Date(maintenance.endsAt), { dateStyle: 'medium', timeStyle: 'short' })}`
+      : null;
+  const showsTrialBanner =
+    subscriptionStatus === 'past_due' ||
+    subscriptionStatus === 'canceled' ||
+    subscriptionStatus === 'trial_expired' ||
+    subscriptionStatus === 'free' ||
+    (subscriptionStatus === 'active' && cancelAtPeriodEnd);
 
   const scrollContainerRef = useRef<HTMLElement>(null);
   useHistoryScrollRestoration(scrollContainerRef);
@@ -67,10 +95,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const roleLabel = roleLabelKey ? t(roleLabelKey) : currentUserRole;
   const userName = user?.fullName || t('layout.userFallback');
 
-  const toggleTheme = () => {
-    setThemeMode(resolvedTheme === 'light' ? 'dark' : 'light');
-  };
-
   // Close user dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -87,6 +111,17 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
+  }, []);
+
+  // Divulgación del menú: al salir con el teclado, se cierra.
+  useEffect(() => {
+    const node = userMenuRef.current;
+    if (!node) return undefined;
+    const handleFocusOut = (event: FocusEvent) => {
+      if (!node.contains(event.relatedTarget as Node | null)) setIsUserMenuOpen(false);
+    };
+    node.addEventListener('focusout', handleFocusOut);
+    return () => node.removeEventListener('focusout', handleFocusOut);
   }, []);
 
   const isRoleAllowed = (allowedRoles?: string[]) => {
@@ -110,22 +145,23 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     return <Navigate to={billingPath} replace />;
   }
 
-  const primaryMobileItems = isNavRestricted ? filteredNavItems : PRIMARY_MOBILE_NAV;
+  const primaryMobileItems = isNavRestricted
+    ? filteredNavItems
+    : filteredNavItems.filter((item) => PRIMARY_MOBILE_PATHS.has(item.path));
 
   const secondaryMobileItems = filteredNavItems.filter(
     (item) => !primaryMobileItems.some((p) => p.path === item.path)
   );
+
+  // La hoja «Más» es el marco de navegación móvil: siempre existe y su pie aloja la tarjeta de plan.
+  const isMoreActive =
+    isMoreOpen || secondaryMobileItems.some((item) => isNavItemActive(item.path, location.pathname));
 
   const handleLogout = async () => {
     setIsMoreOpen(false);
     setIsUserMenuOpen(false);
     await logout();
     navigate(authPath.login());
-  };
-
-  const getPageTitle = (path: string) => {
-    const match = ALL_NAV_ITEMS.find((item) => item.path === path || (item.path !== '/' && path.startsWith(item.path)));
-    return t(match ? match.labelKey : 'layout.nav.home');
   };
 
   return (
@@ -138,24 +174,38 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         {t('layout.skipToContent')}
       </a>
 
-      {/* Account Status & Offline Banners (Reserved Top Banner Slot) */}
+      {/* Account Status & Offline Banners: un solo mensaje, por prioridad. */}
       <div className="w-full shrink-0 z-30">
-        {isOffline && (
-          <div
+        {isOffline ? (
+          <NoticeBar
+            tone="warning"
             role="alert"
-            className="bg-amber-700 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2"
-          >
-            <Icon name="WifiOff" size="sm" />
-            <span>{t('layout.offlineBanner')}</span>
-          </div>
-        )}
-        <RealtimeStatusBanner />
-        <TrialManagerBanner />
-        <SetupProgressBanner />
+            icon={<Icon name="WifiOff" size="sm" />}
+            message={t('layout.offlineBanner')}
+          />
+        ) : showsMaintenanceNotice ? (
+          <NoticeBar
+            tone="warning"
+            role="status"
+            icon={<Icon name="Wrench" size="sm" />}
+            message={maintenance?.message || (maintenanceWindow ? t('maintenance.notice', { window: maintenanceWindow }) : t('maintenance.noticeSoon'))}
+            action={
+              maintenance?.statusUrl ? (
+                <TextLink href={maintenance.statusUrl} external tone="inherit" className="text-xs font-bold">
+                  {t('maintenance.status')}
+                </TextLink>
+              ) : undefined
+            }
+          />
+        ) : isRealtimeDown ? (
+          <RealtimeStatusBanner />
+        ) : showsTrialBanner ? (
+          <TrialManagerBanner />
+        ) : null}
       </div>
 
       <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
-        {/* Desktop Sidebar (>= 1024px) */}
+        {/* Sidebar (>= 768px) */}
         <DesktopSidebar
           isOpen={isSidebarOpen}
           onToggle={toggleSidebar}
@@ -167,46 +217,26 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Header Bar */}
           <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 lg:px-8 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
-            {/* Mobile Brand / Desktop Title */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="lg:hidden flex items-center gap-1.5 min-[400px]:gap-2">
-                <BrandLogo variant="full" className="h-7 w-[108px] min-[400px]:h-8 min-[400px]:w-[132px]" alt={t('common.appName')} />
-                <TrialStatus variant="pill" />
-              </div>
-
-              <div className="hidden lg:block min-w-0">
-                <h2 className="text-base font-extrabold text-[var(--color-text)] truncate">
-                  {getPageTitle(location.pathname)}
-                </h2>
-              </div>
+            {/* Mobile Brand / Desktop sin título duplicado: el h1 de la página es el título */}
+            <div className="flex items-center md:hidden">
+              <BrandLogo variant="full" className="h-7 w-[108px] sm:h-8 sm:w-[132px]" alt={t('common.appName')} />
             </div>
 
             <BusinessSwitcher />
 
-            {/* Header Right Actions: Theme Selector & User Menu */}
-            <div className="order-2 flex items-center gap-1 min-[400px]:gap-2 sm:order-3 sm:gap-3">
-              {/* Theme Toggle Button */}
-              <IconButton
-                onClick={toggleTheme}
-                aria-label={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
-                title={resolvedTheme === 'light' ? t('layout.themeToDark') : t('layout.themeToLight')}
-                aria-pressed={resolvedTheme === 'dark'}
-                variant="outline"
-              >
-                <Icon name={resolvedTheme === 'light' ? 'Moon' : 'Sun'} size="sm" />
-              </IconButton>
-
-              {/* Desktop User Dropdown Menu */}
+            {/* Header Right Actions: menú de cuenta (incluye el tema) */}
+            <div className="order-2 flex items-center gap-1 sm:order-3 sm:gap-3">
               <div className="relative" ref={userMenuRef}>
                 <button
+                  type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   aria-expanded={isUserMenuOpen}
-                  aria-label={t('layout.userMenu')}
-                  aria-haspopup="true"
+                  aria-controls="user-menu"
+                  aria-label={`${userName}. ${t('layout.userMenu')}`}
                   className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] bg-[var(--color-surface)]"
                 >
                   <Avatar name={userName} size="sm" />
-                  <div className="hidden sm:block text-left min-w-0 pr-1">
+                  <div className="hidden lg:block text-left min-w-0 pr-1">
                     <p className="text-xs font-bold text-[var(--color-text)] truncate max-w-[120px]">
                       {userName}
                     </p>
@@ -218,20 +248,53 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
                 {/* User Dropdown */}
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl p-2 z-50 space-y-1">
+                  <div id="user-menu" className="absolute right-0 mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl p-2 z-50 space-y-1">
                     <div className="p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] mb-1">
                       <p className="text-xs font-bold text-[var(--color-text)] truncate">{user?.fullName}</p>
                       <p className="text-[11px] text-[var(--color-text-muted)] truncate">{user?.email}</p>
                     </div>
 
-                    <SmartLink
-                      to={panelPath.billing()}
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    >
-                      <Icon name="CreditCard" size="sm" variant="muted" />
-                      <span>{t('layout.planAndBilling')}</span>
-                    </SmartLink>
+                    {/* Tres estados: claro, oscuro y automático (sistema). */}
+                    <div className="px-1 pb-1">
+                      <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                        {t('layout.theme')}
+                      </p>
+                      <div
+                        role="group"
+                        aria-label={t('layout.theme')}
+                        className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-1"
+                      >
+                        {THEME_OPTIONS.map((option) => {
+                          const isSelected = themeMode === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setThemeMode(option.value)}
+                              className={`min-h-11 rounded-lg px-1 text-[11px] font-semibold transition-colors ${
+                                isSelected
+                                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
+                                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                              }`}
+                            >
+                              {t(option.labelKey)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {canOpenPlan && (
+                      <SmartLink
+                        to={panelPath.billing()}
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
+                      >
+                        <Icon name="CreditCard" size="sm" variant="muted" />
+                        <span>{t('layout.planAndBilling')}</span>
+                      </SmartLink>
+                    )}
 
                     <SetupGuideMenuLink
                       onNavigate={() => setIsUserMenuOpen(false)}
@@ -267,11 +330,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       </SmartLink>
                     )}
 
-
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
                       <button
+                        type="button"
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] rounded-xl transition-colors"
                       >
                         <Icon name="LogOut" size="sm" />
                         <span>{t('layout.logout')}</span>
@@ -290,7 +353,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             tabIndex={-1}
             className="min-w-0 flex-1 overflow-y-auto scroll-thin outline-none"
           >
-            <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 sm:pb-24 lg:py-8 lg:pb-8`}>
+            <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 sm:pb-24 md:py-8 md:pb-8`}>
               {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
               <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
             </div>
@@ -298,14 +361,16 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </div>
       </div>
 
-      {/* Mobile Bottom Sheet (Más Opciones) */}
+      {/* Hoja «Más»: navegación secundaria; las acciones de cuenta viven en el menú del avatar. */}
       <Sheet
         isOpen={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
         title={t('layout.moreOptions')}
+        ariaLabel={t('layout.moreOptions')}
+        {...(subscriptionStatus ? { footer: <TrialStatus /> } : {})}
       >
         <div className="space-y-4 pt-1">
-          {/* User Profile Card inside Mobile Sheet */}
+          {/* Identidad y rol: en móvil el nombre no cabe en la cabecera. */}
           <div className="p-3.5 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
               <Avatar name={userName} size="md" />
@@ -319,10 +384,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             </span>
           </div>
 
-          {/* Mobile Secondary Navigation Options */}
+          {/* Navegación secundaria: lo que no cabe en la barra inferior. */}
           <div className="grid grid-cols-2 gap-3 pt-1">
             {secondaryMobileItems.map((item) => {
-              const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
+              const isActive = isNavItemActive(item.path, location.pathname);
               return (
                 <SmartLink
                   key={item.path}
@@ -354,38 +419,16 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               <span className="truncate">{t('layout.badge.devPanel')}</span>
             </button>
           )}
-
-          <SetupGuideMenuLink
-            onNavigate={() => setIsMoreOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
-          />
-
-          <SmartLink
-            to={panelPath.accessMethods()}
-            onClick={() => setIsMoreOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px]"
-          >
-            <Icon name="KeyRound" size="md" variant="muted" className="shrink-0" />
-            <span className="text-xs font-semibold truncate">{t('layout.accessMethods')}</span>
-          </SmartLink>
-
-          {/* Logout Action */}
-          <div className="pt-2 border-t border-[var(--color-border)]">
-            <Button fullWidth variant="danger" size="md" onClick={handleLogout}>
-              <Icon name="LogOut" size="sm" className="mr-1.5" />
-              <span>{t('layout.logout')}</span>
-            </Button>
-          </div>
         </div>
       </Sheet>
 
-      {/* Mobile Fixed Bottom Navigation Bar (< 1024px) */}
+      {/* Mobile Fixed Bottom Navigation Bar (< 768px) */}
       <nav
         aria-label={t('layout.mobileNavLabel')}
-        className="lg:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
       >
         {primaryMobileItems.map((item) => {
-          const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
+          const isActive = isNavItemActive(item.path, location.pathname);
           return (
             <SmartLink
               key={item.path}
@@ -403,9 +446,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         })}
 
         <button
+          type="button"
           onClick={() => setIsMoreOpen(true)}
           className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl transition-colors ${
-            isMoreOpen || secondaryMobileItems.some((i) => location.pathname.startsWith(i.path))
+            isMoreActive
               ? 'text-[var(--color-primary)] font-extrabold'
               : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
           }`}

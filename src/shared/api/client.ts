@@ -276,6 +276,17 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
+      // El 503 es el estado de mantenimiento o servicio no disponible: la app lo trata como una
+      // pantalla completa, no como un error de una consulta.
+      if (response.status === 503) {
+        const retryAfterHeader = response.headers.get('Retry-After');
+        const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || undefined : undefined;
+        apiEvents.emit('maintenance', {
+          requestId,
+          ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+        });
+      }
+
       const retryAfterValue = parseInt(response.headers.get('Retry-After') ?? '', 10);
       throw new ApiError(
         response.status,

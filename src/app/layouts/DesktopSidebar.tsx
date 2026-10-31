@@ -32,7 +32,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
   return (
     <aside
       aria-label={t('layout.sidebarLabel')}
-      className={`hidden lg:flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-all duration-300 motion-reduce:transition-none z-20 shrink-0 ${
+      className={`hidden md:flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-all duration-300 motion-reduce:transition-none z-20 shrink-0 ${
         isOpen ? 'w-64' : 'w-20'
       }`}
     >
@@ -138,7 +138,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
         </div>
       )}
 
-      <TrialStatus variant="card" collapsed={!isOpen} />
+      <TrialStatus collapsed={!isOpen} />
     </aside>
   );
 };

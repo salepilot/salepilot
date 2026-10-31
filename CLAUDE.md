@@ -164,8 +164,8 @@ Estructura tus auditorías de la siguiente manera:
 - Herramientas de desarrollo (catálogo `/ui`, su vista previa y el panel de escenarios del mock): solo con
   `isDevelopmentMode`, nunca con otra detección; no existen en producción ni en la tienda pública (ni siquiera en desarrollo:
   los escenarios de la tienda entran por la URL `?mock=`, que arma el panel). Todo
-  componente nuevo o modificado de `shared/ui` se comparte siempre en el catálogo, en la pestaña de su
-  categoría (átomos, moléculas, organismos o comercio), con el componente real y sus variantes (sin copias de
+  componente nuevo o modificado de `shared/ui` se comparte siempre en el catálogo, en la sección de su
+  uso (fundamentos, acciones y formularios, datos y contenido, navegación y encabezados, estados y avisos, tienda), con su capa de Atomic Design como badge, con el componente real y sus variantes (sin copias de
   demostración) y su entrada en el inventario; la guarda de `design-system-guard` lo comprueba. El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
   futuras y las que dependen de banderas, DEBEN verse para control de desarrollo; las no disponibles

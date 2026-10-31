@@ -1,37 +1,26 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { DS_PREVIEW_PARAMS, DS_TAB_IDS } from './designSystemShowcase.constants';
-import { DesignSystemAtomsTab } from './designSystem/DesignSystemAtomsTab';
-import { DesignSystemMoleculesTab } from './designSystem/DesignSystemMoleculesTab';
-import { DesignSystemCommerceTab } from './designSystem/DesignSystemCommerceTab';
-import { DesignSystemInventoryTab } from './designSystem/DesignSystemInventoryTab';
-import { DesignSystemOrganismsTab } from './designSystem/DesignSystemOrganismsTab';
-
-const TAB_COMPONENTS: Record<string, React.FC> = {
-  [DS_TAB_IDS.atoms]: DesignSystemAtomsTab,
-  [DS_TAB_IDS.molecules]: DesignSystemMoleculesTab,
-  [DS_TAB_IDS.commerce]: DesignSystemCommerceTab,
-  [DS_TAB_IDS.organisms]: DesignSystemOrganismsTab,
-  [DS_TAB_IDS.inventory]: DesignSystemInventoryTab,
-};
+import { DS_DEFAULT_SECTION, DS_PREVIEW_PARAMS, isDsSectionId } from './designSystemShowcase.constants';
+import { DS_SECTION_COMPONENTS } from './designSystem/sectionRegistry';
 
 /**
- * Solo desarrollo. Muestra una pestaña del catálogo sin el marco del panel y sin sesión: es el contenido
+ * Solo desarrollo. Muestra una sección del catálogo sin el marco del panel y sin sesión: es el contenido
  * del iframe del banco de pruebas, donde los breakpoints responden al ancho real del marco.
  * Usa los mismos componentes de producción; no hay copias para la demostración.
  */
 export const DesignSystemPreview: React.FC = () => {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const Tab = TAB_COMPONENTS[params.get(DS_PREVIEW_PARAMS.tab) ?? ''] ?? DesignSystemAtomsTab;
+  const requested = params.get(DS_PREVIEW_PARAMS.section);
+  const Section = DS_SECTION_COMPONENTS[isDsSectionId(requested) ? requested : DS_DEFAULT_SECTION];
   const disabled = params.get(DS_PREVIEW_PARAMS.disabled) === 'true';
 
   return (
     <main className="min-h-screen bg-[var(--color-background)] p-4 text-[var(--color-text)]">
       <h1 className="sr-only">{t('designSystem.lab.previewTitle')}</h1>
       <fieldset disabled={disabled} className="contents">
-        <Tab />
+        <Section />
       </fieldset>
     </main>
   );

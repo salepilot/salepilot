@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { SubscriptionStatusChip } from '../molecules/SubscriptionStatusChip';
 import { Tooltip } from '../molecules/Tooltip';
 import type { SubscriptionStatus } from '@/shared/entitlements';
@@ -12,9 +12,7 @@ import { usePersistentSelection } from '@/shared/hooks';
 import { BANNER_ACTION } from './trialBanner.styles';
 
 interface TrialStatusProps {
-  /** `card`: pie del menú lateral (escritorio). `pill`: cabecera (móvil). */
-  variant: 'card' | 'pill';
-  /** Solo para `card`: menú lateral colapsado. */
+  /** Menú lateral comprimido (escritorio). En la hoja «Más» siempre va expandida. */
   collapsed?: boolean;
 }
 
@@ -46,8 +44,6 @@ const CARD_STATES = ['expanded', 'minimized'] as const;
 const CARD_STORAGE_KEY = 'salepilot.ui.trial-status.card';
 const CARD_DETAIL_ID = 'trial-status-card-detail';
 
-const PILL_CLASS =
-  'inline-flex items-center gap-1.5 min-h-11 px-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-xs font-bold text-[var(--color-text)] whitespace-nowrap lg:hidden';
 const COLLAPSED_CLASS =
   'relative flex min-h-11 w-full items-center justify-center rounded-lg transition-all duration-300 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
 const DOT_CLASS = 'absolute right-1 top-0 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-surface)]';
@@ -100,12 +96,13 @@ const CARD_TOGGLE_CLASS =
   'flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 /**
- * Estado de la prueba gratuita (patrón de Shopify): tarjeta en el pie del menú lateral en
- * escritorio y pill en el encabezado en móvil. Solo refleja el estado que informa el servidor;
- * el botón aparece solo si el rol puede gestionar el plan. La tarjeta se puede minimizar y la
- * preferencia se recuerda en `localStorage`.
+ * Estado de la prueba o de la suscripción. Estándar de ubicación: vive en el pie del marco de
+ * navegación, nunca en la cabecera ni junto a la marca. En escritorio es la tarjeta del pie del
+ * menú lateral; en móvil, la misma tarjeta en el pie de la hoja «Más». Solo refleja el estado que
+ * informa el servidor; el botón aparece solo si el rol puede gestionar el plan. La tarjeta se
+ * puede minimizar y la preferencia se recuerda en `localStorage`.
  */
-export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = false }) => {
+export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false }) => {
   const { t } = useTranslation();
   const { status, daysRemaining, periodDaysRemaining, trialEndsAt } = useTrial();
   const canManage = useCan('billing:manage').allowed;
@@ -119,9 +116,6 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
   // Cancelada con periodo pagado vigente: sigue como activa y se muestran los días que informa el servidor.
   const inGracePeriod = subscriptionStatus === 'canceled' && periodDaysRemaining > 0;
   const displayStatus: SubscriptionStatus = inGracePeriod ? ACTIVE_STATUS : subscriptionStatus ?? status;
-
-  // La pill de la cabecera solo existe para la prueba (en curso o terminada); la tarjeta sale también con cualquier suscripción.
-  if (subscriptionStatus && variant !== 'card') return null;
 
   // Los días se redondean hacia arriba: con 1 día o menos queda el último día.
   const isLastDay = isTrialing && daysRemaining <= 1;
@@ -165,30 +159,6 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
 
   const track = (action: string) => () => analytics.track(PLAN_EVENTS.upgradeClicked, { action });
 
-  if (variant === 'pill') {
-    const pillText = !isTrialing
-      ? t('trialStatus.pillExpired')
-      : isLastDay
-        ? t('trialStatus.pillLastDay')
-        : t('trialStatus.pill', { days: daysRemaining });
-    const content = (
-      <>
-        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span aria-hidden="true">{pillText}</span>
-        <span className="sr-only">{fullText}</span>
-      </>
-    );
-    return canManage ? (
-      <Link to={PLANS_PATH} onClick={track(BANNER_ACTION.trialPill)} className={PILL_CLASS}>
-        {content}
-      </Link>
-    ) : (
-      <span role="status" className={PILL_CLASS}>
-        {content}
-      </span>
-    );
-  }
-
   // Menú colapsado: solo el icono del estado hacia Plan.
   if (collapsed) {
     const icon = <SubscriptionStatusChip status={displayStatus} daysRemaining={daysRemaining} label={fullText} size="expanded" />;
@@ -206,8 +176,8 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
 
   return (
     <section aria-label={cardLabel} className="shrink-0 border-t border-[var(--color-border)] p-3">
-      <div role="status" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]">
-        <h2 className="flex items-center">
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]">
+        <div className="flex items-center">
           <button
             type="button"
             onClick={() => setCardState(isCardExpanded ? 'minimized' : 'expanded')}
@@ -235,7 +205,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ variant, collapsed = f
               <ChevronDown className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
             )}
           </button>
-        </h2>
+        </div>
         <div id={CARD_DETAIL_ID} hidden={!isCardExpanded} className="space-y-2 px-3 pb-3">
           <p className="text-xs text-[var(--color-text-muted)]">{detail}</p>
           {canManage && (

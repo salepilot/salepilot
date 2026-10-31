@@ -8,7 +8,8 @@ import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router
 import { AppLayout, AuthLayout, OnboardingLayout, PublicDocumentLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { ErrorBoundary } from '@/app/errors';
-import { loadSurfaceConfig } from '@/shared/api';
+import { apiEvents, loadSurfaceConfig } from '@/shared/api';
+import { MaintenancePage } from './pages/MaintenancePage';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
@@ -292,6 +293,7 @@ const storeRouter = createBrowserRouter(
 
 export default function App() {
   const [config, setConfig] = useState<SurfaceConfig>(DEFAULT_SURFACE_CONFIG);
+  const [maintenanceIncident, setMaintenanceIncident] = useState<{ requestId?: string; retryAfterSeconds?: number } | null>(null);
 
   useEffect(() => {
     loadSurfaceConfig().then((data) => {
@@ -305,6 +307,8 @@ export default function App() {
       }
     });
   }, []);
+
+  useEffect(() => apiEvents.on('maintenance', (detail) => setMaintenanceIncident(detail)), []);
 
   const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
   const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
@@ -330,13 +334,26 @@ export default function App() {
       ) : null
     ) : null;
 
+  const maintenance = config.maintenance;
+
   return (
     <AppProviders
       restoreSession={surface === 'panel'}
       restoringFallback={restoringFallback}
+      maintenance={maintenance}
       {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}
     >
-      <RouterProvider router={activeRouter} />
+      {maintenance?.active ? (
+        <MaintenancePage maintenance={maintenance} onRetry={() => window.location.reload()} />
+      ) : maintenanceIncident ? (
+        <MaintenancePage
+          requestId={maintenanceIncident.requestId}
+          retryAfterSeconds={maintenanceIncident.retryAfterSeconds}
+          onRetry={() => window.location.reload()}
+        />
+      ) : (
+        <RouterProvider router={activeRouter} />
+      )}
     </AppProviders>
   );
 }

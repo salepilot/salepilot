@@ -1,11 +1,13 @@
 import React, { useRef } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs } from '@/shared/ui';
+import { Tabs } from '@/shared/ui';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { STORE_TEMPLATE_IDS, useStoreAppearance, type StoreTemplateId } from '@/shared/storefront-theme';
+import { DS_LAYERS } from '../designSystemShowcase.constants';
+import { DsBlock } from './DsBlock';
 import { DS_SAMPLE_APPEARANCES, DS_SAMPLE_HOME_CATEGORIES, DS_SAMPLE_HOME_CONTACT } from './homeTemplateSamples.constants';
 import { DS_SAMPLE_PRODUCTS, DS_SAMPLE_STORE_CONFIG } from './storeSamples.constants';
 
@@ -43,12 +45,7 @@ export const DesignSystemHomeTemplateSamples: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('designSystem.homeTemplates.title')}</CardTitle>
-        <CardDescription>{t('designSystem.homeTemplates.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <DsBlock title={t('designSystem.homeTemplates.title')} description={t('designSystem.homeTemplates.description')} layers={[DS_LAYERS.template]}>
         <Tabs
           defaultTabId={STORE_TEMPLATE_IDS[0]}
           items={STORE_TEMPLATE_IDS.map((id) => ({
@@ -57,7 +54,6 @@ export const DesignSystemHomeTemplateSamples: React.FC = () => {
             content: <TemplatePreview templateId={id} />,
           }))}
         />
-      </CardContent>
-    </Card>
+    </DsBlock>
   );
 };

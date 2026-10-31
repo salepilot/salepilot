@@ -12,11 +12,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from '@/shared/ui';
+import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { DS_COMPONENTS, DS_STATUS_UNUSED } from '../designSystemShowcase.constants';
+import { DS_COMPONENTS, DS_STATUS_UNUSED, getComponentSection } from '../../designSystemShowcase.constants';
 
-export const DesignSystemInventoryTab: React.FC = () => {
+export const InventorySection: React.FC = () => {
   const { t } = useTranslation();
 
   return (
@@ -33,6 +35,7 @@ export const DesignSystemInventoryTab: React.FC = () => {
               <TableRow>
                 <TableHead>{t('designSystem.inventory.component')}</TableHead>
                 <TableHead>{t('designSystem.inventory.layer')}</TableHead>
+                <TableHead>{t('designSystem.inventory.section')}</TableHead>
                 <TableHead>{t('designSystem.inventory.where')}</TableHead>
                 <TableHead>{t('designSystem.inventory.status')}</TableHead>
               </TableRow>
@@ -44,6 +47,11 @@ export const DesignSystemInventoryTab: React.FC = () => {
                   <TableRow key={component.name}>
                     <TableCell className="font-semibold">{component.name}</TableCell>
                     <TableCell>{component.layer}</TableCell>
+                    <TableCell>
+                      <TextLink to={`${panelPath.designSystem()}?section=${getComponentSection(component.name)}`}>
+                        {t(`designSystem.sections.${getComponentSection(component.name)}.label`)}
+                      </TextLink>
+                    </TableCell>
                     <TableCell>{component.usedIn}</TableCell>
                     <TableCell>
                       <Badge variant={unused ? 'warning' : 'success'}>
