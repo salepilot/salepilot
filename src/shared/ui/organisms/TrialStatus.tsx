@@ -95,9 +95,9 @@ const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, 
   );
 };
 const CTA_CLASS =
-  'inline-flex items-center justify-center min-h-11 px-3 text-xs font-bold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)]';
+  'inline-flex items-center justify-center min-h-11 px-3 text-xs font-bold rounded-lg bg-[var(--color-primary)] text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 const CARD_TOGGLE_CLASS =
-  'flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left hover:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
+  'flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]';
 
 /**
  * Estado de la prueba gratuita (patrón de Shopify): tarjeta en el pie del menú lateral en

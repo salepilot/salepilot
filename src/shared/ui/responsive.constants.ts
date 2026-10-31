@@ -69,3 +69,37 @@ export const RESPONSIVE_GRID = {
   options: 'grid grid-cols-2 gap-2 sm:grid-cols-3',
   sidebar: 'grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8',
 } as const;
+
+/**
+ * Densidad de las cuadrículas de los listados (la elige cada persona; ver `useGridDensity`).
+ * Mínimo 3 y máximo 6, siempre recortado por el ancho: 1 columna en móvil, 2 en `sm`, 3 en `md`,
+ * hasta 4 en `lg`, 5 en `xl` y 6 en `2xl`. Las clases son literales para que Tailwind las detecte.
+ */
+export const GRID_COLUMNS_OPTIONS = [3, 4, 5, 6] as const;
+export type GridColumns = (typeof GRID_COLUMNS_OPTIONS)[number];
+export const GRID_COLUMNS_MIN = 3;
+export const GRID_COLUMNS_MAX = 6;
+export const GRID_COLUMNS_BY_CHOICE: Record<GridColumns, string> = {
+  3: 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6',
+  4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4',
+  5: 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 xl:grid-cols-5',
+  6: 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6',
+};
+
+/** Listados que recuerdan por separado su vista y sus columnas (clave de la preferencia). */
+export const LIST_IDS = [
+  'catalog',
+  'orders',
+  'contacts',
+  'conversations',
+  'channels',
+  'integrations',
+  'botChannels',
+  'storefront',
+  'showcase',
+] as const;
+export type ListId = (typeof LIST_IDS)[number];
+
+/** Vistas de un listado con tabla y tarjetas (ver `useListViewMode` y `ViewModeToggle`). */
+export const LIST_VIEW_MODES = ['table', 'cards'] as const;
+export type ListViewMode = (typeof LIST_VIEW_MODES)[number];

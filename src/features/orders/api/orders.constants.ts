@@ -23,9 +23,6 @@ export const ORDER_PARAMS = {
 export const ORDER_VIEWS = ['table', 'cards'] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number];
 
-export const parseOrderView = (value: string | null | undefined): OrderView =>
-  ORDER_VIEWS.find((view) => view === value) ?? 'table';
-
 export const ORDER_STATUSES: readonly OrderStatus[] = [
   'pending_confirmation',
   'confirmed',

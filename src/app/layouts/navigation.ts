@@ -15,6 +15,8 @@ export interface NavItem {
   group: NavGroupId;
   roles?: string[]; // Roles permitidos (si se omite, accesible para todos)
   badge?: NavBadgeKind;
+  /** Solo visible con el ambiente de desarrollo activo (se puede simular producción desde el panel). */
+  devOnly?: boolean;
 }
 
 export const NAV_GROUPS: { id: NavGroupId; labelKey: TranslationKey }[] = [
@@ -39,7 +41,13 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.help(), labelKey: 'layout.nav.help', icon: 'CircleQuestionMark', group: 'system' },
   { path: panelPath.health(), labelKey: 'layout.nav.status', icon: 'Activity', group: 'system', roles: ['owner', 'admin'] },
   ...(isDevelopmentMode
-    ? [{ path: panelPath.designSystem(), labelKey: 'layout.nav.designSystem' as const, icon: 'Palette' as const, group: 'system' as const }]
+    ? [{
+        path: panelPath.designSystem(),
+        labelKey: 'layout.nav.designSystem' as const,
+        icon: 'Palette' as const,
+        group: 'system' as const,
+        devOnly: true,
+      }]
     : []),
 ];
 

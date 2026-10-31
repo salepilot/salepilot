@@ -2,7 +2,11 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { createPortal } from 'react-dom';
 import { Icon } from '@/shared/ui';
 import { env, isMockingEnabled } from '@/shared/config/env';
-import { DEV_PANEL_TOGGLE_EVENT, isDevPanelTriggerHidden, subscribeDevPanelTrigger } from '@/shared/config/devPanel';
+import {
+  getDevEnvironmentPreview,
+  useDevEnvironmentPreview,
+} from '@/shared/config/devEnvironment';
+import { DEV_PANEL_TOGGLE_EVENT } from '@/shared/config/devPanel';
 import { queryClient } from '@/shared/api';
 import { db } from '../db';
 import {
@@ -73,6 +77,7 @@ const buildDiagnostics = (): string => {
     {
       generatedAt: new Date().toISOString(),
       mode: import.meta.env.MODE,
+      environmentPreview: getDevEnvironmentPreview(),
       mocking: isMockingEnabled,
       route: window.location.pathname,
       // Sin `storeSettings`: el diagnóstico no incluye datos del negocio aunque sean de ejemplo.
@@ -116,8 +121,8 @@ const buildDiagnostics = (): string => {
 
 export const DevPanel = () => {
   const state = useSyncExternalStore(subscribeDevState, getDevStateSnapshot);
+  const environmentPreview = useDevEnvironmentPreview();
   const logEntries = useSyncExternalStore(subscribeRequestLog, getRequestLogSnapshot, getRequestLogSnapshot);
-  const isTriggerHidden = useSyncExternalStore(subscribeDevPanelTrigger, isDevPanelTriggerHidden, () => false);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('sesion');
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
@@ -144,7 +149,7 @@ export const DevPanel = () => {
     };
   }, []);
 
-  // Al abrir, el foco entra al panel; al cerrar, vuelve al disparador.
+  // Al abrir, el foco entra al panel; al cerrar, vuelve a donde estaba.
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -188,7 +193,7 @@ export const DevPanel = () => {
     (entry) => entry.outcome === 'error' || (entry.status !== null && entry.status >= 400),
   ).length;
   const signals = activeSignals(state);
-  const collapsed = state.triggerCollapsed;
+  if (environmentPreview === 'production') signals.push('Entorno: producción simulada');
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
@@ -232,52 +237,6 @@ export const DevPanel = () => {
     window.location.reload();
   };
 
-  const triggerBadge =
-    signals.length > 0 ? (
-      <span
-        aria-hidden="true"
-        className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-50"
-      >
-        {signals.length}
-      </span>
-    ) : null;
-
-  // Un solo botón: el engranaje lo contrae a su versión mínima y la vuelve a expandir.
-  const trigger = (
-    <div className="inline-flex items-center rounded-full border border-amber-600 bg-amber-300 text-amber-950 shadow-md">
-      <button
-        type="button"
-        onClick={() => updateDevState({ triggerCollapsed: !collapsed })}
-        aria-label={collapsed ? 'Expandir el botón de desarrollo' : 'Contraer el botón de desarrollo'}
-        title={collapsed ? 'Expandir el botón de desarrollo' : 'Contraer el botón de desarrollo'}
-        className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
-      >
-        <Icon name="Cog" size={16} />
-        {collapsed && signals.length > 0 ? (
-          <span
-            aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-950 px-1 text-[9px] font-bold leading-none text-amber-50 ring-2 ring-amber-300"
-          >
-            {signals.length > 9 ? '9+' : signals.length}
-          </span>
-        ) : null}
-      </button>
-      {!collapsed ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-haspopup="dialog"
-          onClick={() => setOpen((value) => !value)}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full py-1.5 pl-1 pr-3 text-xs font-bold transition-colors hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-inset"
-        >
-          Modo Testing
-          {triggerBadge}
-        </button>
-      ) : null}
-    </div>
-  );
-
   const draw = () => {
     if (tab === 'sesion') return <SessionTab state={state} />;
     if (tab === 'plan') return <PlanTab state={state} />;
@@ -290,13 +249,6 @@ export const DevPanel = () => {
 
   return (
     <>
-      {/* Misma posición en toda la app: flotante abajo a la izquierda, como en las páginas públicas. */}
-      {/* Donde hay menú (el panel) la entrada está en el menú y no se muestra el flotante. */}
-      {isTriggerHidden ? null : (
-        <div className="fixed bottom-20 left-2 z-[2147483000] lg:bottom-4 lg:left-[calc(var(--app-sidebar-width,0rem)+0.5rem)]">
-          {trigger}
-        </div>
-      )}
       {open
         ? createPortal(
             <div className="fixed inset-0 z-[2147483000] flex items-stretch justify-center sm:items-center sm:p-6">

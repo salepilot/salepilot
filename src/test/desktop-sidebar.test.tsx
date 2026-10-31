@@ -112,6 +112,17 @@ describe('DesktopSidebar', () => {
     expect(screen.getByRole('link', { name: 'SalePilot' }).querySelector('img[src="/assets/brand/salepilot-full-light.png"]')).not.toBeNull();
   });
 
+  it('el control de colapsar usa el icono de panel y el de expandir lo revela al enfocar', () => {
+    const { unmount } = renderSidebar();
+    expect(screen.getByRole('button', { name: 'Colapsar menú lateral' }).querySelector('svg.lucide-panel-left-close')).not.toBeNull();
+    unmount();
+
+    renderSidebar('/orders', false);
+    const expandButton = screen.getByRole('button', { name: 'Expandir menú lateral' });
+    expect(expandButton.querySelector('svg.lucide-panel-left-open')).not.toBeNull();
+    expect(screen.getByRole('complementary')).toHaveClass('border-r');
+  });
+
   it('colapsado ofrece el botón de expandir con la marca', () => {
     renderSidebar('/orders', false);
 

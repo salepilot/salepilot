@@ -6,6 +6,8 @@ import { ProductCard } from './ProductCard';
 interface ProductGridProps {
   products: ProductSummary[];
   priorityCount?: number;
+  /** Clases de la rejilla; por defecto la receta `catalog`. */
+  gridClassName?: string;
 }
 
 /**
@@ -14,9 +16,9 @@ interface ProductGridProps {
  */
 export const PRODUCT_GRID_CLASSES = RESPONSIVE_GRID.catalog;
 
-export const ProductGrid: React.FC<ProductGridProps> = ({ products, priorityCount = 0 }) => {
+export const ProductGrid: React.FC<ProductGridProps> = ({ products, priorityCount = 0, gridClassName = PRODUCT_GRID_CLASSES }) => {
   return (
-    <div className={PRODUCT_GRID_CLASSES} data-testid="product-grid">
+    <div className={gridClassName} data-testid="product-grid">
       {products.map((product, index) => (
         <ProductCard 
           key={product.id} 

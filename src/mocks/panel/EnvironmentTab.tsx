@@ -1,4 +1,9 @@
 import { env, isDevelopmentMode, isMockingEnabled } from '@/shared/config/env';
+import {
+  setDevEnvironmentPreview,
+  useDevEnvironmentPreview,
+  useIsDevEnvironmentActive,
+} from '@/shared/config/devEnvironment';
 import { authPath, panelPath } from '@/shared/navigation';
 import { MOCK_TENANT_SLUG } from '../fixtures/jugueteria/constants';
 import { getDevStateSnapshot } from '../devState';
@@ -61,18 +66,52 @@ const LINKS: readonly { label: string; href: string }[] = [
 export const EnvironmentTab = () => {
   const host = window.location.host;
   const pathname = window.location.pathname;
+  const environmentPreview = useDevEnvironmentPreview();
+  const isDevEnvironment = useIsDevEnvironmentActive();
 
   return (
     <div className="space-y-4">
       <Section
+        title="Ambiente simulado"
+        description="Cambia cómo se ve la app sin recompilar. «Producción» oculta las opciones solo de desarrollo; para volver, abre este panel con Ctrl + Shift + D."
+        action={<Badge tone={environmentPreview === 'development' ? 'primary' : 'warning'}>{environmentPreview}</Badge>}
+      >
+        <div role="group" aria-label="Ambiente simulado" className="grid grid-cols-2 gap-1.5">
+          <PanelButton
+            aria-pressed={environmentPreview === 'development'}
+            variant={environmentPreview === 'development' ? 'primary' : 'secondary'}
+            onClick={() => setDevEnvironmentPreview('development')}
+          >
+            Desarrollo
+          </PanelButton>
+          <PanelButton
+            aria-pressed={environmentPreview === 'production'}
+            variant={environmentPreview === 'production' ? 'primary' : 'secondary'}
+            onClick={() => setDevEnvironmentPreview('production')}
+          >
+            Producción
+          </PanelButton>
+        </div>
+        <p role="status" className="text-[11px] leading-snug text-[var(--color-text-subtle)]">
+          {environmentPreview === 'production'
+            ? 'Las opciones de desarrollo están ocultas. La navegación y las rutas de herramientas vuelven a comportarse como fuera de desarrollo.'
+            : 'Se ven todas las opciones, incluidas las de desarrollo y las de fases futuras.'}
+        </p>
+      </Section>
+
+      <Section
         title="Compilación"
         description="Datos de solo lectura para saber qué código y qué modo estás ejecutando."
-        action={<Badge tone={isDevelopmentMode ? 'primary' : 'neutral'}>modo {import.meta.env.MODE}</Badge>}
+        action={<Badge tone={isDevEnvironment ? 'primary' : 'neutral'}>modo {import.meta.env.MODE}</Badge>}
       >
         <dl className="space-y-1.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-2.5 py-2 text-xs">
           <div className="flex justify-between gap-3">
-            <dt className="text-[var(--color-text-subtle)]">Modo de desarrollo</dt>
+            <dt className="text-[var(--color-text-subtle)]">Compilación de desarrollo</dt>
             <dd className="font-semibold text-[var(--color-text)]">{isDevelopmentMode ? 'sí' : 'no'}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-[var(--color-text-subtle)]">Opciones de desarrollo</dt>
+            <dd className="font-semibold text-[var(--color-text)]">{isDevEnvironment ? 'visibles' : 'ocultas'}</dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-[var(--color-text-subtle)]">Mocks (MSW)</dt>
@@ -140,7 +179,7 @@ export const EnvironmentTab = () => {
             <kbd className="rounded border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px]">
               Esc
             </kbd>{' '}
-            lo cierra y devuelve el foco al disparador.
+            lo cierra y devuelve el foco a donde estaba.
           </li>
         </ul>
       </Section>

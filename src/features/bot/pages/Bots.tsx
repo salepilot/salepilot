@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, TextLink, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
+import { useGridDensity } from '@/shared/hooks';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useBotConfig } from '../api/useBotConfig';
 import { useBotChannels, type BotChannel } from '../api/useBotChannels';
@@ -35,6 +36,7 @@ export const Bots: React.FC = () => {
   const navigate = useNavigate();
   const config = useBotConfig();
   const channels = useBotChannels();
+  const channelsDensity = useGridDensity('botChannels');
 
   const heading = (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -160,9 +162,12 @@ export const Bots: React.FC = () => {
           <h2 id="bot-channels" className="font-bold text-base text-[var(--color-text)]">
             {t('botOverview.channelsTitle')}
           </h2>
-          <TextLink to={CHANNELS_PATH} standalone className="text-sm">
-            {t('botOverview.manageChannels')}
-          </TextLink>
+          <div className="flex items-center gap-3">
+            <ViewModeToggle density={channelsDensity} />
+            <TextLink to={CHANNELS_PATH} standalone className="text-sm">
+              {t('botOverview.manageChannels')}
+            </TextLink>
+          </div>
         </div>
 
         {channelList.length === 0 ? (
@@ -174,7 +179,7 @@ export const Bots: React.FC = () => {
             onAction={() => navigate(CHANNELS_PATH)}
           />
         ) : (
-          <ul className={RESPONSIVE_GRID.entity}>
+          <ul className={channelsDensity.gridClass(RESPONSIVE_GRID.entity)}>
             {channelList.map((channel) => {
               const status = CHANNEL_STATUS[channel.status];
               return (

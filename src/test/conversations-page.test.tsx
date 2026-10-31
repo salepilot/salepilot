@@ -121,6 +121,31 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       });
     });
 
+    it('permite elegir entre tabla y tarjetas y conserva la elección en la dirección', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('80rem'),
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      }));
+      renderAt('/conversations');
+
+      expect(await screen.findByRole('table')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Vista de tarjetas' }));
+
+      await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument());
+      expect(screen.getByTestId('location-search')).toHaveTextContent('layout=cards');
+      expect(screen.getAllByRole('link', { name: /abrir la conversación con/i }).length).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Vista de tabla' }));
+      expect(await screen.findByRole('table')).toBeInTheDocument();
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent('layout=cards');
+    });
+
     it('muestra los filtros en la tarjeta, sin paneles ocultos', async () => {
       renderAt('/conversations');
 

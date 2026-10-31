@@ -7,7 +7,11 @@ import { ProductGrid } from '../organisms/ProductGrid';
 import { ResultStates } from '../organisms/ResultStates';
 import { SortSelect } from '../organisms/SortSelect';
 import { useTranslation } from '@/shared/i18n';
+import { useGridDensity } from '@/shared/hooks';
+import { ViewModeToggle } from '../../molecules/ViewModeToggle';
 import type { ProductSummary } from '../../../commerce/types';
+
+const STOREFRONT_GRID_MAX_COLUMNS = 4;
 
 export interface CatalogListingLayoutProps {
   title: string;
@@ -61,6 +65,8 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   const { t } = useTranslation();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  /** Con filtros laterales la rejilla ocupa 3/4 del ancho: tope de 4 columnas. */
+  const density = useGridDensity('storefront', STOREFRONT_GRID_MAX_COLUMNS);
 
   useEffect(() => {
     if (focusHeading && !isLoading) h1Ref.current?.focus({ preventScroll: true });
@@ -122,6 +128,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
               {t('storefront.catalog.filtersButton')}
             </Button>
             <SortSelect value={sort} onChange={onSortChange} />
+            <ViewModeToggle density={density} />
           </div>
         </div>
         <p className="text-sm text-[var(--color-text-muted)]" aria-live="polite">
@@ -145,7 +152,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
             emptyState
           ) : (
             <>
-              <ProductGrid products={products} />
+              <ProductGrid products={products} gridClassName={density.gridClass(RESPONSIVE_GRID.catalog)} />
               {hasNextPage && (
                 <div className="flex justify-center mt-8">
                   <Button variant="outline" onClick={onLoadMore} isLoading={isFetchingNextPage}>

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { readQueryFlags } from './queryFlags';
+import {
+  getDevEnvironmentPreview,
+  setDevEnvironmentPreview,
+  subscribeDevEnvironment,
+} from '@/shared/config/devEnvironment';
 import { MOCK_ROLES, getDevStateSnapshot, subscribeDevState, updateDevState, type DevState } from '../devState';
 
 /**
@@ -38,7 +43,8 @@ export const persistedScenariosSchema = z.object({
   forbidden: z.boolean(),
   overrides: z.array(overrideSchema).max(30),
   latencyMs: z.number().int().min(0).max(30000),
-  triggerCollapsed: z.boolean().default(false),
+  /** Ambiente simulado desde el panel: al recargar se conserva para seguir viendo la app como producción. */
+  devEnvironment: z.enum(['development', 'production']).default('development'),
 });
 
 type PersistedScenarios = z.infer<typeof persistedScenariosSchema>;
@@ -57,7 +63,7 @@ const pickPersisted = (state: DevState): PersistedScenarios => ({
   forbidden: state.forbidden,
   overrides: state.overrides,
   latencyMs: state.latencyMs,
-  triggerCollapsed: state.triggerCollapsed,
+  devEnvironment: getDevEnvironmentPreview(),
 });
 
 const readStored = (): PersistedScenarios | null => {
@@ -92,7 +98,10 @@ const persist = (): void => {
 
 export const startScenarioPersistence = (search: string): (() => void) => {
   const stored = readStored();
-  if (stored) updateDevState(stored);
+  if (stored) {
+    updateDevState(stored);
+    setDevEnvironmentPreview(stored.devEnvironment);
+  }
   const fromUrl = readQueryFlags(search, getDevStateSnapshot());
   if (Object.keys(fromUrl).length > 0) {
     updateDevState(fromUrl);
@@ -100,5 +109,10 @@ export const startScenarioPersistence = (search: string): (() => void) => {
     persist();
   }
 
-  return subscribeDevState(persist);
+  const unsubscribeState = subscribeDevState(persist);
+  const unsubscribeEnvironment = subscribeDevEnvironment(persist);
+  return () => {
+    unsubscribeState();
+    unsubscribeEnvironment();
+  };
 };

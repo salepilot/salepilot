@@ -1,9 +1,10 @@
 import React from 'react';
-import { Card, Button, Icon, MoneyText } from '@/shared/ui';
+import { Card, IconButton, Icon, LinkButton, MoneyText } from '@/shared/ui';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { PaymentStatusBadge } from './PaymentStatusBadge';
 import type { OrderViewModel } from '../api/mappers';
 import { useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 
 interface OrderCardProps {
   order: OrderViewModel;
@@ -12,6 +13,8 @@ interface OrderCardProps {
 
 export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
   const { t } = useTranslation();
+  const chatLabel = t('ordersUi.table.viewConversation', { number: order.orderNumber });
+  const detailLabel = t('ordersUi.table.viewDetailOf', { number: order.orderNumber });
 
   return (
     <Card className="p-4 flex flex-col justify-between space-y-3 h-full">
@@ -34,16 +37,22 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
           <MoneyText amount={order.total.amount} size="md" className="font-bold" />
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSelect?.(order)}
-          className="flex items-center gap-1 text-xs"
-          aria-label={t('ordersUi.table.viewDetailOf', { number: order.orderNumber })}
-        >
-          <span>{t('ordersUi.table.view')}</span>
-          <Icon name="ChevronRight" size={14} />
-        </Button>
+        <div className="flex items-center gap-2">
+          {order.conversationId && (
+            <LinkButton
+              to={panelPath.conversation(order.conversationId)}
+              variant="outline"
+              size="md"
+              aria-label={chatLabel}
+              title={chatLabel}
+            >
+              <Icon name="MessageSquare" size={16} />
+            </LinkButton>
+          )}
+          <IconButton variant="outline" onClick={() => onSelect?.(order)} aria-label={detailLabel} title={detailLabel}>
+            <Icon name="Eye" size={16} />
+          </IconButton>
+        </div>
       </div>
     </Card>
   );

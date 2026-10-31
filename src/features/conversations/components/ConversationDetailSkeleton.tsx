@@ -5,7 +5,11 @@ export const ConversationDetailSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-full w-full" aria-busy="true" aria-label={t('common.loading')}>
+    <div
+      className="flex h-full w-full overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+      aria-busy="true"
+      aria-label={t('common.loading')}
+    >
       <div className="flex min-w-0 flex-1 flex-col bg-[var(--color-surface-subtle)]">
         <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
           <div className="flex min-w-0 items-center gap-3">

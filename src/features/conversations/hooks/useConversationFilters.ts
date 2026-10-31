@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRBAC } from '@/shared/entitlements';
+import { useListViewMode } from '@/shared/hooks';
 import { useConversationsList } from '../api/useConversations';
 import { parseConversationSort, parseStatusFilter } from '../api/queryKeys';
 import {
+  LAYOUT_PARAM,
   SORT_PARAM,
   STATUS_PARAM,
   UNASSIGNED_ASSIGNEE,
@@ -24,6 +26,7 @@ export const useConversationFilters = (enabled = true) => {
   const view = parseConversationView(getParam(VIEW_PARAM));
   const sort = parseConversationSort(getParam(SORT_PARAM));
   const unreplied = getParam(UNREPLIED_PARAM) === 'true';
+  const [layout, rememberLayout] = useListViewMode('conversations', getParam(LAYOUT_PARAM));
 
   const listQuery = useConversationsList(
     {
@@ -37,5 +40,5 @@ export const useConversationFilters = (enabled = true) => {
   );
   const conversations = useMemo(() => listQuery.data?.pages.flatMap((page) => page.items) ?? [], [listQuery.data]);
 
-  return { ...urlFilters, statusFilter, view, sort, unreplied, listQuery, conversations, isWaitingForUser: view === 'mine' && !user?.id };
+  return { ...urlFilters, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser: view === 'mine' && !user?.id };
 };

@@ -1,16 +1,16 @@
 /* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
 import { useContactsList } from '../api/useContacts';
-import { CONTACT_PARAMS, parseContactView, type ContactView } from '../api/contacts.constants';
+import { CONTACT_PARAMS, type ContactView } from '../api/contacts.constants';
 import { useQueryClient } from '@tanstack/react-query';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
 import { ContactFilters, ContactTable, ContactCard, BulkTagDialog } from '../components';
-import { useMediaQuery } from '@/shared/hooks';
+import { useGridDensity, useListViewMode, useMediaQuery } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
 import { panelPath } from '@/shared/navigation';
@@ -24,9 +24,11 @@ export const Contacts: React.FC = () => {
   const queryClient = useQueryClient();
   const { user } = useSession();
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
-  /** La vista (tabla o tarjetas) vive en la dirección: compartible y sin almacenamiento. */
-  const viewMode = parseContactView(searchParams.get(CONTACT_PARAMS.view));
+  const density = useGridDensity('contacts');
+  /** La vista (tabla o tarjetas): la dirección manda (enlace compartido) y la última elegida se recuerda. */
+  const [viewMode, rememberViewMode] = useListViewMode('contacts', searchParams.get(CONTACT_PARAMS.view));
   const setViewMode = (mode: ContactView) => {
+    rememberViewMode(mode);
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -135,28 +137,12 @@ export const Contacts: React.FC = () => {
             <Icon name={showData ? 'EyeOff' : 'Eye'} size={16} />
           </IconButton>
 
-          {isTableAvailable && (
-            <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
-              <IconButton
-                variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-                aria-pressed={viewMode === 'table'}
-                aria-label={t('contacts.viewTable')}
-                title={t('contacts.viewTable')}
-                onClick={() => setViewMode('table')}
-              >
-                <Icon name="List" size={16} />
-              </IconButton>
-              <IconButton
-                variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-                aria-pressed={viewMode === 'cards'}
-                aria-label={t('contacts.viewCards')}
-                title={t('contacts.viewCards')}
-                onClick={() => setViewMode('cards')}
-              >
-                <Icon name="LayoutGrid" size={16} />
-              </IconButton>
-            </div>
-          )}
+          <ViewModeToggle
+            mode={viewMode}
+            onModeChange={setViewMode}
+            tableAvailable={isTableAvailable}
+            density={density}
+          />
         </div>
       </div>
 
@@ -238,7 +224,7 @@ export const Contacts: React.FC = () => {
               showData={showData}
             />
           ) : (
-            <ul className={RESPONSIVE_GRID.entity}>
+            <ul className={density.gridClass(RESPONSIVE_GRID.entity)}>
               {allContacts.map((contact) => (
                 <li key={contact.id}>
                   <ContactCard

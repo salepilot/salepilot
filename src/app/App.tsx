@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth';
 import { ErrorBoundary } from '@/app/errors';
 import { loadSurfaceConfig } from '@/shared/api';
 import { isDevelopmentMode } from '@/shared/config/env';
+import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
 import {
   AuthPageSkeleton,
@@ -94,6 +95,12 @@ const ProtectedPage = ({
   </RequireRole>
 );
 
+/** Las rutas de herramientas de desarrollo dejan de estar disponibles al simular producción desde el panel. */
+const DevEnvironmentGate = ({ children }: { children: ReactNode }) => {
+  const isDevEnvironment = useIsDevEnvironmentActive();
+  return isDevEnvironment ? <>{children}</> : <Navigate to={panelPath.dashboard()} replace />;
+};
+
 export const PanelNotFound = () => {
   const { isAuthenticated } = useAuth();
 
@@ -137,7 +144,12 @@ export const panelRoutes = createRoutesFromElements(
 
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
     <Route path="/landing" element={<PanelEntryRoute />} />
-    {isDevelopmentMode && <Route path={PANEL_PATHS.designSystemPreview} element={<DesignSystemPreview />} />}
+    {isDevelopmentMode && (
+      <Route
+        path={PANEL_PATHS.designSystemPreview}
+        element={<DevEnvironmentGate><DesignSystemPreview /></DevEnvironmentGate>}
+      />
+    )}
 
     {/* Bienvenida: marco mínimo (solo marca y salida) porque es una tarea única; la guía de configuración vive en el panel. */}
     <Route element={<RequireAuth><OnboardingLayout /></RequireAuth>}>
@@ -172,7 +184,14 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.health} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
       {isDevelopmentMode && (
-        <Route path={PANEL_PATHS.designSystem} element={<ProtectedPage allowedRoles={ALL_ROLES}><DesignSystemShowcase /></ProtectedPage>} />
+        <Route
+          path={PANEL_PATHS.designSystem}
+          element={
+            <ProtectedPage allowedRoles={ALL_ROLES}>
+              <DevEnvironmentGate><DesignSystemShowcase /></DevEnvironmentGate>
+            </ProtectedPage>
+          }
+        />
       )}
 
       {LEGACY_REDIRECTS.map(({ from, to }) => (

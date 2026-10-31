@@ -1,6 +1,6 @@
 import { Badge, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { isDevelopmentMode } from '@/shared/config/env';
+import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { MethodIcon } from './MethodIcon';
 
 /**
@@ -9,7 +9,8 @@ import { MethodIcon } from './MethodIcon';
  */
 export const DevPreviewMethods = () => {
   const { t } = useTranslation();
-  if (!isDevelopmentMode) return null;
+  const isDevEnvironment = useIsDevEnvironmentActive();
+  if (!isDevEnvironment) return null;
 
   return (
     <div className="space-y-2">

@@ -53,6 +53,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'SectionHeader', layer: 'Molécula', usedIn: 'Centro de ayuda (encabezados de sección)', status: 'En uso' },
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
   { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
+  { name: 'ViewModeToggle', layer: 'Molécula', usedIn: 'Catálogo, pedidos, contactos y conversaciones (tabla o tarjetas y columnas)', status: 'En uso' },
   { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
   { name: 'ColorInput', layer: 'Átomo', usedIn: 'Catálogo del Design System (átomos)', status: 'En uso' },
   { name: 'UnsavedChangesGuard', layer: 'Organismo', usedIn: 'Configuración del bot y Mi tienda', status: 'En uso' },

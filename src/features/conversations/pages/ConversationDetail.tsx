@@ -107,7 +107,7 @@ export const ConversationDetail: React.FC = () => {
 
   if (detailQuery.isLoading) {
     return (
-      <div ref={pageRef} className="flex w-full min-w-0 overflow-hidden bg-[var(--color-surface)]">
+      <div ref={pageRef} className="flex w-full min-w-0 overflow-hidden">
         <ConversationDetailSkeleton />
       </div>
     );
@@ -143,7 +143,7 @@ export const ConversationDetail: React.FC = () => {
   return (
     <div
       ref={pageRef}
-      className="flex h-[calc(100dvh-16rem)] w-full min-w-0 overflow-hidden bg-[var(--color-surface)] lg:h-[calc(100dvh-10rem)]"
+      className="flex h-[calc(100dvh-16rem)] w-full min-w-0 overflow-hidden lg:h-[calc(100dvh-10rem)]"
     >
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <ChatView

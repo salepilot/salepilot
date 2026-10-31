@@ -134,7 +134,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const isWindowExpired = conversation.whatsappWindowEndsAt !== null && conversation.whatsappWindowEndsAt.getTime() < now;
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface)] md:flex-row">
+    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] md:flex-row">
       <ChatActionRail
         listHref={listHref}
         previousHref={neighbors?.previousHref ?? null}

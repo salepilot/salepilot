@@ -1,8 +1,8 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Skeleton, EmptyState, ErrorState, Icon, IconButton } from '@/shared/ui';
+import { Button, Skeleton, EmptyState, ErrorState, Icon, ViewModeToggle } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useMediaQuery } from '@/shared/hooks';
+import { useGridDensity, useListViewMode, useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
 import { orderKeys } from '../api/queryKeys';
@@ -12,7 +12,7 @@ import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfe
 import { OrderFilters, OrderTable, OrderCard } from '../components';
 import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
-import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES, parseOrderView, type OrderView } from '../api/orders.constants';
+import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES, type OrderView } from '../api/orders.constants';
 import { orderDetailPath } from './orders.paths';
 
 const firstMatch = <T extends string>(values: readonly T[], candidate: string | null): T | undefined =>
@@ -24,9 +24,11 @@ export const Orders: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const isTableAvailable = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
-  /** La vista (tabla o tarjetas) vive en la dirección: compartible y sin almacenamiento. */
-  const viewMode = parseOrderView(searchParams.get(ORDER_PARAMS.view));
+  const density = useGridDensity('orders');
+  /** La vista (tabla o tarjetas): la dirección manda (enlace compartido) y la última elegida se recuerda. */
+  const [viewMode, rememberViewMode] = useListViewMode('orders', searchParams.get(ORDER_PARAMS.view));
   const setViewMode = (mode: OrderView) => {
+    rememberViewMode(mode);
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -118,28 +120,12 @@ export const Orders: React.FC = () => {
           {t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}
         </span>
 
-        {isTableAvailable && (
-          <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
-          <IconButton
-            variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-            aria-pressed={viewMode === 'table'}
-            aria-label={t('orders.viewTable')}
-            title={t('orders.viewTable')}
-            onClick={() => setViewMode('table')}
-          >
-            <Icon name="List" size={16} />
-          </IconButton>
-          <IconButton
-            variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
-            aria-pressed={viewMode === 'cards'}
-            aria-label={t('orders.viewCards')}
-            title={t('orders.viewCards')}
-            onClick={() => setViewMode('cards')}
-          >
-            <Icon name="LayoutGrid" size={16} />
-          </IconButton>
-          </div>
-        )}
+        <ViewModeToggle
+          mode={viewMode}
+          onModeChange={setViewMode}
+          tableAvailable={isTableAvailable}
+          density={density}
+        />
       </div>
 
       {isLoading ? (
@@ -176,7 +162,7 @@ export const Orders: React.FC = () => {
           {isTableAvailable && viewMode === 'table' ? (
             <OrderTable orders={allOrders} onSelectOrder={openOrder} />
           ) : (
-            <div className={RESPONSIVE_GRID.entity}>
+            <div className={density.gridClass(RESPONSIVE_GRID.entity)}>
               {allOrders.map((order) => (
                 <OrderCard key={order.id} order={order} onSelect={openOrder} />
               ))}

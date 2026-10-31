@@ -46,6 +46,11 @@ export const UNREPLIED_PARAM = 'unreplied';
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned'] as const;
 export type ConversationView = (typeof CONVERSATION_VIEWS)[number];
 
+/** Presentación de la lista: tarjetas o tabla. Vive en la dirección, como en Pedidos y Contactos. */
+export const LAYOUT_PARAM = 'layout';
+export const CONVERSATION_LAYOUTS = ['table', 'cards'] as const;
+export type ConversationLayout = (typeof CONVERSATION_LAYOUTS)[number];
+
 export const parseConversationView = (value: string | null | undefined): ConversationView =>
   CONVERSATION_VIEWS.find((view) => view === value) ?? 'all';
 

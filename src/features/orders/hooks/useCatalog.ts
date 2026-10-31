@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { useRBAC } from '@/shared/entitlements';
+import { useListViewMode } from '@/shared/hooks';
 import { CATALOG_PRODUCT_STATUS, CATALOG_URL_PARAMS } from '../api/catalog.constants';
 import { useCatalogProducts, useCatalogTaxonomy } from '../api/useCatalogApi';
 
@@ -36,6 +37,7 @@ export const useCatalog = () => {
     collectionId: searchParams.get(CATALOG_URL_PARAMS.collectionId) ?? undefined,
     view: searchParams.get(CATALOG_URL_PARAMS.view) ?? undefined,
   };
+  const [viewMode, rememberViewMode] = useListViewMode('catalog', searchParams.get(CATALOG_URL_PARAMS.view), 'cards');
   const parsedFilters = catalogUrlSchema.safeParse(rawFilters);
   const filtersInvalid = !parsedFilters.success;
   const values = parsedFilters.success ? parsedFilters.data : {};
@@ -76,10 +78,12 @@ export const useCatalog = () => {
         return next;
       }, { replace: true });
     },
-    /** La vista vive en la URL (compartible); sin parámetro, tarjetas. */
-    viewMode: values.view ?? 'cards',
-    setViewMode: (value: 'cards' | 'table') =>
-      updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value),
+    /** La dirección manda (enlace compartido); si no, la última vista elegida y, sin ninguna, tarjetas. */
+    viewMode,
+    setViewMode: (value: 'cards' | 'table') => {
+      rememberViewMode(value);
+      updateParam(CATALOG_URL_PARAMS.view, value === 'cards' ? '' : value);
+    },
     products,
     total,
     categories: taxonomyQuery.data?.categories ?? [],

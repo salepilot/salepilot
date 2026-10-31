@@ -28,11 +28,11 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
         to={item.path}
         aria-label={accessibleName}
         aria-current={isActive ? 'page' : undefined}
-        className={`relative flex min-h-11 items-center gap-3 rounded-lg text-sm transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+        className={`relative flex min-h-11 items-center gap-3 rounded-lg text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
           isOpen ? 'px-3' : 'justify-center px-0'
         } ${
           isActive
-            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold'
             : 'text-[var(--color-text-muted)] font-medium hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
         }`}
       >
@@ -43,7 +43,13 @@ export const SidebarLink = ({ item, isOpen, isActive, badge }: SidebarLinkProps)
           />
         )}
         <span className="relative flex shrink-0 items-center justify-center">
-          <Icon name={item.icon} size="md" variant={isActive ? 'primary' : 'muted'} className="transition-colors" />
+          <Icon
+            name={item.icon}
+            size="md"
+            variant={isActive ? 'primary' : 'muted'}
+            strokeWidth={isActive ? 2.25 : 1.75}
+            className="transition-colors"
+          />
           {badgeView && !isOpen && <NavBadge view={badgeView} collapsed />}
         </span>
         {isOpen && (

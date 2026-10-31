@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/hooks';
-import { XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
+import type { GridDensity } from '@/shared/hooks';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { Button, Card, EmptyState, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { ConversationListItem } from './ConversationListItem';
 import { ConversationTable } from './ConversationTable';
@@ -11,6 +11,9 @@ const SKELETON_ROWS = 6;
 
 interface ConversationListProps {
   conversations: ConversationViewModel[];
+  /** La tabla solo se pide cuando la pantalla la admite; si no, se usan tarjetas. */
+  viewMode: 'table' | 'cards';
+  density: GridDensity;
   isLoading: boolean;
   error: Error | null;
   onRetry: () => void;
@@ -30,6 +33,8 @@ interface ConversationListProps {
  */
 export const ConversationList: React.FC<ConversationListProps> = ({
   conversations,
+  viewMode,
+  density,
   isLoading,
   error,
   onRetry,
@@ -42,7 +47,6 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   onLoadMore,
 }) => {
   const { t } = useTranslation();
-  const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
 
   if (isLoading) {
     return (
@@ -75,14 +79,16 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
   return (
     <section aria-label={t('conversations.list.label')} className="space-y-4">
-      {isTableAvailable ? (
+      {viewMode === 'table' ? (
         <ConversationTable conversations={conversations} getHref={getHref} />
       ) : (
-        <Card className="divide-y divide-[var(--color-border)] overflow-hidden">
+        <ul className={density.gridClass(RESPONSIVE_GRID.entity)}>
           {conversations.map((conversation) => (
-            <ConversationListItem key={conversation.id} conversation={conversation} to={getHref(conversation.id)} />
+            <li key={conversation.id}>
+              <ConversationListItem conversation={conversation} to={getHref(conversation.id)} />
+            </li>
           ))}
-        </Card>
+        </ul>
       )}
 
       {hasNextPage && (

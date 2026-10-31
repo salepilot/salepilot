@@ -5,8 +5,8 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
-import { isDevelopmentMode } from '@/shared/config/env';
-import { hideDevPanelTrigger, requestDevPanelToggle } from '@/shared/config/devPanel';
+import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
+import { requestDevPanelToggle } from '@/shared/config/devPanel';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Button, Avatar, Icon, IconButton } from '@/shared/ui';
@@ -45,6 +45,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { resolvedTheme, setThemeMode } = useTheme();
   const { logout, user, clearPostAuthPath } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
+  const isDevEnvironment = useIsDevEnvironmentActive();
   const { isOffline } = useRouteFocusAndTitle();
   useRealtimeSync();
 
@@ -55,20 +56,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   useEffect(() => {
     clearPostAuthPath();
   }, [clearPostAuthPath]);
-
-  // El disparador flotante del panel de desarrollo (otra raíz de React) se aparta del menú lateral en escritorio.
-  /* eslint-disable i18next/no-literal-string -- nombre de variable CSS y medidas, no es texto visible */
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('--app-sidebar-width', isSidebarOpen ? '16rem' : '5rem');
-    return () => {
-      root.style.removeProperty('--app-sidebar-width');
-    };
-  }, [isSidebarOpen]);
-  /* eslint-enable i18next/no-literal-string */
-
-  // El panel tiene menú: la entrada «Panel de desarrollo» vive ahí y el disparador flotante se oculta.
-  useEffect(() => (isDevelopmentMode ? hideDevPanelTrigger() : undefined), []);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -196,8 +183,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
             <BusinessSwitcher />
 
-            {/* El disparador del panel de escenarios del mock es flotante (ver `mocks/panel/DevPanel`). */}
-
             {/* Header Right Actions: Theme Selector & User Menu */}
             <div className="order-2 flex items-center gap-1 min-[400px]:gap-2 sm:order-3 sm:gap-3">
               {/* Theme Toggle Button */}
@@ -271,7 +256,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       <span>{t('layout.helpCenter')}</span>
                     </SmartLink>
 
-                    {isDevelopmentMode && (
+                    {isDevEnvironment && (
                       <SmartLink
                         to={panelPath.designSystem()}
                         onClick={() => setIsUserMenuOpen(false)}
@@ -356,7 +341,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             })}
           </div>
 
-          {isDevelopmentMode && (
+          {isDevEnvironment && (
             <button
               type="button"
               onClick={() => {

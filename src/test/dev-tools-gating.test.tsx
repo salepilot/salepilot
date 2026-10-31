@@ -36,4 +36,19 @@ describe('Herramientas de desarrollo: solo existen con isDevelopmentMode', { tim
     const { paths, designSystemPath } = await loadRoutes(false);
     expect(paths).not.toContain(designSystemPath);
   });
+
+  it('el ambiente simulado apaga las opciones de desarrollo sin recompilar', async () => {
+    vi.resetModules();
+    vi.doMock('@/shared/config/env', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/shared/config/env')>()),
+      isDevelopmentMode: true,
+    }));
+    const { isDevEnvironmentActive, setDevEnvironmentPreview } = await import('@/shared/config/devEnvironment');
+
+    expect(isDevEnvironmentActive()).toBe(true);
+    setDevEnvironmentPreview('production');
+    expect(isDevEnvironmentActive()).toBe(false);
+    setDevEnvironmentPreview('development');
+    expect(isDevEnvironmentActive()).toBe(true);
+  });
 });

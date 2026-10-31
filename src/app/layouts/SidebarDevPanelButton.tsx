@@ -18,7 +18,7 @@ export const SidebarDevPanelButton = ({ isOpen }: SidebarDevPanelButtonProps) =>
         aria-label={label}
         aria-haspopup="dialog"
         onClick={requestDevPanelToggle}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-lg text-sm font-medium text-[var(--color-text-muted)] transition-all duration-300 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+        className={`flex min-h-11 w-full items-center gap-3 rounded-lg border border-dashed border-[var(--color-border)] text-sm font-medium text-[var(--color-text-muted)] transition-colors duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
           isOpen ? 'px-3' : 'justify-center px-0'
         }`}
       >

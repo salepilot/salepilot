@@ -22,3 +22,5 @@ export * from './usePersistentSelection';
 export * from './useTableSort';
 export * from './useDismissedBanner';
 export * from './useDragScroll';
+export * from './useGridDensity';
+export * from './useListViewMode';

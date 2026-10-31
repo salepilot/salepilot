@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
-import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, PlanGateModal, useToast } from '@/shared/ui';
+import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, PlanGateModal, useToast, ViewModeToggle } from '@/shared/ui';
 import { useLimit } from '@/shared/entitlements';
 import { ApiError } from '@/shared/api';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useOnlineStatus } from '@/shared/hooks';
+import { useGridDensity, useOnlineStatus } from '@/shared/hooks';
 import { can } from '@/shared/permissions';
 import { withRequestId } from '@/shared/api/errors';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -43,6 +43,8 @@ export const Settings: React.FC = () => {
   const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const isOnline = useOnlineStatus();
+  const channelsDensity = useGridDensity('channels');
+  const integrationsDensity = useGridDensity('integrations');
 
   const [isPlanGateOpen, setIsPlanGateOpen] = useState(false);
   const returnToastShown = useRef(false);
@@ -249,8 +251,13 @@ export const Settings: React.FC = () => {
       label: t('settings.tabChannels'),
       content: (
         <div className="space-y-4">
+          {channels.length > 0 && (
+            <div className="flex justify-end">
+              <ViewModeToggle density={channelsDensity} />
+            </div>
+          )}
           {channels.length > 0 ? (
-            <div className={RESPONSIVE_GRID.entity}>
+            <div className={channelsDensity.gridClass(RESPONSIVE_GRID.entity)}>
               {channels.map((channel) => (
                 <ChannelCard
                   key={channel.id}
@@ -291,8 +298,13 @@ export const Settings: React.FC = () => {
       label: t('settings.tabIntegrations'),
       content: (
         <div className="space-y-4">
+          {integrations.length > 0 && (
+            <div className="flex justify-end">
+              <ViewModeToggle density={integrationsDensity} />
+            </div>
+          )}
           {integrations.length > 0 ? (
-            <div className={RESPONSIVE_GRID.entity}>
+            <div className={integrationsDensity.gridClass(RESPONSIVE_GRID.entity)}>
               {integrations.map((integration) => (
                 <IntegrationCard
                   key={integration.id}

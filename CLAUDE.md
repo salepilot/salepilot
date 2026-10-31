@@ -104,7 +104,7 @@ Estructura tus auditorías de la siguiente manera:
   tabla como alternativa.
 - Preferencias de interfaz: lo que se comparte o debe sobrevivir a la recarga va en la URL (`?view=`,
   `?tab=`, `?panel=`, `?chart=`); `usePersistentSelection` queda solo para estado de la interfaz (barra
-  lateral, tarjeta de prueba) y nunca guarda datos de personas.
+  lateral, tarjeta de prueba, vista y columnas de las cuadrículas de los listados) y nunca guarda datos de personas.
 - HTML de terceros (descripciones del catálogo): solo con el componente SafeHtml de shared/ui (lista
   blanca de etiquetas); es la ÚNICA excepción a la prohibición de dangerouslySetInnerHTML.
 - Aserciones de tipo: prohibidas salvo "as const" (regla @typescript-eslint/consistent-type-assertions).
@@ -114,7 +114,7 @@ Estructura tus auditorías de la siguiente manera:
   conversationId) con caducidad, y el modo de tema (`app_theme_mode`); nunca datos personales, borradores de mensajes, tokens,
   entitlements ni estado de suscripción. Única excepción: el panel de escenarios del mock (solo
   `npm run dev`, sessionStorage, clave `salepilot.mock.scenarios.v1`) guarda la configuración de escenarios
-  (banderas de red, overrides, plan simulado) y si su disparador está contraído, nunca datos de personas,
+  (banderas de red, overrides, plan simulado), nunca datos de personas,
   tokens ni la base simulada.
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.

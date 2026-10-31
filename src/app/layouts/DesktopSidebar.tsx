@@ -2,7 +2,7 @@ import { panelPath } from '@/shared/navigation';
 import { BrandLogo, Icon, IconButton, SmartLink, TrialStatus } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { isNavItemActive, NAV_GROUPS } from './navigation';
-import { isDevelopmentMode } from '@/shared/config/env';
+import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { SidebarDevPanelButton } from './SidebarDevPanelButton';
 import { SidebarLink } from './SidebarLink';
 import { useNavBadges } from './useNavBadges';
@@ -17,6 +17,7 @@ interface DesktopSidebarProps {
 
 export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: DesktopSidebarProps) => {
   const { t } = useTranslation();
+  const isDevEnvironment = useIsDevEnvironmentActive();
   const { items: visibleItems } = useVisibleNavItems(isRoleAllowed);
   const badges = useNavBadges({
     unread: visibleItems.some((item) => item.badge === 'unread'),
@@ -31,7 +32,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
   return (
     <aside
       aria-label={t('layout.sidebarLabel')}
-      className={`hidden lg:flex h-full flex-col bg-[var(--color-surface)] transition-all duration-300 z-20 shrink-0 ${
+      className={`hidden lg:flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-all duration-300 motion-reduce:transition-none z-20 shrink-0 ${
         isOpen ? 'w-64' : 'w-20'
       }`}
     >
@@ -53,7 +54,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
               aria-label={t('layout.collapseSidebar')}
               className="ml-2"
             >
-              <Icon name="ChevronsLeft" size="md" />
+              <Icon name="PanelLeftClose" size="md" variant="muted" />
             </IconButton>
           </>
         ) : (
@@ -63,8 +64,17 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             onClick={onToggle}
             aria-expanded="false"
             aria-label={t('layout.expandSidebar')}
+            className="group relative"
           >
-            <BrandLogo variant="mark" className="h-6 w-6" />
+            <BrandLogo
+              variant="mark"
+              className="h-6 w-6 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            />
+            <Icon
+              name="PanelLeftOpen"
+              size="md"
+              className="absolute opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
           </IconButton>
         )}
       </div>
@@ -84,7 +94,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
                 id={headingId}
                 className={
                   isOpen
-                    ? 'mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]'
+                    ? 'mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]'
                     : 'sr-only'
                 }
               >
@@ -108,8 +118,22 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
       </nav>
 
       {/* Fuera del scroll de la lista: siempre a la vista, igual que el pie de suscripción. */}
-      {isDevelopmentMode && (
-        <div className="shrink-0 border-t border-[var(--color-border)] px-3 py-2">
+      {isDevEnvironment && (
+        <div
+          role="group"
+          aria-labelledby="sidebar-dev-heading"
+          className="shrink-0 border-t border-dashed border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2"
+        >
+          <p
+            id="sidebar-dev-heading"
+            className={
+              isOpen
+                ? 'mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]'
+                : 'sr-only'
+            }
+          >
+            {t('layout.badge.devOnly')}
+          </p>
           <SidebarDevPanelButton isOpen={isOpen} />
         </div>
       )}

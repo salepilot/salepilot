@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CatalogProduct } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
-import { useMediaQuery } from '@/shared/hooks';
+import { useGridDensity, useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import {
@@ -14,6 +14,7 @@ import {
   Icon,
   IconButton,
   Skeleton,
+  ViewModeToggle,
 } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
@@ -66,6 +67,7 @@ export const Catalog = () => {
   /** La tabla de 9 columnas solo cabe sin scroll horizontal desde xl; por debajo, tarjetas. */
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
   const showTable = isTableAvailable && viewMode === 'table';
+  const density = useGridDensity('catalog');
   const navigate = useNavigate();
   const deleteProduct = useDeleteCatalogProduct();
   const bulkUpdate = useBulkUpdateCatalogProducts();
@@ -298,16 +300,12 @@ export const Catalog = () => {
               </Button>
             </div>
           )}
-          {isTableAvailable && (
-            <div role="group" aria-label={t('catalog.viewMode')} className="flex items-center gap-1">
-              <IconButton variant={viewMode === 'cards' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewCards')} title={t('catalog.viewCards')} aria-pressed={viewMode === 'cards'} onClick={() => setViewMode('cards')}>
-                <Icon name="LayoutGrid" size={16} />
-              </IconButton>
-              <IconButton variant={viewMode === 'table' ? 'secondary' : 'ghost'} aria-label={t('catalog.viewTable')} title={t('catalog.viewTable')} aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')}>
-                <Icon name="List" size={16} />
-              </IconButton>
-            </div>
-          )}
+          <ViewModeToggle
+            mode={viewMode}
+            onModeChange={setViewMode}
+            tableAvailable={isTableAvailable}
+            density={density}
+          />
         </div>
       </div>
 
@@ -353,7 +351,7 @@ export const Catalog = () => {
               {t(allVisibleSelected ? 'catalog.deselectVisible' : 'catalog.selectedVisibleCount', { count: products.length })}
             </Button>
           )}
-          <div className={RESPONSIVE_GRID.catalog}>
+          <div className={density.gridClass(RESPONSIVE_GRID.catalog)}>
             {products.map((product) => (
               <CatalogProductCard
                 key={product.id}

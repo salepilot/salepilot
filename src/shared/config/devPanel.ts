@@ -17,29 +17,3 @@ export const DEV_SESSION_CHANGED_EVENT = 'salepilot:dev-panel:session-changed';
 export const notifyDevSessionChanged = (): void => {
   window.dispatchEvent(new CustomEvent(DEV_SESSION_CHANGED_EVENT));
 };
-
-/**
- * Oculta el disparador flotante mientras haya al menos una página que lo pida: las páginas con menú (el
- * panel) lo reemplazan por una entrada del menú y la página de aterrizaje (landing) no lo muestra.
- * Donde no hay menú ni se pide ocultarlo, el flotante se queda.
- */
-let triggerHides = 0;
-const triggerListeners = new Set<() => void>();
-
-export const hideDevPanelTrigger = (): (() => void) => {
-  triggerHides += 1;
-  triggerListeners.forEach((listener) => listener());
-  return () => {
-    triggerHides -= 1;
-    triggerListeners.forEach((listener) => listener());
-  };
-};
-
-export const subscribeDevPanelTrigger = (listener: () => void): (() => void) => {
-  triggerListeners.add(listener);
-  return () => {
-    triggerListeners.delete(listener);
-  };
-};
-
-export const isDevPanelTriggerHidden = (): boolean => triggerHides > 0;

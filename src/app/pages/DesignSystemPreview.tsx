@@ -1,7 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { hideDevPanelTrigger } from '@/shared/config/devPanel';
 import { DS_PREVIEW_PARAMS, DS_TAB_IDS } from './designSystemShowcase.constants';
 import { DesignSystemAtomsTab } from './designSystem/DesignSystemAtomsTab';
 import { DesignSystemMoleculesTab } from './designSystem/DesignSystemMoleculesTab';
@@ -24,8 +23,6 @@ const TAB_COMPONENTS: Record<string, React.FC> = {
  */
 export const DesignSystemPreview: React.FC = () => {
   const { t } = useTranslation();
-  // El iframe también arranca el mock: sin esto el disparador flotante taparía lo que se mide.
-  useEffect(() => hideDevPanelTrigger(), []);
   const [params] = useSearchParams();
   const Tab = TAB_COMPONENTS[params.get(DS_PREVIEW_PARAMS.tab) ?? ''] ?? DesignSystemAtomsTab;
   const disabled = params.get(DS_PREVIEW_PARAMS.disabled) === 'true';

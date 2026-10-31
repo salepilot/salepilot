@@ -1,22 +1,25 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
+import { PAGE_WIDTH_CLASSES, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
-import { Icon, LinkButton } from '@/shared/ui';
+import { useGridDensity, useMediaQuery } from '@/shared/hooks';
+import { Icon, LinkButton, ViewModeToggle } from '@/shared/ui';
 import { ConversationFilters, ConversationList } from '../components';
 import { useConversationFilters } from '../hooks';
 import {
   ACTIVE_PARAM,
+  LAYOUT_PARAM,
   SORT_PARAM,
   STATUS_PARAM,
   UNREPLIED_PARAM,
   VIEW_PARAM,
   conversationNewPath,
   conversationPath,
+  type ConversationLayout,
 } from '../api/conversations.constants';
 
 /** Maestro de la bandeja: la lista con sus filtros. Cada fila abre la ficha en `/conversations/:id`. */
@@ -27,10 +30,19 @@ export const Conversations: React.FC = () => {
   const { user } = useRBAC();
   useRealtimeSync();
 
-  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, listQuery, conversations, isWaitingForUser } =
+  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser } =
     useConversationFilters();
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
   const hasFilters = Boolean(query) || statusFilter !== 'all' || unreplied || view !== 'all';
+  const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
+  const density = useGridDensity('conversations');
+  /** La tabla solo se muestra cuando cabe; si no, mandan las tarjetas. */
+  const listLayout: ConversationLayout = isTableAvailable ? layout : 'cards';
+
+  const setLayout = (next: ConversationLayout) => {
+    rememberLayout(next);
+    setParam(LAYOUT_PARAM, next === 'table' ? null : next);
+  };
 
   useEffect(() => {
     document.title = t('conversations.documentTitle', { app: t('common.appName') });
@@ -87,10 +99,19 @@ export const Conversations: React.FC = () => {
         <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
           {listQuery.isLoading ? t('common.loading') : countLabel}
         </span>
+
+        <ViewModeToggle
+          mode={listLayout}
+          onModeChange={setLayout}
+          tableAvailable={isTableAvailable}
+          density={density}
+        />
       </div>
 
       <ConversationList
         conversations={conversations}
+        viewMode={listLayout}
+        density={density}
         isLoading={listQuery.isLoading || isWaitingForUser}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}

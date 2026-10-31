@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
@@ -44,6 +44,72 @@ describe('Catálogo: Page-level Master-Detail', { timeout: 20_000 }, () => {
 
     const link = await screen.findByRole('link', { name: product.name });
     expect(link).toHaveAttribute('href', `/catalog/${product.id}`);
+  });
+
+  it('el icono de tarjetas cambia las columnas (3 al máximo del ancho), avisa con un distintivo y lo recuerda', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: !query.includes('96rem'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    localStorage.removeItem('salepilot.ui.gridColumns.catalog');
+    const product = firstProduct();
+    const gridOf = async () => (await screen.findByRole('link', { name: product.name })).closest('.grid');
+    const cardsButton = () => screen.getByRole('button', { name: /^Vista de tarjetas con/ });
+    const view = renderAt('/catalog?view=cards');
+
+    expect(await gridOf()).toHaveClass('lg:grid-cols-4');
+    fireEvent.click(await screen.findByRole('button', { name: /^Vista de tarjetas con columnas automáticas/ }));
+    expect(await gridOf()).not.toHaveClass('lg:grid-cols-4');
+    expect(cardsButton()).toHaveAccessibleName(/3 columnas/);
+    expect(within(cardsButton()).getByText('3')).toBeInTheDocument();
+    await waitFor(() => expect(within(cardsButton()).queryByText('3')).not.toBeInTheDocument(), { timeout: 3000 });
+
+    fireEvent.click(cardsButton());
+    fireEvent.click(cardsButton());
+    expect(await gridOf()).toHaveClass('xl:grid-cols-5');
+    expect(cardsButton()).toHaveAccessibleName(/5 columnas/);
+    expect(localStorage.getItem('salepilot.ui.gridColumns.catalog')).toBe('5');
+
+    fireEvent.click(cardsButton());
+    expect(within(screen.getByRole('button', { name: /^Vista de tarjetas con columnas automáticas/ })).getByText('Auto')).toBeInTheDocument();
+    expect(localStorage.getItem('salepilot.ui.gridColumns.catalog')).toBe('auto');
+    view.unmount();
+    localStorage.removeItem('salepilot.ui.gridColumns.catalog');
+    vi.unstubAllGlobals();
+  });
+
+  it('recuerda la vista elegida (tabla o tarjetas) al volver al listado', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('80rem') || query.includes('64rem'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    localStorage.removeItem('salepilot.ui.listView.catalog');
+    const first = renderAt('/catalog');
+    fireEvent.click(await screen.findByRole('button', { name: 'Vista de tabla' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(localStorage.getItem('salepilot.ui.listView.catalog')).toBe('table');
+    first.unmount();
+
+    const second = renderAt('/catalog');
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Vista de tarjetas/ }));
+    await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument());
+    expect(localStorage.getItem('salepilot.ui.listView.catalog')).toBe('cards');
+    second.unmount();
+    localStorage.removeItem('salepilot.ui.listView.catalog');
+    vi.unstubAllGlobals();
   });
 
   it('loads the detail from a direct URL with its own heading and edit action', async () => {

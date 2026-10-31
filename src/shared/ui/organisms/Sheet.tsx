@@ -63,9 +63,11 @@ export const Sheet: React.FC<SheetProps> = ({
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-label={ariaLabel}
-      className={`p-0 bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
+      className={`p-0 max-h-none bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
     >
-      <div className="flex flex-col h-full max-h-[85dvh] safe-padding-bottom">
+      <div
+        className={`flex flex-col h-full safe-padding-bottom ${position === SHEET_BOTTOM ? 'max-h-[85dvh]' : ''}`}
+      >
         {position === SHEET_BOTTOM && (
           <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto my-2.5 shrink-0" />
         )}
