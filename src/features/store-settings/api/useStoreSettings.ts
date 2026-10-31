@@ -41,6 +41,9 @@ export const usePublishStore = () =>
 export const useUnpublishStore = () =>
   useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/unpublish', {})).data);
 
+export const usePublishAppearance = () =>
+  useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/appearance/publish', {})).data);
+
 export type StoreRutFile = components['schemas']['StoreRutFile'];
 
 /** Sube la copia del RUT; el vínculo con la tienda se guarda con el resto del formulario. */

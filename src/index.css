@@ -58,7 +58,10 @@
 }
 
 @layer base {
-  :root {
+  /* .force-light-theme fija los tokens claros dentro de un recuadro aunque el panel esté en modo oscuro
+     (vista previa de la tienda, que no tiene modo oscuro). */
+  :root,
+  .force-light-theme {
     /* Design Tokens - fuente única de verdad visual.
        Los valores por defecto reproducen la paleta vigente de La Juguetería. */
     --primary-color: #4f46e5;

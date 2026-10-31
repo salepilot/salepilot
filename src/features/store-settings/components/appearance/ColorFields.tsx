@@ -1,0 +1,59 @@
+import React from 'react';
+import { Button, ColorInput, FormField, Icon, IconButton } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { suggestAccessiblePrimary } from '@/shared/storefront-theme';
+import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
+
+/** Color principal y acento opcional, con aviso de contraste y una sugerencia accesible a un clic. */
+export const ColorFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
+  const { t } = useTranslation();
+  const { appearance, update, errors } = useAppearanceValue(form);
+  const { primary, accent } = appearance.colors;
+  const primaryError = errors?.colors?.primary?.message;
+  const suggestion = primaryError ? suggestAccessiblePrimary(primary) : null;
+  const setColors = (colors: typeof appearance.colors) => update({ ...appearance, colors });
+
+  return (
+    <section aria-labelledby="appearance-colors" className="space-y-4">
+      <div>
+        <h3 id="appearance-colors" className="text-base font-bold text-[var(--color-text)]">
+          {t('storeSettings.appearanceColors.title')}
+        </h3>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceColors.hint')}</p>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <FormField label={t('storeSettings.appearanceColors.primary')} hint={primary} error={primaryError} className="w-auto">
+          <ColorInput value={primary} onChange={(event) => setColors({ primary: event.target.value, accent })} />
+        </FormField>
+        {suggestion && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setColors({ primary: suggestion, accent })}>
+            <Icon name="WandSparkles" size={14} />
+            <span>{t('storeSettings.appearanceColors.useSuggestion', { color: suggestion })}</span>
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        {accent === null ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setColors({ primary, accent: primary })}>
+            <Icon name="Plus" size={14} />
+            <span>{t('storeSettings.appearanceColors.accent')}</span>
+          </Button>
+        ) : (
+          <>
+            <FormField label={t('storeSettings.appearanceColors.accent')} hint={accent} error={errors?.colors?.accent?.message} className="w-auto">
+              <ColorInput value={accent} onChange={(event) => setColors({ primary, accent: event.target.value })} />
+            </FormField>
+            <IconButton
+              aria-label={t('storeSettings.appearanceColors.clearAccent')}
+              variant="ghost"
+              icon={<Icon name="X" size={16} />}
+              onClick={() => setColors({ primary, accent: null })}
+            />
+          </>
+        )}
+      </div>
+    </section>
+  );
+};

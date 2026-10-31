@@ -71,6 +71,17 @@ describe('Plantillas', () => {
     expect(next.sections.map((s) => s.key)).toEqual(STORE_TEMPLATES.showcase.sections.map((s) => s.key));
   });
 
+  it('al cambiar de plantilla, una sección que la nueva exige queda activa aunque estuviera apagada', () => {
+    const essential = createAppearanceForTemplate('essential');
+    expect(essential.sections.find((s) => s.key === 'contact')?.enabled).toBe(false);
+    const services = createAppearanceForTemplate('services', essential);
+    expect(services.sections.find((s) => s.key === 'contact')?.enabled).toBe(true);
+    expect(validateAppearance(services)).toEqual([]);
+
+    const heroOff = { ...essential, sections: essential.sections.map((s) => (s.key === 'hero' ? { ...s, enabled: false } : s)) };
+    expect(validateAppearance(createAppearanceForTemplate('showcase', heroOff))).toEqual([]);
+  });
+
   it('no deja apagar una sección obligatoria ni mezclar secciones de otra plantilla', () => {
     const services = createAppearanceForTemplate('services');
     const contactOff = { ...services, sections: services.sections.map((s) => (s.key === 'contact' ? { ...s, enabled: false } : s)) };

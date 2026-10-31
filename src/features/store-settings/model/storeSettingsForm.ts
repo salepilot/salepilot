@@ -2,6 +2,7 @@ import * as z from 'zod';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { STORE_TABS, type StoreTab } from '../api/storeSettings.constants';
 import type { StoreSettings, StoreSettingsUpdate } from '../api/useStoreSettings';
+import { createAppearanceFormSchema } from './appearanceForm';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -33,6 +34,7 @@ export const createStoreSettingsSchema = (t: Translate) => {
     warranty: policy,
     rightOfWithdrawal: policy,
     assistantEnabled: z.boolean(),
+    appearance: createAppearanceFormSchema(t),
     legalReviewedDate: z
       .string()
       .refine((value) => value === '' || ISO_DATE.test(value), t('storeSettings.form.errReviewDate'))
@@ -54,6 +56,7 @@ export const FIELD_TAB: Record<string, StoreTab> = {
   rutFileUrl: STORE_TABS.legal,
   legalReviewedDate: STORE_TABS.legal,
   assistantEnabled: STORE_TABS.legal,
+  appearance: STORE_TABS.appearance,
   pqrChannelUrl: STORE_TABS.policies,
   termsUrl: STORE_TABS.policies,
   privacyUrl: STORE_TABS.policies,
@@ -73,6 +76,7 @@ export const toFormValues = (settings: StoreSettings): StoreSettingsFormValues =
   privacyUrl: settings.privacyUrl,
   ...settings.policies,
   assistantEnabled: settings.assistantEnabled,
+  appearance: settings.appearance,
   legalReviewedDate: settings.legalReviewedDate ?? '',
 });
 
@@ -100,6 +104,7 @@ export const toUpdate = (values: StoreSettingsFormValues, version: number): Stor
     termsUrl: values.termsUrl,
     privacyUrl: values.privacyUrl,
     assistantEnabled: values.assistantEnabled,
+    appearance: values.appearance,
     legalReviewedDate: values.legalReviewedDate === '' ? null : values.legalReviewedDate,
   };
 };

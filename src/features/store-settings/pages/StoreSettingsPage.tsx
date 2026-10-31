@@ -16,6 +16,7 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
+import { AppearanceSection } from '../components/appearance/AppearanceSection';
 import { LegalSection } from '../components/LegalSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
@@ -28,16 +29,18 @@ import { useStoreSettingsForm } from '../hooks/useStoreSettingsForm';
 type PendingAction = 'publish' | 'unpublish' | null;
 type Notice = 'published' | 'unpublished' | null;
 
-const TAB_ICONS: Record<StoreTab, 'ListChecks' | 'FileText' | 'ScrollText'> = {
+const TAB_ICONS: Record<StoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'Palette'> = {
   summary: 'ListChecks',
   legal: 'FileText',
   policies: 'ScrollText',
+  appearance: 'Palette',
 };
 
 const TAB_LABEL_KEYS = {
   summary: 'storeSettings.tabs.summary',
   legal: 'storeSettings.tabs.legal',
   policies: 'storeSettings.tabs.policies',
+  appearance: 'storeSettings.tabs.appearance',
 } as const;
 
 const PageHeading: React.FC = () => {
@@ -121,6 +124,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
     policies: formPanel(<PoliciesSection form={state.form} />),
+    appearance: formPanel(<AppearanceSection form={state.form} images={state.images} settings={settings} isDirty={state.isDirty} />),
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({

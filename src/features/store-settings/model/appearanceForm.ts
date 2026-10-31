@@ -1,0 +1,92 @@
+import * as z from 'zod';
+import type { TranslationKey } from '@/shared/i18n/types';
+import {
+  CONTENT_LIMITS,
+  IMAGE_ALT_MAX_LENGTH,
+  STORE_DENSITIES,
+  STORE_FONT_PAIR_IDS,
+  STORE_RADII,
+  STORE_SECTION_KEYS,
+  STORE_TEMPLATE_IDS,
+  validateAppearance,
+  type AppearanceIssueCode,
+} from '@/shared/storefront-theme';
+
+type Translate = (key: TranslationKey) => string;
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const FOCAL_MIN = 0;
+const FOCAL_MAX = 1;
+
+/** Dónde se muestra cada regla de apariencia del servidor dentro del formulario, y con qué texto. */
+const ISSUE_PATH: Readonly<Record<AppearanceIssueCode, readonly string[]>> = {
+  primary_contrast: ['colors', 'primary'],
+  accent_contrast: ['colors', 'accent'],
+  sections_mismatch: ['sections'],
+  required_section_off: ['sections'],
+};
+const ISSUE_MESSAGE: Readonly<Record<AppearanceIssueCode, TranslationKey>> = {
+  primary_contrast: 'storeSettings.appearanceColors.errPrimary',
+  accent_contrast: 'storeSettings.appearanceColors.errAccent',
+  sections_mismatch: 'storeSettings.appearanceSections.errSections',
+  required_section_off: 'storeSettings.appearanceSections.errSections',
+};
+
+/**
+ * Esquema de la apariencia dentro del formulario de «Mi tienda». Admite la URL temporal (`blob:`) de una imagen
+ * que aún no se subió; el servidor valida de nuevo todo al guardar y al publicar.
+ */
+export const createAppearanceFormSchema = (t: Translate) => {
+  const text = (max: number) => z.string().trim().max(max).nullable();
+  const image = z
+    .object({
+      url: z.string().min(1),
+      alt: z.string().trim().min(1, t('storeSettings.appearanceImages.errAlt')).max(IMAGE_ALT_MAX_LENGTH),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      focalX: z.number().min(FOCAL_MIN).max(FOCAL_MAX),
+      focalY: z.number().min(FOCAL_MIN).max(FOCAL_MAX),
+    })
+    .nullable();
+  const hex = z.string().regex(HEX_COLOR);
+
+  return z
+    .object({
+      templateId: z.enum(STORE_TEMPLATE_IDS),
+      colors: z.object({ primary: hex, accent: hex.nullable() }),
+      fontPairId: z.enum(STORE_FONT_PAIR_IDS),
+      radius: z.enum(STORE_RADII),
+      density: z.enum(STORE_DENSITIES),
+      sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
+      content: z.object({
+        heroTitle: text(CONTENT_LIMITS.heroTitle),
+        heroSubtitle: text(CONTENT_LIMITS.heroSubtitle),
+        storyTitle: text(CONTENT_LIMITS.storyTitle),
+        storyBody: text(CONTENT_LIMITS.storyBody),
+        steps: z
+          .array(
+            z.object({
+              title: z.string().trim().min(1, t('storeSettings.appearanceContent.errStepEmpty')).max(CONTENT_LIMITS.stepTitle),
+              description: z.string().trim().min(1, t('storeSettings.appearanceContent.errStepEmpty')).max(CONTENT_LIMITS.stepDescription),
+            }),
+          )
+          .max(CONTENT_LIMITS.steps),
+      }),
+      logo: image,
+      hero: image,
+      story: image,
+    })
+    .superRefine((value, ctx) => {
+      for (const issue of validateAppearance(value)) {
+        ctx.addIssue({ code: 'custom', path: [...ISSUE_PATH[issue.code]], message: t(ISSUE_MESSAGE[issue.code]) });
+      }
+    });
+};
+
+export type AppearanceFormValue = z.infer<ReturnType<typeof createAppearanceFormSchema>>;
+
+/** Compara dos apariencias del servidor (mismo orden de claves, ambas salen de la misma API). */
+export const isSameAppearance = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Texto vacío = sin texto (`null`), para que la sección no se muestre. */
+export const toNullableText = (value: string): string | null => (value.trim() === '' ? null : value);

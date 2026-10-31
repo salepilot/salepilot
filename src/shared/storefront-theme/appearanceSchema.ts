@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONTENT_LIMITS, IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, type StoreAppearance } from './appearance.constants';
+import { CONTENT_LIMITS, IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, STORE_SECTION_KEYS, type StoreAppearance } from './appearance.constants';
 import { DEFAULT_APPEARANCE } from './defaultAppearance';
 import { STORE_FONT_PAIR_IDS } from './fonts.constants';
 import { isAccessibleAccent, isAccessiblePrimary } from './palette';
@@ -19,7 +19,7 @@ const imageSchema = z.object({
   focalY: focal,
 });
 
-const sectionKeySchema = z.enum(['hero', 'categories', 'featured', 'story', 'how_it_works', 'contact', 'policies']);
+const sectionKeySchema = z.enum(STORE_SECTION_KEYS);
 
 export const storeAppearanceSchema = z.object({
   templateId: z.enum(STORE_TEMPLATE_IDS),

@@ -8,6 +8,7 @@ export type StoreFontPairId = StoreAppearance['fontPairId'];
 export type StoreRadius = StoreAppearance['radius'];
 export type StoreDensity = StoreAppearance['density'];
 export type StoreSectionKey = StoreAppearance['sections'][number]['key'];
+export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
 export type StoreAppearanceImage = Schemas['StoreAppearanceImage'];
 export type StoreImageKind = 'logo' | 'hero' | 'story';
 

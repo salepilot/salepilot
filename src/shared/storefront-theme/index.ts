@@ -8,6 +8,7 @@ export {
   IMAGE_MAX_BYTES,
   STORE_DENSITIES,
   STORE_RADII,
+  STORE_SECTION_KEYS,
   type StoreAppearance,
   type StoreAppearanceImage,
   type StoreDensity,

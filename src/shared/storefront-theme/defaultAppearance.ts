@@ -34,6 +34,10 @@ export const createAppearanceForTemplate = (templateId: StoreTemplateId, previou
   return {
     ...previous,
     templateId,
-    sections: defaultSectionsFor(templateId).map(({ key, enabled }) => ({ key, enabled: previousEnabled.get(key) ?? enabled })),
+    sections: STORE_TEMPLATES[templateId].sections.map(({ key, required, enabledByDefault }) => ({
+      key,
+      // Una sección obligatoria de la plantilla nueva queda activa aunque en la anterior estuviera apagada.
+      enabled: required || (previousEnabled.get(key) ?? enabledByDefault),
+    })),
   };
 };
