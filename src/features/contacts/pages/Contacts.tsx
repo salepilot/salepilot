@@ -99,15 +99,15 @@ export const Contacts: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-start sm:items-center gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
             <Icon name="Users" className="text-[var(--color-primary)]" size={24} />
             <span>{t('contacts.managementTitle')}</span>
           </h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
           {canEdit && (
             <LinkButton to={panelPath.contactNew()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
               <Icon name="UserPlus" size={16} />
