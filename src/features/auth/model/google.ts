@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getBaseUrl } from '@/shared/api/client';
+import { fallbackMockFetch, getBaseUrl } from '@/shared/api/client';
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { authPath, goToThisApp } from '@/shared/navigation';
 import { GOOGLE_INTENT_PARAM, JSON_ACCEPT, MOCK_GOOGLE_START_PATH, PROVIDER_URL_PROTOCOL, RETURN_PARAMS } from './auth.constants';
@@ -30,15 +30,30 @@ const mockStartSchema = z.object({ returnUrl: z.string().startsWith(authPath.acc
  */
 const startMockGoogleAuth = async (intent: GoogleIntent): Promise<void> => {
   const failedReturn = `${authPath.accessReturn()}?${RETURN_PARAMS.status}=error&${RETURN_PARAMS.reason}=oauth_failed`;
+  const url = `${getBaseUrl()}${MOCK_GOOGLE_START_PATH}?${GOOGLE_INTENT_PARAM}=${intent}`;
+  const init: RequestInit = {
+    headers: { Accept: JSON_ACCEPT },
+    credentials: 'include',
+  };
+
   try {
-    const response = await fetch(`${getBaseUrl()}${MOCK_GOOGLE_START_PATH}?${GOOGLE_INTENT_PARAM}=${intent}`, {
-      headers: { Accept: JSON_ACCEPT },
-      credentials: 'include',
-    });
+    let response = await fetch(url, init);
+
+    // En una IP LAN por HTTP el Service Worker de MSW no puede registrarse (contexto no seguro).
+    // Vite responde la SPA en HTML; se reintenta con el fallback en memoria para que el login funcione igual.
+    // eslint-disable-next-line i18next/no-literal-string -- nombre de cabecera HTTP, no texto visible
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!response.ok || contentType.includes('text/html')) {
+      const mocked = await fallbackMockFetch(url, init);
+      if (mocked) response = mocked;
+    }
+
     const parsed = mockStartSchema.safeParse(await response.json().catch(() => null));
     goToThisApp(response.ok && parsed.success ? parsed.data.returnUrl : failedReturn);
   } catch {
-    goToThisApp(failedReturn);
+    const mocked = await fallbackMockFetch(url, init);
+    const parsed = mocked ? mockStartSchema.safeParse(await mocked.json().catch(() => null)) : null;
+    goToThisApp(mocked?.ok && parsed?.success ? parsed.data.returnUrl : failedReturn);
   }
 };
 
