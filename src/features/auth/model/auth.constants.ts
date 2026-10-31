@@ -38,7 +38,7 @@ export const FORGOT_PASSWORD_ACTION = 'forgot_password';
 /** Claves de texto de cada paso de la recuperación. */
 export const RECOVER_STEP_TEXT = {
   email: { title: 'auth.forgotPasswordTitle', subtitle: 'auth.forgotPasswordInstructions' },
-  code: { title: 'auth.recover.codeTitle', subtitle: 'auth.forgotPasswordInstructions' },
+  code: { title: 'auth.recover.codeTitle', subtitle: 'auth.recover.codeSubtitle' },
   password: { title: 'auth.resetPasswordTitle', subtitle: 'auth.resetPasswordInstructions' },
 } as const;
 

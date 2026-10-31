@@ -35,7 +35,7 @@ const wrap = (ui: React.ReactNode, path = '/') => (
 const goToCodeStep = async () => {
   fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
   fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
-  await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+  await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
 };
 
 const pasteCode = (code: string) => {
@@ -62,7 +62,7 @@ describe('Registro', { timeout: 30_000 }, () => {
 
   it('starts at the email step without promising trial days or a card-free trial', () => {
     render(wrap(<Register />));
-    expect(screen.getByRole('heading', { level: 1, name: /crea tu cuenta/i })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: /tu cuenta/i })).toHaveFocus();
     expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
     expect(screen.queryByText(/14 días/)).toBeNull();
     expect(screen.queryByText(/sin tarjeta/i)).toBeNull();
@@ -98,7 +98,7 @@ describe('Registro', { timeout: 30_000 }, () => {
     expect(String(body.captchaToken)).toMatch(/^mock_captcha_token_signup_/);
     expect(body).not.toHaveProperty('acceptedTerms');
     expect(screen.getByText(/si el correo puede recibir un código, enviamos uno a carlos@ejemplo\.co/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: /escribe el código/i })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: /código de verificación/i })).toHaveFocus();
     expect(screen.getByText(/puedes pedir otro código en \d+ s/i)).toBeInTheDocument();
   });
 
@@ -109,7 +109,7 @@ describe('Registro', { timeout: 30_000 }, () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/código incorrecto o vencido/i);
     expect(alert).toHaveTextContent(/req_auth_code_invalid/);
-    expect(screen.getByRole('heading', { level: 1, name: /escribe el código/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /código de verificación/i })).toBeInTheDocument();
   });
 
   it('accepts typing digits one by one and verifies when the sixth is entered', async () => {
@@ -181,7 +181,7 @@ describe('Registro', { timeout: 30_000 }, () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/tu verificación venció/i);
-    expect(await screen.findByRole('heading', { level: 1, name: /crea tu cuenta/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /tu cuenta/i })).toBeInTheDocument();
   });
 });
 

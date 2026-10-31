@@ -57,7 +57,7 @@ const everythingStored = (): string => {
 const goToPasswordStep = async () => {
   fireEvent.change(await screen.findByLabelText(/correo electrónico/i), { target: { value: EMAIL } });
   fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
-  await screen.findByRole('heading', { level: 1, name: /ingresa a tu cuenta/i });
+  await screen.findByRole('heading', { level: 1, name: /acceso con contraseña/i });
 };
 
 const expectNothingSensitiveLeaked = (secrets: string[]) => {
@@ -102,8 +102,8 @@ describe('Acceso: ningún token, contraseña ni código fuera de la memoria', { 
   it('con código por correo: ni el código ni el token quedan en el navegador', async () => {
     render(<Harness />);
     await goToPasswordStep();
-    fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
-    await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
+    await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
     fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => MOCK_SIGNUP_CODE } });
     await screen.findByRole('heading', { name: 'Dentro del panel' });
     await waitFor(() => expect(getAccessToken()).toBeTruthy());

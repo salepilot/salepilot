@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FormField, Icon, Input } from '@/shared/ui';
+import { authPath } from '@/shared/navigation';
+import { Button, FormField, Icon, Input, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { createAccessEmailSchema, type AccessEmailValues } from '../model/validation';
@@ -39,6 +40,11 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChan
           <Icon name="ArrowRight" size={16} />
         </Button>
       </form>
+      <div className="text-center">
+        <TextLink to={authPath.forgotPassword()} className="text-xs">
+          {t('auth.forgotPassword')}
+        </TextLink>
+      </div>
       <DevPreviewMethods />
     </div>
   );

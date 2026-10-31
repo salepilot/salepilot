@@ -33,8 +33,8 @@ const wrap = (path: string) => (
 
 const sendEmail = async () => {
   fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
-  fireEvent.click(screen.getByRole('button', { name: /^recuperar contraseña$/i }));
-  await screen.findByRole('heading', { level: 1, name: /revisa tu correo/i });
+  fireEvent.click(screen.getByRole('button', { name: /^enviar instrucciones$/i }));
+  await screen.findByRole('heading', { level: 1, name: /código de recuperación/i });
 };
 
 const pasteCode = (code: string) => {
@@ -64,7 +64,7 @@ describe('Recuperar contraseña con código', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/forgot-password', () => { called = true; return new HttpResponse(null, { status: 202 }); }));
     render(wrap('/forgot-password'));
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'no-es-correo' } });
-    fireEvent.click(screen.getByRole('button', { name: /^recuperar contraseña$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enviar instrucciones$/i }));
     expect(await screen.findByText(/correo electrónico inválido/i)).toBeInTheDocument();
     expect(called).toBe(false);
   });
@@ -75,7 +75,7 @@ describe('Recuperar contraseña con código', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/forgot-password', () => { called = true; return new HttpResponse(null, { status: 202 }); }));
     render(wrap('/forgot-password'));
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
-    fireEvent.click(screen.getByRole('button', { name: /^recuperar contraseña$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enviar instrucciones$/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/verificación de seguridad/i);
     expect(called).toBe(false);
   });
@@ -88,7 +88,7 @@ describe('Recuperar contraseña con código', { timeout: 30_000 }, () => {
     expect(body.email).toBe('carlos@ejemplo.co');
     expect(String(body.captchaToken)).toMatch(/^mock_captcha_token_forgot_password_/);
     expect(screen.getByText(/si el correo puede recibir instrucciones, enviamos un enlace y un código a carlos@ejemplo\.co/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: /revisa tu correo/i })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: /código de recuperación/i })).toHaveFocus();
   });
 
   it('asks for a strong matching password before resetting', async () => {
@@ -126,14 +126,14 @@ describe('Recuperar contraseña con código', { timeout: 30_000 }, () => {
     await screen.findByRole('heading', { level: 1, name: /nueva contraseña/i });
     submitNewPassword('Clave1234');
     expect(await screen.findByRole('alert')).toHaveTextContent(/código incorrecto o vencido/i);
-    expect(await screen.findByRole('heading', { level: 1, name: /revisa tu correo/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /código de recuperación/i })).toBeInTheDocument();
   });
 
   it('shows the Retry-After seconds when requests are rate limited', async () => {
     server.use(http.post('/api/v1/auth/forgot-password', () => HttpResponse.json({ code: 'AUTH_RATE_LIMITED', message: 'x', requestId: 'req_rl' }, { status: 429, headers: { 'Retry-After': '37' } })));
     render(wrap('/forgot-password'));
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'carlos@ejemplo.co' } });
-    fireEvent.click(screen.getByRole('button', { name: /^recuperar contraseña$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^enviar instrucciones$/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/espera 37 s/i);
   });
 });

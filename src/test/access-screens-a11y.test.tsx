@@ -51,16 +51,16 @@ describe('Accesibilidad automática de las pantallas de acceso y registro (axe)'
   it('acceso, paso 2 (contraseña)', async () => {
     const { container } = render(wrap(<Login />));
     typeEmail();
-    await screen.findByRole('heading', { level: 1, name: /ingresa a tu cuenta/i });
+    await screen.findByRole('heading', { level: 1, name: /acceso con contraseña/i });
     await expectNoViolations(container);
   });
 
   it('acceso, código de 6 dígitos', async () => {
     const { container } = render(wrap(<Login />));
     typeEmail();
-    await screen.findByRole('heading', { level: 1, name: /ingresa a tu cuenta/i });
-    fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
-    await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+    await screen.findByRole('heading', { level: 1, name: /acceso con contraseña/i });
+    fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
+    await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
     await expectNoViolations(container);
   });
 

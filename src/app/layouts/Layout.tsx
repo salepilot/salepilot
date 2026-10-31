@@ -428,16 +428,14 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
   useHistoryScrollRestoration();
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)] safe-padding-bottom">
       <header className="flex justify-center px-4 py-8">
         <SmartLink to={panelPath.root()} className="flex items-center gap-3" aria-label={t('common.appName')}>
           <BrandLogo variant="full" className="h-12 w-[200px]" />
         </SmartLink>
       </header>
-      <main className="flex w-full flex-1 items-start justify-center px-4 pb-8">
-        <div className="w-full max-w-[480px]">
-          {children ?? <Outlet />}
-        </div>
+      <main className="flex w-full flex-1 justify-center overflow-y-auto px-4 pb-8">
+        <div className="my-auto w-full max-w-md">{children ?? <Outlet />}</div>
       </main>
     </div>
   );

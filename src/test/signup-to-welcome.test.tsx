@@ -44,7 +44,7 @@ describe('Registro → bienvenida (mock con sesión real)', { timeout: 30_000 },
     render(<Harness />);
     fireEvent.change(await screen.findByLabelText(/correo electrónico/i), { target: { value: 'nuevo@ejemplo.co' } });
     fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
-    await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+    await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
     fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => MOCK_SIGNUP_CODE } });
 
     fireEvent.change(await screen.findByLabelText(/nombre completo/i), { target: { value: 'Laura Gómez' } });

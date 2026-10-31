@@ -114,8 +114,8 @@ Más lo ya vigente: los 4 criterios de `CLAUDE.md`, estados completos, responsiv
 
 ### Hallazgos de partida (semilla, ya verificados)
 
-- Las pantallas de índice (Pedidos, Contactos, Catálogo, Conversaciones, Reservas, Bots, Canales, Equipo, Suscripción, Dashboard…) arman su encabezado (título, subtítulo y acciones) a mano. `PageShell` ya lo hace pero solo lo usan 3 pantallas. **Decisión abierta con propuesta** (ver abajo).
-- `Settings` (Canales) es la única pantalla con `ViewModeToggle` fuera de `ListToolbar`.
+- Las pantallas de índice (Pedidos, Contactos, Catálogo, Conversaciones, Reservas, Bots, Canales, Equipo, Suscripción, Dashboard…) arman su encabezado (título, subtítulo y acciones) a mano. `PageShell` ya lo hace pero solo lo usan 3 pantallas. **Decisión abierta con propuesta** (ver abajo). **Resuelto el 2026-10-31: todas usan `PageHeader`.**
+- `Settings` (Canales) es la única pantalla con `ViewModeToggle` fuera de `ListToolbar`. **Resuelto el 2026-10-31: `Settings` usa `ListToolbar`.**
 - Las pantallas «sin permiso» y «no encontrado» usan `BackButton` suelto; es válido porque no llevan título propio.
 - `PageShell` muestra `error.message` crudo en el error; la regla pide `ErrorState` con `requestId` y mensaje propio.
 - `Spinner` en pantallas: `AccessReturn` y `CheckoutResultPage` (esperas sin forma; válidos, pero se revisa que tengan texto y foco).
@@ -138,7 +138,7 @@ Salida: lista de desviaciones por pantalla en la tabla de abajo.
 
 **Resultado de la Fase 0 (2026-10-31):**
 
-- Guardas añadidas en `src/test/design-system-guard.test.ts` y en verde. Excepciones vigentes: `Settings` (Canales) para `ListToolbar`; `AccessReturn` y `CheckoutResultPage` para `Spinner`. La lista de `DetailHeader` está vacía.
+- Guardas añadidas en `src/test/design-system-guard.test.ts`. Sin excepciones: `ListToolbar`, `DetailHeader` y las muestras en vivo tienen la lista de pendientes vacía. `Spinner` se limita a `AccessReturn` y `CheckoutResultPage`, que son esperas sin forma conocida y cumplen la regla.
 - `PageHeader` creado y aprobado; `PageShell` lo compone y ya no muestra el error crudo. Adoptado en el resumen del bot; el resto de pantallas de índice se migra en el sprint de su área.
 - Línea base de lo crítico verde: 22 archivos de prueba y 269 pruebas (checkout, tienda, planes y prueba, acceso, conversaciones, pedidos, contactos y catálogo). No se corrió la suite completa.
 - Barrido de carga (señal, no diagnóstico: cuenta `Skeleton` en la rama de carga de cada página). Revisar a mano en su sprint por tener 2 o menos bloques: `Contacts`, `Orders`, `Settings`, `BookingNew`, `BookingPage`, `WaitlistPage`, `StoreSettingsPage` y `StorefrontHome`. Las pantallas sin rama de carga propia (`Dashboard`, `Conversations`, `Bookings`, `CategoryPage`, `CheckoutPage` y otras) la delegan en componentes hijos, y ahí se revisa.
@@ -231,7 +231,7 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 2 | S4 | Contactos | Pendiente |
 | 2 | S4 | Catálogo | Pendiente |
 | 3 | S5 | Bot (delta), Mi tienda, Canales, Equipo, Dashboard | Pendiente |
-| 4 | S6 | Apoyo: Ayuda, Salud, 404, sin permiso y Design System (incluye añadir la muestra en vivo de los 21 componentes de la lista de pendientes de `design-system-guard`) | Pendiente |
+| 4 | S6 | Apoyo: Ayuda, Salud, 404, sin permiso y Design System (las muestras de los 20 componentes pendientes ya están añadidas) | Pendiente |
 | 4 | S6 | Landing de marketing (patrón L1) | Hecha (re-auditoría 1F, 2026-10-31; sesión 38; 6 anchos y axe) |
 
 **Resultado de la landing (2026-10-31, sesión 38):**
@@ -245,7 +245,7 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 - **Simulador:** los controles de la demo salen del producto simulado a una barra del reproductor (pasos, etiqueta y pausa); el bot responde con su indicador en el hilo y ya no escribe en el compositor. La variación incluye el traspaso a una asesora humana (aviso de sistema), que **sí** escribe en el compositor, y adjuntos de producto y pedido dentro de la conversación. Los mensajes entrantes dejan de mostrar palomitas de entrega; solo las llevan el bot y la asesora.
 - **Calculadora:** controles a la izquierda y resultado en una columna fija a la derecha desde `lg`, con el llamado a la acción dentro del resultado; un `role="status"` con un resumen conciso anuncia los cambios sin repetir las tres tarjetas.
 - **Accesibilidad:** la demostración tiene pausa y reanudación reales (teclado y táctil), arranca en pausa con `prefers-reduced-motion`, los puntos de paso tienen nombre y `aria-current`, el selector de canal es un grupo con `aria-pressed`, cada sección declara su `aria-labelledby` y la barra lateral del mock queda fuera del árbol accesible (WCAG 2.2.2 y 2.4.6).
-- **Verificación:** `e2e/landing-responsive.spec.ts` (6 anchos, sin scroll horizontal, y el esqueleto de ruta con sus siete secciones) y `landing-header.spec.ts` en verde; `marketing-landing.test.tsx` cubre orden de navegación, regiones con nombre, pausa y axe, y `page-skeletons.test.tsx` la estructura de carga.
+- **Verificación:** `e2e/landing-responsive.spec.ts` (6 anchos, sin scroll horizontal) y `landing-header.spec.ts` en verde; `marketing-landing.test.tsx` cubre orden de navegación, regiones con nombre, pausa y axe, y `page-skeletons.test.tsx` la estructura de carga (7 secciones y pie).
 
 ### Decisiones abiertas (propuesta ajustable)
 

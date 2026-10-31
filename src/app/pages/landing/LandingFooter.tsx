@@ -1,9 +1,15 @@
 import { useTranslation } from '@/shared/i18n';
 import { authPath } from '@/shared/navigation';
 import { BrandLogo } from '@/shared/ui';
+import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 export const LandingFooter = () => {
   const { t } = useTranslation();
+
+  const legalLinks = [
+    { href: authPath.terms(), label: t('marketing.terms') },
+    { href: authPath.privacy(), label: t('marketing.privacy') },
+  ];
 
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -22,40 +28,30 @@ export const LandingFooter = () => {
             </p>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium">
-            <a
-              href="#platform"
-              className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-            >
-              {t('marketing.navPlatform')}
-            </a>
-            <a
-              href="#how-it-works"
-              className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-            >
-              {t('marketing.navHowItWorks')}
-            </a>
-            <a
-              href={authPath.terms()}
-              className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-            >
-              {t('marketing.terms')}
-            </a>
-            <a
-              href={authPath.privacy()}
-              className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-            >
-              {t('marketing.privacy')}
-            </a>
+          <nav aria-label={t('marketing.footerNavLabel')} className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium">
+            {LANDING_NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              >
+                {t(item.labelKey)}
+              </a>
+            ))}
+            {legalLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              >
+                {link.label}
+              </a>
+            ))}
           </nav>
         </div>
 
-        <div className="mt-8 border-t border-[var(--color-border)]/50 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-subtle)]">
+        <div className="mt-8 border-t border-[var(--color-border)]/50 pt-6 text-center text-xs text-[var(--color-text-subtle)]">
           <span>{t('marketing.footerCopyright')}</span>
-          <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[var(--color-success)]" />
-            <span>{t('marketing.footerStatus')}</span>
-          </span>
         </div>
       </div>
     </footer>

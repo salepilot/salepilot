@@ -88,9 +88,16 @@ interface AppProvidersProps {
   restoreSession?: boolean;
   /** La tienda pública no tiene modo oscuro: su host fuerza el tema claro. */
   forcedTheme?: ResolvedTheme;
+  /** Se muestra mientras se restaura la sesión cuando la ruta ya tiene forma conocida. */
+  restoringFallback?: React.ReactNode;
 }
 
-export const AppProviders: React.FC<AppProvidersProps> = ({ children, restoreSession = true, forcedTheme }) => {
+export const AppProviders: React.FC<AppProvidersProps> = ({
+  children,
+  restoreSession = true,
+  forcedTheme,
+  restoringFallback,
+}) => {
   return (
     <ErrorBoundary>
       <QueryProvider>
@@ -99,7 +106,10 @@ export const AppProviders: React.FC<AppProvidersProps> = ({ children, restoreSes
             <ToastProvider>
               <RealtimeProvider>
                 <RealtimeSyncBridge>
-                  <AuthProvider restoreSession={restoreSession}>
+                  <AuthProvider
+                    restoreSession={restoreSession}
+                    {...(restoringFallback ? { restoringFallback } : {})}
+                  >
                     <RealtimeSessionBridge>
                       <SubscriptionBridge>
                         <SessionBridge>

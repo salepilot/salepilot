@@ -96,7 +96,7 @@ describe('Registro: recorrido completo', { timeout: 30_000 }, () => {
 
     fireEvent.change(await screen.findByLabelText(/correo electrónico/i), { target: { value: 'nuevo@ejemplo.co' } });
     fireEvent.click(screen.getByRole('button', { name: /enviar código/i }));
-    await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+    await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
     expect(screen.getByText(/el código vence a los 10 minutos/i)).toBeInTheDocument();
     fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => MOCK_SIGNUP_CODE } });
 
@@ -105,7 +105,7 @@ describe('Registro: recorrido completo', { timeout: 30_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: /cambiar correo/i }));
 
     fireEvent.click(await screen.findByRole('button', { name: /enviar código/i }));
-    await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+    await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
     fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => MOCK_SIGNUP_CODE } });
 
     expect(await screen.findByLabelText(/nombre completo/i)).toHaveValue('Laura Gómez');

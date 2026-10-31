@@ -45,7 +45,7 @@ export const ForgotPasswordForm = ({ onSubmit, isLoading }: ForgotPasswordFormPr
         isLoading={isLoading}
       >
         <Icon name="Send" size={16} />
-        <span>{t('auth.forgotPasswordTitle')}</span>
+        <span>{t('auth.forgotPasswordSubmit')}</span>
       </Button>
     </form>
   );

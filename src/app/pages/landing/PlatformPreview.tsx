@@ -1,16 +1,146 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP, formatDateTime } from '@/shared/i18n/formatters';
-import { BrandLogo, Icon, Tooltip } from '@/shared/ui';
+import { BrandLogo, Icon, IconButton, Tooltip } from '@/shared/ui';
+import { DEMO_PRODUCT } from './demo.constants';
+
+const PREFERS_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(PREFERS_REDUCED_MOTION_QUERY).matches;
+
+type Sender = 'customer' | 'bot' | 'advisor' | 'system';
+
+interface Step {
+  id: string;
+  sender: Sender;
+  /** Aviso de sistema en el hilo (traspaso), sin burbuja ni avatar. */
+  notice?: boolean;
+  badgeText: string;
+  senderName: string;
+  message: string;
+}
+
+/** Avatar del autor del mensaje. El cliente y el asesor tienen iniciales; el bot y el sistema, su marca. */
+const StepAvatar = ({ sender }: { sender: Sender }) => {
+  const { t } = useTranslation();
+
+  if (sender === 'customer') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] text-xs font-bold text-[var(--color-warning-text)] shadow-xs">
+        {t('marketing.previewCustomerInitials')}
+      </span>
+    );
+  }
+  if (sender === 'advisor') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-xs font-bold text-[var(--color-primary)] shadow-xs">
+        {t('marketing.previewAdvisorInitials')}
+      </span>
+    );
+  }
+  if (sender === 'bot') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-primary-light)] p-1.5 shadow-xs">
+        <BrandLogo variant="mark" className="h-4 w-4" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)] text-[var(--color-success-text)] shadow-xs">
+      <Icon size={16} name="Sparkles" className="h-4 w-4" />
+    </span>
+  );
+};
+
+/** Indicador de «escribiendo» del cliente o del bot. El asesor escribe en el compositor, no aquí. */
+const TypingBubble = ({ sender }: { sender: 'customer' | 'bot' }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-2.5 py-1 transition-all duration-300 animate-fadeIn">
+      <StepAvatar sender={sender} />
+      <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3.5 py-2 shadow-2xs">
+        <span className="truncate text-xs font-semibold text-[var(--color-text)]">
+          {sender === 'customer' ? t('marketing.previewCustomerName') : t('marketing.previewBotSender')}
+        </span>
+        <span className="shrink-0 text-[10px] text-[var(--color-text-muted)]">{t('marketing.flowTyping')}</span>
+        <span className="ml-1 inline-flex shrink-0 items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.3s]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.15s]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce" />
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/** Aviso central del traspaso: el bot deja de responder y entra una persona. */
+const HandoffNotice = ({ text }: { text: string }) => (
+  <div className="flex items-center justify-center gap-2 py-1 text-[10px] font-semibold text-[var(--color-text-muted)]">
+    <span className="h-px flex-1 bg-[var(--color-border)]" aria-hidden="true" />
+    <Icon size={14} name="Users" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+    <span className="text-center">{text}</span>
+    <span className="h-px flex-1 bg-[var(--color-border)]" aria-hidden="true" />
+  </div>
+);
+
+/** Adjunto de producto del paso «Catálogo recomendado», como una tarjeta del catálogo dentro del chat. */
+const ProductAttachment = () => {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)]">
+          <Icon size={16} name="Package" className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-bold text-[var(--color-text)]">{t('marketing.previewProductName')}</p>
+          <p className="text-[10px] text-[var(--color-text-muted)]">
+            {t('marketing.previewStockAvailable', { count: DEMO_PRODUCT.stock })}
+          </p>
+        </div>
+        <span className="shrink-0 font-mono text-xs font-extrabold text-[var(--color-primary)]">
+          {formatCurrencyCOP(DEMO_PRODUCT.priceCop)}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/** Adjunto de pedido del cierre: el mismo flujo conversacional termina en una orden, no en un texto. */
+const OrderAttachment = () => {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-2 rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-surface)] p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
+          <Icon size={14} name="ShoppingBag" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+          {t('marketing.previewChatOrderTitle')}
+        </span>
+        <span className="shrink-0 rounded-md bg-[var(--color-success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-success-text)]">
+          {t('marketing.previewOrderStatus')}
+        </span>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--color-text-muted)]">
+        <span>{t('marketing.previewOrderTotal')}</span>
+        <span className="shrink-0 font-mono text-xs font-extrabold text-[var(--color-text)]">
+          {formatCurrencyCOP(DEMO_PRODUCT.priceCop)}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 export const PlatformPreview = () => {
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [systemTimes, setSystemTimes] = useState<string[]>([]);
   const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [showPlayOverlay, setShowPlayOverlay] = useState(false);
+  /** La animación empieza pausada si el sistema pide menos movimiento. */
+  const [isPlaying, setIsPlaying] = useState(() => !prefersReducedMotion());
+  const [showPlayOverlay, setShowPlayOverlay] = useState(() => prefersReducedMotion());
 
   useEffect(() => {
     const updateTimes = () => {
@@ -20,67 +150,81 @@ export const PlatformPreview = () => {
           dateStyle: undefined,
           timeStyle: 'short',
         });
-      setSystemTimes([time(3), time(2), time(1), time(0)]);
+      setSystemTimes([time(3), time(2), time(1), time(0), time(1), time(0), time(0)]);
     };
     updateTimes();
     const interval = setInterval(updateTimes, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  /* eslint-disable i18next/no-literal-string -- ids y clases de color del mock; los textos visibles salen de i18n */
-  const steps = [
+  /* eslint-disable i18next/no-literal-string -- ids y remitentes del mock; los textos visibles salen de i18n */
+  const steps: readonly Step[] = [
     {
       id: 'lead',
+      sender: 'customer',
       badgeText: t('marketing.flowStep0Title'),
-      badgeColor: 'bg-amber-500 text-white',
       senderName: t('marketing.previewLeadSender'),
       message: t('marketing.flowStep0Msg'),
-      metaLabel: t('marketing.previewLeadMeta'),
-      isCustomer: true,
     },
     {
       id: 'catalog',
+      sender: 'bot',
       badgeText: t('marketing.flowStep1Title'),
-      badgeColor: 'bg-blue-600 text-white',
       senderName: t('marketing.previewBotSender'),
       message: t('marketing.flowStep1Msg'),
-      metaLabel: t('marketing.previewCatalogMeta', {
-        product: t('marketing.previewProductName'),
-        price: formatCurrencyCOP(180000),
-      }),
-      isCustomer: false,
     },
     {
-      id: 'order',
+      id: 'shipping',
+      sender: 'customer',
       badgeText: t('marketing.flowStep2Title'),
-      badgeColor: 'bg-purple-600 text-white',
       senderName: t('marketing.previewCustomerName'),
       message: t('marketing.flowStep2Msg'),
-      metaLabel: t('marketing.previewOrderMeta'),
-      isCustomer: true,
+    },
+    {
+      id: 'handoff',
+      sender: 'system',
+      notice: true,
+      badgeText: t('marketing.flowHandoffTitle'),
+      senderName: t('marketing.previewSystemSender'),
+      message: t('marketing.flowHandoffNotice'),
+    },
+    {
+      id: 'advisor',
+      sender: 'advisor',
+      badgeText: t('marketing.flowAdvisorTitle'),
+      senderName: t('marketing.previewAdvisorSender'),
+      message: t('marketing.flowAdvisorMsg'),
+    },
+    {
+      id: 'confirm',
+      sender: 'customer',
+      badgeText: t('marketing.flowConfirmTitle'),
+      senderName: t('marketing.previewCustomerName'),
+      message: t('marketing.flowConfirmMsg'),
     },
     {
       id: 'success',
-      badgeText: t('marketing.flowStep3Title'),
-      badgeColor: 'bg-emerald-600 text-white',
+      sender: 'system',
+      badgeText: t('marketing.flowSuccessTitle'),
       senderName: t('marketing.previewSystemSender'),
-      message: t('marketing.flowStep3Msg'),
-      metaLabel: t('marketing.previewSuccessMeta'),
-      isCustomer: false,
+      message: t('marketing.flowSuccessMsg'),
     },
   ];
   /* eslint-enable i18next/no-literal-string */
 
   const [phase, setPhase] = useState<'typing' | 'sending' | 'delivered' | 'read'>('typing');
-  const [typedText, setTypedText] = useState('');
+  /** Solo el asesor humano escribe en el compositor; el bot responde con su indicador en el hilo. */
+  const [composerText, setComposerText] = useState('');
 
   const stepData = steps[currentStep];
+  const isLastStep = currentStep === steps.length - 1;
+  const isFinished = showPlayOverlay && isLastStep;
 
   const advanceStep = (nextStep: number) => {
     setShowSuccessOverlay(false);
     setShowPlayOverlay(false);
     setPhase('typing');
-    setTypedText('');
+    setComposerText('');
     setCurrentStep(nextStep);
     setIsPlaying(true);
   };
@@ -89,75 +233,83 @@ export const PlatformPreview = () => {
     advanceStep(0);
   };
 
+  const togglePlayback = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (showPlayOverlay) {
+      handlePlay();
+      return;
+    }
+    setShowPlayOverlay(false);
+    setIsPlaying(true);
+  };
+
   useEffect(() => {
     if (!isPlaying) return;
 
-    let t1: ReturnType<typeof setTimeout> | undefined;
-    let t2: ReturnType<typeof setTimeout> | undefined;
-    let t3: ReturnType<typeof setTimeout> | undefined;
-    let tOverlay: ReturnType<typeof setTimeout> | undefined;
-    let tRestart: ReturnType<typeof setTimeout> | undefined;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     let typeInterval: ReturnType<typeof setInterval> | undefined;
+    const schedule = (fn: () => void, ms: number) => {
+      timers.push(setTimeout(fn, ms));
+    };
+    const completeStep = () => {
+      setPhase('read');
+      if (!isLastStep) return;
+      schedule(() => {
+        setShowSuccessOverlay(true);
+        schedule(() => {
+          setShowSuccessOverlay(false);
+          setIsPlaying(false);
+          setShowPlayOverlay(true);
+        }, 2500);
+      }, 1400);
+    };
 
-    if (stepData.isCustomer) {
-      t1 = setTimeout(() => {
-        setPhase('sending');
-        t2 = setTimeout(() => {
-          setPhase('delivered');
-          t3 = setTimeout(() => {
-            setPhase('read');
-          }, 600);
-        }, 500);
-      }, 900);
-    } else {
-      const targetText = stepData.message;
+    if (stepData.sender === 'customer') {
+      schedule(completeStep, 900);
+    } else if (stepData.sender === 'system') {
+      schedule(completeStep, 800);
+    } else if (stepData.sender === 'bot') {
+      // El bot «escribe» en el hilo, no en el compositor del asesor.
+      schedule(() => setPhase('sending'), 1400);
+      schedule(() => setPhase('delivered'), 1900);
+      schedule(completeStep, 2500);
+    } else if (stepData.sender === 'advisor') {
+      // El asesor humano sí escribe en el compositor, carácter a carácter, y luego envía.
+      const target = stepData.message;
       let charIdx = 0;
       typeInterval = setInterval(() => {
         charIdx++;
-        setTypedText(targetText.slice(0, charIdx));
-        if (charIdx >= targetText.length) {
+        setComposerText(target.slice(0, charIdx));
+        if (charIdx >= target.length) {
           clearInterval(typeInterval);
-          setPhase('sending');
-          t1 = setTimeout(() => {
-            setPhase('delivered');
-            setTypedText('');
-            t2 = setTimeout(() => {
-              setPhase('read');
-              if (currentStep === steps.length - 1) {
-                tOverlay = setTimeout(() => {
-                  setShowSuccessOverlay(true);
-                  tRestart = setTimeout(() => {
-                    setShowSuccessOverlay(false);
-                    setIsPlaying(false);
-                    setShowPlayOverlay(true);
-                  }, 2500);
-                }, 400);
-              }
-            }, 600);
-          }, 400);
+          schedule(() => {
+            setComposerText('');
+            setPhase('sending');
+            schedule(() => setPhase('delivered'), 500);
+            schedule(completeStep, 1100);
+          }, 600);
         }
-      }, Math.max(18, Math.floor(1100 / targetText.length)));
+      }, 30);
     }
 
     return () => {
-      if (t1) clearTimeout(t1);
-      if (t2) clearTimeout(t2);
-      if (t3) clearTimeout(t3);
-      if (tOverlay) clearTimeout(tOverlay);
-      if (tRestart) clearTimeout(tRestart);
+      timers.forEach((timer) => clearTimeout(timer));
       if (typeInterval) clearInterval(typeInterval);
     };
-  }, [currentStep, stepData.isCustomer, stepData.message, steps.length, isPlaying]);
+  }, [currentStep, stepData.sender, stepData.message, isPlaying, isLastStep]);
 
   useEffect(() => {
-    if (!isPlaying || isPaused || currentStep === steps.length - 1) return;
+    if (!isPlaying || isLastStep) return;
     const interval = setInterval(() => {
       setPhase('typing');
-      setTypedText('');
+      setComposerText('');
       setCurrentStep((prev) => (prev + 1) % steps.length);
     }, 4800);
     return () => clearInterval(interval);
-  }, [isPlaying, isPaused, currentStep, steps.length]);
+  }, [isPlaying, currentStep, steps.length, isLastStep]);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -168,46 +320,33 @@ export const PlatformPreview = () => {
         behavior: 'smooth',
       });
     }
-  }, [currentStep, phase, typedText]);
+  }, [currentStep, phase]);
+
+  const stepIndicator = t('marketing.flowStepIndicator', { current: currentStep + 1, total: steps.length });
+  const composerIsTyping = stepData.sender === 'advisor' && phase === 'typing';
 
   return (
-    <figure
-      className="relative mx-auto w-full max-w-2xl select-none"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
+    <figure className="relative mx-auto w-full max-w-2xl select-none">
       <figcaption className="sr-only">{t('marketing.previewLabel')}</figcaption>
       <div className="absolute -inset-4 rounded-[2rem] bg-[var(--color-primary-light)]/70 blur-2xl sm:-inset-8 animate-pulse" />
+
       <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl sm:rounded-3xl">
+        {/* Chrome: solo el marco del producto simulado */}
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3 sm:px-5 bg-[var(--color-surface-subtle)]">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-red-400" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-green-400" aria-hidden="true" />
             <span className="ml-3 text-xs font-semibold tracking-wide text-[var(--color-text)]">{t('marketing.flowTitle')}</span>
-          </div>
-          <div className="flex items-center gap-1.5" role="tablist" aria-label={t('marketing.workflowTitle')}>
-            {steps.map((st, idx) => (
-              <Tooltip key={st.id} content={st.badgeText}>
-              <button
-                role="tab"
-                aria-selected={idx === currentStep}
-                onClick={() => advanceStep(idx)}
-                className={`touch-target flex items-center justify-center rounded-full transition-all duration-300 ${
-                  idx === currentStep ? 'w-6 h-2.5 bg-[var(--color-primary)]' : 'w-2.5 h-2.5 bg-[var(--color-border)] hover:bg-[var(--color-text-muted)]'
-                }`}
-              />
-              </Tooltip>
-            ))}
           </div>
         </div>
 
         <div className="grid sm:grid-cols-[10rem_1fr]">
-          <aside className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 sm:block">
+          <aside aria-hidden="true" className="hidden border-r border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 sm:block">
             <div className="mb-6 flex items-center gap-2 px-1.5 text-sm font-bold text-[var(--color-text)]">
               <BrandLogo variant="full" className="h-6 w-[104px]" />
             </div>
-            <nav className="space-y-1 text-xs font-medium text-[var(--color-text-muted)]">
+            <div className="space-y-1 text-xs font-medium text-[var(--color-text-muted)]">
               <div className="flex w-full items-center gap-2 rounded-lg bg-[var(--color-primary-light)] px-2.5 py-2 font-bold text-[var(--color-primary)] shadow-xs">
                 <Icon size={16} name="MessageSquare" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewConversations')}</span>
@@ -224,36 +363,105 @@ export const PlatformPreview = () => {
                 <Icon size={16} name="Users" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{t('marketing.previewTeam')}</span>
               </div>
-            </nav>
+            </div>
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-3.5 bg-[var(--color-surface-subtle)] p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3 shrink-0">
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-xs ${stepData.badgeColor} transition-all duration-300`}>
-                <Icon size={14} name="Sparkles" className="h-3.5 w-3.5" />
-                {stepData.badgeText}
+          <div className="flex min-w-0 flex-col bg-[var(--color-surface)]">
+            {/* Cabecera del chat: contacto y canal, sin controles de la demo */}
+            <div className="flex items-center gap-2.5 border-b border-[var(--color-border)] px-4 py-3 sm:px-5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] text-xs font-bold text-[var(--color-warning-text)]">
+                {t('marketing.previewCustomerInitials')}
               </span>
-              <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--color-text-muted)] border border-[var(--color-border)]">
-                {isPaused ? t('marketing.flowPaused') : t('marketing.flowStepIndicator', { current: currentStep + 1, total: steps.length })}
-              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-[var(--color-text)]">{t('marketing.previewCustomerName')}</p>
+                <p className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success-text)]" aria-hidden="true" />
+                  {t('marketing.previewChannelWhatsApp')}
+                  {/* eslint-disable-next-line i18next/no-literal-string -- separador tipográfico, no texto */}
+                  <span aria-hidden="true"> · </span>
+                  {t('marketing.previewOnline')}
+                </p>
+              </div>
             </div>
 
-            <div className="relative rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs overflow-hidden">
-              <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/40 dark:bg-black/60 backdrop-blur-xs transition-all duration-500 ${
-                showSuccessOverlay ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}>
-                <div className={`flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-emerald-500/40 shadow-2xl transition-all duration-500 transform ${
-                  showSuccessOverlay ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
-                }`}>
-                  <div className="relative flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/30">
+            {/* Conversación: los adjuntos y el traspaso viven dentro del hilo */}
+            <div className="relative">
+              <div ref={chatContainerRef} className="h-[19rem] overflow-y-auto p-4 space-y-3.5 sm:h-[21rem] sm:p-5">
+                {steps
+                  .slice(0, phase === 'typing' && !stepData.notice ? currentStep : currentStep + 1)
+                  .map((msg, idx) => {
+                    if (msg.notice) {
+                      return <HandoffNotice key={msg.id} text={msg.message} />;
+                    }
+
+                    const isLatest = idx === currentStep;
+                    const stepTime = systemTimes[idx] ?? '';
+                    const canShowTicks = msg.sender === 'bot' || msg.sender === 'advisor';
+
+                    let checkStatus: 'sending' | 'delivered' | 'read' = 'read';
+                    if (isLatest) {
+                      if (phase === 'sending') checkStatus = 'sending';
+                      else if (phase === 'delivered') checkStatus = 'delivered';
+                      else checkStatus = 'read';
+                    }
+
+                    return (
+                      <div key={msg.id} className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn">
+                        <StepAvatar sender={msg.sender} />
+                        <div className="flex-1 space-y-1 min-w-0">
+                          <span className="text-xs font-bold text-[var(--color-text)] truncate block">{msg.senderName}</span>
+                          <div
+                            className={`p-3 rounded-2xl text-xs sm:text-sm leading-relaxed overflow-hidden ${
+                              msg.id === 'success'
+                                ? 'bg-[var(--color-success-bg)] border border-[var(--color-success-text)]/30 text-[var(--color-text)] font-semibold shadow-xs'
+                                : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)]'
+                            }`}
+                          >
+                            <span>{msg.message}</span>
+                            {msg.id === 'catalog' && <ProductAttachment />}
+                            {msg.id === 'success' && <OrderAttachment />}
+                            <span className="mt-1 flex items-center justify-end gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
+                              <span>{stepTime}</span>
+                              {canShowTicks && checkStatus === 'sending' && (
+                                <Icon size={14} name="Check" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                              )}
+                              {canShowTicks && checkStatus === 'delivered' && (
+                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                              )}
+                              {canShowTicks && checkStatus === 'read' && (
+                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-[var(--color-info)]" />
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                {phase === 'typing' && stepData.sender === 'customer' && <TypingBubble sender="customer" />}
+                {phase === 'typing' && stepData.sender === 'bot' && <TypingBubble sender="bot" />}
+              </div>
+
+              {/* Superposiciones del reproductor, sobre la conversación */}
+              <div
+                className={`absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/40 dark:bg-black/60 backdrop-blur-xs transition-all duration-500 ${
+                  showSuccessOverlay ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                }`}
+              >
+                <div
+                  className={`flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-success-text)]/40 shadow-2xl transition-all duration-500 transform ${
+                    showSuccessOverlay ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                  }`}
+                >
+                  <div className="relative flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-[var(--color-success-text)] text-[var(--color-surface)] shadow-xl shadow-[var(--color-success-text)]/30">
                     <Icon size={40} name="Check" className="h-8 w-8 sm:h-10 sm:w-10 stroke-[3]" />
-                    <span className="absolute -inset-1 rounded-full border-2 border-emerald-400 animate-ping opacity-40" />
+                    <span className="absolute -inset-1 rounded-full border-2 border-[var(--color-success-text)] animate-ping opacity-40" />
                   </div>
                   <span className="mt-2 text-sm sm:text-base font-extrabold text-[var(--color-success-text)] tracking-wide">
                     {t('marketing.previewSuccessTitle')}
                   </span>
                   <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
-                    {t('marketing.previewSuccessOrder')}
+                    {t('marketing.previewChatOrderTitle')}
                   </span>
                 </div>
               </div>
@@ -278,109 +486,19 @@ export const PlatformPreview = () => {
                   </div>
                 </button>
               )}
-
-              <div ref={chatContainerRef} className="h-[17.5rem] min-h-[17.5rem] max-h-[17.5rem] p-4 sm:p-5 overflow-y-auto space-y-3.5">
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
-                  <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5">
-                    <Icon size={14} name="MessageSquare" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                    {t('marketing.previewChatTitle')}
-                  </span>
-                  <span>{t('marketing.previewChannelLabel')}</span>
-                </div>
-
-                {steps
-                  .slice(0, phase === 'typing' ? currentStep : currentStep + 1)
-                  .map((msg, idx) => {
-                    const isLatest = idx === currentStep;
-                    const stepTime = systemTimes[idx] ?? '';
-
-                    let checkStatus: 'sending' | 'delivered' | 'read' = 'read';
-                    if (isLatest) {
-                      if (phase === 'sending') checkStatus = 'sending';
-                      else if (phase === 'delivered') checkStatus = 'delivered';
-                      else checkStatus = 'read';
-                    }
-
-                    return (
-                      <div
-                        key={msg.id}
-                        className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn"
-                      >
-                        {msg.isCustomer ? (
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-xs border border-amber-200 dark:border-amber-800">
-                      {t('marketing.previewCustomerInitials')}
-                    </span>
-                        ) : (
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] p-1.5 shadow-xs border border-[var(--color-border)]">
-                            <BrandLogo variant="mark" className="h-4 w-4" />
-                          </span>
-                        )}
-                        <div className="flex-1 space-y-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[var(--color-text)] truncate">{msg.senderName}</span>
-                          </div>
-                          <div className={`p-3 rounded-2xl text-xs sm:text-sm leading-relaxed overflow-hidden ${
-                            msg.id === 'success'
-                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200 font-semibold shadow-xs'
-                              : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)]'
-                          }`}>
-                            <span>{msg.message}</span>
-                            {msg.id === 'success' && (
-                              <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--color-success-text)]">
-                                <Icon size={16} name="Check" className="h-4 w-4" />
-                                {t('marketing.previewPaymentSuccess')}
-                              </div>
-                            )}
-                            <span className="float-right -mb-1 ml-3 mt-1 inline-flex items-center gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
-                              <span>{stepTime}</span>
-                              {checkStatus === 'sending' && (
-                                <Icon size={14} name="Check" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                              )}
-                              {checkStatus === 'delivered' && (
-                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                              )}
-                              {checkStatus === 'read' && (
-                                <Icon size={14} name="CheckCheck" className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                {stepData.isCustomer && phase === 'typing' && (
-                  <div className="flex gap-2.5 items-center transition-all duration-300 animate-fadeIn py-1">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold shadow-xs border border-amber-200 dark:border-amber-800">
-                      {t('marketing.previewCustomerInitials')}
-                    </span>
-                    <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-surface-subtle)] px-3.5 py-2 border border-[var(--color-border)] shadow-2xs">
-                      <span className="text-xs font-semibold text-[var(--color-text)]">{stepData.senderName}</span>
-                      <span className="text-[10px] text-[var(--color-text-muted)]">{t('marketing.flowTyping')}</span>
-                      <span className="inline-flex items-center gap-1 ml-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.3s]" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce [animation-delay:-0.15s]" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-bounce" />
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-[var(--color-border)] pt-2.5 shrink-0">
+            {/* Compositor: solo el asesor escribe aquí */}
+            <div className="flex items-center gap-2 border-t border-[var(--color-border)] px-4 py-3 sm:px-5">
               <div className="relative flex-1">
                 <input
                   type="text"
                   readOnly
-                  value={
-                    !stepData.isCustomer && (phase === 'typing' || phase === 'sending')
-                      ? typedText
-                      : ''
-                  }
+                  aria-label={t('marketing.composerPlaceholder')}
+                  value={composerIsTyping ? composerText : ''}
                   placeholder={t('marketing.composerPlaceholder')}
                   className={`w-full rounded-xl border px-3.5 py-2 text-xs font-medium transition-all shadow-2xs ${
-                    !stepData.isCustomer && (phase === 'typing' || phase === 'sending')
+                    composerIsTyping
                       ? 'border-[var(--color-primary)] bg-[var(--color-surface)] text-[var(--color-text)] ring-2 ring-[var(--color-primary-light)]'
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] placeholder-[var(--color-text-muted)]'
                   }`}
@@ -389,9 +507,9 @@ export const PlatformPreview = () => {
               <button
                 type="button"
                 aria-label={t('common.send')}
-                disabled={stepData.isCustomer || phase !== 'sending'}
+                disabled={stepData.sender !== 'advisor' || phase !== 'sending'}
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all shadow-2xs ${
-                  !stepData.isCustomer && phase === 'sending'
+                  stepData.sender === 'advisor' && phase === 'sending'
                     ? 'bg-[var(--color-primary)] text-white scale-110 ring-2 ring-[var(--color-primary-light)]'
                     : 'bg-[var(--color-primary-light)] text-[var(--color-primary)] opacity-80'
                 }`}
@@ -399,24 +517,63 @@ export const PlatformPreview = () => {
                 <Icon size={16} name="Send" className="h-4 w-4" />
               </button>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)] px-1 shrink-0">
-              <span className="flex items-center gap-1.5 font-semibold text-[var(--color-primary)]">
-                <Icon size={16} name="Bot" className="h-4 w-4" />
-                {!isPlaying
-                  ? t('marketing.previewAnimationEnded')
-                  : currentStep === 3
-                    ? t('marketing.flowSuccessStatus')
-                    : t('marketing.flowAutoStatus')}
-              </span>
-              <span className="text-[10px] italic">
-                {!isPlaying ? t('marketing.previewReplayHelp') : t('marketing.flowHoverHint')}
-              </span>
-            </div>
           </div>
         </div>
       </div>
-      <p className="mt-3 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)] flex items-center justify-center gap-1.5 px-2">
+
+      {/* Barra del reproductor: los controles de la demo, fuera del producto simulado */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1" role="group" aria-label={t('marketing.previewStepsLabel')}>
+            {steps.map((st, idx) => (
+              <Tooltip key={st.id} content={st.badgeText}>
+                <button
+                  type="button"
+                  aria-label={st.badgeText}
+                  aria-current={idx === currentStep ? 'step' : undefined}
+                  onClick={() => advanceStep(idx)}
+                  className="flex min-h-6 min-w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--color-surface-subtle)]"
+                >
+                  <span
+                    className={`block h-2.5 rounded-full transition-all duration-300 ${
+                      idx === currentStep ? 'w-6 bg-[var(--color-primary)]' : 'w-2.5 bg-[var(--color-border)]'
+                    }`}
+                  />
+                </button>
+              </Tooltip>
+            ))}
+          </div>
+          <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
+            {isFinished ? (
+              t('marketing.flowSuccessStatus')
+            ) : (
+              <>
+                {stepIndicator}
+                {/* eslint-disable-next-line i18next/no-literal-string -- separador tipográfico, no texto */}
+                <span aria-hidden="true"> · </span>
+                <span>{isPlaying ? stepData.badgeText : t('marketing.flowPaused')}</span>
+              </>
+            )}
+          </span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="hidden text-[10px] italic text-[var(--color-text-muted)] sm:inline">
+            {isPlaying ? t('marketing.previewPlayingHelp') : t('marketing.previewPausedHelp')}
+          </span>
+          <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={togglePlayback}
+            aria-label={isPlaying ? t('marketing.previewPause') : t('marketing.previewResume')}
+            title={isPlaying ? t('marketing.previewPause') : t('marketing.previewResume')}
+            tooltipPosition="top"
+          >
+            <Icon size={16} name={isPlaying ? 'Pause' : 'Play'} className="h-4 w-4" />
+          </IconButton>
+        </div>
+      </div>
+
+      <p className="mt-3 flex items-center justify-center gap-1.5 px-2 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)]">
         <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
         <span>{t('marketing.flowDisclaimer')}</span>
       </p>

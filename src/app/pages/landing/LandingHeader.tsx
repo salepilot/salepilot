@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
-import { BrandLogo, Icon, IconButton } from '@/shared/ui';
+import { BrandLogo, Icon, IconButton, LinkButton } from '@/shared/ui';
+import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 export const LandingHeader = () => {
   const { t } = useTranslation();
@@ -35,38 +36,20 @@ export const LandingHeader = () => {
             <BrandLogo variant="full" className="h-8 w-[132px] sm:h-9 sm:w-[152px]" />
           </a>
 
-          {/* Zone 2: 4-5 concise single-line text navigation links */}
-          <nav aria-label={t('marketing.navLabel')} className="hidden items-center gap-5 text-sm font-medium text-[var(--color-text-muted)] lg:flex xl:gap-6">
-            <a
-              href="#platform"
-              className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
-            >
-              {t('marketing.navPlatform')}
-            </a>
-            <a
-              href="#metrics"
-              className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
-            >
-              {t('marketing.navMetrics')}
-            </a>
-            <a
-              href="#how-it-works"
-              className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
-            >
-              {t('marketing.navHowItWorks')}
-            </a>
-            <a
-              href="#calculator"
-              className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
-            >
-              {t('marketing.navCalculator')}
-            </a>
-            <a
-              href="#faq"
-              className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
-            >
-              {t('marketing.navFaq')}
-            </a>
+          {/* Zone 2: concise single-line navigation, in the same order as the sections */}
+          <nav
+            aria-label={t('marketing.navLabel')}
+            className="hidden items-center gap-5 text-sm font-medium text-[var(--color-text-muted)] lg:flex xl:gap-6"
+          >
+            {LANDING_NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] whitespace-nowrap shrink-0"
+              >
+                {t(item.labelKey)}
+              </a>
+            ))}
           </nav>
 
           {/* Zone 3: Single primary action & utility controls */}
@@ -86,20 +69,22 @@ export const LandingHeader = () => {
             </IconButton>
 
             {/* Login Link */}
-            <a
-              href={`${appUrl}/login`}
-              className="hidden min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] sm:inline-flex lg:hidden xl:inline-flex"
+            <LinkButton
+              to={`${appUrl}/login`}
+              variant="ghost"
+              className="max-sm:hidden lg:max-xl:hidden"
             >
               {t('marketing.logIn')}
-            </a>
+            </LinkButton>
 
             {/* Create Account Primary CTA */}
-            <a
-              href={`${appUrl}/signup`}
-              className="hidden min-h-[44px] items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 text-sm font-bold text-[var(--color-primary-contrast)] transition-colors hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-2 min-[420px]:inline-flex sm:px-5 whitespace-nowrap"
+            <LinkButton
+              to={`${appUrl}/signup`}
+              size="md"
+              className="max-[419px]:hidden px-4 sm:px-5"
             >
               {t('marketing.createAccount')}
-            </a>
+            </LinkButton>
 
             {/* Mobile Menu Trigger */}
             <IconButton
@@ -119,57 +104,24 @@ export const LandingHeader = () => {
         {mobileMenuOpen && (
           <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 shadow-xl lg:hidden animate-fadeIn">
             <nav className="flex flex-col gap-3 font-medium text-[var(--color-text)]">
-              <a
-                href="#platform"
-                onClick={closeMobileMenu}
-                className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
-              >
-                {t('marketing.navPlatform')}
-              </a>
-              <a
-                href="#metrics"
-                onClick={closeMobileMenu}
-                className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
-              >
-                {t('marketing.navMetrics')}
-              </a>
-              <a
-                href="#how-it-works"
-                onClick={closeMobileMenu}
-                className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
-              >
-                {t('marketing.navHowItWorks')}
-              </a>
-              <a
-                href="#calculator"
-                onClick={closeMobileMenu}
-                className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
-              >
-                {t('marketing.navCalculator')}
-              </a>
-              <a
-                href="#faq"
-                onClick={closeMobileMenu}
-                className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
-              >
-                {t('marketing.navFaq')}
-              </a>
+              {LANDING_NAV_ITEMS.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={closeMobileMenu}
+                  className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
+                >
+                  {t(item.labelKey)}
+                </a>
+              ))}
 
               <div className="my-2 border-t border-[var(--color-border)] pt-3 flex flex-col gap-2.5">
-                <a
-                  href={`${appUrl}/login`}
-                  onClick={closeMobileMenu}
-                  className="touch-target flex items-center justify-center rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]"
-                >
+                <LinkButton to={`${appUrl}/login`} variant="outline" fullWidth onClick={closeMobileMenu}>
                   {t('marketing.logIn')}
-                </a>
-                <a
-                  href={`${appUrl}/signup`}
-                  onClick={closeMobileMenu}
-                  className="touch-target flex items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
-                >
+                </LinkButton>
+                <LinkButton to={`${appUrl}/signup`} fullWidth onClick={closeMobileMenu}>
                   {t('marketing.createAccount')}
-                </a>
+                </LinkButton>
               </div>
             </nav>
           </div>

@@ -39,7 +39,19 @@ const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
 const WARNING_OFFSET_MS = 2 * 60 * 1000; // Warn 2 minutes before
 
 /** `restoreSession` = false en la tienda pública: no hay sesión del panel que restaurar ni pantalla de espera. */
-export const AuthProvider = ({ children, restoreSession = true }: { children: React.ReactNode; restoreSession?: boolean }) => {
+export const AuthProvider = ({
+  children,
+  restoreSession = true,
+  restoringFallback,
+}: {
+  children: React.ReactNode;
+  restoreSession?: boolean;
+  /**
+   * Forma conocida de la ruta mientras se restaura la sesión (p. ej. el esqueleto de la entrada
+   * pública). Sin él se usa el spinner global, reservado a las rutas del panel.
+   */
+  restoringFallback?: React.ReactNode;
+}) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(restoreSession);
   const [inactivityWarning, setInactivityWarning] = useState(false);
@@ -266,6 +278,10 @@ export const AuthProvider = ({ children, restoreSession = true }: { children: Re
     lastActivityRef.current = Date.now();
     setInactivityWarning(false);
   };
+
+  if (isLoadingSession && restoringFallback) {
+    return <>{restoringFallback}</>;
+  }
 
   if (isLoadingSession) {
     return (

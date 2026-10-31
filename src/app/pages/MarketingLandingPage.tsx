@@ -14,7 +14,7 @@ export const MarketingLandingPage = () => {
   const { t } = useTranslation();
 
   useEffect(() => {
-    document.title = `SalePilot | ${t('marketing.heroEyebrow')}`;
+    document.title = t('marketing.pageTitle');
   }, [t]);
 
   return (

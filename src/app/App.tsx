@@ -307,14 +307,35 @@ export default function App() {
   }, []);
 
   const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
-  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
   const surface = resolveSurface(currentHost, config, currentPath);
 
   const activeRouter =
     surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
 
+  /**
+   * La entrada pública (`/` y `/landing`) también recibe visitantes anónimos en el host del panel.
+   * Mientras se restaura la sesión se muestra el esqueleto de la landing, no el spinner del panel:
+   * la ruta ya tiene forma conocida y el visitante anónimo no debe ver «Iniciando sesión segura».
+   * En las rutas de acceso se usa el esqueleto de acceso (con su cabecera), por el mismo motivo.
+   */
+  const isPublicEntry = currentPath === '/' || currentPath === '/landing';
+  const isAuthEntry = Object.values(AUTH_PATHS).some((path) => path === currentPath);
+  const restoringFallback =
+    surface === 'panel' ? (
+      isPublicEntry ? (
+        <MarketingLandingSkeleton />
+      ) : isAuthEntry ? (
+        <AuthPageSkeleton standalone />
+      ) : null
+    ) : null;
+
   return (
-    <AppProviders restoreSession={surface === 'panel'} {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}>
+    <AppProviders
+      restoreSession={surface === 'panel'}
+      restoringFallback={restoringFallback}
+      {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}
+    >
       <RouterProvider router={activeRouter} />
     </AppProviders>
   );

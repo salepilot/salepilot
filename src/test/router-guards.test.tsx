@@ -270,9 +270,9 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   });
 
   it.each([
-    ['/login', 'Iniciar Sesión | SalePilot'],
-    ['/signup', 'Registro de Cuenta | SalePilot'],
-    ['/forgot-password', 'Recuperar Contraseña | SalePilot'],
+    ['/login', 'Acceso a tu cuenta | SalePilot'],
+    ['/signup', 'Crear cuenta | SalePilot'],
+    ['/forgot-password', 'Recuperación de contraseña | SalePilot'],
   ])(
     '%s renders in the public auth shell without app navigation or banners',
     async (path, title) => {

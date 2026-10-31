@@ -21,38 +21,57 @@ export const InternalPageSkeleton = () => {
   );
 };
 
-export const AuthPageSkeleton = () => {
+const AuthCardSkeleton = () => (
+  <div className="w-full max-w-md space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
+    <div className="space-y-2 text-center">
+      <Skeleton className="mx-auto h-6 w-28 rounded-full" />
+      <Skeleton className="mx-auto h-8 w-3/4 rounded-lg" />
+      <Skeleton className="mx-auto h-4 w-full max-w-xs rounded" />
+    </div>
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-24 rounded" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-28 rounded" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </div>
+      <Skeleton className="h-11 w-full rounded-xl" />
+    </div>
+    <div className="space-y-2 text-center">
+      <Skeleton className="mx-auto h-4 w-40 rounded" />
+      <Skeleton className="mx-auto h-4 w-32 rounded" />
+    </div>
+  </div>
+);
+
+/**
+ * Esqueleto de una pantalla de acceso. Dentro de `AuthLayout` (ruta con carga diferida) se pinta solo
+ * la tarjeta, porque el layout ya aporta logo, fondo y centrado. Como `standalone` (mientras se
+ * restaura la sesión antes de montar el router) replica también esa cabecera para que no salte el logo.
+ */
+export const AuthPageSkeleton = ({ standalone = false }: { standalone?: boolean } = {}) => {
   const { t } = useTranslation();
 
-  return (
-    <div
-      className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom"
-      role="status"
-      aria-busy="true"
-      aria-label={t('common.loading')}
-    >
-      <div className="w-full max-w-md space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
-        <div className="space-y-2 text-center">
-          <Skeleton className="mx-auto h-6 w-28 rounded-full" />
-          <Skeleton className="mx-auto h-8 w-3/4 rounded-lg" />
-          <Skeleton className="mx-auto h-4 w-full max-w-xs rounded" />
-        </div>
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-24 rounded" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-28 rounded" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-          </div>
-          <Skeleton className="h-11 w-full rounded-xl" />
-        </div>
-        <div className="space-y-2 text-center">
-          <Skeleton className="mx-auto h-4 w-40 rounded" />
-          <Skeleton className="mx-auto h-4 w-32 rounded" />
-        </div>
+  if (!standalone) {
+    return (
+      <div className="w-full" role="status" aria-busy="true" aria-label={t('common.loading')}>
+        <AuthCardSkeleton />
       </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-surface-subtle)] safe-padding-bottom" role="status" aria-busy="true" aria-label={t('common.loading')}>
+      <header className="flex justify-center px-4 py-8">
+        <Skeleton className="h-12 w-[200px] rounded-lg" />
+      </header>
+      <main className="flex w-full flex-1 justify-center overflow-y-auto px-4 pb-8">
+        <div className="my-auto w-full max-w-md">
+          <AuthCardSkeleton />
+        </div>
+      </main>
     </div>
   );
 };
@@ -176,10 +195,7 @@ export const MarketingLandingSkeleton = () => {
             <LandingSectionIntroSkeleton />
             <div className={RESPONSIVE_GRID.plans}>
               {[0, 1, 2, 3].map((item) => (
-                <Skeleton
-                  key={item}
-                  className={`h-[26rem] rounded-3xl ${item === 0 || item === 3 ? 'md:col-span-2' : ''}`}
-                />
+                <Skeleton key={item} className={`h-[26rem] rounded-3xl ${item === 0 || item === 3 ? 'md:col-span-2' : ''}`} />
               ))}
             </div>
           </div>
@@ -191,45 +207,42 @@ export const MarketingLandingSkeleton = () => {
             <LandingSectionIntroSkeleton />
             <div className={RESPONSIVE_GRID.plans}>
               {[0, 1, 2].map((item) => (
-                <Skeleton
-                  key={item}
-                  className={`h-56 rounded-3xl ${item === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}`}
-                />
+                <Skeleton key={item} className={`h-56 rounded-3xl ${item === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}`} />
               ))}
             </div>
           </div>
         </section>
 
-        {/* Calculadora: tres controles, el ticket y tres resultados */}
+        {/* Calculadora: controles a la izquierda y resultado a la derecha desde `lg` */}
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <LandingSectionIntroSkeleton pill />
-            <div className="mx-auto max-w-4xl space-y-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 shadow-lg sm:p-10">
-              {[0, 1, 2].map((item) => (
-                <div key={item} className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <Skeleton className="h-4 w-40" />
-                    <Skeleton className="h-9 w-24 rounded-xl" />
-                  </div>
-                  <Skeleton className="h-3 w-full rounded-lg" />
-                </div>
-              ))}
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-11 w-full rounded-xl" />
-                <Skeleton className="h-3 w-64" />
-              </div>
-              <div className="border-t border-[var(--color-border)] pt-6">
-                <div className={RESPONSIVE_GRID.plans}>
+            <div className="mx-auto max-w-5xl rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 shadow-lg sm:p-10">
+              <div className={RESPONSIVE_GRID.split}>
+                <div className="space-y-6 lg:col-span-2">
                   {[0, 1, 2].map((item) => (
-                    <Skeleton
-                      key={item}
-                      className={`h-28 rounded-2xl ${item === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}`}
-                    />
+                    <div key={item} className="space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <Skeleton className="h-4 w-40" />
+                        <Skeleton className="h-9 w-24 rounded-xl" />
+                      </div>
+                      <Skeleton className="h-3 w-full rounded-lg" />
+                    </div>
                   ))}
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-11 w-full rounded-xl" />
+                    <Skeleton className="h-3 w-64" />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-28 rounded-2xl" />
+                  <Skeleton className="h-28 rounded-2xl" />
+                  <Skeleton className="h-28 rounded-2xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
                 </div>
               </div>
-              <Skeleton className="mx-auto h-12 w-56 rounded-xl" />
             </div>
           </div>
         </section>

@@ -50,13 +50,13 @@ const wrap = (ui: React.ReactNode, path = '/login') => (
 const goToPasswordStep = async (email = 'carlos@ejemplo.co') => {
   fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: email } });
   fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
-  await screen.findByRole('heading', { level: 1, name: /ingresa a tu cuenta/i });
+  await screen.findByRole('heading', { level: 1, name: /acceso con contraseña/i });
 };
 
 const goToCodeStep = async () => {
   await goToPasswordStep();
-  fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
-  await screen.findByRole('heading', { level: 1, name: /escribe el código/i });
+  fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
+  await screen.findByRole('heading', { level: 1, name: /código de verificación/i });
 };
 
 const pasteCode = (code: string) => {
@@ -99,7 +99,7 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
   it('moves the focus to the heading on each step', async () => {
     render(wrap(<Login />));
     await goToPasswordStep();
-    expect(screen.getByRole('heading', { level: 1, name: /ingresa a tu cuenta/i })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: /acceso con contraseña/i })).toHaveFocus();
   });
 
   it('logs in with the password and shows one neutral error when it fails', async () => {
@@ -108,7 +108,7 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     await goToPasswordStep();
     fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'incorrecta' } });
     fireEvent.click(screen.getByRole('button', { name: /^iniciar sesión$/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/credenciales inválidas/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/correo o contraseña incorrectos/i);
     expect(login).toHaveBeenCalledWith('carlos@ejemplo.co', 'incorrecta');
   });
 
@@ -125,7 +125,7 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/otp/request', () => { called = true; return new HttpResponse(null, { status: 202 }); }));
     render(wrap(<Login />));
     await goToPasswordStep();
-    fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/verificación de seguridad/i);
     expect(called).toBe(false);
   });
@@ -156,9 +156,9 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/otp/request', () => HttpResponse.json({ code: 'AUTH_CODE_UNAVAILABLE', message: 'x', requestId: 'req_u' }, { status: 503, headers: { 'Retry-After': '30' } })));
     render(wrap(<Login />));
     await goToPasswordStep();
-    fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/usa tu contraseña o google/i);
-    expect(screen.queryByRole('button', { name: /enviarme un código por correo/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /enviar código por correo/i })).toBeNull();
     expect(screen.getByLabelText(/^contraseña/i)).toBeInTheDocument();
   });
 
@@ -166,7 +166,7 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/otp/request', () => HttpResponse.json({ code: 'AUTH_RATE_LIMITED', message: 'x', requestId: 'req_rl' }, { status: 429, headers: { 'Retry-After': '42' } })));
     render(wrap(<Login />));
     await goToPasswordStep();
-    fireEvent.click(screen.getByRole('button', { name: /enviarme un código por correo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /enviar código por correo/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/espera 42 s/i);
   });
 

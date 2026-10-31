@@ -71,8 +71,7 @@ export const AccessReturn = () => {
 
   if (failure) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
-        <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-4">
+      <Card className="w-full p-6 sm:p-8 text-center space-y-4">
           <Icon name="CircleAlert" className="mx-auto w-10 h-10 text-[var(--color-danger-text)]" />
           <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
             {t('auth.access.returnErrorTitle')}
@@ -84,13 +83,12 @@ export const AccessReturn = () => {
             {t('auth.access.returnBackToLogin')}
           </TextLink>
         </Card>
-      </div>
     );
   }
 
   // Mientras se confirma la sesión se avisa con un estado de carga, no con una pantalla en blanco.
   return (
-    <div role="status" className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-[var(--color-surface-subtle)] p-4">
+    <div role="status" className="flex flex-col items-center justify-center gap-3">
       <Spinner />
       <p className="text-sm text-[var(--color-text-muted)]">{t('auth.access.returnProcessing')}</p>
     </div>

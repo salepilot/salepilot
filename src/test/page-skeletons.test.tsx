@@ -34,7 +34,6 @@ describe('page-specific loading skeletons', () => {
     expect(container.querySelector('footer')).not.toBeNull();
     // Héroe, métricas, plataforma, cómo funciona, calculadora, FAQ y cierre: las siete secciones reales.
     expect(container.querySelectorAll('main > section')).toHaveLength(7);
-    expect(container.querySelector('.max-w-5xl')).toBeNull();
     // Un solo anuncio de carga: el contenedor; los bloques son decorativos.
     expect(loadingRegion).toHaveAttribute('role', 'status');
     expect(loadingRegion?.querySelectorAll('[role="status"]').length).toBe(0);

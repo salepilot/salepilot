@@ -1,6 +1,8 @@
 import { Icon } from '@/shared/ui';
 import { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { LANDING_SECTION_IDS } from './landingSections.constants';
+import { LandingSectionIntro } from './LandingSectionIntro';
 
 export const FaqSection = () => {
   const { t } = useTranslation();
@@ -19,17 +21,18 @@ export const FaqSection = () => {
   };
 
   return (
-    <section id="faq" className="scroll-mt-12 py-16 sm:py-24 bg-[var(--color-surface-subtle)]">
+    <section
+      id={LANDING_SECTION_IDS.faq}
+      aria-labelledby="faq-title"
+      className="scroll-mt-12 py-16 sm:py-24 bg-[var(--color-surface-subtle)]"
+    >
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-12 text-center">
-          <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-            <Icon size={14} name="CircleQuestionMark" className="h-3.5 w-3.5" />
-            {t('marketing.faqEyebrow')}
-          </p>
-          <h2 className="text-3xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-4xl">
-            {t('marketing.faqTitle')}
-          </h2>
-        </div>
+        <LandingSectionIntro
+          id="faq-title"
+          icon="CircleQuestionMark"
+          eyebrow={t('marketing.faqEyebrow')}
+          title={t('marketing.faqTitle')}
+        />
 
         <div className="space-y-3.5">
           {faqs.map((faq, idx) => {

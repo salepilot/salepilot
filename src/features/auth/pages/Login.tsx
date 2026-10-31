@@ -111,8 +111,7 @@ export const Login = () => {
   const stepText = LOGIN_STEP_TEXT[state.step];
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">
-      <Card className="w-full max-w-md p-6 sm:p-8 space-y-5 shadow-xl">
+    <Card className="w-full p-6 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
           {stepText.subtitle && <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
@@ -162,7 +161,7 @@ export const Login = () => {
             }}
             onChangeEmail={() => {
               setError(null);
-              setState({ step: 'password', email: state.email });
+              setState({ step: 'email', email: state.email });
             }}
           />
         )}
@@ -174,6 +173,5 @@ export const Login = () => {
           </TextLink>
         </div>
       </Card>
-    </div>
   );
 };

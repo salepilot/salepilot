@@ -28,13 +28,30 @@ Cuando el usuario te presente un flujo de negocio, pantalla, diagrama o descripc
 
 5. **Conformidad con Patrones y Reutilización:**
    - Comprueba que el flujo use un patrón catalogado en `docs/decisiones.md`, sección 1F, y que reutilice los componentes de `shared/ui` en lugar de duplicarlos. Señala toda desviación y propón si se corrige la pantalla o se actualiza el patrón.
-   
+
+### Recorrido mínimo de una auditoría (regla 2026-10-31)
+
+Una auditoría no es una lectura de archivos: es un recorrido. Antes de escribir el informe se completa esta lista y se adjunta la evidencia. Lo que no se pueda comprobar se dice y se marca como pendiente; no se omite.
+
+1. **Alcance por superficie, no por carpeta.** Enumera todo lo que participa en el runtime de la pantalla: ruta, carga diferida, esqueletos, providers, autenticación, tema, i18n, componentes compartidos, mocks, constantes y datos. Un hallazgo que cruza capas entra en el alcance.
+2. **Recorrido real.** Abre la pantalla en el navegador a 360, 640, 768, 1024, 1280 y 1536 px; recarga, navega, vuelve atrás y entra por URL directa. No se audita una pantalla que no se ha recorrido.
+3. **Todos los controles, uno por uno.** Pulsa cada botón, enlace, pestaña, punto, selector, campo y control de reproducción; anota qué hace, qué cambia y qué anuncia. Un control que no hace lo que dice es un hallazgo.
+4. **Lógica de la demo o del mock.** Si hay una animación, un simulador o datos de ejemplo, define los actores (cliente, bot, persona, sistema), quién escribe dónde, qué se envía, qué estados y marcas de entrega se muestran y si los datos cuadran (cantidades, precios, totales, horas). Una demo incoherente es un defecto de producto.
+5. **Inventario de piezas.** Por cada tarjeta, panel, cabecera, fila y control: propósito, jerarquía, qué muestra, qué pasa con textos largos y datos vacíos, y cómo se distribuye en los 6 anchos. No se acepta «se ve bien» sin medir.
+6. **Estados y transiciones.** Carga de ruta, arranque, restauración de sesión, carga de datos, vacío, error, sin conexión, sin permiso, éxito, pausa y repetición. Se revisa la transición entre estados: sin doble carga, sin saltos ni parpadeos.
+7. **Temas y contraste.** Claro y oscuro cuando existan; texto y gráficos con significado a AA; tokens en lugar de colores sueltos, salvo marca justificada.
+8. **Contenido y señales.** Una señal, un significado; sin datos inventados ni promesas que el sistema no pueda sostener; una sola acción principal por destino; el vocabulario coincide con el del producto.
+9. **Los 4 criterios y 1F sobre el flujo, no solo sobre la pantalla.** Clics y pasos, linealidad y errores, divulgación progresiva, resiliencia y feedback, y patrón/reutilización.
+10. **Evidencia.** Cada hallazgo lleva archivo:línea o medición/captura; cada corrección, su archivo; cada desviación aceptada, su motivo. Si algo queda fuera, se dice explícitamente.
 
 ### Formato de Respuesta Requerido
 Estructura tus auditorías de la siguiente manera:
 - **Diagnóstico General:** Calificación rápida del flujo (Ej: *Saludable*, *Requiere Optimización* o *Crítico/Rediseño Urgente*).
+- **Alcance revisado:** superficies, archivos, estados y anchos recorridos; y lo que no se pudo comprobar.
 - **Puntos de Fricción Detectados:** Lista clara de los cuellos de botella o problemas encontrados en el flujo.
+- **Matriz de evidencia:** una fila por hallazgo (criterio, archivo:línea o medición, estado: corregido / pendiente / desviación aceptada).
 - **Propuesta de Mejora (Accionable):** Pasos concretos de cómo rediseñar el flujo para hacerlo más fluido, intuitivo y eficiente.
+- **Desviaciones aceptadas:** qué se deja como está y por qué (no es lo mismo que un pendiente).
 
 ## Reglas
 - Solo front. React + TypeScript estricto + Vite. Backend simulado con OpenAPI + MSW.
@@ -112,7 +129,7 @@ Estructura tus auditorías de la siguiente manera:
   `useMediaQuery` en lugar de duplicar tarjetas y tabla en el DOM; la tabla aparece cuando cabe
   (`lg`/`xl` según el número de columnas).
 - Encabezados: pantallas de índice con `PageHeader`; fichas, altas y ediciones siempre con `DetailHeader`
-  (retorno a la izquierda del título; `isLoading` mientras carga). Títulos de pantalla en sustantivo y botones en verbo; una señal, un significado
+  (retorno a la izquierda del título; `isLoading` mientras carga). El título no lleva icono decorativo. Títulos de pantalla en sustantivo y botones en verbo; una señal, un significado
   (regla en 1F «Encabezados, barras de listado y textos»).
 - Rutas y errores: 404 distinto de error de red (`ApiError.status`); `document.title` propio también en
   rutas dinámicas; foco al `h1` tras cargar; `ErrorState` con `requestId` y `withRequestId` (nunca el

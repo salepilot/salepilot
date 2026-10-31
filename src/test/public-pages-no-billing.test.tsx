@@ -62,4 +62,29 @@ describe('Páginas públicas sin sesión', () => {
     expect(await screen.findByText('contenido público')).toBeInTheDocument();
     await waitFor(() => expect([...calls].sort()).toEqual(['entitlements', 'subscription']));
   });
+
+  it('mientras restaura la sesión muestra la forma de la entrada pública, no el spinner del panel', async () => {
+    // Retiene el refresh para poder observar el estado intermedio del provider.
+    server.use(
+      http.post('/api/v1/auth/refresh', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return HttpResponse.json({}, { status: 401 });
+      }),
+    );
+
+    render(
+      <AppProviders restoreSession restoringFallback={<div data-testid="entry-skeleton" />}>
+        <MemoryRouter>
+          <p>contenido público</p>
+        </MemoryRouter>
+      </AppProviders>,
+    );
+
+    expect(await screen.findByTestId('entry-skeleton')).toBeInTheDocument();
+    expect(screen.queryByText('Iniciando sesión segura…')).not.toBeInTheDocument();
+    expect(screen.queryByText('contenido público')).not.toBeInTheDocument();
+
+    expect(await screen.findByText('contenido público')).toBeInTheDocument();
+    expect(screen.queryByTestId('entry-skeleton')).not.toBeInTheDocument();
+  });
 });

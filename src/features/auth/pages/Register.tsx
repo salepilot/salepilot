@@ -129,8 +129,7 @@ export const Register = () => {
   const stepText = SIGNUP_STEP_TEXT[state.step];
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4">
-      <Card className="w-full max-w-md p-6 sm:p-8 space-y-5">
+    <Card className="w-full p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2">
           <p className="text-xs text-[var(--color-text-muted)]">
             {t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
@@ -195,6 +194,5 @@ export const Register = () => {
           <TextLink to={authPath.login()}>{t('auth.signInLink')}</TextLink>
         </p>
       </Card>
-    </div>
   );
 };

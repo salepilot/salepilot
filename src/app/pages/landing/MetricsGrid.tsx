@@ -1,6 +1,8 @@
 import { Icon, StatCard, TextLink, type IconName, type StatCardTone } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LANDING_ICONS } from './landingIcons.constants';
+import { LANDING_SECTION_IDS } from './landingSections.constants';
+import { LandingSectionIntro } from './LandingSectionIntro';
 import { METRICS_SOURCE_URL } from './metrics.constants';
 import { useTranslation } from '@/shared/i18n';
 
@@ -47,19 +49,18 @@ export const MetricsGrid = () => {
   ];
 
   return (
-    <section id="metrics" className="scroll-mt-12 border-y border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-14 sm:py-16">
+    <section
+      id={LANDING_SECTION_IDS.metrics}
+      aria-labelledby="metrics-title"
+      className="scroll-mt-12 border-y border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-14 sm:py-16"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.15em] text-[var(--color-primary)]">
-            {t('marketing.metricsEyebrow')}
-          </p>
-          <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-3xl lg:text-4xl">
-            {t('marketing.metricsTitle')}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-muted)] sm:text-base">
-            {t('marketing.metricsSubtitle')}
-          </p>
-        </div>
+        <LandingSectionIntro
+          id="metrics-title"
+          eyebrow={t('marketing.metricsEyebrow')}
+          title={t('marketing.metricsTitle')}
+          description={t('marketing.metricsSubtitle')}
+        />
 
         <div className={RESPONSIVE_GRID.form}>
           {metrics.map((metric) => (
