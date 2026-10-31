@@ -67,6 +67,7 @@ const activeSignals = (state: DevState): string[] => {
   if (state.subscriptionStatus !== 'trialing') signals.push(`Plan: ${SUBSCRIPTION_LABELS[state.subscriptionStatus]}`);
   if (state.roleOverride) signals.push(`Rol: ${state.roleOverride}`);
   if (state.multiBusiness) signals.push('Dos negocios');
+  if (state.setupGuideCompleted) signals.push('Guía completa');
   if (state.storeVisibleOverride) signals.push('Tienda en borrador visible');
   return signals;
 };
@@ -97,6 +98,7 @@ const buildDiagnostics = (): string => {
         forbidden: state.forbidden,
         overrides: state.overrides,
         latencyMs: state.latencyMs,
+        setupGuideCompleted: state.setupGuideCompleted,
       },
       counts: {
         products: db.products.length,

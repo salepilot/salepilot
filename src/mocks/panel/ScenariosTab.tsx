@@ -1,3 +1,4 @@
+import { queryClient } from '@/shared/api';
 import { updateDevState, type DevState } from '../devState';
 import { buildStoreUrl } from './queryFlags';
 import { Badge, PanelButton, Section, Toggle } from './controls';
@@ -15,6 +16,9 @@ const CHECKOUT_SCENARIOS: readonly {
   { key: 'timeoutCheckout', label: 'Tiempo agotado', description: 'La pasarela no responde a tiempo.' },
   { key: 'payOnDelivery', label: 'Pago contra entrega', description: 'Flujo alterno sin cobro en línea.' },
 ];
+
+/** Clave raíz de las consultas del onboarding (la feature no se importa desde `mocks/`). */
+const ONBOARDING_QUERY_KEY = ['onboarding'] as const;
 
 export const ScenariosTab = ({ state }: { state: DevState }) => {
   const activeCheckout = CHECKOUT_SCENARIOS.filter((scenario) => state.scenarios[scenario.key]).length;
@@ -35,6 +39,22 @@ export const ScenariosTab = ({ state }: { state: DevState }) => {
             onChange={(value) => updateDevState({ scenarios: { ...state.scenarios, [scenario.key]: value } })}
           />
         ))}
+      </Section>
+
+      <Section
+        title="Guía de activación"
+        description="El servidor simulado responde la guía como terminada: sirve para ver cómo queda el panel sin la cinta de avance y con la guía completa."
+        action={<Badge tone={state.setupGuideCompleted ? "success" : "neutral"}>{state.setupGuideCompleted ? "completa" : "con pendientes"}</Badge>}
+      >
+        <Toggle
+          label="Completar la guía de activación"
+          description="Todos los pasos llegan como hechos; la cinta del panel desaparece. Al apagarlo vuelve el avance real del mock."
+          checked={state.setupGuideCompleted}
+          onChange={(value) => {
+            updateDevState({ setupGuideCompleted: value });
+            void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+          }}
+        />
       </Section>
 
       <Section

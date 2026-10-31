@@ -301,6 +301,15 @@ export const handlers = [
 
   // 41. GET /onboarding/progress
   http.get('/api/v1/onboarding/progress', () => {
+    // Bandera del panel de desarrollo: responde todo completo sin tocar los pasos guardados en la base simulada.
+    if (getDevState().setupGuideCompleted) {
+      const completedAt = getServerTime();
+      return HttpResponse.json({
+        steps: db.onboardingProgress.steps.map((step) => ({ ...step, completed: true, completedAt: step.completedAt ?? completedAt })),
+        percentage: 100,
+        isCompleted: true,
+      });
+    }
     return HttpResponse.json(db.onboardingProgress);
   }),
 

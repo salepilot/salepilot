@@ -62,6 +62,8 @@ export interface DevState {
   forbidden: boolean;
   overrides: EndpointOverride[];
   latencyMs: number;
+  /** El servidor simulado da todos los pasos de la guía de activación por completos (para ver cómo queda la app). */
+  setupGuideCompleted: boolean;
 }
 
 const defaultDevState: DevState = {
@@ -97,6 +99,7 @@ const defaultDevState: DevState = {
   overrides: [],
   // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.
   latencyMs: 0,
+  setupGuideCompleted: false,
 };
 
 let currentDevState: DevState = { ...defaultDevState };

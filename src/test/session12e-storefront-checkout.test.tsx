@@ -98,6 +98,22 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       expect(screen.getAllByText(/escribe tu nombre completo/i).length).toBeGreaterThan(0);
     });
 
+    it('keeps focus in the field being corrected instead of jumping back to the error summary', async () => {
+      const { checkoutId } = await seedCheckout();
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      fireEvent.click(await screen.findByRole('button', { name: /realizar pedido/i }));
+      const summary = await screen.findByRole('alert', { name: /corrige estos campos/i });
+      await waitFor(() => expect(summary).toHaveFocus());
+
+      const fullName = screen.getByLabelText(/nombre completo/i);
+      fullName.focus();
+      fireEvent.change(fullName, { target: { value: 'María Torres' } });
+
+      await waitFor(() => expect(screen.queryAllByText(/escribe tu nombre completo/i)).toHaveLength(0));
+      expect(fullName).toHaveFocus();
+    });
+
     it('completes a purchase end to end with a server-calculated total and lands on the confirmation', async () => {
       const { checkoutId, cartId } = await seedCheckout();
       const cartTotal = db.carts.get(cartId)?.totalCop ?? 0;

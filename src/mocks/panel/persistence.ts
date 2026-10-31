@@ -43,6 +43,7 @@ export const persistedScenariosSchema = z.object({
   forbidden: z.boolean(),
   overrides: z.array(overrideSchema).max(30),
   latencyMs: z.number().int().min(0).max(30000),
+  setupGuideCompleted: z.boolean().default(false),
   /** Ambiente simulado desde el panel: al recargar se conserva para seguir viendo la app como producción. */
   devEnvironment: z.enum(['development', 'production']).default('development'),
 });
@@ -63,6 +64,7 @@ const pickPersisted = (state: DevState): PersistedScenarios => ({
   forbidden: state.forbidden,
   overrides: state.overrides,
   latencyMs: state.latencyMs,
+  setupGuideCompleted: state.setupGuideCompleted,
   devEnvironment: getDevEnvironmentPreview(),
 });
 

@@ -103,6 +103,7 @@ export const CheckoutPage: React.FC = () => {
   /** Tras completar, la persona sale a la pasarela o al pedido: el botón no se reactiva para no duplicar el envío. */
   const [isLeaving, setIsLeaving] = useState(false);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const lastSummaryFocusSubmitRef = useRef(0);
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const schema = useMemo(() => createCheckoutSchema(t), [t]);
@@ -139,9 +140,13 @@ export const CheckoutPage: React.FC = () => {
   }, [selectedDeliveryId, syncDelivery]);
 
   const errorFields = FIELD_ORDER.filter(({ name }) => errors[name]);
+  // Solo se lleva el foco al resumen en un nuevo intento de envío. Al corregir un campo la lista
+  // de errores cambia, pero el foco debe quedarse en el campo que la persona está editando.
   useEffect(() => {
-    if (errorFields.length > 0 && submitCount > 0) errorSummaryRef.current?.focus();
-  }, [errorFields.length, submitCount]);
+    if (submitCount === 0 || submitCount === lastSummaryFocusSubmitRef.current) return;
+    lastSummaryFocusSubmitRef.current = submitCount;
+    errorSummaryRef.current?.focus();
+  }, [submitCount]);
 
   useEffect(() => {
     h1Ref.current?.focus({ preventScroll: true });
@@ -239,9 +244,10 @@ export const CheckoutPage: React.FC = () => {
               ref={errorSummaryRef}
               tabIndex={-1}
               role="alert"
+              aria-labelledby="checkout-error-summary-title"
               className="p-4 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
             >
-              <h2 className="font-bold text-[var(--color-danger-text)] text-sm mb-2">
+              <h2 id="checkout-error-summary-title" className="font-bold text-[var(--color-danger-text)] text-sm mb-2">
                 {t('storefront.checkout.errorSummaryTitle')}
               </h2>
               <ul className="list-disc list-inside text-sm text-[var(--color-danger-text)] space-y-1">

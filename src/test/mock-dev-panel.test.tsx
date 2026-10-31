@@ -56,6 +56,24 @@ describe('Panel de escenarios del mock', () => {
     expect(within(screen.getByRole('list', { name: 'Escenarios activos' })).getByText('Sin conexión')).toBeInTheDocument();
   });
 
+  it('completa la guía de activación desde el panel y el servidor simulado la entrega terminada', async () => {
+    const stop = startScenarioPersistence('');
+    expect((await apiClient.GET('/onboarding/progress')).data?.steps.every((step) => step.completed)).toBe(false);
+
+    render(<DevPanel />);
+    openPanel();
+    fireEvent.click(screen.getByRole('tab', { name: 'Escenarios' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Completar la guía de activación' }));
+    expect(getDevState().setupGuideCompleted).toBe(true);
+
+    const progress = (await apiClient.GET('/onboarding/progress')).data;
+        expect(progress?.steps.every((step) => step.completed)).toBe(true);
+    // La base simulada no cambia: al apagar la bandera vuelve el avance real.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Completar la guía de activación' }));
+    expect((await apiClient.GET('/onboarding/progress')).data?.steps.every((step) => step.completed)).toBe(false);
+    stop();
+  });
+
   it('añade y quita un override por endpoint', () => {
     render(<DevPanel />);
     openPanel();
