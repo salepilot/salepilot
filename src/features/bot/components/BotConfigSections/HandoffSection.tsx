@@ -8,8 +8,9 @@ import { useTranslation } from '@/shared/i18n';
 import { CharCounter } from '../CharCounter';
 import { TagListField } from '../TagListField';
 import { WeeklyScheduleField } from '../WeeklyScheduleField';
+import { ScheduleExceptionsField } from '../ScheduleExceptionsField';
 import { botFieldProps } from '../../model/botFields.constants';
-import { BOT_TIMEZONES } from '../../model/schedule.constants';
+import { BOT_TIMEZONES, HANDOFF_CHANNELS, type HandoffChannelHours } from '../../model/schedule.constants';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 interface HandoffSectionProps {
@@ -25,6 +26,7 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
   const handoffMessage = watch('handoffMessage') || '';
   const outsideHandoffMessage = watch('outsideHandoffMessage') || '';
   const handoffHoursEnabled = watch('handoffHours.enabled');
+  const defaultTimezone = watch('handoffHours.timezone');
 
   return (
     <div className="space-y-5">
@@ -146,6 +148,115 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
               }}
             />
 
+            <Controller
+              name="handoffHours.exceptions"
+              control={control}
+              render={({ field }) => (
+                <ScheduleExceptionsField
+                  exceptions={field.value ?? []}
+                  onChange={field.onChange}
+                  readOnly={readOnly}
+                  titleKey="botForm.handoff.exceptionsTitle"
+                  hintKey="botForm.handoff.exceptionsHint"
+                  error={errors.handoffHours?.exceptions?.root?.message ?? errors.handoffHours?.exceptions?.message}
+                  rowErrorForIndex={(index) => {
+                    const row = errors.handoffHours?.exceptions?.[index];
+                    return row?.date?.message ?? row?.startTime?.message ?? row?.endTime?.message;
+                  }}
+                />
+              )}
+            />
+
+            <Controller
+              name="handoffHours.channels"
+              control={control}
+              render={({ field }) => {
+                const channels = field.value ?? [];
+                const replaceChannel = (next: HandoffChannelHours) => {
+                  field.onChange([...channels.filter((item) => item.channel !== next.channel), next]);
+                };
+                const updateChannel = (channel: HandoffChannelHours['channel'], patch: Partial<HandoffChannelHours>) => {
+                  field.onChange(channels.map((item) => (item.channel === channel ? { ...item, ...patch } : item)));
+                };
+
+                return (
+                  <fieldset className="space-y-2 border-0 p-0 m-0 pt-2">
+                    <legend className="text-xs font-semibold text-[var(--color-text)]">{t('botForm.handoff.channelHoursTitle')}</legend>
+                    <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.handoff.channelHoursHint')}</p>
+                    {HANDOFF_CHANNELS.map(({ value: channel, label }) => {
+                      const index = channels.findIndex((item) => item.channel === channel);
+                      const override = index >= 0 ? channels[index] : undefined;
+                      const enabled = override?.enabled ?? false;
+                      const channelErrors = index >= 0 ? errors.handoffHours?.channels?.[index] : undefined;
+                      return (
+                        <div key={channel} className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                          <Switch
+                            checked={enabled}
+                            onChange={(event) => {
+                              if (event.target.checked) {
+                                replaceChannel(
+                                  override
+                                    ? { ...override, enabled: true }
+                                    : { channel, enabled: true, timezone: defaultTimezone, schedule: [], exceptions: [] },
+                                );
+                              } else {
+                                updateChannel(channel, { enabled: false });
+                              }
+                            }}
+                            disabled={readOnly}
+                            label={t('botForm.handoff.channelOwnHours', { channel: t(label) })}
+                            description={t('botForm.handoff.channelOwnHoursHint')}
+                          />
+                          {enabled && override && (
+                            <>
+                              <Select
+                                value={override.timezone}
+                                onChange={(event) => updateChannel(channel, { timezone: event.target.value })}
+                                disabled={readOnly}
+                                aria-label={t('botForm.handoff.channelTimezone', { channel: t(label) })}
+                              >
+                                {BOT_TIMEZONES.map((zone) => (
+                                  <option key={zone.value} value={zone.value}>
+                                    {t(zone.label)}
+                                  </option>
+                                ))}
+                              </Select>
+                              <WeeklyScheduleField
+                                schedule={override.schedule}
+                                onChange={(schedule) => updateChannel(channel, { schedule })}
+                                readOnly={readOnly}
+                                titleKey="botForm.handoff.scheduleTitle"
+                                hintKey="botForm.handoff.channelScheduleHint"
+                                startAriaKey="botForm.handoff.startTimeAria"
+                                endAriaKey="botForm.handoff.endTimeAria"
+                                error={channelErrors?.schedule?.root?.message ?? channelErrors?.schedule?.message}
+                                rowErrorForDay={(day) => {
+                                  const scheduleIndex = override.schedule.findIndex((interval) => interval.dayOfWeek === day);
+                                  return scheduleIndex >= 0 ? channelErrors?.schedule?.[scheduleIndex]?.endTime?.message : undefined;
+                                }}
+                              />
+                              <ScheduleExceptionsField
+                                exceptions={override.exceptions}
+                                onChange={(exceptions) => updateChannel(channel, { exceptions })}
+                                readOnly={readOnly}
+                                titleKey="botForm.handoff.exceptionsTitle"
+                                hintKey="botForm.handoff.channelExceptionsHint"
+                                error={channelErrors?.exceptions?.root?.message ?? channelErrors?.exceptions?.message}
+                                rowErrorForIndex={(exceptionIndex) => {
+                                  const row = channelErrors?.exceptions?.[exceptionIndex];
+                                  return row?.date?.message ?? row?.startTime?.message ?? row?.endTime?.message;
+                                }}
+                              />
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </fieldset>
+                );
+              }}
+            />
+
             <div {...botFieldProps('outsideHandoffMessage')}>
               <FormField
                 label={t('botForm.handoff.outsideMessage')}
@@ -163,6 +274,20 @@ export const HandoffSection: React.FC<HandoffSectionProps> = ({ register, errors
                 <CharCounter current={outsideHandoffMessage.length} max={BOT_LIMITS.messageMax} />
               </div>
             </div>
+
+            <Controller
+              name="callbackEnabled"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onChange={field.onChange}
+                  disabled={readOnly}
+                  label={t('botForm.handoff.callbackTitle')}
+                  description={t('botForm.handoff.callbackDesc')}
+                />
+              )}
+            />
           </>
         ) : (
           <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.handoff.hoursOffHint')}</p>

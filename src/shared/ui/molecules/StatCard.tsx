@@ -99,7 +99,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   if (isLoading) {
     return (
-      <div className={`${surfaceClasses} p-5 ${className}`} aria-busy="true">
+      <div className={`${surfaceClasses} p-5 ${className}`} role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="mb-2 h-3 w-24" />
         <Skeleton className="mb-2 h-7 w-28" />

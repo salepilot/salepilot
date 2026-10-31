@@ -194,3 +194,8 @@ export function toMetricCurrency(value: number): MetricNumber {
     compact,
   };
 }
+
+/** Proporción (0 a 1) como porcentaje entero, p. ej. 0,84 → «84 %». */
+export function formatPercent(ratio: number): string {
+  return new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 }).format(ratio);
+}

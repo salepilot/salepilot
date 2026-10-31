@@ -1389,6 +1389,69 @@ paths:
           $ref: '#/components/responses/409Error'
 
   # ---------------------------------------------------------------------------
+  # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, pendiente de aprobación técnica
+  # ---------------------------------------------------------------------------
+  /bot/status:
+    get:
+      summary: Estado del bot (activo o pausado)
+      operationId: getBotStatus
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Estado vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotStatus'
+    put:
+      summary: Pausar o reanudar el bot
+      description: >
+        Con el bot pausado, los mensajes nuevos no se responden con IA: el servidor los deriva al equipo como
+        traspaso y deja en la conversación el aviso `bot_paused`. El servidor decide el efecto; el front solo lo refleja.
+      operationId: updateBotStatus
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: '#/components/schemas/BotRunState'
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotStatus'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /bot/metrics:
+    get:
+      summary: Métricas de desempeño del bot en un periodo
+      operationId: getBotMetrics
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 7d
+      responses:
+        '200':
+          description: Métricas del bot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotMetrics'
+
+  # ---------------------------------------------------------------------------
   # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
   # ---------------------------------------------------------------------------
   /bot-config/simulate:
@@ -1422,6 +1485,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+  /callbacks:
+    post:
+      summary: Agendar una devolución de llamada para una conversación diferida
+      description: >
+        Crea la solicitud para que el equipo contacte al cliente cuando vuelva a estar disponible. Solo aplica a
+        conversaciones con `handoffDeferred: true`; la conversación sigue con el bot.
+      operationId: requestCallback
+      x-roles: [owner, admin, agent]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallbackRequestInput'
+      responses:
+        '201':
+          description: Solicitud de devolución de llamada creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallbackRequest'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
 
   # ---------------------------------------------------------------------------
   # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
@@ -5601,7 +5692,7 @@ components:
 
     Conversation:
       type: object
-      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, handoffDeferred, tags]
+      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, handoffDeferred, callbackAvailable, callbackRequestedAt, callbackPreferredAt, tags]
       properties:
         id:
           type: string
@@ -5649,6 +5740,20 @@ components:
             El cliente pidió una persona fuera del horario del equipo humano. La conversación no se transfirió:
             sigue con el bot y queda pendiente para que el equipo la retome al abrir.
           example: false
+        callbackAvailable:
+          type: boolean
+          description: El bot permite agendar una devolución de llamada para esta conversación diferida.
+          example: true
+        callbackRequestedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Momento en que se agendó la devolución de llamada; `null` si todavía no se ha solicitado.
+          example: null
+        callbackPreferredAt:
+          type: [string, "null"]
+          format: date-time
+          description: Fecha y hora en que el equipo debe llamar al cliente; `null` si no hay devolución agendada.
+          example: "2026-11-02T10:00:00-05:00"
         whatsappWindowEndsAt:
           type: [string, "null"]
           example: "2026-10-23T14:30:00Z"
@@ -7011,7 +7116,7 @@ components:
       type: object
       description: Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar.
       required:
-        [id, version, botName, tone, language, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions, shippingPolicy, returnPolicy, outsideHoursMessage, handoffTriggers, handoffMessage, handoffHours, outsideHandoffMessage, quickReplies, whatsappTemplates, forbiddenTopics, maxDiscountPercentage, updatedAt]
+        [id, version, botName, tone, language, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions, shippingPolicy, returnPolicy, outsideHoursMessage, handoffTriggers, handoffMessage, handoffHours, outsideHandoffMessage, callbackEnabled, quickReplies, whatsappTemplates, forbiddenTopics, maxDiscountPercentage, updatedAt]
       properties:
         id:
           type: string
@@ -7055,7 +7160,7 @@ components:
           description: >
             Horario del bot. Si está desactivado, el bot atiende 24/7. Es independiente del horario del equipo
             humano (`handoffHours`).
-          required: [enabled, timezone, schedule]
+          required: [enabled, timezone, schedule, exceptions]
           properties:
             enabled:
               type: boolean
@@ -7083,6 +7188,11 @@ components:
                     type: string
                     pattern: '^([01]\d|2[0-3]):[0-5]\d$'
                     example: "18:00"
+            exceptions:
+              type: array
+              description: Fechas con horario especial o cerrado; tienen prioridad sobre el horario semanal.
+              items:
+                $ref: '#/components/schemas/ScheduleException'
         promptInstructions:
           type: string
           example: Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo.
@@ -7108,8 +7218,8 @@ components:
           description: >
             Horario en que hay personas disponibles para recibir el traspaso. Si está desactivado, el equipo se
             considera disponible 24/7. Fuera de este horario el bot sigue atendiendo y responde
-            `outsideHandoffMessage`; no transfiere la conversación.
-          required: [enabled, timezone, schedule]
+            `outsideHandoffMessage`; no transfiere la conversación. `channels` permite un horario propio por canal.
+          required: [enabled, timezone, schedule, exceptions, channels]
           properties:
             enabled:
               type: boolean
@@ -7137,10 +7247,28 @@ components:
                     type: string
                     pattern: '^([01]\d|2[0-3]):[0-5]\d$'
                     example: "18:00"
+            exceptions:
+              type: array
+              description: Fechas con horario especial o cerrado para el equipo humano.
+              items:
+                $ref: '#/components/schemas/ScheduleException'
+            channels:
+              type: array
+              description: >
+                Horarios propios por canal. Si un canal no tiene una entrada activa, usa el horario general del
+                equipo. El servidor elige la entrada según el canal de la conversación.
+              items:
+                $ref: '#/components/schemas/HandoffChannelHours'
         outsideHandoffMessage:
           type: string
           description: Se envía cuando piden una persona fuera del horario del equipo; la conversación sigue con el bot.
           example: Nuestro equipo te atiende de lunes a viernes de 8am a 6pm. Mientras tanto, puedo ayudarte con tu compra.
+        callbackEnabled:
+          type: boolean
+          description: >
+            Ofrece agendar una devolución de llamada cuando el traspaso queda diferido fuera del horario del
+            equipo. La solicitud se crea con `POST /callbacks`.
+          example: true
         quickReplies:
           type: array
           items:
@@ -7195,6 +7323,108 @@ components:
           format: date-time
           example: "2026-10-31T15:00:00Z"
 
+    ScheduleException:
+      type: object
+      description: Fecha con horario especial o cerrado; tiene prioridad sobre el horario semanal.
+      required: [id, date, closed]
+      properties:
+        id:
+          type: string
+          example: exc_20261224
+        date:
+          type: string
+          format: date
+          example: "2026-12-24"
+        closed:
+          type: boolean
+          example: false
+        startTime:
+          type: [string, "null"]
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "08:00"
+        endTime:
+          type: [string, "null"]
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: "12:00"
+        label:
+          type: [string, "null"]
+          example: Víspera de Navidad
+
+    HandoffChannelHours:
+      type: object
+      description: Horario propio del equipo humano para un canal; si no está activo, aplica el horario general.
+      required: [channel, enabled, timezone, schedule, exceptions]
+      properties:
+        channel:
+          type: string
+          enum: [whatsapp, instagram, messenger, webchat]
+          example: whatsapp
+        enabled:
+          type: boolean
+          example: true
+        timezone:
+          type: string
+          example: America/Bogota
+        schedule:
+          type: array
+          items:
+            type: object
+            required: [dayOfWeek, startTime, endTime]
+            properties:
+              dayOfWeek:
+                type: integer
+                minimum: 0
+                maximum: 6
+                example: 1
+              startTime:
+                type: string
+                pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+                example: "09:00"
+              endTime:
+                type: string
+                pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+                example: "17:00"
+        exceptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleException'
+
+    BotRunState:
+      type: string
+      enum: [active, paused]
+      description: Si el bot atiende (`active`) o está en pausa (`paused`).
+    BotStatus:
+      type: object
+      required: [status, updatedAt]
+      properties:
+        status:
+          $ref: '#/components/schemas/BotRunState'
+        updatedAt:
+          type: string
+          format: date-time
+    BotMetrics:
+      type: object
+      required: [range, conversationsHandled, handoffs, resolutionRate]
+      properties:
+        range:
+          type: string
+          enum: [7d, 30d, 90d]
+        conversationsHandled:
+          type: integer
+          minimum: 0
+          description: Conversaciones en las que el bot respondió.
+          example: 128
+        handoffs:
+          type: integer
+          minimum: 0
+          description: Conversaciones traspasadas al equipo.
+          example: 21
+        resolutionRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Proporción de conversaciones que el bot resolvió sin traspaso.
+          example: 0.84
     BotSimulationRequest:
       type: object
       required: [draft, messages, outsideHours, outsideHandoffHours]
@@ -7297,6 +7527,56 @@ components:
                 type: string
         requestId:
           type: string
+
+    CallbackRequestInput:
+      type: object
+      required: [conversationId, preferredAt]
+      properties:
+        conversationId:
+          type: string
+          example: conv_1001
+        preferredAt:
+          type: string
+          format: date-time
+          description: Fecha y hora en que el equipo debería contactar al cliente.
+          example: "2026-11-02T10:00:00-05:00"
+        notes:
+          type: string
+          maxLength: 500
+          description: Contexto que deja quien agenda la llamada.
+          example: Prefiere que lo llamen después de las 10.
+
+    CallbackRequest:
+      type: object
+      required: [id, conversationId, contactName, contactPhone, preferredAt, notes, status, createdAt]
+      properties:
+        id:
+          type: string
+          example: cb_1001
+        conversationId:
+          type: string
+          example: conv_1001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          example: "+573001234567"
+        preferredAt:
+          type: string
+          format: date-time
+          example: "2026-11-02T10:00:00-05:00"
+        notes:
+          type: string
+          example: Prefiere que lo llamen después de las 10.
+        status:
+          type: string
+          enum: [pending, done, cancelled]
+          example: pending
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-31T20:15:00Z"
 
     Channel:
       type: object

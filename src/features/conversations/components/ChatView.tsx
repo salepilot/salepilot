@@ -52,6 +52,8 @@ interface ChatViewProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
+  /** Abre el diálogo de devolución de llamada en un traspaso diferido. */
+  onRequestCallback?: () => void;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -80,6 +82,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onAssign,
   canManageAssignment,
   isAssigning,
+  onRequestCallback,
 }) => {
   const { t } = useTranslation();
   const { user, checkPermission } = useRBAC();
@@ -183,6 +186,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onAssign={onAssign}
         canManageAssignment={canManageAssignment}
         isAssigning={isAssigning}
+        onRequestCallback={onRequestCallback}
       />
 
       <div

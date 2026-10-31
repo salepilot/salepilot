@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, TextLink, ViewModeToggle } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, ListToolbar, TextLink, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useGridDensity } from '@/shared/hooks';
@@ -11,7 +11,9 @@ import { useBotConfig } from '../api/useBotConfig';
 import { useBotChannels, type BotChannel } from '../api/useBotChannels';
 import type { BotConfigViewModel } from '../api/mappers';
 import { BOT_TABS } from '../api/bot.constants';
-import { BOT_CONFIG_PATH, CHANNELS_PATH, botConfigTabPath } from './bots.constants';
+import { BotMetricsSection } from '../components/BotMetricsSection';
+import { BotStatusCard } from '../components/BotStatusCard';
+import { BOT_CONFIG_PATH, BOT_TEST_PATH, CHANNELS_PATH, CHANNELS_VIEW_TOGGLE_MIN, botConfigTabPath } from './bots.constants';
 
 const TONE_KEYS: Record<BotConfigViewModel['tone'], TranslationKey> = {
   formal: 'botOverview.toneFormal',
@@ -59,6 +61,7 @@ export const Bots: React.FC = () => {
   const channelsDensity = useGridDensity('botChannels');
   const { user } = useSession();
   const canManageChannels = can(user?.role, 'channels:write');
+  const canEditBot = can(user?.role, 'bot:write');
 
   const heading = (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -66,26 +69,47 @@ export const Bots: React.FC = () => {
         <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('botOverview.title')}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.subtitle')}</p>
       </div>
-      <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
-        <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
-      </Button>
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        {canEditBot && (
+          <Button variant="secondary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
+            <Icon name="Play" size={16} /> <span>{t('bot.testBot')}</span>
+          </Button>
+        )}
+        <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
+          <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
+        </Button>
+      </div>
     </div>
   );
 
+
   if (config.isLoading || channels.isLoading) {
+    // Misma estructura que la pantalla cargada: identidad y estado, métricas, traspaso y horario, canales.
     return (
       <div className="space-y-6 pb-20" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
+        <div className={RESPONSIVE_GRID.form}>
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
+        <div className={RESPONSIVE_GRID.metrics}>
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+        <div className={RESPONSIVE_GRID.form}>
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
         <div className={RESPONSIVE_GRID.entity}>
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       </div>
     );
   }
+
 
   const loadError = config.error ?? channels.error;
   if (loadError || !config.data) {
@@ -131,31 +155,34 @@ export const Bots: React.FC = () => {
     <div className="space-y-6 pb-20">
       {heading}
 
-      <Card className="p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3 min-w-0">
-            <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
-              <Icon name="Bot" size={20} />
+      <div className={RESPONSIVE_GRID.form}>
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-3 min-w-0">
+              <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center shrink-0">
+                <Icon name="Bot" size={20} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  {t('botOverview.toneAndLanguage', { tone: t(TONE_KEYS[bot.tone]), language: bot.language })}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                {t('botOverview.toneAndLanguage', { tone: t(TONE_KEYS[bot.tone]), language: bot.language })}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge variant={summaryBadge.variant}>{t(summaryBadge.label)}</Badge>
             <TextLink to={botConfigTabPath(BOT_TABS.identity)} standalone trailingIcon="ArrowRight" className="text-sm" aria-label={t('botOverview.changeOf', { section: bot.botName })}>
               {t('botOverview.change')}
             </TextLink>
           </div>
-        </div>
-        <blockquote className="flex gap-2 text-sm text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
-          <Icon name="MessageSquareQuote" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
-          <span>{bot.welcomeMessage}</span>
-        </blockquote>
-      </Card>
+          <blockquote className="flex gap-2 text-sm text-[var(--color-text)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
+            <Icon name="MessageSquareQuote" size={16} className="shrink-0 mt-0.5 text-[var(--color-text-muted)]" />
+            <span>{bot.welcomeMessage}</span>
+          </blockquote>
+        </Card>
+
+        <BotStatusCard canEdit={canEditBot} />
+      </div>
+
+      <BotMetricsSection />
 
       <div className={RESPONSIVE_GRID.form}>
         <Card className="p-5 space-y-2">
@@ -211,18 +238,18 @@ export const Bots: React.FC = () => {
       </div>
 
       <section aria-labelledby="bot-channels" className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="bot-channels" className="font-bold text-base text-[var(--color-text)]">
-            {t('botOverview.channelsTitle')}
-          </h2>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
-            <ViewModeToggle density={channelsDensity} />
-            {canManageChannels && (
-              <TextLink to={CHANNELS_PATH} standalone className="text-sm">
-                {t('botOverview.manageChannels')}
-              </TextLink>
-            )}
+            <h2 id="bot-channels" className="font-bold text-base text-[var(--color-text)]">
+              {t('botOverview.channelsTitle')}
+            </h2>
+            <Badge variant={summaryBadge.variant}>{t(summaryBadge.label)}</Badge>
           </div>
+          {canManageChannels && (
+            <TextLink to={CHANNELS_PATH} standalone className="text-sm">
+              {t('botOverview.manageChannels')}
+            </TextLink>
+          )}
         </div>
 
         {channelList.length === 0 ? (
@@ -234,22 +261,29 @@ export const Bots: React.FC = () => {
             onAction={() => navigate(CHANNELS_PATH)}
           />
         ) : (
-          <ul className={channelsDensity.gridClass(RESPONSIVE_GRID.entity)}>
-            {channelList.map((channel) => {
-              const status = CHANNEL_STATUS[channel.status];
-              return (
-                <li key={channel.id}>
-                  <Card className="p-4 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm text-[var(--color-text)] truncate">{channel.name}</p>
-                      <p className="text-xs text-[var(--color-text-muted)]">{t(CHANNEL_TYPE_KEYS[channel.type])}</p>
-                    </div>
-                    <Badge variant={status.variant}>{t(status.label)}</Badge>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            {channelList.length >= CHANNELS_VIEW_TOGGLE_MIN && (
+              <ListToolbar summary={t(channelList.length === 1 ? 'botOverview.channelsShowing_one' : 'botOverview.channelsShowing_other', { count: channelList.length })}>
+                <ViewModeToggle density={channelsDensity} />
+              </ListToolbar>
+            )}
+            <ul className={channelsDensity.gridClass(RESPONSIVE_GRID.entity)}>
+              {channelList.map((channel) => {
+                const status = CHANNEL_STATUS[channel.status];
+                return (
+                  <li key={channel.id}>
+                    <Card className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-[var(--color-text)] truncate">{channel.name}</p>
+                        <p className="text-xs text-[var(--color-text-muted)]">{t(CHANNEL_TYPE_KEYS[channel.type])}</p>
+                      </div>
+                      <Badge variant={status.variant}>{t(status.label)}</Badge>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </section>
     </div>

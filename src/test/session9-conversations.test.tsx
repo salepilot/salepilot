@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppProviders } from '@/app/providers';
 import { EntitlementsProvider } from '@/shared/entitlements';
 import {
@@ -19,6 +20,7 @@ import { ChatActionRail } from '@/features/conversations/components/ChatActionRa
 import { Window24hNotice } from '@/features/conversations/components/Window24hNotice';
 import { QuickReplies } from '@/features/conversations/components/QuickReplies';
 import { ConversationListItem } from '@/features/conversations/components/ConversationListItem';
+import { CallbackRequestDialog } from '@/features/conversations/components/CallbackRequestDialog';
 import { Conversations } from '@/features/conversations/pages/Conversations';
 import { ConversationDetail } from '@/features/conversations/pages/ConversationDetail';
 
@@ -65,6 +67,9 @@ describe('Feature: Conversations', () => {
         lastMessageDirection: 'inbound',
         handoffReason: 'complaint',
         handoffDeferred: false,
+        callbackAvailable: false,
+        callbackRequestedAt: null,
+        callbackPreferredAt: null,
         whatsappWindowEndsAt: '2026-10-26T11:00:00Z',
         tags: ['VIP'],
       });
@@ -72,6 +77,7 @@ describe('Feature: Conversations', () => {
       expect(vm.assigneeId).toBeNull();
       expect(vm.handoffReason).toBe('complaint');
       expect(vm.handoffDeferred).toBe(false);
+      expect(vm.callbackAvailable).toBe(false);
       expect(vm.whatsappWindowEndsAt?.toISOString()).toBe('2026-10-26T11:00:00.000Z');
       expect(vm.tags).toEqual(['VIP']);
     });
@@ -91,6 +97,9 @@ describe('Feature: Conversations', () => {
     lastMessageAt: new Date('2026-10-26T10:00:00Z'),
     handoffReason: null,
     handoffDeferred: false,
+    callbackAvailable: false,
+    callbackRequestedAt: null,
+    callbackPreferredAt: null,
     whatsappWindowEndsAt: null,
     tags: [],
     ...patch,
@@ -165,7 +174,10 @@ describe('Feature: Conversations', () => {
       hasFeature: () => true,
     };
 
-    const renderBanner = (conversation: ConversationViewModel, handlers = { onTake: vi.fn() }) =>
+    const renderBanner = (
+      conversation: ConversationViewModel,
+      handlers: { onTake: () => void; onRequestCallback?: () => void } = { onTake: vi.fn() },
+    ) =>
       render(
         <EntitlementsProvider
           user={{ id: 'usr-1', email: 'owner@salepilot.co', fullName: 'Owner', role: 'owner', tenantId: 'ten_1' }}
@@ -200,6 +212,31 @@ describe('Feature: Conversations', () => {
       expect(screen.getByText(/el equipo la retomará al abrir/i)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /tomar conversación/i }));
       expect(onTake).toHaveBeenCalled();
+    });
+
+    it('offers a callback when the deferred handoff allows it', () => {
+      const onRequestCallback = vi.fn();
+      renderBanner(
+        makeConversation({ status: 'bot_active', handoffDeferred: true, callbackAvailable: true }),
+        { onTake: vi.fn(), onRequestCallback },
+      );
+      fireEvent.click(screen.getByRole('button', { name: /agendar devolución de llamada/i }));
+      expect(onRequestCallback).toHaveBeenCalled();
+    });
+
+    it('agenda la devolución de llamada desde el diálogo', async () => {
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CallbackRequestDialog conversationId="conv_1004" isOpen onClose={vi.fn()} />
+        </QueryClientProvider>,
+      );
+
+      fireEvent.change(screen.getByLabelText(/fecha y hora preferida/i), { target: { value: '2026-11-02T10:00' } });
+      fireEvent.change(screen.getByLabelText(/nota para el equipo/i), { target: { value: 'Llamar después de las 10.' } });
+      fireEvent.click(screen.getByRole('button', { name: /agendar llamada/i }));
+
+      expect(await screen.findByText(/devolución de llamada agendada/i)).toBeInTheDocument();
     });
 
     it('shows a status line without release or close for the person who took it', () => {

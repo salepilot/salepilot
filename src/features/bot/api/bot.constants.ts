@@ -1,6 +1,8 @@
 import { panelPath } from '@/shared/navigation';
 /** Mensaje de desarrollo cuando la API de canales responde sin cuerpo (no se muestra al público). */
 export const EMPTY_CHANNELS_ERROR = 'empty_channels';
+export const EMPTY_STATUS_ERROR = 'empty_bot_status';
+export const EMPTY_METRICS_ERROR = 'empty_bot_metrics';
 
 /** Rutas del workspace del bot (ficha de configuración y prueba). */
 export const BOT_CONFIG_PATH = panelPath.botConfig();
@@ -35,7 +37,7 @@ export const BOT_TAB_PARAM = 'tab';
 export const SIMULATOR_WELCOME_ID = 'init_welcome';
 export const SIMULATOR_TYPING_DELAY_MS = 600;
 
-export const BOT_LIST_PATH = panelPath.bot();
+export const BOT_PATH = panelPath.bot();
 
 export const EMPTY_SIMULATION_ERROR = 'empty_bot_simulation';
 export const HTTP_PAYMENT_REQUIRED = 402;

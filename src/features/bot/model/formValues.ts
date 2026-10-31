@@ -17,6 +17,7 @@ export const toFormValues = (config: BotConfigViewModel): BotConfigFormValues =>
   handoffMessage: config.handoffMessage,
   handoffHours: config.handoffHours,
   outsideHandoffMessage: config.outsideHandoffMessage,
+  callbackEnabled: config.callbackEnabled,
   quickReplies: config.quickReplies,
   whatsappTemplates: config.whatsappTemplates,
   forbiddenTopics: config.forbiddenTopics,

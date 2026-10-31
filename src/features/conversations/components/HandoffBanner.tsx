@@ -19,6 +19,8 @@ interface HandoffBannerProps {
   onAssign?: (assigneeId: string | null) => void;
   canManageAssignment?: boolean;
   isAssigning?: boolean;
+  /** Abre el diálogo para agendar una devolución de llamada en un traspaso diferido. */
+  onRequestCallback?: () => void;
 }
 
 export const HandoffBanner: React.FC<HandoffBannerProps> = ({
@@ -32,6 +34,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   onAssign,
   canManageAssignment = false,
   isAssigning = false,
+  onRequestCallback,
 }) => {
   const { t } = useTranslation();
   const { checkPermission, user } = useRBAC();
@@ -131,6 +134,9 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
 
   const isWaiting = conversation.status === 'waiting_agent';
   const isDeferred = conversation.status === 'bot_active' && conversation.handoffDeferred;
+  const callbackDate = conversation.callbackPreferredAt
+    ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(conversation.callbackPreferredAt)
+    : null;
 
   return (
     <div
@@ -167,6 +173,17 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
         </div>
       </div>
       <div className={controlsClass}>
+        {isDeferred && callbackDate && (
+          <p className="text-xs font-semibold">
+            {t('conversations.handoff.callbackRequested', { date: callbackDate })}
+          </p>
+        )}
+        {canTake && isDeferred && !callbackDate && conversation.callbackAvailable && onRequestCallback && (
+          <Button onClick={onRequestCallback} size="sm" variant="outline" className="w-full gap-1.5 sm:w-auto">
+            <Icon name="Phone" size={15} />
+            <span>{t('conversations.handoff.callback')}</span>
+          </Button>
+        )}
         {assignmentControl}
         {canTake && (
           <Button onClick={onTake} isLoading={isTaking} size="sm" variant={isWaiting ? 'primary' : 'outline'} className="w-full sm:w-auto">

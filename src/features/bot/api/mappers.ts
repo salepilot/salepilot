@@ -1,4 +1,5 @@
 import type { BotConfigSchema } from '@/shared/api';
+import type { HandoffChannelHours, ScheduleException, ScheduleInterval } from '../model/schedule.constants';
 import {
   BOT_TONES,
   DEFAULT_LANGUAGE,
@@ -40,7 +41,8 @@ export interface BotConfigViewModel {
   businessHours: {
     enabled: boolean;
     timezone: string;
-    schedule: { dayOfWeek: number; startTime: string; endTime: string }[];
+    schedule: ScheduleInterval[];
+    exceptions: ScheduleException[];
   };
 
   // 3. Traspaso a humano
@@ -52,9 +54,14 @@ export interface BotConfigViewModel {
   handoffHours: {
     enabled: boolean;
     timezone: string;
-    schedule: { dayOfWeek: number; startTime: string; endTime: string }[];
+    schedule: ScheduleInterval[];
+    exceptions: ScheduleException[];
+    /** Overrides por canal; si un canal no está activo, aplica el horario general. */
+    channels: HandoffChannelHours[];
   };
   outsideHandoffMessage: string;
+  /** Ofrece agendar una devolución de llamada cuando el traspaso queda diferido. */
+  callbackEnabled: boolean;
   /** Respuesta de reserva cuando el bot no entiende; se conserva pero no se edita en esta pantalla. */
   defaultFallbackMessage: string;
 
@@ -77,6 +84,19 @@ export type ServerBotConfig = BotConfigSchema;
 
 const isTone = (value: string | undefined): value is BotConfigViewModel['tone'] => BOT_TONES.some((tone) => tone === value);
 
+type ServerException = NonNullable<NonNullable<BotConfigSchema['businessHours']>['exceptions']>[number];
+
+/** Normaliza las excepciones del contrato al modelo del formulario (los campos opcionales pasan a `null`). */
+const mapExceptions = (items: readonly ServerException[] | undefined): ScheduleException[] =>
+  (items ?? []).map((item) => ({
+    id: item.id,
+    date: item.date,
+    closed: item.closed,
+    startTime: item.startTime ?? null,
+    endTime: item.endTime ?? null,
+    label: item.label ?? null,
+  }));
+
 export const mapBotConfigDtoToViewModel = (dto: Partial<ServerBotConfig> | null | undefined): BotConfigViewModel => {
   const d = dto ?? {};
   return {
@@ -96,6 +116,7 @@ export const mapBotConfigDtoToViewModel = (dto: Partial<ServerBotConfig> | null 
       enabled: d.businessHours?.enabled ?? false,
       timezone: d.businessHours?.timezone ?? DEFAULT_TIMEZONE,
       schedule: d.businessHours?.schedule ?? [],
+      exceptions: mapExceptions(d.businessHours?.exceptions),
     },
 
     autoHandoffEnabled: d.autoHandoffEnabled ?? false,
@@ -107,8 +128,17 @@ export const mapBotConfigDtoToViewModel = (dto: Partial<ServerBotConfig> | null 
       enabled: d.handoffHours?.enabled ?? false,
       timezone: d.handoffHours?.timezone ?? DEFAULT_TIMEZONE,
       schedule: d.handoffHours?.schedule ?? [],
+      exceptions: mapExceptions(d.handoffHours?.exceptions),
+      channels: (d.handoffHours?.channels ?? []).map((channel) => ({
+        channel: channel.channel,
+        enabled: channel.enabled,
+        timezone: channel.timezone,
+        schedule: channel.schedule,
+        exceptions: mapExceptions(channel.exceptions),
+      })),
     },
     outsideHandoffMessage: d.outsideHandoffMessage ?? '',
+    callbackEnabled: d.callbackEnabled ?? false,
     defaultFallbackMessage: d.defaultFallbackMessage ?? '',
 
     quickReplies: d.quickReplies ?? [],

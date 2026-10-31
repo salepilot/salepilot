@@ -61,6 +61,7 @@ export const BOT_FORM_FIELD_TAB: Record<keyof BotConfigFormValues, (typeof BOT_T
   handoffMessage: BOT_TABS.handoff,
   handoffHours: BOT_TABS.handoff,
   outsideHandoffMessage: BOT_TABS.handoff,
+  callbackEnabled: BOT_TABS.handoff,
   quickReplies: BOT_TABS.replies,
   whatsappTemplates: BOT_TABS.replies,
   forbiddenTopics: BOT_TABS.guardrails,

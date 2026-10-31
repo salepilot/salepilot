@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { useFitViewportHeight } from '@/shared/hooks';
-import { Badge, BackButton, ErrorState, Icon, LinkButton, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
+import { Badge, DetailHeader, ErrorState, Icon, LinkButton, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useBotWorkspace } from '../model/BotWorkspaceProvider';
 import type { BotFieldKey } from '../model/botFields.constants';
@@ -90,21 +90,19 @@ export const BotTestPage: React.FC<BotTestPageProps> = ({ chatSlots }) => {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
-      <div className="flex items-start gap-2">
-        <BackButton fallback={BOT_CONFIG_PATH} label={t('botTest.backToConfig')} variant="ghost" size="sm" className="mt-0.5 shrink-0" />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-              {t('botTest.title')}
-            </h1>
-            <Badge variant="info">
-              <Icon name="FlaskConical" size={12} />
-              {t('botTest.environment')}
-            </Badge>
-          </div>
-          <p className="mt-1 hidden max-w-3xl text-sm text-[var(--color-text-muted)] sm:block">{t('botTest.subtitle')}</p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        title={t('botTest.title')}
+        backFallback={BOT_CONFIG_PATH}
+        backLabel={t('botTest.backToConfig')}
+        badges={
+          <Badge variant="info">
+            <Icon name="FlaskConical" size={12} />
+            {t('botTest.environment')}
+          </Badge>
+        }
+        subtitle={t('botTest.subtitle')}
+      />
 
       {isLoading ? (
         <div className={`${RESPONSIVE_GRID.sidebar} items-start`} role="status" aria-busy="true">

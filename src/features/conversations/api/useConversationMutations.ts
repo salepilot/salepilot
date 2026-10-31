@@ -114,6 +114,31 @@ export const useConversationAssignees = (enabled: boolean) =>
     staleTime: 5 * 60_000,
   });
 
+export interface CallbackRequestInput {
+  conversationId: string;
+  preferredAt: string;
+  notes: string;
+}
+
+/** Agenda la devolución de llamada de un traspaso diferido y refresca la conversación. */
+export const useRequestCallback = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<components['schemas']['CallbackRequest'], Error, CallbackRequestInput>({
+    mutationFn: async ({ conversationId, preferredAt, notes }) => {
+      const { data } = await apiClient.POST('/callbacks', {
+        body: { conversationId, preferredAt, notes },
+      });
+      if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
+      return data;
+    },
+    onSuccess: (_callback, { conversationId }) => {
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.detail(conversationId) });
+      void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+    },
+  });
+};
+
 export const useAssignConversation = () => {
   const queryClient = useQueryClient();
 

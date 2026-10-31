@@ -7,3 +7,5 @@ export * from './BotConfigSections/BusinessRulesSection';
 export * from './BotConfigSections/HandoffSection';
 export * from './BotConfigSections/QuickRepliesSection';
 export * from './BotConfigSections/GuardrailsSection';
+export * from './BotStatusCard';
+export * from './BotMetricsSection';

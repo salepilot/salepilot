@@ -7,7 +7,7 @@ import { useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
 import { Dialog, Button, ErrorState, LinkButton, useToast, Icon } from '@/shared/ui';
 import { can } from '@/shared/permissions';
-import { ConversationDetailSkeleton, ChatView } from '../components';
+import { CallbackRequestDialog, ConversationDetailSkeleton, ChatView } from '../components';
 import { useConversationFilters } from '../hooks';
 import { useFitViewportHeight } from '@/shared/hooks';
 import { useConversation, useConversationMessages } from '../api/useConversations';
@@ -38,6 +38,7 @@ export const ConversationDetail: React.FC = () => {
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
 
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [showCallbackDialog, setShowCallbackDialog] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useFitViewportHeight(pageRef);
@@ -172,6 +173,7 @@ export const ConversationDetail: React.FC = () => {
           onAssign={handleAssign}
           canManageAssignment={canManageAssignment}
           isAssigning={assignMutation.isPending}
+          onRequestCallback={() => setShowCallbackDialog(true)}
           isMutating={{
             taking: takeMutation.isPending,
             releasing: releaseMutation.isPending,
@@ -184,6 +186,12 @@ export const ConversationDetail: React.FC = () => {
           {...(position >= 0 ? { neighbors: { previousHref: hrefFor(previous), nextHref: hrefFor(next) } } : {})}
         />
       </div>
+
+      <CallbackRequestDialog
+        conversationId={conversation.id}
+        isOpen={showCallbackDialog}
+        onClose={() => setShowCallbackDialog(false)}
+      />
 
       <Dialog
         isOpen={showCloseConfirm}

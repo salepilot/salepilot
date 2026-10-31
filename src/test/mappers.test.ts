@@ -49,12 +49,18 @@ describe('DTO to ViewModel Mappers', () => {
       lastMessagePreview: 'Hola',
       lastMessageDirection: 'inbound' as const,
       handoffDeferred: true,
+      callbackAvailable: true,
+      callbackRequestedAt: '2026-10-26T09:00:00.000Z',
+      callbackPreferredAt: '2026-10-27T10:00:00.000Z',
       whatsappWindowEndsAt: '2026-10-26T10:00:00.000Z',
       tags: [],
     };
     const convVm = mapConversationDtoToViewModel(convDto);
     expect(convVm.lastMessageAt).toBeInstanceOf(Date);
     expect(convVm.handoffDeferred).toBe(true);
+    expect(convVm.callbackAvailable).toBe(true);
+    expect(convVm.callbackRequestedAt).toBeInstanceOf(Date);
+    expect(convVm.callbackPreferredAt).toBeInstanceOf(Date);
     expect(convVm.whatsappWindowEndsAt).toBeInstanceOf(Date);
 
     const msgDto = {

@@ -6,6 +6,33 @@ export interface ScheduleInterval {
   endTime: string;
 }
 
+export interface ScheduleException {
+  id: string;
+  /** Fecha local en formato YYYY-MM-DD. */
+  date: string;
+  closed: boolean;
+  startTime: string | null;
+  endTime: string | null;
+  label: string | null;
+}
+
+export type HandoffChannel = 'whatsapp' | 'instagram' | 'messenger' | 'webchat';
+
+export interface HandoffChannelHours {
+  channel: HandoffChannel;
+  enabled: boolean;
+  timezone: string;
+  schedule: ScheduleInterval[];
+  exceptions: ScheduleException[];
+}
+
+export const HANDOFF_CHANNELS: readonly { value: HandoffChannel; label: TranslationKey }[] = [
+  { value: 'whatsapp', label: 'botOverview.channelWhatsapp' },
+  { value: 'instagram', label: 'botOverview.channelInstagram' },
+  { value: 'messenger', label: 'botOverview.channelMessenger' },
+  { value: 'webchat', label: 'botOverview.channelWebChat' },
+];
+
 export const BOT_TIMEZONES: readonly { value: string; label: TranslationKey }[] = [
   { value: 'America/Bogota', label: 'botForm.rules.tzBogota' },
   { value: 'America/Mexico_City', label: 'botForm.rules.tzMexico' },

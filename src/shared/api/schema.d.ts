@@ -565,6 +565,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bot/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado del bot (activo o pausado) */
+        get: operations["getBotStatus"];
+        /**
+         * Pausar o reanudar el bot
+         * @description Con el bot pausado, los mensajes nuevos no se responden con IA: el servidor los deriva al equipo como traspaso y deja en la conversación el aviso `bot_paused`. El servidor decide el efecto; el front solo lo refleja.
+         */
+        put: operations["updateBotStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métricas de desempeño del bot en un periodo */
+        get: operations["getBotMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot-config/simulate": {
         parameters: {
             query?: never;
@@ -579,6 +617,26 @@ export interface paths {
          * @description El servidor arma la respuesta con el borrador recibido y el catálogo real; no guarda la configuración, no escribe a clientes y descuenta del límite `ai_tokens`. Requiere la función `bot.simulator.ai` del plan.
          */
         post: operations["simulateBotReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agendar una devolución de llamada para una conversación diferida
+         * @description Crea la solicitud para que el equipo contacte al cliente cuando vuelva a estar disponible. Solo aplica a conversaciones con `handoffDeferred: true`; la conversación sigue con el bot.
+         */
+        post: operations["requestCallback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2625,6 +2683,23 @@ export interface components {
              * @example false
              */
             handoffDeferred: boolean;
+            /**
+             * @description El bot permite agendar una devolución de llamada para esta conversación diferida.
+             * @example true
+             */
+            callbackAvailable: boolean;
+            /**
+             * Format: date-time
+             * @description Momento en que se agendó la devolución de llamada; `null` si todavía no se ha solicitado.
+             * @example null
+             */
+            callbackRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha y hora en que el equipo debe llamar al cliente; `null` si no hay devolución agendada.
+             * @example 2026-11-02T10:00:00-05:00
+             */
+            callbackPreferredAt: string | null;
             /** @example 2026-10-23T14:30:00Z */
             whatsappWindowEndsAt?: string | null;
             /**
@@ -3731,6 +3806,8 @@ export interface components {
                     /** @example 18:00 */
                     endTime: string;
                 }[];
+                /** @description Fechas con horario especial o cerrado; tienen prioridad sobre el horario semanal. */
+                exceptions: components["schemas"]["ScheduleException"][];
             };
             /** @example Eres el asistente virtual de ventas. Responde con cortesía y sugiere productos del catálogo. */
             promptInstructions: string;
@@ -3750,7 +3827,7 @@ export interface components {
             handoffTriggers: string[];
             /** @example Te paso con una persona del equipo. */
             handoffMessage: string;
-            /** @description Horario en que hay personas disponibles para recibir el traspaso. Si está desactivado, el equipo se considera disponible 24/7. Fuera de este horario el bot sigue atendiendo y responde `outsideHandoffMessage`; no transfiere la conversación. */
+            /** @description Horario en que hay personas disponibles para recibir el traspaso. Si está desactivado, el equipo se considera disponible 24/7. Fuera de este horario el bot sigue atendiendo y responde `outsideHandoffMessage`; no transfiere la conversación. `channels` permite un horario propio por canal. */
             handoffHours: {
                 /** @example true */
                 enabled: boolean;
@@ -3767,12 +3844,21 @@ export interface components {
                     /** @example 18:00 */
                     endTime: string;
                 }[];
+                /** @description Fechas con horario especial o cerrado para el equipo humano. */
+                exceptions: components["schemas"]["ScheduleException"][];
+                /** @description Horarios propios por canal. Si un canal no tiene una entrada activa, usa el horario general del equipo. El servidor elige la entrada según el canal de la conversación. */
+                channels: components["schemas"]["HandoffChannelHours"][];
             };
             /**
              * @description Se envía cuando piden una persona fuera del horario del equipo; la conversación sigue con el bot.
              * @example Nuestro equipo te atiende de lunes a viernes de 8am a 6pm. Mientras tanto, puedo ayudarte con tu compra.
              */
             outsideHandoffMessage: string;
+            /**
+             * @description Ofrece agendar una devolución de llamada cuando el traspaso queda diferido fuera del horario del equipo. La solicitud se crea con `POST /callbacks`.
+             * @example true
+             */
+            callbackEnabled: boolean;
             quickReplies: {
                 /** @example qr_1 */
                 id: string;
@@ -3811,6 +3897,74 @@ export interface components {
              * @example 2026-10-31T15:00:00Z
              */
             updatedAt: string;
+        };
+        /** @description Fecha con horario especial o cerrado; tiene prioridad sobre el horario semanal. */
+        ScheduleException: {
+            /** @example exc_20261224 */
+            id: string;
+            /**
+             * Format: date
+             * @example 2026-12-24
+             */
+            date: string;
+            /** @example false */
+            closed: boolean;
+            /** @example 08:00 */
+            startTime?: string | null;
+            /** @example 12:00 */
+            endTime?: string | null;
+            /** @example Víspera de Navidad */
+            label?: string | null;
+        };
+        /** @description Horario propio del equipo humano para un canal; si no está activo, aplica el horario general. */
+        HandoffChannelHours: {
+            /**
+             * @example whatsapp
+             * @enum {string}
+             */
+            channel: "whatsapp" | "instagram" | "messenger" | "webchat";
+            /** @example true */
+            enabled: boolean;
+            /** @example America/Bogota */
+            timezone: string;
+            schedule: {
+                /** @example 1 */
+                dayOfWeek: number;
+                /** @example 09:00 */
+                startTime: string;
+                /** @example 17:00 */
+                endTime: string;
+            }[];
+            exceptions: components["schemas"]["ScheduleException"][];
+        };
+        /**
+         * @description Si el bot atiende (`active`) o está en pausa (`paused`).
+         * @enum {string}
+         */
+        BotRunState: "active" | "paused";
+        BotStatus: {
+            status: components["schemas"]["BotRunState"];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BotMetrics: {
+            /** @enum {string} */
+            range: "7d" | "30d" | "90d";
+            /**
+             * @description Conversaciones en las que el bot respondió.
+             * @example 128
+             */
+            conversationsHandled: number;
+            /**
+             * @description Conversaciones traspasadas al equipo.
+             * @example 21
+             */
+            handoffs: number;
+            /**
+             * @description Proporción de conversaciones que el bot resolvió sin traspaso.
+             * @example 0.84
+             */
+            resolutionRate: number;
         };
         BotSimulationRequest: {
             /** @description Configuración del formulario, aún sin guardar */
@@ -3862,6 +4016,48 @@ export interface components {
                 label: string;
             }[];
             requestId?: string;
+        };
+        CallbackRequestInput: {
+            /** @example conv_1001 */
+            conversationId: string;
+            /**
+             * Format: date-time
+             * @description Fecha y hora en que el equipo debería contactar al cliente.
+             * @example 2026-11-02T10:00:00-05:00
+             */
+            preferredAt: string;
+            /**
+             * @description Contexto que deja quien agenda la llamada.
+             * @example Prefiere que lo llamen después de las 10.
+             */
+            notes?: string;
+        };
+        CallbackRequest: {
+            /** @example cb_1001 */
+            id: string;
+            /** @example conv_1001 */
+            conversationId: string;
+            /** @example María Paula Torres */
+            contactName: string;
+            /** @example +573001234567 */
+            contactPhone: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-02T10:00:00-05:00
+             */
+            preferredAt: string;
+            /** @example Prefiere que lo llamen después de las 10. */
+            notes: string;
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            status: "pending" | "done" | "cancelled";
+            /**
+             * Format: date-time
+             * @example 2026-10-31T20:15:00Z
+             */
+            createdAt: string;
         };
         Channel: {
             /** @example chn_wa01 */
@@ -5984,6 +6180,75 @@ export interface operations {
             409: components["responses"]["409Error"];
         };
     };
+    getBotStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotStatus"];
+                };
+            };
+        };
+    };
+    updateBotStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    status: components["schemas"]["BotRunState"];
+                };
+            };
+        };
+        responses: {
+            /** @description Estado actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotStatus"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    getBotMetrics: {
+        parameters: {
+            query?: {
+                range?: "7d" | "30d" | "90d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Métricas del bot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotMetrics"];
+                };
+            };
+        };
+    };
     simulateBotReply: {
         parameters: {
             query?: never;
@@ -6017,6 +6282,33 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+        };
+    };
+    requestCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallbackRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Solicitud de devolución de llamada creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallbackRequest"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
         };
     };
     getStoreSettings: {

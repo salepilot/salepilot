@@ -17,6 +17,7 @@ import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
+import { botStatusHandlers } from './botStatusHandlers';
 import { authHandlers, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
@@ -58,6 +59,7 @@ export const handlers = [
   ...contactsTeamHandlers,
   ...conversationsHandlers,
   ...botSimulatorHandlers,
+  ...botStatusHandlers,
   ...authHandlers,
 
   // 1. POST /auth/login

@@ -15,6 +15,7 @@ import { Bots } from '@/features/bot/pages/Bots';
 import { BotTestPage } from '@/features/bot/pages/BotTestPage';
 import { BotWorkspaceProvider } from '@/features/bot/model/BotWorkspaceProvider';
 import { SessionProvider } from '@/shared/session';
+import { ToastProvider } from '@/shared/ui';
 import type { User } from '@/shared/entitlements';
 import { chatSlots } from './botSimulatorHarness';
 import { TestDataRouter } from './TestDataRouter';
@@ -65,9 +66,11 @@ describe('Accesibilidad de la superficie del bot (axe)', () => {
   it('no tiene violaciones en el resumen del bot', async () => {
     const { container } = render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter>
-          <Bots />
-        </MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter>
+            <Bots />
+          </MemoryRouter>
+        </ToastProvider>
       </QueryClientProvider>,
     );
 
@@ -90,7 +93,7 @@ describe('Accesibilidad de la superficie del bot (axe)', () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole('heading', { level: 1, name: /Probar bot/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Prueba del bot/i })).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   }, 30_000);
 });

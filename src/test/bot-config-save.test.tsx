@@ -22,9 +22,10 @@ const serverConfig = {
   autoHandoffEnabled: true,
   maxUnansweredMessages: 2,
   promptInstructions: 'Instrucciones del prompt que no se editan aquí',
-  businessHours: { enabled: false, timezone: 'America/Bogota', schedule: [] },
-  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  businessHours: { enabled: false, timezone: 'America/Bogota', schedule: [], exceptions: [] },
+  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }], exceptions: [], channels: [] },
   outsideHandoffMessage: 'El equipo vuelve mañana a las 8.',
+  callbackEnabled: true,
 };
 
 describe('Guardar la configuración del bot', () => {
@@ -53,6 +54,8 @@ describe('Guardar la configuración del bot', () => {
       enabled: true,
       timezone: 'America/Bogota',
       schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }],
+      exceptions: [],
+      channels: [],
     });
     expect(received['outsideHandoffMessage']).toBe('El equipo vuelve mañana a las 8.');
     // El prompt ya no se rellena con la política de envíos, y no se inventan mensajes ni descuentos
@@ -81,6 +84,7 @@ describe('Guardar la configuración del bot', () => {
         enabled: true,
         timezone: 'America/Bogota',
         schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }],
+        exceptions: [],
       },
     });
 
@@ -95,6 +99,7 @@ describe('Guardar la configuración del bot', () => {
         enabled: true,
         timezone: 'America/Bogota',
         schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }],
+        exceptions: [],
       },
       updatedAt: '2026-10-31T00:00:00Z',
     };

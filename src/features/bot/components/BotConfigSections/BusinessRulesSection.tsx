@@ -7,6 +7,7 @@ import { FormField, Textarea, Select, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { CharCounter } from '../CharCounter';
 import { WeeklyScheduleField } from '../WeeklyScheduleField';
+import { ScheduleExceptionsField } from '../ScheduleExceptionsField';
 import { botFieldProps } from '../../model/botFields.constants';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { BOT_TIMEZONES } from '../../model/schedule.constants';
@@ -102,6 +103,27 @@ export const BusinessRulesSection: React.FC<BusinessRulesSectionProps> = ({ regi
                 />
               );
             }}
+          />
+        )}
+
+        {businessHoursEnabled && (
+          <Controller
+            name="businessHours.exceptions"
+            control={control}
+            render={({ field }) => (
+              <ScheduleExceptionsField
+                exceptions={field.value ?? []}
+                onChange={field.onChange}
+                readOnly={readOnly}
+                titleKey="botForm.rules.exceptionsTitle"
+                hintKey="botForm.rules.exceptionsHint"
+                error={errors.businessHours?.exceptions?.root?.message ?? errors.businessHours?.exceptions?.message}
+                rowErrorForIndex={(index) => {
+                  const row = errors.businessHours?.exceptions?.[index];
+                  return row?.date?.message ?? row?.startTime?.message ?? row?.endTime?.message;
+                }}
+              />
+            )}
           />
         )}
 

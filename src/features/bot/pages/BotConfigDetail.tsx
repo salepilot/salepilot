@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BOT_LIST_PATH, EDIT_ROLES } from '../api/bot.constants';
+import { BOT_PATH, EDIT_ROLES } from '../api/bot.constants';
 import { BotConfigForm } from '../components/BotConfigForm';
 import { useBotWorkspace } from '../model/BotWorkspaceProvider';
 import { BOT_FOCUS_PARAM, isBotFieldKey } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
 import { useSession } from '@/shared/session';
-import { BackButton, Button, ErrorState, Icon, Skeleton } from '@/shared/ui';
+import { Button, DetailHeader, ErrorState, Icon, Skeleton } from '@/shared/ui';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { BOT_TEST_PATH } from './bots.constants';
@@ -55,21 +55,21 @@ export const BotConfigDetail: React.FC = () => {
   }, [config, focusField]);
 
   const heading = (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <BackButton fallback={BOT_LIST_PATH} label={t('bot.backToBots')} variant="ghost" size="sm" className="mb-1" />
-        <h1 ref={headingRef} tabIndex={-1} className="flex items-center gap-2.5 text-2xl font-bold text-[var(--color-text)] outline-none">
-          <span>{t('bot.detailTitle')}</span>
-        </h1>
-        <p className="text-xs text-[var(--color-text-muted)]">{t('bot.detailSubtitle')}</p>
-      </div>
-      {canTest && (
-        <Button variant="primary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
-          <Icon name="Play" size={16} />
-          <span>{t('bot.testBot')}</span>
-        </Button>
-      )}
-    </div>
+    <DetailHeader
+      headingRef={headingRef}
+      title={t('bot.detailTitle')}
+      backFallback={BOT_PATH}
+      backLabel={t('bot.backToBot')}
+      subtitle={t('bot.detailSubtitle')}
+      actions={
+        canTest && (
+          <Button variant="primary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
+            <Icon name="Play" size={16} />
+            <span>{t('bot.testBot')}</span>
+          </Button>
+        )
+      }
+    />
   );
 
   if (isLoading) {
@@ -77,7 +77,8 @@ export const BotConfigDetail: React.FC = () => {
       <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`} role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
-        <Skeleton className="h-[500px] w-full rounded-2xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-[420px] w-full rounded-2xl" />
       </div>
     );
   }

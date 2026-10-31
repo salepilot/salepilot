@@ -84,6 +84,9 @@ const build = () => {
       handoffReason: status === 'waiting_agent' ? 'customer_request' : null,
       // Una conversación activa del bot conserva una solicitud de persona fuera del horario del equipo.
       handoffDeferred: status === 'bot_active' && index === 4,
+      callbackAvailable: status === 'bot_active' && index === 4,
+      callbackRequestedAt: null,
+      callbackPreferredAt: null,
       whatsappWindowEndsAt: windowEnds,
       tags: contact?.tags ?? [],
     };

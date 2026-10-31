@@ -12,6 +12,12 @@ const assignmentRequestSchema = z.object({
   assigneeId: z.string().min(1).nullable(),
 });
 
+const callbackRequestSchema = z.object({
+  conversationId: z.string().min(1),
+  preferredAt: z.string().min(1),
+  notes: z.string().max(500).optional(),
+});
+
 const PAGE_SIZE_DEFAULT = 20;
 const CURSOR_PREFIX = 'cur_';
 
@@ -103,6 +109,41 @@ export const conversationsHandlers = [
     return HttpResponse.json(message, { status: 201 });
   }),
 
+  http.post('/api/v1/callbacks', async ({ request }) => {
+    const parsed = callbackRequestSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return error(422, 'validation_error', 'La devolución de llamada no es válida', 'req_callback_422');
+    }
+    const conversation = db.conversations.find((item) => item.id === parsed.data.conversationId);
+    if (!conversation) return notFound();
+    if (!conversation.handoffDeferred) {
+      return error(409, 'handoff_not_deferred', 'La conversación no tiene un traspaso diferido', 'req_callback_409');
+    }
+    if (!conversation.callbackAvailable) {
+      return error(409, 'callback_unavailable', 'La devolución de llamada ya fue solicitada', 'req_callback_409');
+    }
+
+    const createdAt = new Date().toISOString();
+    const callback: components['schemas']['CallbackRequest'] = {
+      id: `cb_${db.callbackRequests.length + 1}`,
+      conversationId: conversation.id,
+      contactName: conversation.contactName,
+      contactPhone: conversation.contactPhone,
+      preferredAt: parsed.data.preferredAt,
+      notes: parsed.data.notes ?? '',
+      status: 'pending',
+      createdAt,
+    };
+    db.callbackRequests = [callback, ...db.callbackRequests];
+    replaceConversation({
+      ...conversation,
+      callbackAvailable: false,
+      callbackRequestedAt: createdAt,
+      callbackPreferredAt: parsed.data.preferredAt,
+    });
+    return HttpResponse.json(callback, { status: 201 });
+  }),
+
   http.post('/api/v1/conversations/:id/take', ({ params }) => {
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
@@ -116,6 +157,7 @@ export const conversationsHandlers = [
         assigneeId: MOCK_CURRENT_USER_ID,
         handoffReason: null,
         handoffDeferred: false,
+        callbackAvailable: false,
       }),
     );
   }),
@@ -150,6 +192,7 @@ export const conversationsHandlers = [
       status: assigneeId ? 'agent_active' : 'waiting_agent',
       handoffReason: assigneeId ? null : conversation.handoffReason,
       handoffDeferred: false,
+      callbackAvailable: false,
     };
     return HttpResponse.json(replaceConversation(updated));
   }),
@@ -157,12 +200,16 @@ export const conversationsHandlers = [
   http.post('/api/v1/conversations/:id/release', ({ params }) => {
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
-    return HttpResponse.json(replaceConversation({ ...conversation, status: 'bot_active', assigneeId: null, handoffDeferred: false }));
+    return HttpResponse.json(
+      replaceConversation({ ...conversation, status: 'bot_active', assigneeId: null, handoffDeferred: false, callbackAvailable: false }),
+    );
   }),
 
   http.post('/api/v1/conversations/:id/close', ({ params }) => {
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
-    return HttpResponse.json(replaceConversation({ ...conversation, status: 'closed', handoffDeferred: false }));
+    return HttpResponse.json(
+      replaceConversation({ ...conversation, status: 'closed', handoffDeferred: false, callbackAvailable: false }),
+    );
   }),
 ];

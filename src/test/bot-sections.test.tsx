@@ -77,6 +77,30 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('plantilla_editada')).toBeInTheDocument();
   });
 
+  it('agrega una fecha especial al horario del bot', () => {
+    renderForm();
+    openTab(/2\. Reglas del negocio/i);
+
+    fireEvent.change(screen.getByLabelText(/^Fecha$/i), { target: { value: '2026-12-24' } });
+    fireEvent.change(screen.getByLabelText(/^Motivo/i), { target: { value: 'Víspera de Navidad' } });
+    fireEvent.click(screen.getByRole('button', { name: /Agregar excepción/i }));
+
+    expect(screen.getByText('2026-12-24')).toBeInTheDocument();
+    expect(screen.getByText('Víspera de Navidad')).toBeInTheDocument();
+    expect(screen.getByText('Cerrado')).toBeInTheDocument();
+  });
+
+  it('permite un horario propio por canal para el equipo', () => {
+    renderForm();
+    openTab(/3\. Traspaso a una persona/i);
+
+    const whatsapp = screen.getByRole('switch', { name: /Horario propio para WhatsApp/i });
+    expect(whatsapp).not.toBeChecked();
+    fireEvent.click(whatsapp);
+    expect(whatsapp).toBeChecked();
+    expect(screen.getAllByLabelText(/Hora de entrada del equipo el lunes/i).length).toBeGreaterThan(1);
+  });
+
   it('configura el horario del equipo humano y el mensaje fuera de ese horario', () => {
     renderForm();
     openTab(/3\. Traspaso a una persona/i);

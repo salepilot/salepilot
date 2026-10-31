@@ -41,7 +41,9 @@ class MockDatabase {
   billingUsage = { ...billingUsageFixture };
   exportJobs: components['schemas']['ExportJob'][] = [];
   importJobs: components['schemas']['ImportJob'][] = [];
+  callbackRequests: components['schemas']['CallbackRequest'][] = [];
   botConfig = { ...botConfigFixture };
+  botStatus: components['schemas']['BotStatus'] = { status: 'active', updatedAt: new Date().toISOString() };
   onboardingProgress = {
     steps: [...onboardingProgressFixture.steps],
     percentage: onboardingProgressFixture.percentage,
@@ -73,7 +75,9 @@ class MockDatabase {
     this.billingUsage = { ...billingUsageFixture };
     this.exportJobs = [];
     this.importJobs = [];
+    this.callbackRequests = [];
     this.botConfig = { ...botConfigFixture };
+    this.botStatus = { status: 'active', updatedAt: new Date().toISOString() };
     this.onboardingProgress = {
       steps: [...onboardingProgressFixture.steps],
       percentage: onboardingProgressFixture.percentage,

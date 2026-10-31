@@ -17,3 +17,5 @@ export * from './Chip';
 export * from './SegmentedControl';
 export * from './ListRowButton';
 export * from './ViewModeToggle';
+export * from './DetailHeader';
+export * from './ListToolbar';

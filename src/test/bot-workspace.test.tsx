@@ -36,13 +36,14 @@ const config: BotConfigViewModel = {
   shippingPolicy: 'Envíos en 2-4 días hábiles.',
   returnPolicy: 'Devoluciones en 30 días.',
   outsideHoursMessage: 'Estamos fuera de horario.',
-  businessHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  businessHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }], exceptions: [] },
   autoHandoffEnabled: true,
   maxUnansweredMessages: 3,
   handoffTriggers: ['asesor'],
   handoffMessage: 'Te paso con una persona.',
-  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }], exceptions: [], channels: [] },
   outsideHandoffMessage: 'El equipo vuelve mañana a las 8.',
+  callbackEnabled: true,
   defaultFallbackMessage: 'No entendí tu mensaje.',
   quickReplies: [],
   whatsappTemplates: [],
@@ -68,6 +69,7 @@ const serverConfig = {
   handoffMessage: config.handoffMessage,
   handoffHours: config.handoffHours,
   outsideHandoffMessage: config.outsideHandoffMessage,
+  callbackEnabled: config.callbackEnabled,
   quickReplies: config.quickReplies,
   whatsappTemplates: config.whatsappTemplates,
   forbiddenTopics: config.forbiddenTopics,
@@ -292,25 +294,25 @@ describe('Flujo ficha → prueba → ficha', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Probar bot/i }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: /Probar bot/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Prueba del bot/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
     expect(screen.getAllByText('Asistente borrador').length).toBeGreaterThan(0);
 
     // Editar desde un mensaje vuelve a la pestaña y al campo exactos, sin perder el borrador.
     fireEvent.click(screen.getByRole('button', { name: /Editar: Mensaje de bienvenida/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /Configuración del Bot/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Configuración del bot/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Nombre del bot/i)).toHaveValue('Asistente borrador');
     await waitFor(() => expect(screen.getByLabelText(/Mensaje de bienvenida/i)).toHaveFocus());
 
     // Y la vuelta a la prueba conserva el aviso y el borrador.
     fireEvent.click(screen.getByRole('button', { name: /Probar bot/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /Probar bot/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Prueba del bot/i })).toBeInTheDocument();
     expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /Volver a guardar/i }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: /Configuración del Bot/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Configuración del bot/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Nombre del bot/i)).toHaveValue('Asistente borrador');
     expect(await screen.findByRole('region', { name: /Aviso de cambios sin guardar/i })).toBeInTheDocument();
   });

@@ -12,3 +12,6 @@ export const botConfigFieldPath = (field: BotFieldKey): string =>
   `${BOT_CONFIG_PATH}?${BOT_TAB_PARAM}=${BOT_FIELD_TAB[field]}&${BOT_FOCUS_PARAM}=${field}`;
 
 export const CHANNELS_PATH = panelPath.channels();
+
+/** Desde cuántos canales tiene sentido elegir la densidad de la cuadrícula (PROPUESTA ajustable). */
+export const CHANNELS_VIEW_TOGGLE_MIN = 3;
