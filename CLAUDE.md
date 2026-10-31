@@ -143,4 +143,5 @@ Estructura tus auditorías de la siguiente manera:
   siempre explicando por qué es necesaria y pidiendo autorización antes de ejecutarla. Se usa Node con npm (npx
   para binarios); NO se usa pnpm.
 - Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
+- Configuraciones sugeridas: cuando una decisión de negocio o de producto queda abierta, no se deja pendiente ni se vuelve a preguntar: se propone un valor razonable según criterio, se registra como «PROPUESTA (ajustable)» con su motivo en la única fuente de verdad del área, y se implementa como configuración (constantes, entitlements o reglas del servidor), nunca como lógica dispersa, para que cambiarla después sea barato. La gente la ajusta cuando lo vea necesario. Esto aplica a límites, plazos, textos por defecto y políticas, pero no a textos legales (los aporta la gente) ni a seguridad.
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.
