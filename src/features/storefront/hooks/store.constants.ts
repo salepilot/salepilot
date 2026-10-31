@@ -29,3 +29,10 @@ export const HOME_LIST_NAME = 'inicio_destacados';
 
 /** Clave i18n del error genérico al cargar un listado. */
 export const LISTING_ERROR_KEY = 'errors.network' as const;
+
+/** Alto del esqueleto de la portada del inicio por plantilla (el de la portada real, para que no salte al cargar). */
+export const HOME_SKELETON_HERO = {
+  essential: 'h-32 md:h-40',
+  showcase: 'h-72 md:h-96',
+  services: 'h-80 lg:h-72',
+} as const;

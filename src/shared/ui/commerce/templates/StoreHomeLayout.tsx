@@ -142,8 +142,16 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
     policies: () => policies,
   };
 
+  // La página siempre tiene un h1 enfocable: si el negocio apagó la portada, queda oculto visualmente.
+  const hasHero = sections.some((section) => section.key === 'hero' && section.enabled);
+
   return (
     <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
+      {!hasHero && (
+        <h1 ref={titleRef} tabIndex={-1} className="sr-only outline-none">
+          {content.heroTitle ?? businessName}
+        </h1>
+      )}
       {sections.filter((section) => section.enabled).map((section) => renderSection[section.key]())}
     </div>
   );

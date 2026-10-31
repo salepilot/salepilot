@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import type { StoreAppearanceImage } from '@/shared/storefront-theme';
 import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../molecules/IconButton';
 import { Sheet } from '../../organisms/Sheet';
@@ -18,6 +19,8 @@ export interface StoreHeaderCategory {
 interface StoreHeaderProps {
   businessName?: string | undefined;
   logoFallbackLabel: string;
+  /** Logo del negocio (de la apariencia publicada); sin él se muestra el nombre. */
+  logo?: StoreAppearanceImage | null | undefined;
   cartCount: number;
   categories: StoreHeaderCategory[];
   activeCategory?: string | undefined;
@@ -41,6 +44,7 @@ interface StoreHeaderProps {
 export const StoreHeader: React.FC<StoreHeaderProps> = ({
   businessName,
   logoFallbackLabel,
+  logo,
   cartCount,
   categories,
   activeCategory,
@@ -92,7 +96,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
             onClick={onHome}
             className="order-1 flex min-w-0 items-center gap-3 rounded-lg p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)]"
           >
-            <StoreLogo businessName={businessName} fallbackLabel={logoFallbackLabel} />
+            <StoreLogo businessName={businessName} fallbackLabel={logoFallbackLabel} image={logo} />
           </button>
 
           {/* En móvil el buscador ocupa su propia fila; desde md se integra en la barra. */}

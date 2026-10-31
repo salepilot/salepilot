@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
@@ -9,6 +9,8 @@ import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
+import { useStoreAppearance } from '@/shared/storefront-theme';
+import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 
 interface StorefrontRootProps {
   children?: React.ReactNode;
@@ -23,6 +25,10 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const { cart } = useCart();
   const navigate = useNavigate();
   useHistoryScrollRestoration();
+  // Color, tipografía y radio de la apariencia publicada: se fijan solo en el raíz de la tienda.
+  const appearance = useStoreAppearanceConfig();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useStoreAppearance(rootRef, appearance);
   const categoryMatch = useMatch(`/${STORE_ROUTE.category}`);
   const activeCategory = categoryMatch?.params.slug;
 
@@ -34,7 +40,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
+    <div ref={rootRef} className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--primary-color)] focus:text-[var(--primary-color-contrast)] focus:rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
@@ -45,6 +51,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         <StoreHeader
           businessName={config?.businessName}
           logoFallbackLabel={t('storefront.header.title')}
+          logo={appearance.logo}
           cartCount={totalCartItems}
           categories={categories}
           {...(activeCategory ? { activeCategory } : {})}
