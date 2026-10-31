@@ -32,7 +32,8 @@ export interface SubscriptionContextValue {
 
 const SubscriptionContext = createContext<SubscriptionContextValue | undefined>(undefined);
 
-export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+/** `enabled` = false en páginas públicas: sin sesión no se piden plan ni entitlements (evita 401). */
+export const SubscriptionProvider: React.FC<{ children: React.ReactNode; enabled?: boolean }> = ({ children, enabled = true }) => {
   const queryClient = useQueryClient();
   // Reloj que avanza cada minuto solo para mostrar los días de prueba restantes.
   const [now, setNow] = useState(() => Date.now());
@@ -50,6 +51,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     },
     staleTime: BILLING_STALE_MS,
     refetchOnWindowFocus: true,
+    enabled,
   });
 
   const entitlementsQuery = useQuery({
@@ -61,6 +63,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     },
     staleTime: BILLING_STALE_MS,
     refetchOnWindowFocus: true,
+    enabled,
   });
 
   const subscription = subscriptionQuery.data ?? null;

@@ -32,3 +32,11 @@ export const BOOKING_SOURCE_LABEL: Readonly<Record<Schemas['Booking']['source'],
   assistant: 'bookings.source.assistant',
   panel: 'bookings.source.panel',
 };
+
+export const WAITLIST_STATUS_LABEL: Readonly<Record<Schemas['WaitlistStatus'], TranslationKey>> = {
+  waiting: 'bookingsWaitlist.status.waiting',
+  offered: 'bookingsWaitlist.status.offered',
+  booked: 'bookingsWaitlist.status.booked',
+  expired: 'bookingsWaitlist.status.expired',
+  cancelled: 'bookingsWaitlist.status.cancelled',
+};

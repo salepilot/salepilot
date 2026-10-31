@@ -18,34 +18,15 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
 
   const [status, setStatus] = useState<ConnectionStatus>(client.status);
 
+  // La conexión la abre y la cierra el puente de sesión (`RealtimeSessionBridge`): en páginas
+  // públicas sin sesión no se abre el SSE ni se entra en bucle de reconexión.
   useEffect(() => {
-    client.connect();
     const interval = window.setInterval(() => {
       setStatus((current) => (client.status !== current ? client.status : current));
     }, 1000);
 
-    // Pause connection when tab hidden for a while, reconcile on return
-    let hiddenTimer: number | null = null;
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        hiddenTimer = window.setTimeout(() => {
-          client.disconnect();
-        }, 60000); // 1 minute hidden
-      } else {
-        if (hiddenTimer) {
-          window.clearTimeout(hiddenTimer);
-          hiddenTimer = null;
-        }
-        client.connect();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
     return () => {
       window.clearInterval(interval);
-      if (hiddenTimer) window.clearTimeout(hiddenTimer);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       client.disconnect();
     };
   }, [client]);

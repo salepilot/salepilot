@@ -15,3 +15,12 @@ export const bookingKeys = {
   availability: (productId: string, from: string, to: string, participants: number, professionalId: string | null, excludeBookingId: string | null) =>
     ['bookings', 'availability', productId, from, to, participants, professionalId, excludeBookingId] as const,
 };
+
+/** Claves de lo que rodea a la agenda (calendario, servicios, profesionales y lista de espera). */
+export const agendaKeys = {
+  range: (from: string, to: string) => ['bookings', 'range', from, to] as const,
+  services: (enabledOnly: boolean) => ['bookings-services', enabledOnly] as const,
+  professionals: ['bookings-professionals'] as const,
+  waitlistAll: ['bookings-waitlist'] as const,
+  waitlist: (status: string | null) => ['bookings-waitlist', status] as const,
+};

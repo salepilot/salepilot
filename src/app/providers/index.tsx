@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { QueryProvider } from '@/shared/api';
 import { AppProvider } from './AppContext';
 import { ThemeProvider, type ResolvedTheme } from '@/shared/theme';
@@ -7,11 +7,56 @@ import { AuthProvider, useAuth } from '@/features/auth';
 import { SubscriptionProvider, useSubscription, EntitlementsProvider } from '@/shared/entitlements';
 import { SessionProvider } from '@/shared/session';
 import { ErrorBoundary } from '@/app/errors';
-import { RealtimeProvider, useRealtimeSync } from '@/shared/realtime';
+import { RealtimeProvider, useRealtime, useRealtimeSync } from '@/shared/realtime';
 
 const RealtimeSyncBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useRealtimeSync();
   return <>{children}</>;
+};
+
+/** Tras un minuto con la pestaña oculta se suelta el SSE; al volver se reconecta. */
+const REALTIME_HIDDEN_DISCONNECT_MS = 60_000;
+
+/** Abre el canal de tiempo real solo con sesión: en páginas públicas no hay SSE ni reintentos. */
+const RealtimeSessionBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated } = useAuth();
+  const { client } = useRealtime();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      client.disconnect();
+      return;
+    }
+
+    client.connect();
+
+    let hiddenTimer: number | null = null;
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        hiddenTimer = window.setTimeout(() => client.disconnect(), REALTIME_HIDDEN_DISCONNECT_MS);
+        return;
+      }
+      if (hiddenTimer) {
+        window.clearTimeout(hiddenTimer);
+        hiddenTimer = null;
+      }
+      client.connect();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      if (hiddenTimer) window.clearTimeout(hiddenTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isAuthenticated, client]);
+
+  return <>{children}</>;
+};
+
+/** Sin sesión no se piden plan ni entitlements (evita 401 en login, registro y landing). */
+const SubscriptionBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated } = useAuth();
+  return <SubscriptionProvider enabled={isAuthenticated}>{children}</SubscriptionProvider>;
 };
 
 const SessionBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -55,11 +100,13 @@ export const AppProviders: React.FC<AppProvidersProps> = ({ children, restoreSes
               <RealtimeProvider>
                 <RealtimeSyncBridge>
                   <AuthProvider restoreSession={restoreSession}>
-                    <SubscriptionProvider>
-                      <SessionBridge>
-                        <EntitlementsBridge>{children}</EntitlementsBridge>
-                      </SessionBridge>
-                    </SubscriptionProvider>
+                    <RealtimeSessionBridge>
+                      <SubscriptionBridge>
+                        <SessionBridge>
+                          <EntitlementsBridge>{children}</EntitlementsBridge>
+                        </SessionBridge>
+                      </SubscriptionBridge>
+                    </RealtimeSessionBridge>
                   </AuthProvider>
                 </RealtimeSyncBridge>
               </RealtimeProvider>

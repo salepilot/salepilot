@@ -32,6 +32,7 @@ export const PANEL_ROUTE = {
   orders: 'orders',
   order: 'orders/:id',
   bookings: 'bookings',
+  bookingNew: 'bookings/new',
   booking: 'bookings/:id',
   catalog: 'catalog',
   catalogNew: 'catalog/new',
@@ -79,6 +80,7 @@ export const panelPath = {
   bookings: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.bookings), PANEL_QUERY_PARAM, query),
   /** Reservas de una sola persona (filtro exacto por contacto). */
   bookingsOfContact: (contactId: string): string => withQuery(fillPath(PANEL_ROUTE.bookings), PANEL_CONTACT_PARAM, contactId),
+  bookingNew: (): string => fillPath(PANEL_ROUTE.bookingNew),
   booking: (id: string): string => fillPath(PANEL_ROUTE.booking, { id }),
   catalog: (): string => fillPath(PANEL_ROUTE.catalog),
   catalogNew: (): string => fillPath(PANEL_ROUTE.catalogNew),

@@ -20,7 +20,9 @@ export class SseRealtimeClient implements RealtimeClient {
   }
 
   connect(): void {
-    if (this.eventSource || this.isExplicitlyClosed) return;
+    // Un `connect()` explícito vuelve a habilitar el canal tras un `disconnect()`.
+    this.isExplicitlyClosed = false;
+    if (this.eventSource) return;
     this.setStatus('connecting');
 
     const baseUrl = getBaseUrl();
