@@ -37,3 +37,9 @@ export const formatDayLong = (key: string): string => DAY_LONG_FORMAT.format(atN
 export const formatWeekday = (key: string): string => DAY_SHORT_FORMAT.format(atNoon(key));
 export const formatDayNumber = (key: string): string => DAY_NUMBER_FORMAT.format(atNoon(key));
 export const formatMonthDay = (key: string): string => MONTH_DAY_FORMAT.format(atNoon(key));
+
+/** Lunes de la semana (ISO) a la que pertenece la fecha de calendario. */
+export const startOfWeekKey = (key: string): string => {
+  const weekday = atNoon(key).getUTCDay();
+  return addDaysToKey(key, -((weekday + 6) % WEEK_DAYS));
+};

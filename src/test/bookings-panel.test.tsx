@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/mocks/db';
-import { Bookings, BookingDetail } from '@/features/bookings';
+import { Bookings, BookingDetail, BookingNew } from '@/features/bookings';
+import { dateKeyOf, startOfWeekKey } from '@/shared/commerce/bookingTime';
 import { BookingEventNotice, WaitlistEventNotice } from '@/features/conversations/components/BookingEventNotice';
 import type { MessageViewModel } from '@/features/conversations/api/mappers';
 import { TestDataRouter } from './TestDataRouter';
@@ -38,6 +39,7 @@ const renderAgenda = (path: string) => {
       <TestDataRouter initialEntries={[path]}>
         <Routes>
           <Route path="/bookings" element={<Bookings />} />
+          <Route path="/bookings/new" element={<BookingNew />} />
           <Route path="/bookings/:id" element={<BookingDetail />} />
         </Routes>
       </TestDataRouter>
@@ -155,6 +157,118 @@ describe('Panel: detalle de la reserva', () => {
     await screen.findByRole('heading', { level: 1, name: /reserva res-000001/i }, SLOW);
     expect(screen.queryByRole('button', { name: /^cancelar reserva$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^reprogramar$/i })).not.toBeInTheDocument();
+  });
+});
+
+const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+  const res = await fetch(`/api/v1${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+};
+
+describe('Panel: calendario y lista de espera', () => {
+  beforeEach(() => {
+    currentRole = 'owner';
+    stubDesktop(false);
+  });
+
+  it('el calendario muestra la semana de la reserva, enlaza a su ficha y cambia de semana', async () => {
+    const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
+    const week = startOfWeekKey(dateKeyOf(seed?.startsAt ?? ''));
+    renderAgenda(`/bookings?view=calendar&week=${week}`);
+    const link = await screen.findByRole('link', { name: /laura gómez/i }, SLOW);
+    expect(link).toHaveAttribute('href', `/bookings/${SEED_ID}`);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7);
+
+    const range = screen.getByText(/ al /i, { selector: 'p' }).textContent;
+    fireEvent.click(screen.getByRole('button', { name: /semana siguiente/i }));
+    await waitFor(() => expect(screen.getByText(/ al /i, { selector: 'p' }).textContent).not.toBe(range));
+    expect(screen.queryByRole('link', { name: /laura gómez/i })).not.toBeInTheDocument();
+  });
+
+  it('un vacío en el calendario lo dice y la vista de lista sigue disponible', async () => {
+    renderAgenda('/bookings?view=calendar&week=2030-01-07');
+    expect(await screen.findAllByText(/sin reservas/i, undefined, SLOW)).toHaveLength(7);
+    fireEvent.click(screen.getByRole('button', { name: /^lista$/i }));
+    expect(await screen.findByText('RES-000001', undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it('la lista de espera vacía lo explica', async () => {
+    renderAgenda('/bookings?tab=waitlist');
+    expect(await screen.findByText(/nadie está en la lista de espera/i, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it('muestra a quien espera y permite sacarlo con confirmación', async () => {
+    const days = (offset: number) => new Date(Date.now() - 5 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
+    const availability = await call('GET', `/store/services/taller-manualidades-ninos/availability?from=${days(1)}&to=${days(14)}&includeFull=true`);
+    const full = (availability.body['slots'] as { startsAt: string; canJoinWaitlist: boolean }[]).find((slot) => slot.canJoinWaitlist);
+    await call(
+      'POST',
+      '/store/services/taller-manualidades-ninos/waitlist',
+      { startsAt: full?.startsAt, participants: 1, customer: { fullName: 'Luis Espera', phone: '+573007770000' }, acceptedPrivacy: true },
+      { 'Idempotency-Key': 'wl_panel_1' },
+    );
+
+    renderAgenda('/bookings?tab=waitlist');
+    expect(await screen.findByText('Luis Espera', undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getAllByText('En espera').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /sacar a luis espera de la lista/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/¿sacar a esta persona de la lista\?/i);
+    fireEvent.click(within(dialog).getByRole('button', { name: /^sacar de la lista$/i }));
+    expect(await screen.findByText(/persona retirada de la lista/i, undefined, SLOW)).toBeInTheDocument();
+    expect(db.bookings.waitlist[0]?.status).toBe('cancelled');
+  });
+});
+
+describe('Panel: nueva reserva', () => {
+  beforeEach(() => {
+    currentRole = 'owner';
+    stubDesktop(false);
+  });
+
+  it('el botón «Nueva reserva» aparece a quien puede crear', async () => {
+    renderAgenda('/bookings');
+    expect(await screen.findByRole('link', { name: /nueva reserva/i })).toHaveAttribute('href', '/bookings/new');
+  });
+
+  it('con el rol de solo lectura no se ofrece crear', async () => {
+    currentRole = 'viewer';
+    renderAgenda('/bookings');
+    await screen.findByRole('heading', { level: 1, name: /agenda/i });
+    expect(screen.queryByRole('link', { name: /nueva reserva/i })).not.toBeInTheDocument();
+  });
+
+  it('muestra los errores en español antes de enviar nada', async () => {
+    renderAgenda('/bookings/new');
+    await screen.findByLabelText(/^servicio/i, undefined, SLOW);
+    fireEvent.click(screen.getByRole('button', { name: /^crear reserva$/i }));
+    expect(await screen.findByText(/escribe el nombre completo/i)).toBeInTheDocument();
+    expect(screen.getByText(/teléfono válido con indicativo/i)).toBeInTheDocument();
+    expect(db.bookings.bookings.filter((record) => record.source === 'panel')).toHaveLength(0);
+  });
+
+  it('crea la reserva eligiendo servicio, horario y datos, y abre su ficha', async () => {
+    renderAgenda('/bookings/new');
+    const service = await screen.findByLabelText(/^servicio/i, undefined, SLOW);
+    fireEvent.change(service, { target: { value: db.products.find((product) => product.slug === 'club-juego-semanal')?.id } });
+
+    const time = await waitFor(() => {
+      const found = screen.queryAllByRole('button', { name: /\d{1,2}:\d{2}\s?[ap]\./i }).find((button) => !/lleno/i.test(button.textContent ?? ''));
+      if (!found) throw new Error('sin horarios');
+      return found;
+    }, SLOW);
+    fireEvent.click(time);
+    fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Camilo Mostrador' } });
+    fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+573004445577' } });
+    fireEvent.click(screen.getByRole('button', { name: /^crear reserva$/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: /reserva res-/i }, SLOW)).toBeInTheDocument();
+    expect(db.bookings.bookings.find((record) => record.contactPhone === '+573004445577')).toMatchObject({ source: 'panel', status: 'confirmed' });
   });
 });
 
