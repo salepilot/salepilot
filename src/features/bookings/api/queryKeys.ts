@@ -14,12 +14,17 @@ export const bookingKeys = {
   detail: (id: string) => ['bookings', 'detail', id] as const,
   availability: (productId: string, from: string, to: string, participants: number, professionalId: string | null, excludeBookingId: string | null) =>
     ['bookings', 'availability', productId, from, to, participants, professionalId, excludeBookingId] as const,
+  /** Prefijo para invalidar toda la disponibilidad sin conocer cada combinación de filtros. */
+  availabilityRoot: ['bookings', 'availability'] as const,
 };
 
 /** Claves de lo que rodea a la agenda (calendario, servicios, profesionales y lista de espera). */
 export const agendaKeys = {
+  settings: ['bookings-settings'] as const,
   range: (from: string, to: string) => ['bookings', 'range', from, to] as const,
   services: (enabledOnly: boolean) => ['bookings-services', enabledOnly] as const,
+  /** Prefijo para invalidar servicios activos e inactivos. */
+  servicesAll: ['bookings-services'] as const,
   professionals: ['bookings-professionals'] as const,
   waitlistAll: ['bookings-waitlist'] as const,
   waitlist: (status: string | null) => ['bookings-waitlist', status] as const,

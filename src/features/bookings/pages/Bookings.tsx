@@ -10,10 +10,14 @@ import { BOOKING_PARAMS } from '../api/bookings.constants';
 import { BookingCalendar } from '../components/BookingCalendar';
 import { BookingsList } from '../components/BookingsList';
 import { WaitlistPanel } from '../components/WaitlistPanel';
+import { ProfessionalsPanel } from '../components/setup/ProfessionalsPanel';
+import { ServicesPanel } from '../components/setup/ServicesPanel';
+import { SettingsPanel } from '../components/setup/SettingsPanel';
+import { SETUP_WRITE_ROLES } from '../model/setup.constants';
 
 /** Parámetros de la dirección del contenedor de la agenda (identificadores, no texto visible). */
 const AGENDA_PARAMS = { tab: 'tab', view: 'view', week: 'week' } as const;
-const TABS = { bookings: 'bookings', waitlist: 'waitlist' } as const;
+const TABS = { bookings: 'bookings', waitlist: 'waitlist', professionals: 'professionals', services: 'services', settings: 'settings' } as const;
 type Tab = (typeof TABS)[keyof typeof TABS];
 type View = 'list' | 'calendar';
 const CALENDAR_VIEW: View = 'calendar';
@@ -29,7 +33,9 @@ export const Bookings: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab: Tab = searchParams.get(AGENDA_PARAMS.tab) === TABS.waitlist ? TABS.waitlist : TABS.bookings;
+  const tabParam = searchParams.get(AGENDA_PARAMS.tab);
+  const activeTab: Tab = Object.values(TABS).find((candidate) => candidate === tabParam) ?? TABS.bookings;
+  const canEditSetup = SETUP_WRITE_ROLES.includes(user?.role ?? '');
   const view: View = searchParams.get(AGENDA_PARAMS.view) === CALENDAR_VIEW ? CALENDAR_VIEW : 'list';
   const weekParam = searchParams.get(AGENDA_PARAMS.week);
   const weekStart = weekParam && DATE_KEY.test(weekParam) ? startOfWeekKey(weekParam) : startOfWeekKey(todayKey());
@@ -87,6 +93,9 @@ export const Bookings: React.FC = () => {
       ),
     },
     { id: TABS.waitlist, label: t('bookingsTabs.waitlist'), icon: <Icon name="Hourglass" size={16} />, content: <WaitlistPanel /> },
+    { id: TABS.professionals, label: t('bookingsTabs.professionals'), icon: <Icon name="Users" size={16} />, content: <ProfessionalsPanel canEdit={canEditSetup} /> },
+    { id: TABS.services, label: t('bookingsTabs.services'), icon: <Icon name="ConciergeBell" size={16} />, content: <ServicesPanel canEdit={canEditSetup} /> },
+    { id: TABS.settings, label: t('bookingsTabs.settings'), icon: <Icon name="Settings" size={16} />, content: <SettingsPanel canEdit={canEditSetup} /> },
   ];
 
   return (
@@ -112,8 +121,8 @@ export const Bookings: React.FC = () => {
         activeTabId={activeTab}
         onChange={(id) =>
           update((params) => {
-            if (id === TABS.waitlist) params.set(AGENDA_PARAMS.tab, TABS.waitlist);
-            else params.delete(AGENDA_PARAMS.tab);
+            if (id === TABS.bookings) params.delete(AGENDA_PARAMS.tab);
+            else params.set(AGENDA_PARAMS.tab, id);
           })
         }
       />

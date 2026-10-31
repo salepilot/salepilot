@@ -38,6 +38,13 @@ export const formatWeekday = (key: string): string => DAY_SHORT_FORMAT.format(at
 export const formatDayNumber = (key: string): string => DAY_NUMBER_FORMAT.format(atNoon(key));
 export const formatMonthDay = (key: string): string => MONTH_DAY_FORMAT.format(atNoon(key));
 
+const WEEKDAY_NAME_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', weekday: 'long' });
+/** Un lunes cualquiera: sirve de base para nombrar los días ISO (1 lunes a 7 domingo). */
+const MONDAY_KEY = '2024-01-01';
+
+/** Nombre del día ISO («lunes»). */
+export const isoWeekdayName = (weekday: number): string => WEEKDAY_NAME_FORMAT.format(atNoon(addDaysToKey(MONDAY_KEY, weekday - 1)));
+
 /** Lunes de la semana (ISO) a la que pertenece la fecha de calendario. */
 export const startOfWeekKey = (key: string): string => {
   const weekday = atNoon(key).getUTCDay();
