@@ -15,8 +15,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const THEME_MODE_KEY = 'app_theme_mode';
 
-/** Tema de la aplicación: claro, oscuro o automático. Sin personalización por negocio. */
-export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
+interface ThemeProviderProps {
+  children: React.ReactNode;
+  /** Fija el tema ignorando la preferencia guardada y la del sistema (la tienda pública es siempre clara). */
+  forcedTheme?: ResolvedTheme;
+}
+
+/** Tema de la aplicación: claro, oscuro o automático. La personalización por negocio vive en storefront-theme. */
+export const ThemeProvider = ({ children, forcedTheme }: ThemeProviderProps) => {
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(THEME_MODE_KEY);
     if (saved === 'light' || saved === 'dark' || saved === 'auto') {
@@ -25,9 +31,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     return 'auto';
   });
   const systemPrefersDark = useMediaQuery(DARK_SCHEME_QUERY);
-  const resolvedTheme: ResolvedTheme = themeMode === 'auto'
+  const resolvedTheme: ResolvedTheme = forcedTheme ?? (themeMode === 'auto'
     ? systemPrefersDark ? 'dark' : 'light'
-    : themeMode;
+    : themeMode);
+  const attributeMode: ThemeMode = forcedTheme ?? themeMode;
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
@@ -35,9 +42,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = themeMode;
+    document.documentElement.dataset.theme = attributeMode;
     document.documentElement.classList.toggle(DARK_CLASS, resolvedTheme === 'dark');
-  }, [themeMode, resolvedTheme]);
+  }, [attributeMode, resolvedTheme]);
 
   const value = useMemo(() => ({
     themeMode,

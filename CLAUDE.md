@@ -119,9 +119,12 @@ Estructura tus auditorías de la siguiente manera:
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
   datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
 - Tema del panel: claro (por defecto), oscuro y automático, con tokens semánticos; ambos se diseñan y prueban (el
-  oscuro no es una inversión de colores). La tienda usa el mismo tema visual del sistema: no hay tema, colores,
-  tipografía ni logo configurables por negocio. Identidad visual: Light SaaS profesional sobre los tokens vigentes;
-  no se inventan colores de marca.
+  oscuro no es una inversión de colores). La tienda (solo tema claro, sin modo oscuro) usa los tokens del sistema y el negocio solo
+  elige entre valores curados desde "Mi tienda → Apariencia": una de 3 plantillas (`essential`, `showcase`,
+  `services`), color primario y acento con contraste AA validado, par tipográfico de una lista cerrada y autoalojada,
+  logo e imágenes con texto alternativo, radio, densidad y secciones del inicio. Nunca CSS libre ni colores sin
+  validar; ficha, carrito y checkout conservan su estructura. Identidad visual del sistema: Light SaaS profesional
+  sobre los tokens vigentes; no se inventan colores de marca.
 - Herramientas de desarrollo (catálogo `/ui`, su vista previa y el panel de escenarios del mock): solo con
   `isDevelopmentMode`, nunca con otra detección; no existen en producción ni en la tienda pública (ni siquiera en desarrollo:
   los escenarios de la tienda entran por la URL `?mock=`, que arma el panel). Todo

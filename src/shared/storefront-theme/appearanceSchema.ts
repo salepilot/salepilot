@@ -1,0 +1,47 @@
+import { z } from 'zod';
+import { IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, type StoreAppearance } from './appearance.constants';
+import { DEFAULT_APPEARANCE } from './defaultAppearance';
+import { STORE_FONT_PAIR_IDS } from './fonts.constants';
+import { isAccessibleAccent, isAccessiblePrimary } from './palette';
+import { STORE_TEMPLATE_IDS } from './templates.constants';
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** Solo http(s): una URL de imagen externa nunca puede ser `javascript:` ni `data:`. */
+const imageUrl = z.string().regex(/^https?:\/\//i);
+const focal = z.number().min(0).max(1);
+
+const imageSchema = z.object({
+  url: imageUrl,
+  alt: z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  focalX: focal,
+  focalY: focal,
+});
+
+const sectionKeySchema = z.enum(['hero', 'categories', 'featured', 'story', 'how_it_works', 'contact', 'policies']);
+
+export const storeAppearanceSchema = z.object({
+  templateId: z.enum(STORE_TEMPLATE_IDS),
+  colors: z.object({ primary: hexColor, accent: hexColor.nullable() }),
+  fontPairId: z.enum(STORE_FONT_PAIR_IDS),
+  radius: z.enum(STORE_RADII),
+  density: z.enum(STORE_DENSITIES),
+  sections: z.array(z.object({ key: sectionKeySchema, enabled: z.boolean() })),
+  logo: imageSchema.nullable(),
+  hero: imageSchema.nullable(),
+  story: imageSchema.nullable(),
+});
+
+/**
+ * Convierte lo que llega de la API en una apariencia segura para pintar. Sin bloque, con forma inválida o con
+ * colores que no cumplen AA, la tienda no se rompe: cae a los valores por defecto (el servidor ya valida; esto
+ * solo evita una tienda ilegible si llegara algo inesperado).
+ */
+export const resolveAppearance = (raw: unknown): StoreAppearance => {
+  const parsed = storeAppearanceSchema.safeParse(raw);
+  if (!parsed.success) return DEFAULT_APPEARANCE;
+  const { colors } = parsed.data;
+  const hasSafeColors = isAccessiblePrimary(colors.primary) && (colors.accent === null || isAccessibleAccent(colors.accent));
+  return hasSafeColors ? parsed.data : { ...parsed.data, colors: DEFAULT_APPEARANCE.colors };
+};

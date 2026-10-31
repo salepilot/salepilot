@@ -280,7 +280,7 @@ export default function App() {
     surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
 
   return (
-    <AppProviders restoreSession={surface !== 'store'}>
+    <AppProviders restoreSession={surface !== 'store'} {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}>
       <RouterProvider router={activeRouter} />
     </AppProviders>
   );

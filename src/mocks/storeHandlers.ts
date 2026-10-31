@@ -101,6 +101,8 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,
     assistant: { enabled: settings.assistantEnabled },
+    // La tienda pública usa solo la apariencia publicada, nunca el borrador.
+    appearance: settings.publishedAppearance,
   };
 };
 

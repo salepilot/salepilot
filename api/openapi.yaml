@@ -1514,6 +1514,61 @@ paths:
         '403':
           $ref: '#/components/responses/403Error'
 
+  /store-settings/appearance/images:
+    post:
+      summary: Subir una imagen de la apariencia de la tienda (logo, portada o historia)
+      description: |
+        Se llama al guardar la apariencia, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG), máximo
+        2 MB. Devuelve la URL y las dimensiones; el cliente las envía en PUT /store-settings con su texto
+        alternativo. Archivo inválido: 422 con code invalid_file.
+      operationId: uploadStoreAppearanceImage
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [logo, hero, story]
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Imagen recibida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceUpload'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/appearance/publish:
+    post:
+      summary: Publicar la apariencia guardada (la tienda pública pasa a usarla)
+      description: |
+        Promueve el borrador `appearance` a `publishedAppearance`. Hasta entonces la tienda pública conserva la
+        apariencia publicada. El servidor vuelve a validar el contraste (422 con code appearance_contrast).
+      operationId: publishStoreAppearance
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Apariencia publicada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   # ---------------------------------------------------------------------------
   # CANALES E INTEGRACIONES
   # ---------------------------------------------------------------------------
@@ -3863,8 +3918,12 @@ components:
 
     StoreSettings:
       type: object
-      required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness]
+      required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness, appearance, publishedAppearance]
       properties:
+        appearance:
+          $ref: '#/components/schemas/StoreAppearance'
+        publishedAppearance:
+          $ref: '#/components/schemas/StoreAppearance'
         status:
           type: string
           enum: [draft, published, suspended]
@@ -3984,10 +4043,109 @@ components:
         rutFileUrl:
           type: string
           example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
+    StoreAppearanceImage:
+      type: object
+      required: [url, alt, width, height, focalX, focalY]
+      properties:
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/tienda/hero.webp
+        alt:
+          type: string
+          minLength: 1
+          maxLength: 160
+          description: Texto alternativo obligatorio (la imagen decorativa no se admite en esta fase).
+          example: Vitrina con chaquetas de cuero
+        width:
+          type: integer
+        height:
+          type: integer
+        focalX:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Punto focal horizontal para el recorte responsive (0 izquierda, 1 derecha).
+        focalY:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    StoreAppearanceUpload:
+      type: object
+      required: [url, width, height]
+      properties:
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/tienda/hero.webp
+        width:
+          type: integer
+        height:
+          type: integer
+
+    StoreAppearance:
+      type: object
+      description: |
+        Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
+        (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
+        lista y secciones que la plantilla no admite. Sin CSS libre.
+      required: [templateId, colors, fontPairId, radius, density, sections, logo, hero, story]
+      properties:
+        templateId:
+          type: string
+          enum: [essential, showcase, services]
+          description: essential = catálogo denso; showcase = vitrina visual; services = servicios con agenda.
+        colors:
+          type: object
+          required: [primary, accent]
+          properties:
+            primary:
+              type: string
+              pattern: '^#[0-9a-fA-F]{6}$'
+              example: '#1d4ed8'
+            accent:
+              type: [string, "null"]
+              pattern: '^#[0-9a-fA-F]{6}$'
+        fontPairId:
+          type: string
+          enum: [system, humanist, geometric, editorial, rounded, compact]
+          description: Par titulares/cuerpo autoalojado. Las familias concretas viven en el front (docs/decisiones.md).
+        radius:
+          type: string
+          enum: [none, sm, md, lg]
+        density:
+          type: string
+          enum: [compact, comfortable]
+        sections:
+          type: array
+          description: Secciones del inicio en orden. La plantilla define cuáles existen y cuáles son obligatorias.
+          items:
+            type: object
+            required: [key, enabled]
+            properties:
+              key:
+                type: string
+                enum: [hero, categories, featured, story, how_it_works, contact, policies]
+              enabled:
+                type: boolean
+        logo:
+          oneOf:
+            - $ref: '#/components/schemas/StoreAppearanceImage'
+            - type: 'null'
+        hero:
+          oneOf:
+            - $ref: '#/components/schemas/StoreAppearanceImage'
+            - type: 'null'
+        story:
+          oneOf:
+            - $ref: '#/components/schemas/StoreAppearanceImage'
+            - type: 'null'
+
     StoreSettingsUpdate:
       type: object
       required: [version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate]
       properties:
+        appearance:
+          $ref: '#/components/schemas/StoreAppearance'
         version:
           type: integer
           example: 3
@@ -5031,8 +5189,10 @@ components:
 
     StoreConfig:
       type: object
-      required: [businessName, currency, policies, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant]
+      required: [businessName, currency, policies, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant, appearance]
       properties:
+        appearance:
+          $ref: '#/components/schemas/StoreAppearance'
         businessName:
           type: string
           example: Moda & Estilo Colombia

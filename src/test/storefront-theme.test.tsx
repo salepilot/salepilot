@@ -1,0 +1,155 @@
+import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ThemeProvider } from '@/shared/theme';
+import {
+  APPEARANCE_ATTRIBUTE,
+  DEFAULT_APPEARANCE,
+  STORE_TEMPLATES,
+  STORE_TEMPLATE_IDS,
+  applyAppearance,
+  appearanceToCssVars,
+  clearAppearance,
+  contrastRatio,
+  createAppearanceForTemplate,
+  derivePrimaryPalette,
+  isAccessibleAccent,
+  isAccessiblePrimary,
+  resolveAppearance,
+  suggestAccessiblePrimary,
+  validateAppearance,
+  type StoreAppearance,
+} from '@/shared/storefront-theme';
+
+const image = { url: 'https://cdn.ejemplo.co/hero.webp', alt: 'Vitrina', width: 1600, height: 900, focalX: 0.5, focalY: 0.5 };
+
+describe('Contraste', () => {
+  it('calcula las razones extremas y conocidas de WCAG', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 1);
+    expect(contrastRatio('#ffffff', '#ffffff')).toBeCloseTo(1, 5);
+    expect(contrastRatio('#777777', '#ffffff')).toBeCloseTo(4.48, 1);
+  });
+
+  it('el primario por defecto (token vigente) cumple AA', () => {
+    expect(isAccessiblePrimary(DEFAULT_APPEARANCE.colors.primary)).toBe(true);
+  });
+
+  it('rechaza un primario claro y propone una variante accesible más oscura', () => {
+    expect(isAccessiblePrimary('#ffeb3b')).toBe(false);
+    const suggestion = suggestAccessiblePrimary('#ffeb3b');
+    expect(suggestion).not.toBeNull();
+    expect(isAccessiblePrimary(suggestion ?? '')).toBe(true);
+  });
+
+  it('el texto sobre el primario se elige solo y el acento exige 3:1 contra la superficie', () => {
+    expect(derivePrimaryPalette('#4f46e5').contrast).toBe('#ffffff');
+    expect(isAccessibleAccent('#d97706')).toBe(true);
+    expect(isAccessibleAccent('#fde68a')).toBe(false);
+  });
+});
+
+describe('Plantillas', () => {
+  it('cada plantilla genera una apariencia publicable', () => {
+    for (const id of STORE_TEMPLATE_IDS) {
+      expect(validateAppearance(createAppearanceForTemplate(id))).toEqual([]);
+    }
+  });
+
+  it('cambiar de plantilla conserva colores, fuente, imágenes y el estado de las secciones comunes', () => {
+    const custom: StoreAppearance = {
+      ...DEFAULT_APPEARANCE,
+      colors: { primary: '#1d4ed8', accent: '#d97706' },
+      fontPairId: 'rounded',
+      hero: image,
+      sections: DEFAULT_APPEARANCE.sections.map((s) => (s.key === 'categories' ? { ...s, enabled: false } : s)),
+    };
+    const next = createAppearanceForTemplate('showcase', custom);
+    expect(next.templateId).toBe('showcase');
+    expect(next.colors).toEqual(custom.colors);
+    expect(next.fontPairId).toBe('rounded');
+    expect(next.hero).toEqual(image);
+    expect(next.sections.find((s) => s.key === 'categories')?.enabled).toBe(false);
+    expect(next.sections.map((s) => s.key)).toEqual(STORE_TEMPLATES.showcase.sections.map((s) => s.key));
+  });
+
+  it('no deja apagar una sección obligatoria ni mezclar secciones de otra plantilla', () => {
+    const services = createAppearanceForTemplate('services');
+    const contactOff = { ...services, sections: services.sections.map((s) => (s.key === 'contact' ? { ...s, enabled: false } : s)) };
+    expect(validateAppearance(contactOff)).toContainEqual({ code: 'required_section_off', field: 'appearance.sections.contact' });
+    expect(validateAppearance({ ...services, sections: DEFAULT_APPEARANCE.sections })).toContainEqual({
+      code: 'sections_mismatch',
+      field: 'appearance.sections',
+    });
+  });
+
+  it('marca el color sin contraste con la ruta que usa el 422 del servidor', () => {
+    const bad = { ...DEFAULT_APPEARANCE, colors: { primary: '#ffeb3b', accent: null } };
+    expect(validateAppearance(bad)).toEqual([{ code: 'primary_contrast', field: 'appearance.colors.primary' }]);
+  });
+});
+
+describe('resolveAppearance (entrada externa)', () => {
+  it('sin bloque o con forma inválida cae a los valores por defecto', () => {
+    expect(resolveAppearance(undefined)).toBe(DEFAULT_APPEARANCE);
+    expect(resolveAppearance({ templateId: 'otra' })).toBe(DEFAULT_APPEARANCE);
+  });
+
+  it('rechaza imágenes con esquemas peligrosos', () => {
+    const hostile = { ...DEFAULT_APPEARANCE, hero: { ...image, url: 'javascript:alert(1)' } };
+    expect(resolveAppearance(hostile)).toBe(DEFAULT_APPEARANCE);
+  });
+
+  it('un color ilegible no llega a pintarse: conserva el resto y vuelve a los colores del sistema', () => {
+    const resolved = resolveAppearance({ ...DEFAULT_APPEARANCE, fontPairId: 'compact', colors: { primary: '#ffeb3b', accent: null } });
+    expect(resolved.colors).toEqual(DEFAULT_APPEARANCE.colors);
+    expect(resolved.fontPairId).toBe('compact');
+  });
+
+  it('acepta una apariencia completa y válida', () => {
+    const valid = { ...createAppearanceForTemplate('showcase'), hero: image, colors: { primary: '#1d4ed8', accent: '#d97706' } };
+    expect(resolveAppearance(valid)).toEqual(valid);
+  });
+});
+
+describe('applyAppearance', () => {
+  it('fija variables y atributos solo en el elemento y los limpia', () => {
+    const element = document.createElement('div');
+    const appearance: StoreAppearance = { ...createAppearanceForTemplate('showcase'), colors: { primary: '#1d4ed8', accent: '#d97706' }, radius: 'lg' };
+    applyAppearance(element, appearance);
+    expect(element.style.getPropertyValue('--primary-color')).toBe('#1d4ed8');
+    expect(element.style.getPropertyValue('--primary-color-contrast')).toBe('#ffffff');
+    expect(element.style.getPropertyValue('--store-accent')).toBe('#d97706');
+    expect(element.style.getPropertyValue('--border-radius')).toBe('0.875rem');
+    expect(element.style.getPropertyValue('--store-font-heading')).toContain('Playfair Display Variable');
+    expect(element.getAttribute(APPEARANCE_ATTRIBUTE.template)).toBe('showcase');
+    expect(document.documentElement.style.getPropertyValue('--primary-color')).toBe('');
+
+    clearAppearance(element);
+    expect(element.style.getPropertyValue('--primary-color')).toBe('');
+    expect(element.hasAttribute(APPEARANCE_ATTRIBUTE.template)).toBe(false);
+  });
+
+  it('sin acento no define variables de acento', () => {
+    expect(Object.keys(appearanceToCssVars(DEFAULT_APPEARANCE))).not.toContain('--store-accent');
+  });
+});
+
+describe('Tema claro forzado en la tienda', () => {
+  beforeEach(() => localStorage.setItem('app_theme_mode', 'dark'));
+  afterEach(() => {
+    localStorage.removeItem('app_theme_mode');
+    document.documentElement.classList.remove('dark');
+    delete document.documentElement.dataset.theme;
+  });
+
+  it('ignora la preferencia guardada y no activa el modo oscuro', () => {
+    render(<ThemeProvider forcedTheme="light"><span /></ThemeProvider>);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('sin forzar respeta la preferencia (el panel conserva su modo oscuro)', () => {
+    render(<ThemeProvider><span /></ThemeProvider>);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+});

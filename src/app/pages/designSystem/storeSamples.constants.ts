@@ -1,6 +1,7 @@
 import type { components } from '@/shared/api';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import type { ProductSummary } from '@/shared/commerce/types';
+import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 
 type StoreConfig = components['schemas']['StoreConfig'];
 
@@ -29,6 +30,7 @@ export const DS_SAMPLE_STORE_CONFIG: StoreConfig = {
   termsUrl: '',
   privacyUrl: '',
   assistant: { enabled: true },
+  appearance: DEFAULT_APPEARANCE,
 };
 
 export const DS_SAMPLE_CATEGORIES = [

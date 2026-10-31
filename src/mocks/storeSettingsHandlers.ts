@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
+import { storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 
 type Schemas = components['schemas'];
@@ -14,6 +15,11 @@ const RUT_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/pn
 const RUT_MAX_BYTES = 512 * 1024;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story'];
+/** Dimensiones simuladas: el servidor real las lee del archivo. */
+const MOCK_IMAGE_SIZE = { width: 1600, height: 900 } as const;
 
 export const computeReadiness = (): StoreSettings['readiness'] => {
   const { legalData, policies, legalReviewedDate } = db.storeSettings;
@@ -73,10 +79,16 @@ export const storeSettingsHandlers = [
     }
     if (body.legalReviewedDate !== null && !ISO_DATE.test(body.legalReviewedDate)) invalid.push('legalReviewedDate');
     if (Object.values(body.policies).some((text) => text.length > 8000)) invalid.push('policies');
+    if (body.appearance) {
+      const parsed = storeAppearanceSchema.safeParse(body.appearance);
+      if (!parsed.success) invalid.push('appearance');
+      else invalid.push(...validateAppearance(parsed.data).map((issue) => issue.field));
+    }
     if (invalid.length > 0) return validationError(invalid);
 
     db.storeSettings = {
       ...db.storeSettings,
+      ...(body.appearance ? { appearance: body.appearance } : {}),
       legalData: body.legalData,
       policies: body.policies,
       pqrChannelUrl: body.pqrChannelUrl,
@@ -107,6 +119,46 @@ export const storeSettingsHandlers = [
       rutFileName: file.name,
       rutFileUrl: `https://cdn.ejemplo.co/rut/${encodeURIComponent(file.name)}`,
     });
+  }),
+
+  http.post('/api/v1/store-settings/appearance/images', async ({ request }) => {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    const kind = form?.get('kind');
+    if (!file || typeof file === 'string' || typeof kind !== 'string' || !IMAGE_KINDS.includes(kind)) {
+      return validationError(['file']);
+    }
+    if (!IMAGE_TYPES.includes(file.type) || file.size === 0 || file.size > IMAGE_MAX_BYTES) {
+      return HttpResponse.json(
+        { code: 'invalid_file', message: 'La imagen debe ser JPG, PNG o WebP de hasta 2 MB', requestId: 'req_422' },
+        { status: 422 },
+      );
+    }
+    return HttpResponse.json({
+      url: `https://cdn.ejemplo.co/tienda/${kind}/${encodeURIComponent(file.name)}`,
+      ...MOCK_IMAGE_SIZE,
+    });
+  }),
+
+  http.post('/api/v1/store-settings/appearance/publish', () => {
+    const issues = validateAppearance(db.storeSettings.appearance);
+    if (issues.length > 0) {
+      return HttpResponse.json(
+        {
+          code: 'appearance_contrast',
+          message: 'La apariencia no cumple los requisitos de contraste o de secciones',
+          requestId: 'req_422',
+          details: { fields: issues.map((issue) => issue.field) },
+        },
+        { status: 422 },
+      );
+    }
+    db.storeSettings = {
+      ...db.storeSettings,
+      publishedAppearance: db.storeSettings.appearance,
+      version: db.storeSettings.version + 1,
+    };
+    return HttpResponse.json(toStoreSettings());
   }),
 
   http.post('/api/v1/store-settings/publish', () => {

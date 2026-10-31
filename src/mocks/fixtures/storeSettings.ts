@@ -1,5 +1,6 @@
 import { MOCK_TENANT_SLUG } from './jugueteria/constants';
 import type { components } from '@/shared/api';
+import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 import { buildLegalDocuments, EXAMPLE_SELLER as BASE_EXAMPLE_SELLER, type LegalDocumentKey } from '@/shared/commerce/legal';
 
 export type StoreSettingsState = Omit<components['schemas']['StoreSettings'], 'readiness' | 'publicUrl'>;
@@ -39,4 +40,6 @@ export const createStoreSettingsFixture = (): StoreSettingsState => ({
   privacyUrl: 'https://ejemplo.com.co/privacidad',
   assistantEnabled: true,
   legalReviewedDate: null,
+  appearance: DEFAULT_APPEARANCE,
+  publishedAppearance: DEFAULT_APPEARANCE,
 });

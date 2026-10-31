@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./shared/storefront-theme/fonts.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

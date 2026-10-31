@@ -1,7 +1,7 @@
 import React from 'react';
 import { QueryProvider } from '@/shared/api';
 import { AppProvider } from './AppContext';
-import { ThemeProvider } from '@/shared/theme';
+import { ThemeProvider, type ResolvedTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 import { AuthProvider, useAuth } from '@/features/auth';
 import { SubscriptionProvider, useSubscription, EntitlementsProvider } from '@/shared/entitlements';
@@ -38,12 +38,19 @@ const EntitlementsBridge: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 };
 
-export const AppProviders: React.FC<{ children: React.ReactNode; restoreSession?: boolean }> = ({ children, restoreSession = true }) => {
+interface AppProvidersProps {
+  children: React.ReactNode;
+  restoreSession?: boolean;
+  /** La tienda pública no tiene modo oscuro: su host fuerza el tema claro. */
+  forcedTheme?: ResolvedTheme;
+}
+
+export const AppProviders: React.FC<AppProvidersProps> = ({ children, restoreSession = true, forcedTheme }) => {
   return (
     <ErrorBoundary>
       <QueryProvider>
         <AppProvider>
-          <ThemeProvider>
+          <ThemeProvider {...(forcedTheme ? { forcedTheme } : {})}>
             <ToastProvider>
               <RealtimeProvider>
                 <RealtimeSyncBridge>

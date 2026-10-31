@@ -656,6 +656,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/appearance/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir una imagen de la apariencia de la tienda (logo, portada o historia)
+         * @description Se llama al guardar la apariencia, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG), máximo
+         *     2 MB. Devuelve la URL y las dimensiones; el cliente las envía en PUT /store-settings con su texto
+         *     alternativo. Archivo inválido: 422 con code invalid_file.
+         */
+        post: operations["uploadStoreAppearanceImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/appearance/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar la apariencia guardada (la tienda pública pasa a usarla)
+         * @description Promueve el borrador `appearance` a `publishedAppearance`. Hasta entonces la tienda pública conserva la
+         *     apariencia publicada. El servidor vuelve a validar el contraste (422 con code appearance_contrast).
+         */
+        post: operations["publishStoreAppearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels": {
         parameters: {
             query?: never;
@@ -1727,6 +1770,8 @@ export interface components {
             updatedAt: string;
         };
         StoreSettings: {
+            appearance: components["schemas"]["StoreAppearance"];
+            publishedAppearance: components["schemas"]["StoreAppearance"];
             /**
              * @example draft
              * @enum {string}
@@ -1811,7 +1856,63 @@ export interface components {
             /** @example https://cdn.ejemplo.co/rut/RUT_2026.pdf */
             rutFileUrl: string;
         };
+        StoreAppearanceImage: {
+            /** @example https://cdn.ejemplo.co/tienda/hero.webp */
+            url: string;
+            /**
+             * @description Texto alternativo obligatorio (la imagen decorativa no se admite en esta fase).
+             * @example Vitrina con chaquetas de cuero
+             */
+            alt: string;
+            width: number;
+            height: number;
+            /** @description Punto focal horizontal para el recorte responsive (0 izquierda, 1 derecha). */
+            focalX: number;
+            focalY: number;
+        };
+        StoreAppearanceUpload: {
+            /** @example https://cdn.ejemplo.co/tienda/hero.webp */
+            url: string;
+            width: number;
+            height: number;
+        };
+        /**
+         * @description Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
+         *     (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
+         *     lista y secciones que la plantilla no admite. Sin CSS libre.
+         */
+        StoreAppearance: {
+            /**
+             * @description essential = catálogo denso; showcase = vitrina visual; services = servicios con agenda.
+             * @enum {string}
+             */
+            templateId: "essential" | "showcase" | "services";
+            colors: {
+                /** @example #1d4ed8 */
+                primary: string;
+                accent: string | null;
+            };
+            /**
+             * @description Par titulares/cuerpo autoalojado. Las familias concretas viven en el front (docs/decisiones.md).
+             * @enum {string}
+             */
+            fontPairId: "system" | "humanist" | "geometric" | "editorial" | "rounded" | "compact";
+            /** @enum {string} */
+            radius: "none" | "sm" | "md" | "lg";
+            /** @enum {string} */
+            density: "compact" | "comfortable";
+            /** @description Secciones del inicio en orden. La plantilla define cuáles existen y cuáles son obligatorias. */
+            sections: {
+                /** @enum {string} */
+                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "contact" | "policies";
+                enabled: boolean;
+            }[];
+            logo: components["schemas"]["StoreAppearanceImage"] | null;
+            hero: components["schemas"]["StoreAppearanceImage"] | null;
+            story: components["schemas"]["StoreAppearanceImage"] | null;
+        };
         StoreSettingsUpdate: {
+            appearance?: components["schemas"]["StoreAppearance"];
             /** @example 3 */
             version: number;
             legalData: components["schemas"]["StoreLegalData"];
@@ -2605,6 +2706,7 @@ export interface components {
             completedAt?: string | null;
         };
         StoreConfig: {
+            appearance: components["schemas"]["StoreAppearance"];
             /** @example Moda & Estilo Colombia */
             businessName: string;
             /** @example COP */
@@ -4532,6 +4634,59 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+        };
+    };
+    uploadStoreAppearanceImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    kind: "logo" | "hero" | "story";
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imagen recibida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceUpload"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    publishStoreAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apariencia publicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     listChannels: {
