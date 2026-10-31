@@ -87,6 +87,19 @@ describe('Component: AssistantChat', () => {
     expect(screen.getByText(/agregaste .* al carrito/i)).toBeInTheDocument();
   });
 
+  it('sends a bookable service to its page to reserve and never offers the cart', async () => {
+    const product = db.products[1];
+    const service = await (await fetch('/api/v1/store/products/taller-manualidades-ninos')).json();
+    server.use(http.get('/api/v1/store/products/:slug', () => HttpResponse.json({ ...product, variants: [], booking: service.booking })));
+    renderChat();
+    await ask('busco torre aros');
+
+    const reserve = await screen.findByRole('link', { name: /reservar/i });
+    expect(reserve).toHaveAttribute('href', expect.stringContaining(product?.slug ?? ''));
+    expect(screen.queryByRole('button', { name: /agregar al carrito/i })).toBeNull();
+    expect(db.carts.size).toBe(0);
+  });
+
   it('shows quick replies that send the option as the next message', async () => {
     renderChat();
     await ask('hola');

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { storePath } from '@/shared/navigation';
-import { Button, Skeleton, TextLink } from '@/shared/ui';
+import { Button, Icon, LinkButton, Skeleton, TextLink } from '@/shared/ui';
 import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { useCart, useProduct } from '@/shared/commerce';
 import { useTranslation } from '@/shared/i18n';
@@ -12,7 +12,8 @@ interface AssistantProductCardProps {
 /**
  * Tarjeta de un producto que el asistente recomienda. Los datos (precio, imagen, disponibilidad)
  * se leen del catálogo real; el asistente solo aporta el id. Agregar al carrito es siempre una
- * acción explícita de la persona.
+ * acción explícita de la persona. Un servicio no se agrega al carrito: se reserva en su ficha, donde la
+ * persona elige el horario y confirma; el asistente nunca reserva por ella.
  */
 export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ productId }) => {
   const { t } = useTranslation();
@@ -29,6 +30,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
 
   // Con varias variantes (talla, color…) la persona debe elegir en la ficha; no se asume una por ella.
   const needsOptions = product.variants.length > 1;
+  const isBookable = Boolean(product.booking);
   const productPath = storePath.product(product.slug);
 
   const handleAdd = async () => {
@@ -56,7 +58,12 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
           </span>
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {!product.isAvailable ? (
+          {isBookable ? (
+            <LinkButton to={productPath} size="sm" variant="primary">
+              <Icon name="CalendarCheck" size={14} />
+              <span>{t('storefront.booking.reserve')}</span>
+            </LinkButton>
+          ) : !product.isAvailable ? (
             <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('storefront.product.outOfStock')}</span>
           ) : needsOptions ? (
             <TextLink to={productPath} standalone className="text-xs">
@@ -67,7 +74,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
               {added ? t('storefront.assistant.added') : t('storefront.product.addToCart')}
             </Button>
           )}
-          {product.isAvailable && !needsOptions && (
+          {product.isAvailable && !needsOptions && !isBookable && (
             <TextLink to={productPath} standalone className="text-xs">
               {t('storefront.assistant.viewProduct')}
             </TextLink>
