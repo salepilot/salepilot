@@ -699,6 +699,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bookings/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener la configuración de la agenda (horarios, cierres y reglas de reserva) */
+        get: operations["getBookingSettings"];
+        /**
+         * Guardar la configuración de la agenda
+         * @description Los intervalos de un día no pueden solaparse y cada uno debe terminar después de empezar. Con reservas futuras
+         *     ya aceptadas, un cambio de horario no las cancela: el servidor responde 409 `bookings_outside_new_hours` con la
+         *     lista en `details.bookingIds` para que la persona las reprograme o las cancele de forma explícita.
+         */
+        put: operations["updateBookingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar los servicios del catálogo con su configuración de reserva */
+        get: operations["listBookableServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/services/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activar o configurar la reserva de un producto del catálogo
+         * @description Activar la reserva exige que el producto esté activo en el catálogo. Con `paymentMode: online` la tienda debe
+         *     tener un método de pago configurado (422 `payment_not_configured`). Desactivar la reserva no cancela las
+         *     reservas ya aceptadas.
+         */
+        put: operations["updateBookableService"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar reservas (agenda) en el panel de administración
+         * @description `from` y `to` son fechas de calendario en America/Bogota e incluyen ambos extremos. La vista de calendario del
+         *     panel es esta misma lista acotada a un rango; no hay otro endpoint.
+         */
+        get: operations["listBookings"];
+        put?: never;
+        /**
+         * Crear una reserva desde el panel (por ejemplo, tras una llamada)
+         * @description El servidor valida el horario con las mismas reglas que la tienda, salvo la antelación mínima, que un asesor
+         *     puede saltarse. Una reserva creada por el panel nace `confirmed`. Horario ocupado: 409 `slot_unavailable`.
+         */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar los profesionales con agenda propia */
+        get: operations["listBookingProfessionals"];
+        put?: never;
+        /**
+         * Crear un profesional con agenda propia
+         * @description Un profesional atiende una sola cita a la vez. Su horario nunca puede salirse del horario del negocio: el
+         *     servidor intersecta el horario propio (o el del negocio si es `null`) con los cierres del negocio y con las
+         *     ausencias del profesional. Qué servicios hace cada uno se define en `BookableService.professionalIds`.
+         */
+        post: operations["createBookingProfessional"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/professionals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar un profesional o desactivarlo
+         * @description Desactivar (`isActive: false`) no cancela sus reservas ya aceptadas: siguen asignadas hasta que se
+         *     reprogramen, pero no se le ofrecen horarios nuevos. Quitar horas o añadir ausencias que dejen reservas fuera
+         *     del horario responde 409 `bookings_outside_new_hours` con `details.bookingIds`.
+         */
+        put: operations["updateBookingProfessional"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/series/{seriesId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar una reserva recurrente desde una ocurrencia en adelante
+         * @description Cancela la ocurrencia `fromBookingId` y todas las siguientes que sigan abiertas; las anteriores no se tocan.
+         *     Cada ocurrencia cancelada libera su cupo. Para cancelar solo una, se usa `PUT /bookings/{id}/status`.
+         */
+        post: operations["cancelBookingSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar la lista de espera de horarios llenos */
+        get: operations["listWaitlistEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/waitlist/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sacar a una persona de la lista de espera
+         * @description Solo se puede pasar a `cancelled`. Ofrecer un cupo, aceptarlo y vencerlo lo hace el servidor. Si la entrada
+         *     estaba `offered`, el cupo ofrecido pasa a la siguiente persona en la lista.
+         */
+        put: operations["updateWaitlistEntryStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener el detalle de una reserva */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar el estado de una reserva (confirmar, cancelar, completar o marcar inasistencia)
+         * @description Transiciones válidas: `pending_confirmation`→`confirmed`|`cancelled`; `pending_payment`→`cancelled` (la
+         *     confirmación por pago la hace solo el servidor); `confirmed`→`completed`|`no_show`|`cancelled`.
+         *     `completed` y `no_show` solo después de la hora de inicio. Cualquier otra: 409 `invalid_transition`. Al
+         *     cancelar o marcar inasistencia el cupo se libera y `reason` se guarda.
+         */
+        put: operations["updateBookingStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprogramar una reserva a otro horario
+         * @description Conserva el número de reserva y el cliente; libera el cupo anterior y toma el nuevo en una sola operación.
+         *     Solo reservas `pending_confirmation`, `pending_payment` o `confirmed`. Horario ocupado: 409 `slot_unavailable`.
+         */
+        post: operations["rescheduleBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels": {
         parameters: {
             query?: never;
@@ -1629,6 +1882,255 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store/services/{slug}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar los horarios disponibles de un servicio
+         * @description La disponibilidad la calcula solo el servidor (horarios, cierres, duración, margen entre citas, cupo y
+         *     antelación); el front y el asistente nunca la deducen. `from` y `to` son fechas en America/Bogota, ambas
+         *     incluidas, con un máximo de 31 días (422 `range_too_large`). Un producto sin reserva activa responde 422
+         *     `service_not_bookable`. Solo es una consulta: no reserva ni retiene el horario.
+         */
+        get: operations["getServiceAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reservar un horario de un servicio
+         * @description La reserva siempre nace de una acción explícita de la persona (botón «Reservar»); el asistente puede proponer
+         *     un horario de la disponibilidad pero nunca crea ni confirma la reserva por su cuenta. El servidor revalida el
+         *     horario: ocupado o fuera de la ventana, 409 `slot_unavailable`. El estado inicial lo decide el servidor:
+         *     `pending_payment` (pago en línea, con `paymentUrl` y retención del cupo por `paymentHoldMinutes`),
+         *     `pending_confirmation` (confirmación manual) o `confirmed`. Con la misma `Idempotency-Key` devuelve la reserva
+         *     ya creada (200) en lugar de duplicarla. `acceptedPrivacy` debe ser `true` (habeas data).
+         */
+        post: operations["createStoreBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/bookings/{id}/access-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Intercambiar el token de acceso a una reserva por una cookie de sesión corta httpOnly */
+        post: operations["createBookingAccessSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta pública del estado de una reserva */
+        get: operations["getStoreBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar una reserva propia dentro del plazo permitido
+         * @description Solo mientras `StoreBooking.canCancel` sea `true`. Fuera de plazo, 409 `cancellation_window_closed` con
+         *     `details.cancelDeadline`; en un estado que no admite cancelar, 409 `invalid_transition`. El servidor libera
+         *     el cupo y decide si procede un reembolso (nunca el front).
+         */
+        post: operations["cancelStoreBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/services/{slug}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cotizar una reserva (total con impuestos y depósito)
+         * @description Devuelve lo que se va a cobrar antes de reservar, sin cargos ocultos: total con impuestos, depósito que se
+         *     paga ahora (si el servicio es de depósito) y saldo que se paga en el lugar. Lo calcula el servidor; el front
+         *     solo lo muestra. Un producto sin reserva activa responde 422 `service_not_bookable`.
+         */
+        get: operations["getServiceBookingQuote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/bookings/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprogramar una reserva propia a otro horario
+         * @description Solo mientras `StoreBooking.canReschedule` sea `true` (estado `pending_confirmation` o `confirmed`, antes de
+         *     `rescheduleDeadline` y sin superar `maxReschedulesPerBooking`). Conserva el número de reserva, el servicio, el
+         *     precio y lo ya pagado; libera el cupo anterior y toma el nuevo en una sola operación. Con confirmación manual
+         *     la reserva vuelve a `pending_confirmation`; con automática sigue `confirmed`. Fuera de plazo, 409
+         *     `reschedule_window_closed` (con `details.rescheduleDeadline`); sin reprogramaciones disponibles, 409
+         *     `reschedule_limit_reached`; horario ocupado, 409 `slot_unavailable`. En una serie solo se mueve esa ocurrencia.
+         */
+        post: operations["rescheduleStoreBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/services/{slug}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar a la lista de espera de un horario lleno
+         * @description Solo para horarios que la disponibilidad marca con `canJoinWaitlist: true`. No reserva ni retiene nada:
+         *     cuando se libera un cupo, el servidor se lo ofrece a la primera persona en la lista por
+         *     `waitlistOfferMinutes` y le avisa por su canal de contacto; si no lo acepta a tiempo pasa a la siguiente. Con
+         *     la misma `Idempotency-Key` devuelve la entrada ya creada (200). Lista de espera desactivada: 422
+         *     `waitlist_disabled`; horario que sí tiene cupo: 409 `slot_available` (debe reservar directamente).
+         */
+        post: operations["joinServiceWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/waitlist/{id}/access-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Intercambiar el token de acceso a una entrada de la lista de espera por una cookie de sesión corta httpOnly */
+        post: operations["createWaitlistAccessSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/waitlist/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta pública del estado de una entrada de la lista de espera */
+        get: operations["getStoreWaitlistEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/waitlist/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar el cupo ofrecido y convertirlo en una reserva
+         * @description Solo con la entrada en `offered` y antes de `offerExpiresAt`. El servidor crea la reserva de forma atómica con
+         *     las mismas reglas de `POST /store/bookings` (estado inicial, pago o depósito) y devuelve el mismo resultado.
+         *     Oferta vencida, 409 `offer_expired`; cupo ya tomado, 409 `slot_unavailable`; otro estado, 409
+         *     `invalid_transition`. Aceptar es una acción explícita de la persona.
+         */
+        post: operations["acceptWaitlistOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/waitlist/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Salir de la lista de espera o rechazar la oferta */
+        post: operations["cancelStoreWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store/assistant/messages": {
         parameters: {
             query?: never;
@@ -2120,11 +2622,12 @@ export interface components {
              * @description `order_event` es un aviso de sistema (`author: system`, `direction: outbound`) que el servidor inserta en la
              *     conversación de origen de un pedido cuando se crea, cambia de estado o cambia su pago. Nunca se envía al
              *     cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
-             *     un respaldo legible para exportaciones y registros.
+             *     un respaldo legible para exportaciones y registros. `booking_event` es el equivalente para reservas
+             *     (agenda): mismo trato, con `bookingEvent` como carga estructurada.
              * @example text
              * @enum {string}
              */
-            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event";
+            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
             mediaUrl?: string | null;
@@ -2136,6 +2639,8 @@ export interface components {
             failureCode?: string | null;
             /** @description Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene. */
             orderEvent?: components["schemas"]["MessageOrderEvent"] | null;
+            /** @description Datos estructurados del aviso. Solo viene cuando `type` es `booking_event`; en los demás mensajes es `null` o no viene. */
+            bookingEvent?: components["schemas"]["MessageBookingEvent"] | null;
             /** @example 2026-10-22T14:30:00Z */
             createdAt: string;
         };
@@ -2175,6 +2680,794 @@ export interface components {
              * @enum {string|null}
              */
             previousPaymentStatus?: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded" | null;
+        };
+        /**
+         * @description `pending_payment` espera el pago en línea y retiene el cupo `paymentHoldMinutes`; vencido pasa a `expired`.
+         *     `pending_confirmation` espera que el negocio confirme (modo manual). `confirmed` ya tiene el cupo asegurado.
+         *     `completed`, `no_show`, `cancelled` y `expired` son finales. Las transiciones las valida el servidor.
+         * @example confirmed
+         * @enum {string}
+         */
+        BookingStatus: "pending_payment" | "pending_confirmation" | "confirmed" | "completed" | "no_show" | "cancelled" | "expired";
+        /**
+         * @description `none`: el servicio no se cobra por la tienda. `online`: se paga todo al reservar con la pasarela alojada (el
+         *     front nunca captura datos de tarjeta). `deposit`: se paga en línea un porcentaje (`depositPercent`) al reservar
+         *     y el saldo en el lugar. `on_site`: se paga todo en el lugar y la tienda lo dice antes de reservar.
+         * @example on_site
+         * @enum {string}
+         */
+        BookingPaymentMode: "none" | "online" | "deposit" | "on_site";
+        /**
+         * @example pay_on_site
+         * @enum {string}
+         */
+        BookingPaymentStatus: "not_required" | "pending" | "deposit_pending" | "deposit_paid" | "paid" | "pay_on_site" | "failed" | "expired" | "partially_refunded" | "refunded";
+        /**
+         * @description Hora local de America/Bogota, HH:mm de 24 horas.
+         * @example 09:00
+         */
+        BookingClockTime: string;
+        BookingInterval: {
+            start: components["schemas"]["BookingClockTime"];
+            end: components["schemas"]["BookingClockTime"];
+        };
+        /** @description Horario de atención de un día de la semana. Sin intervalos, el día está cerrado. */
+        BookingDayHours: {
+            /**
+             * @description Día ISO 8601, 1 lunes a 7 domingo.
+             * @example 1
+             */
+            weekday: number;
+            intervals: components["schemas"]["BookingInterval"][];
+        };
+        /** @description Cierre de uno o más días completos (festivo, vacaciones). Ambas fechas incluidas. */
+        BookingClosureInput: {
+            /**
+             * Format: date
+             * @example 2026-12-24
+             */
+            startDate: string;
+            /**
+             * Format: date
+             * @example 2026-12-25
+             */
+            endDate: string;
+            /** @example Navidad */
+            reason: string | null;
+        };
+        BookingClosure: components["schemas"]["BookingClosureInput"] & {
+            /** @example clo_101 */
+            id: string;
+        };
+        /** @description Reglas de la agenda comunes a la lectura y a la escritura. */
+        BookingRules: {
+            /**
+             * @description Cada cuántos minutos puede empezar una cita.
+             * @example 30
+             * @enum {integer}
+             */
+            slotIntervalMinutes: 5 | 10 | 15 | 20 | 30 | 60;
+            /**
+             * @description Antelación mínima para reservar desde la tienda.
+             * @example 120
+             */
+            leadTimeMinutes: number;
+            /**
+             * @description Hasta cuántos días hacia adelante se puede reservar.
+             * @example 60
+             */
+            horizonDays: number;
+            /**
+             * @description `automatic` confirma al reservar (o al pagar); `manual` deja la reserva en `pending_confirmation`.
+             * @example automatic
+             * @enum {string}
+             */
+            confirmationMode: "automatic" | "manual";
+            /**
+             * @description Horas antes del inicio hasta las que la persona puede cancelar sola. 0 = hasta el inicio.
+             * @example 24
+             */
+            cancellationWindowHours: number;
+            /**
+             * @description Minutos que se retiene el cupo mientras se espera el pago en línea.
+             * @example 15
+             */
+            paymentHoldMinutes: number;
+            /**
+             * @description Horas antes del inicio hasta las que la persona puede reprogramar sola. 0 = hasta el inicio.
+             * @example 24
+             */
+            rescheduleWindowHours: number;
+            /**
+             * @description Cuántas veces puede reprogramar sola una misma reserva. 0 desactiva la reprogramación desde la tienda.
+             * @example 2
+             */
+            maxReschedulesPerBooking: number;
+            /**
+             * @description Permite entrar a la lista de espera de los horarios llenos.
+             * @example true
+             */
+            waitlistEnabled: boolean;
+            /**
+             * @description Minutos que dura una oferta de cupo antes de pasar a la siguiente persona.
+             * @example 60
+             */
+            waitlistOfferMinutes: number;
+            /** @description Siete elementos, uno por día ISO (1 a 7), en orden. */
+            weeklyHours: components["schemas"]["BookingDayHours"][];
+        };
+        BookingSettingsUpdate: components["schemas"]["BookingRules"] & {
+            /**
+             * @description Versión para control de concurrencia; se envía de vuelta al guardar (409 `version_conflict`).
+             * @example 2
+             */
+            version: number;
+            closures: components["schemas"]["BookingClosureInput"][];
+        };
+        BookingSettings: components["schemas"]["BookingRules"] & {
+            /** @example 2 */
+            version: number;
+            /**
+             * @description Zona horaria de la agenda. Es fija (Colombia no tiene horario de verano) y no se edita.
+             * @example America/Bogota
+             * @enum {string}
+             */
+            timezone: "America/Bogota";
+            closures: components["schemas"]["BookingClosure"][];
+        };
+        BookableServiceUpdate: {
+            /** @example true */
+            isEnabled: boolean;
+            /** @example 45 */
+            durationMinutes: number;
+            /**
+             * @description Margen libre después de cada cita antes de la siguiente.
+             * @example 15
+             */
+            bufferMinutes: number;
+            /**
+             * @description Cuántas personas se atienden a la vez en el mismo horario (1 = una cita a la vez). Solo aplica sin profesionales; con profesionales cada uno atiende una cita a la vez.
+             * @example 1
+             */
+            capacityPerSlot: number;
+            /**
+             * @description Máximo de personas en una sola reserva; no puede superar `capacityPerSlot`.
+             * @example 1
+             */
+            maxParticipantsPerBooking: number;
+            paymentMode: components["schemas"]["BookingPaymentMode"];
+            /**
+             * @description Porcentaje del total que se paga en línea al reservar. Obligatorio con `paymentMode: deposit` (422 si falta) y `null` en los demás.
+             * @example null
+             */
+            depositPercent: number | null;
+            /** @description Profesionales que hacen este servicio. Vacío = sin profesionales (se usa `capacityPerSlot`). Con profesionales la persona puede elegir uno o dejar que el servidor asigne. */
+            professionalIds: string[];
+            /**
+             * @description Permite reservar varias citas repetidas (`BookingRecurrence`). No se admite con `paymentMode` `online` o `deposit`.
+             * @example false
+             */
+            allowsRecurrence: boolean;
+        };
+        BookableService: components["schemas"]["BookableServiceUpdate"] & {
+            /** @example prd_301 */
+            productId: string;
+            /** @example Corte de cabello */
+            productName: string;
+            /** @example corte-de-cabello */
+            productSlug: string;
+            /**
+             * @description Precio por persona del catálogo, con impuestos. Mismo formato que `Order.totalCop`; el total lo calcula el servidor.
+             * @example 4500000
+             */
+            priceCop: number;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            updatedAt: string;
+        };
+        /** @description Reserva en el panel. `startsAt`/`endsAt` son instantes con desfase; se muestran en America/Bogota. */
+        Booking: {
+            /** @example bk_7001 */
+            id: string;
+            /** @example RES-000123 */
+            bookingNumber: string;
+            status: components["schemas"]["BookingStatus"];
+            /** @example prd_301 */
+            productId: string;
+            /** @example Corte de cabello */
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:45:00-05:00
+             */
+            endsAt: string;
+            /** @example 1 */
+            participants: number;
+            /** @example con_5001 */
+            contactId: string;
+            /** @example María Paula Torres */
+            contactName: string;
+            /** @example +573001234567 */
+            contactPhone: string;
+            /** @description Nota de la persona al reservar. */
+            notes: string | null;
+            /**
+             * @description `store` (botón Reservar), `assistant` (nació en una conversación, con acción explícita de la persona) o `panel`.
+             * @example store
+             * @enum {string}
+             */
+            source: "store" | "assistant" | "panel";
+            /**
+             * @description Conversación de origen; `null` si llegó directo desde la tienda o el panel.
+             * @example conv_1001
+             */
+            conversationId: string | null;
+            /**
+             * @description Total con impuestos de toda la reserva (precio por persona × participantes).
+             * @example 4500000
+             */
+            totalCop: number;
+            paymentMode: components["schemas"]["BookingPaymentMode"];
+            paymentStatus: components["schemas"]["BookingPaymentStatus"];
+            /**
+             * @description Profesional asignado; `null` en servicios sin profesionales.
+             * @example pro_201
+             */
+            professionalId: string | null;
+            /** @example Camila Rojas */
+            professionalName: string | null;
+            /**
+             * @description Serie recurrente a la que pertenece; `null` si es una reserva suelta.
+             * @example null
+             */
+            seriesId: string | null;
+            /**
+             * @description Posición en la serie (desde 1).
+             * @example null
+             */
+            seriesIndex: number | null;
+            /** @example null */
+            seriesTotal: number | null;
+            /**
+             * @description Cuántas veces se reprogramó (por la persona o por el negocio).
+             * @example 0
+             */
+            rescheduleCount: number;
+            /**
+             * @description Parte que se paga en línea al reservar (0 si no es de depósito ni de pago en línea; con pago en línea es el total).
+             * @example 0
+             */
+            depositCop: number;
+            /**
+             * @description Parte que se paga en el lugar.
+             * @example 4500000
+             */
+            balanceCop: number;
+            /**
+             * @description Lo ya devuelto. El servidor decide si procede un reembolso; el panel solo lo refleja.
+             * @example 0
+             */
+            refundedCop: number;
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            cancelledBy: "customer" | "business" | "system" | null;
+            cancelReason: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            updatedAt: string;
+        };
+        /** @description Reserva creada por el panel. Se identifica a la persona por `contactId` o con `customer` (el servidor crea el contacto). */
+        BookingCreate: {
+            /** @example prd_301 */
+            productId: string;
+            /**
+             * Format: date-time
+             * @description Debe ser uno de los horarios que calcula el servidor.
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /** @example 1 */
+            participants: number;
+            /**
+             * @description Profesional que atiende; `null` deja que el servidor asigne uno libre (o ninguno si el servicio no tiene).
+             * @example null
+             */
+            professionalId?: string | null;
+            recurrence?: components["schemas"]["BookingRecurrence"] | null;
+            /** @example con_5001 */
+            contactId?: string | null;
+            customer?: components["schemas"]["BookingCustomer"] | null;
+            notes?: string | null;
+        };
+        BookingCustomer: {
+            /** @example María Paula Torres */
+            fullName: string;
+            /**
+             * @description Teléfono en formato internacional (+57…).
+             * @example +573001234567
+             */
+            phone: string;
+            /**
+             * Format: email
+             * @example maria@ejemplo.co
+             */
+            email?: string | null;
+        };
+        BookingStatusUpdate: {
+            /**
+             * @example confirmed
+             * @enum {string}
+             */
+            status: "confirmed" | "cancelled" | "completed" | "no_show";
+            /** @description Obligatorio al cancelar (422 si falta). */
+            reason?: string | null;
+        };
+        BookingReschedule: {
+            /**
+             * Format: date-time
+             * @example 2026-11-04T10:00:00-05:00
+             */
+            startsAt: string;
+            /** @description Otro profesional para el nuevo horario. Si no viene, se conserva el actual. */
+            professionalId?: string | null;
+        };
+        StoreSlot: {
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:45:00-05:00
+             */
+            endsAt: string;
+            /**
+             * @description Personas que aún caben en ese horario. 0 = lleno (solo viene con `includeFull`).
+             * @example 1
+             */
+            remainingCapacity: number;
+            /** @description Profesionales libres en ese horario. Vacío en servicios sin profesionales. */
+            professionalIds: string[];
+            /**
+             * @description El horario está lleno y se puede entrar a la lista de espera (`waitlistEnabled`).
+             * @example false
+             */
+            canJoinWaitlist: boolean;
+        };
+        StoreAvailability: {
+            /** @enum {string} */
+            timezone: "America/Bogota";
+            slots: components["schemas"]["StoreSlot"][];
+        };
+        /** @description Reglas de reserva de un servicio que la ficha muestra antes de elegir horario. Solo viene si el servicio tiene la reserva activa. */
+        StoreBookingInfo: {
+            /** @example 45 */
+            durationMinutes: number;
+            /** @example 1 */
+            maxParticipantsPerBooking: number;
+            paymentMode: components["schemas"]["BookingPaymentMode"];
+            /** @enum {string} */
+            confirmationMode: "automatic" | "manual";
+            /** @example 24 */
+            cancellationWindowHours: number;
+            /** @example 24 */
+            rescheduleWindowHours: number;
+            /** @example 2 */
+            maxReschedulesPerBooking: number;
+            /**
+             * @description Porcentaje que se paga en línea cuando `paymentMode` es `deposit`; `null` en los demás.
+             * @example null
+             */
+            depositPercent: number | null;
+            /** @example false */
+            allowsRecurrence: boolean;
+            /** @example true */
+            waitlistEnabled: boolean;
+            /** @description Profesionales activos que hacen el servicio. Vacío = no se elige profesional. */
+            professionals: components["schemas"]["StoreProfessional"][];
+        };
+        StoreBookingCreate: {
+            /** @example prd_301 */
+            productId: string;
+            /**
+             * Format: date-time
+             * @description Uno de los horarios devueltos por la disponibilidad.
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /** @example 1 */
+            participants: number;
+            /** @description Profesional elegido; `null` deja que el servidor asigne uno libre. */
+            professionalId?: string | null;
+            /** @description Repetir la cita; solo si `StoreBookingInfo.allowsRecurrence`. Se crea todo o nada. */
+            recurrence?: components["schemas"]["BookingRecurrence"] | null;
+            customer: components["schemas"]["BookingCustomer"];
+            notes?: string | null;
+            /**
+             * @description Debe ser `true`: la persona acepta la política de tratamiento de datos antes de reservar.
+             * @constant
+             */
+            acceptedPrivacy: true;
+            /**
+             * @description Conversación del asistente de la que viene la persona; el servidor marca la reserva con `source: assistant`.
+             * @example conv_1001
+             */
+            conversationId?: string | null;
+        };
+        /** @description Vista pública de una reserva (solo con la sesión de acceso). Sin datos de otras personas. */
+        StoreBooking: {
+            /** @example bk_7001 */
+            id: string;
+            /** @example RES-000123 */
+            bookingNumber: string;
+            status: components["schemas"]["BookingStatus"];
+            /** @example Corte de cabello */
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:45:00-05:00
+             */
+            endsAt: string;
+            /** @example 1 */
+            participants: number;
+            /** @example 4500000 */
+            totalCop: number;
+            paymentMode: components["schemas"]["BookingPaymentMode"];
+            paymentStatus: components["schemas"]["BookingPaymentStatus"];
+            /** @example Camila Rojas */
+            professionalName: string | null;
+            /**
+             * @description Lo que se paga en línea al reservar.
+             * @example 0
+             */
+            depositCop: number;
+            /**
+             * @description Lo que se paga en el lugar.
+             * @example 4500000
+             */
+            balanceCop: number;
+            /**
+             * @description La calcula el servidor con el estado, el plazo y las reprogramaciones restantes; el front solo la refleja.
+             * @example true
+             */
+            canReschedule: boolean;
+            /**
+             * Format: date-time
+             * @description Último instante para reprogramar sola; `null` si ya no se puede o no aplica.
+             */
+            rescheduleDeadline: string | null;
+            /** @example 2 */
+            reschedulesRemaining: number;
+            /** @example null */
+            seriesId: string | null;
+            /** @example null */
+            seriesIndex: number | null;
+            /** @example null */
+            seriesTotal: number | null;
+            /**
+             * @description La calcula el servidor con el estado y el plazo; el front solo la refleja.
+             * @example true
+             */
+            canCancel: boolean;
+            /**
+             * Format: date-time
+             * @description Último instante para cancelar sola; `null` si ya no se puede o no aplica.
+             * @example 2026-11-02T15:00:00-05:00
+             */
+            cancelDeadline: string | null;
+            notes: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            createdAt: string;
+        };
+        StoreBookingCreated: {
+            booking: components["schemas"]["StoreBooking"];
+            /** @description Serie creada cuando la solicitud traía `recurrence`; `booking` es su primera ocurrencia. `null` en las reservas sueltas. */
+            series: components["schemas"]["StoreBookingSeries"] | null;
+            /**
+             * @description Token opaco para abrir la sesión de consulta (`/access-sessions`); también llega por el canal de contacto de la persona.
+             * @example bat_12345abcde
+             */
+            bookingAccessToken: string;
+            /**
+             * @description Pasarela alojada cuando `paymentMode` es `online`; `null` en los demás casos.
+             * @example https://pasarela.ejemplo.co/pay/bk_7001
+             */
+            paymentUrl: string | null;
+        };
+        BookingProfessionalUpdate: {
+            /** @example Camila Rojas */
+            name: string;
+            /** @example true */
+            isActive: boolean;
+            /** @description Horario propio (siete elementos, uno por día ISO). `null` = usa el horario del negocio. */
+            weeklyHours: components["schemas"]["BookingDayHours"][] | null;
+            /** @description Ausencias del profesional (vacaciones, incapacidad). Ambas fechas incluidas. */
+            closures: components["schemas"]["BookingClosureInput"][];
+        };
+        BookingProfessional: {
+            /** @example pro_201 */
+            id: string;
+            /** @example Camila Rojas */
+            name: string;
+            /** @example true */
+            isActive: boolean;
+            weeklyHours: components["schemas"]["BookingDayHours"][] | null;
+            closures: components["schemas"]["BookingClosure"][];
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            createdAt: string;
+        };
+        /**
+         * @description Repite la reserva en el mismo día de la semana y la misma hora, contando la primera. Se crea todo o nada: si
+         *     alguna ocurrencia no tiene cupo, 409 `series_slot_unavailable` con `details.unavailable` (los inicios sin
+         *     cupo) y no se crea ninguna. Todas deben caer dentro del horizonte de reserva (422
+         *     `recurrence_outside_horizon`). No se admite con servicios de pago en línea o de depósito (422
+         *     `recurrence_requires_on_site_payment`) ni si el servicio no lo permite (422 `recurrence_not_allowed`).
+         */
+        BookingRecurrence: {
+            /**
+             * @example weekly
+             * @enum {string}
+             */
+            frequency: "weekly" | "biweekly";
+            /** @example 4 */
+            occurrences: number;
+        };
+        StoreProfessional: {
+            /** @example pro_201 */
+            id: string;
+            /** @example Camila Rojas */
+            name: string;
+        };
+        StoreBookingSeries: {
+            /** @example ser_901 */
+            id: string;
+            /** @enum {string} */
+            frequency: "weekly" | "biweekly";
+            /** @example 4 */
+            occurrences: number;
+            bookings: components["schemas"]["StoreBooking"][];
+        };
+        /** @description Lo que se cobra por reservar, en la misma unidad que `Order.totalCop`. */
+        StoreQuote: {
+            /** @example 1 */
+            participants: number;
+            /**
+             * @description Total con impuestos de toda la reserva.
+             * @example 4500000
+             */
+            totalCop: number;
+            /** @example 718487 */
+            taxAmountCop: number;
+            /**
+             * @description Lo que se paga en línea al reservar. 0 si el servicio no es de depósito ni de pago en línea; con pago en línea es el total.
+             * @example 0
+             */
+            depositCop: number;
+            /**
+             * @description Lo que se paga en el lugar. 0 si todo se paga en línea.
+             * @example 4500000
+             */
+            balanceCop: number;
+        };
+        /**
+         * @description `waiting` espera un cupo. `offered` ya se le ofreció uno hasta `offerExpiresAt`. `booked` aceptó y tiene
+         *     reserva. `expired` no respondió a tiempo. `cancelled` salió de la lista o la sacó el negocio.
+         * @example waiting
+         * @enum {string}
+         */
+        WaitlistStatus: "waiting" | "offered" | "booked" | "expired" | "cancelled";
+        WaitlistEntry: {
+            /** @example wl_801 */
+            id: string;
+            status: components["schemas"]["WaitlistStatus"];
+            /** @example prd_301 */
+            productId: string;
+            /** @example Corte de cabello */
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:45:00-05:00
+             */
+            endsAt: string;
+            /** @example 1 */
+            participants: number;
+            /**
+             * @description Profesional pedido; `null` si le da igual.
+             * @example null
+             */
+            professionalId: string | null;
+            professionalName: string | null;
+            /** @example con_5001 */
+            contactId: string;
+            /** @example María Paula Torres */
+            contactName: string;
+            /** @example +573001234567 */
+            contactPhone: string;
+            /**
+             * @description Lugar en la fila para ese horario; `null` si ya no espera.
+             * @example 2
+             */
+            position: number | null;
+            /** Format: date-time */
+            offerExpiresAt: string | null;
+            /**
+             * @description Reserva creada al aceptar la oferta.
+             * @example null
+             */
+            bookingId: string | null;
+            /** @example null */
+            conversationId: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:00:00Z
+             */
+            updatedAt: string;
+        };
+        StoreWaitlistJoin: {
+            /**
+             * Format: date-time
+             * @description Inicio de un horario lleno que devolvió la disponibilidad.
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /** @example 1 */
+            participants: number;
+            /** @description Profesional preferido; `null` si le da igual. */
+            professionalId?: string | null;
+            customer: components["schemas"]["BookingCustomer"];
+            /**
+             * @description Debe ser `true`: la persona acepta la política de tratamiento de datos y que le avisen por su canal de contacto.
+             * @constant
+             */
+            acceptedPrivacy: true;
+            /** @example conv_1001 */
+            conversationId?: string | null;
+        };
+        /** @description Vista pública de una entrada de la lista de espera (solo con la sesión de acceso). */
+        StoreWaitlistEntry: {
+            /** @example wl_801 */
+            id: string;
+            status: components["schemas"]["WaitlistStatus"];
+            /** @example Corte de cabello */
+            serviceName: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @example 1 */
+            participants: number;
+            professionalName: string | null;
+            /** @example 2 */
+            position: number | null;
+            /** Format: date-time */
+            offerExpiresAt: string | null;
+            bookingId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StoreWaitlistJoined: {
+            entry: components["schemas"]["StoreWaitlistEntry"];
+            /**
+             * @description Token opaco para abrir la sesión de consulta (`/access-sessions`); también llega por el canal de contacto de la persona.
+             * @example wat_12345abcde
+             */
+            waitlistAccessToken: string;
+        };
+        /**
+         * @description Carga del evento `waitlist.updated` del canal `GET /events`. Sirve para refrescar la lista de espera de la
+         *     agenda; no contiene datos personales del cliente.
+         */
+        PanelWaitlistEvent: {
+            /** @example wl_801 */
+            waitlistId: string;
+            /** @example con_5001 */
+            contactId: string;
+            /** @example null */
+            conversationId: string | null;
+            status: components["schemas"]["WaitlistStatus"];
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:05:00Z
+             */
+            occurredAt: string;
+        };
+        /**
+         * @description Carga de los eventos `booking.created` y `booking.updated` del canal `GET /events`. Sirve para refrescar la
+         *     agenda, el detalle y el chat sin recargar; no contiene datos personales del cliente.
+         */
+        PanelBookingEvent: {
+            /** @example bk_7001 */
+            bookingId: string;
+            /** @example RES-000123 */
+            bookingNumber: string;
+            /** @example con_5001 */
+            contactId: string;
+            /** @example conv_1001 */
+            conversationId: string | null;
+            /**
+             * @example status_changed
+             * @enum {string}
+             */
+            kind: "created" | "status_changed" | "rescheduled" | "payment_changed";
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-10-30T15:05:00Z
+             */
+            occurredAt: string;
+        };
+        /**
+         * @description Qué pasó con una reserva, tal como lo calcula el servidor. El asistente no confirma reservas: este aviso solo
+         *     refleja el estado real y se emite únicamente para reservas con `Booking.conversationId` igual a la conversación.
+         */
+        MessageBookingEvent: {
+            /** @example bk_7001 */
+            bookingId: string;
+            /** @example RES-000123 */
+            bookingNumber: string;
+            /**
+             * @example created
+             * @enum {string}
+             */
+            kind: "created" | "status_changed" | "rescheduled" | "payment_changed";
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * @description Estado anterior; `null` cuando `kind` es `created`.
+             * @enum {string|null}
+             */
+            previousStatus?: "pending_payment" | "pending_confirmation" | "confirmed" | "completed" | "no_show" | "cancelled" | "expired" | null;
+            /** @example Corte de cabello */
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
         };
         /**
          * @description Carga de los eventos `order.created` y `order.status_changed` del canal `GET /events`. Sirve para refrescar las
@@ -2779,6 +4072,11 @@ export interface components {
             children?: components["schemas"]["StoreCategory"][];
         };
         StoreProductSummary: {
+            /**
+             * @description El producto es un servicio con la reserva activa; la tarjeta ofrece «Reservar» en lugar de «Agregar». Si no viene, es `false`.
+             * @example false
+             */
+            isBookable?: boolean;
             /** @example prd_101 */
             id: string;
             /** @example Chaqueta de Cuero Clasica */
@@ -2795,6 +4093,8 @@ export interface components {
             imageUrl: string;
         };
         StoreProductDetail: {
+            /** @description Reglas de reserva del servicio. `null` o ausente si el producto no se reserva; la disponibilidad se pide aparte (`getServiceAvailability`). */
+            booking?: components["schemas"]["StoreBookingInfo"] | null;
             /** @example prd_101 */
             id: string;
             /** @example Chaqueta de Cuero Clasica Negra */
@@ -4706,6 +6006,460 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    getBookingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuración vigente de la agenda */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSettings"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateBookingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Configuración guardada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSettings"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listBookableServices: {
+        parameters: {
+            query?: {
+                /** @description Solo los servicios con la reserva activada (`true`) o desactivada (`false`). */
+                isEnabled?: boolean;
+                q?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de servicios reservables */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BookableService"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateBookableService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookableServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Configuración guardada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookableService"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listBookings: {
+        parameters: {
+            query?: {
+                /** @description Uno o varios estados. */
+                status?: components["schemas"]["BookingStatus"][];
+                from?: string;
+                to?: string;
+                productId?: string;
+                professionalId?: string;
+                /** @description Solo las reservas de ese contacto (forma exacta; `q` por nombre puede mezclar homónimos). */
+                contactId?: string;
+                /** @description Número de reserva o nombre y teléfono del contacto. */
+                q?: string;
+                sort?: "startsAt_asc" | "startsAt_desc" | "createdAt_desc";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de reservas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Reserva creada (o la ya creada con la misma clave de idempotencia) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listBookingProfessionals: {
+        parameters: {
+            query?: {
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profesionales del negocio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BookingProfessional"][];
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    createBookingProfessional: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingProfessionalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Profesional creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingProfessional"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    updateBookingProfessional: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingProfessionalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Profesional guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingProfessional"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cancelBookingSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example bk_7001 */
+                    fromBookingId: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ocurrencias canceladas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Booking"][];
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listWaitlistEntries: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["WaitlistStatus"][];
+                productId?: string;
+                from?: string;
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de personas en espera */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WaitlistEntry"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateWaitlistEntryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "cancelled";
+                };
+            };
+        };
+        responses: {
+            /** @description Entrada actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detalle de la reserva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateBookingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingStatusUpdate"];
+            };
+        };
+        responses: {
+            /** @description Reserva actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    rescheduleBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingReschedule"];
+            };
+        };
+        responses: {
+            /** @description Reserva reprogramada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     listChannels: {
         parameters: {
             query?: {
@@ -6543,6 +8297,393 @@ export interface operations {
             404: components["responses"]["StoreUnavailableError"];
         };
     };
+    getServiceAvailability: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Personas que asistirán; solo se devuelven los horarios con cupo para todas. */
+                participants?: number;
+                /** @description Solo los horarios de ese profesional. Sin él, los horarios de cualquiera. */
+                professionalId?: string;
+                /** @description Incluye también los horarios llenos (con `remainingCapacity: 0`) para ofrecer la lista de espera. */
+                includeFull?: boolean;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Horarios con cupo, en orden cronológico */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAvailability"];
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createStoreBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreBookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Reserva ya creada con esa clave de idempotencia */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBookingCreated"];
+                };
+            };
+            /** @description Reserva creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBookingCreated"];
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+            /** @description Horario ya no disponible (`slot_unavailable`) o sin cupo para todas las personas (`not_enough_capacity`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
+        };
+    };
+    createBookingAccessSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example bat_12345abcde */
+                    bookingAccessToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión concedida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Sesión de consulta de reserva autorizada. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    getStoreBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detalle público de la reserva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBooking"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    cancelStoreBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                    /**
+                     * @description En una serie recurrente, `single` cancela solo esta ocurrencia y `this_and_future` esta y las siguientes. Se ignora en reservas sueltas.
+                     * @default single
+                     * @enum {string}
+                     */
+                    scope?: "single" | "this_and_future";
+                };
+            };
+        };
+        responses: {
+            /** @description Reserva cancelada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBooking"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    getServiceBookingQuote: {
+        parameters: {
+            query?: {
+                participants?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cotización vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreQuote"];
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    rescheduleStoreBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingReschedule"];
+            };
+        };
+        responses: {
+            /** @description Reserva reprogramada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBooking"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    joinServiceWaitlist: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreWaitlistJoin"];
+            };
+        };
+        responses: {
+            /** @description Entrada ya creada con esa clave de idempotencia */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreWaitlistJoined"];
+                };
+            };
+            /** @description Entrada creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreWaitlistJoined"];
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createWaitlistAccessSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example wat_12345abcde */
+                    waitlistAccessToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión concedida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Sesión de consulta de la lista de espera autorizada. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    getStoreWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado de la entrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreWaitlistEntry"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    acceptWaitlistOffer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reserva ya creada con esa clave de idempotencia */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBookingCreated"];
+                };
+            };
+            /** @description Reserva creada desde la oferta */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBookingCreated"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    cancelStoreWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entrada cancelada; si estaba ofrecida, el cupo pasa a la siguiente persona */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreWaitlistEntry"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["StoreUnavailableError"];
+            409: components["responses"]["409Error"];
+        };
+    };
     sendAssistantMessage: {
         parameters: {
             query?: never;
@@ -6646,7 +8787,15 @@ export interface operations {
         responses: {
             /**
              * @description Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created,
-             *     order.status_changed, payment.confirmed, subscription.updated).
+             *     order.status_changed, booking.created, booking.updated, waitlist.updated, payment.confirmed,
+             *     subscription.updated).
+             *
+             *     `waitlist.updated` lleva en `data` un JSON con el esquema `PanelWaitlistEvent`. La lista de espera no crea
+             *     mensajes en el chat.
+             *
+             *     `booking.created` y `booking.updated` llevan en `data` un JSON con el esquema `PanelBookingEvent`. Cuando la
+             *     reserva tiene `conversationId`, el servidor además crea un mensaje `type: booking_event` en esa conversación y
+             *     emite `message.created` para él, igual que con los pedidos.
              *
              *     `order.created` y `order.status_changed` llevan en `data` un JSON con el esquema `PanelOrderEvent`. Cuando el
              *     pedido tiene `conversationId`, el servidor además crea un mensaje `type: order_event` en esa conversación y

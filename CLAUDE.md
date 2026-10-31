@@ -137,6 +137,10 @@ Estructura tus auditorías de la siguiente manera:
   fase futura se muestra. Se detecta con `isDevelopmentMode` (shared/config/env), nunca con el reloj ni
   con datos del usuario. Esto es solo visibilidad: no cambia permisos ni acceso, que decide el servidor.
 - Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
-- Verificación: npm run typecheck && npm run lint && npm test (mostrar solo errores). Se usa Node con npm (npx para binarios); NO se usa pnpm.
+- Verificación: npm run typecheck && npm run lint (mostrar solo errores) y, de las pruebas, solo las que cubren lo
+  que se cambió (`npx vitest run <archivos>`). NO se corre la suite completa (`npm test`) salvo que sea
+  estrictamente necesario (por ejemplo, un cambio transversal que toca muchos módulos o un cierre de fase) y
+  siempre explicando por qué es necesaria y pidiendo autorización antes de ejecutarla. Se usa Node con npm (npx
+  para binarios); NO se usa pnpm.
 - Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.

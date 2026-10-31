@@ -1570,6 +1570,643 @@ paths:
           $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
+  # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica
+  # El servidor es la fuente de verdad: calcula la disponibilidad, valida cada horario y decide el estado de la
+  # reserva. Todas las operaciones responden 402 `feature_not_in_plan` si el plan no incluye reservas.
+  # ---------------------------------------------------------------------------
+  /bookings/settings:
+    get:
+      summary: Obtener la configuración de la agenda (horarios, cierres y reglas de reserva)
+      operationId: getBookingSettings
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Configuración vigente de la agenda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingSettings'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    put:
+      summary: Guardar la configuración de la agenda
+      description: |
+        Los intervalos de un día no pueden solaparse y cada uno debe terminar después de empezar. Con reservas futuras
+        ya aceptadas, un cambio de horario no las cancela: el servidor responde 409 `bookings_outside_new_hours` con la
+        lista en `details.bookingIds` para que la persona las reprograme o las cancele de forma explícita.
+      operationId: updateBookingSettings
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingSettingsUpdate'
+      responses:
+        '200':
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingSettings'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/services:
+    get:
+      summary: Listar los servicios del catálogo con su configuración de reserva
+      operationId: listBookableServices
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: isEnabled
+          in: query
+          required: false
+          description: Solo los servicios con la reserva activada (`true`) o desactivada (`false`).
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: corte
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de servicios reservables
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BookableService'
+                  nextCursor:
+                    type: [string, "null"]
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /bookings/services/{productId}:
+    put:
+      summary: Activar o configurar la reserva de un producto del catálogo
+      description: |
+        Activar la reserva exige que el producto esté activo en el catálogo. Con `paymentMode: online` la tienda debe
+        tener un método de pago configurado (422 `payment_not_configured`). Desactivar la reserva no cancela las
+        reservas ya aceptadas.
+      operationId: updateBookableService
+      x-roles: [owner, admin]
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: prd_301
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookableServiceUpdate'
+      responses:
+        '200':
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookableService'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings:
+    get:
+      summary: Listar reservas (agenda) en el panel de administración
+      description: |
+        `from` y `to` son fechas de calendario en America/Bogota e incluyen ambos extremos. La vista de calendario del
+        panel es esta misma lista acotada a un rango; no hay otro endpoint.
+      operationId: listBookings
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Uno o varios estados.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/BookingStatus'
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: "2026-11-30"
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+            example: prd_301
+        - name: professionalId
+          in: query
+          required: false
+          schema:
+            type: string
+            example: pro_201
+        - name: contactId
+          in: query
+          required: false
+          description: Solo las reservas de ese contacto (forma exacta; `q` por nombre puede mezclar homónimos).
+          schema:
+            type: string
+            example: con_5001
+        - name: q
+          in: query
+          required: false
+          description: Número de reserva o nombre y teléfono del contacto.
+          schema:
+            type: string
+            example: RES-000123
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [startsAt_asc, startsAt_desc, createdAt_desc]
+            default: startsAt_asc
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de reservas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+                  nextCursor:
+                    type: [string, "null"]
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    post:
+      summary: Crear una reserva desde el panel (por ejemplo, tras una llamada)
+      description: |
+        El servidor valida el horario con las mismas reglas que la tienda, salvo la antelación mínima, que un asesor
+        puede saltarse. Una reserva creada por el panel nace `confirmed`. Horario ocupado: 409 `slot_unavailable`.
+      operationId: createBooking
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_bk_5544
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+      responses:
+        '201':
+          description: Reserva creada (o la ya creada con la misma clave de idempotencia)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/professionals:
+    get:
+      summary: Listar los profesionales con agenda propia
+      operationId: listBookingProfessionals
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Profesionales del negocio
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BookingProfessional'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    post:
+      summary: Crear un profesional con agenda propia
+      description: |
+        Un profesional atiende una sola cita a la vez. Su horario nunca puede salirse del horario del negocio: el
+        servidor intersecta el horario propio (o el del negocio si es `null`) con los cierres del negocio y con las
+        ausencias del profesional. Qué servicios hace cada uno se define en `BookableService.professionalIds`.
+      operationId: createBookingProfessional
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingProfessionalUpdate'
+      responses:
+        '201':
+          description: Profesional creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingProfessional'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/professionals/{id}:
+    put:
+      summary: Editar un profesional o desactivarlo
+      description: |
+        Desactivar (`isActive: false`) no cancela sus reservas ya aceptadas: siguen asignadas hasta que se
+        reprogramen, pero no se le ofrecen horarios nuevos. Quitar horas o añadir ausencias que dejen reservas fuera
+        del horario responde 409 `bookings_outside_new_hours` con `details.bookingIds`.
+      operationId: updateBookingProfessional
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: pro_201
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingProfessionalUpdate'
+      responses:
+        '200':
+          description: Profesional guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingProfessional'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/series/{seriesId}/cancel:
+    post:
+      summary: Cancelar una reserva recurrente desde una ocurrencia en adelante
+      description: |
+        Cancela la ocurrencia `fromBookingId` y todas las siguientes que sigan abiertas; las anteriores no se tocan.
+        Cada ocurrencia cancelada libera su cupo. Para cancelar solo una, se usa `PUT /bookings/{id}/status`.
+      operationId: cancelBookingSeries
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: seriesId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ser_901
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromBookingId, reason]
+              properties:
+                fromBookingId:
+                  type: string
+                  example: bk_7001
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: Ocurrencias canceladas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/waitlist:
+    get:
+      summary: Listar la lista de espera de horarios llenos
+      operationId: listWaitlistEntries
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/WaitlistStatus'
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+            example: prd_301
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de personas en espera
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WaitlistEntry'
+                  nextCursor:
+                    type: [string, "null"]
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /bookings/waitlist/{id}/status:
+    put:
+      summary: Sacar a una persona de la lista de espera
+      description: |
+        Solo se puede pasar a `cancelled`. Ofrecer un cupo, aceptarlo y vencerlo lo hace el servidor. Si la entrada
+        estaba `offered`, el cupo ofrecido pasa a la siguiente persona en la lista.
+      operationId: updateWaitlistEntryStatus
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: wl_801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [cancelled]
+      responses:
+        '200':
+          description: Entrada actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistEntry'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /bookings/{id}:
+    get:
+      summary: Obtener el detalle de una reserva
+      operationId: getBooking
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      responses:
+        '200':
+          description: Detalle de la reserva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /bookings/{id}/status:
+    put:
+      summary: Cambiar el estado de una reserva (confirmar, cancelar, completar o marcar inasistencia)
+      description: |
+        Transiciones válidas: `pending_confirmation`→`confirmed`|`cancelled`; `pending_payment`→`cancelled` (la
+        confirmación por pago la hace solo el servidor); `confirmed`→`completed`|`no_show`|`cancelled`.
+        `completed` y `no_show` solo después de la hora de inicio. Cualquier otra: 409 `invalid_transition`. Al
+        cancelar o marcar inasistencia el cupo se libera y `reason` se guarda.
+      operationId: updateBookingStatus
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingStatusUpdate'
+      responses:
+        '200':
+          description: Reserva actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bookings/{id}/reschedule:
+    post:
+      summary: Reprogramar una reserva a otro horario
+      description: |
+        Conserva el número de reserva y el cliente; libera el cupo anterior y toma el nuevo en una sola operación.
+        Solo reservas `pending_confirmation`, `pending_payment` o `confirmed`. Horario ocupado: 409 `slot_unavailable`.
+      operationId: rescheduleBooking
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingReschedule'
+      responses:
+        '200':
+          description: Reserva reprogramada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  # ---------------------------------------------------------------------------
   # CANALES E INTEGRACIONES
   # ---------------------------------------------------------------------------
   /channels:
@@ -3578,6 +4215,497 @@ paths:
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
+  # RESERVAS DESDE LA TIENDA (PROPUESTA 0.3.0, pendiente de aprobación)
+  /store/services/{slug}/availability:
+    get:
+      summary: Consultar los horarios disponibles de un servicio
+      description: |
+        La disponibilidad la calcula solo el servidor (horarios, cierres, duración, margen entre citas, cupo y
+        antelación); el front y el asistente nunca la deducen. `from` y `to` son fechas en America/Bogota, ambas
+        incluidas, con un máximo de 31 días (422 `range_too_large`). Un producto sin reserva activa responde 422
+        `service_not_bookable`. Solo es una consulta: no reserva ni retiene el horario.
+      operationId: getServiceAvailability
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            example: corte-de-cabello
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-11-03"
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-11-09"
+        - name: participants
+          in: query
+          required: false
+          description: Personas que asistirán; solo se devuelven los horarios con cupo para todas.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: professionalId
+          in: query
+          required: false
+          description: Solo los horarios de ese profesional. Sin él, los horarios de cualquiera.
+          schema:
+            type: string
+            example: pro_201
+        - name: includeFull
+          in: query
+          required: false
+          description: 'Incluye también los horarios llenos (con `remainingCapacity: 0`) para ofrecer la lista de espera.'
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Horarios con cupo, en orden cronológico
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAvailability'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store/bookings:
+    post:
+      summary: Reservar un horario de un servicio
+      description: |
+        La reserva siempre nace de una acción explícita de la persona (botón «Reservar»); el asistente puede proponer
+        un horario de la disponibilidad pero nunca crea ni confirma la reserva por su cuenta. El servidor revalida el
+        horario: ocupado o fuera de la ventana, 409 `slot_unavailable`. El estado inicial lo decide el servidor:
+        `pending_payment` (pago en línea, con `paymentUrl` y retención del cupo por `paymentHoldMinutes`),
+        `pending_confirmation` (confirmación manual) o `confirmed`. Con la misma `Idempotency-Key` devuelve la reserva
+        ya creada (200) en lugar de duplicarla. `acceptedPrivacy` debe ser `true` (habeas data).
+      operationId: createStoreBooking
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_bk_1122
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreBookingCreate'
+      responses:
+        '201':
+          description: Reserva creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBookingCreated'
+        '200':
+          description: Reserva ya creada con esa clave de idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBookingCreated'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          description: Horario ya no disponible (`slot_unavailable`) o sin cupo para todas las personas (`not_enough_capacity`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store/bookings/{id}/access-sessions:
+    post:
+      summary: Intercambiar el token de acceso a una reserva por una cookie de sesión corta httpOnly
+      operationId: createBookingAccessSession
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bookingAccessToken]
+              properties:
+                bookingAccessToken:
+                  type: string
+                  example: bat_12345abcde
+      responses:
+        '200':
+          description: Sesión concedida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Sesión de consulta de reserva autorizada.
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+
+  /store/bookings/{id}:
+    get:
+      summary: Consulta pública del estado de una reserva
+      operationId: getStoreBooking
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      responses:
+        '200':
+          description: Detalle público de la reserva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBooking'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+
+  /store/bookings/{id}/cancel:
+    post:
+      summary: Cancelar una reserva propia dentro del plazo permitido
+      description: |
+        Solo mientras `StoreBooking.canCancel` sea `true`. Fuera de plazo, 409 `cancellation_window_closed` con
+        `details.cancelDeadline`; en un estado que no admite cancelar, 409 `invalid_transition`. El servidor libera
+        el cupo y decide si procede un reembolso (nunca el front).
+      operationId: cancelStoreBooking
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: [string, "null"]
+                  maxLength: 300
+                scope:
+                  type: string
+                  description: En una serie recurrente, `single` cancela solo esta ocurrencia y `this_and_future` esta y las siguientes. Se ignora en reservas sueltas.
+                  enum: [single, this_and_future]
+                  default: single
+      responses:
+        '200':
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBooking'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /store/services/{slug}/quote:
+    get:
+      summary: Cotizar una reserva (total con impuestos y depósito)
+      description: |
+        Devuelve lo que se va a cobrar antes de reservar, sin cargos ocultos: total con impuestos, depósito que se
+        paga ahora (si el servicio es de depósito) y saldo que se paga en el lugar. Lo calcula el servidor; el front
+        solo lo muestra. Un producto sin reserva activa responde 422 `service_not_bookable`.
+      operationId: getServiceBookingQuote
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            example: corte-de-cabello
+        - name: participants
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Cotización vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreQuote'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store/bookings/{id}/reschedule:
+    post:
+      summary: Reprogramar una reserva propia a otro horario
+      description: |
+        Solo mientras `StoreBooking.canReschedule` sea `true` (estado `pending_confirmation` o `confirmed`, antes de
+        `rescheduleDeadline` y sin superar `maxReschedulesPerBooking`). Conserva el número de reserva, el servicio, el
+        precio y lo ya pagado; libera el cupo anterior y toma el nuevo en una sola operación. Con confirmación manual
+        la reserva vuelve a `pending_confirmation`; con automática sigue `confirmed`. Fuera de plazo, 409
+        `reschedule_window_closed` (con `details.rescheduleDeadline`); sin reprogramaciones disponibles, 409
+        `reschedule_limit_reached`; horario ocupado, 409 `slot_unavailable`. En una serie solo se mueve esa ocurrencia.
+      operationId: rescheduleStoreBooking
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: bk_7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingReschedule'
+      responses:
+        '200':
+          description: Reserva reprogramada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBooking'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store/services/{slug}/waitlist:
+    post:
+      summary: Entrar a la lista de espera de un horario lleno
+      description: |
+        Solo para horarios que la disponibilidad marca con `canJoinWaitlist: true`. No reserva ni retiene nada:
+        cuando se libera un cupo, el servidor se lo ofrece a la primera persona en la lista por
+        `waitlistOfferMinutes` y le avisa por su canal de contacto; si no lo acepta a tiempo pasa a la siguiente. Con
+        la misma `Idempotency-Key` devuelve la entrada ya creada (200). Lista de espera desactivada: 422
+        `waitlist_disabled`; horario que sí tiene cupo: 409 `slot_available` (debe reservar directamente).
+      operationId: joinServiceWaitlist
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            example: corte-de-cabello
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_wl_3344
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreWaitlistJoin'
+      responses:
+        '201':
+          description: Entrada creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWaitlistJoined'
+        '200':
+          description: Entrada ya creada con esa clave de idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWaitlistJoined'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store/waitlist/{id}/access-sessions:
+    post:
+      summary: Intercambiar el token de acceso a una entrada de la lista de espera por una cookie de sesión corta httpOnly
+      operationId: createWaitlistAccessSession
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: wl_801
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [waitlistAccessToken]
+              properties:
+                waitlistAccessToken:
+                  type: string
+                  example: wat_12345abcde
+      responses:
+        '200':
+          description: Sesión concedida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Sesión de consulta de la lista de espera autorizada.
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+
+  /store/waitlist/{id}:
+    get:
+      summary: Consulta pública del estado de una entrada de la lista de espera
+      operationId: getStoreWaitlistEntry
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: wl_801
+      responses:
+        '200':
+          description: Estado de la entrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWaitlistEntry'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+
+  /store/waitlist/{id}/accept:
+    post:
+      summary: Aceptar el cupo ofrecido y convertirlo en una reserva
+      description: |
+        Solo con la entrada en `offered` y antes de `offerExpiresAt`. El servidor crea la reserva de forma atómica con
+        las mismas reglas de `POST /store/bookings` (estado inicial, pago o depósito) y devuelve el mismo resultado.
+        Oferta vencida, 409 `offer_expired`; cupo ya tomado, 409 `slot_unavailable`; otro estado, 409
+        `invalid_transition`. Aceptar es una acción explícita de la persona.
+      operationId: acceptWaitlistOffer
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: wl_801
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            example: idem_key_wl_4455
+      responses:
+        '201':
+          description: Reserva creada desde la oferta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBookingCreated'
+        '200':
+          description: Reserva ya creada con esa clave de idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBookingCreated'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /store/waitlist/{id}/cancel:
+    post:
+      summary: Salir de la lista de espera o rechazar la oferta
+      operationId: cancelStoreWaitlistEntry
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: wl_801
+      responses:
+        '200':
+          description: Entrada cancelada; si estaba ofrecida, el cupo pasa a la siguiente persona
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWaitlistEntry'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+        '409':
+          $ref: '#/components/responses/409Error'
+
   # ASISTENTE DE VENTAS
   /store/assistant/messages:
     post:
@@ -3692,7 +4820,15 @@ paths:
         '200':
           description: |
             Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created,
-            order.status_changed, payment.confirmed, subscription.updated).
+            order.status_changed, booking.created, booking.updated, waitlist.updated, payment.confirmed,
+            subscription.updated).
+
+            `waitlist.updated` lleva en `data` un JSON con el esquema `PanelWaitlistEvent`. La lista de espera no crea
+            mensajes en el chat.
+
+            `booking.created` y `booking.updated` llevan en `data` un JSON con el esquema `PanelBookingEvent`. Cuando la
+            reserva tiene `conversationId`, el servidor además crea un mensaje `type: booking_event` en esa conversación y
+            emite `message.created` para él, igual que con los pedidos.
 
             `order.created` y `order.status_changed` llevan en `data` un JSON con el esquema `PanelOrderEvent`. Cuando el
             pedido tiene `conversationId`, el servidor además crea un mensaje `type: order_event` en esa conversación y
@@ -4446,8 +5582,9 @@ components:
             `order_event` es un aviso de sistema (`author: system`, `direction: outbound`) que el servidor inserta en la
             conversación de origen de un pedido cuando se crea, cambia de estado o cambia su pago. Nunca se envía al
             cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
-            un respaldo legible para exportaciones y registros.
-          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template, order_event]
+            un respaldo legible para exportaciones y registros. `booking_event` es el equivalente para reservas
+            (agenda): mismo trato, con `bookingEvent` como carga estructurada.
+          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template, order_event, booking_event]
           example: text
         content:
           type: string
@@ -4464,6 +5601,11 @@ components:
           description: Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene.
           oneOf:
             - $ref: '#/components/schemas/MessageOrderEvent'
+            - type: "null"
+        bookingEvent:
+          description: Datos estructurados del aviso. Solo viene cuando `type` es `booking_event`; en los demás mensajes es `null` o no viene.
+          oneOf:
+            - $ref: '#/components/schemas/MessageBookingEvent'
             - type: "null"
         createdAt:
           type: string
@@ -4504,6 +5646,1046 @@ components:
           description: Pago anterior; `null` cuando `kind` es `created`.
           enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded, null]
           example: pending
+
+    # --- AGENDA Y RESERVAS (PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica) ---
+    BookingStatus:
+      type: string
+      description: |
+        `pending_payment` espera el pago en línea y retiene el cupo `paymentHoldMinutes`; vencido pasa a `expired`.
+        `pending_confirmation` espera que el negocio confirme (modo manual). `confirmed` ya tiene el cupo asegurado.
+        `completed`, `no_show`, `cancelled` y `expired` son finales. Las transiciones las valida el servidor.
+      enum: [pending_payment, pending_confirmation, confirmed, completed, no_show, cancelled, expired]
+      example: confirmed
+
+    BookingPaymentMode:
+      type: string
+      description: |
+        `none`: el servicio no se cobra por la tienda. `online`: se paga todo al reservar con la pasarela alojada (el
+        front nunca captura datos de tarjeta). `deposit`: se paga en línea un porcentaje (`depositPercent`) al reservar
+        y el saldo en el lugar. `on_site`: se paga todo en el lugar y la tienda lo dice antes de reservar.
+      enum: [none, online, deposit, on_site]
+      example: on_site
+
+    BookingPaymentStatus:
+      type: string
+      enum: [not_required, pending, deposit_pending, deposit_paid, paid, pay_on_site, failed, expired, partially_refunded, refunded]
+      example: pay_on_site
+
+    BookingClockTime:
+      type: string
+      description: Hora local de America/Bogota, HH:mm de 24 horas.
+      pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+      example: "09:00"
+
+    BookingInterval:
+      type: object
+      required: [start, end]
+      properties:
+        start:
+          $ref: '#/components/schemas/BookingClockTime'
+        end:
+          $ref: '#/components/schemas/BookingClockTime'
+
+    BookingDayHours:
+      type: object
+      description: Horario de atención de un día de la semana. Sin intervalos, el día está cerrado.
+      required: [weekday, intervals]
+      properties:
+        weekday:
+          type: integer
+          description: Día ISO 8601, 1 lunes a 7 domingo.
+          minimum: 1
+          maximum: 7
+          example: 1
+        intervals:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/BookingInterval'
+
+    BookingClosureInput:
+      type: object
+      description: Cierre de uno o más días completos (festivo, vacaciones). Ambas fechas incluidas.
+      required: [startDate, endDate, reason]
+      properties:
+        startDate:
+          type: string
+          format: date
+          example: "2026-12-24"
+        endDate:
+          type: string
+          format: date
+          example: "2026-12-25"
+        reason:
+          type: [string, "null"]
+          maxLength: 120
+          example: Navidad
+
+    BookingClosure:
+      allOf:
+        - $ref: '#/components/schemas/BookingClosureInput'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              example: clo_101
+
+    BookingRules:
+      type: object
+      description: Reglas de la agenda comunes a la lectura y a la escritura.
+      required: [slotIntervalMinutes, leadTimeMinutes, horizonDays, confirmationMode, cancellationWindowHours, rescheduleWindowHours, maxReschedulesPerBooking, paymentHoldMinutes, waitlistEnabled, waitlistOfferMinutes, weeklyHours]
+      properties:
+        slotIntervalMinutes:
+          type: integer
+          description: Cada cuántos minutos puede empezar una cita.
+          enum: [5, 10, 15, 20, 30, 60]
+          example: 30
+        leadTimeMinutes:
+          type: integer
+          description: Antelación mínima para reservar desde la tienda.
+          minimum: 0
+          maximum: 10080
+          example: 120
+        horizonDays:
+          type: integer
+          description: Hasta cuántos días hacia adelante se puede reservar.
+          minimum: 1
+          maximum: 365
+          example: 60
+        confirmationMode:
+          type: string
+          description: '`automatic` confirma al reservar (o al pagar); `manual` deja la reserva en `pending_confirmation`.'
+          enum: [automatic, manual]
+          example: automatic
+        cancellationWindowHours:
+          type: integer
+          description: Horas antes del inicio hasta las que la persona puede cancelar sola. 0 = hasta el inicio.
+          minimum: 0
+          maximum: 720
+          example: 24
+        paymentHoldMinutes:
+          type: integer
+          description: Minutos que se retiene el cupo mientras se espera el pago en línea.
+          minimum: 5
+          maximum: 120
+          example: 15
+        rescheduleWindowHours:
+          type: integer
+          description: Horas antes del inicio hasta las que la persona puede reprogramar sola. 0 = hasta el inicio.
+          minimum: 0
+          maximum: 720
+          example: 24
+        maxReschedulesPerBooking:
+          type: integer
+          description: Cuántas veces puede reprogramar sola una misma reserva. 0 desactiva la reprogramación desde la tienda.
+          minimum: 0
+          maximum: 5
+          example: 2
+        waitlistEnabled:
+          type: boolean
+          description: Permite entrar a la lista de espera de los horarios llenos.
+          example: true
+        waitlistOfferMinutes:
+          type: integer
+          description: Minutos que dura una oferta de cupo antes de pasar a la siguiente persona.
+          minimum: 5
+          maximum: 1440
+          example: 60
+        weeklyHours:
+          type: array
+          description: Siete elementos, uno por día ISO (1 a 7), en orden.
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/BookingDayHours'
+
+    BookingSettingsUpdate:
+      allOf:
+        - $ref: '#/components/schemas/BookingRules'
+        - type: object
+          required: [version, closures]
+          properties:
+            version:
+              type: integer
+              description: Versión para control de concurrencia; se envía de vuelta al guardar (409 `version_conflict`).
+              example: 2
+            closures:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/BookingClosureInput'
+
+    BookingSettings:
+      allOf:
+        - $ref: '#/components/schemas/BookingRules'
+        - type: object
+          required: [version, timezone, closures]
+          properties:
+            version:
+              type: integer
+              example: 2
+            timezone:
+              type: string
+              description: Zona horaria de la agenda. Es fija (Colombia no tiene horario de verano) y no se edita.
+              enum: [America/Bogota]
+              example: America/Bogota
+            closures:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/BookingClosure'
+
+    BookableServiceUpdate:
+      type: object
+      required: [isEnabled, durationMinutes, bufferMinutes, capacityPerSlot, maxParticipantsPerBooking, paymentMode, depositPercent, professionalIds, allowsRecurrence]
+      properties:
+        isEnabled:
+          type: boolean
+          example: true
+        durationMinutes:
+          type: integer
+          minimum: 5
+          maximum: 720
+          example: 45
+        bufferMinutes:
+          type: integer
+          description: Margen libre después de cada cita antes de la siguiente.
+          minimum: 0
+          maximum: 240
+          example: 15
+        capacityPerSlot:
+          type: integer
+          description: Cuántas personas se atienden a la vez en el mismo horario (1 = una cita a la vez). Solo aplica sin profesionales; con profesionales cada uno atiende una cita a la vez.
+          minimum: 1
+          maximum: 50
+          example: 1
+        maxParticipantsPerBooking:
+          type: integer
+          description: Máximo de personas en una sola reserva; no puede superar `capacityPerSlot`.
+          minimum: 1
+          maximum: 50
+          example: 1
+        paymentMode:
+          $ref: '#/components/schemas/BookingPaymentMode'
+        depositPercent:
+          type: [integer, "null"]
+          description: 'Porcentaje del total que se paga en línea al reservar. Obligatorio con `paymentMode: deposit` (422 si falta) y `null` en los demás.'
+          minimum: 10
+          maximum: 90
+          example: null
+        professionalIds:
+          type: array
+          description: Profesionales que hacen este servicio. Vacío = sin profesionales (se usa `capacityPerSlot`). Con profesionales la persona puede elegir uno o dejar que el servidor asigne.
+          maxItems: 50
+          items:
+            type: string
+            example: pro_201
+        allowsRecurrence:
+          type: boolean
+          description: Permite reservar varias citas repetidas (`BookingRecurrence`). No se admite con `paymentMode` `online` o `deposit`.
+          example: false
+
+    BookableService:
+      allOf:
+        - $ref: '#/components/schemas/BookableServiceUpdate'
+        - type: object
+          required: [productId, productName, productSlug, priceCop, updatedAt]
+          properties:
+            productId:
+              type: string
+              example: prd_301
+            productName:
+              type: string
+              example: Corte de cabello
+            productSlug:
+              type: string
+              example: corte-de-cabello
+            priceCop:
+              type: integer
+              description: Precio por persona del catálogo, con impuestos. Mismo formato que `Order.totalCop`; el total lo calcula el servidor.
+              example: 4500000
+            updatedAt:
+              type: string
+              format: date-time
+              example: "2026-10-30T15:00:00Z"
+
+    Booking:
+      type: object
+      description: Reserva en el panel. `startsAt`/`endsAt` son instantes con desfase; se muestran en America/Bogota.
+      required: [id, bookingNumber, status, productId, serviceName, startsAt, endsAt, participants, professionalId, professionalName, contactId, contactName, contactPhone, notes, source, conversationId, seriesId, seriesIndex, seriesTotal, rescheduleCount, totalCop, depositCop, balanceCop, refundedCop, paymentMode, paymentStatus, cancelledBy, cancelReason, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          example: bk_7001
+        bookingNumber:
+          type: string
+          example: RES-000123
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        productId:
+          type: string
+          example: prd_301
+        serviceName:
+          type: string
+          example: Corte de cabello
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
+        endsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:45:00-05:00"
+        participants:
+          type: integer
+          minimum: 1
+          example: 1
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          example: "+573001234567"
+        notes:
+          type: [string, "null"]
+          description: Nota de la persona al reservar.
+          maxLength: 300
+        source:
+          type: string
+          description: '`store` (botón Reservar), `assistant` (nació en una conversación, con acción explícita de la persona) o `panel`.'
+          enum: [store, assistant, panel]
+          example: store
+        conversationId:
+          type: [string, "null"]
+          description: Conversación de origen; `null` si llegó directo desde la tienda o el panel.
+          example: conv_1001
+        totalCop:
+          type: integer
+          description: Total con impuestos de toda la reserva (precio por persona × participantes).
+          example: 4500000
+        paymentMode:
+          $ref: '#/components/schemas/BookingPaymentMode'
+        paymentStatus:
+          $ref: '#/components/schemas/BookingPaymentStatus'
+        professionalId:
+          type: [string, "null"]
+          description: Profesional asignado; `null` en servicios sin profesionales.
+          example: pro_201
+        professionalName:
+          type: [string, "null"]
+          example: Camila Rojas
+        seriesId:
+          type: [string, "null"]
+          description: Serie recurrente a la que pertenece; `null` si es una reserva suelta.
+          example: null
+        seriesIndex:
+          type: [integer, "null"]
+          description: Posición en la serie (desde 1).
+          example: null
+        seriesTotal:
+          type: [integer, "null"]
+          example: null
+        rescheduleCount:
+          type: integer
+          description: Cuántas veces se reprogramó (por la persona o por el negocio).
+          minimum: 0
+          example: 0
+        depositCop:
+          type: integer
+          description: Parte que se paga en línea al reservar (0 si no es de depósito ni de pago en línea; con pago en línea es el total).
+          example: 0
+        balanceCop:
+          type: integer
+          description: Parte que se paga en el lugar.
+          example: 4500000
+        refundedCop:
+          type: integer
+          description: Lo ya devuelto. El servidor decide si procede un reembolso; el panel solo lo refleja.
+          example: 0
+        cancelledBy:
+          type: [string, "null"]
+          enum: [customer, business, system, null]
+          example: null
+        cancelReason:
+          type: [string, "null"]
+          maxLength: 300
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+
+    BookingCreate:
+      type: object
+      description: Reserva creada por el panel. Se identifica a la persona por `contactId` o con `customer` (el servidor crea el contacto).
+      required: [productId, startsAt, participants]
+      properties:
+        productId:
+          type: string
+          example: prd_301
+        startsAt:
+          type: string
+          format: date-time
+          description: Debe ser uno de los horarios que calcula el servidor.
+          example: "2026-11-03T15:00:00-05:00"
+        participants:
+          type: integer
+          minimum: 1
+          example: 1
+        professionalId:
+          type: [string, "null"]
+          description: Profesional que atiende; `null` deja que el servidor asigne uno libre (o ninguno si el servicio no tiene).
+          example: null
+        recurrence:
+          oneOf:
+            - $ref: '#/components/schemas/BookingRecurrence'
+            - type: "null"
+        contactId:
+          type: [string, "null"]
+          example: con_5001
+        customer:
+          oneOf:
+            - $ref: '#/components/schemas/BookingCustomer'
+            - type: "null"
+        notes:
+          type: [string, "null"]
+          maxLength: 300
+
+    BookingCustomer:
+      type: object
+      required: [fullName, phone]
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+          example: María Paula Torres
+        phone:
+          type: string
+          description: Teléfono en formato internacional (+57…).
+          pattern: '^\+[1-9]\d{7,14}$'
+          example: "+573001234567"
+        email:
+          type: [string, "null"]
+          format: email
+          example: maria@ejemplo.co
+
+    BookingStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [confirmed, cancelled, completed, no_show]
+          example: confirmed
+        reason:
+          type: [string, "null"]
+          description: Obligatorio al cancelar (422 si falta).
+          maxLength: 300
+
+    BookingReschedule:
+      type: object
+      required: [startsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-04T10:00:00-05:00"
+        professionalId:
+          type: [string, "null"]
+          description: Otro profesional para el nuevo horario. Si no viene, se conserva el actual.
+
+    StoreSlot:
+      type: object
+      required: [startsAt, endsAt, remainingCapacity, professionalIds, canJoinWaitlist]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
+        endsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:45:00-05:00"
+        remainingCapacity:
+          type: integer
+          description: Personas que aún caben en ese horario. 0 = lleno (solo viene con `includeFull`).
+          minimum: 0
+          example: 1
+        professionalIds:
+          type: array
+          description: Profesionales libres en ese horario. Vacío en servicios sin profesionales.
+          items:
+            type: string
+            example: pro_201
+        canJoinWaitlist:
+          type: boolean
+          description: El horario está lleno y se puede entrar a la lista de espera (`waitlistEnabled`).
+          example: false
+
+    StoreAvailability:
+      type: object
+      required: [timezone, slots]
+      properties:
+        timezone:
+          type: string
+          enum: [America/Bogota]
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreSlot'
+
+    StoreBookingInfo:
+      type: object
+      description: Reglas de reserva de un servicio que la ficha muestra antes de elegir horario. Solo viene si el servicio tiene la reserva activa.
+      required: [durationMinutes, maxParticipantsPerBooking, paymentMode, depositPercent, confirmationMode, cancellationWindowHours, rescheduleWindowHours, maxReschedulesPerBooking, allowsRecurrence, waitlistEnabled, professionals]
+      properties:
+        durationMinutes:
+          type: integer
+          example: 45
+        maxParticipantsPerBooking:
+          type: integer
+          example: 1
+        paymentMode:
+          $ref: '#/components/schemas/BookingPaymentMode'
+        confirmationMode:
+          type: string
+          enum: [automatic, manual]
+        cancellationWindowHours:
+          type: integer
+          example: 24
+        rescheduleWindowHours:
+          type: integer
+          example: 24
+        maxReschedulesPerBooking:
+          type: integer
+          example: 2
+        depositPercent:
+          type: [integer, "null"]
+          description: Porcentaje que se paga en línea cuando `paymentMode` es `deposit`; `null` en los demás.
+          example: null
+        allowsRecurrence:
+          type: boolean
+          example: false
+        waitlistEnabled:
+          type: boolean
+          example: true
+        professionals:
+          type: array
+          description: Profesionales activos que hacen el servicio. Vacío = no se elige profesional.
+          items:
+            $ref: '#/components/schemas/StoreProfessional'
+
+    StoreBookingCreate:
+      type: object
+      required: [productId, startsAt, participants, customer, acceptedPrivacy]
+      properties:
+        productId:
+          type: string
+          example: prd_301
+        startsAt:
+          type: string
+          format: date-time
+          description: Uno de los horarios devueltos por la disponibilidad.
+          example: "2026-11-03T15:00:00-05:00"
+        participants:
+          type: integer
+          minimum: 1
+          example: 1
+        professionalId:
+          type: [string, "null"]
+          description: Profesional elegido; `null` deja que el servidor asigne uno libre.
+        recurrence:
+          description: Repetir la cita; solo si `StoreBookingInfo.allowsRecurrence`. Se crea todo o nada.
+          oneOf:
+            - $ref: '#/components/schemas/BookingRecurrence'
+            - type: "null"
+        customer:
+          $ref: '#/components/schemas/BookingCustomer'
+        notes:
+          type: [string, "null"]
+          maxLength: 300
+        acceptedPrivacy:
+          type: boolean
+          description: 'Debe ser `true`: la persona acepta la política de tratamiento de datos antes de reservar.'
+          const: true
+        conversationId:
+          type: [string, "null"]
+          description: 'Conversación del asistente de la que viene la persona; el servidor marca la reserva con `source: assistant`.'
+          example: conv_1001
+
+    StoreBooking:
+      type: object
+      description: Vista pública de una reserva (solo con la sesión de acceso). Sin datos de otras personas.
+      required: [id, bookingNumber, status, serviceName, startsAt, endsAt, participants, professionalName, totalCop, depositCop, balanceCop, paymentMode, paymentStatus, canCancel, cancelDeadline, canReschedule, rescheduleDeadline, reschedulesRemaining, seriesId, seriesIndex, seriesTotal, notes, createdAt]
+      properties:
+        id:
+          type: string
+          example: bk_7001
+        bookingNumber:
+          type: string
+          example: RES-000123
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        serviceName:
+          type: string
+          example: Corte de cabello
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
+        endsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:45:00-05:00"
+        participants:
+          type: integer
+          example: 1
+        totalCop:
+          type: integer
+          example: 4500000
+        paymentMode:
+          $ref: '#/components/schemas/BookingPaymentMode'
+        paymentStatus:
+          $ref: '#/components/schemas/BookingPaymentStatus'
+        professionalName:
+          type: [string, "null"]
+          example: Camila Rojas
+        depositCop:
+          type: integer
+          description: Lo que se paga en línea al reservar.
+          example: 0
+        balanceCop:
+          type: integer
+          description: Lo que se paga en el lugar.
+          example: 4500000
+        canReschedule:
+          type: boolean
+          description: La calcula el servidor con el estado, el plazo y las reprogramaciones restantes; el front solo la refleja.
+          example: true
+        rescheduleDeadline:
+          type: [string, "null"]
+          format: date-time
+          description: Último instante para reprogramar sola; `null` si ya no se puede o no aplica.
+        reschedulesRemaining:
+          type: integer
+          minimum: 0
+          example: 2
+        seriesId:
+          type: [string, "null"]
+          example: null
+        seriesIndex:
+          type: [integer, "null"]
+          example: null
+        seriesTotal:
+          type: [integer, "null"]
+          example: null
+        canCancel:
+          type: boolean
+          description: La calcula el servidor con el estado y el plazo; el front solo la refleja.
+          example: true
+        cancelDeadline:
+          type: [string, "null"]
+          format: date-time
+          description: Último instante para cancelar sola; `null` si ya no se puede o no aplica.
+          example: "2026-11-02T15:00:00-05:00"
+        notes:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+
+    StoreBookingCreated:
+      type: object
+      required: [booking, series, bookingAccessToken, paymentUrl]
+      properties:
+        booking:
+          $ref: '#/components/schemas/StoreBooking'
+        series:
+          description: Serie creada cuando la solicitud traía `recurrence`; `booking` es su primera ocurrencia. `null` en las reservas sueltas.
+          oneOf:
+            - $ref: '#/components/schemas/StoreBookingSeries'
+            - type: "null"
+        bookingAccessToken:
+          type: string
+          description: Token opaco para abrir la sesión de consulta (`/access-sessions`); también llega por el canal de contacto de la persona.
+          example: bat_12345abcde
+        paymentUrl:
+          type: [string, "null"]
+          description: Pasarela alojada cuando `paymentMode` es `online`; `null` en los demás casos.
+          example: https://pasarela.ejemplo.co/pay/bk_7001
+
+    BookingProfessionalUpdate:
+      type: object
+      required: [name, isActive, weeklyHours, closures]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Camila Rojas
+        isActive:
+          type: boolean
+          example: true
+        weeklyHours:
+          type: [array, "null"]
+          description: Horario propio (siete elementos, uno por día ISO). `null` = usa el horario del negocio.
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/BookingDayHours'
+        closures:
+          type: array
+          description: Ausencias del profesional (vacaciones, incapacidad). Ambas fechas incluidas.
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/BookingClosureInput'
+
+    BookingProfessional:
+      type: object
+      required: [id, name, isActive, weeklyHours, closures, createdAt]
+      properties:
+        id:
+          type: string
+          example: pro_201
+        name:
+          type: string
+          example: Camila Rojas
+        isActive:
+          type: boolean
+          example: true
+        weeklyHours:
+          type: [array, "null"]
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/BookingDayHours'
+        closures:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/BookingClosure'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+
+    BookingRecurrence:
+      type: object
+      description: |
+        Repite la reserva en el mismo día de la semana y la misma hora, contando la primera. Se crea todo o nada: si
+        alguna ocurrencia no tiene cupo, 409 `series_slot_unavailable` con `details.unavailable` (los inicios sin
+        cupo) y no se crea ninguna. Todas deben caer dentro del horizonte de reserva (422
+        `recurrence_outside_horizon`). No se admite con servicios de pago en línea o de depósito (422
+        `recurrence_requires_on_site_payment`) ni si el servicio no lo permite (422 `recurrence_not_allowed`).
+      required: [frequency, occurrences]
+      properties:
+        frequency:
+          type: string
+          enum: [weekly, biweekly]
+          example: weekly
+        occurrences:
+          type: integer
+          minimum: 2
+          maximum: 12
+          example: 4
+
+    StoreProfessional:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          example: pro_201
+        name:
+          type: string
+          example: Camila Rojas
+
+    StoreBookingSeries:
+      type: object
+      required: [id, frequency, occurrences, bookings]
+      properties:
+        id:
+          type: string
+          example: ser_901
+        frequency:
+          type: string
+          enum: [weekly, biweekly]
+        occurrences:
+          type: integer
+          example: 4
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreBooking'
+
+    StoreQuote:
+      type: object
+      description: Lo que se cobra por reservar, en la misma unidad que `Order.totalCop`.
+      required: [participants, totalCop, taxAmountCop, depositCop, balanceCop]
+      properties:
+        participants:
+          type: integer
+          example: 1
+        totalCop:
+          type: integer
+          description: Total con impuestos de toda la reserva.
+          example: 4500000
+        taxAmountCop:
+          type: integer
+          example: 718487
+        depositCop:
+          type: integer
+          description: Lo que se paga en línea al reservar. 0 si el servicio no es de depósito ni de pago en línea; con pago en línea es el total.
+          example: 0
+        balanceCop:
+          type: integer
+          description: Lo que se paga en el lugar. 0 si todo se paga en línea.
+          example: 4500000
+
+    WaitlistStatus:
+      type: string
+      description: |
+        `waiting` espera un cupo. `offered` ya se le ofreció uno hasta `offerExpiresAt`. `booked` aceptó y tiene
+        reserva. `expired` no respondió a tiempo. `cancelled` salió de la lista o la sacó el negocio.
+      enum: [waiting, offered, booked, expired, cancelled]
+      example: waiting
+
+    WaitlistEntry:
+      type: object
+      required: [id, status, productId, serviceName, startsAt, endsAt, participants, professionalId, professionalName, contactId, contactName, contactPhone, position, offerExpiresAt, bookingId, conversationId, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          example: wl_801
+        status:
+          $ref: '#/components/schemas/WaitlistStatus'
+        productId:
+          type: string
+          example: prd_301
+        serviceName:
+          type: string
+          example: Corte de cabello
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
+        endsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:45:00-05:00"
+        participants:
+          type: integer
+          example: 1
+        professionalId:
+          type: [string, "null"]
+          description: Profesional pedido; `null` si le da igual.
+          example: null
+        professionalName:
+          type: [string, "null"]
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          example: "+573001234567"
+        position:
+          type: [integer, "null"]
+          description: Lugar en la fila para ese horario; `null` si ya no espera.
+          example: 2
+        offerExpiresAt:
+          type: [string, "null"]
+          format: date-time
+        bookingId:
+          type: [string, "null"]
+          description: Reserva creada al aceptar la oferta.
+          example: null
+        conversationId:
+          type: [string, "null"]
+          example: null
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:00:00Z"
+
+    StoreWaitlistJoin:
+      type: object
+      required: [startsAt, participants, customer, acceptedPrivacy]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: Inicio de un horario lleno que devolvió la disponibilidad.
+          example: "2026-11-03T15:00:00-05:00"
+        participants:
+          type: integer
+          minimum: 1
+          example: 1
+        professionalId:
+          type: [string, "null"]
+          description: Profesional preferido; `null` si le da igual.
+        customer:
+          $ref: '#/components/schemas/BookingCustomer'
+        acceptedPrivacy:
+          type: boolean
+          description: 'Debe ser `true`: la persona acepta la política de tratamiento de datos y que le avisen por su canal de contacto.'
+          const: true
+        conversationId:
+          type: [string, "null"]
+          example: conv_1001
+
+    StoreWaitlistEntry:
+      type: object
+      description: Vista pública de una entrada de la lista de espera (solo con la sesión de acceso).
+      required: [id, status, serviceName, startsAt, endsAt, participants, professionalName, position, offerExpiresAt, bookingId, createdAt]
+      properties:
+        id:
+          type: string
+          example: wl_801
+        status:
+          $ref: '#/components/schemas/WaitlistStatus'
+        serviceName:
+          type: string
+          example: Corte de cabello
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        participants:
+          type: integer
+          example: 1
+        professionalName:
+          type: [string, "null"]
+        position:
+          type: [integer, "null"]
+          example: 2
+        offerExpiresAt:
+          type: [string, "null"]
+          format: date-time
+        bookingId:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    StoreWaitlistJoined:
+      type: object
+      required: [entry, waitlistAccessToken]
+      properties:
+        entry:
+          $ref: '#/components/schemas/StoreWaitlistEntry'
+        waitlistAccessToken:
+          type: string
+          description: Token opaco para abrir la sesión de consulta (`/access-sessions`); también llega por el canal de contacto de la persona.
+          example: wat_12345abcde
+
+    PanelWaitlistEvent:
+      type: object
+      description: |
+        Carga del evento `waitlist.updated` del canal `GET /events`. Sirve para refrescar la lista de espera de la
+        agenda; no contiene datos personales del cliente.
+      required: [waitlistId, contactId, conversationId, status, startsAt, occurredAt]
+      properties:
+        waitlistId:
+          type: string
+          example: wl_801
+        contactId:
+          type: string
+          example: con_5001
+        conversationId:
+          type: [string, "null"]
+          example: null
+        status:
+          $ref: '#/components/schemas/WaitlistStatus'
+        startsAt:
+          type: string
+          format: date-time
+        occurredAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:05:00Z"
+
+    PanelBookingEvent:
+      type: object
+      description: |
+        Carga de los eventos `booking.created` y `booking.updated` del canal `GET /events`. Sirve para refrescar la
+        agenda, el detalle y el chat sin recargar; no contiene datos personales del cliente.
+      required: [bookingId, bookingNumber, contactId, conversationId, kind, status, startsAt, occurredAt]
+      properties:
+        bookingId:
+          type: string
+          example: bk_7001
+        bookingNumber:
+          type: string
+          example: RES-000123
+        contactId:
+          type: string
+          example: con_5001
+        conversationId:
+          type: [string, "null"]
+          example: conv_1001
+        kind:
+          type: string
+          enum: [created, status_changed, rescheduled, payment_changed]
+          example: status_changed
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
+        occurredAt:
+          type: string
+          format: date-time
+          example: "2026-10-30T15:05:00Z"
+
+    MessageBookingEvent:
+      type: object
+      description: |
+        Qué pasó con una reserva, tal como lo calcula el servidor. El asistente no confirma reservas: este aviso solo
+        refleja el estado real y se emite únicamente para reservas con `Booking.conversationId` igual a la conversación.
+      required: [bookingId, bookingNumber, kind, status, serviceName, startsAt]
+      properties:
+        bookingId:
+          type: string
+          example: bk_7001
+        bookingNumber:
+          type: string
+          example: RES-000123
+        kind:
+          type: string
+          enum: [created, status_changed, rescheduled, payment_changed]
+          example: created
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        previousStatus:
+          type: [string, "null"]
+          description: Estado anterior; `null` cuando `kind` es `created`.
+          enum: [pending_payment, pending_confirmation, confirmed, completed, no_show, cancelled, expired, null]
+        serviceName:
+          type: string
+          example: Corte de cabello
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-03T15:00:00-05:00"
 
     PanelOrderEvent:
       type: object
@@ -5320,6 +7502,10 @@ components:
       type: object
       required: [id, name, slug, priceCop, isAvailable, imageUrl]
       properties:
+        isBookable:
+          type: boolean
+          description: El producto es un servicio con la reserva activa; la tarjeta ofrece «Reservar» en lugar de «Agregar». Si no viene, es `false`.
+          example: false
         id:
           type: string
           example: prd_101
@@ -5346,6 +7532,11 @@ components:
       type: object
       required: [id, name, slug, descriptionHtml, seoTitle, seoDescription, priceCop, taxBreakdown, availabilityStatus, estimatedDelivery, images, variants, relatedProducts]
       properties:
+        booking:
+          description: Reglas de reserva del servicio. `null` o ausente si el producto no se reserva; la disponibilidad se pide aparte (`getServiceAvailability`).
+          oneOf:
+            - $ref: '#/components/schemas/StoreBookingInfo'
+            - type: "null"
         id:
           type: string
           example: prd_101
