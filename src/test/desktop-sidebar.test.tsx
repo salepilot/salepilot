@@ -29,6 +29,7 @@ describe('DesktopSidebar', () => {
       'Inicio',
       'Chats',
       'Pedidos',
+      'Agenda',
       'Contactos',
     ]);
     expect(within(groups[1]!).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
