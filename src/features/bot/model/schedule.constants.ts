@@ -1,0 +1,26 @@
+import type { TranslationKey } from '@/shared/i18n/types';
+
+export interface ScheduleInterval {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export const BOT_TIMEZONES: readonly { value: string; label: TranslationKey }[] = [
+  { value: 'America/Bogota', label: 'botForm.rules.tzBogota' },
+  { value: 'America/Mexico_City', label: 'botForm.rules.tzMexico' },
+  { value: 'Europe/Madrid', label: 'botForm.rules.tzMadrid' },
+];
+
+export const WEEK_DAYS: readonly { value: number; label: TranslationKey; short: TranslationKey }[] = [
+  { value: 1, label: 'botForm.rules.days.mon', short: 'botForm.rules.days.monShort' },
+  { value: 2, label: 'botForm.rules.days.tue', short: 'botForm.rules.days.tueShort' },
+  { value: 3, label: 'botForm.rules.days.wed', short: 'botForm.rules.days.wedShort' },
+  { value: 4, label: 'botForm.rules.days.thu', short: 'botForm.rules.days.thuShort' },
+  { value: 5, label: 'botForm.rules.days.fri', short: 'botForm.rules.days.friShort' },
+  { value: 6, label: 'botForm.rules.days.sat', short: 'botForm.rules.days.satShort' },
+  { value: 0, label: 'botForm.rules.days.sun', short: 'botForm.rules.days.sunShort' },
+];
+
+export const DEFAULT_START_TIME = '08:00';
+export const DEFAULT_END_TIME = '18:00';

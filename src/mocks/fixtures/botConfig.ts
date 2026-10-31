@@ -25,6 +25,18 @@ export const botConfigFixture = {
   maxUnansweredMessages: 3,
   handoffTriggers: ['humano', 'asesor', 'persona', 'ayuda'],
   handoffMessage: 'Te paso con una persona del equipo.',
+  handoffHours: {
+    enabled: true,
+    timezone: 'America/Bogota',
+    schedule: [
+      { dayOfWeek: 1, startTime: '08:00', endTime: '18:00' },
+      { dayOfWeek: 2, startTime: '08:00', endTime: '18:00' },
+      { dayOfWeek: 3, startTime: '08:00', endTime: '18:00' },
+      { dayOfWeek: 4, startTime: '08:00', endTime: '18:00' },
+      { dayOfWeek: 5, startTime: '08:00', endTime: '18:00' },
+    ],
+  },
+  outsideHandoffMessage: 'Nuestro equipo te atiende de lunes a viernes de 8am a 6pm. Mientras tanto, puedo ayudarte con tu compra.',
   quickReplies: [
     { id: 'qr_1', shortcut: '/edad', text: '¿Para qué edad es el regalo?' },
     { id: 'qr_2', shortcut: '/pedido', text: '¿Cómo va mi pedido?' },

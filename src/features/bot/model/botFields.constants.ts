@@ -13,6 +13,8 @@ export type BotFieldKey =
   | 'maxUnansweredMessages'
   | 'handoffTriggers'
   | 'handoffMessage'
+  | 'handoffHours'
+  | 'outsideHandoffMessage'
   | 'maxDiscountPercentage'
   | 'forbiddenTopics'
   | 'quickReplies';
@@ -36,6 +38,8 @@ export const BOT_FIELD_TAB: Record<BotFieldKey, (typeof BOT_TABS)[keyof typeof B
   maxUnansweredMessages: BOT_TABS.handoff,
   handoffTriggers: BOT_TABS.handoff,
   handoffMessage: BOT_TABS.handoff,
+  handoffHours: BOT_TABS.handoff,
+  outsideHandoffMessage: BOT_TABS.handoff,
   maxDiscountPercentage: BOT_TABS.guardrails,
   forbiddenTopics: BOT_TABS.guardrails,
   quickReplies: BOT_TABS.replies,
@@ -55,6 +59,8 @@ export const BOT_FORM_FIELD_TAB: Record<keyof BotConfigFormValues, (typeof BOT_T
   maxUnansweredMessages: BOT_TABS.handoff,
   handoffTriggers: BOT_TABS.handoff,
   handoffMessage: BOT_TABS.handoff,
+  handoffHours: BOT_TABS.handoff,
+  outsideHandoffMessage: BOT_TABS.handoff,
   quickReplies: BOT_TABS.replies,
   whatsappTemplates: BOT_TABS.replies,
   forbiddenTopics: BOT_TABS.guardrails,
@@ -71,6 +77,8 @@ export const BOT_FIELD_LABEL: Record<BotFieldKey, TranslationKey> = {
   maxUnansweredMessages: 'botForm.simulator.fields.maxUnansweredMessages',
   handoffTriggers: 'botForm.simulator.fields.handoffTriggers',
   handoffMessage: 'botForm.simulator.fields.handoffMessage',
+  handoffHours: 'botForm.simulator.fields.handoffHours',
+  outsideHandoffMessage: 'botForm.simulator.fields.outsideHandoffMessage',
   maxDiscountPercentage: 'botForm.simulator.fields.maxDiscountPercentage',
   forbiddenTopics: 'botForm.simulator.fields.forbiddenTopics',
   quickReplies: 'botForm.simulator.fields.quickReplies',

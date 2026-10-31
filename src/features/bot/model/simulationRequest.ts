@@ -23,6 +23,8 @@ export const toSimulationDraft = (values: BotConfigFormValues): SimulationReques
   maxUnansweredMessages: values.maxUnansweredMessages,
   handoffTriggers: values.handoffTriggers,
   handoffMessage: values.handoffMessage,
+  handoffHoursEnabled: values.handoffHours.enabled,
+  outsideHandoffMessage: values.outsideHandoffMessage,
   forbiddenTopics: values.forbiddenTopics,
   maxDiscountPercentage: values.maxDiscountPercentage,
 });

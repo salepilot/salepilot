@@ -181,6 +181,15 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
           <Chip icon="Moon" pressed={chat.outsideHours} onClick={() => chat.setOutsideHours(!chat.outsideHours)}>
             {t('botForm.simulator.outsideHoursToggle')}
           </Chip>
+          {config.handoffHours.enabled && (
+            <Chip
+              icon="Users"
+              pressed={chat.outsideHandoffHours}
+              onClick={() => chat.setOutsideHandoffHours(!chat.outsideHandoffHours)}
+            >
+              {t('botForm.simulator.outsideHandoffToggle')}
+            </Chip>
+          )}
           <Chip
             icon="WandSparkles"
             pressed={chat.useAi}

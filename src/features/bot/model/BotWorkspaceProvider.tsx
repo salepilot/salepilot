@@ -32,6 +32,8 @@ const EMPTY_BOT_VALUES: BotConfigFormValues = {
   maxUnansweredMessages: DEFAULT_MAX_UNANSWERED,
   handoffTriggers: [],
   handoffMessage: '',
+  handoffHours: { enabled: false, timezone: DEFAULT_TIMEZONE, schedule: [] },
+  outsideHandoffMessage: '',
   quickReplies: [],
   whatsappTemplates: [],
   forbiddenTopics: [],

@@ -48,6 +48,18 @@ export const createBotConfigSchema = (t: Translate) =>
     maxUnansweredMessages: z.number().min(BOT_LIMITS.retriesMin, t('botForm.validation.retriesMin')).max(BOT_LIMITS.retriesMax, t('botForm.validation.retriesMax')),
     handoffTriggers: z.array(z.string()),
     handoffMessage: z.string().max(BOT_LIMITS.messageMax, t('botForm.validation.handoffMax')),
+    handoffHours: z.object({
+      enabled: z.boolean(),
+      timezone: z.string().min(1, t('botForm.validation.timezoneRequired')),
+      schedule: z.array(
+        z.object({
+          dayOfWeek: z.number().int().min(0).max(6),
+          startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t('botForm.validation.timeRequired')),
+          endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t('botForm.validation.timeRequired')),
+        }),
+      ),
+    }),
+    outsideHandoffMessage: z.string().max(BOT_LIMITS.messageMax, t('botForm.validation.handoffMax')),
 
     quickReplies: z.array(
       z.object({
@@ -96,6 +108,24 @@ export const createBotConfigSchema = (t: Translate) =>
       if (values.handoffMessage.trim().length < BOT_LIMITS.welcomeMin) {
         context.addIssue({ code: 'custom', path: ['handoffMessage'], message: t('botForm.validation.handoffMin') });
       }
+    }
+
+    if (values.handoffHours.enabled) {
+      if (values.handoffHours.schedule.length === 0) {
+        context.addIssue({ code: 'custom', path: ['handoffHours', 'schedule'], message: t('botForm.validation.handoffScheduleRequired') });
+      }
+      if (values.outsideHandoffMessage.trim().length < BOT_LIMITS.welcomeMin) {
+        context.addIssue({ code: 'custom', path: ['outsideHandoffMessage'], message: t('botForm.validation.handoffOutsideRequired') });
+      }
+      values.handoffHours.schedule.forEach((interval, index) => {
+        if (interval.startTime >= interval.endTime) {
+          context.addIssue({
+            code: 'custom',
+            path: ['handoffHours', 'schedule', index, 'endTime'],
+            message: t('botForm.validation.scheduleOrder'),
+          });
+        }
+      });
     }
   });
 

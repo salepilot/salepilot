@@ -3709,6 +3709,7 @@ export interface components {
             autoHandoffEnabled: boolean;
             /** @example 3 */
             maxUnansweredMessages: number;
+            /** @description Horario del bot. Si está desactivado, el bot atiende 24/7. Es independiente del horario del equipo humano (`handoffHours`). */
             businessHours: {
                 /** @example true */
                 enabled: boolean;
@@ -3744,6 +3745,29 @@ export interface components {
             handoffTriggers: string[];
             /** @example Te paso con una persona del equipo. */
             handoffMessage: string;
+            /** @description Horario en que hay personas disponibles para recibir el traspaso. Si está desactivado, el equipo se considera disponible 24/7. Fuera de este horario el bot sigue atendiendo y responde `outsideHandoffMessage`; no transfiere la conversación. */
+            handoffHours: {
+                /** @example true */
+                enabled: boolean;
+                /** @example America/Bogota */
+                timezone: string;
+                schedule: {
+                    /**
+                     * @description 0 = domingo; 6 = sábado.
+                     * @example 1
+                     */
+                    dayOfWeek: number;
+                    /** @example 08:00 */
+                    startTime: string;
+                    /** @example 18:00 */
+                    endTime: string;
+                }[];
+            };
+            /**
+             * @description Se envía cuando piden una persona fuera del horario del equipo; la conversación sigue con el bot.
+             * @example Nuestro equipo te atiende de lunes a viernes de 8am a 6pm. Mientras tanto, puedo ayudarte con tu compra.
+             */
+            outsideHandoffMessage: string;
             quickReplies: {
                 /** @example qr_1 */
                 id: string;
@@ -3800,6 +3824,10 @@ export interface components {
                 maxUnansweredMessages: number;
                 handoffTriggers: string[];
                 handoffMessage: string;
+                /** @description El equipo humano tiene un horario propio; fuera de él no se transfiere. */
+                handoffHoursEnabled: boolean;
+                /** @description Respuesta cuando piden una persona fuera del horario del equipo. */
+                outsideHandoffMessage: string;
                 forbiddenTopics: string[];
                 maxDiscountPercentage: number;
             };
@@ -3811,6 +3839,8 @@ export interface components {
             }[];
             /** @description Simula que el cliente escribe fuera del horario de atención */
             outsideHours: boolean;
+            /** @description Simula que el cliente pide una persona fuera del horario del equipo humano. */
+            outsideHandoffHours: boolean;
         };
         BotSimulationReply: {
             /** @example Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido. */

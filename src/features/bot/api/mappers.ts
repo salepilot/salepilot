@@ -48,6 +48,13 @@ export interface BotConfigViewModel {
   maxUnansweredMessages: number;
   handoffTriggers: string[];
   handoffMessage: string;
+  /** Horario en que hay personas disponibles para recibir el traspaso; fuera de él el bot sigue vendiendo. */
+  handoffHours: {
+    enabled: boolean;
+    timezone: string;
+    schedule: { dayOfWeek: number; startTime: string; endTime: string }[];
+  };
+  outsideHandoffMessage: string;
   /** Respuesta de reserva cuando el bot no entiende; se conserva pero no se edita en esta pantalla. */
   defaultFallbackMessage: string;
 
@@ -96,6 +103,12 @@ export const mapBotConfigDtoToViewModel = (dto: Partial<ServerBotConfig> | null 
     handoffTriggers: d.handoffTriggers ?? [],
     // Compatibilidad con respuestas antiguas que solo traían `defaultFallbackMessage`.
     handoffMessage: d.handoffMessage ?? d.defaultFallbackMessage ?? '',
+    handoffHours: {
+      enabled: d.handoffHours?.enabled ?? false,
+      timezone: d.handoffHours?.timezone ?? DEFAULT_TIMEZONE,
+      schedule: d.handoffHours?.schedule ?? [],
+    },
+    outsideHandoffMessage: d.outsideHandoffMessage ?? '',
     defaultFallbackMessage: d.defaultFallbackMessage ?? '',
 
     quickReplies: d.quickReplies ?? [],

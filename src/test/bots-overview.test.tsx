@@ -66,6 +66,7 @@ describe('Feature: Resumen del bot', () => {
     renderPage();
     await screen.findByText('Asistente de La Juguetería');
     expect(screen.getByText(/horario: lun 08:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/equipo: lun 08:00/i)).toBeInTheDocument();
   });
 
   it('shows an error with the request id and retry when loading fails', async () => {
@@ -90,6 +91,9 @@ describe('mapBotConfigDtoToViewModel defaults', () => {
     expect(vm.quickReplies).toEqual([]);
     expect(vm.forbiddenTopics).toEqual([]);
     expect(vm.handoffTriggers).toEqual([]);
+    expect(vm.handoffHours.enabled).toBe(false);
+    expect(vm.handoffHours.schedule).toEqual([]);
+    expect(vm.outsideHandoffMessage).toBe('');
     expect(vm.maxDiscountPercentage).toBe(0);
     expect(vm.businessHours.enabled).toBe(false);
     expect(vm.businessHours.schedule).toEqual([]);

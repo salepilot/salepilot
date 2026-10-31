@@ -7005,7 +7005,7 @@ components:
       type: object
       description: Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar.
       required:
-        [id, version, botName, tone, language, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions, shippingPolicy, returnPolicy, outsideHoursMessage, handoffTriggers, handoffMessage, quickReplies, whatsappTemplates, forbiddenTopics, maxDiscountPercentage, updatedAt]
+        [id, version, botName, tone, language, welcomeMessage, defaultFallbackMessage, autoHandoffEnabled, maxUnansweredMessages, businessHours, promptInstructions, shippingPolicy, returnPolicy, outsideHoursMessage, handoffTriggers, handoffMessage, handoffHours, outsideHandoffMessage, quickReplies, whatsappTemplates, forbiddenTopics, maxDiscountPercentage, updatedAt]
       properties:
         id:
           type: string
@@ -7046,6 +7046,9 @@ components:
           example: 3
         businessHours:
           type: object
+          description: >
+            Horario del bot. Si está desactivado, el bot atiende 24/7. Es independiente del horario del equipo
+            humano (`handoffHours`).
           required: [enabled, timezone, schedule]
           properties:
             enabled:
@@ -7094,6 +7097,44 @@ components:
         handoffMessage:
           type: string
           example: Te paso con una persona del equipo.
+        handoffHours:
+          type: object
+          description: >
+            Horario en que hay personas disponibles para recibir el traspaso. Si está desactivado, el equipo se
+            considera disponible 24/7. Fuera de este horario el bot sigue atendiendo y responde
+            `outsideHandoffMessage`; no transfiere la conversación.
+          required: [enabled, timezone, schedule]
+          properties:
+            enabled:
+              type: boolean
+              example: true
+            timezone:
+              type: string
+              example: America/Bogota
+            schedule:
+              type: array
+              items:
+                type: object
+                required: [dayOfWeek, startTime, endTime]
+                properties:
+                  dayOfWeek:
+                    type: integer
+                    minimum: 0
+                    maximum: 6
+                    description: 0 = domingo; 6 = sábado.
+                    example: 1
+                  startTime:
+                    type: string
+                    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+                    example: "08:00"
+                  endTime:
+                    type: string
+                    pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+                    example: "18:00"
+        outsideHandoffMessage:
+          type: string
+          description: Se envía cuando piden una persona fuera del horario del equipo; la conversación sigue con el bot.
+          example: Nuestro equipo te atiende de lunes a viernes de 8am a 6pm. Mientras tanto, puedo ayudarte con tu compra.
         quickReplies:
           type: array
           items:
@@ -7150,12 +7191,12 @@ components:
 
     BotSimulationRequest:
       type: object
-      required: [draft, messages, outsideHours]
+      required: [draft, messages, outsideHours, outsideHandoffHours]
       properties:
         draft:
           type: object
           description: Configuración del formulario, aún sin guardar
-          required: [botName, tone, language, welcomeMessage, shippingPolicy, returnPolicy, outsideHoursMessage, businessHoursEnabled, autoHandoffEnabled, maxUnansweredMessages, handoffTriggers, handoffMessage, forbiddenTopics, maxDiscountPercentage]
+          required: [botName, tone, language, welcomeMessage, shippingPolicy, returnPolicy, outsideHoursMessage, businessHoursEnabled, autoHandoffEnabled, maxUnansweredMessages, handoffTriggers, handoffMessage, handoffHoursEnabled, outsideHandoffMessage, forbiddenTopics, maxDiscountPercentage]
           properties:
             botName:
               type: string
@@ -7185,6 +7226,12 @@ components:
                 type: string
             handoffMessage:
               type: string
+            handoffHoursEnabled:
+              type: boolean
+              description: El equipo humano tiene un horario propio; fuera de él no se transfiere.
+            outsideHandoffMessage:
+              type: string
+              description: Respuesta cuando piden una persona fuera del horario del equipo.
             forbiddenTopics:
               type: array
               items:
@@ -7209,6 +7256,9 @@ components:
         outsideHours:
           type: boolean
           description: Simula que el cliente escribe fuera del horario de atención
+        outsideHandoffHours:
+          type: boolean
+          description: Simula que el cliente pide una persona fuera del horario del equipo humano.
 
     BotSimulationReply:
       type: object

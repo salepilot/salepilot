@@ -6,7 +6,7 @@ type Translate = (key: TranslationKey, params?: Record<string, string | number>)
 
 /** Qué quiso responder el bot; el texto se calcula al mostrarlo, así cambiar la configuración actualiza el chat. */
 export type BotIntent =
-  | { kind: 'welcome' | 'outsideHours' | 'handoff' | 'retriesExceeded' | 'forbidden' | 'discount' | 'shipping' | 'returns' }
+  | { kind: 'welcome' | 'outsideHours' | 'handoff' | 'deferredHandoff' | 'retriesExceeded' | 'forbidden' | 'discount' | 'shipping' | 'returns' }
   | { kind: 'quickReply'; replyId: string }
   | { kind: 'fallback'; customerText: string };
 
@@ -23,6 +23,8 @@ export interface BotReply {
 
 interface DecisionContext {
   outsideHours: boolean;
+  /** El equipo humano no está disponible; el bot sigue vendiendo y avisa cuándo vuelve. */
+  outsideHandoffHours: boolean;
   previousFallbacks: number;
 }
 
@@ -42,7 +44,8 @@ export const decideIntent = (customerText: string, config: BotConfigFormValues, 
   const text = normalize(customerText);
 
   if (context.outsideHours) return { kind: 'outsideHours' };
-  if (mentions(text, config.handoffTriggers)) return { kind: 'handoff' };
+  const outsideHumanHours = context.outsideHandoffHours && config.handoffHours.enabled;
+  if (mentions(text, config.handoffTriggers)) return { kind: outsideHumanHours ? 'deferredHandoff' : 'handoff' };
   if (mentions(text, config.forbiddenTopics)) return { kind: 'forbidden' };
   if (matchesAny(text, GREETING_WORDS)) return { kind: 'welcome' };
   if (matchesAny(text, DISCOUNT_WORDS)) return { kind: 'discount' };
@@ -54,7 +57,9 @@ export const decideIntent = (customerText: string, config: BotConfigFormValues, 
   );
   if (quickReply) return { kind: 'quickReply', replyId: quickReply.id };
 
-  if (config.autoHandoffEnabled && context.previousFallbacks + 1 >= config.maxUnansweredMessages) return { kind: 'retriesExceeded' };
+  if (config.autoHandoffEnabled && context.previousFallbacks + 1 >= config.maxUnansweredMessages) {
+    return { kind: outsideHumanHours ? 'deferredHandoff' : 'retriesExceeded' };
+  }
   return { kind: 'fallback', customerText };
 };
 
@@ -67,6 +72,8 @@ export const fieldForIntent = (intent: BotIntent, config: BotConfigFormValues): 
       return config.businessHours.enabled ? 'outsideHoursMessage' : 'businessHours';
     case 'handoff':
       return 'handoffMessage';
+    case 'deferredHandoff':
+      return config.outsideHandoffMessage.trim() ? 'outsideHandoffMessage' : 'handoffHours';
     case 'retriesExceeded':
       return 'maxUnansweredMessages';
     case 'forbidden':
@@ -98,6 +105,10 @@ export const resolveReply = (intent: BotIntent, config: BotConfigFormValues, t: 
         : missing(t('botForm.simulator.outsideHoursOff'));
     case 'handoff':
       return filled(config.handoffMessage, t('botForm.simulator.handoffMissing'), 'handoff');
+    case 'deferredHandoff':
+      return config.handoffHours.enabled
+        ? filled(config.outsideHandoffMessage, t('botForm.simulator.outsideHandoffMissing'))
+        : missing(t('botForm.simulator.outsideHandoffOff'));
     case 'retriesExceeded':
       return config.handoffMessage.trim()
         ? { text: t('botForm.simulator.retriesExceeded', { message: config.handoffMessage, count: config.maxUnansweredMessages }), tone: 'handoff' }

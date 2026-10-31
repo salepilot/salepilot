@@ -54,6 +54,8 @@ const buildBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
   outsideHoursMessage: input.outsideHoursMessage ?? '',
   handoffTriggers: input.handoffTriggers ?? [],
   handoffMessage: input.handoffMessage ?? '',
+  handoffHours: input.handoffHours ?? { enabled: false, timezone: DEFAULT_TIMEZONE, schedule: [] },
+  outsideHandoffMessage: input.outsideHandoffMessage ?? '',
   quickReplies: input.quickReplies ?? [],
   whatsappTemplates: input.whatsappTemplates ?? [],
   forbiddenTopics: input.forbiddenTopics ?? [],

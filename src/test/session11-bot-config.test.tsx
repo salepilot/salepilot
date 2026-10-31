@@ -42,6 +42,8 @@ const mockInitialConfig: BotConfigViewModel = {
   maxUnansweredMessages: 3,
   handoffTriggers: ['asesor', 'humano', 'queja'],
   handoffMessage: 'Traspasando a un asesor humano.',
+  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  outsideHandoffMessage: 'Nuestro equipo vuelve mañana a las 8.',
   defaultFallbackMessage: 'No entendí tu mensaje.',
   quickReplies: [{ id: 'qr_1', shortcut: '/envio', text: 'Envíos nacionales' }],
   whatsappTemplates: [
@@ -205,6 +207,8 @@ describe('Sesión 11 - Configuración del Bot', () => {
           maxUnansweredMessages: 2,
           handoffTriggers: ['asesor', 'reclamo'],
           handoffMessage: 'Te conecto con un humano.',
+          handoffHours: { enabled: false, timezone: 'America/Bogota', schedule: [] },
+          outsideHandoffMessage: '',
           quickReplies: [{ id: '1', shortcut: '/precio', text: 'Precios desde $50k' }],
           whatsappTemplates: [],
           forbiddenTopics: ['cripto'],

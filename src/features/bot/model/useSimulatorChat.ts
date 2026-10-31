@@ -45,6 +45,9 @@ export interface SimulatorChat {
   isTyping: boolean;
   outsideHours: boolean;
   setOutsideHours: (value: boolean) => void;
+  /** El equipo humano no está disponible: el bot sigue vendiendo y avisa cuándo vuelve. */
+  outsideHandoffHours: boolean;
+  setOutsideHandoffHours: (value: boolean) => void;
   /** El servidor concede la función de IA en el plan; sin ella solo hay respuestas por reglas. */
   aiAvailable: boolean;
   useAi: boolean;
@@ -68,6 +71,7 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
   const [entries, setEntries] = useState<Entry[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [outsideHours, setOutsideHours] = useState(false);
+  const [outsideHandoffHours, setOutsideHandoffHours] = useState(false);
   const [useAi, setUseAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState(() => new Date());
@@ -76,11 +80,11 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
   const generationRef = useRef(0);
   const counterRef = useRef(0);
   const failedRef = useRef<{ text: string; botId: string } | null>(null);
-  const latest = useRef({ config, outsideHours, useAi, ai });
+  const latest = useRef({ config, outsideHours, outsideHandoffHours, useAi, ai });
 
   useEffect(() => {
-    latest.current = { config, outsideHours, useAi, ai };
-  }, [config, outsideHours, useAi, ai]);
+    latest.current = { config, outsideHours, outsideHandoffHours, useAi, ai };
+  }, [config, outsideHours, outsideHandoffHours, useAi, ai]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -128,6 +132,7 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
           draft: toSimulationDraft(latest.current.config),
           messages: [...history, { author: 'customer', text }],
           outsideHours: latest.current.outsideHours,
+          outsideHandoffHours: latest.current.outsideHandoffHours,
         });
         if (!isMountedRef.current || generation !== generationRef.current) return;
         failedRef.current = null;
@@ -164,9 +169,21 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
 
       timerRef.current = setTimeout(() => {
         setEntries((previous) => {
-          const { config: current, outsideHours: outside } = latest.current;
+          const { config: current, outsideHours: outside, outsideHandoffHours: outsideHumanHours } = latest.current;
           const previousFallbacks = previous.filter((entry) => entry.intent?.kind === 'fallback').length;
-          const intent: BotIntent = outside ? { kind: 'outsideHours' } : forced ? { kind: forced } : decideIntent(trimmed, current, { outsideHours: outside, previousFallbacks });
+          const forcedIntent: BotIntent | null = forced
+            ? forced === 'handoff' && outsideHumanHours && current.handoffHours.enabled
+              ? { kind: 'deferredHandoff' }
+              : { kind: forced }
+            : null;
+          const intent: BotIntent = outside
+            ? { kind: 'outsideHours' }
+            : (forcedIntent ??
+              decideIntent(trimmed, current, {
+                outsideHours: outside,
+                outsideHandoffHours: outsideHumanHours,
+                previousFallbacks,
+              }));
           return [...previous, { id: botId, createdAt: new Date(), intent }];
         });
         setIsTyping(false);
@@ -192,10 +209,25 @@ export const useSimulatorChat = (config: BotConfigFormValues, ai?: AiReplyPort):
     setEntries([]);
     setIsTyping(false);
     setOutsideHours(false);
+    setOutsideHandoffHours(false);
     setError(null);
     setStartedAt(new Date());
   }, []);
 
   const aiAvailable = Boolean(ai);
-  return { messages, isTyping, outsideHours, setOutsideHours, aiAvailable, useAi: aiAvailable && useAi, setUseAi, error, send, retry, reset };
+  return {
+    messages,
+    isTyping,
+    outsideHours,
+    setOutsideHours,
+    outsideHandoffHours,
+    setOutsideHandoffHours,
+    aiAvailable,
+    useAi: aiAvailable && useAi,
+    setUseAi,
+    error,
+    send,
+    retry,
+    reset,
+  };
 };

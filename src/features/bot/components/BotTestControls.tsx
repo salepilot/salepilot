@@ -94,6 +94,14 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
             label={t('botTest.outsideHours')}
             description={t('botTest.outsideHoursHint')}
           />
+          {config.handoffHours.enabled && (
+            <Switch
+              checked={chat.outsideHandoffHours}
+              onChange={(event) => chat.setOutsideHandoffHours(event.target.checked)}
+              label={t('botTest.outsideHandoffHours')}
+              description={t('botTest.outsideHandoffHoursHint')}
+            />
+          )}
           <Switch
             checked={chat.useAi}
             onChange={(event) => chat.setUseAi(event.target.checked)}

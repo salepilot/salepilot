@@ -36,6 +36,8 @@ const config: BotConfigViewModel = {
   maxUnansweredMessages: 3,
   handoffTriggers: ['asesor'],
   handoffMessage: '',
+  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  outsideHandoffMessage: 'Nuestro equipo vuelve mañana.',
   defaultFallbackMessage: '',
   quickReplies: [],
   whatsappTemplates: [],
@@ -71,6 +73,14 @@ describe('Chat de prueba en vivo del bot', () => {
     fireEvent.click(screen.getByRole('button', { name: /simular fuera de horario/i }));
     fireEvent.click(screen.getByRole('button', { name: /^descuento$/i }));
     expect(await screen.findByText(/sin configurar: aún no escribiste el mensaje fuera de horario/i, {}, { timeout: 2500 })).toBeInTheDocument();
+  });
+
+  it('sigue vendiendo fuera del horario del equipo y avisa cuándo vuelve', async () => {
+    render(<SimulatorHarness config={toFormValues(config)} />);
+    fireEvent.click(screen.getByRole('button', { name: /fuera de horario del equipo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^pedir asesor$/i }));
+
+    expect(await screen.findByText('Nuestro equipo vuelve mañana.', {}, { timeout: 2500 })).toBeInTheDocument();
   });
 
   it('updates answers already shown when the configuration changes', async () => {
@@ -251,15 +261,24 @@ describe('Motor del bot', () => {
   const values = toFormValues(config);
 
   it('uses the outside hours reply for any message when it is simulated', () => {
-    expect(decideIntent('¿Tienen descuento?', values, { outsideHours: true, previousFallbacks: 0 })).toEqual({ kind: 'outsideHours' });
+    expect(decideIntent('¿Tienen descuento?', values, { outsideHours: true, outsideHandoffHours: false, previousFallbacks: 0 })).toEqual({ kind: 'outsideHours' });
   });
 
   it('matches words without caring about accents', () => {
-    expect(decideIntent('cuanto cuesta el envio', values, { outsideHours: false, previousFallbacks: 0 })).toEqual({ kind: 'shipping' });
+    expect(decideIntent('cuanto cuesta el envio', values, { outsideHours: false, outsideHandoffHours: false, previousFallbacks: 0 })).toEqual({ kind: 'shipping' });
   });
 
   it('hands off after too many misunderstood messages', () => {
-    expect(decideIntent('blablabla', values, { outsideHours: false, previousFallbacks: 2 })).toEqual({ kind: 'retriesExceeded' });
+    expect(decideIntent('blablabla', values, { outsideHours: false, outsideHandoffHours: false, previousFallbacks: 2 })).toEqual({ kind: 'retriesExceeded' });
+  });
+
+  it('defers the handoff outside the human schedule and keeps selling', () => {
+    expect(decideIntent('quiero un asesor', values, { outsideHours: false, outsideHandoffHours: true, previousFallbacks: 0 })).toEqual({
+      kind: 'deferredHandoff',
+    });
+    const reply = resolveReply({ kind: 'deferredHandoff' }, values, (key) => key, 'cercano');
+    expect(reply).toEqual({ text: 'Nuestro equipo vuelve mañana.', tone: 'normal' });
+    expect(fieldForIntent({ kind: 'deferredHandoff' }, values)).toBe('outsideHandoffMessage');
   });
 
   it('never invents a policy that was not written', () => {

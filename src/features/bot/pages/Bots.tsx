@@ -113,16 +113,19 @@ export const Bots: React.FC = () => {
       ? 'attention'
       : 'none';
   const summaryBadge = CHANNEL_SUMMARY[channelSummary];
-  const scheduleSummary = [...bot.businessHours.schedule]
-    .sort((left, right) => left.dayOfWeek - right.dayOfWeek)
-    .map((interval) =>
-      t('botOverview.scheduleInterval', {
-        day: t(DAY_LABELS[interval.dayOfWeek]),
-        start: interval.startTime,
-        end: interval.endTime,
-      }),
-    )
-    .join(t('botOverview.scheduleSeparator'));
+  const scheduleSummaryFor = (schedule: typeof bot.businessHours.schedule) =>
+    [...schedule]
+      .sort((left, right) => left.dayOfWeek - right.dayOfWeek)
+      .map((interval) =>
+        t('botOverview.scheduleInterval', {
+          day: t(DAY_LABELS[interval.dayOfWeek]),
+          start: interval.startTime,
+          end: interval.endTime,
+        }),
+      )
+      .join(t('botOverview.scheduleSeparator'));
+  const scheduleSummary = scheduleSummaryFor(bot.businessHours.schedule);
+  const handoffScheduleSummary = scheduleSummaryFor(bot.handoffHours.schedule);
 
   return (
     <div className="space-y-6 pb-20">
@@ -172,6 +175,16 @@ export const Bots: React.FC = () => {
               {t('botOverview.handoffDetail', { attempts: bot.maxUnansweredMessages, triggers: bot.handoffTriggers.length })}
             </p>
           )}
+          {bot.autoHandoffEnabled &&
+            (bot.handoffHours.enabled ? (
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {handoffScheduleSummary
+                  ? t('botOverview.handoffSchedule', { hours: handoffScheduleSummary })
+                  : t('botOverview.scheduleEmpty')}
+              </p>
+            ) : (
+              <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.handoffAlways')}</p>
+            ))}
         </Card>
 
         <Card className="p-5 space-y-2">

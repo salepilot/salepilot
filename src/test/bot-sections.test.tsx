@@ -77,6 +77,22 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('plantilla_editada')).toBeInTheDocument();
   });
 
+  it('configura el horario del equipo humano y el mensaje fuera de ese horario', () => {
+    renderForm();
+    openTab(/3\. Traspaso a una persona/i);
+
+    expect(screen.getByText(/Días y horas del equipo/i)).toBeInTheDocument();
+    const saturday = screen.getByRole('checkbox', { name: 'Sábado' });
+    expect(saturday).not.toBeChecked();
+    fireEvent.click(saturday);
+    expect(screen.getByLabelText(/Hora de entrada del equipo el sábado/i)).toHaveValue('08:00');
+
+    fireEvent.change(screen.getByLabelText(/Mensaje fuera del horario del equipo/i), {
+      target: { value: 'Nuestro equipo vuelve el lunes a las 8.' },
+    });
+    expect(screen.getByLabelText(/Mensaje fuera del horario del equipo/i)).toHaveValue('Nuestro equipo vuelve el lunes a las 8.');
+  });
+
   it('exige horario y mensaje fuera de horario cuando la función está activa', async () => {
     renderForm();
     openTab(/2\. Reglas del negocio/i);

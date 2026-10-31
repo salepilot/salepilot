@@ -24,11 +24,14 @@ const requestSchema = z.object({
     maxUnansweredMessages: z.number(),
     handoffTriggers: z.array(z.string()),
     handoffMessage: z.string(),
+    handoffHoursEnabled: z.boolean(),
+    outsideHandoffMessage: z.string(),
     forbiddenTopics: z.array(z.string()),
     maxDiscountPercentage: z.number(),
   }),
   messages: z.array(z.object({ author: z.enum(['customer', 'bot']), text: z.string().max(MAX_TEXT) })).min(1).max(MAX_MESSAGES),
   outsideHours: z.boolean(),
+  outsideHandoffHours: z.boolean(),
 });
 
 const TONE_INTRO: Record<SimulationRequest['draft']['tone'], string> = {
@@ -39,13 +42,22 @@ const TONE_INTRO: Record<SimulationRequest['draft']['tone'], string> = {
 
 /** Respuesta estándar mientras no exista el motor de IA real: sigue el tono del borrador y cita un producto del catálogo. */
 const buildStandardReply = (request: SimulationRequest): SimulationReply => {
-  const { draft, messages, outsideHours } = request;
+  const { draft, messages, outsideHours, outsideHandoffHours } = request;
   if (outsideHours && draft.businessHoursEnabled) {
     return { text: draft.outsideHoursMessage || 'El negocio está fuera de horario.', handoff: false, sources: [], requestId: 'req_sim_outside' };
   }
 
   const last = messages[messages.length - 1]?.text.toLowerCase() ?? '';
   if (draft.handoffTriggers.some((trigger) => trigger.trim() && last.includes(trigger.trim().toLowerCase()))) {
+    // Fuera del horario del equipo el bot no transfiere: sigue vendiendo y avisa cuándo vuelve.
+    if (outsideHandoffHours && draft.handoffHoursEnabled) {
+      return {
+        text: draft.outsideHandoffMessage || 'Nuestro equipo no está disponible en este momento. Puedo ayudarte con tu compra.',
+        handoff: false,
+        sources: [],
+        requestId: 'req_sim_handoff_outside',
+      };
+    }
     return { text: draft.handoffMessage || 'Te paso con una persona del equipo.', handoff: true, sources: [], requestId: 'req_sim_handoff' };
   }
   if (draft.forbiddenTopics.some((topic) => topic.trim() && last.includes(topic.trim().toLowerCase()))) {

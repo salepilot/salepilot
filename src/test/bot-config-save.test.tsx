@@ -23,6 +23,8 @@ const serverConfig = {
   maxUnansweredMessages: 2,
   promptInstructions: 'Instrucciones del prompt que no se editan aquí',
   businessHours: { enabled: false, timezone: 'America/Bogota', schedule: [] },
+  handoffHours: { enabled: true, timezone: 'America/Bogota', schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }] },
+  outsideHandoffMessage: 'El equipo vuelve mañana a las 8.',
 };
 
 describe('Guardar la configuración del bot', () => {
@@ -47,6 +49,12 @@ describe('Guardar la configuración del bot', () => {
     // El mensaje de reserva del servidor y el de traspaso son campos distintos.
     expect(received['defaultFallbackMessage']).toBe('Te paso con un asesor');
     expect(received['handoffMessage']).toBe('Te conecto con una persona del equipo.');
+    expect(received['handoffHours']).toEqual({
+      enabled: true,
+      timezone: 'America/Bogota',
+      schedule: [{ dayOfWeek: 1, startTime: '08:00', endTime: '18:00' }],
+    });
+    expect(received['outsideHandoffMessage']).toBe('El equipo vuelve mañana a las 8.');
     // El prompt ya no se rellena con la política de envíos, y no se inventan mensajes ni descuentos
     expect(received['shippingPolicy']).toBe('');
     expect(received['maxDiscountPercentage']).toBe(0);

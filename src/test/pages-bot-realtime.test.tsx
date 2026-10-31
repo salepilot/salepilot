@@ -48,6 +48,8 @@ const config: BotConfigViewModel = {
   maxUnansweredMessages: 2,
   handoffTriggers: ['asesor'],
   handoffMessage: 'Te paso con una persona',
+  handoffHours: { enabled: false, timezone: 'America/Bogota', schedule: [] },
+  outsideHandoffMessage: '',
   defaultFallbackMessage: 'No entendí tu mensaje.',
   quickReplies: [],
   whatsappTemplates: [],
