@@ -60,7 +60,6 @@ export const conversationPath = (id: string): string => panelPath.conversation(i
 export const contactPath = (id: string): string => panelPath.contact(id);
 
 /** Identificadores y valores técnicos de la bandeja (no son texto visible). */
-export const FILTERS_PANEL_ID = 'conversation-filters-panel';
 export const SORT_VALUES = { newest: 'newest', oldest: 'oldest' } as const;
 /** Valor de `assignee` que pide las conversaciones sin responsable. */
 export const UNASSIGNED_ASSIGNEE = 'unassigned';

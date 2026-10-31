@@ -68,25 +68,25 @@ export const Conversations: React.FC = () => {
         )}
       </div>
 
-      <div className="overflow-visible rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <ConversationFilters
-          searchTerm={query}
-          onSearchChange={setQuery}
-          view={view}
-          onViewChange={(value) => setParam(VIEW_PARAM, value === 'all' ? null : value)}
-          statusFilter={statusFilter}
-          onStatusFilterChange={(value) => setParam(STATUS_PARAM, value === 'all' ? null : value)}
-          sort={sort}
-          onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
-          unreplied={unreplied}
-          onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
-          onClearFilters={() => {
-            setMultipleParams({ [STATUS_PARAM]: null, [SORT_PARAM]: null, [UNREPLIED_PARAM]: null, [QUERY_PARAM]: null });
-          }}
-        />
-        <p className="px-4 py-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
+      <ConversationFilters
+        searchTerm={query}
+        onSearchChange={setQuery}
+        view={view}
+        onViewChange={(value) => setParam(VIEW_PARAM, value === 'all' ? null : value)}
+        statusFilter={statusFilter}
+        onStatusFilterChange={(value) => setParam(STATUS_PARAM, value === 'all' ? null : value)}
+        sort={sort}
+        onSortChange={(value) => setParam(SORT_PARAM, value === 'newest' ? null : value)}
+        unreplied={unreplied}
+        onUnrepliedChange={(value) => setParam(UNREPLIED_PARAM, value ? ACTIVE_PARAM : null)}
+        hasActiveFilters={hasFilters}
+        onClearFilters={clearFilters}
+      />
+
+      <div className="flex items-center justify-between rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+        <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
           {listQuery.isLoading ? t('common.loading') : countLabel}
-        </p>
+        </span>
       </div>
 
       <ConversationList

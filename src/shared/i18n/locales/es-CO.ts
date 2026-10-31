@@ -530,10 +530,7 @@ export const esCO = {
     filters: {
       title: 'Filtros de conversaciones',
       label: 'Estado de la conversación',
-      toggle: 'Filtros',
-      clear: 'Limpiar',
-      done: 'Listo',
-      remove: 'Quitar filtro {{label}}',
+      clear: 'Limpiar filtros',
       all: 'Todos',
       bot_active: 'Bot activo',
       waiting_agent: 'Esperando asesor',

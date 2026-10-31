@@ -84,9 +84,10 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       renderAt('/conversations');
       await screen.findAllByRole('link', { name: /abrir la conversación con/i });
 
-      const filtersButton = screen.getByRole('button', { name: 'Filtros' });
-      expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('checkbox', { name: 'Pendientes de respuesta' })).not.toBeInTheDocument();
+      const statusSelect = screen.getByRole('combobox', { name: 'Estado de la conversación' });
+      expect(statusSelect).toHaveValue('all');
+      const unrepliedCheckbox = screen.getByRole('checkbox', { name: 'Pendientes de respuesta' });
+      expect(unrepliedCheckbox).not.toBeChecked();
 
       const views = screen.getByRole('group', { name: 'Vistas de conversaciones' });
       fireEvent.click(within(views).getByRole('button', { name: 'Mías' }));
@@ -94,9 +95,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
         expect(screen.getAllByRole('link', { name: /abrir la conversación con/i })).toHaveLength(15);
       });
 
-      fireEvent.click(filtersButton);
-      expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' }));
+      fireEvent.click(unrepliedCheckbox);
       await waitFor(() => {
         expect(screen.getAllByRole('link', { name: /abrir la conversación con/i })).toHaveLength(8);
       });
@@ -113,34 +112,23 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
         expect(firstConversation).toHaveAccessibleName(`Abrir la conversación con ${unsentUnassigned[0]?.contactName}`);
       });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
       await waitFor(() => {
+        expect(statusSelect).toHaveValue('all');
         expect(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' })).not.toBeChecked();
         expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('newest');
+        expect(within(views).getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
       });
     });
 
-    it('abre los filtros en un popover anclado en escritorio y los cierra con Escape', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: true,
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
+    it('muestra los filtros en la tarjeta, sin paneles ocultos', async () => {
       renderAt('/conversations');
 
-      const filtersButton = await screen.findByRole('button', { name: 'Filtros' });
-      fireEvent.click(filtersButton);
-
-      expect(await screen.findByRole('dialog', { name: 'Filtros de conversaciones' })).toBeInTheDocument();
-      expect(filtersButton).toHaveAttribute('aria-expanded', 'true');
-
-      fireEvent.keyDown(document, { key: 'Escape' });
-
-      await waitFor(() => {
-        expect(screen.queryByRole('dialog', { name: 'Filtros de conversaciones' })).toBeNull();
-      });
-      expect(filtersButton).toHaveAttribute('aria-expanded', 'false');
+      expect(await screen.findByRole('combobox', { name: 'Estado de la conversación' })).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Pendientes de respuesta' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Vistas de conversaciones' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Filtros de conversaciones' })).not.toBeInTheDocument();
     });
 
     it('shows the unread count in the accessible name of the conversation', async () => {
@@ -164,8 +152,11 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       renderAt('/conversations?q=zzz');
 
       expect(await screen.findByRole('heading', { level: 2, name: /sin resultados/i })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /limpiar/i }));
-      expect(screen.getByTestId('location-search')).not.toHaveTextContent('q=zzz');
+      // La tarjeta de filtros y el estado vacío ofrecen la misma limpieza.
+      fireEvent.click(screen.getAllByRole('button', { name: /limpiar filtros/i })[0] as HTMLElement);
+      await waitFor(() => {
+        expect(screen.getByTestId('location-search')).not.toHaveTextContent('q=zzz');
+      });
     });
 
     it('shows the error with request id and retries', async () => {
