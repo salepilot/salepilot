@@ -13,6 +13,7 @@ import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
 import { VariantSelector } from '@/shared/ui/commerce/molecules/VariantSelector';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { AddToCartButton } from '@/shared/ui/commerce/molecules/AddToCartButton';
+import { BookingPanel } from '../components/booking/BookingPanel';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { ProductSpecifications } from '@/shared/ui/commerce/molecules/ProductSpecifications';
@@ -328,8 +329,12 @@ export const ProductDetailPage: React.FC = () => {
             />
           )}
 
-          {/* Quantity & Add To Cart */}
+          {product.booking && <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} />}
+
+          {/* Quantity & Add To Cart (los servicios con cita se reservan en el panel de arriba) */}
           <div className="space-y-4 pt-2">
+            {!product.booking && (
+            <>
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-[var(--color-text)]">{t('storefront.product.quantity')}</span>
               <QuantityStepper
@@ -356,6 +361,8 @@ export const ProductDetailPage: React.FC = () => {
               onClick={handleAddToCart}
               className="w-full py-3 text-base shadow-sm"
             />
+            </>
+            )}
 
             {/* Assistant Shortcut Button */}
             <Button

@@ -95,6 +95,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'AssistantLauncher', layer: 'Organismo', usedIn: 'Asistente de la tienda', status: 'En uso' },
   { name: 'AssistantPanel', layer: 'Organismo', usedIn: 'Asistente de la tienda', status: 'En uso' },
   { name: 'CheckoutLayout', layer: 'Plantilla', usedIn: 'Checkout, resultado y confirmación', status: 'En uso' },
+  { name: 'BookingQuoteSummary', layer: 'Molécula', usedIn: 'Reserva de servicios (resumen de cobro)', status: 'En uso' },
+  { name: 'BookingSlotPicker', layer: 'Organismo', usedIn: 'Reserva de servicios (fecha y hora)', status: 'En uso' },
 ];
 
 export const DS_COMPONENT_TITLES = {

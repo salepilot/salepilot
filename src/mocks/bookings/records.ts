@@ -48,6 +48,7 @@ export const toStoreBooking = (state: BookingState, record: BookingRecord, now: 
     bookingNumber: record.bookingNumber,
     status: record.status,
     serviceName: record.serviceName,
+    serviceSlug: db.products.find((product) => product.id === record.productId)?.slug ?? '',
     startsAt: record.startsAt,
     endsAt: record.endsAt,
     participants: record.participants,

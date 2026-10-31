@@ -3139,6 +3139,11 @@ export interface components {
             totalCop: number;
             paymentMode: components["schemas"]["BookingPaymentMode"];
             paymentStatus: components["schemas"]["BookingPaymentStatus"];
+            /**
+             * @description Slug del servicio, para volver a consultar su disponibilidad al reprogramar.
+             * @example corte-de-cabello
+             */
+            serviceSlug: string;
             /** @example Camila Rojas */
             professionalName: string | null;
             /**

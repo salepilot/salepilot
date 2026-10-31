@@ -36,3 +36,9 @@ export const HOME_SKELETON_HERO = {
   showcase: 'h-72 md:h-96',
   services: 'h-80 lg:h-72',
 } as const;
+
+/** Parámetro del enlace de confirmación de una reserva o de la lista de espera (se cambia por una sesión y se quita de la dirección). */
+export const BOOKING_TOKEN_PARAM = 'token';
+
+/** Qué citas cancelar en una serie recurrente. */
+export const CANCEL_SCOPES = ['single', 'this_and_future'] as const;

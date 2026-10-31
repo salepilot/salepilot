@@ -7,6 +7,7 @@ import { AvailabilityBadge } from '../atoms/AvailabilityBadge';
 import { ProductImage } from '../atoms/ProductImage';
 import { AddToCartButton } from '../molecules/AddToCartButton';
 import { Button } from '../../atoms/Button';
+import { Icon } from '../../atoms/Icon';
 import { mapToMoney } from '../../../commerce/mappers';
 import { useCart, useProduct } from '../../../commerce/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -110,7 +111,12 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
       {/* Action Button */}
       <div className="mt-2">
-        {requiresVariants ? (
+        {product.isBookable ? (
+          <Button variant="outline" onClick={() => navigate(productHref)} className="w-full">
+            <Icon name="CalendarCheck" size={16} />
+            <span>{t('storefront.booking.reserve')}</span>
+          </Button>
+        ) : requiresVariants ? (
           <Button
             variant="outline"
             onClick={() => navigate(productHref)}

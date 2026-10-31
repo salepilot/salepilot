@@ -10,3 +10,4 @@ export * from './SearchEmptyState';
 export * from './CategoryCard';
 export * from './PolicyHighlight';
 export * from './ProductSpecifications';
+export * from './BookingQuoteSummary';

@@ -14,6 +14,8 @@ export const STORE_ROUTE = {
   checkout: 'checkout/:id',
   checkoutResult: 'checkout/result',
   order: 'order/:id',
+  booking: 'reservas/:id',
+  waitlist: 'espera/:id',
   policy: 'politicas/:key',
   notFound: '*',
 } as const;
@@ -35,5 +37,7 @@ export const storePath = {
   checkout: (id: string): string => fill(STORE_ROUTE.checkout, { id }),
   checkoutResult: (): string => fill(STORE_ROUTE.checkoutResult, {}),
   order: (id: string): string => fill(STORE_ROUTE.order, { id }),
+  booking: (id: string): string => fill(STORE_ROUTE.booking, { id }),
+  waitlist: (id: string): string => fill(STORE_ROUTE.waitlist, { id }),
   policy: (key: string): string => fill(STORE_ROUTE.policy, { key }),
 } as const;

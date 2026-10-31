@@ -6231,7 +6231,7 @@ components:
     StoreBooking:
       type: object
       description: Vista pública de una reserva (solo con la sesión de acceso). Sin datos de otras personas.
-      required: [id, bookingNumber, status, serviceName, startsAt, endsAt, participants, professionalName, totalCop, depositCop, balanceCop, paymentMode, paymentStatus, canCancel, cancelDeadline, canReschedule, rescheduleDeadline, reschedulesRemaining, seriesId, seriesIndex, seriesTotal, notes, createdAt]
+      required: [id, bookingNumber, status, serviceName, serviceSlug, startsAt, endsAt, participants, professionalName, totalCop, depositCop, balanceCop, paymentMode, paymentStatus, canCancel, cancelDeadline, canReschedule, rescheduleDeadline, reschedulesRemaining, seriesId, seriesIndex, seriesTotal, notes, createdAt]
       properties:
         id:
           type: string
@@ -6262,6 +6262,10 @@ components:
           $ref: '#/components/schemas/BookingPaymentMode'
         paymentStatus:
           $ref: '#/components/schemas/BookingPaymentStatus'
+        serviceSlug:
+          type: string
+          description: Slug del servicio, para volver a consultar su disponibilidad al reprogramar.
+          example: corte-de-cabello
         professionalName:
           type: [string, "null"]
           example: Camila Rojas

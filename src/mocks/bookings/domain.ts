@@ -349,7 +349,7 @@ export const rescheduleRecord = (
   const wantedProfessional = professionalId ?? record.professionalId;
   const slot = findSlot(
     state,
-    { productId: record.productId, participants: record.participants, professionalId: wantedProfessional, ignoreLeadTime: !options.byCustomer, excludeBookingId: record.id },
+    { productId: record.productId, participants: record.participants, professionalId: professionalId ?? null, ignoreLeadTime: !options.byCustomer, excludeBookingId: record.id },
     startMs,
     now,
   );

@@ -20,3 +20,4 @@ export * from './AssistantPanel';
 export * from './StoryBlock';
 export * from './HowItWorks';
 export * from './ContactBlock';
+export * from './BookingSlotPicker';

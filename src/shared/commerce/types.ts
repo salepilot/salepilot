@@ -2,6 +2,7 @@ import type { components } from '../api/schema';
 
 export type StoreProductDetail = components['schemas']['StoreProductDetail'];
 export type StoreProductSummary = components['schemas']['StoreProductSummary'];
+export type StoreBookingInfo = components['schemas']['StoreBookingInfo'];
 export type StoreCategory = components['schemas']['StoreCategory'];
 
 export type Money = {
@@ -54,6 +55,8 @@ export type Product = {
   specifications: ProductSpecification[];
   relatedProducts: ProductSummary[];
   estimatedDelivery?: string;
+  /** Reglas de reserva cuando el producto es un servicio con cita; `null` si no se reserva. */
+  booking?: StoreBookingInfo | null;
 };
 
 export type ProductSummary = {
@@ -66,6 +69,8 @@ export type ProductSummary = {
   previousPrice?: Money;
   isAvailable: boolean;
   imageUrl: string;
+  /** Servicio con la reserva activa: la tarjeta ofrece «Reservar» en lugar de «Agregar». */
+  isBookable?: boolean;
 };
 
 export type Cart = {

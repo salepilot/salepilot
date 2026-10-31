@@ -20,6 +20,7 @@ export const mapProductSummary = (dto: StoreProductSummary): ProductSummary => (
   previousPrice: dto.previousPriceCop ? mapToMoney(dto.previousPriceCop) : undefined,
   isAvailable: dto.isAvailable,
   imageUrl: dto.imageUrl,
+  isBookable: dto.isBookable ?? false,
 });
 
 type ContractImage = StoreProductDetail['images'][number];
@@ -69,6 +70,7 @@ export const mapProductDetail = (dto: StoreProductDetail): Product => {
     specifications: [],
     relatedProducts: (dto.relatedProducts ?? []).map(mapProductSummary),
     estimatedDelivery: dto.estimatedDelivery,
+    booking: dto.booking ?? null,
   };
 };
 

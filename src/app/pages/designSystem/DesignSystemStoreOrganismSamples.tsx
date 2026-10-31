@@ -11,6 +11,7 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { storeTenantKey } from '@/shared/commerce/hooks';
 import { useTranslation } from '@/shared/i18n';
+import { DesignSystemBookingSamples } from './DesignSystemBookingSamples';
 import { DesignSystemHomeTemplateSamples } from './DesignSystemHomeTemplateSamples';
 import {
   DS_SAMPLE_ACTIVE_CATEGORY,
@@ -83,6 +84,8 @@ export const DesignSystemStoreOrganismSamples: React.FC = () => {
         </Card>
 
         <DesignSystemHomeTemplateSamples />
+
+        <DesignSystemBookingSamples />
 
         <Card>
           <CardHeader>

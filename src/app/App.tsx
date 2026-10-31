@@ -34,6 +34,8 @@ const CheckoutPage = lazy(() => import('@/features/storefront/pages/CheckoutPage
 const CheckoutResultPage = lazy(() => import('@/features/storefront/pages/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })));
 const LegalPolicyPage = lazy(() => import('@/features/storefront/pages/LegalPolicyPage').then((m) => ({ default: m.LegalPolicyPage })));
 const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
+const BookingPage = lazy(() => import('@/features/storefront/pages/BookingPage').then((m) => ({ default: m.BookingPage })));
+const WaitlistPage = lazy(() => import('@/features/storefront/pages/WaitlistPage').then((m) => ({ default: m.WaitlistPage })));
 
 // Panel Feature pages
 const Dashboard = lazy(() => import('./pages').then((m) => ({ default: m.DashboardRoute })));
@@ -250,6 +252,8 @@ const storeRouter = createBrowserRouter(
       <Route path={STORE_PATHS.checkout} element={<CheckoutPage />} />
       <Route path={STORE_PATHS.checkoutResult} element={<CheckoutResultPage />} />
       <Route path={STORE_PATHS.order} element={<OrderConfirmationPage />} />
+      <Route path={STORE_PATHS.booking} element={<BookingPage />} />
+      <Route path={STORE_PATHS.waitlist} element={<WaitlistPage />} />
       <Route path={STORE_PATHS.policy} element={<Suspense fallback={<StorefrontLegalPolicySkeleton />}><LegalPolicyPage /></Suspense>} />
       <Route path={STORE_PATHS.notFound} element={<NotFoundPage />} />
     </Route>
