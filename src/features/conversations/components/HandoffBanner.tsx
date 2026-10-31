@@ -130,13 +130,29 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   }
 
   const isWaiting = conversation.status === 'waiting_agent';
+  const isDeferred = conversation.status === 'bot_active' && conversation.handoffDeferred;
 
   return (
-    <div role={isWaiting ? 'alert' : undefined} className={`${bannerClass} ${isWaiting ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]' : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)]'}`}>
+    <div
+      role={isWaiting ? 'alert' : isDeferred ? 'status' : undefined}
+      className={`${bannerClass} ${
+        isWaiting
+          ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]'
+          : isDeferred
+            ? 'bg-[var(--color-info-bg)] text-[var(--color-info-text)]'
+            : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)]'
+      }`}
+    >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <Icon name={isWaiting ? 'CircleAlert' : 'Bot'} size={20} className="shrink-0" />
+        <Icon name={isWaiting ? 'CircleAlert' : isDeferred ? 'Clock' : 'Bot'} size={20} className="shrink-0" />
         <div className="min-w-0">
-          <p className="text-sm font-bold">{isWaiting ? t('conversations.handoff.waiting_title') : t('conversations.handoffExtra.bot_title')}</p>
+          <p className="text-sm font-bold">
+            {isWaiting
+              ? t('conversations.handoff.waiting_title')
+              : isDeferred
+                ? t('conversations.handoff.deferred_title')
+                : t('conversations.handoffExtra.bot_title')}
+          </p>
           <p className="text-xs">
             {!canTake
               ? t('conversations.handoff.no_permission')
@@ -144,7 +160,9 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
                 ? t(HANDOFF_REASON_LABEL[conversation.handoffReason])
                 : isWaiting
                   ? t('conversations.handoff.waiting_desc')
-                  : t('conversations.handoffExtra.bot_desc')}
+                  : isDeferred
+                    ? t('conversations.handoff.deferred_desc')
+                    : t('conversations.handoffExtra.bot_desc')}
           </p>
         </div>
       </div>

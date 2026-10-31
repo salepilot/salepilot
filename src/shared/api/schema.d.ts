@@ -2620,6 +2620,11 @@ export interface components {
             lastMessageDirection: "inbound" | "outbound";
             /** @enum {string|null} */
             handoffReason?: "keyword" | "repeated_failure" | "complaint" | "customer_request" | null;
+            /**
+             * @description El cliente pidió una persona fuera del horario del equipo humano. La conversación no se transfirió: sigue con el bot y queda pendiente para que el equipo la retome al abrir.
+             * @example false
+             */
+            handoffDeferred: boolean;
             /** @example 2026-10-23T14:30:00Z */
             whatsappWindowEndsAt?: string | null;
             /**
@@ -3847,6 +3852,8 @@ export interface components {
             text: string;
             /** @description El bot traspasaría la conversación a una persona */
             handoff: boolean;
+            /** @description Se pidió una persona fuera del horario del equipo; no se transfiere y la conversación queda pendiente para que el equipo la retome al abrir. */
+            deferredHandoff?: boolean;
             /** @description Datos reales de la tienda que se usaron para responder */
             sources: {
                 /** @enum {string} */

@@ -44,7 +44,13 @@ const TONE_INTRO: Record<SimulationRequest['draft']['tone'], string> = {
 const buildStandardReply = (request: SimulationRequest): SimulationReply => {
   const { draft, messages, outsideHours, outsideHandoffHours } = request;
   if (outsideHours && draft.businessHoursEnabled) {
-    return { text: draft.outsideHoursMessage || 'El negocio está fuera de horario.', handoff: false, sources: [], requestId: 'req_sim_outside' };
+    return {
+      text: draft.outsideHoursMessage || 'El negocio está fuera de horario.',
+      handoff: false,
+      deferredHandoff: false,
+      sources: [],
+      requestId: 'req_sim_outside',
+    };
   }
 
   const last = messages[messages.length - 1]?.text.toLowerCase() ?? '';
@@ -54,23 +60,45 @@ const buildStandardReply = (request: SimulationRequest): SimulationReply => {
       return {
         text: draft.outsideHandoffMessage || 'Nuestro equipo no está disponible en este momento. Puedo ayudarte con tu compra.',
         handoff: false,
+        deferredHandoff: true,
         sources: [],
         requestId: 'req_sim_handoff_outside',
       };
     }
-    return { text: draft.handoffMessage || 'Te paso con una persona del equipo.', handoff: true, sources: [], requestId: 'req_sim_handoff' };
+    return {
+      text: draft.handoffMessage || 'Te paso con una persona del equipo.',
+      handoff: true,
+      deferredHandoff: false,
+      sources: [],
+      requestId: 'req_sim_handoff',
+    };
   }
   if (draft.forbiddenTopics.some((topic) => topic.trim() && last.includes(topic.trim().toLowerCase()))) {
-    return { text: 'Lo siento, no puedo hablar de ese tema.', handoff: false, sources: [], requestId: 'req_sim_forbidden' };
+    return {
+      text: 'Lo siento, no puedo hablar de ese tema.',
+      handoff: false,
+      deferredHandoff: false,
+      sources: [],
+      requestId: 'req_sim_forbidden',
+    };
   }
 
   const product = db.products[0];
-  if (!product) return { text: `${TONE_INTRO[draft.tone]} Aún no hay productos en el catálogo.`, handoff: false, sources: [], requestId: 'req_sim_empty' };
+  if (!product) {
+    return {
+      text: `${TONE_INTRO[draft.tone]} Aún no hay productos en el catálogo.`,
+      handoff: false,
+      deferredHandoff: false,
+      sources: [],
+      requestId: 'req_sim_empty',
+    };
+  }
   const variant = product.variants[0];
   const price = variant ? ` desde ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(variant.priceCop)}` : '';
   return {
     text: `${TONE_INTRO[draft.tone]} Tenemos ${product.name}${price}. (Respuesta de IA simulada)`,
     handoff: false,
+    deferredHandoff: false,
     sources: [{ type: 'product', id: product.id, label: product.name }],
     requestId: 'req_sim_ai',
   };

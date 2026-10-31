@@ -36,6 +36,8 @@ export interface ConversationViewModel {
   lastMessageDirection: ConversationDto['lastMessageDirection'];
   lastMessageAt: Date;
   handoffReason: ConversationDto['handoffReason'] | null;
+  /** Pidió una persona fuera del horario del equipo: sigue con el bot y queda pendiente para el equipo. */
+  handoffDeferred: boolean;
   /** Fin de la ventana de 24 h de WhatsApp; lo calcula el servidor, no el reloj del navegador. */
   whatsappWindowEndsAt: Date | null;
   tags: string[];
@@ -73,6 +75,7 @@ export const mapConversationDtoToViewModel = (dto: ConversationDto): Conversatio
   lastMessageDirection: dto.lastMessageDirection,
   lastMessageAt: new Date(dto.lastMessageAt),
   handoffReason: dto.handoffReason ?? null,
+  handoffDeferred: dto.handoffDeferred ?? false,
   whatsappWindowEndsAt: dto.whatsappWindowEndsAt ? new Date(dto.whatsappWindowEndsAt) : null,
   tags: dto.tags,
 });

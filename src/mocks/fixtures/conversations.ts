@@ -82,6 +82,8 @@ const build = () => {
       lastMessagePreview: last?.content ?? '',
       lastMessageDirection: last?.direction ?? 'inbound',
       handoffReason: status === 'waiting_agent' ? 'customer_request' : null,
+      // Una conversación activa del bot conserva una solicitud de persona fuera del horario del equipo.
+      handoffDeferred: status === 'bot_active' && index === 4,
       whatsappWindowEndsAt: windowEnds,
       tags: contact?.tags ?? [],
     };

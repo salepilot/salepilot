@@ -110,7 +110,13 @@ export const conversationsHandlers = [
       return error(409, 'already_taken', 'La conversación ya está tomada por otro asesor', 'req_409');
     }
     return HttpResponse.json(
-      replaceConversation({ ...conversation, status: 'agent_active', assigneeId: MOCK_CURRENT_USER_ID, handoffReason: null }),
+      replaceConversation({
+        ...conversation,
+        status: 'agent_active',
+        assigneeId: MOCK_CURRENT_USER_ID,
+        handoffReason: null,
+        handoffDeferred: false,
+      }),
     );
   }),
 
@@ -143,6 +149,7 @@ export const conversationsHandlers = [
       assigneeId,
       status: assigneeId ? 'agent_active' : 'waiting_agent',
       handoffReason: assigneeId ? null : conversation.handoffReason,
+      handoffDeferred: false,
     };
     return HttpResponse.json(replaceConversation(updated));
   }),
@@ -150,12 +157,12 @@ export const conversationsHandlers = [
   http.post('/api/v1/conversations/:id/release', ({ params }) => {
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
-    return HttpResponse.json(replaceConversation({ ...conversation, status: 'bot_active', assigneeId: null }));
+    return HttpResponse.json(replaceConversation({ ...conversation, status: 'bot_active', assigneeId: null, handoffDeferred: false }));
   }),
 
   http.post('/api/v1/conversations/:id/close', ({ params }) => {
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
-    return HttpResponse.json(replaceConversation({ ...conversation, status: 'closed' }));
+    return HttpResponse.json(replaceConversation({ ...conversation, status: 'closed', handoffDeferred: false }));
   }),
 ];

@@ -49,9 +49,17 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
                 <Badge variant="neutral" size="sm">{t(CHANNEL_LABEL[conversation.channel])}</Badge>
               </TableCell>
               <TableCell>
-                <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
-                  {t(CONVERSATION_STATUS_LABEL[conversation.status])}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
+                    {t(CONVERSATION_STATUS_LABEL[conversation.status])}
+                  </Badge>
+                  {conversation.handoffDeferred && conversation.status === 'bot_active' && (
+                    <Badge variant="warning" size="sm" className="gap-1">
+                      <Icon name="Clock" size={11} />
+                      {t('conversations.handoff.deferredBadge')}
+                    </Badge>
+                  )}
+                </div>
               </TableCell>
               <TableCell className="max-w-xs">
                 <p className={`truncate text-xs ${hasUnread ? 'font-bold text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>

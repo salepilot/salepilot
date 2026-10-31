@@ -5601,7 +5601,7 @@ components:
 
     Conversation:
       type: object
-      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, tags]
+      required: [id, contactId, contactName, contactPhone, channel, status, unreadCount, lastMessageAt, lastMessagePreview, lastMessageDirection, handoffDeferred, tags]
       properties:
         id:
           type: string
@@ -5643,6 +5643,12 @@ components:
         handoffReason:
           type: [string, "null"]
           enum: [keyword, repeated_failure, complaint, customer_request]
+        handoffDeferred:
+          type: boolean
+          description: >
+            El cliente pidió una persona fuera del horario del equipo humano. La conversación no se transfirió:
+            sigue con el bot y queda pendiente para que el equipo la retome al abrir.
+          example: false
         whatsappWindowEndsAt:
           type: [string, "null"]
           example: "2026-10-23T14:30:00Z"
@@ -7270,6 +7276,11 @@ components:
         handoff:
           type: boolean
           description: El bot traspasaría la conversación a una persona
+        deferredHandoff:
+          type: boolean
+          description: >
+            Se pidió una persona fuera del horario del equipo; no se transfiere y la conversación queda
+            pendiente para que el equipo la retome al abrir.
         sources:
           type: array
           description: Datos reales de la tienda que se usaron para responder

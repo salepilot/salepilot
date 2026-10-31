@@ -64,12 +64,14 @@ describe('Feature: Conversations', () => {
         lastMessagePreview: 'Hola',
         lastMessageDirection: 'inbound',
         handoffReason: 'complaint',
+        handoffDeferred: false,
         whatsappWindowEndsAt: '2026-10-26T11:00:00Z',
         tags: ['VIP'],
       });
       expect(vm.status).toBe('waiting_agent');
       expect(vm.assigneeId).toBeNull();
       expect(vm.handoffReason).toBe('complaint');
+      expect(vm.handoffDeferred).toBe(false);
       expect(vm.whatsappWindowEndsAt?.toISOString()).toBe('2026-10-26T11:00:00.000Z');
       expect(vm.tags).toEqual(['VIP']);
     });
@@ -88,6 +90,7 @@ describe('Feature: Conversations', () => {
     lastMessageDirection: 'inbound',
     lastMessageAt: new Date('2026-10-26T10:00:00Z'),
     handoffReason: null,
+    handoffDeferred: false,
     whatsappWindowEndsAt: null,
     tags: [],
     ...patch,
@@ -177,6 +180,24 @@ describe('Feature: Conversations', () => {
       const onTake = vi.fn();
       renderBanner(makeConversation({ handoffReason: 'complaint' }), { onTake });
       expect(screen.getByText(/el cliente expresó una queja/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /tomar conversación/i }));
+      expect(onTake).toHaveBeenCalled();
+    });
+
+    it('marks a deferred handoff in the conversation card', () => {
+      render(
+        <MemoryRouter>
+          <ConversationListItem conversation={makeConversation({ status: 'bot_active', handoffDeferred: true })} to="/conversations/conv-1" />
+        </MemoryRouter>,
+      );
+      expect(screen.getByText('Pendiente')).toBeInTheDocument();
+    });
+
+    it('shows a deferred handoff as pending for the team without losing the bot status', () => {
+      const onTake = vi.fn();
+      renderBanner(makeConversation({ status: 'bot_active', handoffDeferred: true, handoffReason: 'customer_request' }), { onTake });
+      expect(screen.getByText(/traspaso pendiente para el equipo/i)).toBeInTheDocument();
+      expect(screen.getByText(/el equipo la retomará al abrir/i)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /tomar conversación/i }));
       expect(onTake).toHaveBeenCalled();
     });

@@ -59,6 +59,12 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
               <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                 {t(CONVERSATION_STATUS_LABEL[conversation.status])}
               </Badge>
+              {conversation.handoffDeferred && conversation.status === 'bot_active' && (
+                <Badge variant="warning" size="sm" className="gap-1">
+                  <Icon name="Clock" size={11} />
+                  {t('conversations.handoff.deferredBadge')}
+                </Badge>
+              )}
             </div>
 
             {hasUnread && (
