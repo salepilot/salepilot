@@ -1,0 +1,96 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Icon, IconButton, MoneyText, SortableTableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui';
+import { useTableSort } from '@/shared/hooks';
+import { useTranslation } from '@/shared/i18n';
+import { formatWhen } from '@/shared/commerce/bookingTime';
+import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
+import { panelPath } from '@/shared/navigation';
+import type { Booking } from '../api/bookings.constants';
+import { BookingStatusBadge } from './BookingStatusBadge';
+
+interface BookingTableProps {
+  bookings: Booking[];
+  onSelect: (booking: Booking) => void;
+}
+
+const NUMBER_LINK_CLASSES =
+  'font-mono font-bold text-xs text-[var(--color-text)] underline-offset-2 hover:text-[var(--color-primary)] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]';
+
+/** Claves de orden (identificadores, no texto visible). */
+const SORT_KEYS = { number: 'bookingNumber', customer: 'contactName', service: 'serviceName', when: 'startsAt', status: 'status' } as const;
+
+export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onSelect }) => {
+  const { t } = useTranslation();
+  const { toggleSort, ariaSort, sortRows } = useTableSort();
+
+  // Se ordena lo cargado; el orden del servidor llega con `sort` cuando haga falta.
+  const rows = sortRows(bookings, {
+    [SORT_KEYS.number]: (booking) => booking.bookingNumber,
+    [SORT_KEYS.customer]: (booking) => booking.contactName,
+    [SORT_KEYS.service]: (booking) => booking.serviceName,
+    [SORT_KEYS.when]: (booking) => booking.startsAt,
+    [SORT_KEYS.status]: (booking) => t(BOOKING_STATUS_LABEL[booking.status]),
+  });
+
+  return (
+    <Table density="compact">
+      <TableHeader>
+        <TableRow>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.number)} onToggle={() => toggleSort(SORT_KEYS.number)}>
+            {t('bookings.columns.number')}
+          </SortableTableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.customer)} onToggle={() => toggleSort(SORT_KEYS.customer)}>
+            {t('bookings.columns.customer')}
+          </SortableTableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.service)} onToggle={() => toggleSort(SORT_KEYS.service)}>
+            {t('bookings.columns.service')}
+          </SortableTableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.when)} onToggle={() => toggleSort(SORT_KEYS.when)}>
+            {t('bookings.columns.when')}
+          </SortableTableHead>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.status)} onToggle={() => toggleSort(SORT_KEYS.status)}>
+            {t('bookings.columns.status')}
+          </SortableTableHead>
+          <TableHead className="text-right">{t('bookings.columns.total')}</TableHead>
+          <TableHead className="text-right">
+            <span className="sr-only">{t('common.actions')}</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((booking) => (
+          <TableRow key={booking.id} className="transition-colors hover:bg-[var(--color-surface-hover)]">
+            <TableCell>
+              <Link to={panelPath.booking(booking.id)} className={`${NUMBER_LINK_CLASSES} whitespace-nowrap`}>
+                {booking.bookingNumber}
+              </Link>
+            </TableCell>
+            <TableCell className="font-medium text-[var(--color-text)]">{booking.contactName}</TableCell>
+            <TableCell>
+              <span className="block">{booking.serviceName}</span>
+              <span className="block text-xs text-[var(--color-text-muted)]">{t(booking.participants === 1 ? 'bookings.people_one' : 'bookings.people_other', { count: booking.participants })}</span>
+            </TableCell>
+            <TableCell className="capitalize">{formatWhen(booking.startsAt)}</TableCell>
+            <TableCell>
+              <BookingStatusBadge status={booking.status} />
+            </TableCell>
+            <TableCell className="text-right">
+              <MoneyText amount={booking.totalCop} size="sm" className="font-bold" />
+            </TableCell>
+            <TableCell className="text-right">
+              <IconButton
+                variant="outline"
+                onClick={() => onSelect(booking)}
+                aria-label={t('bookings.open', { number: booking.bookingNumber })}
+                title={t('bookings.open', { number: booking.bookingNumber })}
+              >
+                <Icon name="Eye" size={16} />
+              </IconButton>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+};

@@ -790,6 +790,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bookings/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar los horarios disponibles de un servicio desde el panel
+         * @description Mismo cálculo que la disponibilidad pública (`getServiceAvailability`), pensado para crear o reprogramar una
+         *     reserva desde el panel: no aplica la antelación mínima (un asesor puede reservar con poco margen) y al
+         *     reprogramar se excluye la propia reserva con `excludeBookingId`, para que su horario actual aparezca libre.
+         *     `from` y `to` son fechas en America/Bogota, ambas incluidas, con un máximo de 31 días (422
+         *     `range_too_large`). Solo es una consulta: no reserva ni retiene el horario.
+         */
+        get: operations["getBookingAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bookings/professionals": {
         parameters: {
             query?: never;
@@ -6317,6 +6341,39 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getBookingAvailability: {
+        parameters: {
+            query: {
+                productId: string;
+                from: string;
+                to: string;
+                participants?: number;
+                professionalId?: string;
+                includeFull?: boolean;
+                /** @description Reserva que se está reprogramando; su horario actual no cuenta como ocupado. */
+                excludeBookingId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Horarios en orden cronológico */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAvailability"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
         };
     };

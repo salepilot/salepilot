@@ -475,6 +475,27 @@ describe('Simulador de reservas: panel', () => {
     expect(deactivated.body).toMatchObject({ isActive: false });
   });
 
+  it('la disponibilidad del panel incluye todo lo público y excluye la reserva que se reprograma', async () => {
+    const pid = productId(SLUGS.club);
+    const query = `productId=${pid}&from=${keyOf(1)}&to=${keyOf(14)}`;
+    const publicSlots = (await slotsOf(SLUGS.club)).slots;
+    const panel = (await call('GET', `/bookings/availability?${query}`)).body['slots'] as Slot[];
+    expect(panel.length).toBeGreaterThanOrEqual(publicSlots.length);
+    expect(publicSlots.every((slot) => panel.some((candidate) => candidate.startsAt === slot.startsAt))).toBe(true);
+
+    const target = publicSlots[0]?.startsAt ?? '';
+    const created = await book(SLUGS.club, target, { participants: 3 });
+    const bookingId = (created.body['booking'] as Schemas['StoreBooking']).id;
+    const taken = (await call('GET', `/bookings/availability?${query}`)).body['slots'] as Slot[];
+    expect(taken.find((slot) => slot.startsAt === target)?.remainingCapacity).toBe(3);
+    const freed = (await call('GET', `/bookings/availability?${query}&excludeBookingId=${bookingId}`)).body['slots'] as Slot[];
+    expect(freed.find((slot) => slot.startsAt === target)?.remainingCapacity).toBe(6);
+
+    const tooWide = await call('GET', `/bookings/availability?productId=${pid}&from=${keyOf(1)}&to=${keyOf(60)}`);
+    expect(tooWide.body['code']).toBe('range_too_large');
+    expect((await call('GET', '/bookings/availability')).status).toBe(422);
+  });
+
   it('cancela una serie desde una ocurrencia en adelante', async () => {
     const { slots } = await slotsOf(SLUGS.club);
     const far = slots.find((candidate) => Date.parse(candidate.startsAt) > Date.now() + 3 * DAY);

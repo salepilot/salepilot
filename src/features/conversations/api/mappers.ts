@@ -14,6 +14,10 @@ export interface MessageViewModel {
   mediaUrl: string | null;
   /** Datos del aviso de sistema de un pedido; solo en mensajes `order_event`. */
   orderEvent?: components['schemas']['MessageOrderEvent'] | null | undefined;
+  /** Datos del aviso de sistema de una reserva; solo en mensajes `booking_event`. */
+  bookingEvent?: components['schemas']['MessageBookingEvent'] | null | undefined;
+  /** Datos del aviso de sistema de la lista de espera; solo en mensajes `waitlist_event`. */
+  waitlistEvent?: components['schemas']['MessageWaitlistEvent'] | null | undefined;
   /** Solo mensajes salientes traen estado; `sending` es local (aún sin respuesta del servidor). */
   status: MessageDeliveryStatus | null;
   createdAt: Date;
@@ -50,6 +54,8 @@ export const mapMessageDtoToViewModel = (dto: MessageDto): MessageViewModel => (
   text: dto.content,
   mediaUrl: dto.mediaUrl ?? null,
   orderEvent: dto.orderEvent ?? null,
+  bookingEvent: dto.bookingEvent ?? null,
+  waitlistEvent: dto.waitlistEvent ?? null,
   status: mapDeliveryStatus(dto.deliveryStatus),
   createdAt: new Date(dto.createdAt),
 });

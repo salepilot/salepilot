@@ -51,6 +51,8 @@ const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => 
 const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
 const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
 const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));
+const Bookings = lazy(() => import('@/features/bookings').then((m) => ({ default: m.Bookings })));
+const BookingDetail = lazy(() => import('@/features/bookings').then((m) => ({ default: m.BookingDetail })));
 const Contacts = lazy(() => import('@/features/contacts').then((m) => ({ default: m.Contacts })));
 const ContactDetail = lazy(() => import('@/features/contacts').then((m) => ({ default: m.ContactDetail })));
 const CreateContactPage = lazy(() => import('@/features/contacts').then((m) => ({ default: m.CreateContactPage })));
@@ -171,6 +173,8 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
       <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bookings} element={<ProtectedPage allowedRoles={ALL_ROLES}><Bookings /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.booking} element={<ProtectedPage allowedRoles={ALL_ROLES}><BookingDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.catalog} element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
       <Route path={PANEL_PATHS.catalogNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.catalogProductEdit} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />

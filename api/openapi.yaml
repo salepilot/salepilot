@@ -1862,6 +1862,80 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /bookings/availability:
+    get:
+      summary: Consultar los horarios disponibles de un servicio desde el panel
+      description: |
+        Mismo cálculo que la disponibilidad pública (`getServiceAvailability`), pensado para crear o reprogramar una
+        reserva desde el panel: no aplica la antelación mínima (un asesor puede reservar con poco margen) y al
+        reprogramar se excluye la propia reserva con `excludeBookingId`, para que su horario actual aparezca libre.
+        `from` y `to` son fechas en America/Bogota, ambas incluidas, con un máximo de 31 días (422
+        `range_too_large`). Solo es una consulta: no reserva ni retiene el horario.
+      operationId: getBookingAvailability
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          schema:
+            type: string
+            example: prd_301
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-11-03"
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-11-09"
+        - name: participants
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: professionalId
+          in: query
+          required: false
+          schema:
+            type: string
+            example: pro_201
+        - name: includeFull
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: excludeBookingId
+          in: query
+          required: false
+          description: Reserva que se está reprogramando; su horario actual no cuenta como ocupado.
+          schema:
+            type: string
+            example: bk_7001
+      responses:
+        '200':
+          description: Horarios en orden cronológico
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAvailability'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /bookings/professionals:
     get:
       summary: Listar los profesionales con agenda propia

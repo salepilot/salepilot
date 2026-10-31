@@ -14,12 +14,14 @@ import {
 import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError } from './http';
 import { toPanelBooking, toPanelWaitlist } from './records';
 import type { BookableServiceConfig, BookingRecord, BookingState, BookingStatus } from './state';
-import { clockToMinutes, dateKeyOf, localParts } from './time';
+import { computeSlots } from './engine';
+import { DAY_MS, clockToMinutes, dateKeyOf, dateKeyStart, localParts, toBogotaIso } from './time';
 
 type Schemas = components['schemas'];
 
 const PREFIX = '/api/v1/bookings';
 const DEFAULT_LIMIT = 20;
+const MAX_RANGE_DAYS = 31;
 const state = (): BookingState => db.bookings;
 
 /* ---------- Validación de horarios ---------- */
@@ -183,6 +185,48 @@ export const panelBookingHandlers = [
     state().services[productId] = { ...body.data, updatedAt: new Date().toISOString() };
     return HttpResponse.json(serviceView(productId, state().services[productId]));
   }),
+
+  /* Disponibilidad para el panel: sin antelación mínima y con la reserva propia excluida al reprogramar */
+  http.get(`${PREFIX}/availability`, ({ request }) =>
+    guarded(() => {
+      const url = new URL(request.url);
+      const from = calendarDate.safeParse(url.searchParams.get('from'));
+      const to = calendarDate.safeParse(url.searchParams.get('to'));
+      const productId = url.searchParams.get('productId');
+      if (!productId || !from.success || !to.success || to.data < from.data) return validationError(['productId', 'from', 'to']);
+      if ((dateKeyStart(to.data) - dateKeyStart(from.data)) / DAY_MS + 1 > MAX_RANGE_DAYS) {
+        return apiError(422, 'range_too_large', `El rango máximo es de ${MAX_RANGE_DAYS} días.`);
+      }
+      if (!db.products.some((product) => product.id === productId)) return notFoundError('Producto');
+      if (!state().services[productId]?.isEnabled) return apiError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
+      const now = Date.now();
+      refreshState(state(), now);
+      const slots = computeSlots(
+        state(),
+        {
+          productId,
+          from: from.data,
+          to: to.data,
+          participants: Math.max(1, Number(url.searchParams.get('participants') ?? '1') || 1),
+          professionalId: url.searchParams.get('professionalId'),
+          includeFull: url.searchParams.get('includeFull') === 'true',
+          ignoreLeadTime: true,
+          excludeBookingId: url.searchParams.get('excludeBookingId') ?? undefined,
+        },
+        now,
+      );
+      return HttpResponse.json({
+        timezone: 'America/Bogota',
+        slots: slots.map((slot) => ({
+          startsAt: toBogotaIso(slot.startMs),
+          endsAt: toBogotaIso(slot.endMs),
+          remainingCapacity: slot.remaining,
+          professionalIds: slot.professionalIds,
+          canJoinWaitlist: slot.canJoinWaitlist,
+        })),
+      });
+    }),
+  ),
 
   /* Profesionales */
   http.get(`${PREFIX}/professionals`, ({ request }) => {

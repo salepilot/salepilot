@@ -30,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.root(), labelKey: 'layout.nav.home', icon: 'LayoutDashboard', group: 'operation' },
   { path: panelPath.conversations(), labelKey: 'layout.nav.chats', icon: 'MessageSquare', group: 'operation', badge: 'unread' },
   { path: panelPath.orders(), labelKey: 'layout.nav.orders', icon: 'ShoppingCart', group: 'operation', badge: 'pending' },
+  { path: panelPath.bookings(), labelKey: 'layout.nav.bookings', icon: 'CalendarDays', group: 'operation' },
   { path: panelPath.contacts(), labelKey: 'layout.nav.contacts', icon: 'Users', group: 'operation' },
   { path: panelPath.catalog(), labelKey: 'layout.nav.catalog', icon: 'Package', group: 'business' },
   { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: 'Store', group: 'business', roles: ['owner', 'admin', 'viewer'] },

@@ -1,0 +1,39 @@
+import type { components } from '@/shared/api';
+
+type Schemas = components['schemas'];
+
+export type BookingStatus = Schemas['BookingStatus'];
+export type Booking = Schemas['Booking'];
+export type BookingSlot = Schemas['StoreSlot'];
+
+/** Mensaje técnico cuando la API responde sin cuerpo (no se muestra a la gente). */
+export const EMPTY_BOOKING_ERROR = 'empty_booking';
+
+export const BOOKINGS_PAGE_SIZE = 20;
+
+/** Parámetros de la dirección de la lista (identificadores, no texto visible). */
+export const BOOKING_PARAMS = {
+  status: 'status',
+  from: 'from',
+  to: 'to',
+  query: 'q',
+  contactId: 'contactId',
+  cursor: 'cursor',
+} as const;
+
+/** Estados en el orden en que se ofrecen en el filtro. */
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'pending_confirmation',
+  'pending_payment',
+  'confirmed',
+  'completed',
+  'no_show',
+  'cancelled',
+  'expired',
+];
+
+/** Reservas que todavía ocupan cupo y se pueden mover o cancelar. */
+export const OPEN_BOOKING_STATUSES: readonly BookingStatus[] = ['pending_payment', 'pending_confirmation', 'confirmed'];
+
+/** Días que abarca la consulta de horarios al reprogramar. */
+export const RESCHEDULE_WEEK_DAYS = 7;
