@@ -1,0 +1,150 @@
+import React from 'react';
+import type { StoreAppearance, StoreDensity, StoreSectionKey, StoreTemplateId } from '@/shared/storefront-theme';
+import { useTranslation } from '@/shared/i18n';
+import { RESPONSIVE_GRID } from '../../responsive.constants';
+import { CategoryCard } from '../molecules/CategoryCard';
+import { ContactBlock } from '../organisms/ContactBlock';
+import { HeroBanner, type HeroBannerVariant } from '../organisms/HeroBanner';
+import { HowItWorks } from '../organisms/HowItWorks';
+import { StoryBlock } from '../organisms/StoryBlock';
+
+export interface StoreHomeCategory {
+  id: string;
+  name: string;
+  slug: string;
+  count: number;
+}
+
+export interface StoreHomeContact {
+  phone: string;
+  email: string;
+  address: string;
+}
+
+interface StoreHomeLayoutProps {
+  appearance: StoreAppearance;
+  businessName: string;
+  categories: readonly StoreHomeCategory[];
+  contact: StoreHomeContact | null;
+  /** Cuadrícula o estados de la sección de productos; recibe las clases de rejilla de la plantilla. */
+  renderFeatured: (gridClassName: string) => React.ReactNode;
+  /** Contador y enlace «ver todos», a la derecha del título de la sección de productos. */
+  featuredActions?: React.ReactNode;
+  /** Resumen de políticas (solo las que el negocio escribió); `null` si no hay ninguna. */
+  policies: React.ReactNode;
+  onExplore: () => void;
+  onCategory: (slug: string) => void;
+  titleRef?: React.Ref<HTMLHeadingElement>;
+}
+
+/** Id de la sección de contacto: el botón «Contactar» de la portada enlaza a él. */
+export const STORE_CONTACT_ANCHOR = 'store-contact';
+
+const HERO_VARIANT: Readonly<Record<StoreTemplateId, HeroBannerVariant>> = {
+  essential: 'compact',
+  showcase: 'image',
+  services: 'split',
+};
+
+/** Receta de rejilla del bloque de productos: densa en el catálogo, amplia en vitrina y servicios. */
+const FEATURED_GRID: Readonly<Record<StoreTemplateId, string>> = {
+  essential: RESPONSIVE_GRID.catalog,
+  showcase: RESPONSIVE_GRID.plans,
+  services: RESPONSIVE_GRID.plans,
+};
+
+const SECTION_GAP: Readonly<Record<StoreDensity, string>> = { compact: 'gap-8', comfortable: 'gap-12' };
+const CATEGORY_CHIPS = 'flex flex-wrap gap-3';
+const SECTION_HEADING = 'text-2xl font-bold text-[var(--color-text)]';
+
+/**
+ * Inicio de la tienda según su plantilla. Es solo presentación: los datos y los textos vienen por props
+ * y el orden de las secciones lo fija la plantilla (el negocio solo las activa o apaga).
+ */
+export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
+  appearance,
+  businessName,
+  categories,
+  contact,
+  renderFeatured,
+  featuredActions,
+  policies,
+  onExplore,
+  onCategory,
+  titleRef,
+}) => {
+  const { t } = useTranslation();
+  const { templateId, content, sections } = appearance;
+  const isServices = templateId === 'services';
+  const hasContact = contact !== null;
+
+  const renderSection: Readonly<Record<StoreSectionKey, () => React.ReactNode>> = {
+    hero: () => (
+      <HeroBanner
+        key="hero"
+        variant={HERO_VARIANT[templateId]}
+        title={content.heroTitle ?? businessName}
+        {...(content.heroSubtitle ? { description: content.heroSubtitle } : {})}
+        ctaLabel={isServices ? t('storefront.home.servicesButton') : t('storefront.home.exploreButton')}
+        onCta={onExplore}
+        image={appearance.hero}
+        {...(isServices && hasContact
+          ? {
+              secondaryCtaLabel: t('storefront.home.contactButton'),
+              onSecondaryCta: () => document.getElementById(STORE_CONTACT_ANCHOR)?.scrollIntoView({ behavior: 'smooth' }),
+            }
+          : {})}
+        {...(titleRef ? { titleRef } : {})}
+      />
+    ),
+    categories: () =>
+      categories.length === 0 ? null : (
+        <section key="categories" className="flex flex-col gap-6">
+          <h2 className={SECTION_HEADING}>{t('storefront.home.featuredCategories')}</h2>
+          <div className={templateId === 'essential' ? RESPONSIVE_GRID.catalog : CATEGORY_CHIPS}>
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                name={category.name}
+                count={category.count}
+                variant={templateId === 'essential' ? 'tile' : 'chip'}
+                onClick={() => onCategory(category.slug)}
+              />
+            ))}
+          </div>
+        </section>
+      ),
+    featured: () => (
+      <section key="featured" className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={SECTION_HEADING}>
+            {isServices ? t('storefront.home.featuredServices') : t('storefront.home.featuredProducts')}
+          </h2>
+          {featuredActions}
+        </div>
+        {renderFeatured(FEATURED_GRID[templateId])}
+      </section>
+    ),
+    story: () =>
+      content.storyBody ? (
+        <StoryBlock
+          key="story"
+          title={content.storyTitle ?? t('storefront.home.storyTitle')}
+          body={content.storyBody}
+          image={appearance.story}
+        />
+      ) : null,
+    how_it_works: () => <HowItWorks key="how_it_works" title={t('storefront.home.howItWorksTitle')} steps={content.steps} />,
+    contact: () =>
+      contact ? (
+        <ContactBlock key="contact" id={STORE_CONTACT_ANCHOR} phone={contact.phone} email={contact.email} address={contact.address} />
+      ) : null,
+    policies: () => policies,
+  };
+
+  return (
+    <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
+      {sections.filter((section) => section.enabled).map((section) => renderSection[section.key]())}
+    </div>
+  );
+};

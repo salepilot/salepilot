@@ -24,6 +24,19 @@ export const IMAGE_ACCEPTED_TYPES: readonly string[] = ['image/jpeg', 'image/png
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 export const IMAGE_ALT_MAX_LENGTH = 160;
 
+export type StoreAppearanceContent = StoreAppearance['content'];
+
+/** Límites de los textos del negocio; los mismos del contrato. */
+export const CONTENT_LIMITS = {
+  heroTitle: 80,
+  heroSubtitle: 160,
+  storyTitle: 80,
+  storyBody: 600,
+  steps: 4,
+  stepTitle: 60,
+  stepDescription: 160,
+} as const;
+
 export const STORE_RADII: readonly StoreRadius[] = ['none', 'sm', 'md', 'lg'];
 export const STORE_DENSITIES: readonly StoreDensity[] = ['compact', 'comfortable'];
 

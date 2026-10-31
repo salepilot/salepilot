@@ -1870,6 +1870,22 @@ export interface components {
             focalX: number;
             focalY: number;
         };
+        /**
+         * @description Textos de las secciones, escritos por el negocio (la IA no los inventa). Todo es opcional: una sección
+         *     sin su texto no se muestra en la tienda.
+         */
+        StoreAppearanceContent: {
+            /** @description Titular de la portada; si es null se usa el nombre del negocio. */
+            heroTitle: string | null;
+            heroSubtitle: string | null;
+            storyTitle: string | null;
+            storyBody: string | null;
+            /** @description Pasos de la sección "Cómo funciona". */
+            steps: {
+                title: string;
+                description: string;
+            }[];
+        };
         StoreAppearanceUpload: {
             /** @example https://cdn.ejemplo.co/tienda/hero.webp */
             url: string;
@@ -1907,6 +1923,7 @@ export interface components {
                 key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "contact" | "policies";
                 enabled: boolean;
             }[];
+            content: components["schemas"]["StoreAppearanceContent"];
             logo: components["schemas"]["StoreAppearanceImage"] | null;
             hero: components["schemas"]["StoreAppearanceImage"] | null;
             story: components["schemas"]["StoreAppearanceImage"] | null;

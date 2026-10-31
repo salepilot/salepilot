@@ -17,3 +17,6 @@ export * from './SortSelect';
 export * from './CategoryMenu';
 export * from './AssistantLauncher';
 export * from './AssistantPanel';
+export * from './StoryBlock';
+export * from './HowItWorks';
+export * from './ContactBlock';

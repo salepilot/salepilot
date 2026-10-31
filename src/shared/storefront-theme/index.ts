@@ -1,6 +1,8 @@
 export { DEFAULT_APPEARANCE, createAppearanceForTemplate } from './defaultAppearance';
 export {
   APPEARANCE_ATTRIBUTE,
+  CONTENT_LIMITS,
+  type StoreAppearanceContent,
   IMAGE_ACCEPTED_TYPES,
   IMAGE_ALT_MAX_LENGTH,
   IMAGE_MAX_BYTES,

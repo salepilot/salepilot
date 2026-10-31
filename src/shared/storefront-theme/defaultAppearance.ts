@@ -15,6 +15,7 @@ export const DEFAULT_APPEARANCE: StoreAppearance = {
   radius: 'md',
   density: 'comfortable',
   sections: defaultSectionsFor('essential'),
+  content: { heroTitle: null, heroSubtitle: null, storyTitle: null, storyBody: null, steps: [] },
   logo: null,
   hero: null,
   story: null,

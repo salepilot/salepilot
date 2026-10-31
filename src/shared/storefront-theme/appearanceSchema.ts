@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, type StoreAppearance } from './appearance.constants';
+import { CONTENT_LIMITS, IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, type StoreAppearance } from './appearance.constants';
 import { DEFAULT_APPEARANCE } from './defaultAppearance';
 import { STORE_FONT_PAIR_IDS } from './fonts.constants';
 import { isAccessibleAccent, isAccessiblePrimary } from './palette';
@@ -28,6 +28,20 @@ export const storeAppearanceSchema = z.object({
   radius: z.enum(STORE_RADII),
   density: z.enum(STORE_DENSITIES),
   sections: z.array(z.object({ key: sectionKeySchema, enabled: z.boolean() })),
+  content: z.object({
+    heroTitle: z.string().trim().max(CONTENT_LIMITS.heroTitle).nullable(),
+    heroSubtitle: z.string().trim().max(CONTENT_LIMITS.heroSubtitle).nullable(),
+    storyTitle: z.string().trim().max(CONTENT_LIMITS.storyTitle).nullable(),
+    storyBody: z.string().trim().max(CONTENT_LIMITS.storyBody).nullable(),
+    steps: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1).max(CONTENT_LIMITS.stepTitle),
+          description: z.string().trim().min(1).max(CONTENT_LIMITS.stepDescription),
+        }),
+      )
+      .max(CONTENT_LIMITS.steps),
+  }),
   logo: imageSchema.nullable(),
   hero: imageSchema.nullable(),
   story: imageSchema.nullable(),

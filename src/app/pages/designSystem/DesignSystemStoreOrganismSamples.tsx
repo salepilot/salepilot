@@ -11,6 +11,7 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { storeTenantKey } from '@/shared/commerce/hooks';
 import { useTranslation } from '@/shared/i18n';
+import { DesignSystemHomeTemplateSamples } from './DesignSystemHomeTemplateSamples';
 import {
   DS_SAMPLE_ACTIVE_CATEGORY,
   DS_SAMPLE_CART_COUNT,
@@ -80,6 +81,8 @@ export const DesignSystemStoreOrganismSamples: React.FC = () => {
             <ProductGrid products={DS_SAMPLE_PRODUCTS} />
           </CardContent>
         </Card>
+
+        <DesignSystemHomeTemplateSamples />
 
         <Card>
           <CardHeader>

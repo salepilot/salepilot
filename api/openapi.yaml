@@ -4070,6 +4070,43 @@ components:
           minimum: 0
           maximum: 1
 
+    StoreAppearanceContent:
+      type: object
+      description: |
+        Textos de las secciones, escritos por el negocio (la IA no los inventa). Todo es opcional: una sección
+        sin su texto no se muestra en la tienda.
+      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps]
+      properties:
+        heroTitle:
+          type: [string, "null"]
+          maxLength: 80
+          description: Titular de la portada; si es null se usa el nombre del negocio.
+        heroSubtitle:
+          type: [string, "null"]
+          maxLength: 160
+        storyTitle:
+          type: [string, "null"]
+          maxLength: 80
+        storyBody:
+          type: [string, "null"]
+          maxLength: 600
+        steps:
+          type: array
+          maxItems: 4
+          description: Pasos de la sección "Cómo funciona".
+          items:
+            type: object
+            required: [title, description]
+            properties:
+              title:
+                type: string
+                minLength: 1
+                maxLength: 60
+              description:
+                type: string
+                minLength: 1
+                maxLength: 160
+
     StoreAppearanceUpload:
       type: object
       required: [url, width, height]
@@ -4088,7 +4125,7 @@ components:
         Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
         (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
         lista y secciones que la plantilla no admite. Sin CSS libre.
-      required: [templateId, colors, fontPairId, radius, density, sections, logo, hero, story]
+      required: [templateId, colors, fontPairId, radius, density, sections, content, logo, hero, story]
       properties:
         templateId:
           type: string
@@ -4127,6 +4164,8 @@ components:
                 enum: [hero, categories, featured, story, how_it_works, contact, policies]
               enabled:
                 type: boolean
+        content:
+          $ref: '#/components/schemas/StoreAppearanceContent'
         logo:
           oneOf:
             - $ref: '#/components/schemas/StoreAppearanceImage'

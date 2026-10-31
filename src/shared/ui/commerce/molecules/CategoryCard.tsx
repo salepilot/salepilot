@@ -7,12 +7,26 @@ interface CategoryCardProps {
   name: string;
   count: number;
   onClick: () => void;
+  /** `tile`: tarjeta con icono y conteo (cuadrícula). `chip`: píldora de una línea para filas que se envuelven. */
+  variant?: 'tile' | 'chip';
   className?: string;
 }
 
 /** Acceso a una categoría desde el inicio, con el conteo real que entrega el catálogo. */
-export const CategoryCard: React.FC<CategoryCardProps> = ({ name, count, onClick, className = '' }) => {
+export const CategoryCard: React.FC<CategoryCardProps> = ({ name, count, onClick, variant = 'tile', className = '' }) => {
   const { t } = useTranslation();
+
+  if (variant === 'chip') {
+    return (
+      <CardButton
+        onClick={onClick}
+        className={`min-h-11 px-4 py-2 flex items-center gap-2 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] group ${className}`}
+      >
+        <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{name}</span>
+        <span className="text-xs text-[var(--color-text-subtle)]">{t('storefront.home.itemsCount', { count })}</span>
+      </CardButton>
+    );
+  }
 
   return (
     <CardButton
