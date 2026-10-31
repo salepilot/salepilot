@@ -11,9 +11,12 @@ describe('Catálogo mock de La Juguetería', () => {
     expect(tenantsFixture[0]).toMatchObject({ id: MOCK_TENANT_ID, slug: MOCK_TENANT_SLUG, name: 'La Juguetería' });
   });
 
-  it('tiene unos 48 productos activos y casos de borrador y archivado', () => {
-    expect(active.length).toBeGreaterThanOrEqual(46);
-    expect(active.length).toBeLessThanOrEqual(50);
+  it('tiene unos 48 productos activos más 4 servicios con cita, y casos de borrador y archivado', () => {
+    const services = active.filter((product) => product.tags.includes('servicio'));
+    expect(services).toHaveLength(4);
+    expect(services.every((product) => !product.trackInventory)).toBe(true);
+    expect(active.length - services.length).toBeGreaterThanOrEqual(46);
+    expect(active.length - services.length).toBeLessThanOrEqual(50);
     expect(productsFixture.some((product) => product.status === 'draft')).toBe(true);
     expect(productsFixture.some((product) => product.status === 'archived')).toBe(true);
   });

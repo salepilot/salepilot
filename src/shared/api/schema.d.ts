@@ -2623,11 +2623,12 @@ export interface components {
              *     conversación de origen de un pedido cuando se crea, cambia de estado o cambia su pago. Nunca se envía al
              *     cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
              *     un respaldo legible para exportaciones y registros. `booking_event` es el equivalente para reservas
-             *     (agenda): mismo trato, con `bookingEvent` como carga estructurada.
+             *     (agenda): mismo trato, con `bookingEvent` como carga estructurada. `waitlist_event` es el de la lista de
+             *     espera, con `waitlistEvent`.
              * @example text
              * @enum {string}
              */
-            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event";
+            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event" | "waitlist_event";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
             mediaUrl?: string | null;
@@ -2641,6 +2642,8 @@ export interface components {
             orderEvent?: components["schemas"]["MessageOrderEvent"] | null;
             /** @description Datos estructurados del aviso. Solo viene cuando `type` es `booking_event`; en los demás mensajes es `null` o no viene. */
             bookingEvent?: components["schemas"]["MessageBookingEvent"] | null;
+            /** @description Datos estructurados del aviso. Solo viene cuando `type` es `waitlist_event`; en los demás mensajes es `null` o no viene. */
+            waitlistEvent?: components["schemas"]["MessageWaitlistEvent"] | null;
             /** @example 2026-10-22T14:30:00Z */
             createdAt: string;
         };
@@ -3392,8 +3395,42 @@ export interface components {
             waitlistAccessToken: string;
         };
         /**
+         * @description Qué pasó con una entrada de la lista de espera, tal como lo calcula el servidor. El asistente no ofrece ni
+         *     asigna cupos: este aviso solo refleja el estado real y se emite únicamente para entradas con
+         *     `WaitlistEntry.conversationId` igual a la conversación. Nunca se envía al cliente por el canal; la oferta de
+         *     cupo a la persona la manda el servidor aparte.
+         */
+        MessageWaitlistEvent: {
+            /** @example wl_801 */
+            waitlistId: string;
+            /**
+             * @example offered
+             * @enum {string}
+             */
+            kind: "joined" | "offered" | "offer_expired" | "booked" | "cancelled";
+            status: components["schemas"]["WaitlistStatus"];
+            /** @example Corte de cabello */
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-03T15:00:00-05:00
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description Hasta cuándo vale la oferta; solo con `kind: offered`.
+             */
+            offerExpiresAt: string | null;
+            /**
+             * @description Reserva creada; solo con `kind: booked`.
+             * @example null
+             */
+            bookingId: string | null;
+        };
+        /**
          * @description Carga del evento `waitlist.updated` del canal `GET /events`. Sirve para refrescar la lista de espera de la
-         *     agenda; no contiene datos personales del cliente.
+         *     agenda; no contiene datos personales del cliente. Con `conversationId` el servidor crea además un mensaje
+         *     `waitlist_event` (`MessageWaitlistEvent`) en esa conversación.
          */
         PanelWaitlistEvent: {
             /** @example wl_801 */
@@ -8790,8 +8827,9 @@ export interface operations {
              *     order.status_changed, booking.created, booking.updated, waitlist.updated, payment.confirmed,
              *     subscription.updated).
              *
-             *     `waitlist.updated` lleva en `data` un JSON con el esquema `PanelWaitlistEvent`. La lista de espera no crea
-             *     mensajes en el chat.
+             *     `waitlist.updated` lleva en `data` un JSON con el esquema `PanelWaitlistEvent`. Cuando la entrada tiene
+             *     `conversationId`, el servidor además crea un mensaje `type: waitlist_event` en esa conversación y emite
+             *     `message.created` para él.
              *
              *     `booking.created` y `booking.updated` llevan en `data` un JSON con el esquema `PanelBookingEvent`. Cuando la
              *     reserva tiene `conversationId`, el servidor además crea un mensaje `type: booking_event` en esa conversación y

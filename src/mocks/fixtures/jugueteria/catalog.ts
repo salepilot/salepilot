@@ -64,6 +64,8 @@ export interface ProductSeed {
   status?: 'draft' | 'active' | 'archived';
   collections?: readonly CollectionId[];
   descriptionHtml?: string;
+  /** Servicio que se reserva con cita (sin inventario). Su configuración de agenda vive en `mocks/bookings`. */
+  service?: boolean;
 }
 
 const P = PHOTOS;
@@ -139,6 +141,11 @@ export const PRODUCT_SEEDS: readonly ProductSeed[] = [
   { slug: 'borrador-bicicleta-ruedas-auxiliares', name: 'Bicicleta con ruedas auxiliares (borrador)', category: 'cat_aire_libre', priceCop: 279900, age: '6-8', summary: 'Producto aún sin publicar.', photos: [P.toyBike], stock: 0, status: 'draft' },
   { slug: 'borrador-set-pintura-dedos', name: 'Set de pintura de dedos (borrador)', category: 'cat_arte', priceCop: 27900, age: '3-5', summary: 'Producto aún sin publicar.', photos: [P.artMaterials], stock: 40, status: 'draft' },
   { slug: 'borrador-mesa-actividades', name: 'Mesa de actividades (borrador)', category: 'cat_bebes', priceCop: 199900, age: '0-2', summary: 'Producto aún sin publicar.', photos: [], stock: 0, status: 'draft' },
+  // Servicios con cita (agenda y reservas)
+  { slug: 'taller-manualidades-ninos', name: 'Taller de manualidades para niños', category: 'cat_arte', priceCop: 45000, age: '6-8', summary: 'Taller guiado de 90 minutos con materiales incluidos, en grupos pequeños.', photos: [P.artMaterials], stock: 999, service: true },
+  { slug: 'asesoria-personalizada-regalos', name: 'Asesoría personalizada de regalos', category: 'cat_didacticos', priceCop: 25000, age: '3-5', summary: 'Una persona de la tienda te ayuda a elegir el regalo ideal según la edad y los gustos.', photos: [P.puzzleColor], stock: 999, service: true },
+  { slug: 'sala-fiestas-infantiles', name: 'Sala de fiestas infantiles', category: 'cat_arte', priceCop: 380000, age: '3-5', summary: 'Alquiler de la sala por 2 horas, con mesas y decoración básica.', photos: [P.clayKids], stock: 999, service: true },
+  { slug: 'club-juego-semanal', name: 'Club de juego semanal', category: 'cat_didacticos', priceCop: 18000, age: '6-8', summary: 'Sesiones de una hora de juegos de mesa guiados, en grupo.', photos: [P.puzzleMixed], stock: 999, service: true },
   { slug: 'archivado-pista-vintage', name: 'Pista de carreras vintage (archivado)', category: 'cat_vehiculos', priceCop: 149900, age: '9+', summary: 'Producto retirado del catálogo.', photos: [P.raceTrack], stock: 0, status: 'archived' },
 ];
 

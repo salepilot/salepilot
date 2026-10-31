@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
+import { bookingInfoFor, isBookableProduct } from './bookings/storeBookingHandlers';
 import { matchCategories, searchProducts, suggestQuery } from './search';
 
 /**
@@ -42,6 +43,7 @@ const toSummary = (p: ProductFixtureLike): StoreProductSummary => ({
   previousPriceCop: p.compareAtPriceCop ?? null,
   isAvailable: p.inStock,
   imageUrl: p.images[0] ?? '',
+  isBookable: isBookableProduct(p.id),
 });
 
 const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
@@ -58,6 +60,7 @@ const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
     ? 'in_stock'
     : p.stock <= 0 ? 'out_of_stock' : p.stock < LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock',
   estimatedDelivery: '3 a 5 días hábiles',
+  booking: bookingInfoFor(p.id),
   images: p.images.map((url) => ({ url, altText: p.name })),
   variants: p.variants.map((v) => ({
     id: v.id,

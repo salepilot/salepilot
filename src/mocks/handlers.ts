@@ -8,6 +8,8 @@ import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
 import { storeAvailabilityMiddleware } from './storeAvailability';
 import { storeHandlers } from './storeHandlers';
+import { panelBookingHandlers } from './bookings/panelBookingHandlers';
+import { storeBookingHandlers } from './bookings/storeBookingHandlers';
 import { catalogHandlers } from './catalogHandlers';
 import { storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
@@ -47,6 +49,8 @@ export const handlers = [
   scenarioMiddleware,
   storeAvailabilityMiddleware,
   ...storeHandlers,
+  ...storeBookingHandlers,
+  ...panelBookingHandlers,
   ...catalogHandlers,
   ...storeSettingsHandlers,
   ...ordersHandlers,

@@ -1,5 +1,6 @@
 import type { components } from '@/shared/api';
 import { createStoreSettingsFixture, type StoreSettingsState } from './fixtures/storeSettings';
+import { createBookingState, type BookingState } from './bookings/state';
 import {
   tenantsFixture,
   productsFixture,
@@ -47,6 +48,8 @@ class MockDatabase {
     isCompleted: onboardingProgressFixture.isCompleted,
   };
   storeSettings: StoreSettingsState = createStoreSettingsFixture();
+  /** Agenda y reservas: ajustes, servicios reservables, profesionales, reservas y lista de espera. */
+  bookings: BookingState = createBookingState(this.products);
   carts = new Map<string, components['schemas']['Cart']>();
   checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
   idempotentOrders = new Map<string, Record<string, unknown>>();
@@ -79,6 +82,7 @@ class MockDatabase {
     this.carts.clear();
     this.checkouts.clear();
     this.storeSettings = createStoreSettingsFixture();
+    this.bookings = createBookingState(this.products);
     this.idempotentOrders.clear();
   }
 }
