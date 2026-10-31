@@ -65,4 +65,21 @@ export const SORT_VALUES = { newest: 'newest', oldest: 'oldest' } as const;
 /** Valor de `assignee` que pide las conversaciones sin responsable. */
 export const UNASSIGNED_ASSIGNEE = 'unassigned';
 /** Valor del parámetro de URL de un filtro activado. */
+
+/**
+ * Origen de la navegación hacia un chat, para que «Volver» describa a dónde lleva de verdad.
+ * Desde la propia bandeja (lista o chats vecinos) el destino fijo es la lista con sus filtros.
+ */
+export type BackOrigin = 'conversations' | 'order' | 'orders' | 'contact' | 'contacts' | 'other';
+
+export const resolveBackOrigin = (previousPathname: string | null | undefined): BackOrigin => {
+  if (!previousPathname) return 'conversations';
+  const matches = (base: string): boolean => previousPathname === base || previousPathname.startsWith(`${base}/`);
+  if (matches(panelPath.conversations())) return 'conversations';
+  if (previousPathname.startsWith(`${panelPath.orders()}/`)) return 'order';
+  if (previousPathname === panelPath.orders()) return 'orders';
+  if (previousPathname.startsWith(`${panelPath.contacts()}/`)) return 'contact';
+  if (previousPathname === panelPath.contacts()) return 'contacts';
+  return 'other';
+};
 export const ACTIVE_PARAM = 'true';

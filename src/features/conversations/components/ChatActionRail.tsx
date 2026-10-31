@@ -1,6 +1,18 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { Icon, IconButton, LinkButton, Tooltip } from '@/shared/ui';
+import { useBackNavigation } from '@/shared/navigation';
+import type { TranslationKey } from '@/shared/i18n/types';
+import { resolveBackOrigin, type BackOrigin } from '../api/conversations.constants';
+
+const BACK_LABEL: Record<BackOrigin, TranslationKey> = {
+  conversations: 'conversations.detail.backAria',
+  order: 'conversations.detail.backToOrder',
+  orders: 'conversations.detail.backToOrders',
+  contact: 'conversations.detail.backToContact',
+  contacts: 'conversations.detail.backToContacts',
+  other: 'common.back',
+};
 
 interface ChatActionRailProps {
   /** La lista con los filtros con que se llegó: «Volver» siempre va ahí, no a la pantalla anterior. */
@@ -44,6 +56,11 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
   isClosing,
 }) => {
   const { t } = useTranslation();
+  const { goBack, previous } = useBackNavigation();
+  // Se llegó desde pedidos, un contacto u otra pantalla: «Volver» regresa allí por el historial.
+  // Los chats vecinos se abren con `replace`, así que el origen no se pierde al recorrerlos.
+  const origin = resolveBackOrigin(previous?.pathname);
+  const backLabel = t(BACK_LABEL[origin]);
 
   const neighbor = (href: string | null, label: string, icon: 'ChevronUp' | 'ChevronDown') =>
     href ? (
@@ -61,11 +78,21 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
       aria-label={t('conversations.rail.label')}
       className="flex shrink-0 items-center gap-1 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 md:w-14 md:flex-col md:border-b-0 md:border-r md:py-3"
     >
-      <Tooltip content={t('conversations.detail.backAria')} position="right">
-        <LinkButton to={listHref} variant="ghost" size="md" aria-label={t('conversations.detail.backAria')}>
-          <Icon name="ArrowLeft" size={20} />
-        </LinkButton>
-      </Tooltip>
+      {origin === 'conversations' ? (
+        <Tooltip content={backLabel} position="right">
+          <LinkButton to={listHref} variant="ghost" size="md" aria-label={backLabel}>
+            <Icon name="ArrowLeft" size={20} />
+          </LinkButton>
+        </Tooltip>
+      ) : (
+        <IconButton
+          icon={<Icon name="ArrowLeft" size={20} />}
+          variant="ghost"
+          onClick={() => goBack(listHref)}
+          aria-label={backLabel}
+          tooltipPosition="right"
+        />
+      )}
       {showNeighbors && (
         <>
           {neighbor(previousHref, t('conversations.detail.previous'), 'ChevronUp')}
