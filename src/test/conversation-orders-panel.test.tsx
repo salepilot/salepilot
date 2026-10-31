@@ -6,7 +6,9 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { ToastProvider } from '@/shared/ui';
+import { NavigationHistoryProvider } from '@/shared/navigation';
 import { ConversationDetail } from '@/features/conversations/pages/ConversationDetail';
+import { OrderDetail } from '@/features/orders/pages/OrderDetail';
 
 vi.mock('@/shared/entitlements', () => ({
   useRBAC: () => ({
@@ -24,9 +26,12 @@ const renderChat = () =>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <ToastProvider>
         <MemoryRouter initialEntries={[`/conversations/${MINE}`]}>
-          <Routes>
-            <Route path="/conversations/:id" element={<ConversationDetail />} />
-          </Routes>
+          <NavigationHistoryProvider>
+            <Routes>
+              <Route path="/conversations/:id" element={<ConversationDetail />} />
+              <Route path="/orders/:id" element={<OrderDetail />} />
+            </Routes>
+          </NavigationHistoryProvider>
         </MemoryRouter>
       </ToastProvider>
     </QueryClientProvider>,
@@ -72,6 +77,22 @@ describe('Chat: pedidos del cliente sin salir de la conversación', { timeout: 3
       'href',
       `/orders?contactId=${first?.contactId}`,
     );
+  });
+
+  it('vuelve al chat, no a la lista de pedidos, cuando el pedido se abrió desde el panel', async () => {
+    renderChat();
+    fireEvent.click(await ordersButton());
+
+    const dialog = await screen.findByRole('dialog');
+    const [orderLink] = await within(dialog).findAllByRole('link', { name: /abrir el pedido/i });
+    fireEvent.click(orderLink as HTMLElement);
+
+    expect(await screen.findByRole('heading', { level: 1, name: /pedido ped-/i })).toBeInTheDocument();
+    // La etiqueta describe el origen real: el historial vuelve a la conversación, no a la lista.
+    fireEvent.click(screen.getByRole('button', { name: /volver a la conversación/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: /camila torres/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: /gestión de pedidos/i })).not.toBeInTheDocument();
   });
 
   it('muestra el estado vacío con una explicación cuando el cliente no tiene pedidos', async () => {

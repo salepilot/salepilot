@@ -15,8 +15,13 @@ import { ORDERS_PATH } from './orders.paths';
 export const OrderDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const { goBack } = useBackNavigation();
+  const { goBack, previous } = useBackNavigation();
   const { data: order, isLoading, error, refetch } = useOrder(id);
+
+  // El pedido se abre desde la lista y, desde esta sesión, también desde el chat del cliente.
+  // El retorno es el historial; la etiqueta solo describe el origen real.
+  const cameFromConversation = previous?.pathname.startsWith(`${panelPath.conversations()}/`) ?? false;
+  const backLabel = cameFromConversation ? t('ordersUi.detail.backToConversation') : t('ordersUi.detail.backAria');
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -53,7 +58,7 @@ export const OrderDetail: React.FC = () => {
         <ErrorState message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
         <Button variant="outline" onClick={() => goBack(ORDERS_PATH)}>
           <Icon name="ArrowLeft" size={16} />
-          <span>{t('ordersUi.detail.backToOrders')}</span>
+          <span>{backLabel}</span>
         </Button>
       </div>
     );
@@ -63,7 +68,7 @@ export const OrderDetail: React.FC = () => {
     <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
-          <BackButton fallback={ORDERS_PATH} label={t('ordersUi.detail.backAria')} />
+          <BackButton fallback={ORDERS_PATH} label={backLabel} />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 ref={setHeading} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none break-words">
