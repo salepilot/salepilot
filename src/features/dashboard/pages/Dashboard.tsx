@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { ErrorState, EmptyState, Icon, LinkButton, PageHeader } from '@/shared/ui';
+import { AlertBanner, ErrorState, EmptyState, Icon, LinkButton, PageHeader } from '@/shared/ui';
+import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { ErrorBoundary } from '@/app/errors';
@@ -18,16 +19,26 @@ interface DashboardProps {
 
 export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => {
   const { t } = useTranslation();
+  const isOnline = useOnlineStatus();
   const [searchParams] = useSearchParams();
   const range = parseRange(searchParams.get(RANGE_PARAM));
-  const { data, isLoading, error, refetch } = useDashboardMetrics(range);
+  const { data, isLoading, isFetching, error, refetch } = useDashboardMetrics(range);
 
   const kpis = data?.kpis;
   const isEmpty = data !== undefined && !data.hasActivity;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={isFetching}>
       <PageHeader title={t('dashboard.title')} description={t('dashboard.subtitle')} actions={<RangeSelector />} />
+
+      {/* Único anuncio de carga de la pantalla; los esqueletos hijos son decorativos. */}
+      {isLoading && (
+        <div role="status" className="sr-only">
+          {t('common.loading')}
+        </div>
+      )}
+
+      {!isOnline && <AlertBanner variant="warning" title={t('dashboard.offlineTitle')} description={t('dashboard.offlineDesc')} />}
 
       {onboardingSlot}
 
@@ -40,6 +51,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
             description={t('dashboard.emptyDesc')}
             icon={<Icon name="MessageSquare" className="w-6 h-6" />}
           />
+          {/* Destino de navegación: enlace, no botón; `EmptyState` solo admite `onAction`. */}
           <div className="flex justify-center">
             <LinkButton to={CHANNELS_PATH} variant="primary" size="sm">
               <Icon name="Plug" size={14} />
@@ -52,46 +64,45 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
       {!error && (
         <>
           <h2 className="sr-only">{t('dashboard.metrics.sectionTitle')}</h2>
-          <div className={RESPONSIVE_GRID.metrics} {...(isLoading ? { role: 'status', 'aria-busy': true } : {})}>
-            {isLoading && <span className="sr-only">{t('common.loading')}</span>}
-          <KpiCard
-            title={t('dashboard.metrics.totalConversations')}
-            value={kpis?.totalConversations.formattedValue ?? ''}
-            metric={kpis?.totalConversations.metric}
-            variation={kpis?.totalConversations.variation}
-            icon={<Icon name="MessageSquare" size={24} />}
-            isLoading={isLoading}
-          />
-          <KpiCard
-            title={t('dashboard.metrics.closedSales')}
-            value={kpis?.closedSales.formattedValue ?? ''}
-            metric={kpis?.closedSales.metric}
-            variation={kpis?.closedSales.variation}
-            icon={<Icon name="ShoppingCart" size={24} />}
-            iconColorClass={SUCCESS_ICON_CLASS}
-            isLoading={isLoading}
-          />
-          <KpiCard
-            title={t('dashboard.metrics.totalRevenue')}
-            value={kpis?.totalRevenueCop.formattedValue ?? ''}
-            metric={kpis?.totalRevenueCop.metric}
-            variation={kpis?.totalRevenueCop.variation}
-            icon={<Icon name="DollarSign" size={24} />}
-            iconColorClass={SUCCESS_ICON_CLASS}
-            isLoading={isLoading}
-          />
-          <KpiCard
-            title={t('dashboard.metrics.avgResponseTime')}
-            value={kpis?.avgResponseTimeSeconds.formattedValue ?? ''}
-            variation={kpis?.avgResponseTimeSeconds.variation}
-            lowerIsBetter
-            icon={<Icon name="Clock" size={24} />}
-            isLoading={isLoading}
-          />
-          <div className="sm:col-span-2 lg:col-span-4 2xl:col-span-1">
-            <UsageSummary />
+          <div className={RESPONSIVE_GRID.metrics}>
+            <KpiCard
+              title={t('dashboard.metrics.totalConversations')}
+              value={kpis?.totalConversations.formattedValue ?? ''}
+              metric={kpis?.totalConversations.metric}
+              variation={kpis?.totalConversations.variation}
+              icon={<Icon name="MessageSquare" size={24} />}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.closedSales')}
+              value={kpis?.closedSales.formattedValue ?? ''}
+              metric={kpis?.closedSales.metric}
+              variation={kpis?.closedSales.variation}
+              icon={<Icon name="ShoppingCart" size={24} />}
+              iconColorClass={SUCCESS_ICON_CLASS}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.totalRevenue')}
+              value={kpis?.totalRevenueCop.formattedValue ?? ''}
+              metric={kpis?.totalRevenueCop.metric}
+              variation={kpis?.totalRevenueCop.variation}
+              icon={<Icon name="DollarSign" size={24} />}
+              iconColorClass={SUCCESS_ICON_CLASS}
+              isLoading={isLoading}
+            />
+            <KpiCard
+              title={t('dashboard.metrics.avgResponseTime')}
+              value={kpis?.avgResponseTimeSeconds.formattedValue ?? ''}
+              variation={kpis?.avgResponseTimeSeconds.variation}
+              lowerIsBetter
+              icon={<Icon name="Clock" size={24} />}
+              isLoading={isLoading}
+            />
+            <div className="sm:col-span-2 lg:col-span-4 2xl:col-span-1">
+              <UsageSummary />
+            </div>
           </div>
-        </div>
         </>
       )}
 
@@ -103,13 +114,10 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
             </ErrorBoundary>
           </div>
           <div className="h-full">
-            <ErrorBoundary>
-              {attentionSlot}
-            </ErrorBoundary>
+            <ErrorBoundary>{attentionSlot}</ErrorBoundary>
           </div>
         </div>
       )}
     </div>
   );
 };
-

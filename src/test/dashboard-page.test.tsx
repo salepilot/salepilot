@@ -57,7 +57,8 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
     );
     renderAt('/?range=30d');
     expect(await screen.findByRole('heading', { level: 1, name: /panel principal/i })).toBeInTheDocument();
-    await screen.findByText(/260\.000/);
+    // La cifra sale en la tarjeta y en el resumen accesible de la gráfica.
+    expect((await screen.findAllByText(/260\.000/)).length).toBeGreaterThan(0);
     expect(requested).toBe('30d');
   });
 

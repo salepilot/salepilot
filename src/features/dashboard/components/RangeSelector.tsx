@@ -20,9 +20,6 @@ export const RangeSelector = () => {
 
   return (
     <div className="w-full sm:w-56">
-      <label htmlFor="dashboard-range" className="sr-only">
-        {t('dashboard.rangeLabel')}
-      </label>
       <Select
         id="dashboard-range"
         aria-label={t('dashboard.rangeLabel')}

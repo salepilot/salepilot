@@ -17,7 +17,8 @@ interface SalesChartProps {
   isLoading?: boolean;
 }
 
-const formatAxisDate = (value: string): string => value.split('-').slice(1).reverse().join('/');
+const formatAxisDate = (value: string): string =>
+  formatDate(new Date(`${value}T12:00:00`), { dateStyle: undefined, day: '2-digit', month: '2-digit' });
 
 export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const { t } = useTranslation();
@@ -25,6 +26,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const view = parseChartView(searchParams.get(CHART_VIEW_PARAM));
   const totalConversations = data.reduce((sum, day) => sum + day.conversations, 0);
   const totalSales = data.reduce((sum, day) => sum + day.sales, 0);
+  const totalRevenue = data.reduce((sum, day) => sum + day.revenueCop, 0);
 
   /** La vista (gráfica o tabla) vive en la dirección: compartible y sin almacenamiento. */
   const setView = (next: (typeof CHART_VIEWS)[number]) =>
@@ -40,8 +42,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
 
   if (isLoading) {
     return (
-      <Card className="p-6 min-h-96" role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <Card className="p-6 min-h-96" aria-hidden="true">
         <Skeleton className="h-6 w-48 mb-8" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </Card>
@@ -77,6 +78,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
               days: data.length,
               conversations: totalConversations,
               sales: totalSales,
+              revenue: formatCurrencyCOP(totalRevenue),
             })}
           </p>
           <div aria-hidden="true" className="flex-1 min-h-72">

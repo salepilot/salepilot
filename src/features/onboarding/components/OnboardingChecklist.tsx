@@ -12,7 +12,7 @@ interface OnboardingChecklistProps {
   defaultExpanded?: boolean;
 }
 
-export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ className = '', defaultExpanded = true }) => {
+export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compact = false, className = '', defaultExpanded = true }) => {
   const { t } = useTranslation();
   const { data: onboarding, isLoading, error, refetch } = useOnboarding();
   const updateStepMutation = useUpdateOnboardingStep();
@@ -22,8 +22,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
 
   if (isLoading) {
     return (
-      <Card className={`p-5 space-y-3 ${className}`} role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <Card className={`p-5 space-y-3 ${className}`} aria-hidden="true">
         <Skeleton className="h-6 w-48 rounded-lg" />
         <Skeleton className="h-4 w-72 max-w-full rounded-md" />
         <Skeleton className="h-12 w-full rounded-xl" />
@@ -44,6 +43,25 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
     setUpdateFailed(false);
     updateStepMutation.mutate({ stepId: step.id, completed: !step.completed }, { onError: () => setUpdateFailed(true) });
   };
+
+  // Activado en el panel: una línea con la opción de ver los pasos; el servidor decide `isCompleted`.
+  if (compact && isCompleted && !isExpanded) {
+    return (
+      <Card role="region" aria-label={t('onboarding.region')} className={className}>
+        <div className="flex items-center justify-between gap-3 p-3 sm:px-5">
+          <p className="flex items-center gap-2 min-w-0 text-sm text-[var(--color-text)]">
+            <Icon size={18} name="CircleCheck" className="shrink-0 text-[var(--color-success-text)]" />
+            <span className="min-w-0">{t('onboarding.activatedLine')}</span>
+          </p>
+          <Tooltip content={t('onboarding.viewSteps')}>
+            <IconButton variant="outline" onClick={() => setIsExpanded(true)} aria-expanded={false} aria-label={t('onboarding.viewSteps')}>
+              <Icon name="ChevronDown" size={16} />
+            </IconButton>
+          </Tooltip>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card role="region" aria-label={t('onboarding.region')} className={className}>

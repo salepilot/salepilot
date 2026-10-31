@@ -1,5 +1,5 @@
 import { StatCard, type StatTrend } from '@/shared/ui';
-import { useTranslation, type MetricNumber } from '@/shared/i18n';
+import { useTranslation, formatPercent, type MetricNumber } from '@/shared/i18n';
 
 interface KpiCardProps {
   title: string;
@@ -32,7 +32,7 @@ export const KpiCard = ({ title, value, metric, variation, lowerIsBetter = false
     variation === undefined
       ? undefined
       : {
-          value: `${magnitude} %`,
+          value: formatPercent(magnitude / 100),
           direction: isUp ? 'up' : isDown ? 'down' : 'flat',
           sentiment: isGood ? 'good' : isBad ? 'bad' : 'neutral',
           caption: t('dashboard.variation.vsPrevious'),

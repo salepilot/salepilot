@@ -230,7 +230,8 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 | 2 | S4 | Agenda y reservas | Pendiente |
 | 2 | S4 | Contactos | Pendiente |
 | 2 | S4 | Catálogo | Pendiente |
-| 3 | S5 | Bot (delta), Mi tienda, Canales, Equipo, Dashboard | Pendiente |
+| 3 | S5 | Bot (delta), Mi tienda, Canales, Equipo | Pendiente |
+| 3 | S5 | Dashboard | Hecha (re-auditoría 1F, 2026-10-31; sesión 39; falta medir el esqueleto a 360/1536 px y axe en navegador) |
 | 4 | S6 | Apoyo: Ayuda, Salud, 404, sin permiso y Design System (las muestras de los 20 componentes pendientes ya están añadidas) | Pendiente |
 | 4 | S6 | Landing de marketing (patrón L1) | Hecha (re-auditoría 1F, 2026-10-31; sesión 38; 6 anchos y axe) |
 
@@ -257,3 +258,11 @@ Estado: `Pendiente` · `En curso` · `Hecha` (con el commit).
 
 - 3 archivos con rejillas propias justificadas en el trinquete de `src/test/design-system-guard.test.ts`: héroe y `PlatformPreview` (composición asimétrica) y `PageSkeletons` (espeja la landing).
 - Verificar en navegador a 360, 640, 768, 1024, 1280 y 1536 px (pendiente desde la sesión 26; la landing se verificó el 2026-10-31 con `e2e/landing-responsive.spec.ts` y `landing-header.spec.ts`).
+
+**Resultado del Dashboard (2026-10-31, sesión 39):**
+
+- **N7:** un solo anuncio de carga y solo en la primera carga; el cambio de periodo conserva los datos (`keepPreviousData`) en lugar de volver al esqueleto.
+- **N6:** estado sin conexión con banner y últimos datos; la guía de activación completada se reduce a una línea.
+- **N5/N8:** variación y fechas con `Intl`; el resumen accesible de la gráfica incluye ingresos; etiqueta del periodo sin duplicar.
+- **Desviación aceptada:** tabla alterna con `max-h-80`.
+- **Pendiente:** medir los esqueletos a 360 y 1536 px y correr axe (requiere navegador).
