@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertBanner, Button, LinkButton, Skeleton, ErrorState, EmptyState, useToast, Icon } from '@/shared/ui';
+import { AlertBanner, Button, LinkButton, Skeleton, ErrorState, EmptyState, useToast, Icon, PageHeader } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
@@ -27,7 +27,6 @@ export const TeamManagement = () => {
   const { showSuccess, showError } = useToast();
   const [revokeTarget, setRevokeTarget] = useState<TeamInvitationViewModel | null>(null);
   const isOnline = useOnlineStatus();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const membersQuery = useTeamMembers();
   const invitationsQuery = useTeamInvitations();
@@ -43,10 +42,6 @@ export const TeamManagement = () => {
   const reportError = (error: unknown) => {
     showError(withRequestId(t('team.mutationError'), error, t('errors.requestId')));
   };
-
-  useEffect(() => {
-    if (!membersQuery.isLoading) h1Ref.current?.focus({ preventScroll: true });
-  }, [membersQuery.isLoading]);
 
   const handleUpdateRole = (id: string, role: InvitableRole) => {
     const name = members.find((m) => m.id === id)?.name ?? '';
@@ -108,7 +103,7 @@ export const TeamManagement = () => {
     return (
       <div role="status" aria-busy="true" className="space-y-6">
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-10 w-64 max-w-full rounded-xl" />
+        <PageHeader title={t('team.title')} description={t('team.subtitle')} />
         <div className="space-y-2">
           {Array.from({ length: 5 }, (_, index) => (
             <Skeleton key={index} className="h-14 w-full rounded-xl" />
@@ -121,7 +116,7 @@ export const TeamManagement = () => {
   if (membersQuery.error) {
     return (
       <div className="space-y-4">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('team.title')}</h1>
+        <PageHeader title={t('team.title')} description={t('team.subtitle')} />
         <ErrorState
           error={membersQuery.error}
           title={t('team.loadError')}
@@ -144,20 +139,17 @@ export const TeamManagement = () => {
         />
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('team.title')}</h1>
-          </div>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('team.subtitle')}</p>
-        </div>
-
-        {canManageTeam && (
-          <LinkButton to={teamInvitePath()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
-            <Icon name="UserPlus" size={16} /> <span>{t('team.invite')}</span>
-          </LinkButton>
-        )}
-      </div>
+      <PageHeader
+        title={t('team.title')}
+        description={t('team.subtitle')}
+        actions={
+          canManageTeam && (
+            <LinkButton to={teamInvitePath()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
+              <Icon name="UserPlus" size={16} /> <span>{t('team.invite')}</span>
+            </LinkButton>
+          )
+        }
+      />
 
       {!isOnline && (
         <AlertBanner variant="warning" title={t('team.offlineTitle')} description={t('team.offlineDesc')}>

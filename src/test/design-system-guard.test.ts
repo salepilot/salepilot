@@ -83,8 +83,8 @@ const sourceFiles = () =>
     .map((file) => toPosix(relative(SRC, file)))
     .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/'));
 
-/** Listados que aún muestran `ViewModeToggle` sin `ListToolbar` (se migran en el sprint S5, Canales). */
-const LIST_TOOLBAR_BASELINE = ['features/channels/pages/Settings.tsx'];
+/** Listados que aún muestran `ViewModeToggle` sin `ListToolbar`. Vacía: todos están migrados. */
+const LIST_TOOLBAR_BASELINE: string[] = [];
 
 /** Pantallas que muestran un `Spinner`: solo esperas sin forma conocida (retorno de pasarela o de acceso). */
 const SPINNER_ALLOWED = ['features/auth/pages/AccessReturn.tsx', 'features/storefront/pages/CheckoutResultPage.tsx'];
@@ -149,41 +149,24 @@ describe('Re-auditoría 1F: guardas de consistencia', () => {
 
 /**
  * Todo componente de `shared/ui` tiene una muestra en vivo en el catálogo `/ui`, en la pestaña de su capa
- * (átomos, moléculas u organismos; los de comercio y las plantillas, en cualquiera). Es un trinquete: no se
- * pueden sumar componentes a la lista de pendientes y, al añadir la muestra, hay que quitarlo.
+ * (átomos, moléculas u organismos; los de comercio y las plantillas, en cualquiera). Un componente nuevo sin
+ * muestra rompe la prueba; la lista de pendientes está vacía y debe seguir así.
  */
 const SAMPLE_FILE_BY_LAYER: Record<string, RegExp> = {
-  atoms: /DesignSystemAtomsTab/,
-  molecules: /DesignSystemMoleculesTab/,
+  atoms: /Atom/,
+  molecules: /Molecule/,
   organisms: /Organism/,
   templates: /./,
   commerce: /./,
 };
 
-/** Componentes que aún no tienen muestra en vivo en su pestaña (deuda del sprint S6, Design System). */
-const LIVE_SAMPLE_BASELINE = [
-  'atoms/BrandIcons',
-  'atoms/BrandLogo',
-  'atoms/LinkButton',
-  'atoms/SafeHtml',
-  'atoms/Table',
-  'commerce/atoms/JsonLd',
-  'commerce/molecules/SearchBox',
-  'commerce/molecules/VariantSelector',
-  'commerce/organisms/ContactBlock',
-  'commerce/organisms/HowItWorks',
-  'commerce/organisms/ProductCard',
-  'commerce/organisms/StoryBlock',
-  'commerce/templates/CheckoutLayout',
-  'molecules/BackButton',
-  'molecules/MaskedValue',
-  'molecules/MoneyText',
-  'molecules/SmartLink',
-  'molecules/SubscriptionStatusChip',
-  'organisms/Toast',
-  'organisms/TrialManagerBanner',
-  'organisms/UnsavedChangesGuard',
-];
+/** Componentes que se muestran a través de un hook del propio sistema, no con una etiqueta. */
+const SAMPLE_VIA_HOOK: Record<string, RegExp> = {
+  'organisms/Toast': /\buseToast\(\)/,
+};
+
+/** Componentes sin muestra en vivo en su pestaña. Vacía: todos tienen muestra. */
+const LIVE_SAMPLE_BASELINE: string[] = [];
 
 describe('Design System: muestra en vivo en la pestaña de su capa', () => {
   it('todo componente de shared/ui se muestra en la pestaña de su categoría', () => {
@@ -193,16 +176,25 @@ describe('Design System: muestra en vivo en la pestaña de su capa', () => {
       .concat([{ file: 'DesignSystemShowcase.tsx', source: read(join(SRC, 'app', 'pages', 'DesignSystemShowcase.tsx')) }])
       .filter((sample) => !sample.file.includes('InventoryTab'));
 
-    const pending = listFiles(join(SRC, 'shared', 'ui'))
-      .map((file) => toPosix(relative(join(SRC, 'shared', 'ui'), file)))
+    const uiRoot = join(SRC, 'shared', 'ui');
+    const pending = listFiles(uiRoot)
+      .map((file) => toPosix(relative(uiRoot, file)))
       .filter((file) => /(^|\/)[A-Z][A-Za-z]+\.tsx$/.test(file))
       .map((file) => file.replace(/\.tsx$/, ''))
       .filter((component) => {
-        const name = component.split('/').pop() ?? '';
         const layer = component.split('/')[0] ?? '';
         const allowed = SAMPLE_FILE_BY_LAYER[layer] ?? /./;
-        const tag = new RegExp(`<${name}\\b`);
-        return !samples.some((sample) => allowed.test(sample.file) && tag.test(sample.source));
+        // Un archivo puede exportar el componente con otro nombre (p. ej. `TrialBanner` en `TrialManagerBanner`).
+        const names = new Set([component.split('/').pop() ?? '']);
+        for (const match of read(join(uiRoot, `${component}.tsx`)).matchAll(/export (?:const|function|class) ([A-Z][A-Za-z0-9]*)/g)) {
+          if (match[1]) names.add(match[1]);
+        }
+        const viaHook = SAMPLE_VIA_HOOK[component];
+        return !samples.some(
+          (sample) =>
+            allowed.test(sample.file) &&
+            ([...names].some((name) => new RegExp(`<${name}\\b`).test(sample.source)) || (viaHook?.test(sample.source) ?? false)),
+        );
       });
 
     const added = pending.filter((component) => !LIVE_SAMPLE_BASELINE.includes(component));

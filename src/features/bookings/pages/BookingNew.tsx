@@ -12,7 +12,7 @@ import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone }
 import { panelPath } from '@/shared/navigation';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
-import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
+import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { RESCHEDULE_WEEK_DAYS } from '../api/bookings.constants';
 import { useCreateBookingFromPanel, useEnabledServices, useProfessionals } from '../api/useAgendaData';
 import { usePanelAvailability } from '../api/useBookings';
@@ -148,7 +148,12 @@ export const BookingNew: React.FC = () => {
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6`} role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {header}
-        <Skeleton className="h-48 w-full rounded-2xl" />
+        <div className={RESPONSIVE_GRID.form}>
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-20 w-full rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-11 w-full rounded-xl sm:w-48" />
       </div>
     );
   }

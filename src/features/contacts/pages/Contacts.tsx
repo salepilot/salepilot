@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton, ListToolbar, ViewModeToggle } from '@/shared/ui';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
@@ -102,25 +102,22 @@ export const Contacts: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-start sm:items-center gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-            <Icon name="Users" className="text-[var(--color-primary)]" size={24} />
-            <span>{t('contacts.managementTitle')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.managementSubtitle')}</p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-          {canEdit && (
-            <LinkButton to={panelPath.contactNew()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
-              <Icon name="UserPlus" size={16} />
-              <span>{t('contacts.create.action')}</span>
-            </LinkButton>
-          )}
-          <ImportButton entity="contacts" onCompleted={() => void queryClient.invalidateQueries({ queryKey: contactKeys.all })} className="w-full sm:w-auto" />
-          <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
-        </div>
-      </div>
+      <PageHeader
+        title={t('contacts.managementTitle')}
+        description={t('contacts.managementSubtitle')}
+        actions={
+          <>
+            {canEdit && (
+              <LinkButton to={panelPath.contactNew()} variant="primary" size="md" className="w-full sm:w-auto text-sm">
+                <Icon name="UserPlus" size={16} />
+                <span>{t('contacts.create.action')}</span>
+              </LinkButton>
+            )}
+            <ImportButton entity="contacts" onCompleted={() => void queryClient.invalidateQueries({ queryKey: contactKeys.all })} className="w-full sm:w-auto" />
+            <ExportButton entity="contacts" filters={compactFilters({ q: query })} className="w-full sm:w-auto" />
+          </>
+        }
+      />
 
       <ContactFilters />
 
@@ -177,13 +174,21 @@ export const Contacts: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className="space-y-3">
+        <div key="contacts-loading" role="status" aria-busy="true">
           <span className="sr-only">{t('common.loading')}</span>
-          <Card className="p-3 sm:p-4 space-y-3">
-            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-              <Skeleton key={index} className="h-12 w-full rounded-xl" />
-            ))}
-          </Card>
+          {isTableAvailable && viewMode === 'table' ? (
+            <Card className="p-3 sm:p-4 space-y-3">
+              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <Skeleton key={index} className="h-12 w-full rounded-xl" />
+              ))}
+            </Card>
+          ) : (
+            <div className={density.gridClass(RESPONSIVE_GRID.entity)}>
+              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <Skeleton key={index} className="h-36 w-full rounded-2xl" />
+              ))}
+            </div>
+          )}
         </div>
       ) : isError ? (
         <ErrorState error={error} title={t('contacts.loadError')} message={t('contacts.loadErrorDesc')} onRetry={() => void refetch()} />
@@ -212,7 +217,7 @@ export const Contacts: React.FC = () => {
           />
         )
       ) : (
-        <div className="space-y-4">
+        <div key="contacts-list" className="space-y-4">
           {isTableAvailable && viewMode === 'table' ? (
             <ContactTable
               contacts={allContacts}

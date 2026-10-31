@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BackButton, DetailHeader, Card, Icon, useToast } from '@/shared/ui';
+import { BackButton, DetailHeader, Card, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -64,7 +64,6 @@ export const TeamInvitePage = () => {
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <DetailHeader
         headingRef={headingRef}
-        icon={<Icon name="UserPlus" size={24} className="text-[var(--color-primary)]" />}
         title={t('teamDialogs.inviteTitle')}
         backFallback={TEAM_PATH}
         backLabel={t('team.inviteBack')}

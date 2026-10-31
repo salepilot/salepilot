@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Skeleton, EmptyState, ErrorState, Icon, ListToolbar, ViewModeToggle } from '@/shared/ui';
+import { Button, Skeleton, EmptyState, ErrorState, Icon, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useGridDensity, useListViewMode, useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -86,19 +86,16 @@ export const Orders: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-            <Icon name="ShoppingBag" className="text-[var(--color-primary)]" size={24} />
-            <span>{t('orders.managementTitle')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('orders.managementSubtitle')}</p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <ImportButton entity="orders" onCompleted={() => void queryClient.invalidateQueries({ queryKey: orderKeys.all })} className="w-full sm:w-auto" />
-          <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
-        </div>
-      </div>
+      <PageHeader
+        title={t('orders.managementTitle')}
+        description={t('orders.managementSubtitle')}
+        actions={
+          <>
+            <ImportButton entity="orders" onCompleted={() => void queryClient.invalidateQueries({ queryKey: orderKeys.all })} className="w-full sm:w-auto" />
+            <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
+          </>
+        }
+      />
 
       {filters.contactId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3">
@@ -125,11 +122,21 @@ export const Orders: React.FC = () => {
       </ListToolbar>
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className="space-y-3">
+        <div key="orders-loading" role="status" aria-busy="true">
           <span className="sr-only">{t('common.loading')}</span>
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-14 w-full rounded-xl" />
-          ))}
+          {isTableAvailable && viewMode === 'table' ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-14 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <div className={density.gridClass(RESPONSIVE_GRID.entity)}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-40 w-full rounded-2xl" />
+              ))}
+            </div>
+          )}
         </div>
       ) : isError ? (
         <ErrorState error={error} title={t('orders.loadError')} message={t('orders.loadErrorDesc')} onRetry={() => void refetch()} />
@@ -154,7 +161,7 @@ export const Orders: React.FC = () => {
           />
         )
       ) : (
-        <div className="space-y-4">
+        <div key="orders-list" className="space-y-4">
           {isTableAvailable && viewMode === 'table' ? (
             <OrderTable orders={allOrders} onSelectOrder={openOrder} />
           ) : (

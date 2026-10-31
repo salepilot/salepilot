@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, FormField, Dialog, Sheet, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { DesignSystemOrganismSamples } from './DesignSystemOrganismSamples';
+import { DesignSystemOrganismGuardSample } from './DesignSystemOrganismGuardSample';
 
 export const DesignSystemOrganismsTab: React.FC = () => {
   const { t } = useTranslation();
@@ -106,6 +107,8 @@ export const DesignSystemOrganismsTab: React.FC = () => {
           </Sheet>
 
           <DesignSystemOrganismSamples />
+
+          <DesignSystemOrganismGuardSample />
         </div>
   );
 };

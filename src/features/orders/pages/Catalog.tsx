@@ -16,6 +16,7 @@ import {
   Skeleton,
   ListToolbar,
   ViewModeToggle,
+  PageHeader,
 } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { ExportButton, ImportButton, compactFilters } from '@/shared/dataTransfer';
@@ -227,24 +228,22 @@ export const Catalog = () => {
         </div>
       </Dialog>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('catalog.title')}</h1>
-            {role === 'viewer' && <Badge variant="warning">{t('catalog.readOnly')}</Badge>}
-          </div>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('catalog.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canEdit && <ImportButton entity="catalog_products" onCompleted={() => void invalidateCatalog()} />}
-          <ExportButton entity="catalog_products" filters={exportFilters} />
-          {canEdit && (
-            <Button onClick={() => openProductEditor()}>
-              <Icon name="Plus" size={16} /> {t('catalog.newProduct')}
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t('catalog.title')}
+        description={t('catalog.subtitle')}
+        badges={role === 'viewer' && <Badge variant="warning">{t('catalog.readOnly')}</Badge>}
+        actions={
+          <>
+            {canEdit && <ImportButton entity="catalog_products" onCompleted={() => void invalidateCatalog()} />}
+            <ExportButton entity="catalog_products" filters={exportFilters} />
+            {canEdit && (
+              <Button onClick={() => openProductEditor()}>
+                <Icon name="Plus" size={16} /> {t('catalog.newProduct')}
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {filtersInvalid && (
         <p role="alert" className="rounded-xl border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] p-3 text-sm text-[var(--color-warning-text)]">

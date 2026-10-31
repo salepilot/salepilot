@@ -12,6 +12,7 @@ import {
   Tabs,
   UnsavedChangesGuard,
   type TabItem,
+  PageHeader,
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
@@ -45,15 +46,7 @@ const TAB_LABEL_KEYS = {
 
 const PageHeading: React.FC = () => {
   const { t } = useTranslation();
-  return (
-    <div>
-      <h1 className="text-2xl font-black text-[var(--color-text)] flex items-center gap-2">
-        <Icon size={28} name="Store" className="w-7 h-7 text-[var(--color-primary)]" />
-        {t('storeSettings.title')}
-      </h1>
-      <p className="text-sm text-[var(--color-text-muted)] mt-1">{t('storeSettings.subtitle')}</p>
-    </div>
-  );
+  return <PageHeader title={t('storeSettings.title')} description={t('storeSettings.subtitle')} />;
 };
 
 interface StoreSettingsContentProps {
@@ -206,7 +199,7 @@ export const StoreSettingsPage: React.FC = () => {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`} role="status" aria-busy="true">
         <PageHeading />
-        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-11 w-full rounded-xl sm:w-96" />
         <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );

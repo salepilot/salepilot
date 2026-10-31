@@ -5,8 +5,6 @@ import { BackButton } from './BackButton';
 export interface DetailHeaderProps {
   /** Título de la pantalla (`h1`): un sustantivo que nombra lo que se ve. */
   title: React.ReactNode;
-  /** Icono decorativo antes del título (alta de contacto, conexión de canal). */
-  icon?: React.ReactNode;
   /** Ref del `h1` para llevarle el foco al cargar. */
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Ruta padre de respaldo del botón de retorno. */
@@ -34,7 +32,6 @@ export interface DetailHeaderProps {
  */
 export const DetailHeader: React.FC<DetailHeaderProps> = ({
   title,
-  icon,
   headingRef,
   backFallback,
   backLabel,
@@ -58,10 +55,9 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="flex items-center gap-2 break-words text-2xl font-bold text-[var(--color-text)] outline-none"
+              className="break-words text-2xl font-bold text-[var(--color-text)] outline-none"
             >
-              {icon}
-              <span className="min-w-0">{title}</span>
+              {title}
             </h1>
             {badges}
           </div>

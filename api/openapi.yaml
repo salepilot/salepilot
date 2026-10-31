@@ -7404,7 +7404,7 @@ components:
           format: date-time
     BotMetrics:
       type: object
-      required: [range, conversationsHandled, handoffs, resolutionRate]
+      required: [range, conversationsHandled, handoffs, resolutionRate, avgResponseSeconds]
       properties:
         range:
           type: string
@@ -7425,6 +7425,11 @@ components:
           maximum: 1
           description: Proporción de conversaciones que el bot resolvió sin traspaso.
           example: 0.84
+        avgResponseSeconds:
+          type: integer
+          minimum: 0
+          description: Segundos promedio entre un mensaje del cliente y la respuesta, en el periodo.
+          example: 42
     BotSimulationRequest:
       type: object
       required: [draft, messages, outsideHours, outsideHandoffHours]

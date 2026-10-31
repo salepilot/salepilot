@@ -4,6 +4,7 @@ import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { DS_AVATAR_NAMES, DS_SAMPLE_COLOR, DS_SELECT_OPTIONS, DS_ICON_ACCESSIBILITY_DEMO, DS_ICON_SIZES_LIST, DS_ICON_VARIANTS_LIST } from '../designSystemShowcase.constants';
+import { DesignSystemAtomSamples } from './DesignSystemAtomSamples';
 
 export const DesignSystemAtomsTab: React.FC = () => {
   const { t } = useTranslation();
@@ -285,6 +286,8 @@ export const DesignSystemAtomsTab: React.FC = () => {
               </div>
             </CardContent>
           </Card>
+
+          <DesignSystemAtomSamples />
         </div>
   );
 };

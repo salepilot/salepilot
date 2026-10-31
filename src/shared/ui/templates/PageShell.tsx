@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { ErrorState } from '../molecules/ErrorState';
 import { PageHeader } from '../molecules/PageHeader';
 import { Skeleton } from '../atoms/Skeleton';
@@ -26,10 +26,8 @@ export const PageShell: React.FC<PageShellProps> = ({
   className = '',
 }) => {
   const { t } = useTranslation();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
     document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
   }, [title, t]);
 
@@ -39,7 +37,6 @@ export const PageShell: React.FC<PageShellProps> = ({
         title={title}
         description={description}
         actions={actions}
-        headingRef={h1Ref}
         className="border-b border-[var(--color-border)] pb-4"
       />
 

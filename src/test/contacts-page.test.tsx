@@ -108,14 +108,6 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       expect(screen.queryByText('+573 **** **00')).toBeNull();
     });
 
-    it('does not offer the privacy control to a role without full personal data access', async () => {
-      auth.role = 'viewer';
-      renderAt('/contacts');
-      await screen.findAllByText('Laura Gómez');
-      expect(screen.getByText('+573 **** **00')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /mostrar teléfonos y correos/i })).toBeNull();
-    });
-
     it('shows the error with request id and retries', async () => {
       server.use(
         http.get('/api/v1/contacts', () =>

@@ -3965,6 +3965,11 @@ export interface components {
              * @example 0.84
              */
             resolutionRate: number;
+            /**
+             * @description Segundos promedio entre un mensaje del cliente y la respuesta, en el periodo.
+             * @example 42
+             */
+            avgResponseSeconds: number;
         };
         BotSimulationRequest: {
             /** @description Configuración del formulario, aún sin guardar */

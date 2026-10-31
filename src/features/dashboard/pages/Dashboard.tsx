@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { ErrorState, EmptyState, Icon, LinkButton } from '@/shared/ui';
+import { ErrorState, EmptyState, Icon, LinkButton, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { ErrorBoundary } from '@/app/errors';
@@ -27,15 +27,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">
-            {t('dashboard.title')}
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.subtitle')}</p>
-        </div>
-        <RangeSelector />
-      </div>
+      <PageHeader title={t('dashboard.title')} description={t('dashboard.subtitle')} actions={<RangeSelector />} />
 
       {onboardingSlot}
 
@@ -60,7 +52,8 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
       {!error && (
         <>
           <h2 className="sr-only">{t('dashboard.metrics.sectionTitle')}</h2>
-          <div className={RESPONSIVE_GRID.metrics}>
+          <div className={RESPONSIVE_GRID.metrics} {...(isLoading ? { role: 'status', 'aria-busy': true } : {})}>
+            {isLoading && <span className="sr-only">{t('common.loading')}</span>}
           <KpiCard
             title={t('dashboard.metrics.totalConversations')}
             value={kpis?.totalConversations.formattedValue ?? ''}

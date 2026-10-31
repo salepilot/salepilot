@@ -83,51 +83,60 @@ export const Bots: React.FC = () => {
   );
 
 
-  if (config.isLoading || channels.isLoading) {
+  // Estado y métricas tienen su propia consulta. Se montan en los tres casos (cargando, error y listo), en
+  // la misma posición del árbol, para que pidan sus datos en paralelo con la configuración y no después.
+  const loadError = config.error ?? channels.error;
+  const isLoadingBase = config.isLoading || channels.isLoading;
+
+  if (isLoadingBase) {
     // Misma estructura que la pantalla cargada: identidad y estado, métricas, traspaso y horario, canales.
     return (
-      <div className="space-y-6 pb-20" role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <div className="space-y-6 pb-20">
         {heading}
         <div className={RESPONSIVE_GRID.form}>
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <div key="identity-loading" role="status" aria-busy="true">
+            <span className="sr-only">{t('common.loading')}</span>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </div>
+          <BotStatusCard canEdit={canEditBot} />
         </div>
-        <div className={RESPONSIVE_GRID.metrics}>
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-        </div>
-        <div className={RESPONSIVE_GRID.form}>
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-        </div>
-        <div className={RESPONSIVE_GRID.entity}>
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-20 w-full rounded-2xl" />
+        <BotMetricsSection />
+        <div key="rest-loading" role="status" aria-busy="true" className="space-y-6">
+          <span className="sr-only">{t('common.loading')}</span>
+          <div className={RESPONSIVE_GRID.form}>
+            <Skeleton className="h-32 w-full rounded-2xl" />
+            <Skeleton className="h-32 w-full rounded-2xl" />
+          </div>
+          <div className={RESPONSIVE_GRID.entity}>
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+          </div>
         </div>
       </div>
     );
   }
 
-
-  const loadError = config.error ?? channels.error;
   if (loadError || !config.data) {
     return (
       <div className="space-y-6 pb-20">
         {heading}
-        <ErrorState
-          title={t('botOverview.loadError')}
-          message={t('botOverview.loadErrorMessage')}
-          error={loadError}
-          onRetry={() => {
-            void config.refetch();
-            void channels.refetch();
-          }}
-        />
+        <div className={RESPONSIVE_GRID.form}>
+          <ErrorState
+            title={t('botOverview.loadError')}
+            message={t('botOverview.loadErrorMessage')}
+            error={loadError}
+            onRetry={() => {
+              void config.refetch();
+              void channels.refetch();
+            }}
+          />
+          <BotStatusCard canEdit={canEditBot} />
+        </div>
+        <BotMetricsSection />
       </div>
     );
   }
+
 
   const bot = config.data;
   const channelList = channels.data ?? [];

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Icon, LinkButton, SegmentedControl, Tabs, type SegmentedOption, type TabItem } from '@/shared/ui';
+import { Icon, LinkButton, SegmentedControl, Tabs, type SegmentedOption, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { startOfWeekKey, todayKey } from '@/shared/commerce/bookingTime';
 import { panelPath } from '@/shared/navigation';
@@ -100,21 +100,18 @@ export const Bookings: React.FC = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--color-text)] outline-none">
-            <Icon name="CalendarDays" className="text-[var(--color-primary)]" size={24} />
-            <span>{t('bookings.title')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('bookings.subtitle')}</p>
-        </div>
-        {CREATE_ROLES.includes(user?.role ?? '') && (
-          <LinkButton to={panelPath.bookingNew()} variant="primary" className="w-full sm:w-auto">
-            <Icon name="Plus" size={16} />
-            <span>{t('bookingsNew.title')}</span>
-          </LinkButton>
-        )}
-      </div>
+      <PageHeader
+        title={t('bookings.title')}
+        description={t('bookings.subtitle')}
+        actions={
+          CREATE_ROLES.includes(user?.role ?? '') && (
+            <LinkButton to={panelPath.bookingNew()} variant="primary" className="w-full sm:w-auto">
+              <Icon name="Plus" size={16} />
+              <span>{t('bookingsNew.title')}</span>
+            </LinkButton>
+          )
+        }
+      />
 
       <Tabs
         items={tabItems}

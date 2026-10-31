@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { EmptyState, ErrorState, Icon, SectionHeader, SegmentedControl, StatCard, type SegmentedOption } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { formatPercent, toMetricNumber, useTranslation } from '@/shared/i18n';
+import { formatDuration, formatPercent, toMetricNumber, useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { panelPath } from '@/shared/navigation';
 import { useBotMetrics, type BotMetricsRange } from '../api';
@@ -40,7 +40,9 @@ export const BotMetricsSection: React.FC = () => {
   let body: React.ReactNode;
   if (metrics.isLoading) {
     body = (
-      <div className={RESPONSIVE_GRID.metrics}>
+      <div className={RESPONSIVE_GRID.metrics} role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        <StatCard label="" isLoading />
         <StatCard label="" isLoading />
         <StatCard label="" isLoading />
         <StatCard label="" isLoading />
@@ -66,12 +68,13 @@ export const BotMetricsSection: React.FC = () => {
       />
     );
   } else {
-    const { conversationsHandled, handoffs, resolutionRate } = metrics.data;
+    const { conversationsHandled, handoffs, resolutionRate, avgResponseSeconds } = metrics.data;
     body = (
       <div className={RESPONSIVE_GRID.metrics}>
         <StatCard label={t('botOverview.metrics.handled')} metric={toMetricNumber(conversationsHandled)} icon={<Icon name="MessagesSquare" size={18} />} />
         <StatCard label={t('botOverview.metrics.handoffs')} metric={toMetricNumber(handoffs)} icon={<Icon name="Headset" size={18} />} />
         <StatCard label={t('botOverview.metrics.resolution')} value={formatPercent(resolutionRate)} icon={<Icon name="CircleCheck" size={18} />} />
+        <StatCard label={t('botOverview.metrics.avgResponse')} value={formatDuration(avgResponseSeconds)} icon={<Icon name="Timer" size={18} />} />
       </div>
     );
   }

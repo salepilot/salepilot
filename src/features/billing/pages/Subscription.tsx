@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { Skeleton, ErrorState, EmptyState, Icon } from '@/shared/ui';
+import React, { useId, useState } from 'react';
+import { Skeleton, ErrorState, EmptyState, Icon, PageHeader } from '@/shared/ui';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
@@ -16,7 +16,6 @@ export const SubscriptionPage = () => {
   const canRead = role ? can(role, 'billing:read') : false;
   const canManageBilling = role ? can(role, 'billing:manage') : false;
   const plansTitleId = useId();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
   const [interval, setInterval] = useState<BillingInterval>(DEFAULT_INTERVAL);
 
   const subscriptionQuery = useSubscription();
@@ -27,10 +26,6 @@ export const SubscriptionPage = () => {
   const entitlements = entitlementsQuery.data;
   const isLoading = subscriptionQuery.isLoading || plansQuery.isLoading || entitlementsQuery.isLoading;
   const loadError = subscriptionQuery.error ?? entitlementsQuery.error ?? plansQuery.error;
-
-  useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
-  }, [subscription?.plan]);
 
   if (!canRead) {
     return (
@@ -61,7 +56,7 @@ export const SubscriptionPage = () => {
   if (loadError || !subscription || !entitlements) {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
-        <h1 className="text-2xl font-bold text-[var(--color-text)]">{t('billing.title')}</h1>
+        <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
         <ErrorState
           error={loadError}
           title={t('billing.loadError')}
@@ -87,12 +82,7 @@ export const SubscriptionPage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
-      <div>
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-          {t('billing.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('billing.subtitle')}</p>
-      </div>
+      <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
 
       {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} />}
 

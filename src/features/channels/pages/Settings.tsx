@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
-import { EmptyState, Skeleton, ErrorState, Tabs, type TabItem, Icon, Button, PlanGateModal, useToast, ViewModeToggle } from '@/shared/ui';
+import { EmptyState, Skeleton, ErrorState, Tabs, ListToolbar, type TabItem, Icon, Button, PlanGateModal, useToast, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { useLimit } from '@/shared/entitlements';
 import { ApiError } from '@/shared/api';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -181,37 +181,37 @@ export const Settings: React.FC = () => {
   };
 
   const heading = (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text)] flex items-center gap-2 outline-none">
-          <Icon name="Cable" size={24} className="text-[var(--color-primary)]" />
-          <span>{t('settings.managementTitle')}</span>
-        </h1>
-        <p className="text-xs text-[var(--color-text-muted)]">{t('settings.managementSubtitle')}</p>
-        {activeLimit && (
-          <p className="text-xs font-medium text-[var(--color-text-muted)] mt-1">
-            {t(isIntegrationsTab ? 'settings.usage.connectors' : 'settings.usage.channels', {
-              used: activeLimit.used,
-              limit: activeLimit.limit,
-            })}
-          </p>
-        )}
-      </div>
-
-      {!isReadOnly && (
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleConnectClick}
-          disabled={!isOnline}
-          className="w-full sm:w-auto text-xs gap-1.5"
-          {...(!isOnline ? { title: t('common.offline') } : {})}
-        >
-          <Icon name="Plus" size={16} />
-          <span>{t(isIntegrationsTab ? 'settings.connectIntegration' : 'settings.connectChannel')}</span>
-        </Button>
-      )}
-    </div>
+    <PageHeader
+      title={t('settings.managementTitle')}
+      description={
+        <>
+          {t('settings.managementSubtitle')}
+          {activeLimit && (
+            <span className="mt-1 block font-medium">
+              {t(isIntegrationsTab ? 'settings.usage.connectors' : 'settings.usage.channels', {
+                used: activeLimit.used,
+                limit: activeLimit.limit,
+              })}
+            </span>
+          )}
+        </>
+      }
+      actions={
+        !isReadOnly && (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={handleConnectClick}
+            disabled={!isOnline}
+            className="w-full sm:w-auto text-xs gap-1.5"
+            {...(!isOnline ? { title: t('common.offline') } : {})}
+          >
+            <Icon name="Plus" size={16} />
+            <span>{t(isIntegrationsTab ? 'settings.connectIntegration' : 'settings.connectChannel')}</span>
+          </Button>
+        )
+      }
+    />
   );
 
   if (channelsQuery.isLoading || integrationsQuery.isLoading) {
@@ -219,6 +219,8 @@ export const Settings: React.FC = () => {
       <div className="space-y-6 pb-20" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         {heading}
+        <Skeleton className="h-11 w-full rounded-xl sm:w-80" />
+        <ListToolbar isLoading summary="" />
         <div className={RESPONSIVE_GRID.entity}>
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
             <Skeleton key={index} className="h-44 w-full rounded-2xl" />
@@ -252,9 +254,9 @@ export const Settings: React.FC = () => {
       content: (
         <div className="space-y-4">
           {channels.length > 0 && (
-            <div className="flex justify-end">
+            <ListToolbar summary={t(channels.length === 1 ? 'settings.channelsShowing_one' : 'settings.channelsShowing_other', { count: channels.length })}>
               <ViewModeToggle density={channelsDensity} />
-            </div>
+            </ListToolbar>
           )}
           {channels.length > 0 ? (
             <div className={channelsDensity.gridClass(RESPONSIVE_GRID.entity)}>
@@ -299,9 +301,9 @@ export const Settings: React.FC = () => {
       content: (
         <div className="space-y-4">
           {integrations.length > 0 && (
-            <div className="flex justify-end">
+            <ListToolbar summary={t(integrations.length === 1 ? 'settings.integrationsShowing_one' : 'settings.integrationsShowing_other', { count: integrations.length })}>
               <ViewModeToggle density={integrationsDensity} />
-            </div>
+            </ListToolbar>
           )}
           {integrations.length > 0 ? (
             <div className={integrationsDensity.gridClass(RESPONSIVE_GRID.entity)}>

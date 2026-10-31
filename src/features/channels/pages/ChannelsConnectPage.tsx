@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BackButton, DetailHeader, Card, Icon } from '@/shared/ui';
+import { BackButton, DetailHeader, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
@@ -44,7 +44,6 @@ export const ChannelsConnectPage = () => {
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       <DetailHeader
         headingRef={headingRef}
-        icon={<Icon name={isIntegrations ? 'Unplug' : 'Cable'} size={24} className="text-[var(--color-primary)]" />}
         title={t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')}
         backFallback={backPath}
         backLabel={t('settings.connect.back')}

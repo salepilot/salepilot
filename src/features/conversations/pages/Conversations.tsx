@@ -7,7 +7,7 @@ import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useGridDensity, useMediaQuery } from '@/shared/hooks';
-import { Icon, LinkButton, ListToolbar, ViewModeToggle } from '@/shared/ui';
+import { Icon, LinkButton, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { ConversationFilters, ConversationList } from '../components';
 import { useConversationFilters } from '../hooks';
 import {
@@ -64,21 +64,18 @@ export const Conversations: React.FC = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--color-text)] outline-none">
-            <Icon name="MessageSquare" className="text-[var(--color-primary)]" size={24} />
-            <span>{t('conversations.title')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('conversations.subtitle')}</p>
-        </div>
-        {canCreateLead && (
-          <LinkButton to={conversationNewPath()} variant="primary" size="md" className="w-full text-sm sm:w-auto">
-            <Icon name="Plus" size={16} />
-            <span>{t('conversations.new_lead')}</span>
-          </LinkButton>
-        )}
-      </div>
+      <PageHeader
+        title={t('conversations.title')}
+        description={t('conversations.subtitle')}
+        actions={
+          canCreateLead && (
+            <LinkButton to={conversationNewPath()} variant="primary" size="md" className="w-full text-sm sm:w-auto">
+              <Icon name="Plus" size={16} />
+              <span>{t('conversations.new_lead')}</span>
+            </LinkButton>
+          )
+        }
+      />
 
       <ConversationFilters
         searchTerm={query}

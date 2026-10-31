@@ -5,6 +5,7 @@ import { useGridDensity } from '@/shared/hooks';
 import type { ListViewMode } from '@/shared/ui';
 import { panelPath } from '@/shared/navigation';
 import { DS_SAMPLE, DS_SEGMENT } from '../designSystemShowcase.constants';
+import { DesignSystemMoleculeSamples } from './DesignSystemMoleculeSamples';
 
 export const DesignSystemMoleculesTab: React.FC = () => {
   const { t } = useTranslation();
@@ -153,48 +154,48 @@ export const DesignSystemMoleculesTab: React.FC = () => {
                 </ListToolbar>
               </div>
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.sectionHeader')}</h4>
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.sectionHeader')}</h4>
                 <SectionHeader
-                  title={t('designSystem.atoms.cards.sectionTitle')}
-                  description={t('designSystem.atoms.cards.sectionDescription')}
-                  actions={<Badge variant="info" size="sm">{t('designSystem.atoms.cards.sectionBadge')}</Badge>}
+                  title={t('designSystem.molecules.sectionTitle')}
+                  description={t('designSystem.molecules.sectionDescription')}
+                  actions={<Badge variant="info" size="sm">{t('designSystem.molecules.sectionBadge')}</Badge>}
                 />
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.segmented')}</h4>
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.segmented')}</h4>
                 <SegmentedControl
-                  label={t('designSystem.atoms.cards.segmentedLabel')}
+                  label={t('designSystem.molecules.segmentedLabel')}
                   value={segment}
                   onChange={setSegment}
                   options={[
-                    { value: DS_SEGMENT.month, label: t('designSystem.atoms.cards.segmentMonth') },
-                    { value: DS_SEGMENT.year, label: t('designSystem.atoms.cards.segmentYear') },
+                    { value: DS_SEGMENT.month, label: t('designSystem.molecules.segmentMonth') },
+                    { value: DS_SEGMENT.year, label: t('designSystem.molecules.segmentYear') },
                   ]}
                 />
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.viewToggle')}</h4>
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.viewToggle')}</h4>
                 <ViewModeToggle mode={listMode} onModeChange={setListMode} tableAvailable density={density} />
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.row')}</h4>
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.row')}</h4>
                 <div className="overflow-hidden rounded-xl border border-[var(--color-border)]">
                   <ListRowButton active={rowActive} onClick={() => setRowActive((value) => !value)} className="p-3 text-sm">
-                    {t('designSystem.atoms.cards.rowLabel')}
+                    {t('designSystem.molecules.rowLabel')}
                   </ListRowButton>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.atoms.cards.chip')}</h4>
+                <h4 className="text-xs font-semibold uppercase text-[var(--color-text-muted)]">{t('designSystem.molecules.chip')}</h4>
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip icon="Moon" pressed={chipPressed} onClick={() => setChipPressed((value) => !value)}>
-                    {t('designSystem.atoms.cards.chipToggle')}
+                    {t('designSystem.molecules.chipToggle')}
                   </Chip>
-                  <Chip shape="pill">{t('designSystem.atoms.cards.chipPill')}</Chip>
+                  <Chip shape="pill">{t('designSystem.molecules.chipPill')}</Chip>
                 </div>
               </div>
               <div className="space-y-3">
@@ -238,6 +239,8 @@ export const DesignSystemMoleculesTab: React.FC = () => {
 
             </CardContent>
           </Card>
+
+          <DesignSystemMoleculeSamples />
         </div>
   );
 };
