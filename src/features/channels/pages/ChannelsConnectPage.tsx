@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BackButton, Card, Icon } from '@/shared/ui';
+import { BackButton, DetailHeader, Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
@@ -42,18 +42,14 @@ export const ChannelsConnectPage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
-      <div className="flex items-start gap-3">
-        <BackButton fallback={backPath} label={t('settings.connect.back')} />
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none flex items-center gap-2">
-            <Icon name={isIntegrations ? 'Unplug' : 'Cable'} size={24} className="text-[var(--color-primary)]" />
-            <span>{t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">
-            {t(isIntegrations ? 'settings.connect.integrationSubtitle' : 'settings.connect.subtitle')}
-          </p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        icon={<Icon name={isIntegrations ? 'Unplug' : 'Cable'} size={24} className="text-[var(--color-primary)]" />}
+        title={t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')}
+        backFallback={backPath}
+        backLabel={t('settings.connect.back')}
+        subtitle={t(isIntegrations ? 'settings.connect.integrationSubtitle' : 'settings.connect.subtitle')}
+      />
 
       <Card className="p-5">
         {isIntegrations ? (

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, ListToolbar, TextLink, ViewModeToggle } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, ListToolbar, PageHeader, TextLink, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useGridDensity } from '@/shared/hooks';
@@ -64,22 +64,22 @@ export const Bots: React.FC = () => {
   const canEditBot = can(user?.role, 'bot:write');
 
   const heading = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text)] outline-none">{t('botOverview.title')}</h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.subtitle')}</p>
-      </div>
-      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-        {canEditBot && (
-          <Button variant="secondary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
-            <Icon name="Play" size={16} /> <span>{t('bot.testBot')}</span>
+    <PageHeader
+      title={t('botOverview.title')}
+      description={t('botOverview.subtitle')}
+      actions={
+        <>
+          {canEditBot && (
+            <Button variant="secondary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
+              <Icon name="Play" size={16} /> <span>{t('bot.testBot')}</span>
+            </Button>
+          )}
+          <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
+            <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
           </Button>
-        )}
-        <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
-          <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
-        </Button>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 
 

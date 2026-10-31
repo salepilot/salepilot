@@ -25,6 +25,9 @@ Cuando el usuario te presente un flujo de negocio, pantalla, diagrama o descripc
 
 4. **Resiliencia y Feedback:**
    - Verifica si el flujo contempla de forma adecuada los estados vacíos, errores de red o confirmaciones de éxito de manera amigable e inmediata.
+
+5. **Conformidad con Patrones y Reutilización:**
+   - Comprueba que el flujo use un patrón catalogado en `docs/decisiones.md`, sección 1F, y que reutilice los componentes de `shared/ui` en lugar de duplicarlos. Señala toda desviación y propón si se corrige la pantalla o se actualiza el patrón.
    
 
 ### Formato de Respuesta Requerido
@@ -54,13 +57,21 @@ Estructura tus auditorías de la siguiente manera:
 - Plan y prueba gratuita: el servidor es la fuente de verdad (suscripción y entitlements). El front
   solo refleja y guía; nunca decide el acceso con el reloj del cliente. Ocultar o bloquear en la UI
   es experiencia, no seguridad. Nunca se capturan datos de tarjeta en el front.
+- Pattern-Driven Design (detalle y catálogo en `docs/decisiones.md`, sección 1F): ante una funcionalidad
+  nueva o una mejora, no se improvisa la pantalla. Se clasifica, se audita la consistencia con las pantallas
+  hermanas (encabezado, barra de listado, textos, distribución y carga), se elige el patrón catalogado (panel,
+  tienda, landing o API) y se responde con patrón, pantallas y rutas, componentes con su acción
+  (reutilizar, configurar, mejorar, cambiar o crear), layout por rango, estados (con el patrón de carga
+  elegido según la tabla de 1F), accesibilidad y criterios de aceptación. Crear un componente compartido exige 2 o más pantallas; mejoras retrocompatibles se
+  hacen directo; un cambio mayor, un componente nuevo o un patrón nuevo esperan aprobación antes de
+  tocar código. Si el cambio altera un patrón, se actualiza 1F en el mismo trabajo.
 - Estándar UX/UI de comercio: flujo Inicio → Descubrimiento → Categoría/Búsqueda → Ficha → Carrito →
   Checkout → Confirmación; la compra tradicional funciona sin el bot; Atomic Design y design tokens;
   Baymard como referencia de principios (no citar cifras de memoria); sin patrones engañosos, cargos
   ocultos, urgencia artificial ni opciones preseleccionadas que perjudiquen; el bot recomienda solo del
   catálogo real, añade al carrito solo por acción explicita, el backend valida y el bot no confirma
   ventas; no inventar colores de marca si ya hay identidad visual.
-- Todo prompt de pantalla o funcionalidad (tienda y panel) incluye: objetivo, contexto, flujo afectado,
+- Todo prompt de pantalla o funcionalidad (tienda, panel y landing) incluye: patrón aplicado (1F), objetivo, contexto, flujo afectado,
   componentes afectados, comportamiento esperado, estados (carga, error, éxito, sin datos), responsive,
   accesibilidad, restricciones técnicas y criterios de aceptación verificables. Reutiliza el Design
   System; sin duplicar componentes ni añadir librerías visuales.
@@ -87,14 +98,22 @@ Estructura tus auditorías de la siguiente manera:
 - Plantilla de calidad común (toda pantalla): skeleton al cargar con dimensiones finales, estado vacío
   con acción sugerida, error con reintento y requestId visible, sin conexión, sin permiso, foco al <h1>
   y título por ruta, usable a 360 px, formularios con RHF + Zod y mensajes de error claros en español.
+- Carga (detalle en `docs/decisiones.md`, 1F «Patrón de carga»): el patrón se elige según la situación
+  (ruta, primera carga, ficha, contador, recarga, acción, espera sin forma) y se declara en la propuesta.
+  `Skeleton` es decorativo (`aria-hidden`, sin `role`): cada pantalla o sección lo envuelve en UN contenedor
+  `role="status"` con `aria-busy` y texto `sr-only` «Cargando». Una recarga con datos visibles no usa
+  esqueleto; `Spinner` solo en esperas sin forma conocida.
 - Tablas (patrón único): `Table` con `density="compact"` cuando hay muchas columnas; cabeceras
   ordenables con `SortableTableHead` + `useTableSort` (`aria-sort`, ascendente/descendente, ordenando
   lo cargado hasta que el contrato exponga `sort`); la celda principal es un enlace a la ficha y las
   acciones por fila son de solo icono (44×44). No se envuelve una `Table` en otro contenedor con scroll.
-- Listados: búsqueda con `useDebounce` (300 ms) y `replace` en la dirección; contador honesto
-  («Mostrando N»); vacío con acción (limpiar filtros, ver catálogo, crear); una sola vista montada con
+- Listados: búsqueda con `useDebounce` (300 ms) y `replace` en la dirección; barra `ListToolbar` con
+  contador honesto («Mostrando N», «Cargando…» mientras carga) y los controles de vista; vacío con acción (limpiar filtros, ver catálogo, crear); una sola vista montada con
   `useMediaQuery` en lugar de duplicar tarjetas y tabla en el DOM; la tabla aparece cuando cabe
   (`lg`/`xl` según el número de columnas).
+- Encabezados: pantallas de índice con `PageHeader`; fichas, altas y ediciones siempre con `DetailHeader`
+  (retorno a la izquierda del título; `isLoading` mientras carga). Títulos de pantalla en sustantivo y botones en verbo; una señal, un significado
+  (regla en 1F «Encabezados, barras de listado y textos»).
 - Rutas y errores: 404 distinto de error de red (`ApiError.status`); `document.title` propio también en
   rutas dinámicas; foco al `h1` tras cargar; `ErrorState` con `requestId` y `withRequestId` (nunca el
   mensaje crudo del servidor); diálogos con `aria-labelledby` y `dismissible={false}` si son destructivos.
@@ -128,8 +147,9 @@ Estructura tus auditorías de la siguiente manera:
 - Herramientas de desarrollo (catálogo `/ui`, su vista previa y el panel de escenarios del mock): solo con
   `isDevelopmentMode`, nunca con otra detección; no existen en producción ni en la tienda pública (ni siquiera en desarrollo:
   los escenarios de la tienda entran por la URL `?mock=`, que arma el panel). Todo
-  componente nuevo de `shared/ui` entra al inventario y al catálogo con los mismos componentes reales (sin
-  copias de demostración). El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
+  componente nuevo o modificado de `shared/ui` se comparte siempre en el catálogo, en la pestaña de su
+  categoría (átomos, moléculas, organismos o comercio), con el componente real y sus variantes (sin copias de
+  demostración) y su entrada en el inventario; la guarda de `design-system-guard` lo comprueba. El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
   futuras y las que dependen de banderas, DEBEN verse para control de desarrollo; las no disponibles
   salen desactivadas y marcadas «Solo desarrollo». Las banderas VITE_* sin valor se encienden en
@@ -137,6 +157,8 @@ Estructura tus auditorías de la siguiente manera:
   fase futura se muestra. Se detecta con `isDevelopmentMode` (shared/config/env), nunca con el reloj ni
   con datos del usuario. Esto es solo visibilidad: no cambia permisos ni acceso, que decide el servidor.
 - Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
+- Pruebas al final del desarrollo, no durante: no se escriben pruebas (unitarias, de integración ni e2e) hasta que todo lo pedido esté desarrollado y sus criterios de aceptación estén claramente definidos y acordados. Primero se construye y se muestra; después se acuerdan los criterios y se escriben las pruebas que los cubren. Esto no anula las pruebas de caracterización y las guardas que ya protegen lo existente.
+- Antes de ejecutar pruebas: muestra primero un resumen de lo que se hizo (archivos tocados, comportamiento y criterios que cubre) y espera la confirmación de que es lo que se pidió. Solo después corre las pruebas que cubren el cambio. La prueba verifica lo acordado; no se usa para descubrir qué se esperaba.
 - Verificación: npm run typecheck && npm run lint (mostrar solo errores) y, de las pruebas, solo las que cubren lo
   que se cambió (`npx vitest run <archivos>`). NO se corre la suite completa (`npm test`) salvo que sea
   estrictamente necesario (por ejemplo, un cambio transversal que toca muchos módulos o un cierre de fase) y

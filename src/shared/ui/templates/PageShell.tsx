@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ErrorState } from '../molecules/ErrorState';
+import { PageHeader } from '../molecules/PageHeader';
 import { Skeleton } from '../atoms/Skeleton';
 import { useTranslation } from '@/shared/i18n';
 
@@ -32,43 +33,20 @@ export const PageShell: React.FC<PageShellProps> = ({
     document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
   }, [title, t]);
 
-  const errorProps: {
-    title: string;
-    message: string;
-    onRetry?: () => void;
-  } = {
-    title: t('errors.generic'),
-    message: typeof error === 'string' ? error : (error?.message || t('errors.generic')),
-  };
-
-  if (onRetry) {
-    errorProps.onRetry = onRetry;
-  }
-
   return (
     <div className={`space-y-6 ${className}`}>
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
-        <div>
-          <h1
-            ref={h1Ref}
-            tabIndex={-1}
-            className="text-xl sm:text-2xl font-bold text-[var(--color-text)] focus-visible:outline-none"
-          >
-            {title}
-          </h1>
-          {description && (
-            <p className="text-sm text-[var(--color-text-muted)] mt-1">
-              {description}
-            </p>
-          )}
-        </div>
-        {actions && <div className="flex items-center gap-2.5 shrink-0">{actions}</div>}
-      </header>
+      <PageHeader
+        title={title}
+        description={description}
+        actions={actions}
+        headingRef={h1Ref}
+        className="border-b border-[var(--color-border)] pb-4"
+      />
 
       {error ? (
-        <ErrorState {...errorProps} />
+        <ErrorState error={error} {...(onRetry ? { onRetry } : {})} />
       ) : isLoading ? (
-        <div className="space-y-4" aria-busy="true" aria-label={t('common.loading')}>
+        <div className="space-y-4" role="status" aria-busy="true" aria-label={t('common.loading')}>
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>

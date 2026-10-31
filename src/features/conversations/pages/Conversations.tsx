@@ -7,7 +7,7 @@ import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useGridDensity, useMediaQuery } from '@/shared/hooks';
-import { Icon, LinkButton, ViewModeToggle } from '@/shared/ui';
+import { Icon, LinkButton, ListToolbar, ViewModeToggle } from '@/shared/ui';
 import { ConversationFilters, ConversationList } from '../components';
 import { useConversationFilters } from '../hooks';
 import {
@@ -95,18 +95,14 @@ export const Conversations: React.FC = () => {
         onClearFilters={clearFilters}
       />
 
-      <div className="flex items-center justify-between rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-        <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
-          {listQuery.isLoading ? t('common.loading') : countLabel}
-        </span>
-
+      <ListToolbar isLoading={listQuery.isLoading} summary={countLabel}>
         <ViewModeToggle
           mode={listLayout}
           onModeChange={setLayout}
           tableAvailable={isTableAvailable}
           density={density}
         />
-      </div>
+      </ListToolbar>
 
       <ConversationList
         conversations={conversations}

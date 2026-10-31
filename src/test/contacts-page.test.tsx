@@ -20,6 +20,14 @@ vi.mock('@/shared/session', () => ({
   }),
 }));
 
+// Revelar datos completos depende del permiso see_full_pii: el visor no lo tiene.
+vi.mock('@/shared/entitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/entitlements')>()),
+  useRBAC: () => ({
+    checkPermission: (permission: string) => ({ allowed: permission === 'see_full_pii' ? auth.role !== 'viewer' : true }),
+  }),
+}));
+
 const makeClient = () => new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
 const renderAt = (path: string) =>
@@ -98,6 +106,14 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
 
       expect(screen.getByText('+573001000000')).toBeInTheDocument();
       expect(screen.queryByText('+573 **** **00')).toBeNull();
+    });
+
+    it('does not offer the privacy control to a role without full personal data access', async () => {
+      auth.role = 'viewer';
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+      expect(screen.getByText('+573 **** **00')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /mostrar teléfonos y correos/i })).toBeNull();
     });
 
     it('shows the error with request id and retries', async () => {

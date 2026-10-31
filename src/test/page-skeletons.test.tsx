@@ -20,15 +20,24 @@ describe('page-specific loading skeletons', () => {
     expect(loadingRegion).not.toBeNull();
     expect(loadingRegion?.querySelector('.max-w-md')).not.toBeNull();
     expect(loadingRegion?.querySelector('.max-w-5xl')).toBeNull();
-    expect(loadingRegion?.querySelectorAll('[role="status"]').length).toBeGreaterThan(1);
+    // Un solo anuncio de carga: el contenedor; los bloques del esqueleto son decorativos.
+    expect(loadingRegion).toHaveAttribute('role', 'status');
+    expect(loadingRegion?.querySelectorAll('[role="status"]').length).toBe(0);
+    expect(loadingRegion?.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(1);
   });
 
   it('uses a marketing page structure instead of the internal dashboard layout', () => {
     const { container } = render(<MarketingLandingSkeleton />);
+    const loadingRegion = container.querySelector('[aria-busy="true"]');
 
     expect(container.querySelector('header')).not.toBeNull();
-    expect(container.querySelector('main > section')).not.toBeNull();
+    expect(container.querySelector('footer')).not.toBeNull();
+    // Héroe, métricas, plataforma, cómo funciona, calculadora, FAQ y cierre: las siete secciones reales.
+    expect(container.querySelectorAll('main > section')).toHaveLength(7);
     expect(container.querySelector('.max-w-5xl')).toBeNull();
+    // Un solo anuncio de carga: el contenedor; los bloques son decorativos.
+    expect(loadingRegion).toHaveAttribute('role', 'status');
+    expect(loadingRegion?.querySelectorAll('[role="status"]').length).toBe(0);
   });
 
   it('matches the legal document title, notice, and section structure', () => {

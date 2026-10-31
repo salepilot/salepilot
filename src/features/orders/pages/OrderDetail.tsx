@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
-import { Card, Button, ErrorState, Skeleton, Icon, BackButton, LinkButton, MoneyText } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
+import { Card, Button, ErrorState, Skeleton, Icon, DetailHeader, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -23,6 +24,7 @@ export const OrderDetail: React.FC = () => {
   const cameFromConversation = previous?.pathname.startsWith(`${panelPath.conversations()}/`) ?? false;
   const backLabel = cameFromConversation ? t('ordersUi.detail.backToConversation') : t('ordersUi.detail.backAria');
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
+  const canSeeFullPii = useRBAC().checkPermission('see_full_pii').allowed;
 
   useEffect(() => {
     heading?.focus({ preventScroll: true });
@@ -38,8 +40,11 @@ export const OrderDetail: React.FC = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-48 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <DetailHeader isLoading title="" backFallback={ORDERS_PATH} backLabel={backLabel} />
+        <div className={RESPONSIVE_GRID.split}>
+          <Skeleton className="h-64 w-full rounded-2xl lg:col-span-2" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -66,28 +71,27 @@ export const OrderDetail: React.FC = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton fallback={ORDERS_PATH} label={backLabel} />
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 ref={setHeading} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none break-words">
-                {t('ordersUi.detail.title', { number: order.orderNumber })}
-              </h1>
-              <OrderStatusBadge status={order.orderStatus} />
-              <PaymentStatusBadge status={order.paymentStatus} />
-            </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('ordersUi.detail.registered', { date: formatDate(order.createdAt) })}</p>
-          </div>
-        </div>
-
-        {order.conversationId && (
-          <LinkButton to={panelPath.conversation(order.conversationId)} variant="secondary" size="md" className="text-sm">
-            <Icon name="MessageSquare" size={16} />
-            <span>{t('ordersUi.detail.viewConversation')}</span>
-          </LinkButton>
-        )}
-      </div>
+      <DetailHeader
+        headingRef={setHeading}
+        title={t('ordersUi.detail.title', { number: order.orderNumber })}
+        backFallback={ORDERS_PATH}
+        backLabel={backLabel}
+        badges={
+          <>
+            <OrderStatusBadge status={order.orderStatus} />
+            <PaymentStatusBadge status={order.paymentStatus} />
+          </>
+        }
+        subtitle={t('ordersUi.detail.registered', { date: formatDate(order.createdAt) })}
+        actions={
+          order.conversationId && (
+            <LinkButton to={panelPath.conversation(order.conversationId)} variant="secondary" size="md" className="text-sm">
+              <Icon name="MessageSquare" size={16} />
+              <span>{t('ordersUi.detail.viewConversation')}</span>
+            </LinkButton>
+          )
+        }
+      />
 
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
@@ -104,7 +108,7 @@ export const OrderDetail: React.FC = () => {
               {order.customerPhone && (
                 <div>
                   <span className="text-xs text-[var(--color-text-subtle)] block font-medium">{t('ordersUi.detail.phone')}</span>
-                  <MaskedValue value={order.customerPhone} type="phone" />
+                  <MaskedValue value={order.customerPhone} type="phone" revealable={canSeeFullPii} />
                 </div>
               )}
               <div className="sm:col-span-2 bg-[var(--color-surface-subtle)] p-3 rounded-xl border border-[var(--color-border)] space-y-1">

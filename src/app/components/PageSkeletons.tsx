@@ -6,7 +6,7 @@ export const InternalPageSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className={`${APP_CONTAINER_CLASSES} space-y-6 py-4 sm:py-6 lg:py-8`} aria-busy="true" aria-label={t('common.loading')}>
+    <div className={`${APP_CONTAINER_CLASSES} space-y-6 py-4 sm:py-6 lg:py-8`} role="status" aria-busy="true" aria-label={t('common.loading')}>
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-8 w-24 rounded-xl" />
@@ -27,6 +27,7 @@ export const AuthPageSkeleton = () => {
   return (
     <div
       className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom"
+      role="status"
       aria-busy="true"
       aria-label={t('common.loading')}
     >
@@ -56,29 +57,42 @@ export const AuthPageSkeleton = () => {
   );
 };
 
+/** Encabezado de sección del esqueleto: mismo antetítulo, título y descripción que `LandingSectionIntro`. */
+const LandingSectionIntroSkeleton = ({ pill = false }: { pill?: boolean }) => (
+  <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
+    <Skeleton className={pill ? 'mx-auto h-6 w-32 rounded-full' : 'mx-auto h-4 w-32'} />
+    <Skeleton className="mx-auto mt-3 h-9 w-full max-w-lg" />
+    <Skeleton className="mx-auto mt-4 h-5 w-full max-w-2xl" />
+  </div>
+);
+
 export const MarketingLandingSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen animate-pulse bg-[var(--color-surface)] text-[var(--color-text)]" aria-busy="true" aria-label={t('common.loading')}>
-      <Skeleton className="h-10 w-full rounded-none" />
+    <div className="min-h-screen bg-[var(--color-surface)] text-[var(--color-text)]" role="status" aria-busy="true" aria-label={t('common.loading')}>
+      {/* Anuncio y encabezado con las mismas zonas que la landing */}
+      <Skeleton className="h-9 w-full rounded-none" />
       <header className="border-b border-[var(--color-border)]">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Skeleton className="h-10 w-[168px] rounded-lg" />
-          <div className="hidden items-center gap-7 md:flex">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-24" />
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Skeleton className="h-10 w-[152px] rounded-lg" />
+          <div className="hidden items-center gap-6 lg:flex">
+            {[0, 1, 2, 3, 4].map((item) => (
+              <Skeleton key={item} className="h-4 w-20" />
+            ))}
           </div>
-          <div className="flex items-center gap-2 sm:gap-4">
-            <Skeleton className="hidden h-11 w-16 sm:block" />
-            <Skeleton className="h-11 w-32 rounded-xl" />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Skeleton className="hidden h-11 w-20 sm:block" />
+            <Skeleton className="hidden h-11 w-32 min-[420px]:block" />
+            <Skeleton className="h-11 w-11 rounded-xl lg:hidden" />
           </div>
         </div>
       </header>
 
       <main className="overflow-hidden">
+        {/* Héroe: texto a la izquierda y simulación a la derecha */}
         <section>
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:px-8 lg:py-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-8 lg:py-24">
             <div className="space-y-5">
               <Skeleton className="h-7 w-40 rounded-full" />
               <div className="space-y-3">
@@ -93,6 +107,11 @@ export const MarketingLandingSkeleton = () => {
               <div className="flex flex-col gap-3 pt-3 sm:flex-row">
                 <Skeleton className="h-12 w-full rounded-xl sm:w-44" />
                 <Skeleton className="h-12 w-full rounded-xl sm:w-40" />
+              </div>
+              <div className="flex flex-wrap gap-4 border-t border-[var(--color-border)]/60 pt-5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-36" />
               </div>
             </div>
 
@@ -138,22 +157,124 @@ export const MarketingLandingSkeleton = () => {
           </div>
         </section>
 
-        <section className="bg-[var(--color-surface-subtle)] py-16 sm:py-20">
+        {/* Métricas: cuatro tarjetas en la receta `form` (1→2), como la sección real */}
+        <section className="border-y border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-14 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto mb-10 max-w-3xl space-y-4 sm:mb-14">
-              <Skeleton className="mx-auto h-4 w-32" />
-              <Skeleton className="mx-auto h-9 w-full max-w-lg" />
-              <Skeleton className="mx-auto h-5 w-full max-w-2xl" />
+            <LandingSectionIntroSkeleton />
+            <div className={RESPONSIVE_GRID.form}>
+              {[0, 1, 2, 3].map((item) => (
+                <Skeleton key={item} className="h-48 rounded-2xl" />
+              ))}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-              <Skeleton className="h-48 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
+            <Skeleton className="mx-auto mt-8 h-4 w-64" />
+          </div>
+        </section>
+
+        {/* Plataforma: mosaico de cuatro tarjetas, dos anchas */}
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <LandingSectionIntroSkeleton />
+            <div className={RESPONSIVE_GRID.plans}>
+              {[0, 1, 2, 3].map((item) => (
+                <Skeleton
+                  key={item}
+                  className={`h-[26rem] rounded-3xl ${item === 0 || item === 3 ? 'md:col-span-2' : ''}`}
+                />
+              ))}
             </div>
           </div>
         </section>
+
+        {/* Cómo funciona: tres pasos */}
+        <section className="bg-[var(--color-surface-subtle)] py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <LandingSectionIntroSkeleton />
+            <div className={RESPONSIVE_GRID.plans}>
+              {[0, 1, 2].map((item) => (
+                <Skeleton
+                  key={item}
+                  className={`h-56 rounded-3xl ${item === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Calculadora: tres controles, el ticket y tres resultados */}
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <LandingSectionIntroSkeleton pill />
+            <div className="mx-auto max-w-4xl space-y-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-6 shadow-lg sm:p-10">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-9 w-24 rounded-xl" />
+                  </div>
+                  <Skeleton className="h-3 w-full rounded-lg" />
+                </div>
+              ))}
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-11 w-full rounded-xl" />
+                <Skeleton className="h-3 w-64" />
+              </div>
+              <div className="border-t border-[var(--color-border)] pt-6">
+                <div className={RESPONSIVE_GRID.plans}>
+                  {[0, 1, 2].map((item) => (
+                    <Skeleton
+                      key={item}
+                      className={`h-28 rounded-2xl ${item === 2 ? 'sm:col-span-2 lg:col-span-1' : ''}`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <Skeleton className="mx-auto h-12 w-56 rounded-xl" />
+            </div>
+          </div>
+        </section>
+
+        {/* Preguntas frecuentes: cinco filas plegables */}
+        <section className="bg-[var(--color-surface-subtle)] py-16 sm:py-24">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <LandingSectionIntroSkeleton pill />
+            <div className="space-y-3.5">
+              {[0, 1, 2, 3, 4].map((item) => (
+                <Skeleton key={item} className="h-16 rounded-2xl" />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Cierre con el llamado a la acción */}
+        <section className="px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 rounded-3xl bg-[var(--color-surface-subtle)] p-8 sm:p-12 md:flex-row md:items-center md:justify-between lg:p-16">
+            <div className="w-full max-w-2xl space-y-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-full max-w-md sm:h-12" />
+              <Skeleton className="h-5 w-10/12 max-w-lg" />
+            </div>
+            <Skeleton className="h-12 w-full rounded-xl md:w-48" />
+          </div>
+        </section>
       </main>
+
+      <footer className="border-t border-[var(--color-border)]">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-[136px]" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {[0, 1, 2, 3, 4, 5, 6].map((item) => (
+                <Skeleton key={item} className="h-4 w-16" />
+              ))}
+            </div>
+          </div>
+          <Skeleton className="mt-8 h-3 w-56" />
+        </div>
+      </footer>
     </div>
   );
 };
@@ -162,7 +283,7 @@ export const LegalDocumentSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <article className="animate-pulse space-y-4 pb-8" aria-busy="true" aria-label={t('common.loading')}>
+    <article className="animate-pulse space-y-4 pb-8" role="status" aria-busy="true" aria-label={t('common.loading')}>
       <header className="space-y-2">
         <Skeleton className="h-8 w-3/4 rounded-lg" />
         <Skeleton className="h-4 w-full rounded" />
@@ -193,7 +314,7 @@ export const StorefrontPageSkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen animate-pulse bg-[var(--color-surface)]" aria-busy="true" aria-label={t('common.loading')}>
+    <div className="min-h-screen animate-pulse bg-[var(--color-surface)]" role="status" aria-busy="true" aria-label={t('common.loading')}>
       <header className="border-b border-[var(--color-border)]">
         <div className={`${APP_CONTAINER_CLASSES} space-y-4 py-4`}>
           <div className="flex items-center justify-between gap-4">
@@ -226,7 +347,7 @@ export const StorefrontLegalPolicySkeleton = () => {
   const { t } = useTranslation();
 
   return (
-    <div className={`${PAGE_WIDTH_CLASSES.form} animate-pulse space-y-6 py-8`} aria-busy="true" aria-label={t('common.loading')}>
+    <div className={`${PAGE_WIDTH_CLASSES.form} animate-pulse space-y-6 py-8`} role="status" aria-busy="true" aria-label={t('common.loading')}>
       <Skeleton className="h-8 w-2/3 rounded-lg" />
       <div className="space-y-4">
         <Skeleton className="h-4 w-full rounded" />

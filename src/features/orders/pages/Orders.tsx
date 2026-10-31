@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Skeleton, EmptyState, ErrorState, Icon, ViewModeToggle } from '@/shared/ui';
+import { Button, Skeleton, EmptyState, ErrorState, Icon, ListToolbar, ViewModeToggle } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useGridDensity, useListViewMode, useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -115,18 +115,14 @@ export const Orders: React.FC = () => {
 
       <OrderFilters />
 
-      <div className="flex justify-between items-center bg-[var(--color-surface)] p-3 rounded-2xl border border-[var(--color-border)]">
-        <span className="text-xs text-[var(--color-text-muted)] font-medium px-2" aria-live="polite">
-          {t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}
-        </span>
-
+      <ListToolbar isLoading={isLoading} summary={t(allOrders.length === 1 ? 'orders.showing_one' : 'orders.showing_other', { count: allOrders.length })}>
         <ViewModeToggle
           mode={viewMode}
           onModeChange={setViewMode}
           tableAvailable={isTableAvailable}
           density={density}
         />
-      </div>
+      </ListToolbar>
 
       {isLoading ? (
         <div role="status" aria-busy="true" className="space-y-3">

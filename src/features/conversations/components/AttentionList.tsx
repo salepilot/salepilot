@@ -12,7 +12,7 @@ export const AttentionList = () => {
 
   if (isLoading) {
     return (
-      <Card className="p-6" aria-busy="true">
+      <Card className="p-6" role="status" aria-busy="true">
         <h2 className="font-bold text-[var(--color-text)] mb-4">{t('dashboard.attention.title')}</h2>
         <span className="sr-only">{t('common.loading')}</span>
         <div className="space-y-3">

@@ -5,6 +5,7 @@ import { ApiError, withRequestId } from '@/shared/api';
 import {
   Badge,
   BackButton,
+  DetailHeader,
   Button,
   Card,
   Dialog,
@@ -87,8 +88,11 @@ export const CatalogProductDetail = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-64 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <DetailHeader isLoading title="" backFallback={CATALOG_PATH} backLabel={t('catalog.backToCatalog')} />
+        <div className={RESPONSIVE_GRID.split}>
+          <Skeleton className="h-64 w-full rounded-2xl lg:col-span-2" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -141,42 +145,41 @@ export const CatalogProductDetail = () => {
         </div>
       </Dialog>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3 min-w-0">
-          <BackButton fallback={CATALOG_PATH} label={t('catalog.backToCatalog')} />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none break-words">
-                {product.title}
-              </h1>
-              <Badge variant={catalogStatusBadgeVariant(product.status)}>{statusLabel(product.status)}</Badge>
-              {role === 'viewer' && <Badge variant="warning">{t('catalog.readOnly')}</Badge>}
-            </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('catalog.detailSubtitle')}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {canEdit && (
-            <LinkButton to={catalogProductEditPath(product.id)} variant="primary" size="md" className="text-sm">
-              <Icon name="SquarePen" size={16} />
-              <span>{t('catalog.editProductAction')}</span>
-            </LinkButton>
-          )}
-          {canEdit && product.trackInventory && (
-            <Button variant="outline" size="md" onClick={() => setInventoryProduct(product)} className="text-sm">
-              <Icon name="PackagePlus" size={16} />
-              <span>{t('catalog.adjustInventory')}</span>
-            </Button>
-          )}
-          {canDelete && (
-            <Button variant="danger" size="md" onClick={() => setIsDeleteOpen(true)} className="text-sm">
-              <Icon name="Trash2" size={16} />
-              <span>{t('catalog.deleteForever')}</span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        title={product.title}
+        backFallback={CATALOG_PATH}
+        backLabel={t('catalog.backToCatalog')}
+        badges={
+          <>
+            <Badge variant={catalogStatusBadgeVariant(product.status)}>{statusLabel(product.status)}</Badge>
+            {role === 'viewer' && <Badge variant="warning">{t('catalog.readOnly')}</Badge>}
+          </>
+        }
+        subtitle={t('catalog.detailSubtitle')}
+        actions={
+          <>
+            {canEdit && (
+              <LinkButton to={catalogProductEditPath(product.id)} variant="primary" size="md" className="text-sm">
+                <Icon name="SquarePen" size={16} />
+                <span>{t('catalog.editProductAction')}</span>
+              </LinkButton>
+            )}
+            {canEdit && product.trackInventory && (
+              <Button variant="outline" size="md" onClick={() => setInventoryProduct(product)} className="text-sm">
+                <Icon name="PackagePlus" size={16} />
+                <span>{t('catalog.adjustInventory')}</span>
+              </Button>
+            )}
+            {canDelete && (
+              <Button variant="danger" size="md" onClick={() => setIsDeleteOpen(true)} className="text-sm">
+                <Icon name="Trash2" size={16} />
+                <span>{t('catalog.deleteForever')}</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {notice && (
         <p role="status" aria-live="polite" className="rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)] p-3 text-sm text-[var(--color-success-text)]">

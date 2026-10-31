@@ -1,7 +1,8 @@
 /* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton, ViewModeToggle } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
+import { Card, Button, Skeleton, EmptyState, ErrorState, Icon, IconButton, AlertBanner, LinkButton, ListToolbar, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { contactKeys } from '../api/queryKeys';
@@ -60,6 +61,8 @@ export const Contacts: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   /** Un solo control de privacidad para toda la lista (no un botón por celda). */
   const [showData, setShowData] = useState(false);
+  const canSeeFullPii = useRBAC().checkPermission('see_full_pii').allowed;
+  const revealData = canSeeFullPii && showData;
 
   const updateSelectedIds = (update: (current: string[]) => string[]) =>
     setSelection((current) => ({
@@ -121,12 +124,8 @@ export const Contacts: React.FC = () => {
 
       <ContactFilters />
 
-      <div className="flex justify-between items-center bg-[var(--color-surface)] p-3 rounded-2xl border border-[var(--color-border)]">
-        <span className="text-xs text-[var(--color-text-muted)] font-medium px-2" aria-live="polite">
-          {countLabel}
-        </span>
-
-        <div className="flex items-center gap-1">
+      <ListToolbar isLoading={isLoading} summary={countLabel}>
+        {canSeeFullPii && (
           <IconButton
             variant={showData ? 'secondary' : 'ghost'}
             aria-pressed={showData}
@@ -136,15 +135,15 @@ export const Contacts: React.FC = () => {
           >
             <Icon name={showData ? 'EyeOff' : 'Eye'} size={16} />
           </IconButton>
+        )}
 
-          <ViewModeToggle
-            mode={viewMode}
-            onModeChange={setViewMode}
-            tableAvailable={isTableAvailable}
-            density={density}
-          />
-        </div>
-      </div>
+        <ViewModeToggle
+          mode={viewMode}
+          onModeChange={setViewMode}
+          tableAvailable={isTableAvailable}
+          density={density}
+        />
+      </ListToolbar>
 
       {canEdit && selectedIds.length > 0 && (
         <div
@@ -221,7 +220,7 @@ export const Contacts: React.FC = () => {
               selectedIds={selectedIds}
               onToggle={toggleContact}
               onToggleAll={toggleAllVisible}
-              showData={showData}
+              showData={revealData}
             />
           ) : (
             <ul className={density.gridClass(RESPONSIVE_GRID.entity)}>
@@ -232,7 +231,7 @@ export const Contacts: React.FC = () => {
                     selectable={canEdit}
                     selected={selectedIds.includes(contact.id)}
                     onToggle={toggleContact}
-                    showData={showData}
+                    showData={revealData}
                   />
                 </li>
               ))}

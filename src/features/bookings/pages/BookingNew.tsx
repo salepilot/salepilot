@@ -5,7 +5,7 @@ import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, BackButton, Button, Card, EmptyState, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
+import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
@@ -133,15 +133,14 @@ export const BookingNew: React.FC = () => {
         : null;
 
   const header = (
-    <div className="flex items-center gap-3">
-      <BackButton fallback={panelPath.bookings()} label={t('bookingsNew.back')} />
-      <div>
-        <h1 ref={setHeading} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-          {t('bookingsNew.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('bookingsNew.subtitle')}</p>
-      </div>
-    </div>
+    <DetailHeader
+      headingRef={setHeading}
+      title={t('bookingsNew.title')}
+      backFallback={panelPath.bookings()}
+      backLabel={t('bookingsNew.back')}
+      subtitle={t('bookingsNew.subtitle')}
+    />
+
   );
 
   if (services.isLoading) {

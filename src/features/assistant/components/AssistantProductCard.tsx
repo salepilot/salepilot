@@ -23,7 +23,12 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
   const [failed, setFailed] = useState(false);
 
   if (isLoading) {
-    return <Skeleton className="h-24 w-full rounded-xl" />;
+    return (
+      <div role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </div>
+    );
   }
   // Si el id no existe en el catálogo, no se muestra nada: el asistente no puede inventar productos.
   if (!product) return null;

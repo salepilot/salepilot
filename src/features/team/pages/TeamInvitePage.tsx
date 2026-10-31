@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BackButton, Card, Icon, useToast } from '@/shared/ui';
+import { BackButton, DetailHeader, Card, Icon, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -62,16 +62,14 @@ export const TeamInvitePage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
-      <div className="flex items-start gap-3">
-        <BackButton fallback={TEAM_PATH} label={t('team.inviteBack')} />
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none flex items-center gap-2">
-            <Icon name="UserPlus" size={24} className="text-[var(--color-primary)]" />
-            <span>{t('teamDialogs.inviteTitle')}</span>
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('teamDialogs.inviteSubtitle')}</p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        icon={<Icon name="UserPlus" size={24} className="text-[var(--color-primary)]" />}
+        title={t('teamDialogs.inviteTitle')}
+        backFallback={TEAM_PATH}
+        backLabel={t('team.inviteBack')}
+        subtitle={t('teamDialogs.inviteSubtitle')}
+      />
 
       {!isOnline && (
         <p role="status" className="rounded-xl border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] p-3 text-sm text-[var(--color-warning-text)]">

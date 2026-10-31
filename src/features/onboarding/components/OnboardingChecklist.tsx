@@ -22,7 +22,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ classN
 
   if (isLoading) {
     return (
-      <Card className={`p-5 space-y-3 ${className}`} aria-busy="true">
+      <Card className={`p-5 space-y-3 ${className}`} role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-6 w-48 rounded-lg" />
         <Skeleton className="h-4 w-72 max-w-full rounded-md" />

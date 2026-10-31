@@ -7,6 +7,7 @@ export const ConversationDetailSkeleton = () => {
   return (
     <div
       className="flex h-full w-full overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+      role="status"
       aria-busy="true"
       aria-label={t('common.loading')}
     >

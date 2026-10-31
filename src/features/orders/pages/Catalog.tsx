@@ -14,6 +14,7 @@ import {
   Icon,
   IconButton,
   Skeleton,
+  ListToolbar,
   ViewModeToggle,
 } from '@/shared/ui';
 import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
@@ -281,33 +282,28 @@ export const Catalog = () => {
         onClear={clearFilters}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-        <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
-          {t('catalog.showingOf', { count: products.length, total })}
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit && selectedIds.length > 0 && (
-            <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t('catalog.bulkAction')}>
-              <span className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.selectedCount', { count: selectedIds.length })}</span>
-              <Button size="sm" variant="outline" onClick={() => void runBulkUpdate('activate')} disabled={bulkUpdate.isPending}>
-                <Icon name="CircleCheck" size={14} /> {t('catalog.bulkActivate')}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => void runBulkUpdate('draft')} disabled={bulkUpdate.isPending}>
-                <Icon name="FilePen" size={14} /> {t('catalog.bulkDraft')}
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => setIsBulkArchiveOpen(true)}>
-                <Icon name="Archive" size={14} /> {t('catalog.bulkArchive')}
-              </Button>
-            </div>
-          )}
-          <ViewModeToggle
-            mode={viewMode}
-            onModeChange={setViewMode}
-            tableAvailable={isTableAvailable}
-            density={density}
-          />
-        </div>
-      </div>
+      <ListToolbar summary={t('catalog.showingOf', { count: products.length, total })}>
+        {canEdit && selectedIds.length > 0 && (
+          <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t('catalog.bulkAction')}>
+            <span className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.selectedCount', { count: selectedIds.length })}</span>
+            <Button size="sm" variant="outline" onClick={() => void runBulkUpdate('activate')} disabled={bulkUpdate.isPending}>
+              <Icon name="CircleCheck" size={14} /> {t('catalog.bulkActivate')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void runBulkUpdate('draft')} disabled={bulkUpdate.isPending}>
+              <Icon name="FilePen" size={14} /> {t('catalog.bulkDraft')}
+            </Button>
+            <Button size="sm" variant="danger" onClick={() => setIsBulkArchiveOpen(true)}>
+              <Icon name="Archive" size={14} /> {t('catalog.bulkArchive')}
+            </Button>
+          </div>
+        )}
+        <ViewModeToggle
+          mode={viewMode}
+          onModeChange={setViewMode}
+          tableAvailable={isTableAvailable}
+          density={density}
+        />
+      </ListToolbar>
 
       {products.length === 0 ? (
         hasFilters ? (

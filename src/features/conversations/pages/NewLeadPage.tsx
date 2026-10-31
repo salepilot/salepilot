@@ -9,7 +9,7 @@ import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { panelPath } from '@/shared/navigation';
-import { BackButton, Button, Card, FormField, Icon, Input, Select, useToast } from '@/shared/ui';
+import { BackButton, DetailHeader, Button, Card, FormField, Icon, Input, Select, useToast } from '@/shared/ui';
 import { useCreateLead } from '../api/useCreateLead';
 import { CHANNEL_LABEL, CONVERSATIONS_PATH, LEAD_CHANNELS, type LeadChannel } from '../api/conversations.constants';
 
@@ -94,15 +94,13 @@ export const NewLeadPage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
-      <div className="flex items-start gap-3">
-        <BackButton fallback={CONVERSATIONS_PATH} label={t('conversations.detail.backAria')} />
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-            {t('conversations.newLead.title')}
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('conversations.newLead.subtitle')}</p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        title={t('conversations.newLead.title')}
+        backFallback={CONVERSATIONS_PATH}
+        backLabel={t('conversations.detail.backAria')}
+        subtitle={t('conversations.newLead.subtitle')}
+      />
 
       <Card className="p-5">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">

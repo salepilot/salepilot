@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { BackButton, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
+import { DetailHeader, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -39,6 +40,7 @@ export const BookingDetail: React.FC = () => {
   const { data: booking, isLoading, error, refetch } = useBooking(id);
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
   const [notice, setNotice] = useState('');
+  const canSeeFullPii = useRBAC().checkPermission('see_full_pii').allowed;
 
   // La reserva se abre desde la agenda y también desde el chat del cliente: el retorno es el historial.
   const cameFromConversation = previous?.pathname.startsWith(`${panelPath.conversations()}/`) ?? false;
@@ -57,8 +59,11 @@ export const BookingDetail: React.FC = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-48 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <DetailHeader isLoading title="" backFallback={panelPath.bookings()} backLabel={backLabel} />
+        <div className={RESPONSIVE_GRID.split}>
+          <Skeleton className="h-64 w-full rounded-2xl lg:col-span-2" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -91,26 +96,22 @@ export const BookingDetail: React.FC = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <BackButton fallback={panelPath.bookings()} label={backLabel} />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 ref={setHeading} tabIndex={-1} className="break-words text-2xl font-bold text-[var(--color-text)] outline-none">
-                {t('bookingsDetail.title', { number: booking.bookingNumber })}
-              </h1>
-              <BookingStatusBadge status={booking.status} />
-            </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('bookingsDetail.registered', { date: formatDate(new Date(booking.createdAt)) })}</p>
-          </div>
-        </div>
-        {booking.conversationId && (
-          <LinkButton to={panelPath.conversation(booking.conversationId)} variant="secondary" size="md" className="text-sm">
-            <Icon name="MessageSquare" size={16} />
-            <span>{t('bookingsDetail.viewConversation')}</span>
-          </LinkButton>
-        )}
-      </div>
+      <DetailHeader
+        headingRef={setHeading}
+        title={t('bookingsDetail.title', { number: booking.bookingNumber })}
+        backFallback={panelPath.bookings()}
+        backLabel={backLabel}
+        badges={<BookingStatusBadge status={booking.status} />}
+        subtitle={t('bookingsDetail.registered', { date: formatDate(new Date(booking.createdAt)) })}
+        actions={
+          booking.conversationId && (
+            <LinkButton to={panelPath.conversation(booking.conversationId)} variant="secondary" size="md" className="text-sm">
+              <Icon name="MessageSquare" size={16} />
+              <span>{t('bookingsDetail.viewConversation')}</span>
+            </LinkButton>
+          )
+        }
+      />
 
       <p role="status" aria-live="polite" className="text-sm font-medium text-[var(--color-success-text)]">
         {notice}
@@ -141,7 +142,7 @@ export const BookingDetail: React.FC = () => {
             <dl className={`${RESPONSIVE_GRID.form} text-sm`}>
               <Row label={t('bookingsDetail.customer')}>{booking.contactName}</Row>
               <Row label={t('bookingsDetail.phone')}>
-                <MaskedValue value={booking.contactPhone} type="phone" />
+                <MaskedValue value={booking.contactPhone} type="phone" revealable={canSeeFullPii} />
               </Row>
             </dl>
             <LinkButton to={panelPath.contact(booking.contactId)} variant="outline" size="sm">

@@ -40,7 +40,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
 
   if (isLoading) {
     return (
-      <Card className="p-6 min-h-96" aria-busy="true">
+      <Card className="p-6 min-h-96" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-6 w-48 mb-8" />
         <Skeleton className="h-64 w-full rounded-xl" />

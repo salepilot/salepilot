@@ -10,7 +10,7 @@ export const UsageSummary = () => {
 
   if (isLoading) {
     return (
-      <Card className="p-4" aria-busy="true">
+      <Card className="p-4" role="status" aria-busy="true">
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="h-4 w-40 mb-3" />
         <Skeleton className="h-3 w-full" />

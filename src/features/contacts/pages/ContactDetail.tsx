@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Badge, ErrorState, Skeleton, Icon, BackButton, LinkButton } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
+import { Card, Button, Badge, ErrorState, Skeleton, Icon, DetailHeader, LinkButton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -23,6 +24,8 @@ export const ContactDetail: React.FC = () => {
   const channelLabel = useContactChannelLabel();
   const { data: contact, isLoading, error, refetch } = useContact(id);
   const [isEraseOpen, setIsEraseOpen] = useState(false);
+  // Ocultar el dato es experiencia; el servidor decide qué datos entrega según el rol.
+  const canSeeFullPii = useRBAC().checkPermission('see_full_pii').allowed;
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -39,8 +42,11 @@ export const ContactDetail: React.FC = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-48 rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <DetailHeader isLoading title="" backFallback={CONTACTS_PATH} backLabel={t('contacts.detail.backAria')} />
+        <div className={RESPONSIVE_GRID.split}>
+          <Skeleton className="h-64 w-full rounded-2xl lg:col-span-2" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -71,47 +77,44 @@ export const ContactDetail: React.FC = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton fallback={CONTACTS_PATH} label={t('contacts.detail.backAria')} size="sm" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none break-words">
-                {contact.name}
-              </h1>
-              <Badge variant="neutral" className="text-xs font-normal">
-                {channelLabel(contact.channel)}
-              </Badge>
-            </div>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.registered', { date: formatDate(contact.createdAt) })}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <LinkButton
-            to={panelPath.conversations(contact.phone || contact.name)}
-            variant="primary"
-            size="md"
-            className="text-sm"
-          >
-            <Icon name="MessageSquare" size={16} />
-            <span>{t('contacts.detail.goToChat')}</span>
-          </LinkButton>
-
-          {canErase && (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setIsEraseOpen(true)}
-              className="flex items-center gap-1.5 text-xs"
-              aria-label={t('contacts.detail.eraseAria', { name: contact.name })}
+      <DetailHeader
+        headingRef={h1Ref}
+        title={contact.name}
+        backFallback={CONTACTS_PATH}
+        backLabel={t('contacts.detail.backAria')}
+        badges={
+          <Badge variant="neutral" className="text-xs font-normal">
+            {channelLabel(contact.channel)}
+          </Badge>
+        }
+        subtitle={t('contacts.detail.registered', { date: formatDate(contact.createdAt) })}
+        actions={
+          <>
+            <LinkButton
+              to={panelPath.conversations(contact.phone || contact.name)}
+              variant="primary"
+              size="md"
+              className="text-sm"
             >
-              <Icon name="Trash2" size={14} />
-              <span>{t('contacts.detail.erase')}</span>
-            </Button>
-          )}
-        </div>
-      </div>
+              <Icon name="MessageSquare" size={16} />
+              <span>{t('contacts.detail.goToChat')}</span>
+            </LinkButton>
+
+            {canErase && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setIsEraseOpen(true)}
+                className="flex items-center gap-1.5 text-xs"
+                aria-label={t('contacts.detail.eraseAria', { name: contact.name })}
+              >
+                <Icon name="Trash2" size={14} />
+                <span>{t('contacts.detail.erase')}</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
@@ -133,6 +136,7 @@ export const ContactDetail: React.FC = () => {
                     type="phone"
                     label={t('contacts.a11y.phoneOf', { name: contact.name })}
                     copyable
+                    revealable={canSeeFullPii}
                   />
                 </dd>
               </div>
@@ -149,6 +153,7 @@ export const ContactDetail: React.FC = () => {
                       type="email"
                       label={t('contacts.a11y.emailOf', { name: contact.name })}
                       copyable
+                      revealable={canSeeFullPii}
                     />
                   ) : (
                     <span className="text-xs text-[var(--color-text-muted)]">{t('contacts.detail.notRegistered')}</span>

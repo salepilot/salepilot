@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { CatalogProductInput } from '@/shared/api';
 import { ApiError } from '@/shared/api';
-import { ErrorState, BackButton, Skeleton } from '@/shared/ui';
+import { ErrorState, BackButton, DetailHeader, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useCatalogProduct, useCatalogTaxonomy, useSaveCatalogProduct } from '../api/useCatalogApi';
@@ -41,7 +41,7 @@ export const CatalogProductFormPage = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-64 rounded-xl" />
+        <DetailHeader isLoading title="" backFallback={fallback} backLabel={t('catalog.backToCatalog')} />
         <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
@@ -70,15 +70,13 @@ export const CatalogProductFormPage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6 pb-20`}>
-      <div className="flex items-start gap-3">
-        <BackButton fallback={fallback} label={t('catalog.backToCatalog')} />
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-            {t(isEdit ? 'catalog.modalEditTitle' : 'catalog.newProduct')}
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('catalog.editorDescription')}</p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        title={t(isEdit ? 'catalog.modalEditTitle' : 'catalog.newProduct')}
+        backFallback={fallback}
+        backLabel={t('catalog.backToCatalog')}
+        subtitle={t('catalog.editorDescription')}
+      />
 
       <CatalogProductForm
         product={productQuery.data}

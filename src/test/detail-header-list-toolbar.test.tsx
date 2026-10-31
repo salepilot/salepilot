@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Badge, DetailHeader, ListToolbar } from '@/shared/ui';
+import { Badge, DetailHeader, ListToolbar, PageHeader, PageShell } from '@/shared/ui';
 
 describe('DetailHeader', () => {
   const renderHeader = (props: Partial<React.ComponentProps<typeof DetailHeader>> = {}) =>
@@ -83,5 +83,32 @@ describe('ListToolbar', () => {
     const { container } = render(<ListToolbar summary="Mostrando 1 canal" />);
     expect(container.querySelectorAll('button')).toHaveLength(0);
     expect(screen.getByText('Mostrando 1 canal')).toBeInTheDocument();
+  });
+});
+
+describe('PageHeader y PageShell', () => {
+  it('shows the title, description and actions, with a focusable heading', () => {
+    const ref = React.createRef<HTMLHeadingElement>();
+    render(<PageHeader headingRef={ref} title="Pedidos" description="Gestiona tus ventas" actions={<button type="button">Crear</button>} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Pedidos' })).toBe(ref.current);
+    expect(ref.current?.getAttribute('tabindex')).toBe('-1');
+    expect(screen.getByText('Gestiona tus ventas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear' })).toBeInTheDocument();
+  });
+
+  it('PageShell announces loading once and never shows the raw error message', () => {
+    const { rerender } = render(
+      <PageShell title="Ayuda" isLoading>
+        <p>contenido</p>
+      </PageShell>,
+    );
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    rerender(
+      <PageShell title="Ayuda" error={new Error('stack trace interno')}>
+        <p>contenido</p>
+      </PageShell>,
+    );
+    expect(screen.queryByText(/stack trace interno/)).toBeNull();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 });

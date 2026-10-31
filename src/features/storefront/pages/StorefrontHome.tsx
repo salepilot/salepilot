@@ -33,7 +33,7 @@ export const StorefrontHome: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-8" aria-busy="true" aria-label={t('common.loading')}>
+      <div className="space-y-8" role="status" aria-busy="true" aria-label={t('common.loading')}>
         <Skeleton className={`w-full rounded-3xl ${HOME_SKELETON_HERO[appearance.templateId]}`} />
         <div className={RESPONSIVE_GRID.catalog}>
           {[1, 2, 3, 4, 5].map((i) => (

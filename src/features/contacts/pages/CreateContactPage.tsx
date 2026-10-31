@@ -8,7 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
-import { BackButton, Button, Card, FormField, Icon, Input, Select } from '@/shared/ui';
+import { BackButton, DetailHeader, Button, Card, FormField, Icon, Input, Select } from '@/shared/ui';
 import { useCreateContact } from '../api/useContactMutations';
 import {
   CONTACT_CHANNELS,
@@ -107,15 +107,13 @@ export const CreateContactPage = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
-      <div className="flex items-start gap-3">
-        <BackButton fallback={CONTACTS_PATH} label={t('contacts.create.backAria')} />
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-            {t('contacts.create.title')}
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.create.subtitle')}</p>
-        </div>
-      </div>
+      <DetailHeader
+        headingRef={headingRef}
+        title={t('contacts.create.title')}
+        backFallback={CONTACTS_PATH}
+        backLabel={t('contacts.create.backAria')}
+        subtitle={t('contacts.create.subtitle')}
+      />
 
       <Card className="p-5">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">

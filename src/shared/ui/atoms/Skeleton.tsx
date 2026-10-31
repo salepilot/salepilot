@@ -1,8 +1,11 @@
 import React from 'react';
 
-import { useTranslation } from '@/shared/i18n';
 import { SKELETON_BASE, SKELETON_VARIANTS } from './atoms.styles';
 
+/**
+ * Marcador de carga decorativo: va oculto a lectores de pantalla. Quien lo usa envuelve el conjunto en UN
+ * contenedor con `role="status"`, `aria-busy` y un texto `sr-only` («Cargando»), para que se anuncie una sola vez.
+ */
 export interface SkeletonProps {
   className?: string;
   variant?: 'text' | 'circular' | 'rectangular';
@@ -16,7 +19,6 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   width,
   height,
 }) => {
-  const { t } = useTranslation();
   const style: React.CSSProperties = {
     width: width !== undefined ? width : undefined,
     height: height !== undefined ? height : undefined,
@@ -24,8 +26,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
   return (
     <div
-      role="status"
-      aria-label={t('common.loading')}
+      aria-hidden="true"
       className={`${SKELETON_BASE} ${SKELETON_VARIANTS[variant]} ${className}`}
       style={style}
     />

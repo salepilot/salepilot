@@ -19,3 +19,4 @@ export * from './ListRowButton';
 export * from './ViewModeToggle';
 export * from './DetailHeader';
 export * from './ListToolbar';
+export * from './PageHeader';
