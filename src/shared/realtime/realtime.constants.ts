@@ -1,5 +1,9 @@
 /** Eventos del canal en tiempo real. */
-export const REALTIME_EVENTS = { message: 'conversation:message', orderCreated: 'order:created' } as const;
+export const REALTIME_EVENTS = {
+  message: 'conversation:message',
+  orderCreated: 'order:created',
+  orderStatusChanged: 'order:status_changed',
+} as const;
 
 /** Raíces de las claves de caché que cada evento deja desactualizadas. */
 export const REALTIME_QUERY_ROOTS = {

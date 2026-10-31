@@ -144,6 +144,9 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Pedidos y conversaciones (2026-10-30)
 
-- PROPUESTA, pendiente de aprobación de negocio y técnica: `Order.conversationId` (nullable; `null` si el pedido llegó directo desde la tienda) y el filtro `contactId` en `GET /orders`.
+- APROBADA por negocio y técnica (2026-10-30): `Order.conversationId` (nullable; `null` si el pedido llegó directo desde la tienda) y el filtro `contactId` en `GET /orders`.
 - `q` de `GET /conversations` busca solo por nombre o teléfono del contacto, no por número de pedido.
 - Motivo: el panel enlazaba pedido → conversación y contacto → pedidos con búsquedas por texto que devolvían listas vacías o mezclaban homónimos.
+- APROBADA por negocio y técnica (2026-10-30): aviso de sistema en el chat. `Message.type` suma `order_event` y `Message.orderEvent` (esquema `MessageOrderEvent`: `kind` created, status_changed o payment_changed; estado y pago actuales y anteriores). Lo crea el servidor solo en la conversación de origen del pedido (`Order.conversationId`), con `author: system`, y no se envía al cliente por el canal.
+- `GET /events` suma `order.status_changed` y define su carga (`PanelOrderEvent`, sin datos personales). Un pedido con conversación emite además `message.created` para el aviso, así que el chat se actualiza con el mecanismo de siempre.
+- El front dibuja el aviso con su catálogo de textos a partir de los campos estructurados; `content` queda como respaldo para exportaciones. El bot no confirma ventas: el aviso solo refleja el estado real que calcula el servidor.

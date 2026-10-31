@@ -14,3 +14,4 @@ export * from './Window24hNotice';
 export * from './ConversationTable';
 export * from './AttentionList';
 export * from './ContactOrdersPanel';
+export * from './OrderEventNotice';

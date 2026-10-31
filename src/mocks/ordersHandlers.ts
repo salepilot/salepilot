@@ -4,6 +4,7 @@ import { db } from './db';
 
 type Order = components['schemas']['Order'];
 type OrderStatus = Order['orderStatus'];
+type Message = components['schemas']['Message'];
 
 const PAGE_SIZE_DEFAULT = 20;
 
@@ -80,6 +81,33 @@ export const ordersHandlers = [
 
     const updated: Order = { ...order, orderStatus: body.orderStatus };
     db.orders = db.orders.map((candidate) => (candidate.id === updated.id ? updated : candidate));
+
+    // Contrato aprobado: un pedido con conversación deja un aviso de sistema en ella (nunca va al cliente).
+    if (updated.conversationId && db.conversations.some((conversation) => conversation.id === updated.conversationId)) {
+      const now = new Date().toISOString();
+      const notice: Message = {
+        id: `msg_order_${updated.id}_${Date.now()}`,
+        conversationId: updated.conversationId,
+        direction: 'outbound',
+        author: 'system',
+        type: 'order_event',
+        content: `Pedido ${updated.orderNumber}: ${order.orderStatus} → ${updated.orderStatus}`,
+        mediaUrl: null,
+        deliveryStatus: null,
+        failureCode: null,
+        orderEvent: {
+          orderId: updated.id,
+          orderNumber: updated.orderNumber,
+          kind: 'status_changed',
+          orderStatus: updated.orderStatus,
+          previousOrderStatus: order.orderStatus,
+          paymentStatus: updated.paymentStatus,
+          previousPaymentStatus: order.paymentStatus,
+        },
+        createdAt: now,
+      };
+      db.conversationMessages[updated.conversationId] = [...(db.conversationMessages[updated.conversationId] ?? []), notice];
+    }
     return HttpResponse.json(updated);
   }),
 ];

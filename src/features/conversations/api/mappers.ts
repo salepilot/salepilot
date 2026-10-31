@@ -12,6 +12,8 @@ export interface MessageViewModel {
   type: MessageDto['type'];
   text: string;
   mediaUrl: string | null;
+  /** Datos del aviso de sistema de un pedido; solo en mensajes `order_event`. */
+  orderEvent?: components['schemas']['MessageOrderEvent'] | null | undefined;
   /** Solo mensajes salientes traen estado; `sending` es local (aún sin respuesta del servidor). */
   status: MessageDeliveryStatus | null;
   createdAt: Date;
@@ -47,6 +49,7 @@ export const mapMessageDtoToViewModel = (dto: MessageDto): MessageViewModel => (
   type: dto.type,
   text: dto.content,
   mediaUrl: dto.mediaUrl ?? null,
+  orderEvent: dto.orderEvent ?? null,
   status: mapDeliveryStatus(dto.deliveryStatus),
   createdAt: new Date(dto.createdAt),
 });

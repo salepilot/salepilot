@@ -3,6 +3,7 @@ import { Icon, TextLink } from '@/shared/ui';
 import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
+import { OrderEventNotice } from './OrderEventNotice';
 import type { MessageViewModel } from '../api/mappers';
 
 interface MessageBubbleProps {
@@ -12,6 +13,8 @@ interface MessageBubbleProps {
 
 export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message, onRetry }) => {
   const { t } = useTranslation();
+  if (message.type === 'order_event' && message.orderEvent) return <OrderEventNotice message={message} />;
+
   const isCustomer = message.author === 'customer';
   const isBot = message.author === 'bot' || message.author === 'system';
 

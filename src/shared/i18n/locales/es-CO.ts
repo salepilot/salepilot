@@ -638,6 +638,13 @@ export const esCO = {
       viewAll: 'Ver todos en Pedidos',
       hasMore: 'Se muestran los más recientes. El resto está en Pedidos.',
     },
+    orderEvent: {
+      created: 'Se creó el pedido {{number}}',
+      statusChanged: 'El pedido {{number}} pasó de {{from}} a {{to}}',
+      statusNow: 'El pedido {{number}} está {{to}}',
+      paymentChanged: 'Pago del pedido {{number}}: {{status}}',
+      open: 'Ver pedido',
+    },
     table: {
       contact: 'Contacto',
       channel: 'Canal',

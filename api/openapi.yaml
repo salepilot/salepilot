@@ -3635,11 +3635,18 @@ paths:
       x-roles: [owner, admin, agent, viewer]
       responses:
         '200':
-          description: Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created, payment.confirmed, subscription.updated)
+          description: |
+            Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created,
+            order.status_changed, payment.confirmed, subscription.updated).
+
+            `order.created` y `order.status_changed` llevan en `data` un JSON con el esquema `PanelOrderEvent`. Cuando el
+            pedido tiene `conversationId`, el servidor además crea un mensaje `type: order_event` en esa conversación y
+            emite `message.created` para él; así el chat se actualiza con el mismo mecanismo de siempre.
           content:
             text/event-stream:
               schema:
                 type: string
+                x-event-payload: '#/components/schemas/PanelOrderEvent'
 
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES
@@ -4238,7 +4245,12 @@ components:
           example: customer
         type:
           type: string
-          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template]
+          description: |
+            `order_event` es un aviso de sistema (`author: system`, `direction: outbound`) que el servidor inserta en la
+            conversación de origen de un pedido cuando se crea, cambia de estado o cambia su pago. Nunca se envía al
+            cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
+            un respaldo legible para exportaciones y registros.
+          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template, order_event]
           example: text
         content:
           type: string
@@ -4251,9 +4263,86 @@ components:
           example: read
         failureCode:
           type: [string, "null"]
+        orderEvent:
+          description: Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene.
+          oneOf:
+            - $ref: '#/components/schemas/MessageOrderEvent'
+            - type: "null"
         createdAt:
           type: string
           example: "2026-10-22T14:30:00Z"
+
+    MessageOrderEvent:
+      type: object
+      description: |
+        Qué pasó con un pedido, tal como lo calcula el servidor. El bot no confirma ventas: este aviso solo refleja el
+        estado real del pedido y se emite únicamente para pedidos con `Order.conversationId` igual a la conversación.
+      required: [orderId, orderNumber, kind, orderStatus, paymentStatus]
+      properties:
+        orderId:
+          type: string
+          example: ord_9001
+        orderNumber:
+          type: string
+          example: PED-000123
+        kind:
+          type: string
+          enum: [created, status_changed, payment_changed]
+          example: status_changed
+        orderStatus:
+          type: string
+          enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+          example: shipped
+        previousOrderStatus:
+          type: [string, "null"]
+          description: Estado anterior; `null` cuando `kind` es `created`.
+          enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned, null]
+          example: preparing
+        paymentStatus:
+          type: string
+          enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
+          example: paid
+        previousPaymentStatus:
+          type: [string, "null"]
+          description: Pago anterior; `null` cuando `kind` es `created`.
+          enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded, null]
+          example: pending
+
+    PanelOrderEvent:
+      type: object
+      description: |
+        Carga de los eventos `order.created` y `order.status_changed` del canal `GET /events`. Sirve para refrescar las
+        pantallas de pedidos y del chat sin recargar; no contiene datos personales del cliente.
+      required: [orderId, orderNumber, contactId, conversationId, kind, orderStatus, paymentStatus, occurredAt]
+      properties:
+        orderId:
+          type: string
+          example: ord_9001
+        orderNumber:
+          type: string
+          example: PED-000123
+        contactId:
+          type: string
+          example: con_5001
+        conversationId:
+          type: [string, "null"]
+          description: Conversación de origen del pedido; `null` si llegó directo desde la tienda.
+          example: conv_1001
+        kind:
+          type: string
+          enum: [created, status_changed, payment_changed]
+          example: status_changed
+        orderStatus:
+          type: string
+          enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
+          example: shipped
+        paymentStatus:
+          type: string
+          enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
+          example: paid
+        occurredAt:
+          type: string
+          example: "2026-10-22T15:05:00Z"
 
     Contact:
       type: object

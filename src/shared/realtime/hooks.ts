@@ -18,9 +18,17 @@ export const useRealtimeSync = () => {
       void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.dashboard });
     });
 
+    // El aviso de sistema del chat llega como mensaje; el pedido y su dashboard también cambian.
+    const unsubStatus = client.subscribe(REALTIME_EVENTS.orderStatusChanged, () => {
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.orders });
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.conversations });
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.dashboard });
+    });
+
     return () => {
       unsubMessage();
       unsubOrder();
+      unsubStatus();
     };
   }, [client, queryClient]);
 };

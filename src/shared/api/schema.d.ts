@@ -1999,10 +1999,14 @@ export interface components {
              */
             author: "customer" | "bot" | "agent" | "system";
             /**
+             * @description `order_event` es un aviso de sistema (`author: system`, `direction: outbound`) que el servidor inserta en la
+             *     conversación de origen de un pedido cuando se crea, cambia de estado o cambia su pago. Nunca se envía al
+             *     cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
+             *     un respaldo legible para exportaciones y registros.
              * @example text
              * @enum {string}
              */
-            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template";
+            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
             mediaUrl?: string | null;
@@ -2012,8 +2016,81 @@ export interface components {
              */
             deliveryStatus?: "pending" | "sent" | "delivered" | "read" | "failed" | null;
             failureCode?: string | null;
+            /** @description Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene. */
+            orderEvent?: components["schemas"]["MessageOrderEvent"] | null;
             /** @example 2026-10-22T14:30:00Z */
             createdAt: string;
+        };
+        /**
+         * @description Qué pasó con un pedido, tal como lo calcula el servidor. El bot no confirma ventas: este aviso solo refleja el
+         *     estado real del pedido y se emite únicamente para pedidos con `Order.conversationId` igual a la conversación.
+         */
+        MessageOrderEvent: {
+            /** @example ord_9001 */
+            orderId: string;
+            /** @example PED-000123 */
+            orderNumber: string;
+            /**
+             * @example status_changed
+             * @enum {string}
+             */
+            kind: "created" | "status_changed" | "payment_changed";
+            /**
+             * @example shipped
+             * @enum {string}
+             */
+            orderStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
+            /**
+             * @description Estado anterior; `null` cuando `kind` es `created`.
+             * @example preparing
+             * @enum {string|null}
+             */
+            previousOrderStatus?: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | null;
+            /**
+             * @example paid
+             * @enum {string}
+             */
+            paymentStatus: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded";
+            /**
+             * @description Pago anterior; `null` cuando `kind` es `created`.
+             * @example pending
+             * @enum {string|null}
+             */
+            previousPaymentStatus?: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded" | null;
+        };
+        /**
+         * @description Carga de los eventos `order.created` y `order.status_changed` del canal `GET /events`. Sirve para refrescar las
+         *     pantallas de pedidos y del chat sin recargar; no contiene datos personales del cliente.
+         */
+        PanelOrderEvent: {
+            /** @example ord_9001 */
+            orderId: string;
+            /** @example PED-000123 */
+            orderNumber: string;
+            /** @example con_5001 */
+            contactId: string;
+            /**
+             * @description Conversación de origen del pedido; `null` si llegó directo desde la tienda.
+             * @example conv_1001
+             */
+            conversationId: string | null;
+            /**
+             * @example status_changed
+             * @enum {string}
+             */
+            kind: "created" | "status_changed" | "payment_changed";
+            /**
+             * @example shipped
+             * @enum {string}
+             */
+            orderStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
+            /**
+             * @example paid
+             * @enum {string}
+             */
+            paymentStatus: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded";
+            /** @example 2026-10-22T15:05:00Z */
+            occurredAt: string;
         };
         Contact: {
             /** @example con_5001 */
@@ -6395,7 +6472,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created, payment.confirmed, subscription.updated) */
+            /**
+             * @description Eventos en tiempo real (message.created, conversation.updated, handoff.requested, order.created,
+             *     order.status_changed, payment.confirmed, subscription.updated).
+             *
+             *     `order.created` y `order.status_changed` llevan en `data` un JSON con el esquema `PanelOrderEvent`. Cuando el
+             *     pedido tiene `conversationId`, el servidor además crea un mensaje `type: order_event` en esa conversación y
+             *     emite `message.created` para él; así el chat se actualiza con el mismo mecanismo de siempre.
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
