@@ -97,6 +97,11 @@ export async function fallbackMockFetch(
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
   fetch: async (...args) => {
+    // El `Request` del fallback se clona ANTES del fetch real: si Vite responde HTML, el primer
+    // fetch ya consumió el cuerpo y el mock recibiría un POST vacío (login incluido).
+    const [input, init] = args as unknown as [RequestInfo | URL, RequestInit?];
+    const fallbackInput = input instanceof Request ? input.clone() : input;
+
     try {
       const response = await globalThis.fetch(...args);
       const contentType = response.headers.get('content-type');
@@ -106,9 +111,7 @@ export const apiClient = createClient<paths>({
       const isDevServer404 = response.status === 404 && !isJsonResponse;
 
       if (isHtmlResponse || isDevServer404) {
-        const input = args[0];
-        const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
-        const mockResponse = await fallbackMockFetch(input, init);
+        const mockResponse = await fallbackMockFetch(fallbackInput, init);
         if (mockResponse) {
           return mockResponse;
         }
@@ -127,9 +130,7 @@ export const apiClient = createClient<paths>({
       return response;
     } catch (networkError) {
       if (!(networkError instanceof ApiError)) {
-        const input = args[0];
-        const init = (args as unknown as [RequestInfo | URL, RequestInit?])[1];
-        const mockResponse = await fallbackMockFetch(input, init);
+        const mockResponse = await fallbackMockFetch(fallbackInput, init);
         if (mockResponse) {
           return mockResponse;
         }
