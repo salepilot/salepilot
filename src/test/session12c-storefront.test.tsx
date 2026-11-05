@@ -186,10 +186,10 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
       </TestWrapper>
     );
 
-    const allCategoriesButton = await screen.findByRole('button', { name: t('storefront.ui.allCategories') });
+    const allCategoriesButton = await screen.findByRole('link', { name: t('storefront.ui.allCategories') });
     expect(allCategoriesButton).toHaveAttribute('aria-current', 'page');
 
-    const categoryButton = await screen.findByRole('button', { name: 'Pantalones' });
+    const categoryButton = await screen.findByRole('link', { name: 'Pantalones' });
     fireEvent.click(categoryButton);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pantalones' })).toBeDefined();
@@ -291,7 +291,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
     );
 
     expect(screen.getByText('$ 15.000.000')).toBeDefined();
-    expect(screen.getByText('Agregar al carrito')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Agregar' })).toBeDefined();
 
     rerender(
       <TestWrapper>

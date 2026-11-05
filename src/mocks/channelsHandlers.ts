@@ -17,6 +17,42 @@ const INSTAGRAM_FEATURE = 'channels.instagram';
 const NAME_MIN = 2;
 const NAME_MAX = 80;
 const DEFAULT_PAGE_SIZE = 20;
+const WEBHOOK_URL_MAX = 2048;
+const SECRET_MIN = 16;
+const SECRET_MAX = 128;
+const CUSTOM_WEBHOOK_FEATURE = 'connectors.custom_webhook';
+
+type CustomWebhookUpdate = components['schemas']['CustomWebhookUpdate'];
+type CustomWebhookCreate = components['schemas']['CustomWebhookCreate'];
+
+const PRIVATE_HOST = /^(localhost|.+\.(local|internal|localhost)|127\..+|10\..+|192\.168\..+|169\.254\..+|172\.(1[6-9]|2\d|3[01])\..+|0\.0\.0\.0|\[::1\])$/i;
+
+/** Simula la protección SSRF del servidor: solo https y host público (sin direcciones locales ni privadas). */
+const isPublicHttpsUrl = (value: string): boolean => {
+  if (value.length > WEBHOOK_URL_MAX) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && parsed.hostname.includes('.') && !PRIVATE_HOST.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
+
+const webhookFieldsError = (url: string | undefined, secret: string | undefined) => {
+  const fields: string[] = [];
+  if (!url || !isPublicHttpsUrl(url)) fields.push('url');
+  if (!secret || secret.length < SECRET_MIN || secret.length > SECRET_MAX) fields.push('signingSecret');
+  if (fields.length === 0) return null;
+  return HttpResponse.json(
+    {
+      code: fields.includes('url') ? 'invalid_webhook_url' : 'validation_error',
+      message: 'Revisa la dirección y el secreto del webhook',
+      requestId: 'req_422',
+      details: { fields },
+    },
+    { status: 422 },
+  );
+};
 
 const notFound = (message: string) =>
   HttpResponse.json({ code: 'not_found', message, requestId: 'req_404' }, { status: 404 });
@@ -103,6 +139,7 @@ export const channelsHandlers = [
     if (!body?.provider || !INTEGRATION_PROVIDERS.includes(body.provider) || !isValidName(body.name)) {
       return invalid('Faltan provider o name, o el nombre no tiene entre 2 y 80 caracteres');
     }
+    if (body.provider === 'custom_webhook') return invalid('El webhook propio se crea en /integrations/custom-webhook');
     if (db.integrations.length >= db.billingEntitlements.limits.connectors) {
       return paywall('plan_limit_reached', 'Tu plan no permite más integraciones');
     }
@@ -119,6 +156,42 @@ export const channelsHandlers = [
       { authorizationUrl: `${new URL(request.url).origin}/channels?tab=integrations&connected=${integration.id}` },
       { status: 201 },
     );
+  }),
+
+  http.post('/api/v1/integrations/custom-webhook', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as Partial<CustomWebhookCreate> | null;
+    if (!body || !isValidName(body.name)) return invalid('El nombre debe tener entre 2 y 80 caracteres');
+    if (db.billingEntitlements.features[CUSTOM_WEBHOOK_FEATURE] === false) {
+      return paywall('feature_not_in_plan', 'Tu plan no incluye el webhook propio');
+    }
+    if (db.integrations.length >= db.billingEntitlements.limits.connectors) {
+      return paywall('plan_limit_reached', 'Tu plan no permite más integraciones');
+    }
+    const rejected = webhookFieldsError(body.url, body.signingSecret);
+    if (rejected) return rejected;
+    // El secreto se descarta aquí: el servidor real lo cifra y nunca lo devuelve.
+    const integration: Integration = {
+      id: `int_${Date.now()}`,
+      provider: 'custom_webhook',
+      name: body.name.trim(),
+      status: 'connected',
+      lastErrorCode: null,
+      lastSyncAt: null,
+      endpointUrl: body.url ?? null,
+    };
+    db.integrations = [...db.integrations, integration];
+    return HttpResponse.json(integration, { status: 201 });
+  }),
+
+  http.put('/api/v1/integrations/:id/custom-webhook', async ({ params, request }) => {
+    const integration = db.integrations.find((candidate) => candidate.id === params.id);
+    if (!integration || integration.provider !== 'custom_webhook') return notFound('Integración no encontrada');
+    const body = (await request.json().catch(() => null)) as Partial<CustomWebhookUpdate> | null;
+    const rejected = webhookFieldsError(body?.url, body?.signingSecret);
+    if (rejected) return rejected;
+    const updated: Integration = { ...integration, status: 'connected', lastErrorCode: null, endpointUrl: body?.url ?? null };
+    db.integrations = db.integrations.map((candidate) => (candidate.id === updated.id ? updated : candidate));
+    return HttpResponse.json(updated);
   }),
 
   http.patch('/api/v1/integrations/:id', async ({ params, request }) => {

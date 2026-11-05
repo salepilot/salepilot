@@ -92,6 +92,23 @@ describe('Plantillas', () => {
     });
   });
 
+  it('admite secciones reordenadas y sigue rechazando repetidas o ajenas a la plantilla', () => {
+    const services = createAppearanceForTemplate('services');
+    expect(validateAppearance({ ...services, sections: [...services.sections].reverse() })).toEqual([]);
+
+    const [first] = services.sections;
+    expect(validateAppearance({ ...services, sections: [...services.sections.slice(0, -1), first] })).toContainEqual({
+      code: 'sections_mismatch',
+      field: 'appearance.sections',
+    });
+    expect(
+      validateAppearance({
+        ...services,
+        sections: [...services.sections.slice(0, -1), { key: 'categories', enabled: true }],
+      }),
+    ).toContainEqual({ code: 'sections_mismatch', field: 'appearance.sections' });
+  });
+
   it('marca el color sin contraste con la ruta que usa el 422 del servidor', () => {
     const bad = { ...DEFAULT_APPEARANCE, colors: { primary: '#ffeb3b', accent: null } };
     expect(validateAppearance(bad)).toEqual([{ code: 'primary_contrast', field: 'appearance.colors.primary' }]);

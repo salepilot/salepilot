@@ -96,7 +96,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
         <Skeleton className="h-8 w-64 max-w-full rounded-xl" />
         <div className={RESPONSIVE_GRID.sidebar}>
           <Skeleton className="hidden h-96 w-full rounded-xl lg:block" />
-          <div className={`${RESPONSIVE_GRID.catalog} lg:col-span-3`}>
+          <div className={`${RESPONSIVE_GRID.storeCatalog} lg:col-span-3`}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <Skeleton key={i} className="h-72 w-full rounded-xl" />
             ))}
@@ -156,7 +156,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
             emptyState
           ) : (
             <>
-              <ProductGrid products={products} gridClassName={density.gridClass(RESPONSIVE_GRID.catalog)} />
+              <ProductGrid products={products} gridClassName={density.gridClass(RESPONSIVE_GRID.storeCatalog)} />
               {hasNextPage && (
                 <div className="flex justify-center mt-8">
                   <Button variant="outline" onClick={onLoadMore} isLoading={isFetchingNextPage}>

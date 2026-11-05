@@ -69,3 +69,6 @@ export const DS_SAMPLE_APPEARANCES: Readonly<Record<StoreTemplateId, StoreAppear
   showcase: buildSample('showcase', sampleImage('Imagen de portada de muestra')),
   services: buildSample('services', sampleImage('Imagen de portada de muestra')),
 };
+
+/** Acento de muestra con contraste AA sobre superficie clara, para mostrar el filete en el catálogo. */
+export const DS_SAMPLE_ACCENT = '#b45309';

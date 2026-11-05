@@ -30,10 +30,30 @@ const DELIVERY_OPTIONS = [
   { id: 'del_express', name: 'Envío express (solo Medellín)', costCop: 18000, estimatedDays: 'Mismo día si pagas antes de las 2:00 p. m.' },
 ];
 
-const PAYMENT_METHODS: { id: string; name: string; kind: PaymentKind; instructions: string | null }[] = [
-  { id: 'pay_gateway', name: 'Tarjeta, PSE o Nequi (pasarela de pagos)', kind: 'hosted_redirect', instructions: null },
-  { id: 'pay_cod', name: 'Pago contra entrega', kind: 'cash_on_delivery', instructions: 'Pagas en efectivo cuando recibes el pedido.' },
-];
+const COD_DEFAULT_INSTRUCTIONS = 'Pagas en efectivo cuando recibes el pedido.';
+
+/** Métodos que ofrece el checkout: salen de lo que el negocio configuró en «Mi tienda → Pagos». */
+const paymentMethods = (): { id: string; name: string; kind: PaymentKind; instructions: string | null }[] => {
+  const { providers, manualMethods } = db.storePayments;
+  const methods: { id: string; name: string; kind: PaymentKind; instructions: string | null }[] = [];
+  if (providers.some((provider) => provider.status === 'connected')) {
+    methods.push({ id: 'pay_gateway', name: 'Tarjeta, PSE o Nequi (pasarela de pagos)', kind: 'hosted_redirect', instructions: null });
+  }
+  const { bankTransfer, cashOnDelivery } = manualMethods;
+  if (bankTransfer.isEnabled) {
+    const account = `${bankTransfer.bankName} · ${bankTransfer.accountNumber} · ${bankTransfer.holderName}`;
+    methods.push({
+      id: 'pay_transfer',
+      name: 'Transferencia bancaria',
+      kind: 'bank_transfer',
+      instructions: bankTransfer.instructions ? `${account}. ${bankTransfer.instructions}` : account,
+    });
+  }
+  if (cashOnDelivery.isEnabled) {
+    methods.push({ id: 'pay_cod', name: 'Pago contra entrega', kind: 'cash_on_delivery', instructions: cashOnDelivery.instructions || COD_DEFAULT_INSTRUCTIONS });
+  }
+  return methods;
+};
 
 const toSummary = (p: ProductFixtureLike): StoreProductSummary => ({
   id: p.id,
@@ -249,6 +269,7 @@ export const storeHandlers = [
         id: c.id,
         name: c.name,
         slug: c.slug,
+        image: c.image,
         // Se calcula al pedirlo: lo que el panel active, archive o cree se refleja en la tienda.
         count: db.products.filter((p) => p.status === 'active' && p.categoryId === c.id).length,
       })),
@@ -363,6 +384,8 @@ export const storeHandlers = [
             productId: product.id,
             variantId,
             productName: product.name,
+            productSlug: product.slug,
+            imageUrl: product.images[0] ?? '',
             quantity,
             unitPriceCop: product.priceCop,
             totalPriceCop: product.priceCop * quantity,
@@ -428,7 +451,7 @@ export const storeHandlers = [
 
   // GET /store/checkouts/{id}/payment-methods
   http.get('/api/v1/store/checkouts/:id/payment-methods', () =>
-    HttpResponse.json({ items: PAYMENT_METHODS, nextCursor: null }),
+    HttpResponse.json({ items: paymentMethods(), nextCursor: null }),
   ),
 
   // POST /store/checkouts/{id}/complete
@@ -461,7 +484,7 @@ export const storeHandlers = [
     if (!checkout || !cart) return notFound('Checkout no encontrado');
 
     const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
-    const kind = PAYMENT_METHODS.find((m) => m.kind === checkout.paymentMethodKind)?.kind;
+    const kind = paymentMethods().find((m) => m.kind === checkout.paymentMethodKind)?.kind;
     if (!option || !kind || !checkout.contact?.fullName || !checkout.shippingAddress?.addressLine) {
       return HttpResponse.json(
         { code: 'checkout_incomplete', message: 'Faltan datos de contacto, dirección, envío o pago', requestId: 'req_422' },
@@ -525,7 +548,7 @@ export const storeHandlers = [
     const result = {
       order,
       paymentUrl: null,
-      paymentInstructions: PAYMENT_METHODS.find((m) => m.kind === kind)?.instructions ?? null,
+      paymentInstructions: paymentMethods().find((m) => m.kind === kind)?.instructions ?? null,
     };
     if (idempotencyKey) db.idempotentOrders.set(idempotencyKey, result);
     return HttpResponse.json(result);

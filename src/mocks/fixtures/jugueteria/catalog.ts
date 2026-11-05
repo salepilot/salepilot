@@ -19,16 +19,16 @@ export const AGE_LABELS: Record<AgeRange, string> = {
   '9+': '9 años o más',
 };
 
-export const CATEGORY_SEEDS: readonly { id: CategoryId; name: string; slug: string }[] = [
-  { id: 'cat_bebes', name: 'Bebés', slug: 'bebes' },
-  { id: 'cat_didacticos', name: 'Didácticos y STEM', slug: 'didacticos-y-stem' },
-  { id: 'cat_construccion', name: 'Construcción', slug: 'construccion' },
-  { id: 'cat_munecas', name: 'Muñecas y casas', slug: 'munecas-y-casas' },
-  { id: 'cat_vehiculos', name: 'Vehículos y pistas', slug: 'vehiculos-y-pistas' },
-  { id: 'cat_mesa', name: 'Juegos de mesa', slug: 'juegos-de-mesa' },
-  { id: 'cat_aire_libre', name: 'Aire libre', slug: 'aire-libre' },
-  { id: 'cat_arte', name: 'Arte y manualidades', slug: 'arte-y-manualidades' },
-  { id: 'cat_peluches', name: 'Peluches', slug: 'peluches' },
+export const CATEGORY_SEEDS: readonly { id: CategoryId; name: string; slug: string; imagePhoto: number }[] = [
+  { id: 'cat_bebes', name: 'Bebés', slug: 'bebes', imagePhoto: 3875217 },
+  { id: 'cat_didacticos', name: 'Didácticos y STEM', slug: 'didacticos-y-stem', imagePhoto: 4013157 },
+  { id: 'cat_construccion', name: 'Construcción', slug: 'construccion', imagePhoto: 3661389 },
+  { id: 'cat_munecas', name: 'Muñecas y casas', slug: 'munecas-y-casas', imagePhoto: 8205909 },
+  { id: 'cat_vehiculos', name: 'Vehículos y pistas', slug: 'vehiculos-y-pistas', imagePhoto: 3567681 },
+  { id: 'cat_mesa', name: 'Juegos de mesa', slug: 'juegos-de-mesa', imagePhoto: 6114952 },
+  { id: 'cat_aire_libre', name: 'Aire libre', slug: 'aire-libre', imagePhoto: 32314817 },
+  { id: 'cat_arte', name: 'Arte y manualidades', slug: 'arte-y-manualidades', imagePhoto: 187334 },
+  { id: 'cat_peluches', name: 'Peluches', slug: 'peluches', imagePhoto: 245914 },
 ];
 
 export const COLLECTION_SEEDS = [

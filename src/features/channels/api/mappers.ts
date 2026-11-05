@@ -19,6 +19,8 @@ export interface IntegrationViewModel {
   status: Integration['status'];
   lastErrorCode?: NonNullable<Integration['lastErrorCode']> | undefined;
   lastSyncAt?: Date | undefined;
+  /** Dirección del servidor del negocio (solo webhook propio); el secreto de firma nunca llega al front. */
+  endpointUrl?: string | undefined;
 }
 
 export const mapChannelDtoToViewModel = (dto: Channel): ChannelViewModel => {
@@ -41,6 +43,7 @@ export const mapIntegrationDtoToViewModel = (dto: Integration): IntegrationViewM
     provider: dto.provider,
     name: dto.name,
     status: dto.status,
+    ...(dto.endpointUrl ? { endpointUrl: dto.endpointUrl } : {}),
     ...(dto.lastErrorCode ? { lastErrorCode: dto.lastErrorCode } : {}),
     ...(dto.lastSyncAt ? { lastSyncAt: new Date(dto.lastSyncAt) } : {}),
   };

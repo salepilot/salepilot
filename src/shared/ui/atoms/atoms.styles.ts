@@ -14,6 +14,8 @@ export const BUTTON_VARIANTS = {
   danger: 'bg-[var(--color-danger)] text-[var(--color-text-inverse)] hover:opacity-90 shadow-sm',
   outline: 'bg-transparent border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]',
   ghost: 'bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] shadow-none',
+  /** Sobre una superficie primaria (portada de la tienda): fondo claro y texto del color de marca. */
+  inverse: 'bg-[var(--primary-color-contrast)] text-[var(--primary-color)] hover:opacity-90 shadow-sm',
 } as const;
 
 export const ICON_BUTTON_BASE =

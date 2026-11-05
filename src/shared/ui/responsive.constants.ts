@@ -59,6 +59,12 @@ export const PAGE_WIDTH_CLASSES = {
 export const RESPONSIVE_GRID = {
   catalog:
     'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5',
+  /** Tienda: dos columnas desde 360 px para que el catálogo no se convierta en una lista larga. */
+  storeCatalog:
+    'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4 2xl:grid-cols-5',
+  /** Categorías del inicio: tarjetas compactas, no una por fila en móvil. */
+  storeCategories:
+    'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5',
   entity: 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4',
   metrics: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5',
   plans: 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',

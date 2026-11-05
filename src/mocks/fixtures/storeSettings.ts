@@ -17,6 +17,20 @@ const policyText = (key: LegalDocumentKey): string =>
  * Estado inicial de "Mi tienda" para los mocks: datos de EJEMPLO (src/shared/commerce/legal.ts),
  * en borrador y sin revisión legal, para que el bloqueo de publicación sea visible en desarrollo.
  */
+export type StorePaymentsState = Omit<components['schemas']['StorePaymentSettings'], 'webhookUrl'>;
+
+/** Pagos de EJEMPLO: ninguna pasarela conectada y solo contra entrega activo, como en el estado inicial del mock. */
+export const createStorePaymentsFixture = (): StorePaymentsState => ({
+  providers: [
+    { provider: 'wompi', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
+    { provider: 'mercadopago', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
+  ],
+  manualMethods: {
+    bankTransfer: { isEnabled: false, bankName: '', accountNumber: '', holderName: '', instructions: '' },
+    cashOnDelivery: { isEnabled: true, instructions: '' },
+  },
+});
+
 export const createStoreSettingsFixture = (): StoreSettingsState => ({
   status: 'draft',
   suspendedReason: null,

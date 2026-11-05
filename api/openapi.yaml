@@ -1534,6 +1534,11 @@ paths:
 
     put:
       summary: Actualizar datos legales, políticas y enlaces de la tienda
+      description: |
+        Guarda datos legales, políticas, enlaces y asistente. `rutFileName` y `rutFileUrl` pueden ir vacíos: ya no
+        provocan 422 (aprobado 2026-11-05). El borrador de la apariencia se guarda aparte con
+        `PATCH /store-settings/appearance`, para que un dato legal inválido no bloquee el diseño. `appearance` en este
+        cuerpo sigue admitido por compatibilidad, pero el panel ya no lo envía.
       operationId: updateStoreSettings
       x-roles: [owner, admin]
       requestBody:
@@ -1561,8 +1566,8 @@ paths:
       summary: Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
       description: |
         Se llama al guardar la configuración, no al elegir el archivo. Devuelve nombre y URL, que el cliente
-        envía en PUT /store-settings. El RUT es obligatorio en todas las tiendas (PUT sin rutFileName: 422) y
-        solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
+        envía en PUT /store-settings. El RUT es opcional (aprobado 2026-11-05: el panel recuerda subirlo, pero no
+        bloquea guardar ni publicar) y solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
       operationId: uploadStoreRut
       x-roles: [owner, admin]
       requestBody:
@@ -1625,6 +1630,22 @@ paths:
           $ref: '#/components/responses/403Error'
 
   /store-settings/appearance/images:
+    get:
+      summary: Listar las imágenes ya subidas a la tienda
+      description: |
+        Alimenta la biblioteca de medios del editor de apariencia. Devuelve las imágenes del negocio con su
+        URL, dimensiones y nombre original, de la más reciente a la más antigua.
+      operationId: listStoreAppearanceImages
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Imágenes de la tienda
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMediaLibrary'
+        '403':
+          $ref: '#/components/responses/403Error'
     post:
       summary: Subir una imagen de la apariencia de la tienda (logo, portada o historia)
       description: |
@@ -1659,6 +1680,36 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /store-settings/appearance:
+    patch:
+      summary: Guardar solo el borrador de la apariencia (PATCH parcial)
+      description: |
+        Aprobado 2026-11-05.
+        Actualiza únicamente `appearance`. No valida ni modifica datos legales, políticas ni el RUT, así que un
+        requisito pendiente de «Mi tienda» no bloquea el diseño. Control de concurrencia con `version` (409
+        `version_conflict`). 422 con `details.fields` con las rutas que fallan (formato, contraste, secciones).
+      operationId: updateStoreAppearance
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAppearanceUpdate'
+      responses:
+        '200':
+          description: Borrador guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /store-settings/appearance/publish:
     post:
       summary: Publicar la apariencia guardada (la tienda pública pasa a usarla)
@@ -1674,6 +1725,153 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  # ---------------------------------------------------------------------------
+  # PAGOS DE LA TIENDA (PANEL) - PROPUESTA 0.2.1
+  # Cada negocio cobra con su propia cuenta (Wompi o Mercado Pago). Los secretos solo viajan de ida
+  # (escritura) por HTTPS y el servidor los cifra por campo: ninguna respuesta los devuelve, solo una pista
+  # enmascarada. Solo el rol owner conecta, verifica o desconecta una pasarela.
+  # ---------------------------------------------------------------------------
+  /store-settings/payments:
+    get:
+      summary: Obtener el estado de los pagos de la tienda (pasarelas y métodos manuales)
+      operationId: getStorePayments
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Estado actual de los pagos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePaymentSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /store-settings/payments/wompi:
+    put:
+      summary: Conectar o reemplazar las credenciales de Wompi de la tienda
+      description: |
+        El servidor valida las llaves contra Wompi antes de guardarlas y las cifra por campo. Nunca las devuelve:
+        la respuesta trae solo `keyHint`. Llaves rechazadas por Wompi: 422 con code invalid_credentials y
+        details.fields con los campos. El modo (`test` o `live`) lo deduce el servidor del prefijo de la llave pública.
+      operationId: saveWompiCredentials
+      x-roles: [owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WompiCredentialsInput'
+      responses:
+        '200':
+          description: Credenciales guardadas y verificadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePaymentProvider'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/payments/mercadopago/connect-sessions:
+    post:
+      summary: Iniciar la autorización (OAuth) de la cuenta de Mercado Pago de la tienda
+      description: |
+        El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización. El front solo redirige.
+        Al terminar, el servidor vuelve a /store-settings?tab=payments&connected=mercadopago o con &error={code}.
+      operationId: createMercadoPagoConnectSession
+      x-roles: [owner]
+      responses:
+        '201':
+          description: Sesión creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizationUrl]
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+                    example: https://auth.mercadopago.com.co/authorization?client_id=1
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /store-settings/payments/{provider}:
+    delete:
+      summary: Desconectar una pasarela y borrar sus credenciales
+      description: |
+        Borra las credenciales cifradas. Si era el único método de pago de una tienda publicada, el servidor la
+        devuelve a borrador (code store_not_ready al volver a publicar).
+      operationId: disconnectPaymentProvider
+      x-roles: [owner]
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/PaymentProviderId'
+      responses:
+        '200':
+          description: Pasarela desconectada; devuelve el estado de los pagos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePaymentSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /store-settings/payments/{provider}/verify:
+    post:
+      summary: Volver a verificar las credenciales guardadas contra la pasarela
+      operationId: verifyPaymentProvider
+      x-roles: [owner]
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/PaymentProviderId'
+      responses:
+        '200':
+          description: Resultado de la verificación (`status` connected o invalid_credentials)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePaymentProvider'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /store-settings/payments/manual:
+    put:
+      summary: Guardar los métodos de pago manuales (transferencia y contra entrega)
+      description: |
+        Son datos del negocio, no secretos. Activar la transferencia exige banco, número de cuenta y titular
+        (422 validation_error). Los textos los aporta la gente.
+      operationId: updateManualPayments
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreManualPayments'
+      responses:
+        '200':
+          description: Métodos manuales guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePaymentSettings'
         '403':
           $ref: '#/components/responses/403Error'
         '422':
@@ -2608,7 +2806,7 @@ paths:
     post:
       summary: Iniciar la conexión de una integración con el proveedor
       description: >
-        Igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización;
+        Para Shopify y WooCommerce, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook);
         el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a
         /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo
         connectors del plan.
@@ -2653,6 +2851,79 @@ paths:
                 $ref: '#/components/schemas/ApiError'
         '403':
           $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /integrations/custom-webhook:
+    post:
+      summary: Crear una integración de webhook propio (dirección y secreto de firma del negocio)
+      description: |
+        A diferencia de Shopify y WooCommerce, no hay OAuth: el negocio aporta la dirección de su servidor y un
+        secreto con el que SalePilot firma cada envío (HMAC-SHA256 en el encabezado `X-SalePilot-Signature`). El secreto es
+        **de solo escritura**: el servidor lo cifra y nunca lo devuelve. La dirección debe ser `https` y pública;
+        el servidor rechaza direcciones locales, privadas o que resuelvan a ellas (422 `invalid_webhook_url`,
+        protección contra SSRF) y revalida la resolución en cada envío. Consume el cupo `connectors` y exige la
+        función `connectors.custom_webhook` del plan (402 `plan_limit_reached` o `feature_not_in_plan`).
+      operationId: createCustomWebhookIntegration
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomWebhookCreate'
+      responses:
+        '201':
+          description: Integración creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '402':
+          description: El plan no permite más integraciones (plan_limit_reached) o no incluye el webhook propio (feature_not_in_plan)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /integrations/{id}/custom-webhook:
+    put:
+      summary: Cambiar la dirección o rotar el secreto de un webhook propio
+      description: |
+        Reemplaza la dirección y el secreto de firma. El secreto anterior deja de usarse de inmediato.
+        Solo aplica a integraciones con `provider: custom_webhook` (otro proveedor: 404). Mismas validaciones de
+        dirección que al crear (422 `invalid_webhook_url`).
+      operationId: updateCustomWebhookIntegration
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomWebhookUpdate'
+      responses:
+        '200':
+          description: Webhook actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
 
@@ -5052,6 +5323,10 @@ components:
           type: string
         name:
           type: string
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/StoreCategoryImage'
+            - type: 'null'
 
     CatalogCollection:
       type: object
@@ -5351,8 +5626,117 @@ components:
               key:
                 type: string
                 enum: [legal_data, legal_review, policies, delivery_method, payment_method, visible_product]
+                description: |
+                  `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
+                  no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
               isMet:
                 type: boolean
+
+    PaymentProviderId:
+      type: string
+      enum: [wompi, mercadopago]
+
+    StorePaymentProvider:
+      type: object
+      required: [provider, status, mode, keyHint, lastVerifiedAt]
+      description: Estado de una pasarela. Nunca incluye llaves ni secretos.
+      properties:
+        provider:
+          $ref: '#/components/schemas/PaymentProviderId'
+        status:
+          type: string
+          enum: [not_connected, connected, invalid_credentials]
+        mode:
+          type: [string, "null"]
+          enum: [test, live, null]
+          description: Modo de la cuenta conectada; `null` si no está conectada.
+        keyHint:
+          type: [string, "null"]
+          description: Últimos 4 caracteres de la llave pública, para reconocer la cuenta.
+          example: "…a1b2"
+        lastVerifiedAt:
+          type: [string, "null"]
+          format: date-time
+
+    WompiCredentialsInput:
+      type: object
+      required: [publicKey, privateKey, eventsSecret, integritySecret]
+      description: Solo escritura. El servidor las cifra por campo y no las devuelve nunca.
+      properties:
+        publicKey:
+          type: string
+          minLength: 10
+          maxLength: 128
+          example: pub_test_abc123
+        privateKey:
+          type: string
+          minLength: 10
+          maxLength: 128
+          example: prv_test_abc123
+        eventsSecret:
+          type: string
+          minLength: 10
+          maxLength: 128
+          description: Secreto de eventos con el que se firma el webhook.
+        integritySecret:
+          type: string
+          minLength: 10
+          maxLength: 128
+          description: Secreto de integridad con el que se firma la referencia del cobro.
+
+    BankTransferPayment:
+      type: object
+      required: [isEnabled, bankName, accountNumber, holderName, instructions]
+      properties:
+        isEnabled:
+          type: boolean
+        bankName:
+          type: string
+          maxLength: 80
+        accountNumber:
+          type: string
+          maxLength: 40
+        holderName:
+          type: string
+          maxLength: 120
+        instructions:
+          type: string
+          maxLength: 500
+
+    CashOnDeliveryPayment:
+      type: object
+      required: [isEnabled, instructions]
+      properties:
+        isEnabled:
+          type: boolean
+        instructions:
+          type: string
+          maxLength: 500
+
+    StoreManualPayments:
+      type: object
+      required: [bankTransfer, cashOnDelivery]
+      properties:
+        bankTransfer:
+          $ref: '#/components/schemas/BankTransferPayment'
+        cashOnDelivery:
+          $ref: '#/components/schemas/CashOnDeliveryPayment'
+
+    StorePaymentSettings:
+      type: object
+      required: [providers, manualMethods, webhookUrl]
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorePaymentProvider'
+        manualMethods:
+          $ref: '#/components/schemas/StoreManualPayments'
+        webhookUrl:
+          type: string
+          format: uri
+          description: Dirección de eventos de esta tienda (`/webhooks/pagos/:tenantId`) que se pega en el panel de la pasarela.
+          example: https://api.salepilot.co/webhooks/pagos/tnt_01
 
     StoreRutFile:
       type: object
@@ -5440,6 +5824,36 @@ components:
         height:
           type: integer
 
+    StoreMediaAsset:
+      type: object
+      required: [id, url, fileName, width, height, createdAt]
+      properties:
+        id:
+          type: string
+          example: media_01J...
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/tienda/hero.webp
+        fileName:
+          type: string
+          example: portada.webp
+        width:
+          type: integer
+        height:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    StoreMediaLibrary:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreMediaAsset'
+
     StoreAppearance:
       type: object
       description: |
@@ -5475,7 +5889,7 @@ components:
           enum: [compact, comfortable]
         sections:
           type: array
-          description: Secciones del inicio en orden. La plantilla define cuáles existen y cuáles son obligatorias.
+          description: Secciones del inicio en el orden elegido por el negocio. La plantilla define cuáles existen y cuáles son obligatorias; el orden es libre.
           items:
             type: object
             required: [key, enabled]
@@ -5524,6 +5938,16 @@ components:
         legalReviewedDate:
           type: [string, "null"]
           format: date
+
+    StoreAppearanceUpdate:
+      type: object
+      required: [version, appearance]
+      properties:
+        version:
+          type: integer
+          example: 3
+        appearance:
+          $ref: '#/components/schemas/StoreAppearance'
 
     TeamInvitation:
       type: object
@@ -7652,10 +8076,43 @@ components:
         lastSyncAt:
           type: [string, "null"]
           example: "2026-10-22T11:45:00Z"
+        endpointUrl:
+          type: [string, "null"]
+          description: Dirección del servidor del negocio; solo para `custom_webhook` (no es un secreto). El secreto de firma nunca se devuelve.
+          example: https://api.mi-negocio.co/hooks/salepilot
 
     IntegrationErrorCode:
       type: string
       enum: [invalid_credentials, rate_limited, provider_unavailable]
+
+    CustomWebhookUpdate:
+      type: object
+      required: [url, signingSecret]
+      description: Solo escritura. El secreto se cifra en el servidor y no se devuelve nunca.
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Dirección `https` pública del servidor del negocio que recibe los eventos.
+          example: https://api.mi-negocio.co/hooks/salepilot
+        signingSecret:
+          type: string
+          minLength: 16
+          maxLength: 128
+          description: Secreto con el que SalePilot firma cada envío (HMAC-SHA256).
+
+    CustomWebhookCreate:
+      allOf:
+        - $ref: '#/components/schemas/CustomWebhookUpdate'
+        - type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 80
+              example: Mi ERP
 
     TeamMember:
       type: object
@@ -8080,10 +8537,27 @@ components:
         count:
           type: integer
           example: 24
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/StoreCategoryImage'
+            - type: 'null'
         children:
           type: array
           items:
             $ref: '#/components/schemas/StoreCategory'
+
+    StoreCategoryImage:
+      type: object
+      description: Imagen opcional de la categoría; el texto alternativo es obligatorio si hay imagen.
+      required: [url, altText]
+      properties:
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/tienda/categorias/bebes.webp
+        altText:
+          type: string
+          maxLength: 160
+          example: Juguetes para bebés
 
     StoreProductSummary:
       type: object
@@ -8222,6 +8696,14 @@ components:
               productName:
                 type: string
                 example: Chaqueta de Cuero Clasica
+              productSlug:
+                type: string
+                description: Slug de la ficha para enlazar la línea del carrito; si falta se usa `productId`.
+                example: chaqueta-cuero-clasica
+              imageUrl:
+                type: string
+                description: Miniatura del producto para el carrito.
+                example: https://cdn.ejemplo.co/productos/chaqueta.webp
               quantity:
                 type: integer
                 example: 1

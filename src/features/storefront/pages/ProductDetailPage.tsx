@@ -1,7 +1,7 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
-import { firstParagraph } from '@/shared/commerce/policies';
+import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { CART_ERROR_CODES, STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
@@ -35,7 +35,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { ApiError } from '@/shared/api';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-import { POLICY_ICONS } from './productDetail.constants';
+import { POLICY_ICONS, PRODUCT_POLICY_KEYS } from './productDetail.constants';
 
 const DESCRIPTION_NAME = 'description';
 const DESCRIPTION_META = 'meta[name=description]';
@@ -185,8 +185,8 @@ export const ProductDetailPage: React.FC = () => {
   // 1. Loading State
   const policyBadges = config
     ? [
-        { name: POLICY_ICONS.returns, title: t('storefront.footer.returns'), text: firstParagraph(config.policies.returns) },
-        { name: POLICY_ICONS.warranty, title: t('storefront.footer.warranty'), text: firstParagraph(config.policies.warranty) },
+        { key: PRODUCT_POLICY_KEYS.returns, name: POLICY_ICONS.returns, title: t('storefront.footer.returns'), text: firstParagraph(config.policies.returns) },
+        { key: PRODUCT_POLICY_KEYS.warranty, name: POLICY_ICONS.warranty, title: t('storefront.footer.warranty'), text: firstParagraph(config.policies.warranty) },
       ].filter((badge) => badge.text !== '')
     : [];
 
@@ -379,13 +379,14 @@ export const ProductDetailPage: React.FC = () => {
           {/* Políticas del negocio (solo si las configuró) */}
           {policyBadges.length > 0 && (
             <div className={`${RESPONSIVE_GRID.entity} border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]`}>
-              {policyBadges.map(({ name, title, text }) => (
+              {policyBadges.map(({ key, name, title, text }) => (
                 <PolicyHighlight
-                  key={title}
+                  key={key}
                   variant="inline"
                   icon={<Icon name={name} size="md" />}
                   title={title}
                   text={text}
+                  link={{ to: policyPath(key), label: t('storefront.ui.viewPolicy') }}
                 />
               ))}
             </div>
@@ -423,7 +424,7 @@ export const ProductDetailPage: React.FC = () => {
       {relatedProducts.length > 0 && (
         <div className="border-t pt-10 space-y-6">
           <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
-          <div className={RESPONSIVE_GRID.catalog}>
+          <div className={RESPONSIVE_GRID.storeCatalog}>
             {relatedProducts.map((relProd) => (
               <ProductCard key={relProd.id} product={relProd} />
             ))}

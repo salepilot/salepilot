@@ -82,12 +82,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <Icon name="ArrowRight" size={18} />
     </Button>
   ) : (
-    <Button
-      variant="outline"
-      size="lg"
-      onClick={onCta}
-      className="bg-[var(--primary-color-contrast)] text-[var(--primary-color)] border-transparent hover:opacity-90 hover:bg-[var(--primary-color-contrast)]"
-    >
+    <Button variant="inverse" size="lg" onClick={onCta}>
       <span>{ctaLabel}</span>
       <Icon name="ArrowRight" size={18} />
     </Button>

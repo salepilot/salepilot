@@ -47,6 +47,7 @@ vi.mock('@/shared/realtime', async (importOriginal) => {
   return {
     ...original,
     RealtimeStatusBanner: () => null,
+    useRealtime: () => ({ status: 'connected' }),
   };
 });
 

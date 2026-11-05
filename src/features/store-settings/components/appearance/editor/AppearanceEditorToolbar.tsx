@@ -3,6 +3,10 @@ import { Button, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AppearanceDeviceControl, type AppearancePreviewDevice } from '../AppearancePreview';
 
+/** Atajos de teclado (valores de ARIA, no texto visible). */
+const UNDO_SHORTCUT = 'Control+Z Meta+Z';
+const REDO_SHORTCUT = 'Control+Shift+Z Meta+Shift+Z';
+
 interface AppearanceEditorToolbarProps {
   device: AppearancePreviewDevice;
   onDeviceChange: (device: AppearancePreviewDevice) => void;
@@ -19,6 +23,8 @@ interface AppearanceEditorToolbarProps {
   onPublish: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
   onPreview?: () => void;
+  /** Id del texto de estado: explica por qué «Publicar» está deshabilitado mientras hay cambios sin guardar. */
+  statusId?: string;
 }
 
 /** Acciones del editor: historial, ancho de la vista previa y los dos pasos de publicación. */
@@ -37,11 +43,12 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onSave,
   onPublish,
   onPreview,
+  statusId,
 }) => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div role="toolbar" aria-label={t('storeSettings.appearanceEditor.toolbarLabel')} className="flex flex-wrap items-center gap-2">
       {onPreview && (
         <Button type="button" size="sm" variant="outline" className="lg:hidden" onClick={onPreview}>
           <Icon name="Eye" size={14} />
@@ -53,7 +60,8 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         <IconButton
           size="sm"
           variant="ghost"
-          aria-label={t('storeSettings.appearanceHistory.undoShortcut')}
+          aria-label={t('storeSettings.appearanceHistory.undo')}
+          aria-keyshortcuts={UNDO_SHORTCUT}
           disabled={!canUndo}
           onClick={onUndo}
           icon={<Icon name="Undo2" size={16} />}
@@ -61,7 +69,8 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         <IconButton
           size="sm"
           variant="ghost"
-          aria-label={t('storeSettings.appearanceHistory.redoShortcut')}
+          aria-label={t('storeSettings.appearanceHistory.redo')}
+          aria-keyshortcuts={REDO_SHORTCUT}
           disabled={!canRedo}
           onClick={onRedo}
           icon={<Icon name="Redo2" size={16} />}
@@ -75,7 +84,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
       <Button
         type="button"
         size="sm"
-        variant="primary"
+        variant={isDirty ? 'primary' : 'outline'}
         onClick={onSave}
         isLoading={isSaving}
         disabled={!canEdit || !isDirty}
@@ -87,10 +96,11 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
       <Button
         type="button"
         size="sm"
-        variant="outline"
+        variant={!isDirty && hasUnpublished ? 'primary' : 'outline'}
         onClick={onPublish}
         isLoading={isPublishing}
         disabled={!canEdit || isDirty || !hasUnpublished}
+        {...(isDirty && statusId ? { 'aria-describedby': statusId } : {})}
       >
         <Icon name="Upload" size={14} />
         <span>{t('storeSettings.appearance.publish')}</span>

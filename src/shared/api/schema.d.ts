@@ -652,7 +652,13 @@ export interface paths {
         };
         /** Obtener la configuración de la tienda pública y su estado de publicación */
         get: operations["getStoreSettings"];
-        /** Actualizar datos legales, políticas y enlaces de la tienda */
+        /**
+         * Actualizar datos legales, políticas y enlaces de la tienda
+         * @description Guarda datos legales, políticas, enlaces y asistente. `rutFileName` y `rutFileUrl` pueden ir vacíos: ya no
+         *     provocan 422 (PROPUESTA ajustable). El borrador de la apariencia se guarda aparte con
+         *     `PATCH /store-settings/appearance`, para que un dato legal inválido no bloquee el diseño. `appearance` en este
+         *     cuerpo sigue admitido por compatibilidad, pero el panel ya no lo envía.
+         */
         put: operations["updateStoreSettings"];
         post?: never;
         delete?: never;
@@ -673,8 +679,8 @@ export interface paths {
         /**
          * Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
          * @description Se llama al guardar la configuración, no al elegir el archivo. Devuelve nombre y URL, que el cliente
-         *     envía en PUT /store-settings. El RUT es obligatorio en todas las tiendas (PUT sin rutFileName: 422) y
-         *     solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
+         *     envía en PUT /store-settings. El RUT es opcional (PROPUESTA ajustable: el panel recuerda subirlo, pero no
+         *     bloquea guardar ni publicar) y solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
          */
         post: operations["uploadStoreRut"];
         delete?: never;
@@ -724,7 +730,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Listar las imágenes ya subidas a la tienda
+         * @description Alimenta la biblioteca de medios del editor de apariencia. Devuelve las imágenes del negocio con su
+         *     URL, dimensiones y nombre original, de la más reciente a la más antigua.
+         */
+        get: operations["listStoreAppearanceImages"];
         put?: never;
         /**
          * Subir una imagen de la apariencia de la tienda (logo, portada o historia)
@@ -737,6 +748,28 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/store-settings/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Guardar solo el borrador de la apariencia (PATCH parcial)
+         * @description Actualiza únicamente `appearance`. No valida ni modifica datos legales, políticas ni el RUT, así que un
+         *     requisito pendiente de «Mi tienda» no bloquea el diseño. Control de concurrencia con `version` (409
+         *     `version_conflict`). 422 con `details.fields` con las rutas que fallan (formato, contraste, secciones).
+         */
+        patch: operations["updateStoreAppearance"];
         trace?: never;
     };
     "/store-settings/appearance/publish": {
@@ -754,6 +787,125 @@ export interface paths {
          *     apariencia publicada. El servidor vuelve a validar el contraste (422 con code appearance_contrast).
          */
         post: operations["publishStoreAppearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener el estado de los pagos de la tienda (pasarelas y métodos manuales) */
+        get: operations["getStorePayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments/wompi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Conectar o reemplazar las credenciales de Wompi de la tienda
+         * @description El servidor valida las llaves contra Wompi antes de guardarlas y las cifra por campo. Nunca las devuelve:
+         *     la respuesta trae solo `keyHint`. Llaves rechazadas por Wompi: 422 con code invalid_credentials y
+         *     details.fields con los campos. El modo (`test` o `live`) lo deduce el servidor del prefijo de la llave pública.
+         */
+        put: operations["saveWompiCredentials"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments/mercadopago/connect-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar la autorización (OAuth) de la cuenta de Mercado Pago de la tienda
+         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización. El front solo redirige.
+         *     Al terminar, el servidor vuelve a /store-settings?tab=payments&connected=mercadopago o con &error={code}.
+         */
+        post: operations["createMercadoPagoConnectSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Desconectar una pasarela y borrar sus credenciales
+         * @description Borra las credenciales cifradas. Si era el único método de pago de una tienda publicada, el servidor la
+         *     devuelve a borrador (code store_not_ready al volver a publicar).
+         */
+        delete: operations["disconnectPaymentProvider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments/{provider}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a verificar las credenciales guardadas contra la pasarela */
+        post: operations["verifyPaymentProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/payments/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Guardar los métodos de pago manuales (transferencia y contra entrega)
+         * @description Son datos del negocio, no secretos. Activar la transferencia exige banco, número de cuenta y titular
+         *     (422 validation_error). Los textos los aporta la gente.
+         */
+        put: operations["updateManualPayments"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1123,9 +1275,56 @@ export interface paths {
         put?: never;
         /**
          * Iniciar la conexión de una integración con el proveedor
-         * @description Igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización; el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo connectors del plan.
+         * @description Para Shopify y WooCommerce, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook); el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo connectors del plan.
          */
         post: operations["createIntegrationConnectSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/custom-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear una integración de webhook propio (dirección y secreto de firma del negocio)
+         * @description A diferencia de Shopify y WooCommerce, no hay OAuth: el negocio aporta la dirección de su servidor y un
+         *     secreto con el que SalePilot firma cada envío (HMAC-SHA256 en el encabezado `X-SalePilot-Signature`). El secreto es
+         *     **de solo escritura**: el servidor lo cifra y nunca lo devuelve. La dirección debe ser `https` y pública;
+         *     el servidor rechaza direcciones locales, privadas o que resuelvan a ellas (422 `invalid_webhook_url`,
+         *     protección contra SSRF) y revalida la resolución en cada envío. Consume el cupo `connectors` y exige la
+         *     función `connectors.custom_webhook` del plan (402 `plan_limit_reached` o `feature_not_in_plan`).
+         */
+        post: operations["createCustomWebhookIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{id}/custom-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar la dirección o rotar el secreto de un webhook propio
+         * @description Reemplaza la dirección y el secreto de firma. El secreto anterior deja de usarse de inmediato.
+         *     Solo aplica a integraciones con `provider: custom_webhook` (otro proveedor: 404). Mismas validaciones de
+         *     dirección que al crear (422 `invalid_webhook_url`).
+         */
+        put: operations["updateCustomWebhookIntegration"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2293,6 +2492,7 @@ export interface components {
         CatalogCategory: {
             id: string;
             name: string;
+            image?: components["schemas"]["StoreCategoryImage"] | null;
         };
         CatalogCollection: {
             id: string;
@@ -2432,10 +2632,70 @@ export interface components {
         StoreReadiness: {
             isReady: boolean;
             items: {
-                /** @enum {string} */
+                /**
+                 * @description `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
+                 *     no cuenta: es opcional (PROPUESTA ajustable) y el panel solo recuerda subirla.
+                 * @enum {string}
+                 */
                 key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
                 isMet: boolean;
             }[];
+        };
+        /** @enum {string} */
+        PaymentProviderId: "wompi" | "mercadopago";
+        /** @description Estado de una pasarela. Nunca incluye llaves ni secretos. */
+        StorePaymentProvider: {
+            provider: components["schemas"]["PaymentProviderId"];
+            /** @enum {string} */
+            status: "not_connected" | "connected" | "invalid_credentials";
+            /**
+             * @description Modo de la cuenta conectada; `null` si no está conectada.
+             * @enum {string|null}
+             */
+            mode: "test" | "live" | null;
+            /**
+             * @description Últimos 4 caracteres de la llave pública, para reconocer la cuenta.
+             * @example …a1b2
+             */
+            keyHint: string | null;
+            /** Format: date-time */
+            lastVerifiedAt: string | null;
+        };
+        /** @description Solo escritura. El servidor las cifra por campo y no las devuelve nunca. */
+        WompiCredentialsInput: {
+            /** @example pub_test_abc123 */
+            publicKey: string;
+            /** @example prv_test_abc123 */
+            privateKey: string;
+            /** @description Secreto de eventos con el que se firma el webhook. */
+            eventsSecret: string;
+            /** @description Secreto de integridad con el que se firma la referencia del cobro. */
+            integritySecret: string;
+        };
+        BankTransferPayment: {
+            isEnabled: boolean;
+            bankName: string;
+            accountNumber: string;
+            holderName: string;
+            instructions: string;
+        };
+        CashOnDeliveryPayment: {
+            isEnabled: boolean;
+            instructions: string;
+        };
+        StoreManualPayments: {
+            bankTransfer: components["schemas"]["BankTransferPayment"];
+            cashOnDelivery: components["schemas"]["CashOnDeliveryPayment"];
+        };
+        StorePaymentSettings: {
+            providers: components["schemas"]["StorePaymentProvider"][];
+            manualMethods: components["schemas"]["StoreManualPayments"];
+            /**
+             * Format: uri
+             * @description Dirección de eventos de esta tienda (`/webhooks/pagos/:tenantId`) que se pega en el panel de la pasarela.
+             * @example https://api.salepilot.co/webhooks/pagos/tnt_01
+             */
+            webhookUrl: string;
         };
         StoreRutFile: {
             /** @example RUT_2026.pdf */
@@ -2479,6 +2739,21 @@ export interface components {
             width: number;
             height: number;
         };
+        StoreMediaAsset: {
+            /** @example media_01J... */
+            id: string;
+            /** @example https://cdn.ejemplo.co/tienda/hero.webp */
+            url: string;
+            /** @example portada.webp */
+            fileName: string;
+            width: number;
+            height: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StoreMediaLibrary: {
+            items: components["schemas"]["StoreMediaAsset"][];
+        };
         /**
          * @description Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
          *     (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
@@ -2504,7 +2779,7 @@ export interface components {
             radius: "none" | "sm" | "md" | "lg";
             /** @enum {string} */
             density: "compact" | "comfortable";
-            /** @description Secciones del inicio en orden. La plantilla define cuáles existen y cuáles son obligatorias. */
+            /** @description Secciones del inicio en el orden elegido por el negocio. La plantilla define cuáles existen y cuáles son obligatorias; el orden es libre. */
             sections: {
                 /** @enum {string} */
                 key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "contact" | "policies";
@@ -2527,6 +2802,11 @@ export interface components {
             assistantEnabled: boolean;
             /** Format: date */
             legalReviewedDate: string | null;
+        };
+        StoreAppearanceUpdate: {
+            /** @example 3 */
+            version: number;
+            appearance: components["schemas"]["StoreAppearance"];
         };
         TeamInvitation: {
             /** @example inv_9001 */
@@ -4117,9 +4397,29 @@ export interface components {
             lastErrorCode?: components["schemas"]["IntegrationErrorCode"] | null;
             /** @example 2026-10-22T11:45:00Z */
             lastSyncAt?: string | null;
+            /**
+             * @description Dirección del servidor del negocio; solo para `custom_webhook` (no es un secreto). El secreto de firma nunca se devuelve.
+             * @example https://api.mi-negocio.co/hooks/salepilot
+             */
+            endpointUrl?: string | null;
         };
         /** @enum {string} */
         IntegrationErrorCode: "invalid_credentials" | "rate_limited" | "provider_unavailable";
+        /** @description Solo escritura. El secreto se cifra en el servidor y no se devuelve nunca. */
+        CustomWebhookUpdate: {
+            /**
+             * Format: uri
+             * @description Dirección `https` pública del servidor del negocio que recibe los eventos.
+             * @example https://api.mi-negocio.co/hooks/salepilot
+             */
+            url: string;
+            /** @description Secreto con el que SalePilot firma cada envío (HMAC-SHA256). */
+            signingSecret: string;
+        };
+        CustomWebhookCreate: components["schemas"]["CustomWebhookUpdate"] & {
+            /** @example Mi ERP */
+            name: string;
+        };
         TeamMember: {
             /** @example usr_1002 */
             id: string;
@@ -4458,7 +4758,15 @@ export interface components {
             slug: string;
             /** @example 24 */
             count: number;
+            image?: components["schemas"]["StoreCategoryImage"] | null;
             children?: components["schemas"]["StoreCategory"][];
+        };
+        /** @description Imagen opcional de la categoría; el texto alternativo es obligatorio si hay imagen. */
+        StoreCategoryImage: {
+            /** @example https://cdn.ejemplo.co/tienda/categorias/bebes.webp */
+            url: string;
+            /** @example Juguetes para bebés */
+            altText: string;
         };
         StoreProductSummary: {
             /**
@@ -4537,6 +4845,16 @@ export interface components {
                 variantId?: string | null;
                 /** @example Chaqueta de Cuero Clasica */
                 productName: string;
+                /**
+                 * @description Slug de la ficha para enlazar la línea del carrito; si falta se usa `productId`.
+                 * @example chaqueta-cuero-clasica
+                 */
+                productSlug?: string;
+                /**
+                 * @description Miniatura del producto para el carrito.
+                 * @example https://cdn.ejemplo.co/productos/chaqueta.webp
+                 */
+                imageUrl?: string;
                 /** @example 1 */
                 quantity: number;
                 /** @example 19900000 */
@@ -6444,6 +6762,27 @@ export interface operations {
             403: components["responses"]["403Error"];
         };
     };
+    listStoreAppearanceImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Imágenes de la tienda */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreMediaLibrary"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
     uploadStoreAppearanceImage: {
         parameters: {
             query?: never;
@@ -6475,6 +6814,33 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    updateStoreAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAppearanceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Borrador guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     publishStoreAppearance: {
         parameters: {
             query?: never;
@@ -6491,6 +6857,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getStorePayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado actual de los pagos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePaymentSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    saveWompiCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WompiCredentialsInput"];
+            };
+        };
+        responses: {
+            /** @description Credenciales guardadas y verificadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePaymentProvider"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createMercadoPagoConnectSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @example https://auth.mercadopago.com.co/authorization?client_id=1
+                         */
+                        authorizationUrl: string;
+                    };
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    disconnectPaymentProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["PaymentProviderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pasarela desconectada; devuelve el estado de los pagos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePaymentSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    verifyPaymentProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["PaymentProviderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resultado de la verificación (`status` connected o invalid_credentials) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePaymentProvider"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateManualPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreManualPayments"];
+            };
+        };
+        responses: {
+            /** @description Métodos manuales guardados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePaymentSettings"];
                 };
             };
             403: components["responses"]["403Error"];
@@ -7193,6 +7707,71 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCustomWebhookIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomWebhookCreate"];
+            };
+        };
+        responses: {
+            /** @description Integración creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            /** @description El plan no permite más integraciones (plan_limit_reached) o no incluye el webhook propio (feature_not_in_plan) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    updateCustomWebhookIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomWebhookUpdate"];
+            };
+        };
+        responses: {
+            /** @description Webhook actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
         };
     };

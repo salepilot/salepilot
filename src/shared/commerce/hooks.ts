@@ -175,14 +175,24 @@ export const useCart = () => {
     notifyCartId();
   };
 
-  const createCart = async () => {
+  /**
+   * Crea el carrito sin publicar todavía su id. Así el primer `addToCart` termina de escribir la línea
+   * antes de que las demás instancias de `useCart` disparen un GET, que podría devolver el carrito vacío
+   * y pisar la respuesta con la línea recién agregada.
+   */
+  const createCartId = async (): Promise<string | null> => {
     const { data } = await apiClient.POST('/store/carts', {});
     if (data && 'id' in data && data.id) {
-      saveCartIdToStorage(data.id);
       queryClient.setQueryData(commerceKeys.cart(data.id), data);
       return data.id;
     }
     return null;
+  };
+
+  const createCart = async () => {
+    const id = await createCartId();
+    if (id) saveCartIdToStorage(id);
+    return id;
   };
 
   const addToCartMutation = useMutation({
@@ -196,8 +206,10 @@ export const useCart = () => {
       quantity: number;
     }) => {
       let activeId = cartId;
+      let createdId: string | null = null;
       if (!activeId) {
-        activeId = await createCart();
+        activeId = await createCartId();
+        createdId = activeId;
       }
       if (!activeId) throw new Error(t('storefront.cart.createError'));
 
@@ -207,6 +219,7 @@ export const useCart = () => {
       });
 
       if (apiErr) {
+        if (createdId) saveCartIdToStorage(createdId);
         throw apiErr;
       }
 
@@ -217,7 +230,13 @@ export const useCart = () => {
         quantity,
       });
 
-      return mapCart(data);
+      const updatedCart = mapCart(data);
+      if (createdId) {
+        // La caché ya tiene la línea y el id se publica después: el carrito aparece lleno sin un GET intermedio.
+        queryClient.setQueryData(commerceKeys.cart(updatedCart.id), updatedCart);
+        saveCartIdToStorage(updatedCart.id);
+      }
+      return updatedCart;
     },
     onSuccess: (updatedCart) => {
       if (updatedCart && 'id' in updatedCart) {

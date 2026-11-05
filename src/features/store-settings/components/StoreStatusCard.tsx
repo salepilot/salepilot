@@ -7,6 +7,15 @@ import type { StoreSettings } from '../api/useStoreSettings';
 
 const COPIED_FEEDBACK_MS = 2000;
 
+const toDisplayUrl = (url: string): string => {
+  try {
+    const { origin, pathname } = new URL(url);
+    return pathname === '/' ? origin : `${origin}${pathname}`;
+  } catch {
+    return url;
+  }
+};
+
 interface StoreStatusCardProps {
   settings: StoreSettings;
   canEdit: boolean;
@@ -47,6 +56,8 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
       : t('storeSettings.status.draft');
   const showPublishHints = canEdit && !isPublished && !isSuspended;
   const urlLabel = t('storeSettings.publicUrlLabel');
+  // Se muestra solo la dirección (sin parámetros); el enlace y «copiar» usan la dirección completa.
+  const displayUrl = publicUrl ? toDisplayUrl(publicUrl) : '';
 
   const copyUrl = () => {
     if (!publicUrl) return;
@@ -74,7 +85,7 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
             <div className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] min-w-0">
               <span className="shrink-0">{t('storeSettings.publicUrl')}</span>
               <TextLink href={publicUrl} external underline="always" className="break-all">
-                {publicUrl}
+                {displayUrl}
               </TextLink>
               <IconButton
                 size="sm"

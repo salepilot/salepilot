@@ -27,6 +27,8 @@ interface IntegrationCardProps {
   readOnly?: boolean;
   /** Sin conexión no se puede sincronizar, reconectar ni desconectar. */
   offline?: boolean;
+  /** Solo webhook propio: abre el cambio de dirección y la rotación del secreto. */
+  onEditWebhook?: (id: string) => void;
 }
 
 export const IntegrationCard: React.FC<IntegrationCardProps> = ({
@@ -36,6 +38,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   isSyncing = false,
   readOnly = false,
   offline = false,
+  onEditWebhook,
 }) => {
   const { t } = useTranslation();
   const [showConfirmDisconnect, setShowConfirmDisconnect] = useState(false);
@@ -106,6 +109,15 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
 
       <div>{renderStatusBadge()}</div>
 
+      {integration.endpointUrl && (
+        <p className="text-xs text-[var(--color-text-muted)] min-w-0">
+          <span className="font-semibold">{t('settings.webhook.endpoint')}</span>{' '}
+          <span className="block truncate text-[var(--color-text)]" title={integration.endpointUrl}>
+            {integration.endpointUrl}
+          </span>
+        </p>
+      )}
+
       {integration.status === INTEGRATION_STATUSES.syncError && (
         <div className="p-3 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/20 rounded-xl text-xs text-[var(--color-danger-text)] flex items-center gap-2">
           <Icon name="TriangleAlert" size={15} className="text-[var(--color-danger)] shrink-0" />
@@ -135,6 +147,15 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 <Icon name="Unplug" size={13} />
                 <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
+            )}
+            {onEditWebhook && integration.provider === 'custom_webhook' && !readOnly && (
+              <IconButton
+                aria-label={t('settings.webhook.edit', { name: integration.name })}
+                variant="outline"
+                onClick={() => onEditWebhook(integration.id)}
+                disabled={offline}
+                icon={<Icon name="Settings2" size={18} />}
+              />
             )}
             <IconButton
               aria-label={t('settings.integrationCard.syncNow')}

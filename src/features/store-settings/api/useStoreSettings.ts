@@ -5,6 +5,7 @@ import { EMPTY_RESPONSE_ERROR, RUT_FORM_FIELD } from './storeSettings.constants'
 
 export type StoreSettings = components['schemas']['StoreSettings'];
 export type StoreSettingsUpdate = components['schemas']['StoreSettingsUpdate'];
+export type StoreAppearanceUpdate = components['schemas']['StoreAppearanceUpdate'];
 export type ReadinessKey = components['schemas']['StoreReadiness']['items'][number]['key'];
 
 export const useStoreSettings = () =>
@@ -35,7 +36,11 @@ const useSettingsMutation = <TInput>(run: (input: TInput) => Promise<StoreSettin
 export const useSaveStoreSettings = () =>
   useSettingsMutation<StoreSettingsUpdate>(async (body) => (await apiClient.PUT('/store-settings', { body })).data);
 
-export const usePublishStore = () =>
+/** Guarda solo el borrador de la apariencia (PATCH parcial): no depende de los datos legales ni del RUT. */
+export const useSaveAppearance = () =>
+  useSettingsMutation<StoreAppearanceUpdate>(async (body) => (await apiClient.PATCH('/store-settings/appearance', { body })).data);
+
+export const usePublishStore =() =>
   useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/publish', {})).data);
 
 export const useUnpublishStore = () =>

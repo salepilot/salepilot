@@ -1,6 +1,6 @@
 # Decisiones del backend (Sesión B0)
 
-Fecha: 2026-10-26 · Actualizado: 2026-10-27 (revisión de costos y escalabilidad; sin Docker, desarrollo desde la nube; suscripciones con Wompi en vez de Stripe) · Ubicación sugerida en el repo: `docs/backend/decisiones.md`
+Fecha: 2026-10-26 · Actualizado: 2026-11-05 (modelo de datos de la apariencia; antes 2026-10-27: revisión de costos y escalabilidad; sin Docker, desarrollo desde la nube; suscripciones con Wompi en vez de Stripe) · Ubicación sugerida en el repo: `docs/backend/decisiones.md`
 
 Esta es la **única fuente de verdad de decisiones de APIs y backend**. Las del front y el producto viven solo en `docs/decisiones.md`; no se repiten en otros documentos.
 
@@ -53,6 +53,82 @@ Estados: **Decidido** (confirmado por ti) · **Recomendado** (propuesto, falta t
 - **Configuración, no código:** nombres de modelos, regiones, plazos de retención y proveedores salen de variables de entorno.
 - **Conexiones a Mongo:** un único cliente reutilizado con pool limitado, e índices con `tenantId` desde el inicio.
 - **Infraestructura mínima:** una API sin estado; no agregar Redis ni servicios extra hasta que una métrica lo justifique.
+
+## 3B. Modelo de datos: apariencia de la tienda (2026-11-05)
+
+Motor vigente: MongoDB (decisiones 4–8). La apariencia se guarda como un subdocumento flexible, no como una tabla de estilos: el contrato `StoreAppearance` es la forma canónica y el servidor la valida antes de escribir. El borrador y lo publicado viven en el mismo documento de la tienda, con versiones separadas, para que guardar nunca cambie la tienda en vivo.
+
+### Documento `store_settings`
+
+```json
+{
+  "_id": "st_01J...",
+  "tenantId": "tenant_01J...",
+  "storeId": "store_01J...",
+  "slug": "modas-medellin",
+  "appearance": {
+    "templateId": "showcase",
+    "colors": { "primary": "#1d4ed8", "accent": "#d97706" },
+    "fontPairId": "editorial",
+    "radius": "sm",
+    "density": "comfortable",
+    "sections": [
+      { "key": "hero", "enabled": true },
+      { "key": "featured", "enabled": true },
+      { "key": "story", "enabled": true },
+      { "key": "categories", "enabled": false },
+      { "key": "policies", "enabled": true },
+      { "key": "contact", "enabled": false }
+    ],
+    "content": {
+      "heroTitle": "Regalos que se recuerdan",
+      "heroSubtitle": "Hechos a mano en Medellín",
+      "storyTitle": null,
+      "storyBody": null,
+      "steps": []
+    },
+    "logo": null,
+    "hero": {
+      "url": "https://cdn.salepilot.co/tenant/store/appearance/hero/uuid.webp",
+      "alt": "Vitrina de la tienda",
+      "width": 1600,
+      "height": 900,
+      "focalX": 0.5,
+      "focalY": 0.4
+    },
+    "story": null
+  },
+  "publishedAppearance": { "...": "misma forma, última versión publicada" },
+  "appearanceVersion": 12,
+  "publishedAppearanceVersion": 9,
+  "version": 42,
+  "appearanceUpdatedAt": "2026-11-05T15:20:00.000Z",
+  "appearanceUpdatedBy": "usr_01J...",
+  "appearancePublishedAt": "2026-11-04T18:10:00.000Z",
+  "appearancePublishedBy": "usr_01J..."
+}
+```
+
+- `appearance` es el **borrador**; `publishedAppearance` es lo **único** que lee la tienda pública.
+- `appearanceVersion` / `publishedAppearanceVersion` son contadores monótonos de cada cara. `version` sigue siendo el control de concurrencia del documento completo que ya usa el formulario de «Mi tienda».
+- Índices: `{ tenantId: 1, storeId: 1 }` único (multitenant desde el inicio); índice secundario `{ tenantId: 1, slug: 1 }` único.
+- La forma de `sections` es un arreglo ordenado: el orden es la intención del negocio y se respeta al pintar. Reglas del servidor: mismo conjunto de claves que la plantilla, sin repetidas, y toda sección `required` con `enabled: true`. El orden es libre.
+- `content.steps` se limita a 4; los textos y el texto alternativo respetan los máximos del contrato. Las URLs de imagen solo aceptan `https` del CDN propio.
+- Si el backend migrara a una base relacional, el equivalente es una tabla `store_appearances(store_id pk, draft jsonb, published jsonb, draft_version int, published_version int, updated_by, published_by, updated_at, published_at)`. No se normalizan colores ni secciones: son valores curados de una lista cerrada y cambian con el producto.
+
+### Imágenes de categoría y líneas de carrito
+
+- `StoreCategory.image` es opcional y tiene la forma `{ url, altText }`; `altText` es obligatorio cuando hay imagen. La imagen se guarda en R2 con la clave `{tenantId}/{storeId}/categories/{categoryId}/{uuid}.{ext}` y se sirve por el CDN. Si falta, la tienda pinta el icono de categoría, nunca un hueco.
+- `CatalogCategory.image` usa la misma forma para que el panel pueda gestionarla sin un contrato distinto.
+- Cada línea del carrito incluye opcionalmente `imageUrl` y `productSlug`, tomados del producto al agregarlo. Son una foto del momento: permiten pintar la miniatura y enlazar a la ficha sin consultar el producto otra vez; si faltan, el front cae al icono y a `productId`.
+
+### Flujo de guardado y publicación
+
+1. `PATCH /store-settings/appearance` (`{ version, appearance }`, **aprobado 2026-11-05**) valida `appearance` (Zod/JSON Schema + reglas de contraste y secciones), actualiza **solo** `appearance` sin validar datos legales, políticas ni RUT (un 422 de esos campos nunca debe bloquear el diseño; 409 `version_conflict` si la `version` no coincide), sube `appearanceVersion` y `version`, y registra quién y cuándo. No toca `publishedAppearance`.
+2. `POST /store-settings/appearance/publish` vuelve a validar el borrador (nunca confía en el cliente), copia `appearance → publishedAppearance`, sube `publishedAppearanceVersion` y `version`, y escribe el evento de auditoría. Si el contraste o las secciones fallan, responde `422 appearance_contrast` con `details.fields`; si el borrador cambió desde que se cargó, el cliente recarga (la UI ya bloquea publicar con cambios sin guardar).
+3. La tienda lee `GET /store/config`, que devuelve `publishedAppearance`; mientras no exista, la respuesta usa la apariencia por defecto. La caché del CDN se invalida por `publishedAppearanceVersion` (o ETag), no por el borrador.
+4. Imágenes: `POST /store-settings/appearance/images` recibe `multipart/form-data` (`file`, `kind`), valida MIME real y tamaño (JPG/PNG/WebP, máximo 2 MB) en el servidor, elimina metadatos EXIF, guarda en R2 con la clave `{tenantId}/{storeId}/appearance/{kind}/{uuid}.{ext}` y devuelve `url`, `width` y `height`. Cada archivo crea un documento en `store_media` (`tenantId`, `storeId`, `id`, `url`, `fileName`, `width`, `height`, `createdAt`, índice `{ tenantId: 1, storeId: 1, createdAt: -1 }`). `GET /store-settings/appearance/images` alimenta la biblioteca del editor. El `PUT` posterior persiste la URL y el texto alternativo; un trabajo de limpieza borra archivos y documentos huérfanos que no se referencian en ningún borrador ni en lo publicado.
+5. Auditoría: colección `appearance_events` con `{ tenantId, storeId, action: 'draft_saved' | 'published', userId, at, draftVersion, publishedVersion }`. Permite reconstruir quién publicó qué y volver a una versión anterior sin mezclar datos de personas.
 
 ## 4. Costos por etapa (USD al mes, aproximados; confirmar en cada página oficial)
 
@@ -187,3 +263,25 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 ## Estado y métricas del bot (2026-10-31)
 
 - PROPUESTA 0.3.1, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `GET/PUT /bot/status` (`active` o `paused`; el PUT es solo owner y admin, 403 para el resto) y `GET /bot/metrics?range=7d|30d|90d` (`conversationsHandled`, `handoffs`, `resolutionRate` de 0 a 1 y `avgResponseSeconds`). Son recursos aparte de `/bot-config` para que pausar no suba la versión de la configuración ni choque con el control optimista `If-Match`. **El servidor decide el efecto de la pausa:** los mensajes nuevos no se responden con IA, se derivan al equipo como traspaso y la conversación recibe el aviso `bot_paused`. El front solo refleja el estado y nunca lo supone antes de la respuesta. Pendiente de backend: implementar los tres endpoints, el aviso `bot_paused` y el cálculo de `resolutionRate` (conversaciones atendidas sin traspaso entre conversaciones atendidas).
+
+## Pagos de la tienda: credenciales por negocio (2026-11-05)
+
+- PROPUESTA 0.2.1, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `GET /store-settings/payments`, `PUT /store-settings/payments/wompi`, `POST /store-settings/payments/mercadopago/connect-sessions`, `POST /store-settings/payments/{provider}/verify`, `DELETE /store-settings/payments/{provider}` y `PUT /store-settings/payments/manual`. Desarrolla la fila 14 de la tabla de decisiones.
+- **Secretos de solo escritura:** las llaves de Wompi (pública, privada, secreto de eventos y secreto de integridad) se reciben una vez por HTTPS, se validan contra Wompi antes de guardarse y se cifran por campo por tenant. Ninguna respuesta las devuelve: solo `keyHint` (últimos 4 de la llave pública), `mode` (`test` o `live`, deducido del prefijo de la llave pública) y `lastVerifiedAt`. Llaves rechazadas: 422 `invalid_credentials` con `details.fields`. Los registros y la auditoría nunca incluyen el cuerpo de estas peticiones.
+- **Mercado Pago por OAuth:** el servidor crea la sesión con `state`, guarda los tokens cifrados (con renovación) y devuelve a `/store-settings?tab=payments&connected=mercadopago` o `&error={code}`.
+- **Permisos:** conectar, verificar y desconectar una pasarela es solo `owner`; los métodos manuales los edita `owner` o `admin`; `viewer` solo lee. Cada cambio queda en el registro de auditoría con persona y hora, sin valores.
+- **Requisito de publicación `payment_method`:** se cumple con una pasarela en estado `connected` o con un método manual activo (transferencia con banco, cuenta y titular, o contra entrega). Una pasarela en `invalid_credentials` no cuenta. Desconectar o desactivar el único método de una tienda publicada la devuelve a borrador.
+- **Webhook:** `/webhooks/pagos/:tenantId` con firma validada con el secreto de eventos del tenant; el front muestra esa dirección para pegarla en el panel de la pasarela. El pedido pasa a pagado solo por este webhook, nunca por el retorno del navegador.
+- **Verificación periódica (PROPUESTA ajustable):** un trabajo diario en la cola `jobs` revisa las pasarelas conectadas y marca `invalid_credentials` si la pasarela las rechaza.
+- Pendiente de backend (ya con propuesta): implementar los endpoints, el cifrado por campo, la verificación diaria y el adaptador de Mercado Pago; confirmar con negocio qué métodos del catálogo (PSE, billeteras, efectivo en corresponsal) se exponen por cada pasarela.
+
+## Webhook propio de integraciones (2026-11-05)
+
+- PROPUESTA 0.2.2, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `POST /integrations/custom-webhook` (crea; consume el cupo `connectors` y exige la función `connectors.custom_webhook`) y `PUT /integrations/{id}/custom-webhook` (cambia dirección o rota el secreto). `Integration.endpointUrl` devuelve la dirección (no es secreto) y solo se rellena para `custom_webhook`. `POST /integrations/connect-sessions` deja de aceptar `custom_webhook` en la práctica (422): ese proveedor no usa OAuth.
+- **Secreto de solo escritura:** el negocio define un secreto de 16 a 128 caracteres; el servidor lo cifra por campo y nunca lo devuelve. Cada envío se firma con HMAC-SHA256 y viaja en `X-SalePilot-Signature`. Al rotarlo, el anterior deja de usarse de inmediato. Los registros y la auditoría nunca incluyen el cuerpo de estas peticiones.
+- **Protección SSRF (obligatoria):** solo `https`, máximo 2048 caracteres y dirección pública. Se rechaza `localhost`, loopback, redes privadas, enlace local, `.local`/`.internal` y cualquier nombre que resuelva a ellas (422 `invalid_webhook_url`). La resolución se vuelve a validar en cada envío, sin seguir redirecciones a destinos no públicos, con tiempo de espera corto y sin reenviar el cuerpo a otro host.
+- **Reintentos y salud (PROPUESTA ajustable):** reintentos con espera creciente en la cola `jobs`; tras fallos sostenidos la integración pasa a `sync_error` con `lastErrorCode` `provider_unavailable`. `invalid_credentials` se reserva para respuestas 401/403 del servidor del negocio.
+- **Permisos:** crear y editar es `owner` o `admin`; los demás roles solo ven la tarjeta. Cada cambio queda en la auditoría con persona y hora, sin valores.
+- **Canales y OAuth:** la app de Meta y las apps de Shopify y WooCommerce son de SalePilot (fila 16 de la tabla). Ningún negocio crea apps ni pega tokens de canales.
+- Pendiente de backend (ya con propuesta): implementar los endpoints, la firma, la validación SSRF y los reintentos; confirmar con negocio en qué planes se incluye `connectors.custom_webhook`.
+- **RUT opcional (aprobado 2026-11-05):** `PUT /store-settings` ya no responde 422 por falta de `rutFileName`/`rutFileUrl` y el requisito `legal_data` no lo exige; el panel solo recuerda subirlo. Pendiente con negocio: si vuelve como requisito para activar pagos o facturación.

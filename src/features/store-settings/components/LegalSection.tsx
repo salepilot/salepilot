@@ -1,11 +1,17 @@
 import React from 'react';
+import { useWatch } from 'react-hook-form';
 import { Button, ErrorState, FormField, Icon, Input, Select, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID, SETTINGS_SECTION_IDS, TAX_REGIME_OPTIONS } from '../api/storeSettings.constants';
+import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID, TAX_REGIME_OPTIONS } from '../api/storeSettings.constants';
+import { useSingleOpen } from '../hooks/useSingleOpen';
 import type { StoreSettingsFormState } from '../hooks/useStoreSettingsForm';
 import { todayIso } from '../model/storeSettingsForm';
+import { SettingsDisclosure } from './SettingsDisclosure';
 import { StoreTextField } from './StoreTextField';
+
+type LegalRow = 'seller' | 'tax' | 'review' | 'assistant';
+const SELLER_FIELDS = ['companyName', 'nit', 'address', 'phone', 'supportEmail'] as const;
 
 interface LegalSectionProps {
   form: StoreSettingsFormState['form'];
@@ -18,6 +24,16 @@ interface LegalSectionProps {
 export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputRef, canEdit }) => {
   const { t } = useTranslation();
   const { errors } = form.formState;
+  const values = useWatch({ control: form.control });
+  const sellerMissing = SELLER_FIELDS.filter((field) => !(values[field] ?? '').trim()).length;
+  const sellerHasErrors = SELLER_FIELDS.some((field) => errors[field]);
+  const taxHasErrors = Boolean(errors.taxRegime);
+  const reviewHasErrors = Boolean(errors.legalReviewedDate);
+  // Arranca abierta la primera fila con algo por completar; si todo está completo, todas cerradas.
+  const firstPending: LegalRow | null = sellerMissing > 0 ? 'seller' : !values.rutFileName ? 'tax' : !values.legalReviewedDate ? 'review' : null;
+  const { openId, toggle } = useSingleOpen<LegalRow>(firstPending);
+  const errorLabel = t('storeSettings.form.sectionHasErrors');
+  const missingSummary = (missing: number) => (missing === 0 ? t('storeSettings.form.summaryComplete') : t('storeSettings.form.summaryMissing', { count: missing }));
 
   const handleRutChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -28,14 +44,17 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
   };
 
   return (
-    <div className="space-y-8">
-      <section aria-labelledby={SETTINGS_SECTION_IDS.legal} className="space-y-4">
-        <div>
-          <h2 id={SETTINGS_SECTION_IDS.legal} className="text-base font-bold text-[var(--color-text)]">
-            {t('storeSettings.form.legalSection')}
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.legalNotice')}</p>
-        </div>
+    <div className="space-y-0">
+      <SettingsDisclosure
+        headingLevel={2}
+        title={t('storeSettings.form.legalSection')}
+        summary={missingSummary(sellerMissing)}
+        isOpen={openId === 'seller' || sellerHasErrors}
+        onToggle={() => toggle('seller')}
+        hasErrors={sellerHasErrors}
+        errorLabel={errorLabel}
+      >
+        <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.legalNotice')}</p>
         <div className={RESPONSIVE_GRID.form}>
           <StoreTextField form={form} name="companyName" label="storeSettings.form.companyName" />
           <StoreTextField form={form} name="nit" label="storeSettings.form.nit" placeholder="storeSettings.form.nitPlaceholder" />
@@ -43,16 +62,18 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
           <StoreTextField form={form} name="phone" label="storeSettings.form.phone" />
           <StoreTextField form={form} name="supportEmail" label="storeSettings.form.supportEmail" />
         </div>
-      </section>
+      </SettingsDisclosure>
 
-      <section aria-labelledby="settings-tax" className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs">
-        <div className="space-y-1">
-          <h2 id="settings-tax" className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
-            <Icon size={20} name="FileText" className="w-5 h-5 text-[var(--color-primary)] shrink-0" />
-            {t('storeSettings.form.taxSection')}
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.taxNotice')}</p>
-        </div>
+      <SettingsDisclosure
+        headingLevel={2}
+        title={t('storeSettings.form.taxSection')}
+        summary={<span className="truncate">{values.rutFileName ? values.rutFileName : t('storeSettings.form.summaryNoRut')}</span>}
+        isOpen={openId === 'tax' || taxHasErrors}
+        onToggle={() => toggle('tax')}
+        hasErrors={taxHasErrors}
+        errorLabel={errorLabel}
+      >
+        <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.taxNotice')}</p>
 
         <div className="space-y-4">
           <FormField label={t('storeSettings.form.taxRegimeLabel')} error={errors.taxRegime?.message}>
@@ -124,11 +145,6 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
             <p role="status" className="text-xs text-[var(--color-text-muted)]">
               {rut.isUploading ? t('storeSettings.form.rutUploading') : rut.status}
             </p>
-            {errors.rutFileName?.message && !rut.fileName && (
-              <p role="alert" className="text-xs font-medium text-[var(--color-danger-text)]">
-                {errors.rutFileName.message}
-              </p>
-            )}
             {rut.invalid && (
               <p role="alert" className="text-xs font-medium text-[var(--color-danger-text)]">
                 {rut.invalid}
@@ -143,12 +159,17 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
             )}
           </div>
         </div>
-      </section>
+      </SettingsDisclosure>
 
-      <section aria-labelledby={SETTINGS_SECTION_IDS.review} className="space-y-4">
-        <h2 id={SETTINGS_SECTION_IDS.review} className="text-base font-bold text-[var(--color-text)]">
-          {t('storeSettings.form.reviewSection')}
-        </h2>
+      <SettingsDisclosure
+        headingLevel={2}
+        title={t('storeSettings.form.reviewSection')}
+        summary={values.legalReviewedDate ? values.legalReviewedDate : t('storeSettings.form.summaryNoDate')}
+        isOpen={openId === 'review' || reviewHasErrors}
+        onToggle={() => toggle('review')}
+        hasErrors={reviewHasErrors}
+        errorLabel={errorLabel}
+      >
         <div className="max-w-xs">
           <FormField
             label={t('storeSettings.form.reviewDate')}
@@ -158,12 +179,21 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
             <Input id="legalReviewedDate" type="date" max={todayIso()} {...form.register('legalReviewedDate')} />
           </FormField>
         </div>
+      </SettingsDisclosure>
+
+      <SettingsDisclosure
+        headingLevel={2}
+        title={t('storeSettings.form.assistantSection')}
+        summary={values.assistantEnabled ? t('storeSettings.form.summaryOn') : t('storeSettings.form.summaryOff')}
+        isOpen={openId === 'assistant'}
+        onToggle={() => toggle('assistant')}
+      >
         <Switch
           label={t('storeSettings.form.assistant')}
           description={t('storeSettings.form.assistantHint')}
           {...form.register('assistantEnabled')}
         />
-      </section>
+      </SettingsDisclosure>
     </div>
   );
 };

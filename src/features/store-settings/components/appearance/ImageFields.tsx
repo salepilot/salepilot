@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Button, FormField, Icon, IconButton, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { IMAGE_ACCEPTED_TYPES, STORE_TEMPLATES, type StoreImageKind, type StoreSectionKey } from '@/shared/storefront-theme';
+import type { StoreMediaAsset } from '../../api/useAppearanceImage';
 import type { AppearanceImagesState } from '../../hooks/useAppearanceImages';
-import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
+import { useAppearanceValue, validateAppearanceFields, type SettingsForm } from '../../hooks/useAppearanceValue';
+import { MediaLibraryDialog } from './MediaLibraryDialog';
 
 const ACCEPT = IMAGE_ACCEPTED_TYPES.join(',');
 const FOCAL_STEPS = 100;
@@ -16,29 +18,49 @@ const THUMBNAIL = 'h-16 w-24 shrink-0 rounded-lg border border-[var(--color-bord
 interface ImageFieldsProps {
   form: SettingsForm;
   images: AppearanceImagesState;
+  /** Imágenes que se editan aquí; por defecto todas las que admite la plantilla. */
+  only?: readonly StoreImageKind[];
 }
 
 /** Logo, portada e imagen de la historia (según lo que admite la plantilla). Cada una exige texto alternativo. */
-export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images }) => {
+export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = IMAGE_KINDS }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const inputs = useRef<Partial<Record<StoreImageKind, HTMLInputElement | null>>>({});
+  const [libraryKind, setLibraryKind] = useState<StoreImageKind | null>(null);
   const sectionKeys = STORE_TEMPLATES[appearance.templateId].sections.map((section) => section.key);
-  const kinds = IMAGE_KINDS.filter((kind) => IMAGE_KIND_SECTION[kind] === null || sectionKeys.includes(IMAGE_KIND_SECTION[kind]));
+  const kinds = only.filter((kind) => IMAGE_KIND_SECTION[kind] === null || sectionKeys.includes(IMAGE_KIND_SECTION[kind]));
 
   const setImage = (kind: StoreImageKind, patch: Partial<NonNullable<(typeof appearance)[StoreImageKind]>>) => {
     const current = appearance[kind];
     if (current) update({ ...appearance, [kind]: { ...current, ...patch } });
   };
 
+  const chooseFromLibrary = (asset: StoreMediaAsset, focalX: number, focalY: number) => {
+    if (libraryKind === null) return;
+    const kind = libraryKind;
+    const previous = appearance[kind];
+    // Si había un archivo local esperando, se descarta: la biblioteca manda.
+    images.remove(kind);
+    form.setValue(
+      `appearance.${kind}`,
+      {
+        url: asset.url,
+        alt: previous?.alt ?? '',
+        width: asset.width,
+        height: asset.height,
+        focalX,
+        focalY,
+      },
+      { shouldDirty: true },
+    );
+    void validateAppearanceFields(form);
+    setLibraryKind(null);
+  };
+
   return (
-    <section aria-labelledby="appearance-images" className="space-y-4">
-      <div>
-        <h3 id="appearance-images" className="text-base font-bold text-[var(--color-text)]">
-          {t('storeSettings.appearanceImages.title')}
-        </h3>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceImages.hint')}</p>
-      </div>
+    <section aria-label={t('storeSettings.appearanceImages.title')} className="space-y-4">
+      <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.appearanceImages.hint')}</p>
 
       {kinds.map((kind) => {
         const image = appearance[kind];
@@ -73,8 +95,8 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images }) => {
                   {t('storeSettings.appearanceImages.none')}
                 </span>
               )}
-              <Button type="button" size="sm" variant="outline" onClick={() => inputs.current[kind]?.click()}>
-                <Icon name="Upload" size={14} />
+              <Button type="button" size="sm" variant="outline" onClick={() => setLibraryKind(kind)}>
+                <Icon name="Images" size={14} />
                 <span>{image ? t('storeSettings.appearanceImages.replace') : t('storeSettings.appearanceImages.choose')}</span>
               </Button>
               {image && (
@@ -113,6 +135,20 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images }) => {
           </fieldset>
         );
       })}
+
+      {libraryKind !== null && (
+        <MediaLibraryDialog
+          isOpen
+          kind={libraryKind}
+          onClose={() => setLibraryKind(null)}
+          onSelect={chooseFromLibrary}
+          onUpload={() => {
+            const kind = libraryKind;
+            setLibraryKind(null);
+            inputs.current[kind]?.click();
+          }}
+        />
+      )}
     </section>
   );
 };

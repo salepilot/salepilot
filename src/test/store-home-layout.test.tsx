@@ -124,6 +124,18 @@ describe('Variantes de componentes', () => {
     expect(screen.getByRole('button', { name: /Gorras/ })).toHaveTextContent('5 productos');
   });
 
+  it('CategoryCard tile usa la imagen de la categoría y su texto alternativo', () => {
+    render(
+      <CategoryCard
+        name="Gorras"
+        count={5}
+        image={{ url: 'https://cdn.ejemplo.co/gorras.webp', altText: 'Gorras de colores' }}
+        onClick={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Gorras de colores' })).toHaveAttribute('src', 'https://cdn.ejemplo.co/gorras.webp');
+  });
+
   it('StoreLogo muestra la imagen del negocio y, sin ella, su nombre', () => {
     const image = { url: 'https://cdn.ejemplo.co/logo.png', alt: 'Logo de muestra', width: 200, height: 60, focalX: 0.5, focalY: 0.5 };
     const { rerender } = render(<StoreLogo businessName="Tienda" fallbackLabel="Mi tienda" image={image} />);

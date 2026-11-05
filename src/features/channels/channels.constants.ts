@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { goToThisApp } from '@/shared/navigation';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 export const CHANNEL_TYPES = {
@@ -88,19 +87,21 @@ export const INTEGRATION_OPTIONS = [
   { id: INTEGRATION_PROVIDERS.customWebhook, label: 'settings.integrationCard.providerWebhook', color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
 ] as const;
 
-/**
- * Sale hacia la dirección de autorización que entregó el servidor. Solo se acepta https o una ruta
- * de esta misma aplicación; cualquier otra cosa (javascript:, data:, http de otro sitio) se rechaza.
- */
-export const redirectToProvider = (url: string): void => {
-  const target = new URL(url, window.location.origin);
-  const isSameOrigin = target.origin === window.location.origin;
-  if (target.protocol !== 'https:' && !isSameOrigin) {
-    throw new Error(EMPTY_CONNECT_ERROR);
-  }
-  if (isSameOrigin) {
-    goToThisApp(`${target.pathname}${target.search}`);
-    return;
-  }
-  window.location.assign(target.toString());
-};
+/** Sale hacia la dirección de autorización del servidor (solo https o esta misma app). Vive en shared/navigation. */
+export { redirectToProvider } from '@/shared/navigation';
+
+/** Webhook propio: límites del contrato (api/openapi.yaml: CustomWebhookUpdate). */
+export const WEBHOOK_URL_MAX = 2048;
+export const WEBHOOK_SECRET_MIN = 16;
+export const WEBHOOK_SECRET_MAX = 128;
+export const INVALID_WEBHOOK_URL_CODE = 'invalid_webhook_url';
+/** Encabezado con el que SalePilot firma cada envío (HMAC-SHA256 con el secreto del negocio). */
+export const WEBHOOK_SIGNATURE_HEADER = 'X-SalePilot-Signature';
+
+/** Mensaje de error del formulario del webhook propio según el código del servidor. */
+export const WEBHOOK_ERROR_MESSAGES = {
+  default: 'settings.webhook.errorMessage',
+  [INVALID_WEBHOOK_URL_CODE]: 'settings.webhook.errUrlRejected',
+  [PLAN_LIMIT_CODE]: 'settings.webhook.errPlan',
+  [FEATURE_NOT_IN_PLAN_CODE]: 'settings.webhook.errPlan',
+} as const satisfies Record<string, TranslationKey>;

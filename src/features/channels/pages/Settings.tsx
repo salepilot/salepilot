@@ -21,6 +21,7 @@ import {
   useDeleteChannel,
 } from '../api/useChannels';
 import { ChannelCard } from '../components/ChannelCard';
+import { EditWebhookDialog } from '../components/EditWebhookDialog';
 import { IntegrationCard } from '../components/IntegrationCard';
 import type { ChannelViewModel } from '../api/mappers';
 import {
@@ -47,6 +48,7 @@ export const Settings: React.FC = () => {
   const integrationsDensity = useGridDensity('integrations');
 
   const [isPlanGateOpen, setIsPlanGateOpen] = useState(false);
+  const [editingWebhookId, setEditingWebhookId] = useState<string | null>(null);
   const returnToastShown = useRef(false);
 
   const tabParam = searchParams.get(CHANNEL_TAB_PARAM);
@@ -316,6 +318,7 @@ export const Settings: React.FC = () => {
                   isSyncing={syncMutation.isPending && syncMutation.variables === integration.id}
                   readOnly={isReadOnly}
                   offline={!isOnline}
+                  onEditWebhook={setEditingWebhookId}
                 />
               ))}
             </div>
@@ -354,6 +357,11 @@ export const Settings: React.FC = () => {
       )}
 
       <Tabs items={tabsItems} activeTabId={activeTab} onChange={selectTab} />
+
+      <EditWebhookDialog
+        integration={integrations.find((integration) => integration.id === editingWebhookId) ?? null}
+        onClose={() => setEditingWebhookId(null)}
+      />
 
       <PlanGateModal
         isOpen={isPlanGateOpen}

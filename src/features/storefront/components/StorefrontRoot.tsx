@@ -3,27 +3,32 @@ import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/na
 import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
-import { firstParagraph } from '@/shared/commerce/policies';
+import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
-import { useMatch, useNavigate, Outlet } from 'react-router-dom';
+import { matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
+import { StoreCheckoutHeader } from './StoreCheckoutHeader';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useStoreAppearance } from '@/shared/storefront-theme';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 
 interface StorefrontRootProps {
   children?: React.ReactNode;
-  /** Entrada del asistente: la aporta la capa de aplicación (las features no se importan entre sí). */
+  /** Entrada del asistente en la cabecera: la aporta la capa de aplicación. */
+  assistantHeaderSlot?: React.ReactNode;
+  /** Panel del asistente: la aporta la capa de aplicación. */
   assistantSlot?: React.ReactNode;
 }
 
-export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
+export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantHeaderSlot, assistantSlot }) => {
   const { t } = useTranslation();
   const { data: config, error: configError } = useStoreConfig();
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isCheckout = Boolean(matchPath(`/${STORE_ROUTE.checkout}`, location.pathname));
   useHistoryScrollRestoration();
   // Color, tipografía y radio de la apariencia publicada: se fijan solo en el raíz de la tienda.
   const appearance = useStoreAppearanceConfig();
@@ -40,7 +45,9 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   }
 
   return (
-    <div ref={rootRef} className="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
+    // `force-light-theme` vuelve a declarar los alias (--color-primary…) en este mismo elemento: así toman el color
+    // de la apariencia y la tienda, que no tiene modo oscuro, nunca hereda el tema del sistema.
+    <div ref={rootRef} className="force-light-theme min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--primary-color)] focus:text-[var(--primary-color-contrast)] focus:rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
@@ -48,27 +55,37 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
           {t('storefront.header.skipToContent')}
         </a>
 
-        <StoreHeader
-          businessName={config?.businessName}
-          logoFallbackLabel={t('storefront.header.title')}
-          logo={appearance.logo}
-          cartCount={totalCartItems}
-          categories={categories}
-          {...(activeCategory ? { activeCategory } : {})}
-          {...(config?.policies?.shipping ? { shippingNotice: firstParagraph(config.policies.shipping) } : {})}
-          shippingRegionLabel={t('storefront.header.shippingRegion')}
-          onHome={() => navigate(storePath.home())}
-          onOpenSearch={() => navigate(storePath.search())}
-          onSearch={(q) => navigate(storePath.search(q))}
-          onCart={() => navigate(storePath.cart())}
-          onSelectCategory={(slug) => {
-            if (!slug) {
-              navigate(storePath.home());
-            } else {
-              navigate(storePath.category(slug));
-            }
-          }}
-        />
+        {isCheckout ? (
+          <StoreCheckoutHeader
+            businessName={config?.businessName}
+            logo={appearance.logo}
+            logoFallbackLabel={t('storefront.header.title')}
+          />
+        ) : (
+          <StoreHeader
+            businessName={config?.businessName}
+            logoFallbackLabel={t('storefront.header.title')}
+            logo={appearance.logo}
+            cartCount={totalCartItems}
+            categories={categories}
+            {...(activeCategory ? { activeCategory } : {})}
+            {...(config?.policies?.shipping ? { shippingNotice: firstParagraph(config.policies.shipping) } : {})}
+            shippingPolicyHref={policyPath('shipping')}
+            shippingRegionLabel={t('storefront.header.shippingRegion')}
+            {...(assistantHeaderSlot ? { assistantSlot: assistantHeaderSlot } : {})}
+            onHome={() => navigate(storePath.home())}
+            onOpenSearch={() => navigate(storePath.search())}
+            onSearch={(q) => navigate(storePath.search(q))}
+            onCart={() => navigate(storePath.cart())}
+            onSelectCategory={(slug) => {
+              if (!slug) {
+                navigate(storePath.home());
+              } else {
+                navigate(storePath.category(slug));
+              }
+            }}
+          />
+        )}
 
         {/* Main Content */}
         <main
@@ -79,8 +96,8 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
           {children || <Outlet />}
         </main>
 
-        {/* Assistant Secondary Entry Slot */}
-        {assistantSlot}
+        {/* Asistente: no se muestra dentro del checkout para no sacar a la persona del pago. */}
+        {!isCheckout && assistantSlot}
         
         {/* Footer */}
         <StoreFooter />

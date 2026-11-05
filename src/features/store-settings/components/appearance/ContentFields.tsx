@@ -7,38 +7,37 @@ import { toNullableText } from '../../model/appearanceForm';
 
 const STORY_ROWS = 4;
 
-/** Textos que escribe el negocio. Solo se piden los de las secciones que la plantilla elegida admite. */
-export const ContentFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
+export type ContentSection = 'hero' | 'story' | 'how_it_works';
+
+/** Textos de UNA sección del inicio; se muestran dentro de su fila en «Secciones del inicio». */
+export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSection }> = ({ form, section }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const { content } = appearance;
-  const has = (key: StoreSectionKey) => STORE_TEMPLATES[appearance.templateId].sections.some((section) => section.key === key);
+  const has = (key: StoreSectionKey) => section === key && STORE_TEMPLATES[appearance.templateId].sections.some((candidate) => candidate.key === key);
   const setContent = (patch: Partial<typeof content>) => update({ ...appearance, content: { ...content, ...patch } });
   const setStep = (index: number, patch: Partial<(typeof content.steps)[number]>) =>
     setContent({ steps: content.steps.map((step, position) => (position === index ? { ...step, ...patch } : step)) });
 
   return (
-    <section aria-labelledby="appearance-content" className="space-y-4">
-      <div>
-        <h3 id="appearance-content" className="text-base font-bold text-[var(--color-text)]">
-          {t('storeSettings.appearanceContent.title')}
-        </h3>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceContent.hint')}</p>
-      </div>
-
-      <FormField label={t('storeSettings.appearanceContent.heroTitle')} hint={t('storeSettings.appearanceContent.heroTitleHint')}>
-        <Input value={content.heroTitle ?? ''} maxLength={CONTENT_LIMITS.heroTitle} onChange={(event) => setContent({ heroTitle: toNullableText(event.target.value) })} />
-      </FormField>
-      <FormField label={t('storeSettings.appearanceContent.heroSubtitle')}>
-        <Input value={content.heroSubtitle ?? ''} maxLength={CONTENT_LIMITS.heroSubtitle} onChange={(event) => setContent({ heroSubtitle: toNullableText(event.target.value) })} />
-      </FormField>
+    <div className="space-y-4">
+      {has('hero') && (
+        <>
+          <FormField label={t('storeSettings.appearanceContent.heroTitle')} hint={t('storeSettings.appearanceContent.heroTitleHint')}>
+            <Input value={content.heroTitle ?? ''} maxLength={CONTENT_LIMITS.heroTitle} onChange={(event) => setContent({ heroTitle: toNullableText(event.target.value) })} />
+          </FormField>
+          <FormField label={t('storeSettings.appearanceContent.heroSubtitle')}>
+            <Input value={content.heroSubtitle ?? ''} maxLength={CONTENT_LIMITS.heroSubtitle} onChange={(event) => setContent({ heroSubtitle: toNullableText(event.target.value) })} />
+          </FormField>
+        </>
+      )}
 
       {has('story') && (
         <>
           <FormField label={t('storeSettings.appearanceContent.storyTitle')}>
             <Input value={content.storyTitle ?? ''} maxLength={CONTENT_LIMITS.storyTitle} onChange={(event) => setContent({ storyTitle: toNullableText(event.target.value) })} />
           </FormField>
-          <FormField label={t('storeSettings.appearanceContent.storyBody')} hint={t('storeSettings.appearanceSections.emptyHint')}>
+          <FormField label={t('storeSettings.appearanceContent.storyBody')} hint={t('storeSettings.appearanceContent.emptyHint')}>
             <Textarea rows={STORY_ROWS} value={content.storyBody ?? ''} maxLength={CONTENT_LIMITS.storyBody} onChange={(event) => setContent({ storyBody: toNullableText(event.target.value) })} />
           </FormField>
         </>
@@ -77,6 +76,6 @@ export const ContentFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
           )}
         </fieldset>
       )}
-    </section>
+    </div>
   );
 };

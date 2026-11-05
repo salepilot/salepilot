@@ -5,9 +5,9 @@ export const CATEGORY_NAV_CLASSES = {
 } as const;
 
 export const CATEGORY_ITEM_BASE_CLASSES = {
-  horizontal: 'whitespace-nowrap pb-2 text-sm font-medium transition-colors border-b-2',
+  horizontal: 'inline-flex whitespace-nowrap border-b-2 pb-2 text-sm font-medium no-underline transition-colors',
   vertical:
-    'flex min-h-11 w-full items-center rounded-lg px-3 py-2.5 text-left text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]',
+    'flex no-underline min-h-11 w-full items-center rounded-lg px-3 py-2.5 text-left text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]',
 } as const;
 
 export const CATEGORY_ITEM_STATE_CLASSES = {

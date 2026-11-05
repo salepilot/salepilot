@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, Select, Skeleton, TextLink } from '@/shared/ui';
+import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, Select, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -21,9 +21,12 @@ import { CHECKOUT_FIELD_NAMES } from '../hooks/checkout.constants';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
 import { CheckoutSummary } from '@/shared/ui/commerce/organisms/CheckoutSummary';
 import { OptionCardGroup, type OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { useMediaQuery } from '@/shared/hooks';
 
 const PAYMENT_KINDS = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
+const MOBILE_SUMMARY_PREFIX = 'checkout-mobile';
+const DESKTOP_SUMMARY_PREFIX = 'checkout-desktop';
 const COLOMBIAN_MOBILE = /^(\+?57)?\s?3\d{9}$/;
 
 type Translate = (key: TranslationKey) => string;
@@ -107,6 +110,7 @@ export const CheckoutPage: React.FC = () => {
   const lastSummaryFocusSubmitRef = useRef(0);
   const h1Ref = useRef<HTMLHeadingElement>(null);
   useRouteFocusAndTitle(`${t('storefront.checkout.title')} | ${config?.businessName || t('storefront.header.title')}`, h1Ref);
+  const isDesktop = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
 
   const schema = useMemo(() => createCheckoutSchema(t), [t]);
   const {
@@ -130,6 +134,8 @@ export const CheckoutPage: React.FC = () => {
     selectedDelivery !== undefined && serverTotal?.deliveryOptionId === selectedDelivery.id
       ? serverTotal.totalCop
       : null;
+  // Mismo criterio que CheckoutSummary: antes de elegir envío se muestra el total del carrito.
+  const summaryTotalCop = serverTotalForSelectedDelivery ?? (selectedDelivery ? null : cart?.totalCop ?? null);
 
   // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
   const { mutate: syncDelivery } = selectDelivery;
@@ -241,6 +247,32 @@ export const CheckoutPage: React.FC = () => {
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className={`${RESPONSIVE_GRID.split} items-start`}>
         <div className="space-y-8 min-w-0 lg:col-span-2">
+          {!isDesktop && (
+          <details className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] [&::-webkit-details-marker]:hidden">
+              <span>{t('storefront.checkout.summaryTitle')}</span>
+              {summaryTotalCop === null ? (
+                <span className="text-xs font-medium text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTotalPending')}</span>
+              ) : (
+                <MoneyText amount={summaryTotalCop} size="sm" className="font-bold" />
+              )}
+            </summary>
+            {cart && (
+              <div className="border-t border-[var(--color-border)]">
+                <CheckoutSummary
+                  idPrefix={MOBILE_SUMMARY_PREFIX}
+                  flat
+                  cart={cart}
+                  shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
+                  totalCop={serverTotalForSelectedDelivery}
+                  deliveryEta={selectedDelivery?.estimatedDays}
+                  withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
+                />
+              </div>
+            )}
+          </details>
+          )}
+
           {errorFields.length > 0 && (
             <div
               ref={errorSummaryRef}
@@ -354,13 +386,16 @@ export const CheckoutPage: React.FC = () => {
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-24">
-          <CheckoutSummary
-            cart={cart}
-            shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
-            totalCop={serverTotalForSelectedDelivery}
-            deliveryEta={selectedDelivery?.estimatedDays}
-            withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
-          />
+          {isDesktop && (
+            <CheckoutSummary
+              idPrefix={DESKTOP_SUMMARY_PREFIX}
+              cart={cart}
+              shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
+              totalCop={serverTotalForSelectedDelivery}
+              deliveryEta={selectedDelivery?.estimatedDays}
+              withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
+            />
+          )}
 
           <div className="space-y-1">
             <Checkbox

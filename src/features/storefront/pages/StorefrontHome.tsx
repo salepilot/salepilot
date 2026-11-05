@@ -9,7 +9,7 @@ import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { firstParagraph } from '@/shared/commerce/policies';
+import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { HOME_LIST_NAME, HOME_SKELETON_HERO } from '../hooks/store.constants';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 import { useNavigate } from 'react-router-dom';
@@ -35,7 +35,7 @@ export const StorefrontHome: React.FC = () => {
     return (
       <div className="space-y-8" role="status" aria-busy="true" aria-label={t('common.loading')}>
         <Skeleton className={`w-full rounded-3xl ${HOME_SKELETON_HERO[appearance.templateId]}`} />
-        <div className={RESPONSIVE_GRID.catalog}>
+        <div className={RESPONSIVE_GRID.storeCatalog}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-64 w-full rounded-xl" />
           ))}
@@ -67,13 +67,28 @@ export const StorefrontHome: React.FC = () => {
   const policies = hasPolicyHighlights ? (
     <section key="policies" className={RESPONSIVE_GRID.plans}>
       {shippingText && (
-        <PolicyHighlight icon={<Icon name="Package" size={24} />} title={t('storefront.home.shippingTitle')} text={shippingText} />
+        <PolicyHighlight
+          icon={<Icon name="Package" size={24} />}
+          title={t('storefront.home.shippingTitle')}
+          text={shippingText}
+          link={{ to: policyPath('shipping'), label: t('storefront.ui.viewPolicy') }}
+        />
       )}
       {returnsText && (
-        <PolicyHighlight icon={<Icon name="RefreshCw" size={24} />} title={t('storefront.home.returnsTitle')} text={returnsText} />
+        <PolicyHighlight
+          icon={<Icon name="RefreshCw" size={24} />}
+          title={t('storefront.home.returnsTitle')}
+          text={returnsText}
+          link={{ to: policyPath('returns'), label: t('storefront.ui.viewPolicy') }}
+        />
       )}
       {warrantyText && (
-        <PolicyHighlight icon={<Icon name="ShieldCheck" size={24} />} title={t('storefront.home.warrantyTitle')} text={warrantyText} />
+        <PolicyHighlight
+          icon={<Icon name="ShieldCheck" size={24} />}
+          title={t('storefront.home.warrantyTitle')}
+          text={warrantyText}
+          link={{ to: policyPath('warranty'), label: t('storefront.ui.viewPolicy') }}
+        />
       )}
     </section>
   ) : null;

@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
-import { StoreSettingsPage } from '@/features/store-settings';
+import { AppearanceEditorPage } from '@/features/store-settings';
 import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
 
@@ -20,6 +20,21 @@ vi.mock('@/features/store-settings/api/useAppearanceImage', () => ({
         height: 800,
       }),
     }),
+  useAppearanceMediaLibrary: () => ({
+    data: [
+      {
+        id: 'media_jugueteria_portada',
+        url: 'https://placehold.co/1600x900/e0e7ff/1e3a8a?text=Portada',
+        fileName: 'portada-jugueteria.webp',
+        width: 1600,
+        height: 900,
+        createdAt: '2026-10-28T14:10:00.000Z',
+      },
+    ],
+    isLoading: false,
+    error: null,
+    refetch: () => undefined,
+  }),
 }));
 
 vi.mock('@/shared/session', () => ({
@@ -29,85 +44,163 @@ vi.mock('@/shared/session', () => ({
   }),
 }));
 
-const renderPage = () => {
+/** El editor se prueba en escritorio: lateral y vista previa a la vez (en móvil la vista previa va en una hoja). */
+const stubDesktop = () => {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(() => false),
+  }));
+};
+
+const renderPage = (entry = '/store-settings/apariencia') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <TestDataRouter initialEntries={['/?tab=appearance']}>
-        <StoreSettingsPage />
+      <TestDataRouter initialEntries={[entry]}>
+        <AppearanceEditorPage />
       </TestDataRouter>
     </QueryClientProvider>,
   );
 };
 
-/** Deja el formulario legal completo para que «Guardar» no salte a otra pestaña. */
-const withValidLegalData = () => {
-  db.storeSettings = {
-    ...db.storeSettings,
-    legalData: { ...db.storeSettings.legalData, rutFileName: 'rut.pdf', rutFileUrl: 'https://cdn.ejemplo.co/rut/rut.pdf' },
-  };
-};
-
 /** Guardar y publicar pasan por el servidor simulado con la pantalla completa montada: jsdom tarda más que el margen por defecto. */
 const SLOW = { timeout: 12000 };
-const save = () => screen.getByRole('button', { name: /guardar cambios/i });
-const pickTemplate = async (name: RegExp) => fireEvent.click(await screen.findByRole('radio', { name }));
+const save = () => screen.getByRole('button', { name: /^guardar$/i });
+const publish = () => screen.getByRole('button', { name: /publicar apariencia/i });
 
-describe('Mi tienda → Apariencia', () => {
+/** Abre una fila plegable de «Diseño» (Plantilla, Colores, Tipografía, Forma y densidad, Logo). */
+const openRow = async (name: RegExp) => {
+  const row = await screen.findByRole('button', { name });
+  if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row);
+};
+const goToContent = async () => fireEvent.click(await screen.findByRole('tab', { name: /contenido/i }));
+/** En «Contenido», despliega los textos e imágenes de una sección. */
+const openSection = async (name: RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
+const pickTemplate = async (name: RegExp) => {
+  await openRow(/^plantilla/i);
+  fireEvent.click(await screen.findByRole('radio', { name }));
+};
+const primaryColor = async () => {
+  await openRow(/^colores/i);
+  return screen.findByLabelText<HTMLInputElement>(/^color principal/i);
+};
+
+describe('Editor de apariencia (/store-settings/apariencia)', () => {
   beforeEach(() => {
     currentRole = 'owner';
-    withValidLegalData();
+    stubDesktop();
     URL.createObjectURL = vi.fn(() => 'blob:vista-previa');
     URL.revokeObjectURL = vi.fn();
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('muestra las tres plantillas, la actual marcada, y una vista previa que no es interactiva y es clara', async () => {
+  it('muestra los grupos Diseño y Contenido, las filas con su valor actual y una vista previa aislada con selector de dispositivo', async () => {
     const { container } = renderPage();
-    expect(await screen.findByRole('heading', { level: 2, name: /apariencia de la tienda/i })).toBeInTheDocument();
+    // El título también existe en el esqueleto de carga: se espera al editor ya montado.
+    expect(await screen.findByRole('tab', { name: /diseño/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /apariencia de la tienda/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /contenido/i })).toBeInTheDocument();
+
+    // Cada fila cerrada ya enseña su valor, sin abrirla.
+    expect(screen.getByRole('button', { name: /^plantilla.*esencial/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /^tipografía.*del sistema/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^logo.*sin logo/i })).toBeInTheDocument();
+
+    await openRow(/^plantilla/i);
     expect(screen.getAllByRole('radio', { name: /^(esencial|vitrina|servicios)/i })).toHaveLength(3);
     expect(screen.getByRole('radio', { name: /^esencial/i })).toBeChecked();
 
-    const preview = container.querySelector('.force-light-theme');
+    const preview = container.querySelector('iframe');
+    expect(preview?.getAttribute('title')).toMatch(/vista previa/i);
     expect(preview).toHaveAttribute('aria-hidden', 'true');
-    expect(preview).toHaveAttribute('inert');
-    expect(preview).toHaveAttribute('data-store-template', 'essential');
+    expect(screen.getByText(/los productos son de ejemplo/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^escritorio$/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^tablet$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^móvil$/i })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(preview?.contentDocument?.querySelector('[data-store-template="essential"]')).not.toBeNull();
+    });
+  });
+
+  it('solo hay una fila de Diseño abierta a la vez', async () => {
+    renderPage();
+    await openRow(/^plantilla/i);
+    expect(screen.getByRole('button', { name: /^plantilla/i })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(await screen.findByRole('button', { name: /^colores/i }));
+    expect(screen.getByRole('button', { name: /^colores/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^plantilla/i })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('el grupo activo viaja en la URL (?panel=) y sobrevive a la recarga', async () => {
+    renderPage('/store-settings/apariencia?panel=content');
+    expect(await screen.findByRole('tab', { name: /contenido/i })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: /secciones del inicio/i })).toBeInTheDocument();
   });
 
   it('cambiar de plantilla se guarda como borrador y la apariencia publicada no se toca hasta publicar', async () => {
     renderPage();
-    await screen.findByRole('radio', { name: /^servicios/i });
-    expect(screen.getByRole('button', { name: /publicar apariencia/i })).toBeDisabled();
+    await screen.findByRole('button', { name: /^plantilla/i });
+    expect(publish()).toBeDisabled();
 
     await pickTemplate(/^servicios/i);
-    expect(await screen.findByText(/guarda los cambios antes de publicar/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /publicar apariencia/i })).toBeDisabled();
+    // Un solo mensaje de estado: la cabecera. «Publicar» deshabilitado se explica con aria-describedby.
+    const status = await screen.findByText(/tus cambios aún no se han guardado/i);
+    expect(publish()).toBeDisabled();
+    expect(publish().getAttribute('aria-describedby')).toBe(status.id);
 
     fireEvent.click(save());
-    await screen.findByText(/cambios guardados/i, undefined, SLOW);
+    expect(await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW)).toBeInTheDocument();
     expect(db.storeSettings.appearance.templateId).toBe('services');
     expect(db.storeSettings.publishedAppearance.templateId).toBe('essential');
-    expect(screen.getByText(/tienes cambios guardados sin publicar/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /publicar apariencia/i }));
+    fireEvent.click(publish());
     expect(await screen.findByText(/apariencia publicada\. tu tienda ya la usa/i, undefined, SLOW)).toBeInTheDocument();
     expect(db.storeSettings.publishedAppearance.templateId).toBe('services');
-    expect(screen.getByText(/esta apariencia ya está publicada/i)).toBeInTheDocument();
+    expect(screen.getByText(/^cambios publicados$/i)).toBeInTheDocument();
+  });
+
+  it('guardar solo envía la apariencia: un dato legal faltante o inválido no bloquea el diseño (PATCH parcial)', async () => {
+    db.storeSettings = {
+      ...db.storeSettings,
+      legalData: { ...db.storeSettings.legalData, companyName: '', rutFileName: '', rutFileUrl: '' },
+    };
+    const versionBefore = db.storeSettings.version;
+    renderPage();
+    await pickTemplate(/^vitrina/i);
+
+    fireEvent.click(save());
+    expect(await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(/no pudimos guardar/i)).not.toBeInTheDocument();
+    expect(db.storeSettings.appearance.templateId).toBe('showcase');
+    expect(db.storeSettings.legalData.companyName).toBe('');
+    expect(db.storeSettings.version).toBe(versionBefore + 1);
   });
 
   it('un color sin contraste muestra el aviso en español y ofrece una variante accesible', async () => {
     renderPage();
-    const primary = await screen.findByLabelText(/^color principal/i);
-    fireEvent.change(primary, { target: { value: '#ffeb3b' } });
+    fireEvent.change(await primaryColor(), { target: { value: '#ffeb3b' } });
 
     expect(await screen.findByText(/no tiene suficiente contraste/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^usar #/i }));
     await waitFor(() => expect(screen.queryByText(/no tiene suficiente contraste/i)).not.toBeInTheDocument());
   });
 
-  it('no deja guardar un color ilegible y lo lleva a corregirlo', async () => {
+  it('no deja guardar un color ilegible, abre la fila con el error y lo lleva a corregirlo', async () => {
     renderPage();
-    fireEvent.change(await screen.findByLabelText(/^color principal/i), { target: { value: '#ffeb3b' } });
+    fireEvent.change(await primaryColor(), { target: { value: '#ffeb3b' } });
+    // Al cerrar la fila, el error la mantiene abierta y la marca.
+    await screen.findByText(/no tiene suficiente contraste/i);
+    fireEvent.click(screen.getByRole('button', { name: /^colores/i }));
+    expect(screen.getByRole('button', { name: /^colores/i })).toHaveAttribute('aria-expanded', 'true');
+
     fireEvent.click(save());
     expect(await screen.findByText(/no tiene suficiente contraste/i)).toBeInTheDocument();
     expect(db.storeSettings.appearance.colors.primary).toBe(DEFAULT_APPEARANCE.colors.primary);
@@ -116,6 +209,7 @@ describe('Mi tienda → Apariencia', () => {
   it('las secciones obligatorias no se apagan y las demás sí', async () => {
     renderPage();
     await pickTemplate(/^servicios/i);
+    await goToContent();
     const contact = await screen.findByRole('switch', { name: /contacto/i });
     expect(contact).toBeChecked();
     expect(contact).toBeDisabled();
@@ -124,11 +218,80 @@ describe('Mi tienda → Apariencia', () => {
     expect(how).toBeEnabled();
     fireEvent.click(how);
     expect(how).not.toBeChecked();
+    // Una sección apagada ya no ofrece editar su contenido.
+    expect(screen.queryByRole('button', { name: /editar el contenido de cómo funciona/i })).not.toBeInTheDocument();
+  });
+
+  it('reordena las secciones del inicio y guarda el orden en el borrador', async () => {
+    const publishedBefore = JSON.stringify(db.storeSettings.publishedAppearance);
+    renderPage();
+    await pickTemplate(/^servicios/i);
+    await goToContent();
+
+    fireEvent.click(await screen.findByRole('button', { name: /mover cómo funciona hacia arriba/i }));
+    expect(await screen.findByText(/ahora está en la posición 2 de/i)).toBeInTheDocument();
+
+    fireEvent.click(save());
+    await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
+    expect(db.storeSettings.appearance.sections.map((section) => section.key)).toEqual([
+      'hero',
+      'how_it_works',
+      'featured',
+      'story',
+      'contact',
+      'policies',
+    ]);
+    expect(JSON.stringify(db.storeSettings.publishedAppearance)).toBe(publishedBefore);
+  });
+
+  it('deshace y rehace los cambios de apariencia sin guardar', async () => {
+    renderPage();
+    const primary = await primaryColor();
+    const initial = primary.value;
+    const next = initial === '#1d4ed8' ? '#0f766e' : '#1d4ed8';
+
+    fireEvent.change(primary, { target: { value: next } });
+    expect(primary).toHaveValue(next);
+
+    fireEvent.click(screen.getByRole('button', { name: /^deshacer/i }));
+    await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(initial));
+
+    fireEvent.click(screen.getByRole('button', { name: /^rehacer/i }));
+    await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(next));
+  });
+
+  it('elige una imagen de la biblioteca (un solo acceso) y ajusta su encuadre', async () => {
+    renderPage();
+    await goToContent();
+    await openSection(/editar el contenido de portada/i);
+    const heroGroup = await screen.findByRole('group', { name: /imagen de portada/i });
+    // Un solo botón de imagen: la biblioteca ofrece además subir una nueva.
+    expect(within(heroGroup).queryByRole('button', { name: /^biblioteca$/i })).not.toBeInTheDocument();
+    fireEvent.click(within(heroGroup).getByRole('button', { name: /elegir imagen/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /subir una imagen nueva/i })).toBeInTheDocument();
+    fireEvent.click(await within(dialog).findByRole('button', { name: /portada-jugueteria\.webp/i }));
+    fireEvent.change(within(dialog).getByLabelText(/encuadre horizontal/i), { target: { value: '25' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /usar esta imagen/i }));
+
+    fireEvent.change(await screen.findByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Fachada de la juguetería' } });
+    fireEvent.click(save());
+    await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
+    expect(db.storeSettings.appearance.hero).toMatchObject({
+      url: 'https://placehold.co/1600x900/e0e7ff/1e3a8a?text=Portada',
+      alt: 'Fachada de la juguetería',
+      width: 1600,
+      height: 900,
+      focalX: 0.25,
+    });
   });
 
   it('los pasos de «Cómo funciona» se escriben, se quitan y piden título y descripción', async () => {
     renderPage();
     await pickTemplate(/^servicios/i);
+    await goToContent();
+    await openSection(/editar el contenido de cómo funciona/i);
     fireEvent.click(await screen.findByRole('button', { name: /añadir paso/i }));
     expect(screen.getByLabelText(/título del paso 1/i)).toBeInTheDocument();
 
@@ -141,6 +304,8 @@ describe('Mi tienda → Apariencia', () => {
 
   it('una imagen exige texto alternativo, se sube al guardar y queda con la URL del servidor', async () => {
     renderPage();
+    await goToContent();
+    await openSection(/editar el contenido de portada/i);
     const input = await screen.findByLabelText(/^imagen de portada$/i);
     fireEvent.change(input, { target: { files: [new File(['x'], 'portada.png', { type: 'image/png' })] } });
     expect(await screen.findByText(/se subirá al guardar/i)).toBeInTheDocument();
@@ -151,7 +316,7 @@ describe('Mi tienda → Apariencia', () => {
 
     fireEvent.change(screen.getByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Vitrina del local' } });
     fireEvent.click(save());
-    await screen.findByText(/cambios guardados/i);
+    await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
     expect(db.storeSettings.appearance.hero).toMatchObject({
       url: 'https://cdn.ejemplo.co/tienda/hero/portada.png',
       alt: 'Vitrina del local',
@@ -162,6 +327,7 @@ describe('Mi tienda → Apariencia', () => {
 
   it('rechaza una imagen de tipo o peso no admitidos', async () => {
     renderPage();
+    await openRow(/^logo/i);
     const input = await screen.findByLabelText(/^logo$/i);
     fireEvent.change(input, { target: { files: [new File(['x'], 'logo.gif', { type: 'image/gif' })] } });
     expect(await screen.findByText(/jpg, png o webp\./i)).toBeInTheDocument();
@@ -174,19 +340,40 @@ describe('Mi tienda → Apariencia', () => {
   it('restablecer la plantilla pide confirmación y devuelve los valores iniciales', async () => {
     renderPage();
     await pickTemplate(/^vitrina/i);
-    fireEvent.change(await screen.findByLabelText(/^color principal/i), { target: { value: '#1d4ed8' } });
+    fireEvent.change(await primaryColor(), { target: { value: '#1d4ed8' } });
 
     fireEvent.click(screen.getByRole('button', { name: /restablecer plantilla/i }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: /^restablecer$/i }));
 
     await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(DEFAULT_APPEARANCE.colors.primary));
+    await openRow(/^plantilla/i);
     expect(screen.getByRole('radio', { name: /^vitrina/i })).toBeChecked();
   });
 
-  it('la pestaña no tiene violaciones de accesibilidad detectables', async () => {
+  it('«Volver a lo publicado» solo se ofrece si hay diferencias y pide confirmación', async () => {
+    renderPage();
+    const back = await screen.findByRole('button', { name: /volver a lo publicado/i });
+    expect(back).toBeDisabled();
+
+    const primary = await primaryColor();
+    const published = db.storeSettings.publishedAppearance.colors.primary;
+    fireEvent.change(primary, { target: { value: published === '#1d4ed8' ? '#0f766e' : '#1d4ed8' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: /volver a lo publicado/i })).toBeEnabled());
+
+    fireEvent.click(screen.getByRole('button', { name: /volver a lo publicado/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/¿volver a la versión publicada\?/i)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /volver a lo publicado/i }));
+
+    await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(published));
+    // Sigue siendo un borrador local: no se envió nada al servidor.
+    expect(db.storeSettings.appearance.colors.primary).toBe(published);
+  });
+
+  it('la pantalla no tiene violaciones de accesibilidad detectables', async () => {
     const { container } = renderPage();
-    await screen.findByRole('heading', { level: 2, name: /apariencia de la tienda/i });
+    await screen.findByRole('tab', { name: /diseño/i });
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });
@@ -194,9 +381,11 @@ describe('Mi tienda → Apariencia', () => {
   it('con un rol de solo lectura nada se puede cambiar, guardar ni publicar', async () => {
     currentRole = 'viewer';
     renderPage();
+    await openRow(/^plantilla/i);
     expect(await screen.findByRole('radio', { name: /^servicios/i })).toBeDisabled();
-    expect(screen.getByLabelText(/^color principal/i)).toBeDisabled();
-    expect(screen.getByRole('button', { name: /publicar apariencia/i })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /guardar cambios/i })).not.toBeInTheDocument();
+    expect(await primaryColor()).toBeDisabled();
+    expect(publish()).toBeDisabled();
+    expect(save()).toBeDisabled();
+    expect(screen.getByText(/puede ver el editor, pero no modificarlo/i)).toBeInTheDocument();
   });
 });

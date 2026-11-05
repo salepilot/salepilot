@@ -29,11 +29,20 @@ export const TAX_REGIME_OPTIONS = [
 ] as const;
 
 /** Pestañas de «Mi tienda»; la activa viaja en la URL (`?tab=`) para sobrevivir a la recarga. */
-export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', appearance: 'appearance' } as const;
+export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', payments: 'payments', appearance: 'appearance' } as const;
 export type StoreTab = (typeof STORE_TABS)[keyof typeof STORE_TABS];
 export const STORE_TAB_PARAM = 'tab';
 /** La apariencia tiene su propio editor a pantalla completa; no es una pestaña de este formulario. */
-export const STORE_TAB_ORDER: readonly StoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies];
+export type VisibleStoreTab = Exclude<StoreTab, 'appearance'>;
+export const STORE_TAB_ORDER: readonly VisibleStoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies, STORE_TABS.payments];
 
 /** Campo del formulario multipart que indica qué imagen de la apariencia se sube (logo, portada o historia). */
 export const APPEARANCE_IMAGE_KIND_FIELD = 'kind';
+
+/** Parámetros con los que el servidor devuelve a «Pagos» tras autorizar la cuenta de Mercado Pago. */
+export const PAYMENT_CONNECTED_PARAM = 'connected';
+export const PAYMENT_ERROR_PARAM = 'error';
+
+/** Datos de la transferencia que son obligatorios cuando está activa. */
+export const BANK_TRANSFER_REQUIRED_FIELDS = ['bankName', 'accountNumber', 'holderName'] as const;
+export const BANK_TRANSFER_GROUP = 'bankTransfer';

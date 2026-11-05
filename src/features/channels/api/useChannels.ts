@@ -174,3 +174,35 @@ export const useDeleteChannel = () => {
     },
   });
 };
+
+export type CustomWebhookUpdateInput = components['schemas']['CustomWebhookUpdate'];
+export type CustomWebhookCreateInput = components['schemas']['CustomWebhookCreate'];
+
+/** El secreto de firma se envía una vez y el servidor lo cifra: la respuesta no lo incluye. */
+export const useCreateCustomWebhook = () => {
+  const queryClient = useQueryClient();
+  return useMutation<IntegrationViewModel, Error, CustomWebhookCreateInput>({
+    mutationFn: async (body) => {
+      const { data } = await apiClient.POST('/integrations/custom-webhook', { body });
+      if (!data) throw new Error(EMPTY_CONNECT_ERROR);
+      return mapIntegrationDtoToViewModel(data);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: channelKeys.integrations() });
+    },
+  });
+};
+
+export const useUpdateCustomWebhook = () => {
+  const queryClient = useQueryClient();
+  return useMutation<IntegrationViewModel, Error, { id: string; body: CustomWebhookUpdateInput }>({
+    mutationFn: async ({ id, body }) => {
+      const { data } = await apiClient.PUT('/integrations/{id}/custom-webhook', { params: { path: { id } }, body });
+      if (!data) throw new Error(EMPTY_CONNECT_ERROR);
+      return mapIntegrationDtoToViewModel(data);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: channelKeys.integrations() });
+    },
+  });
+};

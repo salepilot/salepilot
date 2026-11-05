@@ -63,8 +63,8 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
     <article
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
-      className={`group border border-[var(--color-border)] rounded-2xl p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
-        compact ? 'gap-2' : 'gap-4'
+      className={`group border border-[var(--color-border)] rounded-2xl p-3 sm:p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
+        compact ? 'gap-2' : 'gap-3 sm:gap-4'
       }`}
     >
       <div className="flex flex-col gap-3">
@@ -94,7 +94,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
         {/* Content */}
         <div className="flex flex-col gap-1">
-          <h3 className="font-semibold text-[var(--color-text)] line-clamp-2 text-base">
+          <h3 className="font-semibold text-[var(--color-text)] line-clamp-2 text-sm sm:text-base">
             <Link
               to={productHref}
               className="rounded hover:text-[var(--primary-color)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
@@ -130,7 +130,8 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
             reason={!product.isAvailable ? t('storefront.product.outOfStock') : undefined}
             onClick={handleQuickAdd}
             hideIcon
-            className="px-2 text-sm whitespace-normal leading-tight"
+            compact
+            className="px-2 text-sm leading-tight"
           />
         )}
       </div>

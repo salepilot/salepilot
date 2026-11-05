@@ -7,7 +7,7 @@ import { HowItWorks } from '@/shared/ui/commerce/organisms/HowItWorks';
 import { StoryBlock } from '@/shared/ui/commerce/organisms/StoryBlock';
 import { useTranslation } from '@/shared/i18n';
 import { DS_COMPONENT_TITLES, DS_CATEGORY_NAMES, DS_LAYERS } from '../../../designSystemShowcase.constants';
-import { DS_SAMPLE_HOME_CONTACT } from '../../homeTemplateSamples.constants';
+import { DS_SAMPLE_ACCENT, DS_SAMPLE_HOME_CONTACT } from '../../homeTemplateSamples.constants';
 import { DesignSystemHomeTemplateSamples } from '../../DesignSystemHomeTemplateSamples';
 import { DsBlock, DsGroup, DsSample } from '../../DsBlock';
 
@@ -38,6 +38,11 @@ export const StoreHomeGroup: React.FC = () => {
       <DsBlock title={t('designSystem.store.home.sections')} description={t('designSystem.store.home.sectionsDescription')} layers={[DS_LAYERS.organism]}>
         <DsSample title={t('designSystem.samples.commerce.storyBlock')}>
           <StoryBlock title={t('designSystem.samples.commerce.storyTitle')} body={t('designSystem.samples.commerce.storyBody')} />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.storyBlockAccent')}>
+          <div className="force-light-theme" ref={(node) => node?.style.setProperty('--store-accent', DS_SAMPLE_ACCENT)}>
+            <StoryBlock hasAccent title={t('designSystem.samples.commerce.storyTitle')} body={t('designSystem.samples.commerce.storyBody')} />
+          </div>
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.howItWorks')}>
           <HowItWorks title={t('designSystem.samples.commerce.howTitle')} steps={steps} />

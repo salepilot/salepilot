@@ -11,6 +11,8 @@ interface AddToCartButtonProps {
   className?: string;
   /** Sin icono: para tarjetas angostas donde el texto no cabe junto a él. */
   hideIcon?: boolean;
+  /** Texto corto («Agregar») para tarjetas de dos columnas. */
+  compact?: boolean;
 }
 
 export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
@@ -19,6 +21,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
   onClick,
   className,
   hideIcon = false,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const isLoading = status === 'loading';
@@ -57,7 +60,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
           ) : (
             <>
               {!hideIcon && <Icon name="ShoppingCart" size={20} />}
-              {t('storefront.ui.addToCart')}
+              {t(compact ? 'storefront.ui.addShort' : 'storefront.ui.addToCart')}
             </>
           )}
         </span>

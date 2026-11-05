@@ -37,11 +37,10 @@ const renderHeader = (onSelectCategory = vi.fn()) => {
 };
 
 describe('Estrategia responsive de la tienda', () => {
-  it('define la rejilla de productos de 1 a 5 columnas con los prefijos estándar', () => {
-    expect(PRODUCT_GRID_CLASSES).toBe(RESPONSIVE_GRID.catalog);
-    expect(PRODUCT_GRID_CLASSES).toContain('grid-cols-1');
-    expect(PRODUCT_GRID_CLASSES).toContain('sm:grid-cols-2');
-    expect(PRODUCT_GRID_CLASSES).toContain('md:grid-cols-3');
+  it('define la rejilla de productos de 2 a 5 columnas con los prefijos estándar', () => {
+    expect(PRODUCT_GRID_CLASSES).toBe(RESPONSIVE_GRID.storeCatalog);
+    expect(PRODUCT_GRID_CLASSES).toContain('grid-cols-2');
+    expect(PRODUCT_GRID_CLASSES).toContain('sm:grid-cols-3');
     expect(PRODUCT_GRID_CLASSES).toContain('lg:grid-cols-4');
     expect(PRODUCT_GRID_CLASSES).toContain('2xl:grid-cols-5');
   });
@@ -66,7 +65,7 @@ describe('Estrategia responsive de la tienda', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú de categorías' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Categorías de la tienda' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Juguetes' }));
+    fireEvent.click(within(dialog).getByRole('link', { name: 'Juguetes' }));
 
     expect(onSelectCategory).toHaveBeenCalledWith('juguetes');
     expect(screen.queryByRole('dialog')).toBeNull();

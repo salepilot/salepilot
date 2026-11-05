@@ -2,6 +2,7 @@ import React from 'react';
 import type { StoreAppearance, StoreDensity, StoreSectionKey, StoreTemplateId } from '@/shared/storefront-theme';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
+import { ACCENT_RULE_CLASS } from '../atoms/appearanceImage.constants';
 import { CategoryCard } from '../molecules/CategoryCard';
 import { ContactBlock } from '../organisms/ContactBlock';
 import { HeroBanner, type HeroBannerVariant } from '../organisms/HeroBanner';
@@ -13,6 +14,7 @@ export interface StoreHomeCategory {
   name: string;
   slug: string;
   count: number;
+  image?: { url: string; altText: string } | null;
 }
 
 export interface StoreHomeContact {
@@ -50,7 +52,7 @@ const HERO_VARIANT: Readonly<Record<StoreTemplateId, HeroBannerVariant>> = {
 
 /** Receta de rejilla del bloque de productos: densa en el catálogo, amplia en vitrina y servicios. */
 const FEATURED_GRID: Readonly<Record<StoreTemplateId, string>> = {
-  essential: RESPONSIVE_GRID.catalog,
+  essential: RESPONSIVE_GRID.storeCatalog,
   showcase: RESPONSIVE_GRID.plans,
   services: RESPONSIVE_GRID.plans,
 };
@@ -81,6 +83,8 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   const { templateId, content, sections } = appearance;
   const isServices = templateId === 'services';
   const hasContact = contact !== null;
+  const hasAccent = appearance.colors.accent !== null;
+  const accentRule = hasAccent ? <span aria-hidden="true" className={ACCENT_RULE_CLASS} /> : null;
 
   const renderSection: Readonly<Record<StoreSectionKey, () => React.ReactNode>> = {
     hero: () => (
@@ -105,13 +109,17 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
     categories: () =>
       categories.length === 0 ? null : (
         <section key="categories" className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            {accentRule}
           <h2 className={SECTION_HEADING}>{t('storefront.home.featuredCategories')}</h2>
-          <div className={templateId === 'essential' ? RESPONSIVE_GRID.catalog : CATEGORY_CHIPS}>
+          </div>
+          <div className={templateId === 'essential' ? RESPONSIVE_GRID.storeCategories : CATEGORY_CHIPS}>
             {categories.map((category) => (
               <CategoryCard
                 key={category.id}
                 name={category.name}
                 count={category.count}
+                image={category.image ?? null}
                 variant={templateId === 'essential' ? 'tile' : 'chip'}
                 onClick={() => onCategory(category.slug)}
               />
@@ -122,9 +130,12 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
     featured: () => (
       <section key="featured" className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className={SECTION_HEADING}>
-            {isServices ? t('storefront.home.featuredServices') : t('storefront.home.featuredProducts')}
-          </h2>
+          <div className="flex flex-col gap-3">
+            {accentRule}
+            <h2 className={SECTION_HEADING}>
+              {isServices ? t('storefront.home.featuredServices') : t('storefront.home.featuredProducts')}
+            </h2>
+          </div>
           {featuredActions}
         </div>
         {renderFeatured(FEATURED_GRID[templateId])}
@@ -137,6 +148,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
           title={content.storyTitle ?? t('storefront.home.storyTitle')}
           body={content.storyBody}
           image={appearance.story}
+          hasAccent={hasAccent}
         />
       ) : null,
     how_it_works: () => <HowItWorks key="how_it_works" title={t('storefront.home.howItWorksTitle')} steps={content.steps} />,
@@ -144,7 +156,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
       contact ? (
         <ContactBlock key="contact" id={STORE_CONTACT_ANCHOR} phone={contact.phone} email={contact.email} address={contact.address} />
       ) : null,
-    policies: () => policies,
+    policies: () => (policies ? <React.Fragment key="policies">{policies}</React.Fragment> : null),
   };
 
   // La página siempre tiene un h1 enfocable: si el negocio apagó la portada, queda oculto visualmente.

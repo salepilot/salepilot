@@ -4,7 +4,7 @@ import { mapOrderDtoToViewModel } from '@/features/orders/api/mappers';
 import { mapConversationDtoToViewModel, mapMessageDtoToViewModel } from '@/features/conversations/api/mappers';
 import { mapContactDtoToViewModel } from '@/features/contacts/api/mappers';
 import { mapPlanDtoToViewModel, mapSubscriptionDtoToViewModel } from '@/features/billing/api/mappers';
-import { mapProductSummary } from '@/shared/commerce/mappers';
+import { mapCart, mapProductSummary } from '@/shared/commerce/mappers';
 import { isMoney } from '@/shared/api/money';
 
 describe('DTO to ViewModel Mappers', () => {
@@ -136,5 +136,38 @@ describe('DTO to ViewModel Mappers', () => {
     expect(summary.price.currency).toBe('COP');
     expect(summary.previousPrice?.amount).toBe(70000);
     expect(summary.slug).toBe('camiseta-algodon');
+  });
+
+  it('mapCart conserva la miniatura y el slug de la línea, y cae al producto si faltan', () => {
+    const cart = mapCart({
+      id: 'cart_1',
+      lines: [
+        {
+          itemId: 'item_1',
+          productId: 'prd_1',
+          productName: 'Camiseta',
+          productSlug: 'camiseta',
+          imageUrl: 'https://cdn.ejemplo.co/camiseta.jpg',
+          quantity: 1,
+          unitPriceCop: 50000,
+          totalPriceCop: 50000,
+        },
+        {
+          itemId: 'item_2',
+          productId: 'prd_2',
+          productName: 'Gorra',
+          quantity: 1,
+          unitPriceCop: 30000,
+          totalPriceCop: 30000,
+        },
+      ],
+      subtotalCop: 67227,
+      taxAmountCop: 12773,
+      totalCop: 80000,
+      warnings: [],
+    } as any);
+
+    expect(cart.lines[0]).toMatchObject({ productSlug: 'camiseta', imageUrl: 'https://cdn.ejemplo.co/camiseta.jpg' });
+    expect(cart.lines[1]).toMatchObject({ productSlug: 'prd_2', imageUrl: undefined });
   });
 });

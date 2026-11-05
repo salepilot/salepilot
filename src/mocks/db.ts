@@ -1,5 +1,5 @@
 import type { components } from '@/shared/api';
-import { createStoreSettingsFixture, type StoreSettingsState } from './fixtures/storeSettings';
+import { createStorePaymentsFixture, createStoreSettingsFixture, type StorePaymentsState, type StoreSettingsState } from './fixtures/storeSettings';
 import { createBookingState, type BookingState } from './bookings/state';
 import {
   tenantsFixture,
@@ -20,6 +20,7 @@ import {
   billingUsageFixture,
   botConfigFixture,
   onboardingProgressFixture,
+  storeMediaFixture,
 } from './fixtures';
 
 class MockDatabase {
@@ -50,6 +51,9 @@ class MockDatabase {
     isCompleted: onboardingProgressFixture.isCompleted,
   };
   storeSettings: StoreSettingsState = createStoreSettingsFixture();
+  /** Biblioteca de medios de la tienda (imágenes ya subidas). */
+  storeMedia = [...storeMediaFixture];
+  storePayments: StorePaymentsState = createStorePaymentsFixture();
   /** Agenda y reservas: ajustes, servicios reservables, profesionales, reservas y lista de espera. */
   bookings: BookingState = createBookingState(this.products);
   carts = new Map<string, components['schemas']['Cart']>();
@@ -86,6 +90,8 @@ class MockDatabase {
     this.carts.clear();
     this.checkouts.clear();
     this.storeSettings = createStoreSettingsFixture();
+    this.storeMedia = [...storeMediaFixture];
+    this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);
     this.idempotentOrders.clear();
   }

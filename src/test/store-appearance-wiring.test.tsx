@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { components } from '@/shared/api';
 import { server } from '@/mocks/server';
@@ -109,5 +111,20 @@ describe('La tienda aplica su apariencia publicada', () => {
     publish(DEFAULT_APPEARANCE);
     renderStore();
     expect(await screen.findByRole('heading', { level: 1, name: 'Tienda Moda Demo' })).toBeInTheDocument();
+  });
+
+  it('el raíz de la tienda re-declara los alias de color en su mismo elemento, para que el color del negocio llegue a botones, enlaces y foco', async () => {
+    publish({ ...DEFAULT_APPEARANCE, colors: { primary: '#1d4ed8', accent: null } });
+    const { container } = renderStore();
+    await screen.findByRole('heading', { level: 1 });
+    const root = storeRoot(container);
+    expect(root).toHaveClass('force-light-theme');
+
+    // Sin esa clase, --color-primary se calcularía en :root y no vería el color fijado en el raíz de la tienda.
+    const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8');
+    const block = css.slice(css.indexOf('.force-light-theme {'));
+    const declarations = block.slice(0, block.indexOf('}'));
+    expect(declarations).toContain('--color-primary: var(--primary-color);');
+    expect(declarations).toContain('--color-primary-contrast: var(--primary-color-contrast);');
   });
 });

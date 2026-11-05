@@ -7,6 +7,7 @@ import {
   type ProductSeed,
 } from './jugueteria/catalog';
 import { MOCK_TENANT_ID } from './jugueteria/constants';
+import { pexelsUrl } from './jugueteria/images';
 
 export interface ProductVariant {
   id: string;
@@ -129,7 +130,10 @@ export const createProductsFixture = (copies = 1): ProductFixture[] =>
 export const productsFixture: ProductFixture[] = createProductsFixture();
 
 export const categoriesFixture = CATEGORY_SEEDS.map((category) => ({
-  ...category,
+  id: category.id,
+  name: category.name,
+  slug: category.slug,
+  image: { url: pexelsUrl(category.imagePhoto, 640, 1), altText: category.name },
   productCount: productsFixture.filter((product) => product.categoryId === category.id && product.status === 'active').length,
 }));
 

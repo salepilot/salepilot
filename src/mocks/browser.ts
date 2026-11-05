@@ -3,6 +3,7 @@ import { handlers } from './handlers';
 import { BROWSER_LATENCY_MS, updateDevState } from './devState';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { startScenarioPersistence } from './panel/persistence';
+import { applyStoreSnapshot } from './panel/storeSnapshot';
 import { shouldMountDevPanel } from './panel/mountPolicy';
 import {
   recordRequestEnd,
@@ -47,6 +48,8 @@ export async function startMockWorker(): Promise<ServiceWorkerRegistration | und
       try {
         const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
         startScenarioPersistence(search);
+        // La tienda abre en otro host con su propia base simulada: recibe lo que el panel ya publicó por la URL.
+        applyStoreSnapshot(search);
         attachRequestLog();
         if (shouldMountDevPanel(window.location.hostname, window.location.pathname)) {
           void import('./panel/mount')

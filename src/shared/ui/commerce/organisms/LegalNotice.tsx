@@ -17,23 +17,28 @@ export const LegalNotice: React.FC = () => {
   if (!shipping && !withdrawal) return null;
 
   return (
-    <div className="bg-[var(--color-surface-subtle)] border border-[var(--color-border)] p-4 rounded-xl text-xs text-[var(--color-text)] flex flex-col gap-2">
-      {shipping && (
-        <p>
-          {shipping}{' '}
-          <TextLink to={policyPath('shipping')} underline="always">
-            {t('storefront.footer.shipping')}
-          </TextLink>
-        </p>
-      )}
-      {withdrawal && (
-        <p>
-          {withdrawal}{' '}
-          <TextLink to={policyPath('withdrawal')} underline="always">
-            {t('storefront.footer.withdrawal')}
-          </TextLink>
-        </p>
-      )}
-    </div>
+    <details className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4 text-xs text-[var(--color-text)]">
+      <summary className="cursor-pointer rounded-sm font-semibold text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]">
+        {t('storefront.product.legalSummary')}
+      </summary>
+      <div className="mt-2 flex flex-col gap-2">
+        {shipping && (
+          <p>
+            {shipping}{' '}
+            <TextLink to={policyPath('shipping')} underline="always">
+              {t('storefront.footer.shipping')}
+            </TextLink>
+          </p>
+        )}
+        {withdrawal && (
+          <p>
+            {withdrawal}{' '}
+            <TextLink to={policyPath('withdrawal')} underline="always">
+              {t('storefront.footer.withdrawal')}
+            </TextLink>
+          </p>
+        )}
+      </div>
+    </details>
   );
 };

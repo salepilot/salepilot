@@ -242,15 +242,19 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
   });
 
   it('warns about an expired trial using the server state and links to the plans', async () => {
+    rbac.role = 'owner';
     server.use(
       http.get('/api/v1/billing/subscription', () =>
         HttpResponse.json({ ...db.billingSubscription, status: 'trial_expired', serverTime: new Date().toISOString() }),
       ),
     );
     const Wrapper = makeWrapper();
+    const user = { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' };
     render(
       <Wrapper>
-        <TrialBanner />
+        <EntitlementsProvider user={user} isAuthenticated subscription={{ plan: null, isTrialActive: false, hasFeature: () => true }}>
+          <TrialBanner />
+        </EntitlementsProvider>
       </Wrapper>,
     );
     expect(await screen.findByText(/tu prueba gratuita ha finalizado/i)).toBeInTheDocument();

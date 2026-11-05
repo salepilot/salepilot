@@ -14,6 +14,8 @@ export const NON_FILTER_PARAMS: readonly string[] = [
   STORE_SEARCH_PARAMS.cursor,
   STORE_SEARCH_PARAMS.query,
   STORE_SEARCH_PARAMS.category,
+  // Escenario de desarrollo (`?mock=`); nunca es un filtro de catálogo.
+  'mock',
 ];
 
 export const SORT_VALUES = ['popular', 'newest', 'price_asc', 'price_desc'] as const;

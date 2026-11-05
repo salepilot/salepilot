@@ -2,18 +2,20 @@ import React, { useId } from 'react';
 import type { StoreAppearanceImage } from '@/shared/storefront-theme';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
 import { ProductImage } from '../atoms/ProductImage';
-import { focalObjectPosition } from '../atoms/appearanceImage.constants';
+import { ACCENT_RULE_CLASS, focalObjectPosition } from '../atoms/appearanceImage.constants';
 
 interface StoryBlockProps {
   title: string;
   /** Texto escrito por el negocio; los saltos de línea separan párrafos. */
   body: string;
   image?: StoreAppearanceImage | null;
+  /** Pinta el filete con el color de acento del negocio sobre el título. */
+  hasAccent?: boolean;
   className?: string;
 }
 
 /** Historia de la marca: texto del negocio con una imagen opcional al lado (desde `lg`). */
-export const StoryBlock: React.FC<StoryBlockProps> = ({ title, body, image = null, className = '' }) => {
+export const StoryBlock: React.FC<StoryBlockProps> = ({ title, body, image = null, hasAccent = false, className = '' }) => {
   const headingId = useId();
   const paragraphs = body.split(/\n+/).filter((paragraph) => paragraph.trim() !== '');
 
@@ -29,6 +31,7 @@ export const StoryBlock: React.FC<StoryBlockProps> = ({ title, body, image = nul
         />
       )}
       <div className="flex flex-col gap-3">
+        {hasAccent && <span aria-hidden="true" className={ACCENT_RULE_CLASS} />}
         <h2 id={headingId} className="text-2xl font-bold text-[var(--color-text)]">
           {title}
         </h2>

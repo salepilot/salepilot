@@ -5,12 +5,18 @@ import { STORE_TEMPLATES, type StoreSectionKey } from '@/shared/storefront-theme
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 
 /** Activa, apaga y ordena las secciones del inicio. Las obligatorias no se pueden apagar; las demás sí. */
-export const SectionToggles: React.FC<{ form: SettingsForm; canEdit: boolean }> = ({ form, canEdit }) => {
+export const SectionToggles: React.FC<{
+  form: SettingsForm;
+  canEdit: boolean;
+  /** Textos e imágenes de la sección; si devuelve null la fila no se despliega. */
+  renderDetails?: (key: StoreSectionKey) => React.ReactNode;
+}> = ({ form, canEdit, renderDetails }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const [announcement, setAnnouncement] = useState('');
   const [draggingKey, setDraggingKey] = useState<StoreSectionKey | null>(null);
   const [dragOverKey, setDragOverKey] = useState<StoreSectionKey | null>(null);
+  const [openKey, setOpenKey] = useState<StoreSectionKey | null>(null);
   const template = STORE_TEMPLATES[appearance.templateId];
   const sectionsError = errors?.sections?.message ?? errors?.sections?.root?.message;
 
@@ -55,6 +61,10 @@ export const SectionToggles: React.FC<{ form: SettingsForm; canEdit: boolean }> 
           const name = t(`storeSettings.appearanceSections.${section.key}`);
           const isFirst = index === 0;
           const isLast = index === appearance.sections.length - 1;
+          const isEnabled = definition?.required === true || section.enabled;
+          const details = isEnabled ? renderDetails?.(section.key) : null;
+          const isOpen = details != null && openKey === section.key;
+          const detailsId = `appearance-section-details-${section.key}`;
           return (
             <li
               key={section.key}
@@ -74,10 +84,9 @@ export const SectionToggles: React.FC<{ form: SettingsForm; canEdit: boolean }> 
                 setDraggingKey(null);
                 setDragOverKey(null);
               }}
-              className={`flex items-center gap-1 rounded-lg py-1 ${
-                dragOverKey === section.key ? 'bg-[var(--color-primary-light)]' : ''
-              }`}
+              className={`rounded-lg py-1 ${dragOverKey === section.key ? 'bg-[var(--color-primary-light)]' : ''}`}
             >
+              <div className="flex items-center gap-1">
               <span
                 draggable={canEdit}
                 aria-hidden="true"
@@ -121,7 +130,24 @@ export const SectionToggles: React.FC<{ form: SettingsForm; canEdit: boolean }> 
                   onClick={() => move(section.key, 1)}
                   icon={<Icon name="ChevronDown" size={16} />}
                 />
+                {details != null && (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('storeSettings.appearanceSections.edit', { name })}
+                    aria-expanded={isOpen}
+                    aria-controls={detailsId}
+                    onClick={() => setOpenKey(isOpen ? null : section.key)}
+                    icon={<Icon name={isOpen ? 'ChevronUp' : 'Pencil'} size={16} />}
+                  />
+                )}
               </div>
+              </div>
+              {isOpen && (
+                <div id={detailsId} className="space-y-4 px-2 pb-3 pt-2">
+                  {details}
+                </div>
+              )}
             </li>
           );
         })}

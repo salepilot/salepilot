@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { SHEET_POSITION } from './overlay.styles';
 
@@ -29,6 +29,7 @@ export const Sheet: React.FC<SheetProps> = ({
 }) => {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -65,7 +66,7 @@ export const Sheet: React.FC<SheetProps> = ({
       ref={dialogRef}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
-      aria-label={ariaLabel}
+      {...(ariaLabel ? { 'aria-label': ariaLabel } : title ? { 'aria-labelledby': titleId } : {})}
       className={`p-0 max-h-none bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl backdrop:bg-black/50 overflow-hidden inset-0 ${positionStyles}`}
     >
       <div
@@ -75,7 +76,7 @@ export const Sheet: React.FC<SheetProps> = ({
           <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto my-2.5 shrink-0" />
         )}
         <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--color-border-subtle)] shrink-0">
-          <div className="text-base font-semibold text-[var(--color-text)]">
+          <div id={title ? titleId : undefined} className="text-base font-semibold text-[var(--color-text)]">
             {title}
           </div>
           <IconButton

@@ -83,7 +83,8 @@ export const mapCart = (dto: components['schemas']['Cart']): Cart => ({
     id: line.itemId,
     productId: line.productId,
     productName: line.productName,
-    productSlug: line.productId, // el contrato no trae slug: la ficha también resuelve por id
+    productSlug: line.productSlug ?? line.productId,
+    imageUrl: line.imageUrl,
     variantId: line.variantId,
     quantity: line.quantity,
     unitPriceCop: line.unitPriceCop,

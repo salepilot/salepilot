@@ -3,9 +3,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useTranslation } from '@/shared/i18n';
-import { useSaveStoreSettings, type StoreSettings } from '../api/useStoreSettings';
+import { useSaveAppearance, type StoreSettings } from '../api/useStoreSettings';
 import { createAppearanceFormSchema } from '../model/appearanceForm';
-import { toFormValues, toUpdate } from '../model/storeSettingsForm';
 import { useAppearanceImages } from './useAppearanceImages';
 import { validateAppearanceFields, type AppearanceFormValues } from './useAppearanceValue';
 
@@ -13,13 +12,13 @@ const createAppearanceEditorSchema = (t: Parameters<typeof createAppearanceFormS
   z.object({ appearance: createAppearanceFormSchema(t) });
 
 /**
- * Formulario aislado del editor visual. Solo valida y guarda el bloque `appearance`: los datos legales,
- * las políticas y la copia del RUT viajan tal como los entregó el servidor, así que un requisito
+ * Formulario aislado del editor visual. Valida y guarda solo el bloque `appearance` con PATCH parcial:
+ * no envía datos legales, políticas ni RUT, así que un requisito
  * pendiente de «Mi tienda» no bloquea el diseño de la tienda.
  */
 export const useAppearanceEditorForm = (settings: StoreSettings) => {
   const { t } = useTranslation();
-  const save = useSaveStoreSettings();
+  const save = useSaveAppearance();
   const [saved, setSaved] = useState(false);
   const schema = useMemo(() => createAppearanceEditorSchema(t), [t]);
   const form = useForm<AppearanceFormValues>({
@@ -42,8 +41,7 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
 
     try {
       const uploaded = await images.uploadAll(form.getValues());
-      const base = toFormValues(settings);
-      await save.mutateAsync(toUpdate({ ...base, appearance: uploaded.appearance }, settings.version));
+      await save.mutateAsync({ version: settings.version, appearance: uploaded.appearance });
       resetImages();
       setSaved(true);
     } catch {

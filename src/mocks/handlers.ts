@@ -11,7 +11,7 @@ import { storeHandlers } from './storeHandlers';
 import { panelBookingHandlers } from './bookings/panelBookingHandlers';
 import { storeBookingHandlers } from './bookings/storeBookingHandlers';
 import { catalogHandlers } from './catalogHandlers';
-import { storeSettingsHandlers } from './storeSettingsHandlers';
+import { storePaymentsHandlers, storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
@@ -53,6 +53,7 @@ export const handlers = [
   ...storeBookingHandlers,
   ...panelBookingHandlers,
   ...catalogHandlers,
+  ...storePaymentsHandlers,
   ...storeSettingsHandlers,
   ...ordersHandlers,
   ...channelsHandlers,

@@ -56,7 +56,7 @@ export const NoticeBar: React.FC<NoticeBarProps> = ({
         {message}
       </span>
     </div>
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1 ml-auto">
       {action}
       {onDismiss && dismissLabel && (
         <IconButton variant="ghost" size="sm" onClick={onDismiss} aria-label={dismissLabel}>

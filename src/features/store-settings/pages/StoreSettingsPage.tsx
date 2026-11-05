@@ -16,33 +16,37 @@ import {
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
+import { useCanEditStore } from '../hooks/useCanEditStore';
 import { panelPath } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { AppearanceAccessCard } from '../components/appearance/AppearanceAccessCard';
 import { LegalSection } from '../components/LegalSection';
+import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
+import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
 import { StoreStatusCard } from '../components/StoreStatusCard';
-import { STORE_TABS, STORE_TAB_ORDER, STORE_TAB_PARAM, type StoreTab } from '../api/storeSettings.constants';
+import { STORE_TABS, STORE_TAB_ORDER, STORE_TAB_PARAM, type StoreTab, type VisibleStoreTab } from '../api/storeSettings.constants';
 import { usePublishStore, useStoreSettings, useUnpublishStore, type StoreSettings } from '../api/useStoreSettings';
 import { useStoreSettingsForm } from '../hooks/useStoreSettingsForm';
 
 type PendingAction = 'publish' | 'unpublish' | null;
 type Notice = 'published' | 'unpublished' | null;
 
-const TAB_ICONS: Record<StoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'Palette'> = {
+
+const TAB_ICONS: Record<VisibleStoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'CreditCard'> = {
   summary: 'ListChecks',
   legal: 'FileText',
   policies: 'ScrollText',
-  appearance: 'Palette',
+  payments: 'CreditCard',
 };
 
 const TAB_LABEL_KEYS = {
   summary: 'storeSettings.tabs.summary',
   legal: 'storeSettings.tabs.legal',
   policies: 'storeSettings.tabs.policies',
-  appearance: 'storeSettings.tabs.appearance',
+  payments: 'storeSettings.tabs.payments',
 } as const;
 
 const PageHeading: React.FC = () => {
@@ -65,7 +69,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
   const [isConfirming, setIsConfirming] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const canEdit = user?.role === 'owner' || user?.role === 'admin';
+  const canEdit = useCanEditStore();
   const activeTab = STORE_TAB_ORDER.find((tab) => tab === searchParams.get(STORE_TAB_PARAM)) ?? STORE_TABS.summary;
 
   const goToTab = useCallback(
@@ -114,9 +118,10 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     </SettingsFormPanel>
   );
 
-  const contentByTab: Record<StoreTab, React.ReactNode> = {
+  const contentByTab: Record<VisibleStoreTab, React.ReactNode> = {
     summary: (
       <div className="space-y-6">
+        <RutReminder settings={settings} canEdit={canEdit} />
         <Card className="p-6">
           <ReadinessChecklist readiness={settings.readiness} />
         </Card>
@@ -125,8 +130,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
     policies: formPanel(<PoliciesSection form={state.form} />),
-    // Ya no se pinta como pestaña: el editor vive en su propia ruta.
-    appearance: null,
+    payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({

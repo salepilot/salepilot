@@ -40,7 +40,8 @@ const rutPdf = () => new File(['%PDF'], 'mi-rut.pdf', { type: 'application/pdf' 
 const attachRut = async () => {
   const input = await screen.findByLabelText(/copia del documento rut/i);
   fireEvent.change(input, { target: { files: [rutPdf()] } });
-  await screen.findByText('mi-rut.pdf');
+  // El nombre aparece en el resumen de la fila y en el bloque del archivo.
+  await screen.findAllByText('mi-rut.pdf');
 };
 
 const publishButton = () => screen.getByRole('button', { name: /^publicar tienda$/i });
@@ -55,17 +56,19 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     renderPage('/');
 
     expect(await screen.findByRole('heading', { level: 1, name: /mi tienda/i })).toBeInTheDocument();
-    const list = await screen.findByRole('list');
-    const pending = within(list).getAllByText(/^pendiente$/i);
-    expect(pending).toHaveLength(2);
-    expect(within(list).getByText(/datos legales completos/i).closest('li')).toHaveTextContent(/pendiente/i);
-    expect(within(list).getByText(/revisión legal registrada/i).closest('li')).toHaveTextContent(/pendiente/i);
+    // El RUT es opcional: con los datos del vendedor completos, solo la revisión legal queda pendiente.
+    const review = await screen.findByText(/revisión legal registrada/i);
+    expect(review.closest('li')).toHaveTextContent(/pendiente/i);
+    expect(screen.getAllByText(/^pendiente$/i)).toHaveLength(1);
+    // Lo cumplido va en una fila plegable, no en la lista de pendientes.
+    expect(screen.getByRole('button', { name: /requisitos cumplidos/i })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(/datos legales completos/i).closest('li')).toHaveTextContent(/cumplido/i);
 
     expect(publishButton()).toBeDisabled();
     expect(screen.getAllByText(/completa los requisitos pendientes/i).length).toBeGreaterThan(0);
   });
 
-it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    const list = await screen.findByRole('list');    expect(within(list).getByRole('link', { name: /datos legales completos/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(within(list).getByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(within(list).queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/términos y condiciones/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
+it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    expect(await screen.findByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(screen.queryByRole('link', { name: /datos legales completos/i })).toBeNull();    expect(screen.queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/términos y condiciones/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
 
   it('saves the legal review date, unlocks publishing and publishes after confirming', async () => {
     renderPage();
@@ -158,9 +161,87 @@ it('links each pending requirement to the tab that resolves it', async () => {  
     expect(res.status).toBe(422);
     const body = (await res.json()) as { code: string; details: { missing: string[] } };
     expect(body.code).toBe('store_not_ready');
-    expect(body.details.missing).toEqual(['legal_data', 'legal_review']);
+    expect(body.details.missing).toEqual(['legal_review']);
     expect(db.storeSettings.status).toBe('draft');
   });
+  describe('recordatorio del RUT', () => {
+    it('reminds the owner to upload the RUT in Resumen, without blocking and linking to Datos legales', async () => {
+      renderPage('/');
+      expect(await screen.findByText(/recordatorio: sube la copia del rut/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /subir el rut/i })).toHaveAttribute('href', '/store-settings?tab=legal');
+      expect(screen.getByText(/no bloquea publicar la tienda/i)).toBeInTheDocument();
+    });
+
+    it('does not remind once the RUT is registered', async () => {
+      db.storeSettings = {
+        ...db.storeSettings,
+        legalData: { ...db.storeSettings.legalData, rutFileName: 'rut.pdf', rutFileUrl: 'https://cdn.ejemplo.co/rut/rut.pdf' },
+      };
+      renderPage('/');
+      await screen.findByText(/requisitos para publicar/i);
+      expect(screen.queryByText(/recordatorio: sube la copia del rut/i)).toBeNull();
+    });
+
+    it('does not remind roles that cannot edit', async () => {
+      currentRole = 'viewer';
+      renderPage('/');
+      await screen.findByText(/requisitos para publicar/i);
+      expect(screen.queryByText(/recordatorio: sube la copia del rut/i)).toBeNull();
+    });
+  });
+
+  describe('filas plegables', () => {
+    const row = (name: RegExp) => screen.getByRole('button', { name });
+
+    it('Resumen groups the met requirements in a collapsed row and opens it on demand', async () => {
+      renderPage('/');
+      const group = await screen.findByRole('button', { name: /requisitos cumplidos/i });
+      expect(group).toHaveAttribute('aria-expanded', 'false');
+      expect(group).toHaveTextContent(/5 de 6/);
+      fireEvent.click(group);
+      expect(group).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('Datos legales shows each row with its value, opens the first pending one and only one at a time', async () => {
+      renderPage();
+      await screen.findByLabelText(/razón social/i);
+      // El vendedor está completo; el RUT falta, así que esa fila arranca abierta.
+      expect(row(/^datos del vendedor/i)).toHaveTextContent(/completo/i);
+      expect(row(/^datos del vendedor/i)).toHaveAttribute('aria-expanded', 'false');
+      expect(row(/^régimen tributario y rut/i)).toHaveTextContent(/sin rut/i);
+      expect(row(/^régimen tributario y rut/i)).toHaveAttribute('aria-expanded', 'true');
+      expect(row(/^revisión legal/i)).toHaveTextContent(/sin fecha/i);
+      expect(row(/^asistente de compras/i)).toHaveTextContent(/activado|desactivado/i);
+
+      fireEvent.click(row(/^datos del vendedor/i));
+      expect(row(/^datos del vendedor/i)).toHaveAttribute('aria-expanded', 'true');
+      expect(row(/^régimen tributario y rut/i)).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('Datos legales opens the row with an error and marks it, keeping what was typed', async () => {
+      renderPage();
+      const company = await screen.findByLabelText(/razón social/i);
+      fireEvent.change(company, { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));
+
+      expect(await screen.findByText(/escribe la razón social/i)).toBeInTheDocument();
+      expect(row(/^datos del vendedor/i)).toHaveAttribute('aria-expanded', 'true');
+      expect(row(/^datos del vendedor/i)).toHaveTextContent(/hay errores por corregir/i);
+    });
+
+    it('Políticas has one row per policy plus the legal links, each with its state', async () => {
+      renderPage('/?tab=policies');
+      await screen.findByLabelText(/política de envíos/i);
+      for (const name of [/^política de envíos/i, /^cambios y devoluciones/i, /^garantía/i, /^derecho de retracto/i]) {
+        expect(row(name)).toHaveTextContent(/completa$/i);
+      }
+      expect(row(/^enlaces legales/i)).toHaveTextContent(/3 de 3/);
+
+      fireEvent.change(screen.getByLabelText(/política de envíos/i), { target: { value: '' } });
+      expect(row(/^política de envíos/i)).toHaveTextContent(/sin completar/i);
+    });
+  });
+
   describe('copia del RUT', () => {
     const rutInput = async () => (await screen.findByLabelText(/copia del documento rut/i)) as HTMLInputElement;
     const pick = (input: HTMLInputElement, file: File) => fireEvent.change(input, { target: { files: [file] } });
@@ -173,13 +254,15 @@ it('links each pending requirement to the tab that resolves it', async () => {  
       expect(screen.getByRole('button', { name: /adjuntar o cambiar rut/i })).toBeInTheDocument();
     });
 
-    it('requires the RUT: saving without it is blocked in Spanish and nothing is sent', async () => {
+    it('does not require the RUT: saving without it works and nothing blocks the legal data', async () => {
       renderPage();
       fireEvent.change(await screen.findByLabelText(/fecha de revisión legal/i), { target: { value: '2026-10-20' } });
       save();
 
-      expect(await screen.findByText(/adjunta la copia del rut para guardar/i)).toBeInTheDocument();
-      expect(db.storeSettings.version).toBe(1);
+      expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument();
+      expect(screen.queryByText(/adjunta la copia del rut para guardar/i)).toBeNull();
+      expect(db.storeSettings.version).toBe(2);
+      expect(db.storeSettings.legalData.rutFileName ?? '').toBe('');
     });
 
     it('keeps the file in memory until saving, then uploads and links it', async () => {
@@ -203,13 +286,16 @@ it('links each pending requirement to the tab that resolves it', async () => {  
       expect(body).not.toMatch(/rutFile|mi-rut\.pdf/);
     });
 
-    it('lets the user remove a staged file, which brings back the requirement', async () => {
+    it('lets the user remove a staged file and still save without it', async () => {
       renderPage();
       await attachRut();
-      fireEvent.click(screen.getByRole('button', { name: /quitar el rut adjunto: mi-rut\.pdf/i }));
+      fireEvent.click(screen.getByRole('button', { name: /quitar el rut adjunto: mi-rut.pdf/i }));
       expect(screen.queryByText('mi-rut.pdf')).toBeNull();
+      expect(screen.getByRole('button', { name: /adjuntar o cambiar rut/i })).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/fecha de revisión legal/i), { target: { value: '2026-10-20' } });
       save();
-      expect(await screen.findByText(/adjunta la copia del rut para guardar/i)).toBeInTheDocument();
+      expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument();
+      expect(db.storeSettings.legalData.rutFileName ?? '').toBe('');
     });
 
     it('rejects a file with an invalid type without staging it', async () => {

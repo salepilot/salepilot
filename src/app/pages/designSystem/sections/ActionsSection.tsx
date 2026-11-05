@@ -42,6 +42,9 @@ export const ActionsSection: React.FC = () => {
             <Button variant="outline">{t('designSystem.atoms.buttons.outline')}</Button>
             <Button variant="ghost">{t('designSystem.atoms.buttons.ghost')}</Button>
             <Button variant="danger">{t('designSystem.atoms.buttons.danger')}</Button>
+            <span className="inline-flex rounded-xl bg-[var(--primary-color)] p-2">
+              <Button variant="inverse">{t('designSystem.atoms.buttons.inverse')}</Button>
+            </span>
           </div>
         </DsSample>
         <DsSample title={t('designSystem.atoms.buttons.states')}>

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, Badge, Skeleton, ErrorState, Icon, IconButton, Tooltip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useTrial } from '@/shared/entitlements';
 import { useOnboarding, useUpdateOnboardingStep } from '../api/useOnboarding';
 import type { OnboardingStepViewModel } from '../api/mappers';
 
@@ -16,7 +15,6 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
   const { t } = useTranslation();
   const { data: onboarding, isLoading, error, refetch } = useOnboarding();
   const updateStepMutation = useUpdateOnboardingStep();
-  const { daysRemaining, isTrialActive } = useTrial();
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [updateFailed, setUpdateFailed] = useState(false);
 
@@ -65,8 +63,8 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
 
   return (
     <Card role="region" aria-label={t('onboarding.region')} className={className}>
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3  bg-[var(--color-surface-subtle)] rounded-t-2xl">
-        <div className="space-y-1">
+      <div className="p-4 sm:p-5 flex items-start sm:items-center justify-between gap-3 bg-[var(--color-surface-subtle)] rounded-t-2xl">
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base font-bold text-[var(--color-text)]">{t('onboarding.title')}</h2>
             {isCompleted ? (
@@ -83,14 +81,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
           <p className="text-xs text-[var(--color-text-muted)]">{isCompleted ? t('onboarding.introDone') : t('onboarding.intro')}</p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          {isTrialActive && (
-            <p className="text-xs text-[var(--color-text-muted)] flex items-center gap-1.5 px-3 py-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full">
-              <Icon size={14} name="Clock" className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-              <span>{t(daysRemaining === 1 ? 'onboarding.trialDays_one' : 'onboarding.trialDays_other', { count: daysRemaining })}</span>
-            </p>
-          )}
-
+        <div className="flex shrink-0 items-center gap-2">
           <Tooltip content={isExpanded ? t('onboarding.collapse') : t('onboarding.expand')}>
             <IconButton
               variant="outline"

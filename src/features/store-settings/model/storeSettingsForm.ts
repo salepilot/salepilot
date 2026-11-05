@@ -24,7 +24,7 @@ export const createStoreSettingsSchema = (t: Translate) => {
     phone: z.string().trim().regex(PHONE, t('storeSettings.form.errPhone')),
     supportEmail: z.string().trim().email(t('storeSettings.form.errEmail')),
     taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']),
-    rutFileName: z.string().trim().min(1, t('storeSettings.form.errRutRequired')),
+    rutFileName: z.string().trim(),
     rutFileUrl: z.string().optional(),
     pqrChannelUrl: optionalUrl,
     termsUrl: optionalUrl,

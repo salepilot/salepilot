@@ -12,6 +12,10 @@ interface CheckoutSummaryProps {
   totalCop: number | null;
   deliveryEta?: string | undefined;
   withdrawalHref?: string | undefined;
+  /** Prefijo para el id del título cuando hay una copia móvil y otra de escritorio en el DOM. */
+  idPrefix?: string;
+  /** Sin tarjeta propia: para anidarlo en el resumen plegable de móvil. */
+  flat?: boolean;
 }
 
 /** Resumen visible durante todo el checkout: nada de cargos ocultos antes de pagar. */
@@ -21,8 +25,11 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
   totalCop,
   deliveryEta,
   withdrawalHref,
+  idPrefix = 'checkout',
+  flat = false,
 }) => {
   const { t } = useTranslation();
+  const titleId = `${idPrefix}-summary-title`;
 
   // El front no suma nada: antes de elegir envío se muestra el total del carrito que
   // entrega el servidor; con envío elegido se espera el total del checkout.
@@ -30,10 +37,10 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
 
   return (
     <aside
-      aria-labelledby="checkout-summary-title"
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 space-y-4"
+      aria-labelledby={titleId}
+      className={flat ? 'space-y-4 p-4' : 'space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5'}
     >
-      <h2 id="checkout-summary-title" className="text-lg font-extrabold text-[var(--color-text)]">
+      <h2 id={titleId} className={flat ? 'sr-only' : 'text-lg font-extrabold text-[var(--color-text)]'}>
         {t('storefront.checkout.summaryTitle')}
       </h2>
 

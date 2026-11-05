@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { fallbackMockFetch, getBaseUrl } from '@/shared/api/client';
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { authPath, goToThisApp } from '@/shared/navigation';
-import { GOOGLE_INTENT_PARAM, JSON_ACCEPT, MOCK_GOOGLE_START_PATH, PROVIDER_URL_PROTOCOL, RETURN_PARAMS } from './auth.constants';
-import { INVALID_PROVIDER_URL } from './auth.session.constants';
+import { GOOGLE_INTENT_PARAM, JSON_ACCEPT, MOCK_GOOGLE_START_PATH, RETURN_PARAMS } from './auth.constants';
 
 export type GoogleIntent = 'login' | 'signup';
 
@@ -57,14 +56,5 @@ const startMockGoogleAuth = async (intent: GoogleIntent): Promise<void> => {
   }
 };
 
-/** Navega a la URL de autorización que dio el servidor; solo https (o esta misma app, como en los mocks). */
-export const redirectToProvider = (authorizationUrl: string): void => {
-  const url = new URL(authorizationUrl);
-  const isThisApp = url.origin === window.location.origin;
-  if (url.protocol !== PROVIDER_URL_PROTOCOL && !isThisApp) throw new Error(INVALID_PROVIDER_URL);
-  if (isThisApp) {
-    goToThisApp(`${url.pathname}${url.search}`);
-    return;
-  }
-  window.location.assign(url.href);
-};
+/** Navega a la URL de autorización que dio el servidor (solo https o esta misma app). Vive en shared/navigation. */
+export { redirectToProvider } from '@/shared/navigation';

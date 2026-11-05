@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { ApiError } from '@/shared/api';
-import { Badge, ErrorState, Sheet, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
+import { Badge, ErrorState, Sheet, Skeleton, TextLink, UnsavedChangesGuard } from '@/shared/ui';
+import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { useSession } from '@/shared/session';
 import { useMediaQuery } from '@/shared/hooks';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { usePublishAppearance, useStoreSettings, type StoreSettings } from '../api/useStoreSettings';
@@ -10,11 +10,13 @@ import { AppearancePreview, type AppearancePreviewDevice } from '../components/a
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
+import { useCanEditStore } from '../hooks/useCanEditStore';
 import { useAppearanceEditorForm } from '../hooks/useAppearanceEditorForm';
 import { useAppearanceHistory } from '../hooks/useAppearanceHistory';
 import { useAppearanceValue } from '../hooks/useAppearanceValue';
 import { isSameAppearance } from '../model/appearanceForm';
 
+const STATUS_ID = 'appearance-status';
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
 interface AppearanceEditorContentProps {
@@ -24,8 +26,7 @@ interface AppearanceEditorContentProps {
 
 const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ settings, onReload }) => {
   const { t } = useTranslation();
-  const { user } = useSession();
-  const canEdit = user?.role === 'owner' || user?.role === 'admin';
+  const canEdit = useCanEditStore();
   const state = useAppearanceEditorForm(settings);
   const { appearance } = useAppearanceValue(state.form);
   const history = useAppearanceHistory(state.form, appearance, settings.version, settings.appearance, canEdit);
@@ -47,7 +48,9 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     : hasUnpublished
       ? t('storeSettings.appearance.statusPending')
       : t('storeSettings.appearance.statusPublished');
-  const statusCopy = publishedNotice && !state.isDirty && !hasUnpublished ? t('storeSettings.appearance.publishedNotice') : statusText;
+  const justPublished = publishedNotice && !state.isDirty && !hasUnpublished;
+  const statusCopy = justPublished ? t('storeSettings.appearance.publishedNotice') : statusText;
+  const storeUrl = settings.status === 'published' ? safeExternalUrl(settings.publicUrl) : null;
 
   const save = () => {
     setPublishedNotice(false);
@@ -93,8 +96,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         form={state.form}
         images={state.images}
         canEdit={canEdit}
-        isDirty={state.isDirty}
-        saved={state.saved && hasUnpublished}
+        publishedAppearance={settings.publishedAppearance}
         errorNotice={errorNotice}
       />
     </fieldset>
@@ -118,7 +120,14 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         status={
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Badge variant={isPublishedStatus ? 'success' : 'warning'}>{statusBadge}</Badge>
-            <p className="hidden text-xs text-[var(--color-text-muted)] sm:block">{statusCopy}</p>
+            <p id={STATUS_ID} role="status" className="sr-only text-xs text-[var(--color-text-muted)] sm:not-sr-only">
+              {statusCopy}
+            </p>
+            {justPublished && storeUrl && (
+              <TextLink href={storeUrl} external standalone trailingIcon="ExternalLink" className="text-xs font-semibold">
+                {t('storeSettings.appearanceEditor.viewStore')}
+              </TextLink>
+            )}
           </div>
         }
         actions={
@@ -136,6 +145,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onRedo={history.redo}
             onSave={save}
             onPublish={() => void handlePublish()}
+            statusId={STATUS_ID}
             {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
           />
         }
@@ -151,7 +161,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                     {t('storeSettings.appearanceEditor.previewLive')}
                   </p>
-                  <p className="hidden text-xs text-[var(--color-text-subtle)] xl:block">{t('storeSettings.appearanceEditor.previewHint')}</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.appearanceEditor.previewHint')}</p>
                 </div>
                 <div className="min-h-0 flex-1">{preview(false)}</div>
               </div>
@@ -169,7 +179,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         ariaLabel={t('storeSettings.appearanceEditor.previewSheetTitle')}
         position="bottom"
       >
-        <div className="h-[60vh] min-h-[20rem]">{preview(true)}</div>
+        <div className="h-[60vh] min-h-[20rem]">{preview(false)}</div>
       </Sheet>
 
       <p role="status" className="sr-only">

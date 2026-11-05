@@ -5,7 +5,7 @@ import { suggestAccessiblePrimary } from '@/shared/storefront-theme';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 
 /** Color principal y acento opcional, con aviso de contraste y una sugerencia accesible a un clic. */
-export const ColorFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
+export const ColorFields: React.FC<{ form: SettingsForm; hideHeading?: boolean }> = ({ form, hideHeading = false }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const { primary, accent } = appearance.colors;
@@ -16,7 +16,7 @@ export const ColorFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
   return (
     <section aria-labelledby="appearance-colors" className="space-y-4">
       <div>
-        <h3 id="appearance-colors" className="text-base font-bold text-[var(--color-text)]">
+        <h3 id="appearance-colors" className={hideHeading ? 'sr-only' : 'text-base font-bold text-[var(--color-text)]'}>
           {t('storeSettings.appearanceColors.title')}
         </h3>
         <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceColors.hint')}</p>

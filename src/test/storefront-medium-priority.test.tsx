@@ -109,7 +109,7 @@ describe('Tienda: prioridad media del recorrido', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: /agregar al carrito/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^agregar$/i }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/p/oso-peluche-lazo-rojo'));
     expect([...db.carts.values()].every((cart) => cart.lines.length === 0)).toBe(true);
   });

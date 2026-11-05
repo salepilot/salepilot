@@ -4,10 +4,12 @@ import { env } from '@/shared/config/env';
 import { storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
+import { STORE_SNAPSHOT_PARAM, buildStoreSnapshot } from './panel/storeSnapshot';
 
 type Schemas = components['schemas'];
 type StoreSettings = Schemas['StoreSettings'];
 type StoreSettingsUpdate = Schemas['StoreSettingsUpdate'];
+type StoreAppearanceUpdate = Schemas['StoreAppearanceUpdate'];
 type ReadinessKey = Schemas['StoreReadiness']['items'][number]['key'];
 
 const isFilled = (value: string): boolean => value.trim() !== '';
@@ -25,13 +27,17 @@ const MOCK_IMAGE_SIZE = { width: 1600, height: 900 } as const;
 export const computeReadiness = (): StoreSettings['readiness'] => {
   const { legalData, policies, legalReviewedDate } = db.storeSettings;
   const checks: Record<ReadinessKey, boolean> = {
-    // El RUT es obligatorio en todas las tiendas.
-    legal_data: [legalData.companyName, legalData.nit, legalData.address, legalData.phone, legalData.supportEmail, legalData.rutFileName ?? ''].every(isFilled),
+    // El RUT es opcional (PROPUESTA ajustable): el panel lo recuerda, pero no bloquea publicar.
+    legal_data: [legalData.companyName, legalData.nit, legalData.address, legalData.phone, legalData.supportEmail].every(isFilled),
     legal_review: legalReviewedDate !== null,
     policies: Object.values(policies).every(isFilled),
-    // El mock siempre ofrece envío nacional y pago contra entrega (ver storeHandlers.ts).
+    // El mock siempre ofrece envío nacional (ver storeHandlers.ts).
     delivery_method: true,
-    payment_method: true,
+    // Basta una pasarela conectada o un método manual activo.
+    payment_method:
+      db.storePayments.providers.some((provider) => provider.status === 'connected') ||
+      db.storePayments.manualMethods.bankTransfer.isEnabled ||
+      db.storePayments.manualMethods.cashOnDelivery.isEnabled,
     visible_product: db.products.some((product) => product.status === 'active' && product.inStock),
   };
   const items = (Object.keys(checks) as ReadinessKey[]).map((key) => ({ key, isMet: checks[key] }));
@@ -43,17 +49,18 @@ export const computeReadiness = (): StoreSettings['readiness'] => {
  * La tienda se abre en otra pestaña (otro host) y esa pestaña tiene su propia base simulada: no se entera de que el
  * panel publicó. Por eso, con la tienda publicada, la dirección lleva `?mock=storevisible` y la tienda se ve.
  */
-const mockPublicUrl = (slug: string, isPublished: boolean): string => {
+const mockPublicUrl = (slug: string, isPublished: boolean, settings: Parameters<typeof buildStoreSnapshot>[0]): string => {
   const { hostname, port, protocol } = window.location;
   const panelPrefix = `${env.VITE_PANEL_SUBDOMAIN}.`;
   const baseHost = hostname.startsWith(panelPrefix) ? hostname.slice(panelPrefix.length) : hostname;
   const base = `${protocol}//${slug}.${baseHost}${port ? `:${port}` : ''}`;
-  return isPublished ? `${base}/?${MOCK_QUERY_PARAM}=storevisible` : base;
+  // La captura lleva lo ya publicado (apariencia, datos legales, políticas): la pestaña de la tienda no comparte base con el panel.
+  return isPublished ? `${base}/?${MOCK_QUERY_PARAM}=storevisible&${STORE_SNAPSHOT_PARAM}=${buildStoreSnapshot(settings)}` : base;
 };
 
 export const toStoreSettings = (): StoreSettings => ({
   ...db.storeSettings,
-  publicUrl: mockPublicUrl(db.storeSettings.slug, db.storeSettings.status === 'published'),
+  publicUrl: mockPublicUrl(db.storeSettings.slug, db.storeSettings.status === 'published', db.storeSettings),
   readiness: computeReadiness(),
 });
 
@@ -63,8 +70,139 @@ const validationError = (fields: string[]) =>
     { status: 422 },
   );
 
+type PaymentProviderId = Schemas['PaymentProviderId'];
+type StorePaymentProvider = Schemas['StorePaymentProvider'];
+type StorePaymentSettings = Schemas['StorePaymentSettings'];
+type WompiCredentialsInput = Schemas['WompiCredentialsInput'];
+type StoreManualPayments = Schemas['StoreManualPayments'];
+
+const PAYMENT_PROVIDERS: readonly string[] = ['wompi', 'mercadopago'];
+const MOCK_WEBHOOK_URL = 'https://api.salepilot.co/webhooks/pagos/tnt_mock';
+/** Simula la validación contra Wompi: en el mock una llave que no empieza por `pub_` o `prv_` es rechazada. */
+const WOMPI_PUBLIC_PREFIX = /^pub_(test|prod)_/;
+const WOMPI_PRIVATE_PREFIX = /^prv_(test|prod)_/;
+
+const toPaymentSettings = (): StorePaymentSettings => ({ ...db.storePayments, webhookUrl: MOCK_WEBHOOK_URL });
+
+const isPaymentProvider = (value: unknown): value is PaymentProviderId => typeof value === 'string' && PAYMENT_PROVIDERS.includes(value);
+
+const replaceProvider = (next: StorePaymentProvider): void => {
+  db.storePayments = {
+    ...db.storePayments,
+    providers: db.storePayments.providers.map((provider) => (provider.provider === next.provider ? next : provider)),
+  };
+};
+
+/** Una tienda publicada que se queda sin método de pago vuelve a borrador, como al editar sus datos. */
+const unpublishIfNotReady = (): void => {
+  if (db.storeSettings.status === 'published' && !computeReadiness().isReady) {
+    db.storeSettings = { ...db.storeSettings, status: 'draft', version: db.storeSettings.version + 1 };
+  }
+};
+
+export const storePaymentsHandlers = [
+  http.get('/api/v1/store-settings/payments', () => HttpResponse.json(toPaymentSettings())),
+
+  http.put('/api/v1/store-settings/payments/wompi', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as WompiCredentialsInput | null;
+    if (!body) return validationError(['body']);
+    const invalid: string[] = [];
+    if (!WOMPI_PUBLIC_PREFIX.test(body.publicKey ?? '')) invalid.push('publicKey');
+    if (!WOMPI_PRIVATE_PREFIX.test(body.privateKey ?? '')) invalid.push('privateKey');
+    if ((body.eventsSecret ?? '').length < 10) invalid.push('eventsSecret');
+    if ((body.integritySecret ?? '').length < 10) invalid.push('integritySecret');
+    if (invalid.length > 0) {
+      return HttpResponse.json(
+        { code: 'invalid_credentials', message: 'Wompi rechazó las credenciales', requestId: 'req_422', details: { fields: invalid } },
+        { status: 422 },
+      );
+    }
+    const saved: StorePaymentProvider = {
+      provider: 'wompi',
+      status: 'connected',
+      mode: body.publicKey.startsWith('pub_prod_') ? 'live' : 'test',
+      keyHint: `…${body.publicKey.slice(-4)}`,
+      lastVerifiedAt: new Date().toISOString(),
+    };
+    replaceProvider(saved);
+    return HttpResponse.json(saved);
+  }),
+
+  http.post('/api/v1/store-settings/payments/mercadopago/connect-sessions', ({ request }) => {
+    replaceProvider({
+      provider: 'mercadopago',
+      status: 'connected',
+      mode: 'test',
+      keyHint: '…7788',
+      lastVerifiedAt: new Date().toISOString(),
+    });
+    return HttpResponse.json(
+      { authorizationUrl: `${new URL(request.url).origin}/store-settings?tab=payments&connected=mercadopago` },
+      { status: 201 },
+    );
+  }),
+
+  http.post('/api/v1/store-settings/payments/:provider/verify', ({ params }) => {
+    if (!isPaymentProvider(params.provider)) return HttpResponse.json({ code: 'not_found', message: 'Pasarela no encontrada', requestId: 'req_404' }, { status: 404 });
+    const current = db.storePayments.providers.find((provider) => provider.provider === params.provider);
+    if (!current || current.status === 'not_connected') {
+      return HttpResponse.json({ code: 'not_found', message: 'La pasarela no está conectada', requestId: 'req_404' }, { status: 404 });
+    }
+    const verified: StorePaymentProvider = { ...current, status: 'connected', lastVerifiedAt: new Date().toISOString() };
+    replaceProvider(verified);
+    return HttpResponse.json(verified);
+  }),
+
+  http.delete('/api/v1/store-settings/payments/:provider', ({ params }) => {
+    if (!isPaymentProvider(params.provider)) return HttpResponse.json({ code: 'not_found', message: 'Pasarela no encontrada', requestId: 'req_404' }, { status: 404 });
+    replaceProvider({ provider: params.provider, status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null });
+    unpublishIfNotReady();
+    return HttpResponse.json(toPaymentSettings());
+  }),
+
+  http.put('/api/v1/store-settings/payments/manual', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as StoreManualPayments | null;
+    if (!body) return validationError(['body']);
+    const { bankTransfer } = body;
+    const invalid: string[] = [];
+    if (bankTransfer.isEnabled) {
+      if (!isFilled(bankTransfer.bankName)) invalid.push('bankTransfer.bankName');
+      if (!isFilled(bankTransfer.accountNumber)) invalid.push('bankTransfer.accountNumber');
+      if (!isFilled(bankTransfer.holderName)) invalid.push('bankTransfer.holderName');
+    }
+    if (invalid.length > 0) return validationError(invalid);
+    db.storePayments = { ...db.storePayments, manualMethods: body };
+    unpublishIfNotReady();
+    return HttpResponse.json(toPaymentSettings());
+  }),
+];
+
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),
+
+  http.get('/api/v1/store-settings/appearance/images', () =>
+    HttpResponse.json({ items: [...db.storeMedia].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }),
+  ),
+
+  // PATCH parcial: solo el borrador de la apariencia; no toca ni valida datos legales, políticas ni RUT.
+  http.patch('/api/v1/store-settings/appearance', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as StoreAppearanceUpdate | null;
+    if (!body) return validationError(['body']);
+
+    if (body.version !== db.storeSettings.version) {
+      return HttpResponse.json(
+        { code: 'version_conflict', message: 'Otra persona modificó la tienda. Recarga para ver los cambios.', requestId: 'req_409' },
+        { status: 409 },
+      );
+    }
+
+    const parsed = storeAppearanceSchema.safeParse(body.appearance);
+    const invalid = parsed.success ? validateAppearance(parsed.data).map((issue) => issue.field) : ['appearance'];
+    if (invalid.length > 0) return validationError(invalid);
+
+    db.storeSettings = { ...db.storeSettings, appearance: body.appearance, version: db.storeSettings.version + 1 };
+    return HttpResponse.json(toStoreSettings());
+  }),
 
   http.put('/api/v1/store-settings', async ({ request }) => {
     const body = (await request.json().catch(() => null)) as StoreSettingsUpdate | null;
@@ -78,7 +216,6 @@ export const storeSettingsHandlers = [
     }
 
     const invalid: string[] = [];
-    if (!isFilled(body.legalData.rutFileName ?? '') || !isFilled(body.legalData.rutFileUrl ?? '')) invalid.push('legalData.rutFileName');
     if (!EMAIL.test(body.legalData.supportEmail)) invalid.push('legalData.supportEmail');
     for (const key of ['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const) {
       if (!isHttpUrl(body[key])) invalid.push(key);
@@ -140,10 +277,18 @@ export const storeSettingsHandlers = [
         { status: 422 },
       );
     }
-    return HttpResponse.json({
-      url: `https://cdn.ejemplo.co/tienda/${kind}/${encodeURIComponent(file.name)}`,
-      ...MOCK_IMAGE_SIZE,
-    });
+    const url = `https://cdn.ejemplo.co/tienda/${kind}/${encodeURIComponent(file.name)}`;
+    db.storeMedia = [
+      {
+        id: `media_${Date.now()}`,
+        url,
+        fileName: file.name,
+        ...MOCK_IMAGE_SIZE,
+        createdAt: new Date().toISOString(),
+      },
+      ...db.storeMedia,
+    ];
+    return HttpResponse.json({ url, ...MOCK_IMAGE_SIZE });
   }),
 
   http.post('/api/v1/store-settings/appearance/publish', () => {

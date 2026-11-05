@@ -225,7 +225,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <BusinessSwitcher />
 
             {/* Header Right Actions: menú de cuenta (incluye el tema) */}
-            <div className="order-2 flex items-center gap-1 sm:order-3 sm:gap-3">
+            <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:gap-3">
               <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"

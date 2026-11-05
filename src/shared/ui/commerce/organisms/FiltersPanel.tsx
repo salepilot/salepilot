@@ -37,6 +37,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
   resultsCount,
 }) => {
   const { t } = useTranslation();
+  const hasActiveFilters = Object.values(activeFilters).some((values) => values.length > 0);
   const content = (
     <div className="flex flex-col gap-6">
       {/* Polite live region for announcing filter result count changes */}
@@ -91,10 +92,12 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
       <aside className="hidden w-56 shrink-0 flex-col gap-8 lg:flex xl:w-64">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('storefront.filters.title')}</h2>
-          <Button variant="ghost" size="sm" onClick={onClearFilters}>
-            <Icon name="FunnelX" size={14} />
-            <span>{t('storefront.filters.clearAll')}</span>
-          </Button>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={onClearFilters}>
+              <Icon name="FunnelX" size={14} />
+              <span>{t('storefront.filters.clearAll')}</span>
+            </Button>
+          )}
         </div>
         {content}
       </aside>
@@ -108,10 +111,12 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
               <Button className="w-full" onClick={onClose}>
                 {t('storefront.filters.showResults', { count: resultsCount })}
               </Button>
-              <Button variant="ghost" fullWidth onClick={onClearFilters}>
-                <Icon name="FunnelX" size={16} />
-                <span>{t('storefront.catalog.clearFilters')}</span>
-              </Button>
+              {hasActiveFilters && (
+                <Button variant="ghost" fullWidth onClick={onClearFilters}>
+                  <Icon name="FunnelX" size={16} />
+                  <span>{t('storefront.catalog.clearFilters')}</span>
+                </Button>
+              )}
             </div>
           </div>
         </Sheet>

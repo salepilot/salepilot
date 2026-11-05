@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import type { components } from '@/shared/api';
+import { storeAppearanceSchema } from '@/shared/storefront-theme';
+import { db } from '../db';
+
+type StoreSettings = components['schemas']['StoreSettings'];
+type PublicSettings = Pick<StoreSettings, 'publishedAppearance' | 'legalData' | 'policies' | 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl' | 'assistantEnabled'>;
+
+/**
+ * Parámetro de la URL con lo que el panel ya publicó. La tienda abre en otro host (`<slug>.<dominio>`) y cada
+ * origen arranca su propia base simulada: sin esto, la pestaña de la tienda nunca se entera de lo que el panel
+ * guardó y publicó. Solo existe en el mock; el servidor real entrega la configuración pública a todos los hosts.
+ * Nunca lleva el RUT, el borrador de la apariencia ni datos de personas.
+ */
+export const STORE_SNAPSHOT_PARAM = 'mockstore';
+
+const snapshotSchema = z.object({
+  publishedAppearance: storeAppearanceSchema,
+  legalData: z.object({
+    companyName: z.string(),
+    nit: z.string(),
+    address: z.string(),
+    phone: z.string(),
+    supportEmail: z.string(),
+    taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']).optional(),
+  }),
+  policies: z.object({
+    shipping: z.string(),
+    returns: z.string(),
+    warranty: z.string(),
+    rightOfWithdrawal: z.string(),
+  }),
+  pqrChannelUrl: z.string(),
+  termsUrl: z.string(),
+  privacyUrl: z.string(),
+  assistantEnabled: z.boolean(),
+});
+
+type StoreSnapshot = z.infer<typeof snapshotSchema>;
+
+const toBase64Url = (text: string): string => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+const fromBase64Url = (value: string): string => {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const binary = atob(padded);
+  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+};
+
+/** Lo público de la tienda tal como está en el panel ahora mismo, listo para ir en la URL. */
+export const buildStoreSnapshot = (settings: PublicSettings): string => {
+  const { companyName, nit, address, phone, supportEmail, taxRegime } = settings.legalData;
+  const snapshot: StoreSnapshot = {
+    publishedAppearance: settings.publishedAppearance,
+    legalData: { companyName, nit, address, phone, supportEmail, ...(taxRegime ? { taxRegime } : {}) },
+    policies: settings.policies,
+    pqrChannelUrl: settings.pqrChannelUrl,
+    termsUrl: settings.termsUrl,
+    privacyUrl: settings.privacyUrl,
+    assistantEnabled: settings.assistantEnabled,
+  };
+  return toBase64Url(JSON.stringify(snapshot));
+};
+
+/** Lee la captura de la URL; si falta o es ilegible no cambia nada. */
+export const readStoreSnapshot = (search: string): StoreSnapshot | null => {
+  const raw = new URLSearchParams(search).get(STORE_SNAPSHOT_PARAM);
+  if (!raw) return null;
+  try {
+    const parsed = snapshotSchema.safeParse(JSON.parse(fromBase64Url(raw)));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Aplica la captura a la base simulada de esta pestaña (el RUT y el borrador de la apariencia no se tocan). */
+export const applyStoreSnapshot = (search: string): void => {
+  const snapshot = readStoreSnapshot(search);
+  if (!snapshot) return;
+  db.storeSettings = {
+    ...db.storeSettings,
+    publishedAppearance: snapshot.publishedAppearance,
+    legalData: { ...db.storeSettings.legalData, ...snapshot.legalData },
+    policies: snapshot.policies,
+    pqrChannelUrl: snapshot.pqrChannelUrl,
+    termsUrl: snapshot.termsUrl,
+    privacyUrl: snapshot.privacyUrl,
+    assistantEnabled: snapshot.assistantEnabled,
+  };
+};
