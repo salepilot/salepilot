@@ -35,6 +35,8 @@ export interface CatalogListingLayoutProps {
   emptyState: React.ReactNode;
   /** En la tienda mueve el foco al `h1`; en el catálogo del DS se desactiva. */
   focusHeading?: boolean;
+  /** Nivel del título; `h2` solo cuando el listado se muestra dentro de otra página (catálogo). */
+  headingLevel?: 'h1' | 'h2';
 }
 
 /**
@@ -61,10 +63,12 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   onClearFilters,
   emptyState,
   focusHeading = true,
+  headingLevel = 'h1',
 }) => {
   const { t } = useTranslation();
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  const Heading = headingLevel;
   /** Con filtros laterales la rejilla ocupa 3/4 del ancho: tope de 4 columnas. */
   const density = useGridDensity('storefront', STOREFRONT_GRID_MAX_COLUMNS);
 
@@ -116,13 +120,13 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
       <div className="flex flex-col gap-2 border-b border-[var(--color-border)] pb-6">
         {breadcrumb}
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <h1
+          <Heading
             ref={h1Ref}
             tabIndex={-1}
             className="text-2xl font-extrabold text-[var(--color-text)] outline-none sm:text-3xl xl:text-4xl"
           >
             {title}
-          </h1>
+          </Heading>
           <div className="flex items-center justify-between gap-4 md:justify-end">
             <Button variant="outline" className="lg:hidden" onClick={() => setIsMobileFiltersOpen(true)}>
               {t('storefront.catalog.filtersButton')}

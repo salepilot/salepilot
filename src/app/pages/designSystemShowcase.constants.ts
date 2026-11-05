@@ -300,3 +300,6 @@ export type CheckoutDemoState = (typeof CHECKOUT_DEMO_STATE)[keyof typeof CHECKO
 /** Valores de ejemplo de los controles de la pestaña de átomos. */
 export const DS_SEGMENT = { month: 'month', year: 'year' } as const;
 export const DS_SAMPLE_COLOR = '#4f46e5';
+
+/** Ids del detalle de las tarjetas de prueba del catálogo: distintos del de la barra lateral, que ya está en la página. */
+export const DS_TRIAL_DETAIL_IDS = { card: 'ds-trial-status-detail', collapsed: 'ds-trial-status-collapsed-detail' } as const;

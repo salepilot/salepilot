@@ -21,7 +21,7 @@ import {
   useToast,
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { DS_LAYERS, DS_SAMPLE } from '../../designSystemShowcase.constants';
+import { DS_LAYERS, DS_SAMPLE, DS_TRIAL_DETAIL_IDS } from '../../designSystemShowcase.constants';
 import { DS_SAMPLE_PAYMENT_PLAN } from '../storeSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 import { DesignSystemOrganismGuardSample } from '../DesignSystemOrganismGuardSample';
@@ -163,10 +163,10 @@ export const FeedbackSection: React.FC = () => {
           </div>
         </DsSample>
         <DsSample title={t('designSystem.organismSamples.trialCard')}>
-          <div className="max-w-xs"><TrialStatus /></div>
+          <div className="max-w-xs"><TrialStatus detailId={DS_TRIAL_DETAIL_IDS.card} /></div>
         </DsSample>
         <DsSample title={t('designSystem.organismSamples.trialCollapsed')}>
-          <div className="w-20"><TrialStatus collapsed /></div>
+          <div className="w-20"><TrialStatus collapsed detailId={DS_TRIAL_DETAIL_IDS.collapsed} /></div>
         </DsSample>
         <DsSample title={t('designSystem.organismSamples.trialBanner')} description={t('designSystem.organismSamples.trialBannerHint')}>
           <TrialBanner />

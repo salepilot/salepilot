@@ -11,7 +11,7 @@ interface FilterChipProps {
 export const FilterChip: React.FC<FilterChipProps> = ({ label, onRemove }) => {
   const { t } = useTranslation();
   return (
-  <span className="flex items-center gap-1 bg-[var(--color-border)] rounded-full px-3 py-1 text-sm">
+  <span className="flex items-center gap-1 border border-[var(--color-border)] bg-[var(--color-surface-subtle)] rounded-full px-3 py-1 text-sm text-[var(--color-text)]">
     {label}
     <button
       type="button"

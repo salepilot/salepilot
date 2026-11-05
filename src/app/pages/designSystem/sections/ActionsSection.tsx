@@ -128,7 +128,7 @@ export const ActionsSection: React.FC = () => {
               checked={switchChecked}
               onChange={(e) => setSwitchChecked(e.target.checked)}
             />
-            <Switch label={t('designSystem.atoms.forms.switchDisabled')} disabled />
+            <Switch label={t('designSystem.atoms.forms.switchDisabled')} disabled checked={false} />
           </div>
         </div>
         <DsSample title={t('designSystem.atoms.cards.color')}>

@@ -87,9 +87,9 @@ export const DesignSystemShowcase: React.FC = () => {
           </CardContent>
         </Card>
 
-        <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="lg:flex lg:items-start lg:gap-8">
           {isDesktop ? (
-            <nav aria-label={t('designSystem.sections.navLabel')} className="sticky top-4 space-y-1">
+            <nav aria-label={t('designSystem.sections.navLabel')} className="sticky top-4 w-56 shrink-0 space-y-1">
               {DS_SECTIONS.map((section) => {
                 const isActive = section.id === activeSection;
                 return (
@@ -127,7 +127,7 @@ export const DesignSystemShowcase: React.FC = () => {
             </div>
           )}
 
-          <section aria-labelledby="ds-section-title" className="min-w-0 space-y-6">
+          <section aria-labelledby="ds-section-title" className="min-w-0 flex-1 space-y-6">
             <div>
               <h2 id="ds-section-title" className="text-xl font-bold text-[var(--color-text)]">{sectionLabel(activeSection)}</h2>
               <p className="text-sm text-[var(--color-text-muted)]">{t(`designSystem.sections.${activeSection}.description`)}</p>

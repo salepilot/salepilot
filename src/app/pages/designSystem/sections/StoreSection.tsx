@@ -22,7 +22,8 @@ export const StoreSection: React.FC = () => {
 
   return (
     <QueryClientProvider client={client}>
-      <div className="space-y-10">
+      {/* La tienda no tiene modo oscuro: se muestra siempre con los tokens claros, como en su vista previa de Apariencia. */}
+      <div className="force-light-theme space-y-10 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[var(--color-text)] md:p-6">
         <StoreShellGroup />
         <StoreHomeGroup />
         <StoreListingGroup />

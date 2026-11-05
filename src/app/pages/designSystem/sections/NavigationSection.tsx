@@ -34,6 +34,7 @@ export const NavigationSection: React.FC = () => {
       <DsBlock title={t('designSystem.blocks.headers')} description={t('designSystem.blocks.headersDescription')} layers={[DS_LAYERS.molecule]}>
         <DsSample title={t('designSystem.molecules.pageHeader')} description={t('designSystem.molecules.pageHeaderDescription')}>
           <PageHeader
+            headingLevel="h5"
             title={t('designSystem.molecules.pageHeaderTitle')}
             description={t('designSystem.molecules.pageHeaderSubtitle')}
             actions={
@@ -45,6 +46,7 @@ export const NavigationSection: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.molecules.detailHeader')} description={t('designSystem.molecules.detailHeaderDescription')}>
           <DetailHeader
+            headingLevel="h5"
             title={t('designSystem.molecules.detailHeaderTitle')}
             backFallback={panelPath.designSystem()}
             backLabel={t('designSystem.molecules.detailHeaderBack')}

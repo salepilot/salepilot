@@ -14,6 +14,8 @@ import { BANNER_ACTION } from './trialBanner.styles';
 interface TrialStatusProps {
   /** Menú lateral comprimido (escritorio). En la hoja «Más» siempre va expandida. */
   collapsed?: boolean;
+  /** Id del detalle de la tarjeta. Solo se cambia cuando hay más de una tarjeta en la página (catálogo). */
+  detailId?: string;
 }
 
 const SUBSCRIPTION_STATUS_KEY: Record<Exclude<SubscriptionStatus, 'trialing' | 'trial_expired'>, TranslationKey> = {
@@ -102,7 +104,7 @@ const CARD_TOGGLE_CLASS =
  * informa el servidor; el botón aparece solo si el rol puede gestionar el plan. La tarjeta se
  * puede minimizar y la preferencia se recuerda en `localStorage`.
  */
-export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false }) => {
+export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false, detailId = CARD_DETAIL_ID }) => {
   const { t } = useTranslation();
   const { status, daysRemaining, periodDaysRemaining, trialEndsAt } = useTrial();
   const canManage = useCan('billing:manage').allowed;
@@ -182,7 +184,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false }) =
             type="button"
             onClick={() => setCardState(isCardExpanded ? 'minimized' : 'expanded')}
             aria-expanded={isCardExpanded}
-            aria-controls={CARD_DETAIL_ID}
+            aria-controls={detailId}
             title={isCardExpanded ? t('trialStatus.minimize') : t('trialStatus.expand')}
             className={CARD_TOGGLE_CLASS}
           >
@@ -206,7 +208,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false }) =
             )}
           </button>
         </div>
-        <div id={CARD_DETAIL_ID} hidden={!isCardExpanded} className="space-y-2 px-3 pb-3">
+        <div id={detailId} hidden={!isCardExpanded} className="space-y-2 px-3 pb-3">
           <p className="text-xs text-[var(--color-text-muted)]">{detail}</p>
           {canManage && (
             <Link to={PLANS_PATH} onClick={track(BANNER_ACTION.trialCard)} className={`${CTA_CLASS} w-full`}>

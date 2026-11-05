@@ -33,6 +33,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
             id={switchId}
             disabled={disabled}
             checked={checked}
+            aria-checked={checked}
             aria-invalid={error ? true : undefined}
             className="peer sr-only"
             {...props}

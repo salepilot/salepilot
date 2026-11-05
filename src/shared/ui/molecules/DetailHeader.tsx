@@ -2,6 +2,8 @@ import React from 'react';
 import { Skeleton } from '../atoms/Skeleton';
 import { BackButton } from './BackButton';
 
+import type { HeaderHeadingLevel } from './PageHeader';
+
 export interface DetailHeaderProps {
   /** Título de la pantalla (`h1`): un sustantivo que nombra lo que se ve. */
   title: React.ReactNode;
@@ -22,6 +24,8 @@ export interface DetailHeaderProps {
    * tamaño final, así el encabezado no salta cuando llegan los datos.
    */
   isLoading?: boolean;
+  /** Nivel del título (por defecto `h1`); otro nivel sirve para mostrar el encabezado dentro de otra página. */
+  headingLevel?: HeaderHeadingLevel;
   className?: string;
 }
 
@@ -39,8 +43,11 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
   subtitle,
   actions,
   isLoading = false,
+  headingLevel = 'h1',
   className = '',
-}) => (
+}) => {
+  const Heading = headingLevel;
+  return (
   <div className={`flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center ${className}`}>
     <div className="flex min-w-0 items-center gap-3">
       <BackButton fallback={backFallback} {...(backLabel ? { label: backLabel } : {})} className="shrink-0" />
@@ -52,13 +59,13 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
       ) : (
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1
+            <Heading
               ref={headingRef}
               tabIndex={-1}
               className="break-words text-2xl font-bold text-[var(--color-text)] outline-none"
             >
               {title}
-            </h1>
+            </Heading>
             {badges}
           </div>
           {subtitle && <p className="text-sm text-[var(--color-text-muted)]">{subtitle}</p>}
@@ -67,4 +74,5 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
     </div>
     {!isLoading && actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
   </div>
-);
+  );
+};

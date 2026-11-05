@@ -39,7 +39,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         onClick={onClick}
         disabled={isDisabled}
         className={`w-full relative transition-all duration-300 ${
-          isSuccess ? 'bg-[var(--color-success)] hover:bg-[var(--color-success)] text-white border-[var(--color-success)]' : ''
+          isSuccess ? '!bg-[var(--color-success-bg)] hover:!bg-[var(--color-success-bg)] !text-[var(--color-success-text)] !border-[var(--color-success)]' : ''
         } ${isError ? 'border-[var(--color-danger)] text-[var(--color-danger)]' : ''} ${className}`}
         aria-busy={isLoading}
       >

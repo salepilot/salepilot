@@ -84,6 +84,7 @@ export const StoreListingGroup: React.FC = () => {
           onFilterChange={() => undefined}
           onClearFilters={() => undefined}
           focusHeading={false}
+          headingLevel="h2"
           emptyState={
             <ResultStates
               type="no-results"

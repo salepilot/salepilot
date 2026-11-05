@@ -35,6 +35,8 @@ interface StoreHomeLayoutProps {
   onExplore: () => void;
   onCategory: (slug: string) => void;
   titleRef?: React.Ref<HTMLHeadingElement>;
+  /** Nivel del título de la portada; `h2` solo cuando la plantilla se muestra dentro de otra página (catálogo). */
+  headingLevel?: 'h1' | 'h2';
 }
 
 /** Id de la sección de contacto: el botón «Contactar» de la portada enlaza a él. */
@@ -59,7 +61,7 @@ const SECTION_HEADING = 'text-2xl font-bold text-[var(--color-text)]';
 
 /**
  * Inicio de la tienda según su plantilla. Es solo presentación: los datos y los textos vienen por props
- * y el orden de las secciones lo fija la plantilla (el negocio solo las activa o apaga).
+ * y las secciones se pintan en el orden guardado por el negocio (activas, apagadas y reordenadas).
  */
 export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   appearance,
@@ -72,7 +74,9 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   onExplore,
   onCategory,
   titleRef,
+  headingLevel = 'h1',
 }) => {
+  const FallbackHeading = headingLevel;
   const { t } = useTranslation();
   const { templateId, content, sections } = appearance;
   const isServices = templateId === 'services';
@@ -95,6 +99,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
             }
           : {})}
         {...(titleRef ? { titleRef } : {})}
+        headingLevel={headingLevel}
       />
     ),
     categories: () =>
@@ -148,9 +153,9 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   return (
     <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
       {!hasHero && (
-        <h1 ref={titleRef} tabIndex={-1} className="sr-only outline-none">
+        <FallbackHeading ref={titleRef} tabIndex={-1} className="sr-only outline-none">
           {content.heroTitle ?? businessName}
-        </h1>
+        </FallbackHeading>
       )}
       {sections.filter((section) => section.enabled).map((section) => renderSection[section.key]())}
     </div>

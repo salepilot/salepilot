@@ -21,6 +21,7 @@ const TemplatePreview: React.FC<{ templateId: StoreTemplateId }> = ({ templateId
   return (
     <div ref={ref} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[var(--color-text)] md:p-6">
       <StoreHomeLayout
+        headingLevel="h2"
         appearance={appearance}
         businessName={DS_SAMPLE_STORE_CONFIG.businessName}
         categories={DS_SAMPLE_HOME_CATEGORIES}
