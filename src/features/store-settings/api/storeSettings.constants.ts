@@ -32,10 +32,8 @@ export const TAX_REGIME_OPTIONS = [
 export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', appearance: 'appearance' } as const;
 export type StoreTab = (typeof STORE_TABS)[keyof typeof STORE_TABS];
 export const STORE_TAB_PARAM = 'tab';
-export const STORE_TAB_ORDER: readonly StoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies, STORE_TABS.appearance];
+/** La apariencia tiene su propio editor a pantalla completa; no es una pestaña de este formulario. */
+export const STORE_TAB_ORDER: readonly StoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies];
 
 /** Campo del formulario multipart que indica qué imagen de la apariencia se sube (logo, portada o historia). */
 export const APPEARANCE_IMAGE_KIND_FIELD = 'kind';
-
-/** Id del aviso de «guarda antes de publicar la apariencia» (para aria-describedby). */
-export const APPEARANCE_PUBLISH_DIRTY_ID = 'appearance-publish-dirty';

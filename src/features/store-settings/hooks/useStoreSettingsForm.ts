@@ -12,7 +12,6 @@ import {
   type StoreSettingsFormValues,
 } from '../model/storeSettingsForm';
 import { validateRutFile } from '../model/rutFile';
-import { useAppearanceImages } from './useAppearanceImages';
 
 /**
  * Estado único del formulario de «Mi tienda». Vive por encima de las pestañas para que cambiar de
@@ -32,8 +31,6 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
   const schema = useMemo(() => createStoreSettingsSchema(t), [t]);
   const form = useForm<StoreSettingsFormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(settings) });
   const { reset, setValue, control, handleSubmit } = form;
-  const images = useAppearanceImages(form);
-  const resetImages = images.reset;
 
   // Tras guardar (o recargar) el formulario parte de lo que dice el servidor.
   useEffect(() => {
@@ -69,10 +66,8 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
     try {
       const rut = rutFile ? await uploadRut.mutateAsync(rutFile) : null;
       const withRut = rut ? { ...values, rutFileName: rut.rutFileName, rutFileUrl: rut.rutFileUrl } : values;
-      const current = await images.uploadAll(withRut);
-      await save.mutateAsync(toUpdate(current, settings.version));
+      await save.mutateAsync(toUpdate(withRut, settings.version));
       setRutFile(null);
-      resetImages();
       setSaved(true);
     } catch {
       // El error se muestra desde save.error o uploadRut.error.
@@ -94,19 +89,17 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
     setRutInvalid(null);
     setRutStatus('');
     setSaved(false);
-    resetImages();
-  }, [reset, settings, resetImages]);
+  }, [reset, settings]);
 
   return {
     form,
     submit,
     discard,
     isDirty: form.formState.isDirty,
-    isSaving: save.isPending || uploadRut.isPending || images.isUploading,
+    isSaving: save.isPending || uploadRut.isPending,
     saved,
     rutInputRef,
     saveError: save.error,
-    images,
     rut: {
       fileName: currentRutFileName,
       invalid: rutInvalid,

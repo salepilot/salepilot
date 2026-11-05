@@ -36,6 +36,15 @@ export const useTrial = () => {
   };
 };
 
+/**
+ * La prueba terminada o la suscripción cancelada sin tiempo restante solo deja abrir Plan.
+ * Es una guía de experiencia; el servidor sigue decidiendo el acceso real.
+ */
+export const useSubscriptionRestriction = (): boolean => {
+  const { status, periodDaysRemaining } = useTrial();
+  return status === 'trial_expired' || (status === 'canceled' && periodDaysRemaining <= 0);
+};
+
 export const useFeature = (featureKey: string): FeatureAccessResult => {
   const { isFeatureGated } = useSubscription();
   return isFeatureGated(featureKey);

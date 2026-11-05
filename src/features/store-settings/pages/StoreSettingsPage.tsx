@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import {
   AlertBanner,
@@ -16,8 +16,9 @@ import {
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useSession } from '@/shared/session';
+import { panelPath } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { AppearanceSection } from '../components/appearance/AppearanceSection';
+import { AppearanceAccessCard } from '../components/appearance/AppearanceAccessCard';
 import { LegalSection } from '../components/LegalSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
@@ -84,6 +85,10 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
 
   const state = useStoreSettingsForm(settings, goToTab);
 
+  // La apariencia pasó a su propio editor a pantalla completa; los enlaces antiguos siguen funcionando.
+  const isLegacyAppearanceTab = searchParams.get(STORE_TAB_PARAM) === STORE_TABS.appearance;
+  if (isLegacyAppearanceTab) return <Navigate to={panelPath.storeAppearance()} replace />;
+
   const confirm = async () => {
     if (!pending) return;
     setIsConfirming(true);
@@ -111,13 +116,17 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
 
   const contentByTab: Record<StoreTab, React.ReactNode> = {
     summary: (
-      <Card className="p-6">
-        <ReadinessChecklist readiness={settings.readiness} />
-      </Card>
+      <div className="space-y-6">
+        <Card className="p-6">
+          <ReadinessChecklist readiness={settings.readiness} />
+        </Card>
+        <AppearanceAccessCard settings={settings} />
+      </div>
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
     policies: formPanel(<PoliciesSection form={state.form} />),
-    appearance: formPanel(<AppearanceSection form={state.form} images={state.images} settings={settings} isDirty={state.isDirty} />),
+    // Ya no se pinta como pestaña: el editor vive en su propia ruta.
+    appearance: null,
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({

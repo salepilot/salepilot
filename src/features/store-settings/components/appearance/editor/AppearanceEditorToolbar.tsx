@@ -1,0 +1,100 @@
+import React from 'react';
+import { Button, Icon, IconButton } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
+import { AppearanceDeviceControl, type AppearancePreviewDevice } from '../AppearancePreview';
+
+interface AppearanceEditorToolbarProps {
+  device: AppearancePreviewDevice;
+  onDeviceChange: (device: AppearancePreviewDevice) => void;
+  isDirty: boolean;
+  hasUnpublished: boolean;
+  isSaving: boolean;
+  isPublishing: boolean;
+  canEdit: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onSave: () => void;
+  onPublish: () => void;
+  /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
+  onPreview?: () => void;
+}
+
+/** Acciones del editor: historial, ancho de la vista previa y los dos pasos de publicación. */
+export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = ({
+  device,
+  onDeviceChange,
+  isDirty,
+  hasUnpublished,
+  isSaving,
+  isPublishing,
+  canEdit,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onSave,
+  onPublish,
+  onPreview,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {onPreview && (
+        <Button type="button" size="sm" variant="outline" className="lg:hidden" onClick={onPreview}>
+          <Icon name="Eye" size={14} />
+          <span>{t('storeSettings.appearanceEditor.previewOpen')}</span>
+        </Button>
+      )}
+
+      <div className="flex items-center">
+        <IconButton
+          size="sm"
+          variant="ghost"
+          aria-label={t('storeSettings.appearanceHistory.undoShortcut')}
+          disabled={!canUndo}
+          onClick={onUndo}
+          icon={<Icon name="Undo2" size={16} />}
+        />
+        <IconButton
+          size="sm"
+          variant="ghost"
+          aria-label={t('storeSettings.appearanceHistory.redoShortcut')}
+          disabled={!canRedo}
+          onClick={onRedo}
+          icon={<Icon name="Redo2" size={16} />}
+        />
+      </div>
+
+      <div className="hidden sm:block">
+        <AppearanceDeviceControl device={device} onChange={onDeviceChange} />
+      </div>
+
+      <Button
+        type="button"
+        size="sm"
+        variant="primary"
+        onClick={onSave}
+        isLoading={isSaving}
+        disabled={!canEdit || !isDirty}
+      >
+        <Icon name="Save" size={14} />
+        <span>{t('storeSettings.appearanceEditor.saveDraft')}</span>
+      </Button>
+
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={onPublish}
+        isLoading={isPublishing}
+        disabled={!canEdit || isDirty || !hasUnpublished}
+      >
+        <Icon name="Upload" size={14} />
+        <span>{t('storeSettings.appearance.publish')}</span>
+      </Button>
+    </div>
+  );
+};

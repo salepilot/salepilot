@@ -9,7 +9,7 @@ export interface TemplateSection {
 
 export interface StoreTemplateDefinition {
   id: StoreTemplateId;
-  /** Secciones que admite la plantilla, en su orden fijo. Solo se activan o apagan; no se reordenan. */
+  /** Secciones que admite la plantilla, en su orden recomendado. El negocio puede activarlas, apagarlas y reordenarlas. */
   sections: readonly TemplateSection[];
   /** Valores iniciales al elegirla por primera vez; al cambiar de plantilla se conservan los del negocio. */
   defaults: { fontPairId: StoreFontPairId; radius: StoreRadius };

@@ -160,8 +160,10 @@ inactivo por decisión del usuario.
 - [x] Datos legales, régimen tributario y RUT obligatorio (`/store-settings`).
 - [x] Políticas, enlaces legales, revisión legal y publicación/despublicación.
 - [x] Requisitos de publicación calculados por el servidor.
-- [x] La tienda usa el tema visual del sistema; se retiró la personalización de colores,
-  tipografía y logo por negocio.
+- [x] Apariencia de la tienda (editor a pantalla completa en `/store-settings/apariencia`): tres plantillas,
+  color primario y acento con contraste AA, par tipográfico, radio, densidad, secciones activables y
+  reordenables (arrastrar o botones), textos e imágenes con texto alternativo; biblioteca de medios con
+  encuadre, vista previa en vivo por dispositivo, deshacer/rehacer, borrador y publicación separados.
 - [ ] Dominio propio y subdominio (slug ya visible; **falta contrato de dominio**).
 - [ ] Métodos de entrega y pago configurables desde el panel (**faltan endpoints**).
 
@@ -268,7 +270,7 @@ inventa. Sin revisión legal registrada no se publica.
 Estos puntos están en el backlog pero no pueden implementarse sin ampliar `api/openapi.yaml`:
 
 1. Listado de tiendas del tenant y `store_id` activo (`GET /stores`).
-2. Subida de imágenes de producto y logo de tienda (hoy solo URLs).
+2. Subida de imágenes de producto (la apariencia de la tienda ya tiene subida y biblioteca).
 3. Configuración de métodos de entrega y pago de la tienda desde el panel.
 4. Dominio propio/subdominio de la tienda.
 5. Facturas y métodos de pago de la suscripción.

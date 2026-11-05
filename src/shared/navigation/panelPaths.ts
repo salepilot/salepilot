@@ -47,6 +47,8 @@ export const PANEL_ROUTE = {
   channels: 'channels',
   channelsConnect: 'channels/connect',
   storeSettings: 'store-settings',
+  /** Editor visual de la apariencia: pantalla propia, sin el marco de navegación del panel. */
+  storeAppearance: 'store-settings/apariencia',
   team: 'team',
   teamInvite: 'team/invite',
   billing: 'billing',
@@ -95,6 +97,7 @@ export const panelPath = {
   channels: (): string => fillPath(PANEL_ROUTE.channels),
   channelsConnect: (): string => fillPath(PANEL_ROUTE.channelsConnect),
   storeSettings: (): string => fillPath(PANEL_ROUTE.storeSettings),
+  storeAppearance: (): string => fillPath(PANEL_ROUTE.storeAppearance),
   team: (): string => fillPath(PANEL_ROUTE.team),
   teamInvite: (): string => fillPath(PANEL_ROUTE.teamInvite),
   billing: (): string => fillPath(PANEL_ROUTE.billing),

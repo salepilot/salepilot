@@ -7,6 +7,7 @@ import { GuestOnly, RequireAuth, RequireRole } from './router';
 import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
 import { AppLayout, AuthLayout, OnboardingLayout, PublicDocumentLayout } from './layouts';
 import { useAuth } from '@/features/auth';
+import { useSubscriptionRestriction } from '@/shared/entitlements';
 import { ErrorBoundary } from '@/app/errors';
 import { apiEvents, loadSurfaceConfig } from '@/shared/api';
 import { MaintenancePage } from './pages/MaintenancePage';
@@ -84,6 +85,9 @@ const OnboardingPage = lazy(() =>
   import('@/features/onboarding').then((m) => ({ default: m.OnboardingPage })),
 );
 const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m) => ({ default: m.StoreSettingsPage })));
+const AppearanceEditorPage = lazy(() =>
+  import('@/features/store-settings').then((m) => ({ default: m.AppearanceEditorPage })),
+);
 
 const FALLBACK_HOST = 'localhost';
 
@@ -111,6 +115,12 @@ const ProtectedPage = ({
 const DevEnvironmentGate = ({ children }: { children: ReactNode }) => {
   const isDevEnvironment = useIsDevEnvironmentActive();
   return isDevEnvironment ? <>{children}</> : <Navigate to={panelPath.dashboard()} replace />;
+};
+
+/** Las pantallas fuera del shell del panel conservan la guía de la prueba y la suscripción. */
+const SubscriptionGate = ({ children }: { children: ReactNode }) => {
+  const isRestricted = useSubscriptionRestriction();
+  return isRestricted ? <Navigate to={panelPath.billing()} replace /> : <>{children}</>;
 };
 
 export const PanelNotFound = () => {
@@ -156,6 +166,21 @@ export const panelRoutes = createRoutesFromElements(
 
     <Route path={PANEL_PATHS.root} element={<PanelEntryRoute />} />
     <Route path="/landing" element={<PanelEntryRoute />} />
+
+    {/* La apariencia tiene su propio editor a pantalla completa: no hereda el marco de navegación del panel. */}
+    <Route
+      path={PANEL_PATHS.storeAppearance}
+      element={
+        <RequireAuth>
+          <SubscriptionGate>
+            <ProtectedPage allowedRoles={STORE_VIEW_ROLES}>
+              <AppearanceEditorPage />
+            </ProtectedPage>
+          </SubscriptionGate>
+        </RequireAuth>
+      }
+    />
+
     {isDevelopmentMode && (
       <Route
         path={PANEL_PATHS.designSystemPreview}
