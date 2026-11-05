@@ -176,7 +176,7 @@ export const handlers = [
         // Uso real de la base simulada, sin tope: si supera el límite del plan, el panel lo muestra tal cual.
         channels: db.channels.length,
         seats: db.team.filter((member) => member.status === 'active').length,
-        connectors: db.integrations.length,
+        connectors: db.integrations.filter((integration) => integration.status === 'connected').length,
         ai_tokens: Math.round((limits.ai_tokens * usagePercentage) / 100),
       },
     });
