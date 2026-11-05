@@ -9,6 +9,7 @@ import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, Selec
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
+import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useCheckout } from '../hooks/useCheckout';
@@ -105,6 +106,7 @@ export const CheckoutPage: React.FC = () => {
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const lastSummaryFocusSubmitRef = useRef(0);
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  useRouteFocusAndTitle(`${t('storefront.checkout.title')} | ${config?.businessName || t('storefront.header.title')}`, h1Ref);
 
   const schema = useMemo(() => createCheckoutSchema(t), [t]);
   const {

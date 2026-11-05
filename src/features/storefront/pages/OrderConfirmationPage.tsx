@@ -4,7 +4,9 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { OrderSummary } from '@/shared/ui/commerce/organisms/OrderSummary';
 import { ErrorState, Skeleton, TextLink } from '@/shared/ui';
-import { api, type components } from '@/shared/api';
+import { api, ApiError, type components } from '@/shared/api';
+import { useStoreConfig } from '@/shared/commerce';
+import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { orderKeys } from '../hooks/queryKeys';
@@ -24,6 +26,17 @@ export const OrderConfirmationPage: React.FC = () => {
     },
     enabled: !!id,
   });
+
+  const { data: config } = useStoreConfig();
+  // Un pedido que no existe (404) se distingue de un fallo de red o del servidor.
+  const isNotFound = error instanceof ApiError && error.status === 404;
+  const businessName = config?.businessName || t('storefront.header.title');
+  const pageTitle = order
+    ? t('storefront.checkout.confirmationThanks')
+    : isNotFound
+      ? t('storefront.checkout.orderNotFoundTitle')
+      : t('storefront.checkout.confirmationLoadError');
+  useRouteFocusAndTitle(`${pageTitle} | ${businessName}`, h1Ref);
 
   useEffect(() => {
     h1Ref.current?.focus({ preventScroll: true });
@@ -52,6 +65,16 @@ export const OrderConfirmationPage: React.FC = () => {
             <Skeleton className="h-5 w-40 rounded" />
             <Skeleton className="h-32 w-full rounded-xl" />
           </div>
+        ) : isNotFound ? (
+          <>
+            <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
+              {t('storefront.checkout.orderNotFoundTitle')}
+            </h1>
+            <p className="text-[var(--color-text-muted)]">{t('storefront.checkout.orderNotFoundDesc')}</p>
+            <TextLink to={storePath.home()} standalone trailingIcon="ArrowRight" className="text-sm">
+              {t('storefront.checkout.backToStore')}
+            </TextLink>
+          </>
         ) : error || !order ? (
           <>
             <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">

@@ -2889,6 +2889,8 @@ export const esCO = {
       confirmationThanks: '¡Gracias por tu compra!',
       confirmationEmailNote: 'Te enviaremos la confirmación al correo que registraste.',
       confirmationLoadError: 'No pudimos cargar tu pedido',
+      orderNotFoundTitle: 'No encontramos este pedido',
+      orderNotFoundDesc: 'El enlace puede estar incompleto o el pedido ya no está disponible. Revisa el correo de confirmación que recibiste.',
       confirmationStatus: 'Estado del pago',
       confirmationAddress: 'Entrega en',
       confirmationInstructions: 'Instrucciones de pago',

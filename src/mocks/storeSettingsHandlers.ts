@@ -3,6 +3,7 @@ import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
 import { storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
+import { MOCK_QUERY_PARAM } from './panel/queryFlags';
 
 type Schemas = components['schemas'];
 type StoreSettings = Schemas['StoreSettings'];
@@ -37,17 +38,22 @@ export const computeReadiness = (): StoreSettings['readiness'] => {
   return { isReady: items.every((item) => item.isMet), items };
 };
 
-/** Simula la dirección que en producción entrega el servidor: <slug> + el host actual sin el subdominio del panel. */
-const mockPublicUrl = (slug: string): string => {
+/**
+ * Simula la dirección que en producción entrega el servidor: <slug> + el host actual sin el subdominio del panel.
+ * La tienda se abre en otra pestaña (otro host) y esa pestaña tiene su propia base simulada: no se entera de que el
+ * panel publicó. Por eso, con la tienda publicada, la dirección lleva `?mock=storevisible` y la tienda se ve.
+ */
+const mockPublicUrl = (slug: string, isPublished: boolean): string => {
   const { hostname, port, protocol } = window.location;
   const panelPrefix = `${env.VITE_PANEL_SUBDOMAIN}.`;
   const baseHost = hostname.startsWith(panelPrefix) ? hostname.slice(panelPrefix.length) : hostname;
-  return `${protocol}//${slug}.${baseHost}${port ? `:${port}` : ''}`;
+  const base = `${protocol}//${slug}.${baseHost}${port ? `:${port}` : ''}`;
+  return isPublished ? `${base}/?${MOCK_QUERY_PARAM}=storevisible` : base;
 };
 
 export const toStoreSettings = (): StoreSettings => ({
   ...db.storeSettings,
-  publicUrl: mockPublicUrl(db.storeSettings.slug),
+  publicUrl: mockPublicUrl(db.storeSettings.slug, db.storeSettings.status === 'published'),
   readiness: computeReadiness(),
 });
 
