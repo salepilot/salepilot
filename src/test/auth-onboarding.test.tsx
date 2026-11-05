@@ -193,7 +193,7 @@ describe('Guía de activación', { timeout: 30_000 }, () => {
   it('lists the server steps with real destinations and no invented durations', async () => {
     render(wrap(<OnboardingChecklist />));
     expect(await screen.findByText(/1\. Conectar canal/)).toBeInTheDocument();
-    expect(screen.getByText('2 de 6 completados')).toBeInTheDocument();
+    expect(screen.getByText('4 de 6 completados')).toBeInTheDocument();
     expect(screen.queryByText(/\d+ min/)).toBeNull();
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/channels', '/catalog', '/bots', '/bots/config', '/team', '/conversations']);
@@ -203,7 +203,7 @@ describe('Guía de activación', { timeout: 30_000 }, () => {
     render(wrap(<OnboardingChecklist />));
     fireEvent.click(await screen.findByRole('button', { name: /marcar "configurar bot" como completado/i }));
     await waitFor(() => expect(db.onboardingProgress.steps.find((step) => step.id === 'configure_bot')?.completed).toBe(true));
-    expect(await screen.findByText('3 de 6 completados')).toBeInTheDocument();
+    expect(await screen.findByText('5 de 6 completados')).toBeInTheDocument();
   });
 
   it('shows an error with a retry when the guide fails to load', async () => {

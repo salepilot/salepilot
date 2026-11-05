@@ -76,7 +76,7 @@ describe('Panel: agenda', () => {
   });
 
   it('filtra por búsqueda y por estado desde la dirección y permite limpiar', async () => {
-    renderAgenda('/bookings?q=esteban');
+    renderAgenda('/bookings?q=camila');
     expect(await screen.findByText('RES-000002', undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText('RES-000001')).not.toBeInTheDocument();
 

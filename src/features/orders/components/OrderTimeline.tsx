@@ -25,6 +25,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
   const isPaid = order.paymentStatus === 'paid';
   const isShipped = order.orderStatus === 'shipped' || order.orderStatus === 'delivered';
   const isDelivered = order.orderStatus === 'delivered';
+  const isCancelled = order.orderStatus === 'cancelled';
 
   const events: TimelineEvent[] = [
     {
@@ -66,7 +67,11 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ order }) => {
     {
       id: TIMELINE_IDS.delivered,
       title: t('ordersUi.timeline.delivered'),
-      description: isDelivered ? t('ordersUi.timeline.deliveredDone') : t('ordersUi.timeline.deliveredPending'),
+      description: isDelivered
+        ? t('ordersUi.timeline.deliveredDone')
+        : isCancelled
+          ? t('ordersUi.timeline.deliveredCancelled')
+          : t('ordersUi.timeline.deliveredPending'),
       icon: <Icon name="PackageCheck" size={16} className={isDelivered ? 'text-[var(--color-success-text)]' : 'text-[var(--color-text-subtle)]'} />,
     },
   ];

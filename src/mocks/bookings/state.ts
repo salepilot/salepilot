@@ -1,4 +1,5 @@
 import type { components } from '@/shared/api';
+import { contactIdAt, contactNameAt, contactPhoneAt } from '../fixtures/contactIdentity';
 import { DAY_MS, HOUR_MS, addDaysToKey, dateKeyOf, dateKeyStart, toBogotaIso, weekdayOfKey } from './time';
 
 type Schemas = components['schemas'];
@@ -144,7 +145,8 @@ const seedBookings = (services: Record<string, BookableServiceConfig>, products:
   const startMs = dateKeyStart(key) + 10 * HOUR_MS;
   const config = services[taller.id];
   const duration = config?.durationMinutes ?? 90;
-  const make = (index: number, participants: number, contactName: string, phone: string): BookingRecord => {
+  /** Las reservas de ejemplo pertenecen a contactos que existen en Contactos (mismo id, nombre y teléfono). */
+  const make = (index: number, participants: number, contactIndex: number): BookingRecord => {
     const totalCop = taller.priceCop * participants;
     return {
       id: `bk_seed_${index}`,
@@ -157,9 +159,9 @@ const seedBookings = (services: Record<string, BookableServiceConfig>, products:
       participants,
       professionalId: null,
       professionalName: null,
-      contactId: `con_seed_${index}`,
-      contactName,
-      contactPhone: phone,
+      contactId: contactIdAt(contactIndex),
+      contactName: contactNameAt(contactIndex),
+      contactPhone: contactPhoneAt(contactIndex),
       notes: null,
       source: 'store',
       conversationId: null,
@@ -182,7 +184,7 @@ const seedBookings = (services: Record<string, BookableServiceConfig>, products:
       createdAtMs: now - DAY_MS,
     };
   };
-  return [make(1, 4, 'Laura Gómez', '+573001110001'), make(2, 4, 'Esteban Ruiz', '+573001110002')];
+  return [make(1, 4, 0), make(2, 4, 2)];
 };
 
 export const createBookingState = (products: ProductLike[], now = Date.now()): BookingState => {

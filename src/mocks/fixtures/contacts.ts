@@ -7,7 +7,7 @@ export { MOCK_CUSTOMERS };
 /** Contactos tal como los define el contrato (api/openapi.yaml: Contact). Importes en pesos COP. */
 export type ContactFixture = components['schemas']['Contact'];
 
-const CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;
+const CHANNELS = ['whatsapp', 'instagram'] as const;
 
 export const contactsFixture: ContactFixture[] = Array.from({ length: CONTACT_COUNT }, (_, index) => {
   const id = contactIdAt(index);

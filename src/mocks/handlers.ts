@@ -173,9 +173,10 @@ export const handlers = [
       usageResetsAt: new Date(Date.now() + 9 * 86400000).toISOString(),
       usage: {
         messages_month: Math.round((limits.messages_month * usagePercentage) / 100),
-        channels: Math.min(limits.channels, db.channels.length),
-        seats: Math.min(limits.seats, 3),
-        connectors: Math.min(limits.connectors, db.integrations.length),
+        // Uso real de la base simulada, sin tope: si supera el límite del plan, el panel lo muestra tal cual.
+        channels: db.channels.length,
+        seats: db.team.filter((member) => member.status === 'active').length,
+        connectors: db.integrations.length,
         ai_tokens: Math.round((limits.ai_tokens * usagePercentage) / 100),
       },
     });
@@ -202,7 +203,10 @@ export const handlers = [
   }),
 
   // GET /billing/invoices
-  http.get('/api/v1/billing/invoices', () => HttpResponse.json(billingInvoicesFixture)),
+  // El plan Gratuito (y su prueba) no genera cobros: las facturas de ejemplo son de un plan de pago.
+  http.get('/api/v1/billing/invoices', () =>
+    HttpResponse.json(db.billingSubscription.plan === 'free' ? { items: [], nextCursor: null } : billingInvoicesFixture),
+  ),
 
   // POST /billing/subscription/change-plan: la subida rige ya; la bajada, al final del periodo.
   http.post('/api/v1/billing/subscription/change-plan', async ({ request }) => {
@@ -341,7 +345,23 @@ export const handlers = [
         isCompleted: true,
       });
     }
-    return HttpResponse.json(db.onboardingProgress);
+    // Pasos que se deducen de los datos reales de la base simulada (canal, catálogo, equipo y conversaciones);
+    // los que dependen de una acción de la persona (configurar y probar el bot) se guardan con PATCH.
+    const derived: Record<string, boolean> = {
+      connect_channel: db.channels.some((channel) => channel.status === 'connected'),
+      sync_catalog: db.products.length > 0,
+      invite_team: db.team.length > 1 || db.teamInvitations.length > 0,
+      first_conversation: db.conversations.length > 0,
+    };
+    const steps = db.onboardingProgress.steps.map((step) =>
+      derived[step.id] && !step.completed ? { ...step, completed: true, completedAt: step.completedAt ?? getServerTime() } : step,
+    );
+    const completedCount = steps.filter((step) => step.completed).length;
+    return HttpResponse.json({
+      steps,
+      percentage: Math.round((completedCount / steps.length) * 100),
+      isCompleted: completedCount === steps.length,
+    });
   }),
 
   // 42. PATCH /onboarding/steps/{id}

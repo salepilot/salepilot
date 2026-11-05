@@ -313,7 +313,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: /planes y consumo/i })).toBeInTheDocument();
     expect(await screen.findByRole('progressbar', { name: /mensajes al mes.*125.*500 mensajes/i })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: /usuarios.*1.*1 asesores/i })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: /usuarios.*4.*5 asesores/i })).toBeInTheDocument();
     expect(screen.queryByText(/850|2\.100/)).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 }).some((node) => /pro/i.test(node.textContent ?? ''))).toBe(true);
   });
@@ -326,11 +326,19 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     expect(screen.queryByText(/historial de consumo diario/i)).toBeNull();
   });
 
-  it('offers Pro and Business from the trial and shows the charge history to who manages billing', async () => {
+  it('offers Pro and Business from the trial and shows no charge history, because the trial has no charges', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
     expect(await screen.findByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pasar al plan business/i })).toBeInTheDocument();
+    expect(screen.queryByText(/pagado/i)).toBeNull();
+  });
+
+  it('shows the charge history of a paid plan to who manages billing', async () => {
+    db.billingSubscription = { ...db.billingSubscription, plan: 'pro', trialEndsAt: null };
+    updateDevState({ subscriptionStatus: 'active' });
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
     expect(await screen.findByRole('heading', { name: /historial de cobros/i })).toBeInTheDocument();
     expect(await screen.findAllByText(/pagado/i)).toHaveLength(2);
   });

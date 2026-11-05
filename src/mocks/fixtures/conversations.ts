@@ -8,7 +8,14 @@ export type MessageFixture = components['schemas']['Message'];
 /** Persona con sesión en los mocks (ver POST /auth/login). */
 const CURRENT_AGENT_ID = 'usr_12345';
 const STATUSES: ConversationFixture['status'][] = ['bot_active', 'waiting_agent', 'agent_active', 'closed'];
-const CHANNELS: ConversationFixture['channel'][] = ['whatsapp', 'instagram', 'messenger', 'webchat'];
+/** Solo los canales que existen en el mock de canales (WhatsApp e Instagram), para que bandeja y Canales coincidan. */
+const CHANNELS: ConversationFixture['channel'][] = ['whatsapp', 'instagram'];
+
+/** Conversaciones por día: reparte las 60 en 12 días para que las métricas del dashboard tengan periodo anterior. */
+const CONVERSATIONS_PER_DAY = 5;
+const MINUTES_PER_DAY = 1440;
+/** Minutos hacia atrás de una conversación: el orden por índice se conserva (más reciente primero). */
+const ageMinutes = (index: number) => (index % CONVERSATIONS_PER_DAY) * 10 + Math.floor(index / CONVERSATIONS_PER_DAY) * MINUTES_PER_DAY;
 
 /** Preguntas típicas de una juguetería: edad, regalo, stock y envío. */
 const QUESTIONS = [
@@ -39,7 +46,7 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     type: 'text',
     content: QUESTIONS[index % QUESTIONS.length] ?? '',
     deliveryStatus: null,
-    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 3 : 5)),
+    createdAt: minutesAgo(ageMinutes(index) + (index % 2 === 0 ? 3 : 5)),
   };
   const outbound: MessageFixture = {
     id: `msg_${id}_outbound`,
@@ -49,7 +56,7 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     type: 'text',
     content: REPLIES[index % REPLIES.length] ?? '',
     deliveryStatus: 'read',
-    createdAt: minutesAgo(index * 10 + (index % 2 === 0 ? 5 : 3)),
+    createdAt: minutesAgo(ageMinutes(index) + (index % 2 === 0 ? 5 : 3)),
   };
 
   // El último mensaje alterna por bloques de 4: así las conversaciones asignadas a la misma persona
@@ -67,8 +74,9 @@ const build = () => {
     const list = buildMessages(id, index);
     messages[id] = list;
     const last = list[list.length - 1];
-    // Una de cada ocho conversaciones de WhatsApp tiene la ventana de 24 h vencida.
-    const windowEnds = channel === 'whatsapp' ? new Date(Date.now() + (index % 8 === 0 ? -1 : 1) * 3600000 * 5).toISOString() : null;
+    // La ventana de 24 h de WhatsApp solo sigue abierta en las conversaciones de hoy (salvo una de cada ocho).
+    const windowOpen = index % 8 !== 0 && index < CONVERSATIONS_PER_DAY;
+    const windowEnds = channel === 'whatsapp' ? new Date(Date.now() + (windowOpen ? 1 : -1) * 3600000 * 5).toISOString() : null;
     return {
       id,
       contactId: contact?.id ?? 'con_5000',
@@ -78,7 +86,7 @@ const build = () => {
       status,
       assigneeId: status === 'agent_active' ? CURRENT_AGENT_ID : null,
       unreadCount: index % 2 === 0 ? 1 : 0,
-      lastMessageAt: last?.createdAt ?? minutesAgo(index * 10),
+      lastMessageAt: last?.createdAt ?? minutesAgo(ageMinutes(index)),
       lastMessagePreview: last?.content ?? '',
       lastMessageDirection: last?.direction ?? 'inbound',
       handoffReason: status === 'waiting_agent' ? 'customer_request' : null,

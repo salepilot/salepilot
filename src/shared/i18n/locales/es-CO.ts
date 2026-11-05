@@ -1393,6 +1393,7 @@ export const esCO = {
       delivered: 'Entrega final',
       deliveredDone: 'Pedido entregado.',
       deliveredPending: 'En espera de entrega al cliente.',
+      deliveredCancelled: 'Pedido cancelado: no habrá entrega.',
     },
     action: {
       changeState: 'Cambiar estado:',
