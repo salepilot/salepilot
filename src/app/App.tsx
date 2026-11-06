@@ -34,6 +34,7 @@ const ProductDetailPage = lazy(() => import('@/features/storefront/pages/Product
 const CartPage = lazy(() => import('@/features/storefront/pages/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import('@/features/storefront/pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
 const CheckoutResultPage = lazy(() => import('@/features/storefront/pages/CheckoutResultPage').then((m) => ({ default: m.CheckoutResultPage })));
+const LegalPoliciesPage = lazy(() => import('@/features/storefront/pages/LegalPoliciesPage').then((m) => ({ default: m.LegalPoliciesPage })));
 const LegalPolicyPage = lazy(() => import('@/features/storefront/pages/LegalPolicyPage').then((m) => ({ default: m.LegalPolicyPage })));
 const OrderConfirmationPage = lazy(() => import('@/features/storefront/pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })));
 const BookingPage = lazy(() => import('@/features/storefront/pages/BookingPage').then((m) => ({ default: m.BookingPage })));
@@ -310,6 +311,7 @@ const storeRouter = createBrowserRouter(
       <Route path={STORE_PATHS.order} element={<OrderConfirmationPage />} />
       <Route path={STORE_PATHS.booking} element={<BookingPage />} />
       <Route path={STORE_PATHS.waitlist} element={<WaitlistPage />} />
+      <Route path={STORE_PATHS.policies} element={<Suspense fallback={<StorefrontLegalPolicySkeleton />}><LegalPoliciesPage /></Suspense>} />
       <Route path={STORE_PATHS.policy} element={<Suspense fallback={<StorefrontLegalPolicySkeleton />}><LegalPolicyPage /></Suspense>} />
       <Route path={STORE_PATHS.notFound} element={<NotFoundPage />} />
     </Route>

@@ -3,22 +3,11 @@ import { storePath } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, Icon, Skeleton, TextLink } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
-import { CONSUMER_AUTHORITY_URL, getPolicyText, isPolicyKey, POLICY_KEYS, policyVersionLabel, type PolicyKey } from '@/shared/commerce/policies';
+import { CONSUMER_AUTHORITY_URL, getPolicyText, isPolicyKey, POLICY_KEYS, policyVersionLabel } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { LOCALE } from '@/shared/i18n/format.constants';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import type { TranslationKey } from '@/shared/i18n/types';
-
-const TITLE_KEYS: Record<PolicyKey, TranslationKey> = {
-  terms: 'storefront.footer.terms',
-  privacy: 'storefront.footer.privacy',
-  shipping: 'storefront.footer.shipping',
-  returns: 'storefront.footer.returns',
-  warranty: 'storefront.footer.warranty',
-  withdrawal: 'storefront.footer.withdrawal',
-  paymentReversal: 'storefront.footer.paymentReversal',
-  pqr: 'storefront.footer.pqr',
-};
+import { POLICY_TITLE_KEYS } from './legalPolicies.constants';
 
 const formatUpdatedAt = (value: string | null | undefined): string | null => {
   if (!value) return null;
@@ -35,7 +24,7 @@ export const LegalPolicyPage: React.FC = () => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const policyKey = isPolicyKey(key) ? key : undefined;
-  const title = policyKey ? t(TITLE_KEYS[policyKey]) : t('storefront.legal.unavailableTitle');
+  const title = policyKey ? t(POLICY_TITLE_KEYS[policyKey]) : t('storefront.legal.unavailableTitle');
 
   useEffect(() => {
     document.title = title;
@@ -142,7 +131,7 @@ export const LegalPolicyPage: React.FC = () => {
             {otherPolicies.map((policy) => (
               <li key={policy}>
                 <TextLink to={storePath.policy(policy)} className="text-sm">
-                  {t(TITLE_KEYS[policy])}
+                  {t(POLICY_TITLE_KEYS[policy])}
                 </TextLink>
               </li>
             ))}
@@ -150,9 +139,14 @@ export const LegalPolicyPage: React.FC = () => {
         </nav>
       )}
 
-      <TextLink to={storePath.home()} standalone className="text-sm print:hidden">
-        {t('storefront.legal.backToStore')}
-      </TextLink>
+      <div className="flex flex-wrap items-center gap-4 print:hidden">
+        <TextLink to={storePath.policies()} standalone className="text-sm">
+          {t('storefront.legal.allPolicies')}
+        </TextLink>
+        <TextLink to={storePath.home()} standalone className="text-sm">
+          {t('storefront.legal.backToStore')}
+        </TextLink>
+      </div>
     </div>
   );
 };

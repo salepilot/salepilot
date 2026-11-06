@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { storePath } from '@/shared/navigation';
 import { useStoreConfig } from '../../../commerce/hooks';
 import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
 import { Icon } from '../../atoms/Icon';
@@ -79,6 +80,11 @@ export const StoreFooter: React.FC = () => {
             {t('storefront.footer.legal')}
           </h2>
           <ul className="text-sm">
+            <li>
+              <Link to={storePath.policies()} className={`${FOOTER_LINK_CLASS} font-semibold`}>
+                {t('storefront.footer.legalCenter')}
+              </Link>
+            </li>
             {hasTermsPage ? (
               <li>
                 <Link to={policyPath('terms')} className={FOOTER_LINK_CLASS}>

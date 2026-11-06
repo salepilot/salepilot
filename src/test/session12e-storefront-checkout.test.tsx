@@ -11,7 +11,9 @@ import { CheckoutPage } from '@/features/storefront/pages/CheckoutPage';
 import { OrderConfirmationPage } from '@/features/storefront/pages/OrderConfirmationPage';
 import { CheckoutResultPage } from '@/features/storefront/pages/CheckoutResultPage';
 import { LegalPolicyPage } from '@/features/storefront/pages/LegalPolicyPage';
+import { LegalPoliciesPage } from '@/features/storefront/pages/LegalPoliciesPage';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
+import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 import { clearIdempotencyKey, useIdempotencyKey } from '@/features/storefront/hooks/useIdempotencyKey';
 
 const renderWithProviders = (ui: React.ReactElement, path: string, routePath: string) => {
@@ -302,11 +304,52 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
         </QueryClientProvider>,
       );
       expect(await screen.findByText(/NIT 900\.111\.222-3/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /centro legal/i })).toHaveAttribute('href', '/politicas');
       expect(screen.getByRole('link', { name: /peticiones, quejas y reclamos/i })).toHaveAttribute('href', '/politicas/pqr');
       expect(screen.getByRole('link', { name: /radicar una pqr/i })).toHaveAttribute('href', 'https://demo.co/pqr');
       expect(screen.getByRole('link', { name: /derecho de retracto/i })).toHaveAttribute('href', '/politicas/withdrawal');
       // Un enlace con esquema peligroso se descarta
       expect(screen.queryByRole('link', { name: /aviso de privacidad/i })).toBeNull();
+    });
+
+    it('legal center lists every document with version and direct links', async () => {
+      server.use(
+        http.get('/api/v1/store/config', () =>
+          HttpResponse.json({
+            businessName: 'Tienda Demo',
+            currency: 'COP',
+            policies: {
+              terms: 'Términos completos.',
+              privacy: 'Privacidad completa.',
+              shipping: 'Envíos en 3 días.',
+              returns: 'Devoluciones en 30 días.',
+              warranty: 'Garantía de 90 días.',
+              rightOfWithdrawal: 'Retracto en 5 días hábiles.',
+              paymentReversal: 'Reversión del pago.',
+              pqr: 'PQR de la tienda.',
+            },
+            policiesVersion: 3,
+            policiesUpdatedAt: '2026-11-05T15:00:00Z',
+            legalData: { companyName: 'Demo S.A.S.', nit: '900.111.222-3', address: 'Calle 1 # 2-3', phone: '+57 300 111 2233', supportEmail: 'ayuda@demo.co' },
+            pqrChannelUrl: 'https://demo.co/pqr',
+            termsUrl: '',
+            privacyUrl: '',
+            assistant: { enabled: false },
+            appearance: DEFAULT_APPEARANCE,
+          }),
+        ),
+      );
+      renderWithProviders(<LegalPoliciesPage />, '/politicas', '/politicas');
+
+      expect(await screen.findByRole('heading', { level: 1, name: /centro legal de la tienda/i })).toBeInTheDocument();
+      expect(await screen.findByText(/versión: v3/i)).toBeInTheDocument();
+      expect(await screen.findAllByRole('link', { name: /leer documento/i })).toHaveLength(8);
+      const firstDocument = screen.getAllByRole('listitem')[0];
+      expect(firstDocument).toBeTruthy();
+      expect(within(firstDocument as HTMLElement).getByRole('link', { name: /leer documento/i })).toHaveAttribute(
+        'href',
+        '/politicas/terms',
+      );
     });
 
     it('policy page renders the text provided by the business and never invents one', async () => {

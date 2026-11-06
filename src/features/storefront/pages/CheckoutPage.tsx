@@ -420,8 +420,9 @@ export const CheckoutPage: React.FC = () => {
                 <>
                   {t('storefront.checkout.acceptPrefix')}
                   {hasTermsPage ? (
-                    <TextLink to={policyPath('terms')} underline="always">
+                    <TextLink href={policyPath('terms')} external underline="always">
                       {t('storefront.checkout.termsLink')}
+                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                     </TextLink>
                   ) : termsUrl ? (
                     <TextLink href={termsUrl} external underline="always">
@@ -448,8 +449,9 @@ export const CheckoutPage: React.FC = () => {
                 <>
                   {t('storefront.checkout.dataConsentPrefix')}
                   {hasPrivacyPage ? (
-                    <TextLink to={policyPath('privacy')} underline="always">
+                    <TextLink href={policyPath('privacy')} external underline="always">
                       {t('storefront.checkout.dataConsentLink')}
+                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
                     </TextLink>
                   ) : privacyUrl ? (
                     <TextLink href={privacyUrl} external underline="always">
@@ -475,6 +477,9 @@ export const CheckoutPage: React.FC = () => {
               </TextLink>
               {t('storefront.checkout.sicAfter')}
             </p>
+            <TextLink href={storePath.policies()} external standalone className="text-xs">
+              {t('storefront.checkout.legalCenterLink')}
+            </TextLink>
           </div>
 
           {submitError !== null && submitError !== undefined && (
