@@ -655,7 +655,7 @@ export interface paths {
         /**
          * Actualizar datos legales, políticas y enlaces de la tienda
          * @description Guarda datos legales, políticas, enlaces y asistente. `rutFileName` y `rutFileUrl` pueden ir vacíos: ya no
-         *     provocan 422 (PROPUESTA ajustable). El borrador de la apariencia se guarda aparte con
+         *     provocan 422 (aprobado 2026-11-05). El borrador de la apariencia se guarda aparte con
          *     `PATCH /store-settings/appearance`, para que un dato legal inválido no bloquee el diseño. `appearance` en este
          *     cuerpo sigue admitido por compatibilidad, pero el panel ya no lo envía.
          */
@@ -679,7 +679,7 @@ export interface paths {
         /**
          * Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
          * @description Se llama al guardar la configuración, no al elegir el archivo. Devuelve nombre y URL, que el cliente
-         *     envía en PUT /store-settings. El RUT es opcional (PROPUESTA ajustable: el panel recuerda subirlo, pero no
+         *     envía en PUT /store-settings. El RUT es opcional (aprobado 2026-11-05: el panel recuerda subirlo, pero no
          *     bloquea guardar ni publicar) y solo lo ve el panel: nunca se expone en la API pública de la tienda. Archivo inválido: 422 con code invalid_file.
          */
         post: operations["uploadStoreRut"];
@@ -765,7 +765,8 @@ export interface paths {
         head?: never;
         /**
          * Guardar solo el borrador de la apariencia (PATCH parcial)
-         * @description Actualiza únicamente `appearance`. No valida ni modifica datos legales, políticas ni el RUT, así que un
+         * @description Aprobado 2026-11-05.
+         *     Actualiza únicamente `appearance`. No valida ni modifica datos legales, políticas ni el RUT, así que un
          *     requisito pendiente de «Mi tienda» no bloquea el diseño. Control de concurrencia con `version` (409
          *     `version_conflict`). 422 con `details.fields` con las rutas que fallan (formato, contraste, secciones).
          */
@@ -787,6 +788,50 @@ export interface paths {
          *     apariencia publicada. El servidor vuelve a validar el contraste (422 con code appearance_contrast).
          */
         post: operations["publishStoreAppearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/appearance/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar las versiones publicadas de la apariencia (más reciente primero)
+         * @description Aprobado 2026-11-05 (Fase 1 del editor). Cada publicación de la apariencia crea una versión inmutable en el
+         *     servidor. Se conservan las últimas 10 (propuesta ajustable); la más antigua se descarta al superar el tope.
+         *     El autosave del borrador no crea versiones.
+         */
+        get: operations["listStoreAppearanceVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/appearance/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaurar una versión publicada como borrador (no publica)
+         * @description Reemplaza el borrador `appearance` por el contenido de la versión indicada. No toca `publishedAppearance`:
+         *     la tienda pública no cambia hasta que se publique de nuevo. Control de concurrencia con `version` (409
+         *     `version_conflict`). 404 si la versión ya no existe (descartada por el tope de retención).
+         */
+        post: operations["restoreStoreAppearanceVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2576,6 +2621,17 @@ export interface components {
             version: number;
             legalData: components["schemas"]["StoreLegalData"];
             policies: components["schemas"]["StorePolicies"];
+            /**
+             * @description Versión publicada de las políticas de la tienda; se incrementa al guardar cambios.
+             * @example 1
+             */
+            policiesVersion: number;
+            /**
+             * Format: date-time
+             * @description Fecha de publicación de la versión vigente de las políticas.
+             * @example 2026-11-05T15:00:00Z
+             */
+            policiesUpdatedAt: string | null;
             /** @example https://modaestilo.co/pqr */
             pqrChannelUrl: string;
             /** @example https://modaestilo.co/terminos */
@@ -2624,17 +2680,21 @@ export interface components {
             rutFileUrl?: string;
         };
         StorePolicies: {
+            terms: string;
+            privacy: string;
             shipping: string;
             returns: string;
             warranty: string;
             rightOfWithdrawal: string;
+            paymentReversal: string;
+            pqr: string;
         };
         StoreReadiness: {
             isReady: boolean;
             items: {
                 /**
                  * @description `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
-                 *     no cuenta: es opcional (PROPUESTA ajustable) y el panel solo recuerda subirla.
+                 *     no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
                  * @enum {string}
                  */
                 key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
@@ -2722,6 +2782,11 @@ export interface components {
          *     sin su texto no se muestra en la tienda.
          */
         StoreAppearanceContent: {
+            /**
+             * @description Anuncio de la franja superior de la tienda (Fase 2 del editor, aprobado 2026-11-05). Texto simple escrito
+             *     por el negocio, sin enlaces ni HTML. Vacío o null = no se muestra franja. Convive con el aviso de envíos.
+             */
+            announcement: string | null;
             /** @description Titular de la portada; si es null se usa el nombre del negocio. */
             heroTitle: string | null;
             heroSubtitle: string | null;
@@ -2760,6 +2825,16 @@ export interface components {
          *     lista y secciones que la plantilla no admite. Sin CSS libre.
          */
         StoreAppearance: {
+            /** @description Opciones curadas del carrito (aprobado 2026-11-05). Totales, líneas y botón de pago no se pueden ocultar. */
+            cart: {
+                /** @description Muestra productos del catálogo bajo el carrito vacío. */
+                showSuggestions: boolean;
+            };
+            /** @description Opciones curadas de la ficha de producto. Precio, variantes, aviso legal y retracto nunca se pueden ocultar. */
+            product: {
+                /** @description Muestra la sección de productos relacionados al pie de la ficha. */
+                showRelated: boolean;
+            };
             /**
              * @description essential = catálogo denso; showcase = vitrina visual; services = servicios con agenda.
              * @enum {string}
@@ -2807,6 +2882,23 @@ export interface components {
             /** @example 3 */
             version: number;
             appearance: components["schemas"]["StoreAppearance"];
+        };
+        StoreAppearanceVersion: {
+            /** @example apv_0007 */
+            id: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @example Marvin */
+            publishedByName: string;
+            /** @description Es la versión que hoy sirve la tienda pública. */
+            isCurrent: boolean;
+        };
+        StoreAppearanceVersionList: {
+            items: components["schemas"]["StoreAppearanceVersion"][];
+        };
+        StoreAppearanceRestore: {
+            /** @example 3 */
+            version: number;
         };
         TeamInvitation: {
             /** @example inv_9001 */
@@ -4034,6 +4126,17 @@ export interface components {
             createdAt: string;
             /** @example 2026-10-22T15:05:00Z */
             paidAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha en que el comprador aceptó los términos y la política de privacidad.
+             * @example 2026-10-22T15:00:00Z
+             */
+            termsAcceptedAt?: string | null;
+            /**
+             * @description Versión de las políticas aceptada en el checkout.
+             * @example 1
+             */
+            policiesVersion?: number | null;
         };
         /** @description Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar. */
         BotConfig: {
@@ -4710,16 +4813,14 @@ export interface components {
             businessName: string;
             /** @example COP */
             currency: string;
-            policies: {
-                /** @example Envíos nacionales en 2 a 5 días hábiles. */
-                shipping: string;
-                /** @example Devoluciones sin costo en los primeros 30 días. */
-                returns: string;
-                /** @example Garantía de 90 días por defectos de fábrica. */
-                warranty: string;
-                /** @example Derecho de retracto aplicable dentro de los 5 días hábiles siguientes a la entrega según Ley 1480/2011. */
-                rightOfWithdrawal: string;
-            };
+            policies: components["schemas"]["StorePolicies"];
+            /** @example 1 */
+            policiesVersion: number;
+            /**
+             * Format: date-time
+             * @example 2026-11-05T15:00:00Z
+             */
+            policiesUpdatedAt: string | null;
             legalData: {
                 /** @example Moda & Estilo Colombia S.A.S. */
                 companyName: string;
@@ -4900,6 +5001,10 @@ export interface components {
             };
             deliveryOptionId?: string | null;
             paymentMethodKind?: string | null;
+            /** @description El comprador aceptó los términos y la política de privacidad; obligatorio para completar. */
+            acceptTerms?: boolean;
+            /** @description Versión de las políticas que el comprador tenía delante al aceptar. */
+            policiesVersion?: number;
         };
         AssistantStreamBlock: components["schemas"]["AssistantTextBlock"] | components["schemas"]["AssistantProductRefsBlock"] | components["schemas"]["AssistantComparisonBlock"] | components["schemas"]["AssistantVariantPromptBlock"] | components["schemas"]["AssistantQuickRepliesBlock"] | components["schemas"]["AssistantCartSummaryRequestBlock"] | components["schemas"]["AssistantHandoffNoticeBlock"];
         AssistantTextBlock: {
@@ -6861,6 +6966,56 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    listStoreAppearanceVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versiones publicadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceVersionList"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    restoreStoreAppearanceVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAppearanceRestore"];
+            };
+        };
+        responses: {
+            /** @description Borrador restaurado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
         };
     };
     getStorePayments: {
@@ -9216,6 +9371,10 @@ export interface operations {
                      * @enum {string}
                      */
                     paymentMethodKind?: "hosted_redirect" | "cash_on_delivery" | "bank_transfer" | "cash_voucher";
+                    /** @description El comprador aceptó los términos y la política de privacidad. */
+                    acceptTerms?: boolean;
+                    /** @description Versión de las políticas que el comprador tenía delante al aceptar. */
+                    policiesVersion?: number;
                 };
             };
         };

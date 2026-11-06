@@ -177,6 +177,11 @@ export const storePaymentsHandlers = [
   }),
 ];
 
+/** Tope de versiones que conserva el servidor (PROPUESTA ajustable, docs/decisiones.md). */
+const APPEARANCE_VERSIONS_LIMIT = 10;
+const MOCK_PUBLISHER_NAME = 'Carlos Mendoza';
+let versionCounter = 0;
+
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),
 
@@ -222,6 +227,11 @@ export const storeSettingsHandlers = [
     }
     if (body.legalReviewedDate !== null && !ISO_DATE.test(body.legalReviewedDate)) invalid.push('legalReviewedDate');
     if (Object.values(body.policies).some((text) => text.length > 8000)) invalid.push('policies');
+    const policiesChanged =
+      Object.keys(body.policies).length !== Object.keys(db.storeSettings.policies).length ||
+      (Object.keys(body.policies) as (keyof typeof body.policies)[]).some(
+        (key) => body.policies[key] !== db.storeSettings.policies[key],
+      );
     if (body.appearance) {
       const parsed = storeAppearanceSchema.safeParse(body.appearance);
       if (!parsed.success) invalid.push('appearance');
@@ -234,6 +244,9 @@ export const storeSettingsHandlers = [
       ...(body.appearance ? { appearance: body.appearance } : {}),
       legalData: body.legalData,
       policies: body.policies,
+      ...(policiesChanged
+        ? { policiesVersion: db.storeSettings.policiesVersion + 1, policiesUpdatedAt: new Date().toISOString() }
+        : {}),
       pqrChannelUrl: body.pqrChannelUrl,
       termsUrl: body.termsUrl,
       privacyUrl: body.privacyUrl,
@@ -307,6 +320,52 @@ export const storeSettingsHandlers = [
     db.storeSettings = {
       ...db.storeSettings,
       publishedAppearance: db.storeSettings.appearance,
+      version: db.storeSettings.version + 1,
+    };
+    // Cada publicación deja un snapshot; el servidor conserva solo las últimas versiones (tope ajustable).
+    db.storeAppearanceVersions = [
+      {
+        id: `apv_${String(++versionCounter).padStart(4, '0')}`,
+        publishedAt: new Date().toISOString(),
+        publishedByName: MOCK_PUBLISHER_NAME,
+        appearance: structuredClone(db.storeSettings.appearance),
+      },
+      ...db.storeAppearanceVersions,
+    ].slice(0, APPEARANCE_VERSIONS_LIMIT);
+    return HttpResponse.json(toStoreSettings());
+  }),
+
+  http.get('/api/v1/store-settings/appearance/versions', () =>
+    HttpResponse.json({
+      items: db.storeAppearanceVersions.map(({ id, publishedAt, publishedByName }, index) => ({
+        id,
+        publishedAt,
+        publishedByName,
+        isCurrent: index === 0,
+      })),
+    }),
+  ),
+
+  // Restaurar solo reemplaza el borrador: la tienda pública (publishedAppearance) no cambia.
+  http.post('/api/v1/store-settings/appearance/versions/:versionId/restore', async ({ request, params }) => {
+    const body = (await request.json().catch(() => null)) as { version?: number } | null;
+    if (!body) return validationError(['body']);
+    if (body.version !== db.storeSettings.version) {
+      return HttpResponse.json(
+        { code: 'version_conflict', message: 'Otra persona modificó la tienda. Recarga para ver los cambios.', requestId: 'req_409' },
+        { status: 409 },
+      );
+    }
+    const snapshot = db.storeAppearanceVersions.find((item) => item.id === params.versionId);
+    if (!snapshot) {
+      return HttpResponse.json(
+        { code: 'not_found', message: 'Esa versión ya no está disponible.', requestId: 'req_404' },
+        { status: 404 },
+      );
+    }
+    db.storeSettings = {
+      ...db.storeSettings,
+      appearance: structuredClone(snapshot.appearance),
       version: db.storeSettings.version + 1,
     };
     return HttpResponse.json(toStoreSettings());

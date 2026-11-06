@@ -299,7 +299,8 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
         </QueryClientProvider>,
       );
       expect(await screen.findByText(/NIT 900\.111\.222-3/)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /peticiones, quejas y reclamos/i })).toHaveAttribute('href', 'https://demo.co/pqr');
+      expect(screen.getByRole('link', { name: /peticiones, quejas y reclamos/i })).toHaveAttribute('href', '/politicas/pqr');
+      expect(screen.getByRole('link', { name: /radicar una pqr/i })).toHaveAttribute('href', 'https://demo.co/pqr');
       expect(screen.getByRole('link', { name: /derecho de retracto/i })).toHaveAttribute('href', '/politicas/withdrawal');
       // Un enlace con esquema peligroso se descarta
       expect(screen.queryByRole('link', { name: /aviso de privacidad/i })).toBeNull();

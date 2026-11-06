@@ -7,7 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
 import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, Select, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
-import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
+import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
@@ -168,6 +168,8 @@ export const CheckoutPage: React.FC = () => {
         shippingAddress: { addressLine: values.addressLine, city: values.city, department: values.department },
         deliveryOptionId: values.deliveryOptionId,
         paymentMethodKind: values.paymentMethodKind,
+        acceptTerms: values.acceptTerms,
+        ...(config?.policiesVersion ? { policiesVersion: config.policiesVersion } : {}),
       });
       const result = await completeCheckout.mutateAsync({ idempotencyKey });
       if (!result) return;
@@ -200,6 +202,8 @@ export const CheckoutPage: React.FC = () => {
 
   const termsUrl = safeExternalUrl(config?.termsUrl);
   const privacyUrl = safeExternalUrl(config?.privacyUrl);
+  const hasTermsPage = Boolean(config?.policies.terms?.trim());
+  const hasPrivacyPage = Boolean(config?.policies.privacy?.trim());
   const hasWithdrawalPolicy = Boolean(config?.policies.rightOfWithdrawal);
 
   const heading = (
@@ -405,7 +409,11 @@ export const CheckoutPage: React.FC = () => {
               label={
                 <>
                   {t('storefront.checkout.acceptPrefix')}
-                  {termsUrl ? (
+                  {hasTermsPage ? (
+                    <TextLink to={policyPath('terms')} underline="always">
+                      {t('storefront.checkout.termsLink')}
+                    </TextLink>
+                  ) : termsUrl ? (
                     <TextLink href={termsUrl} external underline="always">
                       {t('storefront.checkout.termsLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
@@ -414,7 +422,11 @@ export const CheckoutPage: React.FC = () => {
                     t('storefront.checkout.termsLink')
                   )}
                   {t('storefront.checkout.acceptAnd')}
-                  {privacyUrl ? (
+                  {hasPrivacyPage ? (
+                    <TextLink to={policyPath('privacy')} underline="always">
+                      {t('storefront.checkout.privacyLink')}
+                    </TextLink>
+                  ) : privacyUrl ? (
                     <TextLink href={privacyUrl} external underline="always">
                       {t('storefront.checkout.privacyLink')}
                       <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
@@ -431,6 +443,13 @@ export const CheckoutPage: React.FC = () => {
                 {errors.acceptTerms.message}
               </p>
             )}
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {t('storefront.checkout.sicBefore')}{' '}
+              <TextLink href={CONSUMER_AUTHORITY_URL} external underline="always">
+                {t('storefront.checkout.sicLink')}
+              </TextLink>
+              {t('storefront.checkout.sicAfter')}
+            </p>
           </div>
 
           {submitError !== null && submitError !== undefined && (

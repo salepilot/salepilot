@@ -11,6 +11,8 @@ export interface CheckoutUpdate {
   shippingAddress?: { addressLine: string; city: string; department: string };
   deliveryOptionId?: string;
   paymentMethodKind?: 'hosted_redirect' | 'cash_on_delivery' | 'bank_transfer' | 'cash_voucher';
+  acceptTerms?: boolean;
+  policiesVersion?: number;
 }
 
 /** Crea el checkout desde el carrito (puerto de la UI: la página no llama a la API). */

@@ -14,11 +14,17 @@ export const DS_SAMPLE_STORE_CONFIG: StoreConfig = {
   businessName: 'Tienda de muestra',
   currency: 'COP',
   policies: {
+    terms: 'Términos y condiciones de muestra.',
+    privacy: 'Aviso de privacidad de muestra.',
     shipping: 'Envíos nacionales en 2 a 5 días hábiles.',
     returns: 'Devoluciones dentro de los primeros 30 días.',
     warranty: 'Garantía por defectos de fábrica.',
     rightOfWithdrawal: 'Derecho de retracto según la normativa vigente.',
+    paymentReversal: 'Reversión del pago según la normativa vigente.',
+    pqr: 'Peticiones, quejas y reclamos de muestra.',
   },
+  policiesVersion: 1,
+  policiesUpdatedAt: '2026-11-05T15:00:00Z',
   legalData: {
     companyName: 'Tienda de muestra S.A.S.',
     nit: '900.000.000-0',

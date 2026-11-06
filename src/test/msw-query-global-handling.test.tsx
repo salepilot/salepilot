@@ -164,6 +164,7 @@ describe('MSW & Data Layer Global Handling', () => {
         shippingAddress: { addressLine: 'Calle 100 # 15-20', city: 'Bogotá D.C.', department: 'Cundinamarca' },
         deliveryOptionId: 'del_standard',
         paymentMethodKind: 'cash_on_delivery',
+        acceptTerms: true,
       },
     });
     // El total del servidor incluye el envío elegido

@@ -47,7 +47,7 @@ La arquitectura de SalePilot opera bajo un **modelo dual de suscripciones y come
   4. Enlace directo a la Superintendencia de Industria y Comercio (`www.sic.gov.co`).
 - **Artículo 47 (Derecho de Retracto) & Ley 2439 de 2024:**
   - Facultad del comprador en comercio electrónico para deshacer la compra dentro de los **cinco (5) días hábiles** siguientes a la entrega del producto.
-  - El comerciante debe reembolsar la totalidad del dinero sin descuentos indebidos dentro de los **treinta (30) días calendario** siguientes.
+  - El comerciante debe reembolsar la totalidad del dinero sin descuentos indebidos dentro de los **quince (15) días calendario** siguientes al ejercicio del retracto y al cumplimiento de las obligaciones del consumidor (Ley 2439 de 2024).
   - Excepciones legales: bienes a la medida, perecederos, uso personal/higiene desprecintados, bienes con fluctuación bursátil y servicios ejecutados.
 - **Artículo 51 (Reversión del Pago) & Decreto 587 de 2016:**
   - Procedimiento cuando el pago se realiza con tarjeta de crédito, débito u otro instrumento electrónico.

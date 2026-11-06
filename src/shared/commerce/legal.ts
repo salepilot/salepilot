@@ -50,7 +50,8 @@ export const EXAMPLE_SELLER: SellerLegalData = {
   taxRegime: 'no_responsible_iva',
   pqrResponseBusinessDays: 15,
   withdrawalBusinessDays: 5,
-  refundBusinessDays: 30,
+  // Ley 2439 de 2024: máximo 15 días calendario desde el retracto.
+  refundBusinessDays: 15,
   extraWarrantyDays: 0,
   legalReviewedDate: null,
 };
@@ -158,7 +159,7 @@ export function buildLegalDocuments(seller: SellerLegalData): LegalDocument[] {
       paragraphs: [
         `De conformidad con el artículo 47 de la Ley 1480 de 2011 y la Ley 2439 de 2024, en todas las compras a distancia realizadas a través de este canal de e-commerce, el consumidor podrá ejercer el derecho de retracto dentro de los ${seller.withdrawalBusinessDays} días hábiles siguientes a la entrega del producto.`,
         `Para ejercer el retracto, el consumidor deberá notificarlo formalmente al correo ${seller.supportEmail} expresando su voluntad de retractarse e indicando el número de orden. El consumidor deberá devolver el producto al Vendedor por los mismos medios y en las mismas condiciones en que lo recibió, asumiendo los costos de transporte que dicho retorno conlleve.`,
-        `Una vez devuelto el producto en debidas condiciones, el Vendedor procederá al reembolso total del dinero pagado por el consumidor dentro de un plazo máximo de ${seller.refundBusinessDays} días calendario, mediante el mismo medio de pago utilizado o transferencia bancaria acordada.`,
+        `Una vez devuelto el producto en debidas condiciones, el Vendedor procederá al reembolso total del dinero pagado por el consumidor dentro de un plazo máximo de ${seller.refundBusinessDays} días calendario, contados desde el ejercicio del retracto y el cumplimiento de las obligaciones del consumidor, mediante el mismo medio de pago utilizado o transferencia bancaria acordada.`,
         'De acuerdo con la ley, se exceptúan del derecho de retracto: bienes confeccionados conforme a las especificaciones del consumidor o claramente personalizados, bienes que por su naturaleza puedan deteriorarse o caducar con rapidez, bienes de uso personal o de higiene que hayan sido desprecintados tras la entrega, contenidos digitales y servicios cuya ejecución haya comenzado con el consentimiento del cliente.',
       ],
     },

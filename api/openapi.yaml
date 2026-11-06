@@ -1730,6 +1730,60 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /store-settings/appearance/versions:
+    get:
+      summary: Listar las versiones publicadas de la apariencia (más reciente primero)
+      description: |
+        Aprobado 2026-11-05 (Fase 1 del editor). Cada publicación de la apariencia crea una versión inmutable en el
+        servidor. Se conservan las últimas 10 (propuesta ajustable); la más antigua se descarta al superar el tope.
+        El autosave del borrador no crea versiones.
+      operationId: listStoreAppearanceVersions
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Versiones publicadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceVersionList'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /store-settings/appearance/versions/{versionId}/restore:
+    post:
+      summary: Restaurar una versión publicada como borrador (no publica)
+      description: |
+        Reemplaza el borrador `appearance` por el contenido de la versión indicada. No toca `publishedAppearance`:
+        la tienda pública no cambia hasta que se publique de nuevo. Control de concurrencia con `version` (409
+        `version_conflict`). 404 si la versión ya no existe (descartada por el tope de retención).
+      operationId: restoreStoreAppearanceVersion
+      x-roles: [owner, admin]
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAppearanceRestore'
+      responses:
+        '200':
+          description: Borrador restaurado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
   # ---------------------------------------------------------------------------
   # PAGOS DE LA TIENDA (PANEL) - PROPUESTA 0.2.1
   # Cada negocio cobra con su propia cuenta (Wompi o Mercado Pago). Los secretos solo viajan de ida
@@ -4461,6 +4515,12 @@ paths:
                   type: string
                   enum: [hosted_redirect, cash_on_delivery, bank_transfer, cash_voucher]
                   example: hosted_redirect
+                acceptTerms:
+                  type: boolean
+                  description: El comprador aceptó los términos y la política de privacidad.
+                policiesVersion:
+                  type: integer
+                  description: Versión de las políticas que el comprador tenía delante al aceptar.
       responses:
         '200':
           description: Checkout actualizado
@@ -5514,7 +5574,7 @@ components:
 
     StoreSettings:
       type: object
-      required: [status, slug, publicUrl, version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness, appearance, publishedAppearance]
+      required: [status, slug, publicUrl, version, legalData, policies, policiesVersion, policiesUpdatedAt, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate, readiness, appearance, publishedAppearance]
       properties:
         appearance:
           $ref: '#/components/schemas/StoreAppearance'
@@ -5540,6 +5600,15 @@ components:
           $ref: '#/components/schemas/StoreLegalData'
         policies:
           $ref: '#/components/schemas/StorePolicies'
+        policiesVersion:
+          type: integer
+          description: Versión publicada de las políticas de la tienda; se incrementa al guardar cambios.
+          example: 1
+        policiesUpdatedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Fecha de publicación de la versión vigente de las políticas.
+          example: 2026-11-05T15:00:00Z
         pqrChannelUrl:
           type: string
           example: https://modaestilo.co/pqr
@@ -5596,8 +5665,14 @@ components:
 
     StorePolicies:
       type: object
-      required: [shipping, returns, warranty, rightOfWithdrawal]
+      required: [terms, privacy, shipping, returns, warranty, rightOfWithdrawal, paymentReversal, pqr]
       properties:
+        terms:
+          type: string
+          maxLength: 8000
+        privacy:
+          type: string
+          maxLength: 8000
         shipping:
           type: string
           maxLength: 8000
@@ -5608,6 +5683,12 @@ components:
           type: string
           maxLength: 8000
         rightOfWithdrawal:
+          type: string
+          maxLength: 8000
+        paymentReversal:
+          type: string
+          maxLength: 8000
+        pqr:
           type: string
           maxLength: 8000
 
@@ -5780,8 +5861,14 @@ components:
       description: |
         Textos de las secciones, escritos por el negocio (la IA no los inventa). Todo es opcional: una sección
         sin su texto no se muestra en la tienda.
-      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps]
+      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps, announcement]
       properties:
+        announcement:
+          type: [string, "null"]
+          maxLength: 120
+          description: |
+            Anuncio de la franja superior de la tienda (Fase 2 del editor, aprobado 2026-11-05). Texto simple escrito
+            por el negocio, sin enlaces ni HTML. Vacío o null = no se muestra franja. Convive con el aviso de envíos.
         heroTitle:
           type: [string, "null"]
           maxLength: 80
@@ -5860,8 +5947,26 @@ components:
         Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
         (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
         lista y secciones que la plantilla no admite. Sin CSS libre.
-      required: [templateId, colors, fontPairId, radius, density, sections, content, logo, hero, story]
+      required: [templateId, colors, fontPairId, radius, density, sections, content, product, cart, logo, hero, story]
       properties:
+        cart:
+          type: object
+          description: |
+            Opciones curadas del carrito (aprobado 2026-11-05). Totales, líneas y botón de pago no se pueden ocultar.
+          required: [showSuggestions]
+          properties:
+            showSuggestions:
+              type: boolean
+              description: Muestra productos del catálogo bajo el carrito vacío.
+        product:
+          type: object
+          description: |
+            Opciones curadas de la ficha de producto. Precio, variantes, aviso legal y retracto nunca se pueden ocultar.
+          required: [showRelated]
+          properties:
+            showRelated:
+              type: boolean
+              description: Muestra la sección de productos relacionados al pie de la ficha.
         templateId:
           type: string
           enum: [essential, showcase, services]
@@ -5948,6 +6053,40 @@ components:
           example: 3
         appearance:
           $ref: '#/components/schemas/StoreAppearance'
+
+    StoreAppearanceVersion:
+      type: object
+      required: [id, publishedAt, publishedByName, isCurrent]
+      properties:
+        id:
+          type: string
+          example: apv_0007
+        publishedAt:
+          type: string
+          format: date-time
+        publishedByName:
+          type: string
+          example: Marvin
+        isCurrent:
+          type: boolean
+          description: Es la versión que hoy sirve la tienda pública.
+
+    StoreAppearanceVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreAppearanceVersion'
+
+    StoreAppearanceRestore:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          example: 3
 
     TeamInvitation:
       type: object
@@ -7535,6 +7674,15 @@ components:
         paidAt:
           type: [string, "null"]
           example: "2026-10-22T15:05:00Z"
+        termsAcceptedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Fecha en que el comprador aceptó los términos y la política de privacidad.
+          example: "2026-10-22T15:00:00Z"
+        policiesVersion:
+          type: [integer, "null"]
+          description: Versión de las políticas aceptada en el checkout.
+          example: 1
 
     BotConfig:
       type: object
@@ -8454,7 +8602,7 @@ components:
 
     StoreConfig:
       type: object
-      required: [businessName, currency, policies, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant, appearance]
+      required: [businessName, currency, policies, policiesVersion, policiesUpdatedAt, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant, appearance]
       properties:
         appearance:
           $ref: '#/components/schemas/StoreAppearance'
@@ -8465,21 +8613,14 @@ components:
           type: string
           example: COP
         policies:
-          type: object
-          required: [shipping, returns, warranty, rightOfWithdrawal]
-          properties:
-            shipping:
-              type: string
-              example: Envíos nacionales en 2 a 5 días hábiles.
-            returns:
-              type: string
-              example: Devoluciones sin costo en los primeros 30 días.
-            warranty:
-              type: string
-              example: Garantía de 90 días por defectos de fábrica.
-            rightOfWithdrawal:
-              type: string
-              example: Derecho de retracto aplicable dentro de los 5 días hábiles siguientes a la entrega según Ley 1480/2011.
+          $ref: '#/components/schemas/StorePolicies'
+        policiesVersion:
+          type: integer
+          example: 1
+        policiesUpdatedAt:
+          type: [string, "null"]
+          format: date-time
+          example: 2026-11-05T15:00:00Z
         legalData:
           type: object
           required: [companyName, nit, address, phone, supportEmail]
@@ -8776,6 +8917,12 @@ components:
           type: [string, "null"]
         paymentMethodKind:
           type: [string, "null"]
+        acceptTerms:
+          type: boolean
+          description: El comprador aceptó los términos y la política de privacidad; obligatorio para completar.
+        policiesVersion:
+          type: integer
+          description: Versión de las políticas que el comprador tenía delante al aceptar.
 
     AssistantStreamBlock:
       type: object

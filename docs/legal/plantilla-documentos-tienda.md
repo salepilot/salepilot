@@ -39,7 +39,7 @@
 ### 5. DERECHO DE RETRACTO (LEY 1480 ART. 47 Y LEY 2439 DE 2024)
 - **Plazo:** Cinco (5) días hábiles siguientes a la entrega del producto.
 - **Procedimiento:** Notificación escrita al correo de atención. Devolución del bien en idénticas condiciones por el consumidor.
-- **Reembolso:** Devolución del 100% del dinero dentro de los treinta (30) días calendario siguientes al ejercicio del retracto.
+- **Reembolso:** Devolución del 100% del dinero dentro de los quince (15) días calendario siguientes al ejercicio del retracto y al cumplimiento de las obligaciones del consumidor (Ley 2439 de 2024).
 - **Excepciones Legales:** Bienes personalizados o a la medida, bienes perecederos, bienes de uso personal o de higiene desprecintados.
 
 ### 6. REVERSIÓN DEL PAGO (DECRETO 587 DE 2016)

@@ -111,6 +111,8 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
     businessName,
     currency: 'COP',
     policies: settings.policies,
+    policiesVersion: settings.policiesVersion,
+    policiesUpdatedAt: settings.policiesUpdatedAt,
     // El RUT es solo del panel: la API pública no lo expone.
     legalData: {
       companyName: settings.legalData.companyName,
@@ -483,6 +485,19 @@ export const storeHandlers = [
     const cart = checkout ? db.carts.get(checkout.cartId) : undefined;
     if (!checkout || !cart) return notFound('Checkout no encontrado');
 
+    if (checkout.acceptTerms !== true) {
+      return HttpResponse.json(
+        { code: 'terms_not_accepted', message: 'Debes aceptar los términos y la política de privacidad', requestId: 'req_terms' },
+        { status: 422 },
+      );
+    }
+    if (checkout.policiesVersion !== undefined && checkout.policiesVersion !== db.storeSettings.policiesVersion) {
+      return HttpResponse.json(
+        { code: 'policies_changed', message: 'Las políticas cambiaron; revisa y acepta la versión vigente', requestId: 'req_policies' },
+        { status: 409 },
+      );
+    }
+
     const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
     const kind = paymentMethods().find((m) => m.kind === checkout.paymentMethodKind)?.kind;
     if (!option || !kind || !checkout.contact?.fullName || !checkout.shippingAddress?.addressLine) {
@@ -538,6 +553,8 @@ export const storeHandlers = [
       },
       paymentMethodKind: kind,
       createdAt: now,
+      termsAcceptedAt: now,
+      policiesVersion: checkout.policiesVersion ?? db.storeSettings.policiesVersion,
     };
     // Mismo almacén que lee el panel (GET /orders): la compra aparece allí de inmediato.
     db.orders = [order, ...db.orders];

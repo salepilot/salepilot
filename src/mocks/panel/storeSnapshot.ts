@@ -4,7 +4,10 @@ import { storeAppearanceSchema } from '@/shared/storefront-theme';
 import { db } from '../db';
 
 type StoreSettings = components['schemas']['StoreSettings'];
-type PublicSettings = Pick<StoreSettings, 'publishedAppearance' | 'legalData' | 'policies' | 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl' | 'assistantEnabled'>;
+type PublicSettings = Pick<
+  StoreSettings,
+  'publishedAppearance' | 'legalData' | 'policies' | 'policiesVersion' | 'policiesUpdatedAt' | 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl' | 'assistantEnabled'
+>;
 
 /**
  * Parámetro de la URL con lo que el panel ya publicó. La tienda abre en otro host (`<slug>.<dominio>`) y cada
@@ -25,11 +28,17 @@ const snapshotSchema = z.object({
     taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']).optional(),
   }),
   policies: z.object({
+    terms: z.string().optional(),
+    privacy: z.string().optional(),
     shipping: z.string(),
     returns: z.string(),
     warranty: z.string(),
     rightOfWithdrawal: z.string(),
+    paymentReversal: z.string().optional(),
+    pqr: z.string().optional(),
   }),
+  policiesVersion: z.number().int().positive().optional(),
+  policiesUpdatedAt: z.string().nullable().optional(),
   pqrChannelUrl: z.string(),
   termsUrl: z.string(),
   privacyUrl: z.string(),
@@ -60,6 +69,8 @@ export const buildStoreSnapshot = (settings: PublicSettings): string => {
     publishedAppearance: settings.publishedAppearance,
     legalData: { companyName, nit, address, phone, supportEmail, ...(taxRegime ? { taxRegime } : {}) },
     policies: settings.policies,
+    policiesVersion: settings.policiesVersion,
+    policiesUpdatedAt: settings.policiesUpdatedAt,
     pqrChannelUrl: settings.pqrChannelUrl,
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,
@@ -88,7 +99,9 @@ export const applyStoreSnapshot = (search: string): void => {
     ...db.storeSettings,
     publishedAppearance: snapshot.publishedAppearance,
     legalData: { ...db.storeSettings.legalData, ...snapshot.legalData },
-    policies: snapshot.policies,
+    policies: { ...db.storeSettings.policies, ...snapshot.policies },
+    ...(snapshot.policiesVersion ? { policiesVersion: snapshot.policiesVersion } : {}),
+    ...(snapshot.policiesUpdatedAt !== undefined ? { policiesUpdatedAt: snapshot.policiesUpdatedAt } : {}),
     pqrChannelUrl: snapshot.pqrChannelUrl,
     termsUrl: snapshot.termsUrl,
     privacyUrl: snapshot.privacyUrl,

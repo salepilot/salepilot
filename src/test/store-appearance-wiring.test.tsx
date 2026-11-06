@@ -16,7 +16,18 @@ const IMAGE = { url: 'https://cdn.ejemplo.co/hero.webp', alt: 'Portada de prueba
 const STORE_CONFIG: components['schemas']['StoreConfig'] = {
   businessName: 'Tienda Moda Demo',
   currency: 'COP',
-  policies: { shipping: 'Envíos en 2 a 5 días.', returns: 'Devoluciones en 30 días.', warranty: 'Garantía de 90 días.', rightOfWithdrawal: 'Retracto según la ley.' },
+  policies: {
+    terms: 'Términos de prueba.',
+    privacy: 'Privacidad de prueba.',
+    shipping: 'Envíos en 2 a 5 días.',
+    returns: 'Devoluciones en 30 días.',
+    warranty: 'Garantía de 90 días.',
+    rightOfWithdrawal: 'Retracto según la ley.',
+    paymentReversal: 'Reversión del pago.',
+    pqr: 'PQR de prueba.',
+  },
+  policiesVersion: 1,
+  policiesUpdatedAt: '2026-11-05T15:00:00Z',
   legalData: { companyName: 'Tienda Moda S.A.S.', nit: '900.123.456-7', address: 'Calle 100 # 15-20, Bogotá', phone: '+576013000000', supportEmail: 'soporte@tiendamoda.co' },
   pqrChannelUrl: 'https://tiendamoda.co/pqr',
   termsUrl: 'https://tiendamoda.co/terminos',
@@ -60,7 +71,7 @@ describe('La tienda aplica su apariencia publicada', () => {
       colors: { primary: '#1d4ed8', accent: '#d97706' },
       fontPairId: 'editorial',
       radius: 'lg',
-      content: { heroTitle: 'Titular propio', heroSubtitle: 'Subtítulo propio', storyTitle: null, storyBody: 'Historia propia.', steps: [] },
+      content: { announcement: null, heroTitle: 'Titular propio', heroSubtitle: 'Subtítulo propio', storyTitle: null, storyBody: 'Historia propia.', steps: [] },
       hero: IMAGE,
     });
     const { container } = renderStore();

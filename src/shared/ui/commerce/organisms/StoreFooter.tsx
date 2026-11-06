@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStoreConfig } from '../../../commerce/hooks';
-import { policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
+import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
 import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import { FOOTER_LINK_CLASS } from './storeFooter.styles';
@@ -13,6 +13,8 @@ const POLICY_LINKS: { key: PolicyKey; label: TranslationKey }[] = [
   { key: 'returns', label: 'storefront.footer.returns' },
   { key: 'warranty', label: 'storefront.footer.warranty' },
   { key: 'withdrawal', label: 'storefront.footer.withdrawal' },
+  { key: 'paymentReversal', label: 'storefront.footer.paymentReversal' },
+  { key: 'pqr', label: 'storefront.footer.pqr' },
 ];
 
 /**
@@ -30,6 +32,8 @@ export const StoreFooter: React.FC = () => {
   const privacy = safeExternalUrl(config.privacyUrl);
   const pqr = safeExternalUrl(config.pqrChannelUrl);
   const companyName = legalData.companyName || config.businessName;
+  const hasTermsPage = Boolean(config.policies.terms?.trim());
+  const hasPrivacyPage = Boolean(config.policies.privacy?.trim());
 
   const external = (href: string, label: TranslationKey) => (
     <li key={label}>
@@ -65,7 +69,7 @@ export const StoreFooter: React.FC = () => {
           </ul>
           {pqr && (
             <ul>
-              {external(pqr, 'storefront.footer.pqr')}
+              {external(pqr, 'storefront.footer.pqrChannel')}
             </ul>
           )}
         </section>
@@ -75,8 +79,20 @@ export const StoreFooter: React.FC = () => {
             {t('storefront.footer.legal')}
           </h2>
           <ul className="text-sm">
-            {terms && external(terms, 'storefront.footer.terms')}
-            {privacy && external(privacy, 'storefront.footer.privacy')}
+            {hasTermsPage ? (
+              <li>
+                <Link to={policyPath('terms')} className={FOOTER_LINK_CLASS}>
+                  {t('storefront.footer.terms')}
+                </Link>
+              </li>
+            ) : terms && external(terms, 'storefront.footer.terms')}
+            {hasPrivacyPage ? (
+              <li>
+                <Link to={policyPath('privacy')} className={FOOTER_LINK_CLASS}>
+                  {t('storefront.footer.privacy')}
+                </Link>
+              </li>
+            ) : privacy && external(privacy, 'storefront.footer.privacy')}
             {POLICY_LINKS.map(({ key, label }) => (
               <li key={key}>
                 <Link to={policyPath(key)} className={FOOTER_LINK_CLASS}>
@@ -84,6 +100,7 @@ export const StoreFooter: React.FC = () => {
                 </Link>
               </li>
             ))}
+            {external(CONSUMER_AUTHORITY_URL, 'storefront.footer.sic')}
           </ul>
         </nav>
       </div>

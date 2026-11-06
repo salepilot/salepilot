@@ -9,14 +9,26 @@ import { useSingleOpen } from '../hooks/useSingleOpen';
 import { SettingsDisclosure } from './SettingsDisclosure';
 import { StoreTextField } from './StoreTextField';
 
-type PolicyName = 'shipping' | 'returns' | 'warranty' | 'rightOfWithdrawal';
+type PolicyName =
+  | 'terms'
+  | 'privacy'
+  | 'shipping'
+  | 'returns'
+  | 'warranty'
+  | 'rightOfWithdrawal'
+  | 'paymentReversal'
+  | 'pqr';
 type PolicyRow = 'links' | PolicyName;
 
 const POLICIES: readonly { name: PolicyName; label: TranslationKey }[] = [
+  { name: 'terms', label: 'storeSettings.form.terms' },
+  { name: 'privacy', label: 'storeSettings.form.privacy' },
   { name: 'shipping', label: 'storeSettings.form.shipping' },
   { name: 'returns', label: 'storeSettings.form.returns' },
   { name: 'warranty', label: 'storeSettings.form.warranty' },
   { name: 'rightOfWithdrawal', label: 'storeSettings.form.withdrawal' },
+  { name: 'paymentReversal', label: 'storeSettings.form.paymentReversal' },
+  { name: 'pqr', label: 'storeSettings.form.pqr' },
 ];
 const LINK_FIELDS = ['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const;
 
@@ -24,7 +36,7 @@ interface PoliciesSectionProps {
   form: StoreSettingsFormState['form'];
 }
 
-/** Enlaces legales y las cuatro políticas que exige la tienda para publicar, cada una en su fila plegable. */
+/** Enlaces externos y los ocho documentos que la tienda publica, cada uno en su fila plegable. */
 export const PoliciesSection: React.FC<PoliciesSectionProps> = ({ form }) => {
   const { t } = useTranslation();
   const { errors } = form.formState;
@@ -38,7 +50,9 @@ export const PoliciesSection: React.FC<PoliciesSectionProps> = ({ form }) => {
 
   return (
     <div>
-      <p className="pb-2 text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.policyHint')}</p>
+      <p className="pb-2 text-xs text-[var(--color-text-muted)]">
+        {t('storeSettings.form.policyHint')} {t('storeSettings.form.policyCount', { count: POLICIES.length })}
+      </p>
 
       {POLICIES.map(({ name, label }) => (
         <SettingsDisclosure
