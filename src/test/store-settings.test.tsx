@@ -5,9 +5,12 @@ import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-q
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { createStoreSettingsFixture } from '@/mocks/fixtures/storeSettings';
 import { StoreSettingsPage } from '@/features/store-settings';
-import { ApiError } from '@/shared/api';
+import { apiClient, ApiError } from '@/shared/api';
 import { TestDataRouter } from './TestDataRouter';
+import { AppearanceAccessCard } from '@/features/store-settings/components/appearance/AppearanceAccessCard';
+import type { StoreSettings } from '@/features/store-settings/api/useStoreSettings';
 
 let currentRole: 'owner' | 'viewer' = 'owner';
 const upload = vi.hoisted(() => ({ fails: false }));
@@ -48,6 +51,8 @@ const publishButton = () => screen.getByRole('button', { name: /^publicar tienda
 
 describe('Feature: Mi tienda (datos legales y publicación)', () => {
   beforeEach(() => {
+    db.reset();
+    db.storeSettings = createStoreSettingsFixture({ published: false });
     currentRole = 'owner';
     upload.fails = false;
   });
@@ -57,7 +62,7 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /mi tienda/i })).toBeInTheDocument();
     // El RUT es opcional: con los datos del vendedor completos, solo la revisión legal queda pendiente.
-    const review = await screen.findByText(/revisión legal registrada/i);
+    const review = await screen.findByRole('link', { name: /revisión legal registrada/i });
     expect(review.closest('li')).toHaveTextContent(/pendiente/i);
     expect(screen.getAllByText(/^pendiente$/i)).toHaveLength(1);
     // Lo cumplido va en una fila plegable, no en la lista de pendientes.
@@ -66,6 +71,38 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
 
     expect(publishButton()).toBeDisabled();
     expect(screen.getAllByText(/completa los requisitos pendientes/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /resolver requisito/i })).toHaveAttribute('href', '/store-settings?tab=legal');
+    expect(screen.queryByRole('link', { name: /ver mi tienda/i })).toBeNull();
+  });
+
+  it('keeps the appearance editor entry point in the page header across every settings tab', async () => {
+    renderPage('/?tab=legal');
+    const appearanceLink = await screen.findByRole('link', { name: /editar apariencia/i });
+    await screen.findByRole('tab', { name: /resumen/i });
+    const tabNames = [/resumen/i, /datos legales/i, /políticas/i, /^pagos$/i, /compra y experiencia/i];
+
+    for (const tabName of tabNames) {
+      fireEvent.click(screen.getByRole('tab', { name: tabName }));
+      expect(screen.getByRole('link', { name: /editar apariencia/i })).toHaveAttribute('href', '/store-settings/apariencia');
+    }
+    expect(appearanceLink).toHaveAttribute('href', '/store-settings/apariencia');
+  });
+
+  it('groups the assistant with the purchase experience and saves it from that tab', async () => {
+    renderPage('/?tab=legal');
+    expect(await screen.findByLabelText(/razón social/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /editar apariencia/i })).toHaveAttribute('href', '/store-settings/apariencia');
+    expect(screen.queryByRole('switch', { name: /asistente en la tienda/i })).toBeNull();
+
+    const wasEnabled = db.storeSettings.assistantEnabled;
+    fireEvent.click(screen.getByRole('tab', { name: /compra y experiencia/i }));
+    expect(screen.getByRole('link', { name: /editar apariencia/i })).toHaveAttribute('href', '/store-settings/apariencia');
+    const assistant = await screen.findByRole('switch', { name: /asistente en la tienda/i });
+    fireEvent.click(assistant);
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument();
+    expect(db.storeSettings.assistantEnabled).toBe(!wasEnabled);
   });
 
 it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    expect(await screen.findByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(screen.queryByRole('link', { name: /datos legales completos/i })).toBeNull();    expect(screen.queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/enlace externo de términos/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
@@ -89,7 +126,28 @@ it('links each pending requirement to the tab that resolves it', async () => {  
 
     expect(await screen.findByText(/^publicada$/i)).toBeInTheDocument();
     expect(db.storeSettings.status).toBe('published');
+    expect(screen.getByRole('link', { name: /ver mi tienda/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /despublicar tienda/i })).toBeInTheDocument();
+  });
+
+  it('distinguishes a saved appearance from a published appearance', async () => {
+    const { data } = await apiClient.GET('/store-settings');
+    if (!data) throw new Error('La configuración de la tienda no está disponible');
+
+    const renderCard = (settings: StoreSettings) =>
+      render(
+        <TestDataRouter>
+          <AppearanceAccessCard settings={settings} />
+        </TestDataRouter>,
+      );
+
+    const { unmount } = renderCard(data);
+    expect(screen.getByText(/apariencia guardada/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /editar apariencia/i })).toBeNull();
+    unmount();
+
+    renderCard({ ...data, status: 'published', publishedAppearance: data.appearance });
+    expect(screen.getByText(/apariencia publicada/i)).toBeInTheDocument();
   });
 
   it('the public store configuration reflects what the panel saved', async () => {
@@ -211,11 +269,13 @@ it('links each pending requirement to the tab that resolves it', async () => {  
       expect(row(/^régimen tributario y rut/i)).toHaveTextContent(/sin rut/i);
       expect(row(/^régimen tributario y rut/i)).toHaveAttribute('aria-expanded', 'true');
       expect(row(/^revisión legal/i)).toHaveTextContent(/sin fecha/i);
-      expect(row(/^asistente de compras/i)).toHaveTextContent(/activado|desactivado/i);
-
       fireEvent.click(row(/^datos del vendedor/i));
       expect(row(/^datos del vendedor/i)).toHaveAttribute('aria-expanded', 'true');
       expect(row(/^régimen tributario y rut/i)).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(screen.getByRole('tab', { name: /compra y experiencia/i }));
+      expect(screen.getByRole('heading', { name: /experiencia de compra/i })).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: /asistente en la tienda/i })).toHaveAttribute('aria-checked', 'true');
     });
 
     it('Datos legales opens the row with an error and marks it, keeping what was typed', async () => {

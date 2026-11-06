@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
+import { createStoreSettingsFixture } from '@/mocks/fixtures/storeSettings';
 import { resetDevState, updateDevState } from '@/mocks/devState';
 import { StorefrontRoot } from '@/features/storefront/components/StorefrontRoot';
 
@@ -68,6 +69,7 @@ const storeEndpoints: [string, string][] = [
 describe('Una tienda sin configurar completa queda en borrador: no se visita ni se publica', () => {
   beforeEach(() => {
     db.reset();
+    db.storeSettings = createStoreSettingsFixture({ published: false });
     resetDevState();
     updateDevState({ storeVisibleOverride: false });
   });
