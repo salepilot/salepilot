@@ -285,3 +285,11 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 - **Canales y OAuth:** la app de Meta y las apps de Shopify y WooCommerce son de SalePilot (fila 16 de la tabla). Ningún negocio crea apps ni pega tokens de canales.
 - Pendiente de backend (ya con propuesta): implementar los endpoints, la firma, la validación SSRF y los reintentos; confirmar con negocio en qué planes se incluye `connectors.custom_webhook`.
 - **RUT opcional (aprobado 2026-11-05):** `PUT /store-settings` ya no responde 422 por falta de `rutFileName`/`rutFileUrl` y el requisito `legal_data` no lo exige; el panel solo recuerda subirlo. Pendiente con negocio: si vuelve como requisito para activar pagos o facturación.
+
+## Reglas de compra: envío gratis y compra mínima (2026-11-05)
+
+- **Contrato:** `GET` y `PUT /store-settings/purchase-rules` (solo `owner` escribe; `owner`, `admin` y `viewer` leen). Cuerpo: `freeShippingFromCop` y `minimumOrderCop`, enteros en pesos de 0 a 100.000.000 (PROPUESTA ajustable) o `null` = sin regla. Sin valor por defecto. La tienda pública las recibe en `StoreConfig.purchaseRules`.
+- **Envío gratis:** cuando el total del carrito (productos con impuestos, sin envío) alcanza `freeShippingFromCop`, el servidor devuelve `costCop: 0` en todas las opciones de `/store/checkouts/{id}/delivery-options` y calcula así `totalCop` y `shippingCostCop` del pedido. El front no suma ni resta nada.
+- **Compra mínima:** el servidor rechaza `POST /store/checkouts` y `POST /store/checkouts/{id}/complete` con `422 minimum_order_not_met` (`details.minimumOrderCop`) si el total del carrito no la alcanza; se vuelve a validar al completar porque el carrito puede haber cambiado.
+- **Validación:** montos enteros dentro del rango; si hay ambas reglas, `freeShippingFromCop` debe ser mayor o igual que `minimumOrderCop` (`422 validation_error` con `details.fields`).
+- Pendiente de backend: implementar los endpoints, la regla en el cálculo del envío y las dos validaciones; confirmar con negocio el tope y si el umbral debe excluir la entrega exprés.
