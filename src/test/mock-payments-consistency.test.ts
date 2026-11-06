@@ -23,27 +23,44 @@ const kinds = async (): Promise<string[]> => {
 };
 
 describe('Mock: el checkout refleja lo configurado en «Mi tienda → Pagos»', () => {
-  it('offers only cash on delivery by default (no gateway connected)', async () => {
+  const withoutGateways = () => ({
+    ...db.storePayments,
+    providers: db.storePayments.providers.map((provider) => ({ ...provider, status: 'not_connected' as const })),
+  });
+
+  it('offers only cash on delivery when there is no gateway and no bank transfer', async () => {
+    db.storePayments = {
+      ...withoutGateways(),
+      manualMethods: {
+        bankTransfer: { ...db.storePayments.manualMethods.bankTransfer, isEnabled: false },
+        cashOnDelivery: { ...db.storePayments.manualMethods.cashOnDelivery, isEnabled: true },
+      },
+    };
     expect(await kinds()).toEqual(['cash_on_delivery']);
   });
 
   it('offers the gateway only when a gateway is connected', async () => {
+    const base = withoutGateways();
     db.storePayments = {
-      ...db.storePayments,
-      providers: db.storePayments.providers.map((p) => (p.provider === 'wompi' ? { ...p, status: 'connected', mode: 'test', keyHint: '…c123' } : p)),
+      ...base,
+      providers: base.providers.map((provider) => (provider.provider === 'wompi' ? { ...provider, status: 'connected' as const } : provider)),
+      manualMethods: {
+        bankTransfer: { ...base.manualMethods.bankTransfer, isEnabled: false },
+        cashOnDelivery: { ...base.manualMethods.cashOnDelivery, isEnabled: true },
+      },
     };
     expect(await kinds()).toEqual(['hosted_redirect', 'cash_on_delivery']);
 
     db.storePayments = {
       ...db.storePayments,
-      providers: db.storePayments.providers.map((p) => (p.provider === 'wompi' ? { ...p, status: 'invalid_credentials' } : p)),
+      providers: db.storePayments.providers.map((provider) => (provider.provider === 'wompi' ? { ...provider, status: 'invalid_credentials' as const } : provider)),
     };
     expect(await kinds()).toEqual(['cash_on_delivery']);
   });
 
   it('offers the bank transfer with the business data as instructions and hides disabled methods', async () => {
     db.storePayments = {
-      ...db.storePayments,
+      ...withoutGateways(),
       manualMethods: {
         bankTransfer: { isEnabled: true, bankName: 'Bancolombia', accountNumber: '123', holderName: 'Moda S.A.S.', instructions: 'Envía el soporte.' },
         cashOnDelivery: { isEnabled: false, instructions: '' },

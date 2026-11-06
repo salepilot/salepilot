@@ -235,7 +235,7 @@ describe('Editor: ajuste «Sugerir productos con el carrito vacío»', () => {
   it('se guarda como borrador y la tienda pública no cambia hasta publicar', async () => {
     render(
       <QueryClientProvider client={newClient()}>
-        <TestDataRouter initialEntries={['/store-settings/apariencia?panel=global']}>
+        <TestDataRouter initialEntries={['/store-settings/apariencia?task=purchase']}>
           <AppearanceEditorPage />
         </TestDataRouter>
       </QueryClientProvider>,

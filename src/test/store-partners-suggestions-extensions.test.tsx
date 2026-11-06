@@ -74,7 +74,7 @@ const stubDesktop = () => {
 const renderEditor = (panel: 'content' | 'design' = 'content') =>
   render(
     <QueryClientProvider client={newClient()}>
-      <TestDataRouter initialEntries={[`/store-settings/apariencia?panel=${panel}`]}>
+      <TestDataRouter initialEntries={[panel === 'content' ? '/store-settings/apariencia?task=sections' : '/store-settings/apariencia']}>
         <AppearanceEditorPage />
       </TestDataRouter>
     </QueryClientProvider>,

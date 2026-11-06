@@ -237,17 +237,17 @@ describe('Editor: estilo de portada, opiniones y orden inicial', () => {
   });
   afterEach(() => cleanup());
 
-  const renderEditor = (panel: 'content' | 'global') =>
+  const renderEditor = (task: 'purchase' | 'home' | 'sections') =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <TestDataRouter initialEntries={[`/store-settings/apariencia?panel=${panel}`]}>
+        <TestDataRouter initialEntries={[`/store-settings/apariencia?task=${task}`]}>
           <AppearanceEditorPage />
         </TestDataRouter>
       </QueryClientProvider>,
     );
 
   it('el orden inicial del catálogo se elige, se guarda como borrador y no toca la tienda pública', async () => {
-    renderEditor('global');
+    renderEditor('purchase');
     const select = await screen.findByLabelText(/orden inicial del catálogo/i, undefined, SLOW);
     fireEvent.change(select, { target: { value: 'newest' } });
     fireEvent.click(screen.getByRole('button', { name: /^guardar$/i }));
@@ -256,8 +256,7 @@ describe('Editor: estilo de portada, opiniones y orden inicial', () => {
   }, 30000);
 
   it('el estilo de la portada se elige entre valores curados y se guarda', async () => {
-    renderEditor('content');
-    fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de portada/i }, SLOW));
+    renderEditor('home');
     const group = await screen.findByRole('radiogroup', { name: /estilo de la portada/i });
     expect(group).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /^banner$/i }));
@@ -266,7 +265,7 @@ describe('Editor: estilo de portada, opiniones y orden inicial', () => {
   }, 30000);
 
   it('las opiniones exigen la confirmación del propietario y luego se guardan', async () => {
-    renderEditor('content');
+    renderEditor('sections');
     const toggle = await screen.findByRole('switch', { name: /^opiniones$/i }, SLOW);
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
@@ -287,7 +286,7 @@ describe('Editor: estilo de portada, opiniones y orden inicial', () => {
   }, 40000);
 
   it('una opinión a medias no se puede guardar', async () => {
-    renderEditor('content');
+    renderEditor('sections');
     fireEvent.click(await screen.findByRole('switch', { name: /^opiniones$/i }, SLOW));
     fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de opiniones/i }));
     fireEvent.click(await screen.findByRole('button', { name: /agregar opinión/i }));

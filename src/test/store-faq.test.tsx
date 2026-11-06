@@ -213,7 +213,7 @@ describe('Editor: preguntas frecuentes', () => {
   const renderEditor = () =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <TestDataRouter initialEntries={['/store-settings/apariencia?panel=content']}>
+        <TestDataRouter initialEntries={['/store-settings/apariencia?task=sections']}>
           <AppearanceEditorPage />
         </TestDataRouter>
       </QueryClientProvider>,

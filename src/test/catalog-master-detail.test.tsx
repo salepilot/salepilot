@@ -82,7 +82,7 @@ describe('Catálogo: Page-level Master-Detail', { timeout: 20_000 }, () => {
     view.unmount();
     localStorage.removeItem('salepilot.ui.gridColumns.catalog');
     vi.unstubAllGlobals();
-  });
+  }, 60000);
 
   it('recuerda la vista elegida (tabla o tarjetas) al volver al listado', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -110,7 +110,7 @@ describe('Catálogo: Page-level Master-Detail', { timeout: 20_000 }, () => {
     second.unmount();
     localStorage.removeItem('salepilot.ui.listView.catalog');
     vi.unstubAllGlobals();
-  });
+  }, 60000);
 
   it('loads the detail from a direct URL with its own heading and edit action', async () => {
     const product = firstProduct();

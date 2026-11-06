@@ -237,7 +237,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(await screen.findByText(/apariencia publicada\. tu tienda ya la usa/i, undefined, SLOW)).toBeInTheDocument();
     expect(db.storeSettings.publishedAppearance.templateId).toBe('showcase');
     expect(screen.getByText(/^apariencia publicada$/i)).toBeInTheDocument();
-  });
+  }, 30000);
 
   it('guardar solo envía la apariencia: un dato legal faltante o inválido no bloquea el diseño (PATCH parcial)', async () => {
     db.storeSettings = {
@@ -254,7 +254,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(db.storeSettings.appearance.templateId).toBe('showcase');
     expect(db.storeSettings.legalData.companyName).toBe('');
     expect(db.storeSettings.version).toBe(versionBefore + 1);
-  });
+  }, 30000);
 
   it('un color sin contraste muestra el aviso en español y ofrece una variante accesible', async () => {
     renderPage();

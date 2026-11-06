@@ -99,10 +99,10 @@ describe('DesktopSidebar', () => {
     expect(sidebar).not.toHaveClass('h-[100dvh]');
   });
 
-  it('se muestra desde el breakpoint de tablet (md)', () => {
+  it('se muestra desde el breakpoint de escritorio (lg)', () => {
     renderSidebar();
 
-    expect(screen.getByRole('complementary')).toHaveClass('hidden', 'md:flex');
+    expect(screen.getByRole('complementary')).toHaveClass('hidden', 'lg:flex');
   });
 
   it('moves the collapse control into the brand header', () => {

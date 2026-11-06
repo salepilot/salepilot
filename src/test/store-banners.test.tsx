@@ -305,7 +305,7 @@ describe('Banners (P14): editor', () => {
   const renderEditor = () =>
     render(
       <QueryClientProvider client={newClient()}>
-        <TestDataRouter initialEntries={['/store-settings/apariencia?panel=content']}>
+        <TestDataRouter initialEntries={['/store-settings/apariencia?task=home']}>
           <AppearanceEditorPage />
         </TestDataRouter>
       </QueryClientProvider>,
@@ -314,7 +314,6 @@ describe('Banners (P14): editor', () => {
   it('se agregan hasta 3 banners, luego ya no se ofrece otro, y quitar uno devuelve el botón', async () => {
     renderEditor();
     fireEvent.click(await screen.findByRole('switch', { name: /^banners$/i }, SLOW));
-    fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de banners/i }));
 
     for (let index = 0; index < CONTENT_LIMITS.bannerItems; index += 1) {
       fireEvent.click(screen.getByRole('button', { name: /^agregar banner$/i }));
@@ -332,7 +331,6 @@ describe('Banners (P14): editor', () => {
   it('«solo texto» no pide foto y «solo imagen» no pide titular', async () => {
     renderEditor();
     fireEvent.click(await screen.findByRole('switch', { name: /^banners$/i }, SLOW));
-    fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de banners/i }));
     fireEvent.click(screen.getByRole('button', { name: /^agregar banner$/i }));
 
     const style = screen.getByRole('radiogroup', { name: /estilo del banner 1/i });
@@ -346,13 +344,13 @@ describe('Banners (P14): editor', () => {
   }, 40000);
 
   it('se sube una foto, se exige su texto alternativo y el banner se guarda como borrador', async () => {
-    const { container } = renderEditor();
+    renderEditor();
     fireEvent.click(await screen.findByRole('switch', { name: /^banners$/i }, SLOW));
-    fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de banners/i }));
     fireEvent.click(screen.getByRole('button', { name: /^agregar banner$/i }));
 
     const input = await waitFor(() => {
-      const field = container.querySelector<HTMLInputElement>('input[type="file"][accept*="image"]');
+      const group = screen.getByRole('group', { name: /banners promocionales/i });
+      const field = group.querySelector<HTMLInputElement>('input[type="file"][accept*="image"]');
       if (!field) throw new Error('Sin selector de archivos');
       return field;
     });
@@ -380,7 +378,6 @@ describe('Banners (P14): editor', () => {
   it('un titular con precio se rechaza con una explicación y no se guarda', async () => {
     renderEditor();
     fireEvent.click(await screen.findByRole('switch', { name: /^banners$/i }, SLOW));
-    fireEvent.click(await screen.findByRole('button', { name: /editar el contenido de banners/i }));
     fireEvent.click(screen.getByRole('button', { name: /^agregar banner$/i }));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: /estilo del banner 1/i })).getByRole('radio', { name: /solo texto/i }));
     fireEvent.change(screen.getByLabelText(/titular del banner 1/i), { target: { value: 'Todo a $ 9.900' } });
