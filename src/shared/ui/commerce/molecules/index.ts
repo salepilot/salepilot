@@ -9,5 +9,6 @@ export * from './OptionCardGroup';
 export * from './SearchEmptyState';
 export * from './CategoryCard';
 export * from './PolicyHighlight';
+export * from './StoreAnnouncementBar';
 export * from './ProductSpecifications';
 export * from './BookingQuoteSummary';

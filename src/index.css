@@ -21,18 +21,6 @@
   --font-2xl: 1.5rem;
   --font-3xl: 1.875rem;
 
-  /* La escala de radios deriva del token de marca: cambiar --border-radius
-     ajusta botones, tarjetas, campos y demás utilidades rounded-* a la vez. */
-  --radius-xs: calc(var(--border-radius) * 0.25);
-  --radius-sm: calc(var(--border-radius) * 0.5);
-  --radius-md: var(--border-radius);
-  --radius-lg: var(--border-radius);
-  --radius-xl: calc(var(--border-radius) * 1.5);
-  --radius-2xl: calc(var(--border-radius) * 2);
-  --radius-3xl: calc(var(--border-radius) * 3);
-  --radius-4xl: calc(var(--border-radius) * 4);
-  --radius-full: 9999px;
-
   /* Transiciones estándar de paneles laterales e inferiores (`Sheet`) y avisos
      (`Toast`): entran deslizándose desde fuera del viewport. */
   --animate-slide-left: slide-left 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -55,6 +43,22 @@
       transform: translateY(0);
     }
   }
+}
+
+/* La escala de radios deriva del token de marca: cambiar --border-radius ajusta botones, tarjetas, campos y demás
+   utilidades rounded-* a la vez. Va en `inline` para que cada elemento calcule el radio con el --border-radius de su
+   contexto: sin eso la escala se resolvería una sola vez en :root y la tienda (que fija su propio radio en su raíz)
+   nunca vería el cambio. */
+@theme inline {
+  --radius-xs: calc(var(--border-radius) * 0.25);
+  --radius-sm: calc(var(--border-radius) * 0.5);
+  --radius-md: var(--border-radius);
+  --radius-lg: var(--border-radius);
+  --radius-xl: calc(var(--border-radius) * 1.5);
+  --radius-2xl: calc(var(--border-radius) * 2);
+  --radius-3xl: calc(var(--border-radius) * 3);
+  --radius-4xl: calc(var(--border-radius) * 4);
+  --radius-full: 9999px;
 }
 
 @layer base {

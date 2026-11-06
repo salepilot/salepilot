@@ -27,8 +27,8 @@ const isTextEntry = (target: EventTarget | null): boolean => {
 
 /**
  * Historial del bloque `appearance`: deshacer y rehacer sin salir del editor ni guardar.
- * Se reinicia cuando el servidor entrega una versión nueva (guardar o publicar), para no
- * restaurar borradores locales ni URL `blob:` que ya no existen.
+ * Sobrevive al guardado (también al autoguardado). Solo se reinicia cuando `resetKey` cambia: un cambio externo
+ * (recarga, restaurar una versión) o imágenes recién subidas, para no volver a URL `blob:` que ya no existen.
  */
 export const useAppearanceHistory = (
   form: SettingsForm,
@@ -42,7 +42,7 @@ export const useAppearanceHistory = (
   const [announcement, setAnnouncement] = useState('');
   const [historyKey, setHistoryKey] = useState(resetKey);
 
-  // Guardar o publicar entrega una versión nueva: el historial anterior deja de ser válido.
+  // Un cambio externo o una imagen recién subida hacen inválido el historial anterior.
   // Se ajusta durante el render (patrón de React para estado derivado de props), no en un efecto.
   if (historyKey !== resetKey) {
     setHistoryKey(resetKey);

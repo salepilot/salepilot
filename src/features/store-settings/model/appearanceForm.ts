@@ -59,6 +59,7 @@ export const createAppearanceFormSchema = (t: Translate) => {
       density: z.enum(STORE_DENSITIES),
       sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
       content: z.object({
+        announcement: text(CONTENT_LIMITS.announcement),
         heroTitle: text(CONTENT_LIMITS.heroTitle),
         heroSubtitle: text(CONTENT_LIMITS.heroSubtitle),
         storyTitle: text(CONTENT_LIMITS.storyTitle),
@@ -72,6 +73,8 @@ export const createAppearanceFormSchema = (t: Translate) => {
           )
           .max(CONTENT_LIMITS.steps),
       }),
+      product: z.object({ showRelated: z.boolean() }),
+      cart: z.object({ showSuggestions: z.boolean() }),
       logo: image,
       hero: image,
       story: image,

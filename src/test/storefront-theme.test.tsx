@@ -1,4 +1,6 @@
 import { render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ThemeProvider } from '@/shared/theme';
 import {
@@ -154,6 +156,22 @@ describe('applyAppearance', () => {
     clearAppearance(element);
     expect(element.style.getPropertyValue('--primary-color')).toBe('');
     expect(element.hasAttribute(APPEARANCE_ATTRIBUTE.template)).toBe(false);
+  });
+
+  it('forma y densidad se traducen en variables que leen las tarjetas y las rejillas', () => {
+    const vars = (radius: StoreAppearance['radius'], density: StoreAppearance['density']) =>
+      appearanceToCssVars({ ...DEFAULT_APPEARANCE, radius, density });
+    expect(vars('none', 'comfortable')).toMatchObject({ '--border-radius': '0rem', '--store-density': '1' });
+    expect(vars('sm', 'compact')).toMatchObject({ '--border-radius': '0.25rem', '--store-density': '0.75' });
+    expect(vars('lg', 'comfortable')['--border-radius']).toBe('0.875rem');
+  });
+
+  it('la escala de radios se calcula en cada elemento (@theme inline) y las tarjetas usan la densidad', () => {
+    const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8');
+    const inlineBlock = css.slice(css.indexOf('@theme inline'));
+    expect(inlineBlock).toContain('--radius-2xl: calc(var(--border-radius) * 2)');
+    const card = readFileSync(resolve(__dirname, '../shared/ui/commerce/organisms/ProductCard.tsx'), 'utf8');
+    expect(card).toContain('var(--store-density,1)');
   });
 
   it('sin acento no define variables de acento', () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { AppearanceDeviceControl, type AppearancePreviewDevice } from '../AppearancePreview';
+import { AppearanceDeviceControl, type AppearancePreviewDevice } from '../AppearanceDeviceControl';
 
 /** Atajos de teclado (valores de ARIA, no texto visible). */
 const UNDO_SHORTCUT = 'Control+Z Meta+Z';
@@ -21,6 +21,8 @@ interface AppearanceEditorToolbarProps {
   onRedo: () => void;
   onSave: () => void;
   onPublish: () => void;
+  /** Abre la lista de versiones publicadas. */
+  onVersions: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
   onPreview?: () => void;
   /** Id del texto de estado: explica por qué «Publicar» está deshabilitado mientras hay cambios sin guardar. */
@@ -42,6 +44,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onRedo,
   onSave,
   onPublish,
+  onVersions,
   onPreview,
   statusId,
 }) => {
@@ -77,7 +80,18 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         />
       </div>
 
-      <div className="hidden sm:block">
+      {canEdit && (
+        <IconButton
+          size="sm"
+          variant="ghost"
+          aria-label={t('storeSettings.appearanceVersions.open')}
+          onClick={onVersions}
+          icon={<Icon name="History" size={16} />}
+        />
+      )}
+
+      {/* Por debajo de lg la vista previa vive en una hoja, que lleva su propio selector. */}
+      <div className="hidden lg:block">
         <AppearanceDeviceControl device={device} onChange={onDeviceChange} />
       </div>
 

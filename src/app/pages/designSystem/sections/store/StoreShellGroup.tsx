@@ -8,6 +8,7 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreUnavailableState } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
 import { StoreLogo } from '@/shared/ui/commerce/atoms';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
+import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { useTranslation } from '@/shared/i18n';
 import { DS_COMPONENT_TITLES, DS_LAYERS, DS_SAMPLE } from '../../../designSystemShowcase.constants';
 import {
@@ -54,6 +55,23 @@ export const StoreShellGroup: React.FC = () => {
         <DsSample title={t('designSystem.storeSamples.menuVertical')}>
           <div className="max-w-xs">
             <CategoryMenu categories={DS_SAMPLE_CATEGORIES} activeCategory={activeCategory} onSelect={setActiveCategory} orientation="vertical" />
+          </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock
+        title={DS_COMPONENT_TITLES.announcement}
+        description={t('designSystem.storeSamples.announcementDescription')}
+        layers={[DS_LAYERS.molecule]}
+      >
+        <DsSample title={t('designSystem.storeSamples.announcementShort')}>
+          <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+            <StoreAnnouncementBar text={t('designSystem.storeSamples.announcementShortText')} label={t('storefront.announcement.label')} />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.storeSamples.announcementLong')}>
+          <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+            <StoreAnnouncementBar text={t('designSystem.storeSamples.announcementLongText')} label={t('storefront.announcement.label')} />
           </div>
         </DsSample>
       </DsBlock>

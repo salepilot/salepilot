@@ -29,6 +29,7 @@ export type StoreAppearanceContent = StoreAppearance['content'];
 
 /** Límites de los textos del negocio; los mismos del contrato. */
 export const CONTENT_LIMITS = {
+  announcement: 120,
   heroTitle: 80,
   heroSubtitle: 160,
   storyTitle: 80,

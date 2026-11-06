@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { Badge, ErrorState, Sheet, Skeleton, TextLink, UnsavedChangesGuard } from '@/shared/ui';
 import { safeExternalUrl } from '@/shared/commerce/policies';
@@ -6,18 +7,22 @@ import { useTranslation } from '@/shared/i18n';
 import { useMediaQuery } from '@/shared/hooks';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { usePublishAppearance, useStoreSettings, type StoreSettings } from '../api/useStoreSettings';
-import { AppearancePreview, type AppearancePreviewDevice } from '../components/appearance/AppearancePreview';
+import { AppearancePreview } from '../components/appearance/AppearancePreview';
+import { DEFAULT_PREVIEW_DEVICE, isPreviewDevice, type AppearancePreviewDevice } from '../components/appearance/AppearanceDeviceControl';
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
+import { AppearanceVersionsSheet } from '../components/appearance/editor/AppearanceVersionsSheet';
 import { useCanEditStore } from '../hooks/useCanEditStore';
 import { useAppearanceEditorForm } from '../hooks/useAppearanceEditorForm';
+import { useAppearanceAutosave } from '../hooks/useAppearanceAutosave';
 import { useAppearanceHistory } from '../hooks/useAppearanceHistory';
 import { useAppearanceValue } from '../hooks/useAppearanceValue';
 import { isSameAppearance } from '../model/appearanceForm';
 
 const STATUS_ID = 'appearance-status';
 const DESKTOP_QUERY = '(min-width: 1024px)';
+const DEVICE_PARAM = 'device';
 
 interface AppearanceEditorContentProps {
   settings: StoreSettings;
@@ -29,11 +34,26 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const canEdit = useCanEditStore();
   const state = useAppearanceEditorForm(settings);
   const { appearance } = useAppearanceValue(state.form);
-  const history = useAppearanceHistory(state.form, appearance, settings.version, settings.appearance, canEdit);
+  const history = useAppearanceHistory(state.form, appearance, state.historyEpoch, settings.appearance, canEdit);
   const publish = usePublishAppearance();
   const [publishedNotice, setPublishedNotice] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [device, setDevice] = useState<AppearancePreviewDevice>('desktop');
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [restoredNotice, setRestoredNotice] = useState(false);
+  // El ancho de la vista previa viaja en la URL (?device=) para sobrevivir a la recarga y poder compartirse.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deviceParam = searchParams.get(DEVICE_PARAM);
+  const device: AppearancePreviewDevice = isPreviewDevice(deviceParam) ? deviceParam : DEFAULT_PREVIEW_DEVICE;
+  const setDevice = (next: AppearancePreviewDevice) =>
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next === DEFAULT_PREVIEW_DEVICE) params.delete(DEVICE_PARAM);
+        else params.set(DEVICE_PARAM, next);
+        return params;
+      },
+      { replace: true },
+    );
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const hasUnpublished = !isSameAppearance(settings.appearance, settings.publishedAppearance);
@@ -43,22 +63,33 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     : hasUnpublished
       ? t('storeSettings.appearance.statusBadgePending')
       : t('storeSettings.appearance.statusBadgePublished');
-  const statusText = state.isDirty
-    ? t('storeSettings.appearance.statusDirty')
+  const statusText = state.isSaving
+    ? t('storeSettings.appearanceEditor.statusSaving')
+    : state.isDirty
+    ? state.hasPendingImages
+      ? t('storeSettings.appearanceEditor.statusImagePending')
+      : t('storeSettings.appearance.statusDirty')
     : hasUnpublished
       ? t('storeSettings.appearance.statusPending')
       : t('storeSettings.appearance.statusPublished');
   const justPublished = publishedNotice && !state.isDirty && !hasUnpublished;
-  const statusCopy = justPublished ? t('storeSettings.appearance.publishedNotice') : statusText;
+  const justRestored = restoredNotice && !state.isDirty;
+  const statusCopy = justPublished
+    ? t('storeSettings.appearance.publishedNotice')
+    : justRestored
+      ? t('storeSettings.appearanceEditor.restoredNotice')
+      : statusText;
   const storeUrl = settings.status === 'published' ? safeExternalUrl(settings.publicUrl) : null;
 
   const save = () => {
     setPublishedNotice(false);
+    setRestoredNotice(false);
     void state.saveDraft();
   };
 
   const handlePublish = async () => {
     setPublishedNotice(false);
+    setRestoredNotice(false);
     try {
       await publish.mutateAsync();
       setPublishedNotice(true);
@@ -68,6 +99,16 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   };
 
   const isConflict = state.saveError instanceof ApiError && state.saveError.code === 'version_conflict';
+
+  useAppearanceAutosave({
+    appearance,
+    isDirty: state.isDirty,
+    isSaving: state.isSaving,
+    canEdit,
+    hasPendingImages: state.hasPendingImages,
+    isConflict,
+    save: state.saveDraft,
+  });
   const actionError = state.saveError ?? publish.error;
   const errorNotice = actionError ? (
     <ErrorState
@@ -145,6 +186,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onRedo={history.redo}
             onSave={save}
             onPublish={() => void handlePublish()}
+            onVersions={() => setVersionsOpen(true)}
             statusId={STATUS_ID}
             {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
           />
@@ -179,8 +221,18 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         ariaLabel={t('storeSettings.appearanceEditor.previewSheetTitle')}
         position="bottom"
       >
-        <div className="h-[60vh] min-h-[20rem]">{preview(false)}</div>
+        <div className="h-[60vh] min-h-[20rem]">{preview(true)}</div>
       </Sheet>
+
+      <AppearanceVersionsSheet
+        isOpen={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        settingsVersion={settings.version}
+        onRestored={() => {
+          setPublishedNotice(false);
+          setRestoredNotice(true);
+        }}
+      />
 
       <p role="status" className="sr-only">
         {history.announcement}

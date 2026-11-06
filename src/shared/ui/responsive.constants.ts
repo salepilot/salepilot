@@ -61,7 +61,7 @@ export const RESPONSIVE_GRID = {
     'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5',
   /** Tienda: dos columnas desde 360 px para que el catálogo no se convierta en una lista larga. */
   storeCatalog:
-    'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4 2xl:grid-cols-5',
+    'grid grid-cols-2 gap-[calc(0.75rem*var(--store-density,1))] sm:grid-cols-3 sm:gap-[calc(1rem*var(--store-density,1))] md:grid-cols-3 md:gap-[calc(1.25rem*var(--store-density,1))] lg:grid-cols-4 2xl:grid-cols-5',
   /** Categorías del inicio: tarjetas compactas, no una por fila en móvil. */
   storeCategories:
     'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5',

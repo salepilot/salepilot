@@ -6,6 +6,7 @@ import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
+import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { StoreCheckoutHeader } from './StoreCheckoutHeader';
@@ -54,6 +55,8 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         >
           {t('storefront.header.skipToContent')}
         </a>
+
+        <StoreAnnouncementBar text={appearance.content.announcement} label={t('storefront.announcement.label')} />
 
         {isCheckout ? (
           <StoreCheckoutHeader

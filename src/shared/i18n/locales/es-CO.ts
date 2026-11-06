@@ -4516,6 +4516,8 @@ export const esCO = {
       pagination: 'Paginación y cargar más',
     },
     organismSamples: {
+      cartBlockedTitle: 'Resumen con pago bloqueado',
+      cartBlockedDescription: 'Si el carrito no alcanza el pedido mínimo, el botón de pago queda deshabilitado y el motivo se lee debajo. El envío gratis se muestra como «Gratis».',
       tabsTitle: 'Tabs',
       tabsDescription: 'Pestañas accesibles con teclado.',
       tabOne: 'Primera',

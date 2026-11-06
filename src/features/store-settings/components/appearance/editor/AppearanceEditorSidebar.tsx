@@ -9,6 +9,7 @@ import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppeara
 import { isSameAppearance } from '../../../model/appearanceForm';
 import { ColorFields } from '../ColorFields';
 import { ContentFields, type ContentSection } from '../ContentFields';
+import { GlobalFields } from '../GlobalFields';
 import { DENSITY_LABELS, FontFields, RADIUS_LABELS, ShapeFields } from '../FontAndShapeFields';
 import { ImageFields } from '../ImageFields';
 import { SectionToggles } from '../SectionToggles';
@@ -19,7 +20,7 @@ import { SettingsDisclosure } from '../../SettingsDisclosure';
 const SUMMARY_SEPARATOR = ' · ';
 const SWATCH = 'h-5 w-5 rounded-full border border-[var(--color-border)]';
 const PANEL_PARAM = 'panel';
-const PANELS = { design: 'design', content: 'content' } as const;
+const PANELS = { design: 'design', content: 'content', global: 'global' } as const;
 type Panel = (typeof PANELS)[keyof typeof PANELS];
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
@@ -59,7 +60,8 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const [pendingReset, setPendingReset] = useState<PendingReset>(null);
   const [openRow, setOpenRow] = useState<DesignRow | null>(null);
 
-  const activePanel: Panel = searchParams.get(PANEL_PARAM) === PANELS.content ? PANELS.content : PANELS.design;
+  const panelParam = searchParams.get(PANEL_PARAM);
+  const activePanel: Panel = panelParam === PANELS.content ? PANELS.content : panelParam === PANELS.global ? PANELS.global : PANELS.design;
   const goToPanel = (panel: Panel) =>
     setSearchParams(
       (previous) => {
@@ -73,7 +75,10 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
 
   const matchesPublished = isSameAppearance(appearance, publishedAppearance);
   const hasDesignErrors = Boolean(errors?.colors || errors?.logo);
-  const hasContentErrors = Boolean(errors?.sections || errors?.content || errors?.hero || errors?.story);
+  const hasContentErrors = Boolean(
+    errors?.sections || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.hero || errors?.story,
+  );
+  const hasGlobalErrors = Boolean(errors?.content?.announcement);
 
   const confirmReset = () => {
     images.reset();
@@ -184,6 +189,12 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
         </div>
       ),
     },
+    {
+      id: PANELS.global,
+      label: tabLabel(t('storeSettings.appearanceGlobal.title'), hasGlobalErrors),
+      icon: <Icon name="Globe" size={16} />,
+      content: <GlobalFields form={form} />,
+    },
   ];
 
   return (
@@ -202,7 +213,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
         />
       )}
 
-      <Tabs items={tabItems} activeTabId={activePanel} onChange={(id) => goToPanel(id === PANELS.content ? PANELS.content : PANELS.design)} />
+      <Tabs items={tabItems} activeTabId={activePanel} onChange={(id) => goToPanel(id === PANELS.content ? PANELS.content : id === PANELS.global ? PANELS.global : PANELS.design)} />
 
       <div className="flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-4">
         <Button type="button" size="sm" variant="outline" disabled={matchesPublished} onClick={() => setPendingReset('published')}>

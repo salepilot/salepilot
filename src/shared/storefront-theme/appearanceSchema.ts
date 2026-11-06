@@ -29,6 +29,7 @@ export const storeAppearanceSchema = z.object({
   density: z.enum(STORE_DENSITIES),
   sections: z.array(z.object({ key: sectionKeySchema, enabled: z.boolean() })),
   content: z.object({
+    announcement: z.string().trim().max(CONTENT_LIMITS.announcement).nullable().default(null),
     heroTitle: z.string().trim().max(CONTENT_LIMITS.heroTitle).nullable(),
     heroSubtitle: z.string().trim().max(CONTENT_LIMITS.heroSubtitle).nullable(),
     storyTitle: z.string().trim().max(CONTENT_LIMITS.storyTitle).nullable(),
@@ -42,6 +43,8 @@ export const storeAppearanceSchema = z.object({
       )
       .max(CONTENT_LIMITS.steps),
   }),
+  product: z.object({ showRelated: z.boolean() }).default({ showRelated: true }),
+  cart: z.object({ showSuggestions: z.boolean() }).default({ showSuggestions: true }),
   logo: imageSchema.nullable(),
   hero: imageSchema.nullable(),
   story: imageSchema.nullable(),

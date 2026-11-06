@@ -1,69 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, IconButton } from '@/shared/ui';
+import { Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import type { ProductSummary } from '@/shared/commerce/types';
 import { useStoreAppearance, type StoreAppearance } from '@/shared/storefront-theme';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
+import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
+import {
+  AppearanceDeviceControl,
+  DEFAULT_PREVIEW_DEVICE,
+  PREVIEW_DEVICE_WIDTH,
+  type AppearancePreviewDevice,
+} from './AppearanceDeviceControl';
+
+export type { AppearancePreviewDevice } from './AppearanceDeviceControl';
+
+/** Alto mínimo del lienzo cuando la columna es muy baja. */
+const MIN_VIEWPORT_HEIGHT_PX = 288;
 
 const SAMPLE_COUNT = 4;
 const SAMPLE_BASE_PRICE_COP = 45000;
 const SAMPLE_PRICE_STEP_COP = 12000;
 const SAMPLE_CATEGORY_COUNT = 3;
 const SAMPLE_PRODUCT_IMAGE = 'https://placehold.co/600x600/e0e7ff/1e3a8a?text=Producto';
-
-const DEVICES = ['desktop', 'tablet', 'mobile'] as const;
-export type AppearancePreviewDevice = (typeof DEVICES)[number];
-
-/** Ancho real del iframe: dentro de él, las media queries de la tienda responden al dispositivo elegido. */
-const DEVICE_CLASS: Readonly<Record<AppearancePreviewDevice, string>> = {
-  desktop: 'w-full',
-  tablet: 'mx-auto w-full max-w-3xl',
-  mobile: 'mx-auto w-full max-w-sm',
-};
-
-const DEVICE_ICON: Readonly<Record<AppearancePreviewDevice, 'Monitor' | 'Tablet' | 'Smartphone'>> = {
-  desktop: 'Monitor',
-  tablet: 'Tablet',
-  mobile: 'Smartphone',
-};
-
-const DEVICE_LABEL = {
-  desktop: 'storeSettings.appearance.previewDesktop',
-  tablet: 'storeSettings.appearance.previewTablet',
-  mobile: 'storeSettings.appearance.previewMobile',
-} as const;
-
-/** Selector de ancho de la vista previa, compartido por la barra del editor y la hoja móvil. */
-export const AppearanceDeviceControl: React.FC<{
-  device: AppearancePreviewDevice;
-  onChange: (device: AppearancePreviewDevice) => void;
-}> = ({ device, onChange }) => {
-  const { t } = useTranslation();
-  return (
-    <div
-      role="group"
-      aria-label={t('storeSettings.appearance.previewDeviceGroup')}
-      className="flex items-center gap-1 rounded-full border border-[var(--color-border)] p-1"
-    >
-      {DEVICES.map((option) => (
-        <IconButton
-          key={option}
-          size="sm"
-          variant={device === option ? 'secondary' : 'ghost'}
-          aria-label={t(DEVICE_LABEL[option])}
-          aria-pressed={device === option}
-          onClick={() => onChange(option)}
-          icon={<Icon name={DEVICE_ICON[option]} size={16} />}
-        />
-      ))}
-    </div>
-  );
-};
 
 /** Documento vacío del iframe; sus estilos se copian de la aplicación al cargar. */
 const PREVIEW_DOC = '<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body></body></html>';
@@ -113,9 +76,11 @@ const copyStylesTo = (doc: Document): void => {
 const PreviewCanvas: React.FC<{ appearance: StoreAppearance; children: React.ReactNode }> = ({ appearance, children }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   useStoreAppearance(canvasRef, appearance);
+  const { t } = useTranslation();
   return (
-    <div ref={canvasRef} className="force-light-theme min-h-full bg-[var(--color-surface)] p-4 text-[var(--color-text)] md:p-6">
-      {children}
+    <div ref={canvasRef} className="force-light-theme min-h-full bg-[var(--color-surface)] text-[var(--color-text)]">
+      <StoreAnnouncementBar text={appearance.content.announcement} label={t('storefront.announcement.label')} />
+      <div className="p-4 md:p-6">{children}</div>
     </div>
   );
 };
@@ -148,12 +113,34 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
 }) => {
   const { t } = useTranslation();
   const { appearance } = useAppearanceValue(form);
-  const [internalDevice, setInternalDevice] = useState<AppearancePreviewDevice>('desktop');
+  const [internalDevice, setInternalDevice] = useState<AppearancePreviewDevice>(DEFAULT_PREVIEW_DEVICE);
   const device = controlledDevice ?? internalDevice;
   const setDevice = onDeviceChange ?? setInternalDevice;
   const [frameDoc, setFrameDoc] = useState<Document | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const shieldRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
+
+  // La tienda se pinta al ancho real del dispositivo y se reduce para caber: así sus puntos de corte responden
+  // como en un dispositivo de verdad, aunque la columna del editor sea más angosta.
+  const deviceWidth = PREVIEW_DEVICE_WIDTH[device];
+  const scale = viewport ? Math.min(1, viewport.width / deviceWidth) : 1;
+  const scaleRef = useRef(scale);
+  useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
+
+  useEffect(() => {
+    const element = viewportRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.contentRect;
+      if (box) setViewport({ width: box.width, height: Math.max(box.height, MIN_VIEWPORT_HEIGHT_PX) });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const doc = frameRef.current?.contentDocument;
@@ -171,7 +158,7 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      frameRef.current?.contentWindow?.scrollBy(0, event.deltaY);
+      frameRef.current?.contentWindow?.scrollBy(0, event.deltaY / scaleRef.current);
     };
     const onTouchStart = (event: TouchEvent) => {
       lastTouchY = event.touches[0]?.clientY ?? null;
@@ -180,7 +167,7 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
       const y = event.touches[0]?.clientY;
       if (lastTouchY === null || y === undefined) return;
       event.preventDefault();
-      frameRef.current?.contentWindow?.scrollBy(0, lastTouchY - y);
+      frameRef.current?.contentWindow?.scrollBy(0, (lastTouchY - y) / scaleRef.current);
       lastTouchY = y;
     };
 
@@ -218,17 +205,25 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
         </div>
       )}
 
-      <div className={`relative min-h-0 flex-1 ${DEVICE_CLASS[device]}`}>
-        <iframe
-          ref={frameRef}
-          title={t('storeSettings.appearance.previewTitle')}
-          aria-hidden="true"
-          tabIndex={-1}
-          srcDoc={PREVIEW_DOC}
-          onLoad={handleFrameLoad}
-          className="pointer-events-none h-full min-h-[18rem] w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
-        />
-        <div ref={shieldRef} aria-hidden="true" className="absolute inset-0 touch-none rounded-2xl" />
+      <div ref={viewportRef} className="relative min-h-[18rem] min-w-0 flex-1 overflow-hidden">
+        <div
+          className={viewport ? 'absolute top-0' : 'mx-auto h-full w-full'}
+          {...(viewport
+            ? { style: { width: deviceWidth * scale, height: viewport.height, left: (viewport.width - deviceWidth * scale) / 2 } }
+            : {})}
+        >
+          <iframe
+            ref={frameRef}
+            title={t('storeSettings.appearance.previewTitle')}
+            aria-hidden="true"
+            tabIndex={-1}
+            srcDoc={PREVIEW_DOC}
+            onLoad={handleFrameLoad}
+            className={`pointer-events-none rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] ${viewport ? 'absolute left-0 top-0 origin-top-left' : 'h-full min-h-[18rem] w-full'}`}
+            {...(viewport ? { style: { width: deviceWidth, height: viewport.height / scale, transform: `scale(${scale})` } } : {})}
+          />
+          <div ref={shieldRef} aria-hidden="true" className="absolute inset-0 touch-none rounded-2xl" />
+        </div>
         {frameDoc &&
           createPortal(
             <PreviewCanvas appearance={appearance}>

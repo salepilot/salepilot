@@ -63,8 +63,8 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
     <article
       onMouseEnter={() => prefetchProduct()}
       onFocus={() => prefetchProduct()}
-      className={`group border border-[var(--color-border)] rounded-2xl p-3 sm:p-4 flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
-        compact ? 'gap-2' : 'gap-3 sm:gap-4'
+      className={`group border border-[var(--color-border)] rounded-2xl p-[calc(0.75rem*var(--store-density,1))] sm:p-[calc(1rem*var(--store-density,1))] flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
+        compact ? 'gap-[calc(0.5rem*var(--store-density,1))]' : 'gap-[calc(0.75rem*var(--store-density,1))] sm:gap-[calc(1rem*var(--store-density,1))]'
       }`}
     >
       <div className="flex flex-col gap-3">

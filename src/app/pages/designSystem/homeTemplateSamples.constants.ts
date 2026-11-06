@@ -31,6 +31,7 @@ export const DS_SAMPLE_HOME_CONTACT = {
 const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content']>> = {
   essential: DEFAULT_APPEARANCE.content,
   showcase: {
+    announcement: null,
     heroTitle: 'Tienda de muestra',
     heroSubtitle: 'Piezas pensadas con calma.',
     storyTitle: 'Hecho a mano',
@@ -38,6 +39,7 @@ const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content'
     steps: [],
   },
   services: {
+    announcement: null,
     heroTitle: 'Servicios de muestra',
     heroSubtitle: 'Descripción corta de lo que ofrece el negocio.',
     storyTitle: null,

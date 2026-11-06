@@ -120,9 +120,10 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(preview?.getAttribute('title')).toMatch(/vista previa/i);
     expect(preview).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText(/los productos son de ejemplo/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^escritorio$/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /^tablet$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^móvil$/i })).toBeInTheDocument();
+    const device = within(screen.getByRole('radiogroup', { name: /ancho de la vista previa/i }));
+    expect(device.getByRole('radio', { name: /^escritorio · 1280 px$/i })).toBeChecked();
+    expect(device.getByRole('radio', { name: /^tablet · 768 px$/i })).not.toBeChecked();
+    expect(device.getByRole('radio', { name: /^móvil · 375 px$/i })).not.toBeChecked();
 
     await waitFor(() => {
       expect(preview?.contentDocument?.querySelector('[data-store-template="essential"]')).not.toBeNull();

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useTranslation } from '@/shared/i18n';
 import { useSaveAppearance, type StoreSettings } from '../api/useStoreSettings';
-import { createAppearanceFormSchema } from '../model/appearanceForm';
+import { createAppearanceFormSchema, isSameAppearance, type AppearanceFormValue } from '../model/appearanceForm';
 import { useAppearanceImages } from './useAppearanceImages';
 import { validateAppearanceFields, type AppearanceFormValues } from './useAppearanceValue';
 
@@ -29,22 +29,41 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
   const { reset } = form;
   const resetImages = images.reset;
 
-  // Guardar o publicar entrega una versión nueva: el editor parte otra vez de lo que dice el servidor.
+  /** Lo que se envió al guardar: permite saber si la persona siguió editando mientras el servidor respondía. */
+  const sentRef = useRef<AppearanceFormValue | null>(null);
+  /** Cambia cuando el historial deja de ser válido (cambio externo o imágenes recién subidas). */
+  const [historyEpoch, setHistoryEpoch] = useState(0);
+
+  // Guardar entrega una versión nueva. Si la persona siguió editando mientras tanto (autoguardado), se conserva
+  // lo que escribió y solo cambia la base de comparación; si no, el editor parte de lo que dice el servidor.
   useEffect(() => {
+    const sent = sentRef.current;
+    sentRef.current = null;
+    const current = form.getValues('appearance');
+    if (sent && !isSameAppearance(current, sent)) {
+      reset({ appearance: settings.appearance }, { keepValues: true });
+      return;
+    }
     reset({ appearance: settings.appearance });
-  }, [settings.version, settings.appearance, reset]);
+    if (!sent) setHistoryEpoch((epoch) => epoch + 1);
+  }, [settings.version, settings.appearance, reset, form]);
 
   const saveDraft = useCallback(async () => {
     setSaved(false);
     const isValid = await validateAppearanceFields(form);
     if (!isValid) return;
 
+    const hadPendingImages = Object.values(images.pending).some(Boolean);
     try {
+      sentRef.current = form.getValues('appearance');
       const uploaded = await images.uploadAll(form.getValues());
       await save.mutateAsync({ version: settings.version, appearance: uploaded.appearance });
       resetImages();
+      // Las URL temporales ya no existen en el servidor: deshacer no puede volver a ellas.
+      if (hadPendingImages) setHistoryEpoch((epoch) => epoch + 1);
       setSaved(true);
     } catch {
+      sentRef.current = null;
       // El error queda en save.error o images.uploadError y se muestra en el editor.
     }
   }, [form, images, resetImages, save, settings]);
@@ -61,6 +80,8 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
     saveDraft,
     discard,
     isDirty: form.formState.isDirty,
+    hasPendingImages: Object.values(images.pending).some(Boolean),
+    historyEpoch,
     isSaving: save.isPending || images.isUploading,
     saveError: save.error,
     saved,

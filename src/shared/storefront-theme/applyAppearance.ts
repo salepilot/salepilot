@@ -1,9 +1,11 @@
-import { APPEARANCE_ATTRIBUTE, type StoreAppearance, type StoreRadius } from './appearance.constants';
+import { APPEARANCE_ATTRIBUTE, type StoreAppearance, type StoreDensity, type StoreRadius } from './appearance.constants';
 import { readableTextOn } from './color';
 import { STORE_FONT_PAIRS } from './fonts.constants';
 import { derivePrimaryPalette } from './palette';
 
 const RADIUS_REM: Readonly<Record<StoreRadius, string>> = { none: '0rem', sm: '0.25rem', md: '0.5rem', lg: '0.875rem' };
+/** Escala del espaciado de tarjetas y rejillas: 1 = cómodo; compacto reduce un cuarto. */
+const DENSITY_SCALE: Readonly<Record<StoreDensity, string>> = { comfortable: '1', compact: '0.75' };
 
 /** Variables de tema que la apariencia fija; los tokens del sistema (src/index.css) leen estos nombres. */
 export const APPEARANCE_CSS_VARS = {
@@ -17,6 +19,7 @@ export const APPEARANCE_CSS_VARS = {
   fontBody: '--font-family',
   fontHeading: '--store-font-heading',
   radius: '--border-radius',
+  density: '--store-density',
 } as const;
 
 /** Valores calculados (permitido por CSSOM): nunca hay CSS libre, todo sale de la lista curada. */
@@ -31,6 +34,7 @@ export const appearanceToCssVars = (appearance: StoreAppearance): Record<string,
     [APPEARANCE_CSS_VARS.fontBody]: fonts.body,
     [APPEARANCE_CSS_VARS.fontHeading]: fonts.heading,
     [APPEARANCE_CSS_VARS.radius]: RADIUS_REM[appearance.radius],
+    [APPEARANCE_CSS_VARS.density]: DENSITY_SCALE[appearance.density],
   };
   const { accent } = appearance.colors;
   if (accent !== null) {
