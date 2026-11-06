@@ -14,17 +14,22 @@ const SORT_LABELS = {
 
 const isListingSort = (value: string): value is StoreAppearance['listing']['defaultSort'] => STORE_LISTING_SORTS.some((sort) => sort === value);
 
+/** Qué parte se muestra: el asistente separa el anuncio (portada y mensaje) de las opciones de compra. */
+export type GlobalPart = 'all' | 'announcement' | 'purchase';
+
 /**
  * Lo que aplica a toda la tienda: el anuncio de la franja superior y las opciones curadas de la ficha.
  * Cabecera, pie, precio, variantes, aviso legal y retracto no se configuran aquí: son fijos.
  */
-export const GlobalFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
+export const GlobalFields: React.FC<{ form: SettingsForm; part?: GlobalPart }> = ({ form, part = 'all' }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const announcement = appearance.content.announcement ?? '';
 
   return (
     <div className="space-y-6 pt-4">
+      {part !== 'purchase' && (
+        <>
       <FormField
         label={t('storeSettings.appearanceGlobal.announcementLabel')}
         hint={t('storeSettings.appearanceGlobal.announcementHint')}
@@ -41,7 +46,11 @@ export const GlobalFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
       <p className="-mt-4 text-xs text-[var(--color-text-muted)]">
         {t('storeSettings.appearanceGlobal.announcementCount', { count: announcement.length, max: CONTENT_LIMITS.announcement })}
       </p>
+        </>
+      )}
 
+      {part !== 'announcement' && (
+        <>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-[var(--color-text)]">{t('storeSettings.appearanceGlobal.productTitle')}</legend>
         <Switch
@@ -75,6 +84,8 @@ export const GlobalFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
           onChange={(event) => update({ ...appearance, cart: { ...appearance.cart, showSuggestions: event.target.checked } })}
         />
       </fieldset>
+        </>
+      )}
     </div>
   );
 };

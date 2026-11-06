@@ -21,7 +21,9 @@ import {
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
+import { TASK_PARAM, parseTask } from '../model/appearanceTasks.constants';
 import { APPEARANCE_TOUR_STEPS, tourTarget, TOUR_TARGETS } from '../model/appearanceTour.constants';
+import { AppearanceRestoreActions } from '../components/appearance/editor/AppearanceRestoreActions';
 import { AppearanceTour } from '../components/appearance/editor/AppearanceTour';
 import { useAppearanceGuidance, useUpdateAppearanceGuidance } from '../api/useAppearanceGuidance';
 import { AppearanceSuggestionsSheet } from '../components/appearance/editor/AppearanceSuggestionsSheet';
@@ -70,6 +72,18 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     setTourDismissed(true);
     if (guidance.data?.tourCompleted === false) updateGuidance.mutate({ tourCompleted: true });
   };
+  // El recorrido empieza en la lista: si hay una tarea abierta, se vuelve a ella para que los pasos tengan destino.
+  const startTour = () => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(TASK_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+    setTourRequested(true);
+  };
   const startAi = (prompt?: string) => {
     if (prompt) setSeed((current) => ({ id: (current?.id ?? 0) + 1, prompt }));
     setSuggestionsOpen(true);
@@ -105,6 +119,8 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       { replace: true },
     );
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  // Con una tarea abierta el panel se ensancha para editar cómodo; la vista previa sigue visible al lado.
+  const taskOpen = parseTask(searchParams.get(TASK_PARAM)) !== null;
 
   const hasUnpublished = !isSameAppearance(settings.appearance, settings.publishedAppearance);
   const isPublishedStatus = !state.isDirty && !hasUnpublished;
@@ -182,16 +198,23 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   ) : null;
 
   const sidebar = (
-    <fieldset disabled={!canEdit} className="min-w-0">
-      <AppearanceEditorSidebar
-        form={state.form}
-        images={state.images}
-        canEdit={canEdit}
-        publishedAppearance={settings.publishedAppearance}
-        errorNotice={errorNotice}
-        onAiStart={startAi}
-      />
-    </fieldset>
+    <AppearanceEditorSidebar
+      form={state.form}
+      images={state.images}
+      canEdit={canEdit}
+      errorNotice={errorNotice}
+      onAiStart={startAi}
+      {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
+      publish={{
+        isDirty: state.isDirty,
+        hasUnpublished,
+        isSaving: state.isSaving,
+        isPublishing: publish.isPending,
+        onSave: save,
+        onPublish: () => void handlePublish(),
+        ...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {}),
+      }}
+    />
   );
 
   const preview = (showDeviceControl: boolean) => (
@@ -242,7 +265,12 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onPublish={() => void handlePublish()}
             onVersions={() => setVersionsOpen(true)}
             onSuggestions={() => startAi()}
-            onHelp={() => setTourRequested(true)}
+            restoreActions={
+              canEdit ? (
+                <AppearanceRestoreActions form={state.form} images={state.images} canEdit={canEdit} publishedAppearance={settings.publishedAppearance} />
+              ) : null
+            }
+            onHelp={startTour}
             statusId={STATUS_ID}
             {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
           />
@@ -250,7 +278,11 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       >
         {isDesktop ? (
           <>
-            <aside className="w-[22rem] shrink-0 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] xl:w-[24rem]">
+            <aside
+              className={`shrink-0 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] motion-reduce:transition-none ${
+                taskOpen ? "w-[26rem] xl:w-[34rem]" : "w-[22rem] xl:w-[24rem]"
+              }`}
+            >
               {sidebar}
             </aside>
             <section {...tourTarget(TOUR_TARGETS.preview)} className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">

@@ -34,6 +34,8 @@ interface AppearanceEditorToolbarProps {
   onVersions: () => void;
   /** Abre las sugerencias de estilo con IA. */
   onSuggestions: () => void;
+  /** Acciones de restaurar (volver a lo publicado, restablecer plantilla), junto al historial. */
+  restoreActions?: React.ReactNode;
   /** Inicia el recorrido de ayuda. */
   onHelp: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
@@ -61,6 +63,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onPublish,
   onVersions,
   onSuggestions,
+  restoreActions,
   onHelp,
   onPreview,
   statusId,
@@ -70,7 +73,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   return (
     <div role="toolbar" aria-label={t('storeSettings.appearanceEditor.toolbarLabel')} className="flex flex-wrap items-center gap-2">
       {onPreview && (
-        <Button type="button" size="sm" variant="outline" className="lg:hidden" onClick={onPreview}>
+        <Button type="button" size="sm" variant="outline" className="lg:hidden" {...tourTarget(TOUR_TARGETS.preview)} onClick={onPreview}>
           <Icon name="Eye" size={14} />
           <span>{t('storeSettings.appearanceEditor.previewOpen')}</span>
         </Button>
@@ -125,6 +128,8 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
           icon={<Icon name="History" size={16} />}
         />
       )}
+
+      {restoreActions}
 
       {/* Por debajo de lg la vista previa vive en una hoja, que lleva su propio selector. */}
       <div className="hidden lg:block">

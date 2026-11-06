@@ -37,6 +37,38 @@ vi.mock('@/features/store-settings/api/useAppearanceImage', () => ({
   }),
 }));
 
+vi.mock('@/shared/ui/organisms/imageEditor/ImageEditorDialog', async () => {
+  const react = await import('react');
+  return {
+    ImageEditorDialog: ({
+      isOpen,
+      name,
+      source,
+      onCancel,
+      onApply,
+    }: {
+      isOpen: boolean;
+      name: string;
+      source: File | string | null;
+      onCancel: () => void;
+      onApply: (file: File) => void;
+    }) =>
+      isOpen
+        ? react.createElement(
+            'div',
+            { role: 'dialog', 'aria-label': `Editor de ${name}`, 'data-source': typeof source === 'string' ? source : (source?.name ?? '') },
+            react.createElement('button', { type: 'button', onClick: () => onApply(new File(['x'], 'editada.webp', { type: 'image/webp' })) }, 'Usar imagen'),
+            react.createElement(
+              'button',
+              { type: 'button', onClick: () => onApply(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'enorme.webp', { type: 'image/webp' })) },
+              'Usar imagen enorme',
+            ),
+            react.createElement('button', { type: 'button', onClick: onCancel }, 'Cancelar'),
+          )
+        : null,
+  };
+});
+
 vi.mock('@/shared/session', () => ({
   useSession: () => ({
     user: { id: 'usr_1', email: 'a@b.co', fullName: 'Ana', role: currentRole, tenantId: 'tenant_1' },
@@ -72,28 +104,41 @@ const renderPage = (entry = '/store-settings/apariencia') => {
 /** Guardar y publicar pasan por el servidor simulado con la pantalla completa montada: jsdom tarda más que el margen por defecto. */
 const SLOW = { timeout: 12000 };
 const save = () => screen.getByRole('button', { name: /^guardar$/i });
-const publish = () => screen.getByRole('button', { name: /publicar apariencia/i });
+const publish = () => within(screen.getByRole('toolbar')).getByRole('button', { name: /publicar apariencia/i });
 
-/** Abre una fila plegable de «Diseño» (Plantilla, Colores, Tipografía, Forma y densidad, Logo). */
-const openRow = async (name: RegExp) => {
-  const row = await screen.findByRole('button', { name });
-  if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row);
+/** «Listo» cierra la tarea abierta y vuelve a la lista. */
+const closeTask = () => {
+  const done = screen.queryByRole('button', { name: /^listo$/i });
+  if (done) fireEvent.click(done);
 };
-const goToContent = async () => fireEvent.click(await screen.findByRole('tab', { name: /contenido/i }));
-/** En «Contenido», despliega los textos e imágenes de una sección. */
+/** Abre una tarea de la lista (cierra antes la que estuviera abierta). */
+const openTask = async (name: RegExp) => {
+  closeTask();
+  fireEvent.click(await screen.findByRole('button', { name }));
+};
+/** Estructura con portada obligatoria, historia y preguntas frecuentes (plantilla heredada «showcase»). */
+const LAYOUT_EDITORIAL = /^editorial/i;
+const TASK_TEMPLATE = /^estructura de la tienda/i;
+const TASK_COLORS = /^colores/i;
+const TASK_LOGO = /^logo/i;
+const TASK_HOME = /^portada y banners/i;
+const TASK_SECTIONS = /^secciones del inicio/i;
+/** Dentro de «Secciones del inicio», despliega los textos e imágenes de una sección. */
 const openSection = async (name: RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
 const pickTemplate = async (name: RegExp) => {
-  await openRow(/^plantilla/i);
+  await openTask(TASK_TEMPLATE);
   fireEvent.click(await screen.findByRole('radio', { name }));
 };
 const primaryColor = async () => {
-  await openRow(/^colores/i);
+  await openTask(TASK_COLORS);
   return screen.findByLabelText<HTMLInputElement>(/^color principal/i);
 };
 
 describe('Editor de apariencia (/store-settings/apariencia)', () => {
   beforeEach(() => {
     db.reset();
+    // El recorrido de ayuda se abre solo la primera vez; aquí se da por visto (se prueba en su propio archivo).
+    db.appearanceTourCompleted = true;
     // El mock de demostración arranca con una tienda publicada y muy personalizada; el editor se prueba
     // sobre la plantilla base (sin estructura) para que cada caso controle su propio punto de partida.
     const base = createAppearanceForTemplate('essential');
@@ -105,21 +150,24 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('muestra los grupos Diseño y Contenido, las filas con su valor actual y una vista previa aislada con selector de dispositivo', async () => {
+  it('muestra las tareas por objetivo con su valor actual y una vista previa aislada con selector de dispositivo', async () => {
     const { container } = renderPage();
     // El título también existe en el esqueleto de carga: se espera al editor ya montado.
-    expect(await screen.findByRole('tab', { name: /diseño/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^cómo se ve$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: /apariencia de la tienda/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /contenido/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^qué dice$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^cómo se compra$/i })).toBeInTheDocument();
 
-    // Cada fila cerrada ya enseña su valor, sin abrirla.
-    expect(screen.getByRole('button', { name: /^plantilla.*esencial/i })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /^tipografía.*del sistema/i })).toBeInTheDocument();
+    // Cada tarea cerrada ya enseña su valor, sin abrirla.
+    expect(screen.getByRole('button', { name: /^estructura de la tienda.*esencial/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^tipografía y forma.*del sistema/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^logo.*sin logo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^anuncio superior.*sin anuncio/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^secciones del inicio.*secciones activas/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^ficha, catálogo y carrito/i })).toBeInTheDocument();
 
-    await openRow(/^plantilla/i);
-    expect(screen.getAllByRole('radio', { name: /^(esencial|vitrina|servicios)/i })).toHaveLength(3);
-    expect(screen.getByRole('radio', { name: /^esencial/i })).toBeChecked();
+    await openTask(TASK_TEMPLATE);
+    expect(screen.getAllByRole('radio', { name: /^(catálogo grid|monoproducto|editorial|minimalista|promocional|visual)/i })).toHaveLength(6);
 
     const preview = container.querySelector('iframe');
     expect(preview?.getAttribute('title')).toMatch(/vista previa/i);
@@ -136,28 +184,45 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(preview?.getAttribute('srcdoc')).toBeNull();
   });
 
-  it('solo hay una fila de Diseño abierta a la vez', async () => {
+  it('una tarea se abre sola en un panel enfocado y «Listo» vuelve a la lista', async () => {
     renderPage();
-    await openRow(/^plantilla/i);
-    expect(screen.getByRole('button', { name: /^plantilla/i })).toHaveAttribute('aria-expanded', 'true');
+    await openTask(TASK_TEMPLATE);
+    expect(await screen.findByRole('heading', { name: /^estructura de la tienda$/i })).toBeInTheDocument();
+    // En el panel ya no está la lista: solo esa tarea.
+    expect(screen.queryByRole('button', { name: TASK_COLORS })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /volver a las tareas/i })).toBeInTheDocument();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^colores/i }));
-    expect(screen.getByRole('button', { name: /^colores/i })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^plantilla/i })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: /^listo$/i }));
+    expect(await screen.findByRole('button', { name: TASK_COLORS })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^listo$/i })).not.toBeInTheDocument();
+
+    // La flecha del encabezado también regresa a la lista.
+    await openTask(TASK_COLORS);
+    fireEvent.click(screen.getByRole('button', { name: /volver a las tareas/i }));
+    expect(await screen.findByRole('button', { name: TASK_TEMPLATE })).toBeInTheDocument();
   });
 
-  it('el grupo activo viaja en la URL (?panel=) y sobrevive a la recarga', async () => {
-    renderPage('/store-settings/apariencia?panel=content');
-    expect(await screen.findByRole('tab', { name: /contenido/i })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByRole('heading', { name: /secciones del inicio/i })).toBeInTheDocument();
+  it('la tarea abierta viaja en la URL (?task=) y las ya revisadas se marcan al volver a la lista', async () => {
+    renderPage('/store-settings/apariencia?task=sections');
+    expect(await screen.findByRole('button', { name: /volver a las tareas/i })).toBeInTheDocument();
+    expect(await screen.findByRole('switch', { name: /portada/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^listo$/i }));
+    await screen.findByRole('button', { name: TASK_SECTIONS });
+    // Una tarea abierta por la URL no cuenta como revisada hasta que se abre desde la lista.
+    await openTask(TASK_COLORS);
+    fireEvent.click(screen.getByRole('button', { name: /^listo$/i }));
+    const row = await screen.findByRole('button', { name: TASK_COLORS });
+    expect(within(row).getByText(/^revisada$/i)).toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: TASK_LOGO })).queryByText(/^revisada$/i)).not.toBeInTheDocument();
   });
 
   it('cambiar de plantilla se guarda como borrador y la apariencia publicada no se toca hasta publicar', async () => {
     renderPage();
-    await screen.findByRole('button', { name: /^plantilla/i });
+    await screen.findByRole('button', { name: TASK_TEMPLATE });
     expect(publish()).toBeDisabled();
 
-    await pickTemplate(/^servicios/i);
+    await pickTemplate(LAYOUT_EDITORIAL);
     // Un solo mensaje de estado: la cabecera. «Publicar» deshabilitado se explica con aria-describedby.
     const status = await screen.findByText(/tus cambios aún no se han guardado/i);
     expect(publish()).toBeDisabled();
@@ -165,12 +230,12 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
 
     fireEvent.click(save());
     expect(await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW)).toBeInTheDocument();
-    expect(db.storeSettings.appearance.templateId).toBe('services');
+    expect(db.storeSettings.appearance.templateId).toBe('showcase');
     expect(db.storeSettings.publishedAppearance.templateId).toBe('essential');
 
     fireEvent.click(publish());
     expect(await screen.findByText(/apariencia publicada\. tu tienda ya la usa/i, undefined, SLOW)).toBeInTheDocument();
-    expect(db.storeSettings.publishedAppearance.templateId).toBe('services');
+    expect(db.storeSettings.publishedAppearance.templateId).toBe('showcase');
     expect(screen.getByText(/^apariencia publicada$/i)).toBeInTheDocument();
   });
 
@@ -181,7 +246,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     };
     const versionBefore = db.storeSettings.version;
     renderPage();
-    await pickTemplate(/^vitrina/i);
+    await pickTemplate(LAYOUT_EDITORIAL);
 
     fireEvent.click(save());
     expect(await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW)).toBeInTheDocument();
@@ -200,55 +265,58 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     await waitFor(() => expect(screen.queryByText(/no tiene suficiente contraste/i)).not.toBeInTheDocument());
   });
 
-  it('no deja guardar un color ilegible, abre la fila con el error y lo lleva a corregirlo', async () => {
+  it('no deja guardar un color ilegible, marca la tarea «Por corregir» y lleva a corregirlo', async () => {
     renderPage();
     fireEvent.change(await primaryColor(), { target: { value: '#ffeb3b' } });
-    // Al cerrar la fila, el error la mantiene abierta y la marca.
     await screen.findByText(/no tiene suficiente contraste/i);
-    fireEvent.click(screen.getByRole('button', { name: /^colores/i }));
-    expect(screen.getByRole('button', { name: /^colores/i })).toHaveAttribute('aria-expanded', 'true');
 
     fireEvent.click(save());
     expect(await screen.findByText(/no tiene suficiente contraste/i)).toBeInTheDocument();
     expect(db.storeSettings.appearance.colors.primary).toBe(DEFAULT_APPEARANCE.colors.primary);
+
+    // Al volver a la lista, la tarea con el error lo anuncia.
+    fireEvent.click(screen.getByRole('button', { name: /^listo$/i }));
+    const row = await screen.findByRole('button', { name: TASK_COLORS });
+    expect(within(row).getByText(/^por corregir$/i)).toBeInTheDocument();
   });
 
   it('las secciones obligatorias no se apagan y las demás sí', async () => {
     renderPage();
-    await pickTemplate(/^servicios/i);
-    await goToContent();
-    const contact = await screen.findByRole('switch', { name: /contacto/i });
-    expect(contact).toBeChecked();
-    expect(contact).toBeDisabled();
+    await pickTemplate(LAYOUT_EDITORIAL);
+    await openTask(TASK_SECTIONS);
+    const hero = await screen.findByRole('switch', { name: /portada/i });
+    expect(hero).toBeChecked();
+    expect(hero).toBeDisabled();
 
-    const how = screen.getByRole('switch', { name: /cómo funciona/i });
-    expect(how).toBeEnabled();
-    fireEvent.click(how);
-    expect(how).not.toBeChecked();
+    const story = screen.getByRole('switch', { name: /nuestra historia/i });
+    expect(story).toBeEnabled();
+    expect(screen.getByRole('button', { name: /editar el contenido de nuestra historia/i })).toBeInTheDocument();
+    fireEvent.click(story);
+    expect(story).not.toBeChecked();
     // Una sección apagada ya no ofrece editar su contenido.
-    expect(screen.queryByRole('button', { name: /editar el contenido de cómo funciona/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /editar el contenido de nuestra historia/i })).not.toBeInTheDocument();
   });
 
   it('reordena las secciones del inicio y guarda el orden en el borrador', async () => {
     const publishedBefore = JSON.stringify(db.storeSettings.publishedAppearance);
     renderPage();
-    await pickTemplate(/^servicios/i);
-    await goToContent();
+    await pickTemplate(LAYOUT_EDITORIAL);
+    await openTask(TASK_SECTIONS);
 
-    fireEvent.click(await screen.findByRole('button', { name: /mover cómo funciona hacia arriba/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /mover nuestra historia hacia arriba/i }));
     expect(await screen.findByText(/ahora está en la posición 2 de/i)).toBeInTheDocument();
 
     fireEvent.click(save());
     await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
     expect(db.storeSettings.appearance.sections.map((section) => section.key)).toEqual([
       'hero',
-      'how_it_works',
-      'featured',
       'story',
+      'banners',
+      'featured',
+      'categories',
       'testimonials',
       'partners',
       'faq',
-      'contact',
       'policies',
     ]);
     expect(JSON.stringify(db.storeSettings.publishedAppearance)).toBe(publishedBefore);
@@ -270,86 +338,108 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(next));
   });
 
-  it('elige una imagen de la biblioteca (un solo acceso) y ajusta su encuadre', async () => {
+  it('elige una imagen de la biblioteca, la edita antes de usarla y exige texto alternativo para guardar', async () => {
     renderPage();
-    await goToContent();
-    await openSection(/editar el contenido de portada/i);
+    await openTask(TASK_HOME);
     const heroGroup = await screen.findByRole('group', { name: /imagen de portada/i });
     // Un solo botón de imagen: la biblioteca ofrece además subir una nueva.
     expect(within(heroGroup).queryByRole('button', { name: /^biblioteca$/i })).not.toBeInTheDocument();
     fireEvent.click(within(heroGroup).getByRole('button', { name: /elegir imagen/i }));
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: /subir una imagen nueva/i })).toBeInTheDocument();
-    fireEvent.click(await within(dialog).findByRole('button', { name: /portada-jugueteria\.webp/i }));
-    fireEvent.change(within(dialog).getByLabelText(/encuadre horizontal/i), { target: { value: '25' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: /usar esta imagen/i }));
+    const library = await screen.findByRole('dialog');
+    expect(within(library).getByRole('button', { name: /subir una imagen nueva/i })).toBeInTheDocument();
+    fireEvent.click(await within(library).findByRole('button', { name: /portada-jugueteria\.webp/i }));
+    fireEvent.click(within(library).getByRole('button', { name: /^editar y usar$/i }));
 
-    fireEvent.change(await screen.findByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Fachada de la juguetería' } });
-    fireEvent.click(save());
-    await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
-    expect(db.storeSettings.appearance.hero).toMatchObject({
-      url: 'https://placehold.co/1600x900/e0e7ff/1e3a8a?text=Portada',
-      alt: 'Fachada de la juguetería',
-      width: 1600,
-      height: 900,
-      focalX: 0.25,
-    });
-  });
-
-  it('los pasos de «Cómo funciona» se escriben, se quitan y piden título y descripción', async () => {
-    renderPage();
-    await pickTemplate(/^servicios/i);
-    await goToContent();
-    await openSection(/editar el contenido de cómo funciona/i);
-    fireEvent.click(await screen.findByRole('button', { name: /añadir paso/i }));
-    expect(screen.getByLabelText(/título del paso 1/i)).toBeInTheDocument();
-
-    fireEvent.click(save());
-    expect(await screen.findByText(/completa el título y la descripción del paso/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /quitar paso 1/i }));
-    expect(screen.queryByLabelText(/título del paso 1/i)).not.toBeInTheDocument();
-  });
-
-  it('una imagen exige texto alternativo, se sube al guardar y queda con la URL del servidor', async () => {
-    renderPage();
-    await goToContent();
-    await openSection(/editar el contenido de portada/i);
-    const input = await screen.findByLabelText(/^imagen de portada$/i);
-    fireEvent.change(input, { target: { files: [new File(['x'], 'portada.png', { type: 'image/png' })] } });
+    // La foto elegida no se usa de inmediato: se abre el editor con ella.
+    const editor = await screen.findByRole('dialog', { name: /editor de imagen de portada/i });
+    expect(editor.getAttribute('data-source')).toBe('https://placehold.co/1600x900/e0e7ff/1e3a8a?text=Portada');
+    fireEvent.click(within(editor).getByRole('button', { name: /^usar imagen$/i }));
     expect(await screen.findByText(/se subirá al guardar/i)).toBeInTheDocument();
 
     fireEvent.click(save());
     expect(await screen.findByText(/escribe el texto alternativo de la imagen/i)).toBeInTheDocument();
     expect(db.storeSettings.appearance.hero).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Vitrina del local' } });
+    fireEvent.change(screen.getByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Fachada de la juguetería' } });
     fireEvent.click(save());
     await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
     expect(db.storeSettings.appearance.hero).toMatchObject({
-      url: 'https://cdn.ejemplo.co/tienda/hero/portada.png',
+      url: 'https://cdn.ejemplo.co/tienda/hero/editada.webp',
+      alt: 'Fachada de la juguetería',
+    });
+  });
+
+  it('cancelar el editor no cambia la imagen', async () => {
+    renderPage();
+    await openTask(TASK_HOME);
+    const heroGroup = await screen.findByRole('group', { name: /imagen de portada/i });
+    fireEvent.click(within(heroGroup).getByRole('button', { name: /elegir imagen/i }));
+    const library = await screen.findByRole('dialog');
+    fireEvent.click(await within(library).findByRole('button', { name: /portada-jugueteria\.webp/i }));
+    fireEvent.click(within(library).getByRole('button', { name: /^editar y usar$/i }));
+
+    const editor = await screen.findByRole('dialog', { name: /editor de imagen de portada/i });
+    fireEvent.click(within(editor).getByRole('button', { name: /^cancelar$/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByText(/se subirá al guardar/i)).not.toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it('las preguntas frecuentes se escriben, se quitan y piden pregunta y respuesta', async () => {
+    renderPage();
+    await pickTemplate(LAYOUT_EDITORIAL);
+    await openTask(TASK_SECTIONS);
+    fireEvent.click(await screen.findByRole('switch', { name: /preguntas frecuentes/i }));
+    await openSection(/editar el contenido de preguntas frecuentes/i);
+    fireEvent.click(await screen.findByRole('button', { name: /agregar pregunta/i }));
+    expect(screen.getByLabelText(/^pregunta 1$/i)).toBeInTheDocument();
+
+    fireEvent.click(save());
+    expect(await screen.findByText(/escribe la pregunta y su respuesta/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /quitar la pregunta 1/i }));
+    expect(screen.queryByLabelText(/^pregunta 1$/i)).not.toBeInTheDocument();
+  });
+
+  it('un archivo nuevo se edita antes de usarse y queda con la URL del servidor al guardar', async () => {
+    renderPage();
+    await openTask(TASK_HOME);
+    const input = await screen.findByLabelText(/^imagen de portada$/i, { selector: 'input' });
+    fireEvent.change(input, { target: { files: [new File(['x'], 'portada.png', { type: 'image/png' })] } });
+
+    const editor = await screen.findByRole('dialog', { name: /editor de imagen de portada/i });
+    expect(editor.getAttribute('data-source')).toBe('portada.png');
+    fireEvent.click(within(editor).getByRole('button', { name: /^usar imagen$/i }));
+    fireEvent.change(await screen.findByLabelText(/texto alternativo de imagen de portada/i), { target: { value: 'Vitrina del local' } });
+
+    fireEvent.click(save());
+    await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
+    expect(db.storeSettings.appearance.hero).toMatchObject({
+      url: 'https://cdn.ejemplo.co/tienda/hero/editada.webp',
       alt: 'Vitrina del local',
       width: 1200,
       height: 800,
     });
   });
 
-  it('rechaza una imagen de tipo o peso no admitidos', async () => {
+  it('rechaza un tipo no admitido antes de abrir el editor y un resultado de más de 2 MB después de editarlo', async () => {
     renderPage();
-    await openRow(/^logo/i);
-    const input = await screen.findByLabelText(/^logo$/i);
+    await openTask(TASK_LOGO);
+    const input = await screen.findByLabelText<HTMLInputElement>(/^logo$/i, { selector: 'input' });
     fireEvent.change(input, { target: { files: [new File(['x'], 'logo.gif', { type: 'image/gif' })] } });
     expect(await screen.findByText(/jpg, png o webp\./i)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'logo.png', { type: 'image/png' });
-    fireEvent.change(input, { target: { files: [big] } });
+    fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+    const editor = await screen.findByRole('dialog', { name: /editor de logo/i });
+    fireEvent.click(within(editor).getByRole('button', { name: /^usar imagen enorme$/i }));
     expect(await screen.findByText(/pesa más de 2 mb/i)).toBeInTheDocument();
   });
 
   it('restablecer la plantilla pide confirmación y devuelve los valores iniciales', async () => {
     renderPage();
-    await pickTemplate(/^vitrina/i);
+    await pickTemplate(LAYOUT_EDITORIAL);
     fireEvent.change(await primaryColor(), { target: { value: '#1d4ed8' } });
 
     fireEvent.click(screen.getByRole('button', { name: /restablecer plantilla/i }));
@@ -357,8 +447,8 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /^restablecer$/i }));
 
     await waitFor(() => expect(screen.getByLabelText(/^color principal/i)).toHaveValue(DEFAULT_APPEARANCE.colors.primary));
-    await openRow(/^plantilla/i);
-    expect(screen.getByRole('radio', { name: /^vitrina/i })).toBeChecked();
+    await openTask(TASK_TEMPLATE);
+    expect(screen.getByRole('radio', { name: LAYOUT_EDITORIAL })).toBeChecked();
   });
 
   it('«Volver a lo publicado» solo se ofrece si hay diferencias y pide confirmación', async () => {
@@ -383,7 +473,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
 
   it('la pantalla no tiene violaciones de accesibilidad detectables', async () => {
     const { container } = renderPage();
-    await screen.findByRole('tab', { name: /diseño/i });
+    await screen.findByRole('heading', { name: /^cómo se ve$/i });
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });
@@ -391,8 +481,8 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
   it('con un rol de solo lectura nada se puede cambiar, guardar ni publicar', async () => {
     currentRole = 'viewer';
     renderPage();
-    await openRow(/^plantilla/i);
-    expect(await screen.findByRole('radio', { name: /^servicios/i })).toBeDisabled();
+    await openTask(TASK_TEMPLATE);
+    expect(await screen.findByRole('radio', { name: LAYOUT_EDITORIAL })).toBeDisabled();
     expect(await primaryColor()).toBeDisabled();
     expect(publish()).toBeDisabled();
     expect(save()).toBeDisabled();
@@ -407,8 +497,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     };
     const openHero = async () => {
       renderPage();
-      await goToContent();
-      await openSection(/editar el contenido de portada/i);
+      await openTask(TASK_HOME);
       await screen.findByRole('radiogroup', { name: /estilo de la portada/i });
     };
 

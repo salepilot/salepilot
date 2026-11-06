@@ -153,6 +153,7 @@ describe('Tienda: opción de productos relacionados en la ficha', () => {
 describe('Editor: grupo «Global»', () => {
   beforeEach(() => {
     db.reset();
+    db.appearanceTourCompleted = true;
     // El editor parte de la plantilla base; el mock de demostración trae la tienda ya personalizada.
     const base = createAppearanceForTemplate('essential');
     db.storeSettings = { ...db.storeSettings, appearance: base, publishedAppearance: base };
@@ -171,10 +172,10 @@ describe('Editor: grupo «Global»', () => {
   });
   afterEach(() => cleanup());
 
-  const renderEditor = () =>
+  const renderEditor = (task: 'announcement' | 'purchase' = 'announcement') =>
     render(
       <QueryClientProvider client={newClient()}>
-        <TestDataRouter initialEntries={['/store-settings/apariencia?panel=global']}>
+        <TestDataRouter initialEntries={[`/store-settings/apariencia?task=${task}`]}>
           <AppearanceEditorPage />
         </TestDataRouter>
       </QueryClientProvider>,
@@ -204,7 +205,7 @@ describe('Editor: grupo «Global»', () => {
   }, 30000);
 
   it('apagar los relacionados se guarda en el borrador y la ficha conserva lo demás', async () => {
-    renderEditor();
+    renderEditor('purchase');
     const toggle = await screen.findByRole('switch', { name: /mostrar productos relacionados/i }, SLOW);
     expect(toggle).toBeChecked();
     expect(screen.getByText(/el precio, las variantes y el aviso legal siempre se muestran/i)).toBeInTheDocument();

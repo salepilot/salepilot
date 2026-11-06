@@ -43,12 +43,14 @@ const renderPage = () => {
 const SLOW = { timeout: 12000 };
 const AUTOSAVE_WAIT = { timeout: AUTOSAVE_DELAY_MS + 10000 };
 
-const openRow = async (name: RegExp) => {
-  const row = await screen.findByRole('button', { name });
-  if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row);
+/** Abre una tarea de la lista (cierra antes la que estuviera abierta). */
+const openTask = async (name: RegExp) => {
+  const done = screen.queryByRole('button', { name: /^listo$/i });
+  if (done) fireEvent.click(done);
+  fireEvent.click(await screen.findByRole('button', { name }));
 };
 const primaryColor = async () => {
-  await openRow(/^colores/i);
+  await openTask(/^colores/i);
   return screen.findByLabelText<HTMLInputElement>(/^color principal/i);
 };
 const otherColor = (current: string) => (current === '#1d4ed8' ? '#0f766e' : '#1d4ed8');
@@ -71,6 +73,7 @@ const seedVersions = () => {
 
 describe('Memoria del editor de apariencia: autoguardado, historial y versiones', () => {
   beforeEach(() => {
+    db.appearanceTourCompleted = true;
     stubDesktop();
     URL.createObjectURL = vi.fn(() => 'blob:vista-previa');
     URL.revokeObjectURL = vi.fn();

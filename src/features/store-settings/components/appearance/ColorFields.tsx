@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ColorInput, FormField, Icon, IconButton } from '@/shared/ui';
+import { Button, ColorInput, FormField, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { suggestAccessiblePrimary } from '@/shared/storefront-theme';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
@@ -22,6 +22,8 @@ export const ColorFields: React.FC<{ form: SettingsForm; hideHeading?: boolean }
         <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceColors.hint')}</p>
       </div>
 
+      {/* Dos columnas cuando el panel es ancho (consulta de contenedor), no según el viewport. */}
+      <div className="space-y-4 @md:grid @md:grid-cols-2 @md:items-start @md:gap-x-6 @md:space-y-0">
       <div className="flex flex-wrap items-end gap-3">
         <FormField label={t('storeSettings.appearanceColors.primary')} hint={primary} error={primaryError} className="w-auto">
           <ColorInput value={primary} onChange={(event) => setColors({ primary: event.target.value, accent })} />
@@ -45,14 +47,13 @@ export const ColorFields: React.FC<{ form: SettingsForm; hideHeading?: boolean }
             <FormField label={t('storeSettings.appearanceColors.accent')} hint={accent} error={errors?.colors?.accent?.message} className="w-auto">
               <ColorInput value={accent} onChange={(event) => setColors({ primary, accent: event.target.value })} />
             </FormField>
-            <IconButton
-              aria-label={t('storeSettings.appearanceColors.clearAccent')}
-              variant="ghost"
-              icon={<Icon name="X" size={16} />}
-              onClick={() => setColors({ primary, accent: null })}
-            />
+            <Button type="button" size="sm" variant="outline" onClick={() => setColors({ primary, accent: null })}>
+              <Icon name="X" size={14} />
+              <span>{t('storeSettings.appearanceColors.clearAccent')}</span>
+            </Button>
           </>
         )}
+      </div>
       </div>
     </section>
   );

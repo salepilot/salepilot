@@ -10,6 +10,8 @@ export interface AppearanceTourStep {
   /** Claves del catálogo i18n. */
   title: TranslationKey;
   body: TranslationKey;
+  /** Si su destino no está en pantalla (p. ej. la banda de ideas ya descartada), el paso se omite. */
+  optional?: boolean;
 }
 
 interface AppearanceTourProps {
@@ -32,6 +34,9 @@ const GAP_PX = 12;
 const MARGIN_PX = 16;
 const MAX_WIDTH_PX = 352;
 const ESTIMATED_HEIGHT_PX = 220;
+
+/** El destino está en la página (aunque no se pueda medir, p. ej. en pruebas sin diseño). */
+const hasTarget = (target: string): boolean => document.querySelector(`[${TOUR_TARGET_ATTR}="${target}"]`) !== null;
 
 const findTarget = (target: string): HTMLElement | null => {
   const candidates = document.querySelectorAll<HTMLElement>(`[${TOUR_TARGET_ATTR}='${target}']`);
@@ -71,8 +76,10 @@ const computePlacement = (target: string): Placement => {
  * Recorrido de ayuda del editor: un paso a la vez, anclado al control que explica. No bloquea la página
  * (no es un diálogo modal): se puede omitir en cualquier paso, se cierra con Esc y se reinicia desde «Ayuda».
  */
-export const AppearanceTour: React.FC<AppearanceTourProps> = ({ steps, onFinish, onSkip }) => {
+export const AppearanceTour: React.FC<AppearanceTourProps> = ({ steps: allSteps, onFinish, onSkip }) => {
   const { t } = useTranslation();
+  // Los pasos opcionales sin destino se omiten al abrir, para no mostrar una tarjeta sin nada que señalar.
+  const [steps] = useState(() => allSteps.filter((item) => !item.optional || hasTarget(item.target)));
   const [index, setIndex] = useState(0);
   const [, setTick] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);

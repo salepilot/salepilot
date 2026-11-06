@@ -74,6 +74,7 @@ const rotateDevice = () => fireEvent.click(screen.getByRole('button', { name: /g
 describe('Editor: selector de dispositivo de la vista previa', () => {
   beforeEach(() => {
     db.reset();
+    db.appearanceTourCompleted = true;
     resizeCallbacks.length = 0;
     stubMatchMedia(true);
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);

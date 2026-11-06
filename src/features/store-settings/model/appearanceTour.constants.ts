@@ -1,11 +1,21 @@
 /** Destinos del recorrido (valores de `data-tour`). */
-export const TOUR_TARGETS = { starter: 'starter', tabs: 'tabs', preview: 'preview', save: 'save', publish: 'publish', ai: 'ai' } as const;
+export const TOUR_TARGETS = {
+  starter: 'starter',
+  groupLook: 'group-look',
+  groupSays: 'group-says',
+  groupBuy: 'group-buy',
+  preview: 'preview',
+  save: 'save',
+  publish: 'publish',
+  ai: 'ai',
+} as const;
 
 /** Pasos del recorrido de ayuda del editor: `target` es el valor de `data-tour` del control que se resalta. */
 export const APPEARANCE_TOUR_STEPS = [
-  { id: 'ai', target: TOUR_TARGETS.starter, title: 'storeSettings.appearanceTour.aiTitle', body: 'storeSettings.appearanceTour.aiBody' },
-  { id: 'design', target: TOUR_TARGETS.tabs, title: 'storeSettings.appearanceTour.designTitle', body: 'storeSettings.appearanceTour.designBody' },
-  { id: 'content', target: TOUR_TARGETS.tabs, title: 'storeSettings.appearanceTour.contentTitle', body: 'storeSettings.appearanceTour.contentBody' },
+  { id: 'starter', target: TOUR_TARGETS.starter, title: 'storeSettings.appearanceTour.starterTitle', body: 'storeSettings.appearanceTour.starterBody', optional: true },
+  { id: 'look', target: TOUR_TARGETS.groupLook, title: 'storeSettings.appearanceTour.lookTitle', body: 'storeSettings.appearanceTour.lookBody' },
+  { id: 'says', target: TOUR_TARGETS.groupSays, title: 'storeSettings.appearanceTour.saysTitle', body: 'storeSettings.appearanceTour.saysBody' },
+  { id: 'buy', target: TOUR_TARGETS.groupBuy, title: 'storeSettings.appearanceTour.buyTitle', body: 'storeSettings.appearanceTour.buyBody' },
   { id: 'preview', target: TOUR_TARGETS.preview, title: 'storeSettings.appearanceTour.previewTitle', body: 'storeSettings.appearanceTour.previewBody' },
   { id: 'save', target: TOUR_TARGETS.save, title: 'storeSettings.appearanceTour.saveTitle', body: 'storeSettings.appearanceTour.saveBody' },
   { id: 'publish', target: TOUR_TARGETS.publish, title: 'storeSettings.appearanceTour.publishTitle', body: 'storeSettings.appearanceTour.publishBody' },
