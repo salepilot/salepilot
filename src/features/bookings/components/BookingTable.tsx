@@ -6,11 +6,13 @@ import { useTranslation } from '@/shared/i18n';
 import { formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
-import type { Booking } from '../api/bookings.constants';
+import type { Booking, BookingSort } from '../api/bookings.constants';
 import { BookingStatusBadge } from './BookingStatusBadge';
 
 interface BookingTableProps {
   bookings: Booking[];
+  serverSort: BookingSort | undefined;
+  onServerSortChange: (sort: BookingSort) => void;
   onSelect: (booking: Booking) => void;
 }
 
@@ -19,17 +21,27 @@ const NUMBER_LINK_CLASSES =
 
 /** Claves de orden (identificadores, no texto visible). */
 const SORT_KEYS = { number: 'bookingNumber', customer: 'contactName', service: 'serviceName', when: 'startsAt', status: 'status' } as const;
+const SERVER_SORTS = { ascending: 'startsAt_asc', descending: 'startsAt_desc' } as const;
 
-export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onSelect }) => {
+export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort, onServerSortChange, onSelect }) => {
   const { t } = useTranslation();
-  const { toggleSort, ariaSort, sortRows } = useTableSort();
+  const { sort, toggleSort, ariaSort, sortRows } = useTableSort(
+    serverSort
+      ? { key: SORT_KEYS.when, direction: serverSort === 'startsAt_asc' ? 'asc' : 'desc' }
+      : null,
+  );
+  const toggleWhenSort = () => {
+    const nextSort = sort?.key !== SORT_KEYS.when || sort.direction === 'desc' ? SERVER_SORTS.ascending : SERVER_SORTS.descending;
+    onServerSortChange(nextSort);
+    toggleSort(SORT_KEYS.when);
+  };
 
-  // Se ordena lo cargado; el orden del servidor llega con `sort` cuando haga falta.
+  // La fecha usa orden de servidor para que el cursor mantenga el orden entre páginas.
   const rows = sortRows(bookings, {
     [SORT_KEYS.number]: (booking) => booking.bookingNumber,
     [SORT_KEYS.customer]: (booking) => booking.contactName,
     [SORT_KEYS.service]: (booking) => booking.serviceName,
-    [SORT_KEYS.when]: (booking) => booking.startsAt,
+    ...(serverSort ? {} : { [SORT_KEYS.when]: (booking: Booking) => booking.startsAt }),
     [SORT_KEYS.status]: (booking) => t(BOOKING_STATUS_LABEL[booking.status]),
   });
 
@@ -46,7 +58,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onSelect }
           <SortableTableHead sort={ariaSort(SORT_KEYS.service)} onToggle={() => toggleSort(SORT_KEYS.service)}>
             {t('bookings.columns.service')}
           </SortableTableHead>
-          <SortableTableHead sort={ariaSort(SORT_KEYS.when)} onToggle={() => toggleSort(SORT_KEYS.when)}>
+          <SortableTableHead sort={ariaSort(SORT_KEYS.when)} onToggle={toggleWhenSort}>
             {t('bookings.columns.when')}
           </SortableTableHead>
           <SortableTableHead sort={ariaSort(SORT_KEYS.status)} onToggle={() => toggleSort(SORT_KEYS.status)}>

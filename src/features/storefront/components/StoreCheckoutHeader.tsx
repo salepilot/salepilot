@@ -23,7 +23,7 @@ export const StoreCheckoutHeader: React.FC<StoreCheckoutHeaderProps> = ({ busine
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface)]/95 shadow-xs backdrop-blur">
       <div className={`${APP_CONTAINER_CLASSES} flex flex-wrap items-center justify-between gap-2 py-3`}>
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-3">
           <StoreLogo businessName={businessName} fallbackLabel={logoFallbackLabel} image={logo} />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

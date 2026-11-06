@@ -39,7 +39,7 @@ Mobile first desde 360 px. Los cinco rangos usan exclusivamente los prefijos est
 |---|---|---|
 | < 640 px | base | 1 columna; navegación colapsada; acciones apiladas; áreas táctiles de 44×44 px |
 | 640–767 px | `sm:` | 2 columnas en formularios y tarjetas; navegación sigue colapsada |
-| 768–1023 px | `md:` | 3 columnas en catálogos y listados; las tablas de datos reemplazan a las tarjetas |
+| 768–1023 px | `md:` | 3 columnas en catálogos y listados; navegación móvil colapsada, sin barra lateral |
 | 1024–1279 px | `lg:` | shell de escritorio: barra lateral, header completo, filtros laterales y 4 columnas de catálogo |
 | ≥ 1280 px | `xl:` / `2xl:` | contenedor `max-w-7xl`; en `2xl` hasta 5 columnas de catálogo y 4 de listados densos |
 
@@ -132,7 +132,7 @@ Se extrajo del código actual. Cada fila apunta a componentes reales; si una col
 
 | Patrón | Úsalo para | Estructura y componentes | Layout |
 |---|---|---|---|
-| **P1 Listado de entidades** | Ver, buscar y filtrar un recurso (pedidos, contactos, reservas, bots, equipo) | `PageHeader`, tarjeta de filtros con búsqueda (`useDebounce` 300 ms, `replace`), `ListToolbar` con el contador «Mostrando N» y `ViewModeToggle`, vista única montada con `useMediaQuery`: tarjetas por debajo de `lg`/`xl` y `Table` compacta con `SortableTableHead` + `useTableSort` desde ahí; `Pagination`; `useListViewMode` | `entity` (1→2→3→4); contenedor `max-w-7xl` |
+| **P1 Listado de entidades** | Ver, buscar y filtrar un recurso (pedidos, contactos, reservas, bots, equipo) | `PageHeader`, tarjeta de filtros con búsqueda (`useDebounce` 300 ms, `replace`), `ListToolbar` con el contador «Mostrando N» y `ViewModeToggle`, vista única montada con `useMediaQuery`: tarjetas por debajo de `lg`/`xl` y `Table` compacta con `SortableTableHead` + `useTableSort` desde ahí; orden del servidor y reinicio del cursor cuando el contrato lo soporte, orden local de lo cargado en las demás columnas; `Pagination`; `useListViewMode` | `entity` (1→2→3→4); contenedor `max-w-7xl` |
 | **P2 Ficha (Master-Detail)** | Consultar un registro | §1E: `/recurso/:id`, `DetailHeader` (retorno, `h1` enfocado, insignias, subtítulo y acciones), título, 404 distinto de error de red; ediciones puntuales en la ficha | `split` (2/3 + 1/3) |
 | **P3 Alta y edición** | Crear o editar una entidad | §1E: `/recurso/new` y `/recurso/:id/edit` comparten formulario, con `DetailHeader`; RHF + Zod, `FormField`, `UnsavedChangesGuard`, acción primaria con icono + texto | `form` (1→2) |
 | **P4 Ajustes por pestañas** | Configurar un área con varios grupos (agenda, bot, tienda) | `Tabs` con `?tab=`, un grupo por pestaña, guardar por grupo, permisos de edición por rol; las acciones transversales del área van en `PageHeader`, no quedan ocultas dentro de una sola pestaña | `form`; `max-w-5xl`/`6xl` |
@@ -187,7 +187,7 @@ Mobile first desde 360 px. Los cinco rangos usan exclusivamente los prefijos est
 |---|---|---|
 | < 640 px | base | 1 columna; navegación colapsada; acciones apiladas; áreas táctiles de 44×44 px |
 | 640–767 px | `sm:` | 2 columnas en formularios y tarjetas; navegación sigue colapsada |
-| 768–1023 px | `md:` | 3 columnas en catálogos y listados; las tablas de datos reemplazan a las tarjetas |
+| 768–1023 px | `md:` | 3 columnas en catálogos y listados; navegación móvil colapsada, sin barra lateral |
 | 1024–1279 px | `lg:` | shell de escritorio: barra lateral, header completo, filtros laterales y 4 columnas de catálogo |
 | ≥ 1280 px | `xl:` / `2xl:` | contenedor `max-w-7xl`; en `2xl` hasta 5 columnas de catálogo y 4 de listados densos |
 
@@ -280,7 +280,7 @@ Se extrajo del código actual. Cada fila apunta a componentes reales; si una col
 
 | Patrón | Úsalo para | Estructura y componentes | Layout |
 |---|---|---|---|
-| **P1 Listado de entidades** | Ver, buscar y filtrar un recurso (pedidos, contactos, reservas, bots, equipo) | `PageHeader`, tarjeta de filtros con búsqueda (`useDebounce` 300 ms, `replace`), `ListToolbar` con el contador «Mostrando N» y `ViewModeToggle`, vista única montada con `useMediaQuery`: tarjetas por debajo de `lg`/`xl` y `Table` compacta con `SortableTableHead` + `useTableSort` desde ahí; `Pagination`; `useListViewMode` | `entity` (1→2→3→4); contenedor `max-w-7xl` |
+| **P1 Listado de entidades** | Ver, buscar y filtrar un recurso (pedidos, contactos, reservas, bots, equipo) | `PageHeader`, tarjeta de filtros con búsqueda (`useDebounce` 300 ms, `replace`), `ListToolbar` con el contador «Mostrando N» y `ViewModeToggle`, vista única montada con `useMediaQuery`: tarjetas por debajo de `lg`/`xl` y `Table` compacta con `SortableTableHead` + `useTableSort` desde ahí; orden del servidor y reinicio del cursor cuando el contrato lo soporte, orden local de lo cargado en las demás columnas; `Pagination`; `useListViewMode` | `entity` (1→2→3→4); contenedor `max-w-7xl` |
 | **P2 Ficha (Master-Detail)** | Consultar un registro | §1E: `/recurso/:id`, `DetailHeader` (retorno, `h1` enfocado, insignias, subtítulo y acciones), título, 404 distinto de error de red; ediciones puntuales en la ficha | `split` (2/3 + 1/3) |
 | **P3 Alta y edición** | Crear o editar una entidad | §1E: `/recurso/new` y `/recurso/:id/edit` comparten formulario, con `DetailHeader`; RHF + Zod, `FormField`, `UnsavedChangesGuard`, acción primaria con icono + texto | `form` (1→2) |
 | **P4 Ajustes por pestañas** | Configurar un área con varios grupos (agenda, bot, tienda) | `Tabs` con `?tab=`, un grupo por pestaña, guardar por grupo, permisos de edición por rol; las acciones transversales del área van en `PageHeader`, no quedan ocultas dentro de una sola pestaña | `form`; `max-w-5xl`/`6xl` |

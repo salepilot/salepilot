@@ -14,7 +14,7 @@ interface StoreLogoProps {
   textClassName?: string;
 }
 
-const LOGO_IMAGE_CLASSES = 'h-9 w-auto max-w-40 object-contain';
+const LOGO_IMAGE_CLASSES = 'h-10 w-auto max-w-48 shrink-0 object-contain';
 
 /**
  * Identidad de la tienda: el logo del negocio si lo subió y, si no, su nombre en texto.

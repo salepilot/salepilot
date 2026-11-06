@@ -91,7 +91,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({
       <div className="p-4 border-b flex items-center justify-between gap-2 bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-t-2xl">
         <div className="flex min-w-0 items-center gap-3">
           {avatarUrl ? (
-            <Avatar src={avatarUrl} alt={avatarAlt ?? title ?? t('storefront.assistant.title')} size="sm" />
+            <Avatar src={avatarUrl} alt={avatarAlt ?? title ?? t('storefront.assistant.title')} size="sm" imageFit="contain" />
           ) : (
             <div
               aria-hidden="true"

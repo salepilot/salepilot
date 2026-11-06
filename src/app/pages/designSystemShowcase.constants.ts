@@ -133,7 +133,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'MoneyText', layer: 'Molécula', usedIn: 'Totales de pedido y checkout (exacto) y medidores (compacto)', status: 'En uso' },
   { name: 'TextLink', layer: 'Átomo', usedIn: 'Ayuda, documentos legales y asistente', status: 'En uso' },
   { name: 'LinkButton', layer: 'Átomo', usedIn: 'Contactos (tarjeta, tabla y detalle)', status: 'En uso' },
-  { name: 'Table', layer: 'Átomo', usedIn: 'Contactos, facturación y dashboard', status: 'En uso' },
+  { name: 'Table', layer: 'Átomo', usedIn: 'Agenda, contactos, facturación y dashboard', status: 'En uso' },
   { name: 'SafeHtml', layer: 'Átomo', usedIn: 'Ficha de producto (descripción de terceros)', status: 'En uso' },
   { name: 'BrandLogo', layer: 'Átomo', usedIn: 'Barra lateral, layout y onboarding', status: 'En uso' },
   { name: 'BrandIcons', layer: 'Átomo', usedIn: 'Iconos de canales (Instagram y Facebook)', status: 'En uso' },

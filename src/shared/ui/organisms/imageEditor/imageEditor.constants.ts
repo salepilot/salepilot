@@ -28,7 +28,7 @@ export const IMAGE_EDIT_PRESETS: Readonly<Record<ImageEditPresetKey, ImageEditPr
 /** Valores de los controles. */
 export const IMAGE_EDIT_LIMITS = {
   /** Zoom mínimo: por debajo de 1 la foto no llena el marco (queda margen transparente, útil para logos). */
-  zoomMin: 0.5,
+  zoomMin: 0.25,
   zoomMax: 4,
   zoomStep: 0.05,
   /** Brillo y contraste en porcentaje (100 = sin cambio). */

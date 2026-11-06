@@ -19,6 +19,8 @@ import {
 import {
   clamp,
   clampPan,
+  closestRatio,
+  containZoom,
   frameSize,
   INITIAL_IMAGE_EDIT,
   isEditDirty,
@@ -78,13 +80,23 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
   const [applyFailed, setApplyFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const isLogo = preset === 'logo';
 
   const ratio = ratios.find((item) => item.id === ratioId) ?? ratios[0];
   const previewFrame = useMemo<Size>(
     () => (ratio ? frameSize(ratio, IMAGE_EDIT_PREVIEW_WIDTH) : { width: IMAGE_EDIT_PREVIEW_WIDTH, height: IMAGE_EDIT_PREVIEW_WIDTH }),
     [ratio],
   );
-  const sourceSize: Size | null = image ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+  const sourceSize = useMemo<Size | null>(
+    () => (image ? { width: image.naturalWidth, height: image.naturalHeight } : null),
+    [image],
+  );
+
+  // Un logo no es una foto: se parte de la proporción más cercana y con la imagen completa, sin recortarla.
+  const baseline = useMemo<ImageEdit>(() => {
+    if (!isLogo || !sourceSize || !ratio) return INITIAL_IMAGE_EDIT;
+    return { ...INITIAL_IMAGE_EDIT, zoom: containZoom(sourceSize, 0, frameSize(ratio, IMAGE_EDIT_PREVIEW_WIDTH)) };
+  }, [isLogo, sourceSize, ratio]);
 
   // Carga de la foto. Un archivo local usa una URL temporal que se libera al terminar.
   useEffect(() => {
@@ -94,6 +106,15 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     element.onload = () => {
       setImage(element);
       setLoadState('ready');
+      // Un logo no es una foto: se abre con la proporción más cercana y con la imagen completa, sin recortarla.
+      if (isLogo) {
+        const size = { width: element.naturalWidth, height: element.naturalHeight };
+        const nextRatio = ratios.find((item) => item.id === closestRatio(size, ratios)) ?? ratios[0];
+        if (nextRatio) {
+          setRatioId(nextRatio.id);
+          setEdit({ ...INITIAL_IMAGE_EDIT, zoom: containZoom(size, 0, frameSize(nextRatio, IMAGE_EDIT_PREVIEW_WIDTH)) });
+        }
+      }
     };
     element.onerror = () => setLoadState('error');
     element.src = url;
@@ -102,7 +123,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
       element.onerror = null;
       if (typeof source !== 'string') URL.revokeObjectURL(url);
     };
-  }, [source, attempt]);
+  }, [source, attempt, isLogo, ratios]);
 
   useEffect(() => {
     if (canvasRef.current && image) drawEdit(canvasRef.current, image, edit, previewFrame);
@@ -117,7 +138,15 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
 
   const pickRatio = (id: string) => {
     setRatioId(id);
-    setEdit((current) => ({ ...current, panX: 0, panY: 0 }));
+    const nextRatio = ratios.find((item) => item.id === id) ?? ratios[0];
+    if (!nextRatio) return;
+    const nextFrame = frameSize(nextRatio, IMAGE_EDIT_PREVIEW_WIDTH);
+    setEdit((current) => {
+      const next = { ...current, panX: 0, panY: 0 };
+      // Al cambiar de proporción, el logo vuelve a caber entero (el usuario puede acercarlo para recortar).
+      if (isLogo && sourceSize) next.zoom = containZoom(sourceSize, current.rotation, nextFrame);
+      return sourceSize ? clampPan(next, sourceSize, nextFrame) : next;
+    });
   };
 
   const zoomBy = (delta: number) => change({ zoom: clamp(edit.zoom + delta, IMAGE_EDIT_LIMITS.zoomMin, IMAGE_EDIT_LIMITS.zoomMax) });
@@ -176,7 +205,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     else setApplyFailed(true);
   };
 
-  const dirty = isEditDirty(edit);
+  const dirty = isEditDirty(edit, baseline);
   const ready = loadState === 'ready' && sourceSize !== null;
 
   return (
@@ -314,7 +343,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
         )}
 
         <div className="flex flex-wrap justify-end gap-2 pt-1">
-          <Button type="button" variant="outline" disabled={!ready || !dirty || isApplying} onClick={() => setEdit(INITIAL_IMAGE_EDIT)}>
+          <Button type="button" variant="outline" disabled={!ready || !dirty || isApplying} onClick={() => setEdit(baseline)}>
             <Icon name="Undo2" size={16} />
             <span>{t('ui.imageEditor.reset')}</span>
           </Button>

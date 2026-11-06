@@ -205,7 +205,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       </div>
 
       <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
-        {/* Sidebar (>= 768px) */}
+        {/* Sidebar (>= 1024px) */}
         <DesktopSidebar
           isOpen={isSidebarOpen}
           onToggle={toggleSidebar}
@@ -218,7 +218,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           {/* Header Bar */}
           <header className="min-h-[64px] bg-[var(--color-surface)] border-b border-[var(--color-border)] px-4 py-2 sm:px-6 sm:py-0 lg:px-8 flex flex-wrap items-center justify-between gap-y-2 sm:h-16 sm:flex-nowrap sm:gap-y-0 shrink-0 sticky top-0 z-20 shadow-xs">
             {/* Mobile Brand / Desktop sin título duplicado: el h1 de la página es el título */}
-            <div className="flex items-center md:hidden">
+            <div className="flex items-center lg:hidden">
               <BrandLogo variant="full" className="h-7 w-[108px] sm:h-8 sm:w-[132px]" alt={t('common.appName')} />
             </div>
 
@@ -233,7 +233,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   aria-expanded={isUserMenuOpen}
                   aria-controls="user-menu"
                   aria-label={`${userName}. ${t('layout.userMenu')}`}
-                  className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] bg-[var(--color-surface)]"
+                  className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors bg-[var(--color-surface)]"
                 >
                   <Avatar name={userName} size="sm" />
                   <div className="hidden lg:block text-left min-w-0 pr-1">
@@ -353,7 +353,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             tabIndex={-1}
             className="min-w-0 flex-1 overflow-y-auto scroll-thin outline-none"
           >
-            <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 sm:pb-24 md:py-8 md:pb-8`}>
+            <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 md:py-8 lg:pb-8`}>
               {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
               <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
             </div>
@@ -422,10 +422,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </div>
       </Sheet>
 
-      {/* Mobile Fixed Bottom Navigation Bar (< 768px) */}
+      {/* Mobile Fixed Bottom Navigation Bar (< 1024px) */}
       <nav
         aria-label={t('layout.mobileNavLabel')}
-        className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
+        className="lg:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
       >
         {primaryMobileItems.map((item) => {
           const isActive = isNavItemActive(item.path, location.pathname);

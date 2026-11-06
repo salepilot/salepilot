@@ -1,4 +1,4 @@
-import type { BookingStatus } from './bookings.constants';
+import type { BookingSort, BookingStatus } from './bookings.constants';
 
 export interface BookingListFilters {
   status?: BookingStatus | undefined;
@@ -6,6 +6,7 @@ export interface BookingListFilters {
   to?: string | undefined;
   q?: string | undefined;
   contactId?: string | undefined;
+  sort?: BookingSort | undefined;
 }
 
 export const bookingKeys = {

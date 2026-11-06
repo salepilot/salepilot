@@ -115,7 +115,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
     <section className="space-y-4 py-1">
       <div className="flex items-start gap-3">
         {profile.avatarUrl ? (
-          <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="md" />
+          <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="md" imageFit="contain" />
         ) : (
           <div
             className="w-9 h-9 shrink-0 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center"

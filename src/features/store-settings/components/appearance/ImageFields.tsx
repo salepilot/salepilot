@@ -10,7 +10,7 @@ const ACCEPT = IMAGE_ACCEPTED_TYPES.join(',');
 /** Imágenes que admite el inicio y la sección de la plantilla que las usa (el logo no depende de ninguna). */
 const IMAGE_KIND_SECTION: Readonly<Record<StoreImageKind, StoreSectionKey | null>> = { logo: null, hero: 'hero', story: 'story' };
 const IMAGE_KINDS: readonly StoreImageKind[] = ['logo', 'hero', 'story'];
-const THUMBNAIL = 'h-16 w-24 shrink-0 rounded-lg border border-[var(--color-border-subtle)] object-cover';
+const THUMBNAIL = 'h-16 w-24 shrink-0 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] object-contain';
 
 interface ImageFieldsProps {
   form: SettingsForm;
