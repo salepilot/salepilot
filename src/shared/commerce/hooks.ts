@@ -1,4 +1,5 @@
 import { commerceKeys } from './queryKeys';
+import { usePreviewMode } from './previewMode';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { t } from '@/shared/i18n';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
@@ -52,9 +53,13 @@ const clearStoredCartId = (): void => {
   notifyCartId();
 };
 
-export const useProducts = (params?: { q?: string; category?: string; sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' }) => {
+export const useProducts = (
+  params?: { q?: string; category?: string; sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' },
+  options: { enabled?: boolean } = {},
+) => {
   return useQuery({
     queryKey: commerceKeys.products(params),
+    enabled: options.enabled ?? true,
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/products', { params: { query: params } });
       return {
@@ -67,34 +72,45 @@ export const useProducts = (params?: { q?: string; category?: string; sort?: 'pr
   });
 };
 
+/** Opciones de consulta reutilizables por la ficha, el asistente y la comparación. */
+export const productQueryOptions = (slug: string) => ({
+  queryKey: commerceKeys.product(slug),
+  queryFn: async () => {
+    const { data, error } = await apiClient.GET('/store/products/{slug}', { params: { path: { slug } } });
+    if (error || !data) return null;
+    return mapProductDetail(data);
+  },
+  enabled: !!slug,
+});
+
 export const useProduct = (slug: string) => {
   const queryClient = useQueryClient();
 
-  const query = useQuery({
-    queryKey: commerceKeys.product(slug),
-    queryFn: async () => {
-      const { data, error } = await apiClient.GET('/store/products/{slug}', { params: { path: { slug } } });
-      if (error || !data) return null;
-      return mapProductDetail(data);
-    },
-    enabled: !!slug,
-  });
+  const query = useQuery(productQueryOptions(slug));
 
   const prefetchProduct = useCallback(async () => {
     if (!slug) return;
     await queryClient.prefetchQuery({
-      queryKey: commerceKeys.product(slug),
-      queryFn: async () => {
-        const { data, error } = await apiClient.GET('/store/products/{slug}', { params: { path: { slug } } });
-        if (error || !data) return null;
-        return mapProductDetail(data);
-      },
+      ...productQueryOptions(slug),
       staleTime: 1000 * 60 * 5, // 5 minutes
     });
   }, [slug, queryClient]);
 
   return { ...query, prefetchProduct };
 };
+
+/** Opciones de consulta para hidratar un producto cuando solo se conoce su id (asistente). */
+export const productByIdQueryOptions = (id: string) => ({
+  queryKey: commerceKeys.productById(id),
+  queryFn: async () => {
+    const { data, error } = await apiClient.GET('/store/products/by-id/{id}', { params: { path: { id } } });
+    if (error || !data) return null;
+    return mapProductDetail(data);
+  },
+  enabled: !!id,
+});
+
+export const useProductById = (id: string) => useQuery(productByIdQueryOptions(id));
 
 export const useCategories = () => {
   return useQuery({
@@ -121,20 +137,26 @@ export const useSearchSuggestions = (q: string) => {
 };
 
 export const useStoreConfig = () => {
+  const isPreview = usePreviewMode();
   return useQuery({
     queryKey: commerceKeys.storeConfig(storeTenantKey()),
     queryFn: async () => {
       const { data } = await apiClient.GET('/store/config');
       return data;
     },
+    // En la vista previa la configuración llega del editor por `postMessage`; no se pide a la tienda publicada.
+    enabled: !isPreview,
   });
 };
 
 export const useCart = () => {
   const queryClient = useQueryClient();
+  const isPreview = usePreviewMode();
 
   // Todas las instancias (encabezado, ficha, carrito) leen el mismo id: si una crea el carrito, las demás se enteran.
-  const cartId = useSyncExternalStore(subscribeCartId, readStoredCartId, () => null);
+  const storedCartId = useSyncExternalStore(subscribeCartId, readStoredCartId, () => null);
+  // La vista previa nunca muestra ni toca el carrito de quien está editando.
+  const cartId = isPreview ? null : storedCartId;
 
   // Otras pestañas: el evento storage solo llega desde ellas.
   useEffect(() => {

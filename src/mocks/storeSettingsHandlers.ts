@@ -386,6 +386,8 @@ export const storeSettingsHandlers = [
       if (!isHttpUrl(body[key])) invalid.push(key);
     }
     if (body.legalReviewedDate !== null && !ISO_DATE.test(body.legalReviewedDate)) invalid.push('legalReviewedDate');
+    if (body.assistantDisplayName && body.assistantDisplayName.length > 40) invalid.push('assistantDisplayName');
+    if (body.assistantWelcomeMessage && body.assistantWelcomeMessage.length > 160) invalid.push('assistantWelcomeMessage');
     if (Object.values(body.policies).some((text) => text.length > 8000)) invalid.push('policies');
     const policiesChanged =
       Object.keys(body.policies).length !== Object.keys(db.storeSettings.policies).length ||
@@ -413,6 +415,8 @@ export const storeSettingsHandlers = [
       termsUrl: body.termsUrl,
       privacyUrl: body.privacyUrl,
       assistantEnabled: body.assistantEnabled,
+      assistantDisplayName: body.assistantDisplayName ?? null,
+      assistantWelcomeMessage: body.assistantWelcomeMessage ?? null,
       legalReviewedDate: body.legalReviewedDate,
       version: db.storeSettings.version + 1,
     };
@@ -463,7 +467,8 @@ export const storeSettingsHandlers = [
         { status: 422 },
       );
     }
-    const url = `https://cdn.ejemplo.co/tienda/${kind}/${encodeURIComponent(file.name)}`;
+    // placehold.co es el único origen de imágenes externo que admite la CSP; el CDN de ejemplo no resuelve.
+    const url = `https://placehold.co/${MOCK_IMAGE_SIZE.width}x${MOCK_IMAGE_SIZE.height}?text=${encodeURIComponent(file.name)}`;
     db.storeMedia = [
       {
         id: `media_${Date.now()}`,

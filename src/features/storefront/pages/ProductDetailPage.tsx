@@ -1,4 +1,4 @@
-import { STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { ASSISTANT_ANALYTICS_SOURCE, STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { firstParagraph, policyPath } from '@/shared/commerce/policies';
@@ -12,6 +12,7 @@ import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
+import { useAssistantUi } from '@/shared/commerce/assistantUi';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
 import { VariantSelector } from '@/shared/ui/commerce/molecules/VariantSelector';
@@ -25,7 +26,6 @@ import { AvailabilityBadge } from '@/shared/ui/commerce/atoms/AvailabilityBadge'
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { LegalNotice } from '@/shared/ui/commerce/organisms/LegalNotice';
 import { ProductCard } from '@/shared/ui/commerce/organisms/ProductCard';
-import { AssistantPanel } from '@/shared/ui/commerce/organisms/AssistantPanel';
 import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { SafeHtml } from '@/shared/ui/atoms/SafeHtml';
 import { Button } from '@/shared/ui/atoms/Button';
@@ -56,6 +56,22 @@ export const ProductDetailPage: React.FC = () => {
   const { data: product, isLoading, error, refetch } = useProduct(slug || '');
   const { data: config } = useStoreConfig();
   const { cart, addToCart, isAddingToCart } = useCart();
+  const { open: openAssistant, setContext: setAssistantContext } = useAssistantUi();
+
+  // La ficha comparte el producto visible con el asesor global (cabecera y atajo de la ficha).
+  useEffect(() => {
+    setAssistantContext(product ? { product } : null);
+  }, [product, setAssistantContext]);
+
+  useEffect(() => () => setAssistantContext(null), [setAssistantContext]);
+
+  const handleOpenAssistant = () => {
+    analytics.track(STORE_EVENTS.assistantOpen, {
+      source: ASSISTANT_ANALYTICS_SOURCE.product,
+      product_id: product?.id,
+    });
+    openAssistant();
+  };
 
   const selectedVariantIdFromUrl = searchParams.get(STORE_SEARCH_PARAMS.variant) || undefined;
   // Con una sola variante (producto simple) no hay nada que elegir: se usa esa.
@@ -67,7 +83,6 @@ export const ProductDetailPage: React.FC = () => {
   const [variantError, setVariantError] = useState<string | null>(null);
 
   const [isMiniCartOpen, setIsMiniCartOpen] = useState(false);
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [lastAddedItem, setLastAddedItem] = useState<{
     name: string;
     imageUrl?: string;
@@ -377,16 +392,19 @@ export const ProductDetailPage: React.FC = () => {
             </>
             )}
 
-            {/* Assistant Shortcut Button */}
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setIsAssistantOpen(true)}
-              className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
-            >
-              <Icon name="MessageSquare" size={20} />
-              <span>{t('storefront.product.askAssistant')}</span>
-            </Button>
+            {/* Atajo al asesor: abre el mismo panel global con este producto como contexto. */}
+            {config?.assistant.enabled !== false && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleOpenAssistant}
+                aria-haspopup="dialog"
+                className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
+              >
+                <Icon name="MessageSquare" size={20} />
+                <span>{t('storefront.product.askAssistant')}</span>
+              </Button>
+            )}
           </div>
 
           {/* Políticas del negocio (solo si las configuró) */}
@@ -478,11 +496,6 @@ export const ProductDetailPage: React.FC = () => {
         totalItemsCount={totalCartItemsCount}
       />
 
-      {/* Assistant Drawer with context */}
-      <AssistantPanel
-        isOpen={isAssistantOpen}
-        onClose={() => setIsAssistantOpen(false)}
-      />
     </div>
   );
 };

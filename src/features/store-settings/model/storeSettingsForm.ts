@@ -38,6 +38,8 @@ export const createStoreSettingsSchema = (t: Translate) => {
     paymentReversal: policy,
     pqr: policy,
     assistantEnabled: z.boolean(),
+    assistantDisplayName: z.string().trim().max(40, t('storeSettings.form.errAssistantName')),
+    assistantWelcomeMessage: z.string().trim().max(160, t('storeSettings.form.errAssistantWelcome')),
     appearance: createAppearanceFormSchema(t),
     legalReviewedDate: z
       .string()
@@ -60,6 +62,8 @@ export const FIELD_TAB: Record<string, StoreTab> = {
   rutFileUrl: STORE_TABS.legal,
   legalReviewedDate: STORE_TABS.legal,
   assistantEnabled: STORE_TABS.purchase,
+  assistantDisplayName: STORE_TABS.purchase,
+  assistantWelcomeMessage: STORE_TABS.purchase,
   appearance: STORE_TABS.appearance,
   pqrChannelUrl: STORE_TABS.policies,
   termsUrl: STORE_TABS.policies,
@@ -84,6 +88,8 @@ export const toFormValues = (settings: StoreSettings): StoreSettingsFormValues =
   privacyUrl: settings.privacyUrl,
   ...settings.policies,
   assistantEnabled: settings.assistantEnabled,
+  assistantDisplayName: settings.assistantDisplayName ?? '',
+  assistantWelcomeMessage: settings.assistantWelcomeMessage ?? '',
   appearance: settings.appearance,
   legalReviewedDate: settings.legalReviewedDate ?? '',
 });
@@ -116,6 +122,8 @@ export const toUpdate = (values: StoreSettingsFormValues, version: number): Stor
     termsUrl: values.termsUrl,
     privacyUrl: values.privacyUrl,
     assistantEnabled: values.assistantEnabled,
+    assistantDisplayName: values.assistantDisplayName.trim() ? values.assistantDisplayName.trim() : null,
+    assistantWelcomeMessage: values.assistantWelcomeMessage.trim() ? values.assistantWelcomeMessage.trim() : null,
     appearance: values.appearance,
     legalReviewedDate: values.legalReviewedDate === '' ? null : values.legalReviewedDate,
   };

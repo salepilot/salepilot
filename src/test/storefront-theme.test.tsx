@@ -128,6 +128,21 @@ describe('resolveAppearance (entrada externa)', () => {
     expect(resolveAppearance(hostile)).toBe(DEFAULT_APPEARANCE);
   });
 
+  it('en vista previa muestra una imagen local aunque el alt todavía esté vacío', () => {
+    const preview = {
+      ...createAppearanceForTemplate('showcase'),
+      logo: { ...image, url: 'data:image/png;base64,AAAA', alt: '' },
+    };
+    const resolved = resolveAppearance(preview, { allowLocalImages: true });
+    expect(resolved).not.toBe(DEFAULT_APPEARANCE);
+    expect(resolved.logo?.url).toBe('data:image/png;base64,AAAA');
+  });
+
+  it('fuera de la vista previa una imagen sin alt no se publica', () => {
+    const invalid = { ...createAppearanceForTemplate('showcase'), logo: { ...image, alt: '' } };
+    expect(resolveAppearance(invalid)).toBe(DEFAULT_APPEARANCE);
+  });
+
   it('un color ilegible no llega a pintarse: conserva el resto y vuelve a los colores del sistema', () => {
     const resolved = resolveAppearance({ ...DEFAULT_APPEARANCE, fontPairId: 'compact', colors: { primary: '#ffeb3b', accent: null } });
     expect(resolved.colors).toEqual(DEFAULT_APPEARANCE.colors);

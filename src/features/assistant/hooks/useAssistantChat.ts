@@ -45,6 +45,7 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
   const conversationRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const contextRef = useRef(context);
+  const lastCustomerTextRef = useRef<string | null>(null);
 
   useEffect(() => {
     contextRef.current = context;
@@ -55,12 +56,17 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
     return () => abortRef.current?.abort();
   }, []);
 
-  const send = useCallback(async (text: string) => {
+  const run = useCallback(async (text: string, appendCustomerMessage: boolean) => {
     const trimmed = text.trim();
     if (!trimmed) return;
 
     setError(null);
-    setMessages((current) => [...current, { id: nextId(), author: 'customer', blocks: [{ type: 'AssistantTextBlock', text: trimmed }] }]);
+    if (appendCustomerMessage) {
+      setMessages((current) => [
+        ...current,
+        { id: nextId(), author: 'customer', blocks: [{ type: 'AssistantTextBlock', text: trimmed }] },
+      ]);
+    }
     setIsStreaming(true);
 
     const controller = new AbortController();
@@ -83,15 +89,42 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
       setMessages((current) => [...current, { id: replyId, author: 'assistant', blocks: [] }]);
       for await (const block of handle.blocks) {
         setMessages((current) =>
-          current.map((message) => (message.id === replyId ? { ...message, blocks: [...message.blocks, block] } : message)),
+          current.map((message) =>
+            message.id === replyId ? { ...message, blocks: [...message.blocks, block] } : message,
+          ),
         );
       }
+      // Una respuesta sin bloques no deja una burbuja vacía.
+      setMessages((current) =>
+        current.filter((message) => message.id !== replyId || message.blocks.length > 0),
+      );
     } catch (caught: unknown) {
-      if (!controller.signal.aborted) setError(caught);
+      if (!controller.signal.aborted) {
+        setError(caught);
+        // No dejar una burbuja del asesor vacía si el fallo ocurrió antes del primer bloque.
+        setMessages((current) =>
+          current.filter((message) => message.id !== replyId || message.blocks.length > 0),
+        );
+      }
     } finally {
       setIsStreaming(false);
     }
   }, []);
 
-  return { messages, isStreaming, error, send, conversationId: conversationRef };
+  const send = useCallback(
+    async (text: string) => {
+      lastCustomerTextRef.current = text.trim();
+      await run(text, true);
+    },
+    [run],
+  );
+
+  /** Reintenta la última pregunta sin duplicar el mensaje de la persona. */
+  const retry = useCallback(async () => {
+    const lastText = lastCustomerTextRef.current;
+    if (!lastText) return;
+    await run(lastText, false);
+  }, [run]);
+
+  return { messages, isStreaming, error, send, retry, conversationId: conversationRef };
 };

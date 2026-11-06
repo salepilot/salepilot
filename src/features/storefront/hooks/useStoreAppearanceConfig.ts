@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useStoreConfig } from '@/shared/commerce';
+import { usePreviewMode, useStoreConfig } from '@/shared/commerce';
 import { resolveAppearance, type StoreAppearance } from '@/shared/storefront-theme';
 
 /**
@@ -10,6 +10,7 @@ import { resolveAppearance, type StoreAppearance } from '@/shared/storefront-the
  */
 export const useStoreAppearanceConfig = (): StoreAppearance => {
   const { data: config } = useStoreConfig();
+  const isPreview = usePreviewMode();
   const raw = config?.appearance;
-  return useMemo(() => resolveAppearance(raw), [raw]);
+  return useMemo(() => resolveAppearance(raw, { allowLocalImages: isPreview }), [raw, isPreview]);
 };

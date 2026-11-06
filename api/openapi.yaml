@@ -4398,6 +4398,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
 
+  /store/products/by-id/{id}:
+    get:
+      summary: Ficha detallada del producto por id
+      operationId: getStoreProductById
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: prd_101
+      responses:
+        '200':
+          description: Ficha completa del producto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreProductDetail'
+        '404':
+          description: El producto no existe (code not_found) o la tienda no está publicada (code store_unavailable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /store/search/suggestions:
     get:
       summary: Sugerencias rápidas de búsqueda para autocompletado
@@ -5822,6 +5849,16 @@ components:
         assistantEnabled:
           type: boolean
           example: true
+        assistantDisplayName:
+          type: [string, "null"]
+          maxLength: 40
+          description: Nombre visible del asesor en la tienda; si falta, se usa «Asesor de compras».
+          example: Sofía
+        assistantWelcomeMessage:
+          type: [string, "null"]
+          maxLength: 160
+          description: Saludo breve del asesor; si falta, se usa el saludo por defecto. Lo escribe el negocio.
+          example: Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.
         legalReviewedDate:
           type: [string, "null"]
           format: date
@@ -6319,6 +6356,12 @@ components:
           type: string
         assistantEnabled:
           type: boolean
+        assistantDisplayName:
+          type: [string, "null"]
+          maxLength: 40
+        assistantWelcomeMessage:
+          type: [string, "null"]
+          maxLength: 160
         legalReviewedDate:
           type: [string, "null"]
           format: date
@@ -9151,6 +9194,20 @@ components:
             enabled:
               type: boolean
               example: true
+            displayName:
+              type: [string, "null"]
+              maxLength: 40
+              description: Nombre visible del asesor; si falta, el front usa «Asesor de compras».
+              example: Sofía
+            welcomeMessage:
+              type: [string, "null"]
+              maxLength: 160
+              description: Saludo del asesor; si falta, el front usa el saludo por defecto.
+              example: Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.
+            avatarUrl:
+              type: [string, "null"]
+              description: Avatar del asesor. Si falta, el front usa el logo publicado de la tienda o el icono del asistente.
+              example: https://cdn.ejemplo.co/tienda/logo.webp
 
     StoreCategory:
       type: object

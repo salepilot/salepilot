@@ -7,7 +7,7 @@ export type StoreExtensionSlot = components['schemas']['StoreExtensionSlot'];
 export type PublicExtension = components['schemas']['StoreExtensionPublic'];
 
 /** Extensiones que el propietario activó, para pintarlas en sus espacios. Si falla, la tienda sigue sin ellas. */
-export const usePublicExtensions = () =>
+export const usePublicExtensions = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: extensionKeys.list(storeTenantKey()),
     queryFn: async (): Promise<PublicExtension[]> => {
@@ -15,4 +15,5 @@ export const usePublicExtensions = () =>
       return data?.items ?? [];
     },
     staleTime: 60_000,
+    enabled: options?.enabled ?? true,
   });

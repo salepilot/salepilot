@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { storePath } from '@/shared/navigation';
-import { useProducts, useStoreConfig, useCategories } from '@/shared/commerce';
+import { useProducts, useStoreConfig, useCategories, usePreviewMode } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
-import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
+import { SECTION_GAP, StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { ExtensionSlot } from '../components/ExtensionSlot';
 import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -19,6 +19,7 @@ import { useTranslation } from '@/shared/i18n';
 
 export const StorefrontHome: React.FC = () => {
   const { t } = useTranslation();
+  const isPreview = usePreviewMode();
   const { data: config } = useStoreConfig();
   const appearance = useStoreAppearanceConfig();
   const { data: categories = [] } = useCategories();
@@ -28,16 +29,20 @@ export const StorefrontHome: React.FC = () => {
 
   useEffect(() => {
     document.title = `${config?.businessName || t('storefront.header.title')} - ${t('storefront.home.heroTitle')}`;
+    if (isPreview) return;
     h1Ref.current?.focus({ preventScroll: true });
     analytics.track(STORE_EVENTS.viewItemList, { list_name: HOME_LIST_NAME });
-  }, [config, t]);
+  }, [config, isPreview, t]);
+
+  const hasHero = appearance.sections.some((section) => section.key === 'hero' && section.enabled);
 
   if (isLoading) {
     return (
-      <div className="space-y-8" role="status" aria-busy="true" aria-label={t('common.loading')}>
-        <Skeleton className={`w-full rounded-3xl ${HOME_SKELETON_HERO[appearance.templateId]}`} />
-        <div className={RESPONSIVE_GRID.storeCatalog}>
-          {[1, 2, 3, 4, 5].map((i) => (
+      <div className="space-y-8" role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        {hasHero && <Skeleton className={`w-full rounded-3xl ${HOME_SKELETON_HERO[appearance.templateId]}`} />}
+        <div className={appearance.templateId === 'essential' ? RESPONSIVE_GRID.storeCatalog : RESPONSIVE_GRID.plans}>
+          {Array.from({ length: appearance.templateId === 'essential' ? 5 : 3 }, (_, i) => (
             <Skeleton key={i} className="h-64 w-full rounded-xl" />
           ))}
         </div>
@@ -95,7 +100,7 @@ export const StorefrontHome: React.FC = () => {
   ) : null;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
     <StoreHomeLayout
       appearance={appearance}
       businessName={config?.businessName || t('storefront.home.heroTitle')}

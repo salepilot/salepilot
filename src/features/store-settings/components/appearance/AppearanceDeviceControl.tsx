@@ -7,6 +7,13 @@ export type AppearancePreviewDevice = (typeof PREVIEW_DEVICES)[number];
 export type AppearancePreviewOrientation = 'portrait' | 'landscape';
 export const DEFAULT_PREVIEW_DEVICE: AppearancePreviewDevice = 'desktop';
 export const DEFAULT_PREVIEW_ORIENTATION: AppearancePreviewOrientation = 'portrait';
+/** Dispositivos que se pueden girar (el escritorio no) y su orientación, individual para cada uno. */
+export type AppearanceRotatableDevice = Exclude<AppearancePreviewDevice, 'desktop'>;
+export type AppearancePreviewOrientations = Readonly<Record<AppearanceRotatableDevice, AppearancePreviewOrientation>>;
+export const DEFAULT_PREVIEW_ORIENTATIONS: AppearancePreviewOrientations = {
+  tablet: DEFAULT_PREVIEW_ORIENTATION,
+  mobile: DEFAULT_PREVIEW_ORIENTATION,
+};
 
 export const isPreviewDevice = (value: string | null): value is AppearancePreviewDevice =>
   PREVIEW_DEVICES.some((device) => device === value);
@@ -52,26 +59,34 @@ const KEY_STEP: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1
 
 /**
  * Selector del ancho de la vista previa: una opción exclusiva (`radiogroup`) con una sola parada de tabulación y
- * flechas para cambiar. El nombre accesible de cada opción incluye el ancho que simula; desde `sm` también se ve.
+ * flechas para cambiar. El nombre accesible de cada opción incluye el ancho que simula.
  */
 export const AppearanceDeviceControl: React.FC<{
   device: AppearancePreviewDevice;
   onChange: (device: AppearancePreviewDevice) => void;
-  orientation: AppearancePreviewOrientation;
-  onOrientationChange: (orientation: AppearancePreviewOrientation) => void;
-}> = ({ device, onChange, orientation, onOrientationChange }) => {
+  /** Orientación de cada dispositivo: girar uno no cambia la de los demás. */
+  orientations: AppearancePreviewOrientations;
+  /** Girar el dispositivo: se dispara al pulsar de nuevo el icono del dispositivo ya elegido (tablet o móvil). */
+  onOrientationChange: (device: AppearanceRotatableDevice, orientation: AppearancePreviewOrientation) => void;
+}> = ({ device, onChange, orientations, onOrientationChange }) => {
   const { t } = useTranslation();
   const groupRef = useRef<HTMLDivElement>(null);
-  const dimensions =
-    device === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop } : PREVIEW_DEVICE_DIMENSIONS[device][orientation];
+  const optionOrientation = (option: AppearancePreviewDevice): AppearancePreviewOrientation =>
+    option === 'desktop' ? DEFAULT_PREVIEW_ORIENTATION : orientations[option];
+  const orientation = optionOrientation(device);
   const named = (option: AppearancePreviewDevice) => {
     const optionDimensions =
-      option === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop } : PREVIEW_DEVICE_DIMENSIONS[option][orientation];
-    return t(option === 'desktop' ? 'storeSettings.appearance.previewDeviceNamed' : 'storeSettings.appearance.previewDeviceOrientedNamed', {
+      option === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop } : PREVIEW_DEVICE_DIMENSIONS[option][optionOrientation(option)];
+    const label = t('storeSettings.appearance.previewDeviceNamed', {
       name: t(DEVICE_LABEL[option]),
-      orientation: t(`storeSettings.appearance.orientation.${orientation}`),
       width: optionDimensions.width,
     });
+    if (option !== device || option === 'desktop') return label;
+    const action = t(orientation === 'portrait' ? 'storeSettings.appearance.rotateToLandscape' : 'storeSettings.appearance.rotateToPortrait');
+    return `${label}. ${action}`;
+  };
+  const rotate = () => {
+    if (device !== 'desktop') onOrientationChange(device, orientation === 'portrait' ? 'landscape' : 'portrait');
   };
 
   const select = (index: number) => {
@@ -111,43 +126,23 @@ export const AppearanceDeviceControl: React.FC<{
               aria-checked={selected}
               tabIndex={selected ? 0 : -1}
               aria-label={named(option)}
-              onClick={() => onChange(option)}
+              onClick={() => (selected && option !== 'desktop' ? rotate() : onChange(option))}
               className={`!min-h-11 !min-w-11 !rounded-full transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
                 selected ? 'shadow-sm' : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]'
               }`}
-              icon={<Icon name={DEVICE_ICON[option]} size={18} strokeWidth={selected ? 2 : 1.75} />}
+              tooltipPosition="bottom"
+              icon={
+                <Icon
+                  name={DEVICE_ICON[option]}
+                  size={18}
+                  strokeWidth={selected ? 2 : 1.75}
+                  className={option !== 'desktop' && optionOrientation(option) === 'landscape' ? 'rotate-90' : ''}
+                />
+              }
             />
           );
         })}
       </div>
-      <span
-        aria-hidden="true"
-        className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-[var(--color-text-muted)] sm:flex"
-      >
-        <span className="font-semibold text-[var(--color-text)]">{t(DEVICE_LABEL[device])}</span>
-        {device !== 'desktop' && (
-          <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
-            {t(`storeSettings.appearance.orientation.${orientation}`)}
-          </span>
-        )}
-        <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
-          {t('storeSettings.appearance.previewDeviceWidth', { width: dimensions.width })}
-        </span>
-      </span>
-      {device !== 'desktop' && (
-        <IconButton
-          size="sm"
-          variant="outline"
-          aria-label={t(
-            orientation === 'portrait'
-              ? 'storeSettings.appearance.rotateToLandscape'
-              : 'storeSettings.appearance.rotateToPortrait',
-          )}
-          onClick={() => onOrientationChange(orientation === 'portrait' ? 'landscape' : 'portrait')}
-          className="!min-h-11 !min-w-11"
-          icon={<Icon name="RotateCcw" size={16} />}
-        />
-      )}
     </div>
   );
 };

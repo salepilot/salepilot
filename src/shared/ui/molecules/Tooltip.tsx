@@ -13,25 +13,40 @@ export interface TooltipProps {
   disabled?: boolean;
 }
 
+/** Alto aproximado del tooltip más su separación: si no cabe arriba o abajo del disparador, se voltea. */
+const TOOLTIP_FLIP_SPACE_PX = 48;
+
 interface Anchor {
   top: number;
   left: number;
+  /** Posición realmente usada (puede diferir de la pedida si el tooltip no cabe en pantalla). */
+  position: TooltipPosition;
   /** Dónde se pinta: un `<dialog>` modal vive en la capa superior y taparía un portal al `body`. */
   host: HTMLElement;
 }
 
-const anchorFor = (trigger: Element, position: TooltipPosition): Anchor => {
+/** Si el tooltip no cabe en el lado pedido (barras pegadas al borde de la pantalla), usa el lado opuesto. */
+const fittingPosition = (rect: DOMRect, position: TooltipPosition): TooltipPosition => {
+  if (position === 'top' && rect.top < TOOLTIP_FLIP_SPACE_PX) return 'bottom';
+  if (position === 'bottom' && window.innerHeight - rect.bottom < TOOLTIP_FLIP_SPACE_PX) return 'top';
+  if (position === 'left' && rect.left < TOOLTIP_FLIP_SPACE_PX * 3) return 'right';
+  if (position === 'right' && window.innerWidth - rect.right < TOOLTIP_FLIP_SPACE_PX * 3) return 'left';
+  return position;
+};
+
+const anchorFor = (trigger: Element, requested: TooltipPosition): Anchor => {
   const rect = trigger.getBoundingClientRect();
   const host = trigger.closest('dialog') ?? document.body;
+  const position = fittingPosition(rect, requested);
   switch (position) {
     case 'top':
-      return { top: rect.top - TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, host };
+      return { top: rect.top - TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, position, host };
     case 'bottom':
-      return { top: rect.bottom + TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, host };
+      return { top: rect.bottom + TOOLTIP_GAP_PX, left: rect.left + rect.width / 2, position, host };
     case 'left':
-      return { top: rect.top + rect.height / 2, left: rect.left - TOOLTIP_GAP_PX, host };
+      return { top: rect.top + rect.height / 2, left: rect.left - TOOLTIP_GAP_PX, position, host };
     case 'right':
-      return { top: rect.top + rect.height / 2, left: rect.right + TOOLTIP_GAP_PX, host };
+      return { top: rect.top + rect.height / 2, left: rect.right + TOOLTIP_GAP_PX, position, host };
   }
 };
 
@@ -81,7 +96,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
                 node.style.setProperty('top', `${anchor.top}px`);
                 node.style.setProperty('left', `${anchor.left}px`);
               }}
-              className={`${TOOLTIP_BASE} ${TOOLTIP_POSITION[position]} ${className}`}
+              className={`${TOOLTIP_BASE} ${TOOLTIP_POSITION[anchor.position]} ${className}`}
             >
               {content}
             </div>,

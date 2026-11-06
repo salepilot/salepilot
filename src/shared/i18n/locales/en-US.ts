@@ -803,7 +803,8 @@ export const enUS: TranslationDictionary = {
       statusBadgePublished: 'Appearance published',
       statusBadgePending: 'Appearance changes pending',
       statusBadgeSaved: 'Appearance saved',
-      previewDeviceOrientedNamed: '{{name}} · {{orientation}} · {{width}} px',
+      previewDeviceNamed: '{{name}} · {{width}} px',
+      previewDeviceDimensions: '{{width}} × {{height}} px',
       orientation: {
         portrait: 'Portrait',
         landscape: 'Landscape',

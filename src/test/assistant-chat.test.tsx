@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { parseSseBuffer } from '@/shared/api';
+import { analytics } from '@/shared/analytics';
 import { AssistantChat } from '@/features/assistant/components/AssistantChat';
 
 const renderChat = () => {
@@ -55,6 +56,7 @@ describe('Component: AssistantChat', () => {
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
+    analytics.clear();
   });
 
   it('sends the person to the product page when the product needs a size or color choice', async () => {
@@ -71,7 +73,7 @@ describe('Component: AssistantChat', () => {
   it('hydrates a simple product from the real catalog and adds it to the cart only on click', async () => {
     const product = db.products[1];
     server.use(
-      http.get('/api/v1/store/products/:slug', () => HttpResponse.json({ ...product, variants: [] })),
+      http.get('/api/v1/store/products/by-id/:id', () => HttpResponse.json({ ...product, variants: [] })),
     );
     renderChat();
     await ask('busco torre aros');
@@ -85,12 +87,13 @@ describe('Component: AssistantChat', () => {
     const [cart] = [...db.carts.values()];
     expect(cart?.lines.length).toBe(1);
     expect(screen.getByText(/agregaste .* al carrito/i)).toBeInTheDocument();
+    expect(analytics.getEvents().some((event) => event.event === 'assistant_add_to_cart')).toBe(true);
   });
 
   it('sends a bookable service to its page to reserve and never offers the cart', async () => {
     const product = db.products[1];
     const service = await (await fetch('/api/v1/store/products/taller-manualidades-ninos')).json();
-    server.use(http.get('/api/v1/store/products/:slug', () => HttpResponse.json({ ...product, variants: [], booking: service.booking })));
+    server.use(http.get('/api/v1/store/products/by-id/:id', () => HttpResponse.json({ ...product, variants: [], booking: service.booking })));
     renderChat();
     await ask('busco torre aros');
 
@@ -106,6 +109,17 @@ describe('Component: AssistantChat', () => {
     const option = await screen.findByRole('button', { name: /ver ofertas/i });
     fireEvent.click(option);
     expect(await screen.findAllByText(/ver ofertas/i)).not.toHaveLength(0);
+    expect(analytics.getEvents().some((event) => event.event === 'assistant_quick_reply')).toBe(true);
+  });
+
+  it('tracks the opening suggestions that people choose', async () => {
+    renderChat();
+    fireEvent.click(screen.getByRole('button', { name: /buscar un regalo/i }));
+    expect(
+      analytics
+        .getEvents()
+        .some((event) => event.event === 'assistant_starter_click' && event.properties.starter === 'gift'),
+    ).toBe(true);
   });
 
   it('never renders a product id that does not exist in the catalog', async () => {
@@ -128,6 +142,7 @@ describe('Component: AssistantChat', () => {
     renderChat();
     fireEvent.click(screen.getByRole('button', { name: /hablar con un asesor/i }));
     expect(await screen.findByText(/te estamos comunicando con un asesor humano/i)).toBeInTheDocument();
+    expect(analytics.getEvents().some((event) => event.event === 'assistant_handoff_request')).toBe(true);
   });
 
   it('shows an error with the request id when the assistant fails', async () => {

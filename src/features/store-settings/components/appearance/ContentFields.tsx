@@ -9,9 +9,11 @@ import {
   STORE_TEMPLATES,
   type StoreSectionKey,
 } from '@/shared/storefront-theme';
+import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { useUploadAppearanceImage } from '../../api/useAppearanceImage';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 import { toNullableText } from '../../model/appearanceForm';
+import { HERO_IMAGE_MISSING_KEY, HERO_SPLIT_IMAGE_MISSING_KEY } from '../../model/appearanceContent.constants';
 
 const STORY_ROWS = 4;
 const FAQ_ANSWER_ROWS = 3;
@@ -49,6 +51,16 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
     if (moved) next.splice(target, 0, moved);
     setContent({ testimonials: next });
   };
+  // «Según la plantilla» resuelve a la variante de la plantilla; si esa variante pide imagen y no hay, se avisa.
+  const effectiveHeroVariant = appearance.heroVariant === 'template' ? HERO_VARIANT[appearance.templateId] : appearance.heroVariant;
+  const heroImageNotice =
+    appearance.hero !== null
+      ? null
+      : effectiveHeroVariant === 'image'
+        ? HERO_IMAGE_MISSING_KEY
+        : effectiveHeroVariant === 'split'
+          ? HERO_SPLIT_IMAGE_MISSING_KEY
+          : null;
   const heroVariants: SegmentedOption<(typeof STORE_HERO_VARIANTS)[number]>[] = STORE_HERO_VARIANTS.map((value) => ({
     value,
     label: t(HERO_VARIANT_LABELS[value]),
@@ -110,6 +122,12 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
             value={appearance.heroVariant}
             onChange={(heroVariant) => update({ ...appearance, heroVariant })}
           />
+          {heroImageNotice && (
+            <p role="status" className="flex items-start gap-2 text-xs text-[var(--color-warning-text)]">
+              <Icon name="Info" size={14} className="mt-0.5 shrink-0" />
+              <span>{t(heroImageNotice)}</span>
+            </p>
+          )}
         </>
       )}
 

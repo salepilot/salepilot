@@ -76,6 +76,21 @@ require-trusted-types-for 'script';
 
 *(Nota: Panel y tienda operan con políticas segregadas donde el panel no requiere conectividad de pasarela ni CDN de catálogo de tienda, y la tienda no requiere herramientas administrativas).*
 
+### Vista previa de apariencia embebida (2026-11-05)
+
+- El editor de apariencia embebe la **tienda real** (`<slug>.<dominio>`) en un `iframe`. El panel permite en `frame-src` `http://*.localhost:*` y `https://*.localhost:*` (desarrollo, cualquier puerto para no romper la vista previa si 3000 está ocupado) y `https://*.salepilot.co` (producción); no se permite un `https:` genérico.
+- La respuesta de la tienda para `?preview=appearance` debe permitir el origen del panel en `frame-ancestors` (por ejemplo, `frame-ancestors 'self' https://app.salepilot.co`). El resto de respuestas de la tienda conserva `frame-ancestors 'none'`; el checkout, el pago y las rutas con datos del comprador nunca se pueden embeber. `frame-ancestors` debe ir en la cabecera HTTP: el navegador ignora esa directiva dentro de un `<meta>`.
+- El puente `postMessage` acepta solo mensajes del origen del panel y de la ventana del iframe, y solo aplica apariencia y datos públicos del negocio. No modifica la tienda publicada ni requiere sesión del comprador.
+- La tienda del iframe no consulta `/store/*` en modo preview: configuración, catálogo, carrito y extensiones se desactivan o se siembran con datos de ejemplo. Por eso la vista previa funciona también para una tienda nueva o en borrador, sin token de servidor. Las imágenes locales se convierten a `data:` antes de enviarse; el CSP de la tienda debe permitir `img-src data:` (ya está en la política base).
+- La conversión lee el `File` pendiente con `FileReader`, no con `fetch(blob:)`: el `connect-src 'self'` del panel bloquea los esquemas `blob:` y el `fetch` fallaría, dejando la imagen rota en el iframe. Si no hay `File` (por ejemplo, un `blob:` restaurado sin archivo), la URL se conserva y la vista previa no inventa una imagen.
+
+### Imágenes locales en el editor: `blob:` en `img-src` (2026-11-05)
+
+- El panel agrega `blob:` a `img-src` (`img-src 'self' data: blob: …`). Sin él, el navegador bloquea la miniatura y la vista previa de una imagen (logo, portada, historia) que la persona acaba de elegir y que aún no se sube; se sube al guardar.
+- Riesgo acotado: una URL `blob:` solo la crea la propia página para un archivo que la persona eligió (JPG, PNG o WebP de hasta 2 MB, validado antes de crearla) y solo vale en ese origen. No abre ningún origen externo ni permite cargar contenido ajeno. Es una imagen, nunca un script (`script-src` no cambia).
+- La tienda pública conserva su `img-src` sin `blob:`. Su esquema de apariencia (`storeAppearanceSchema`) sigue aceptando solo `http(s)`; el esquema que admite `blob:` (`previewAppearanceSchema`) se usa únicamente en la vista previa del editor, y una URL `blob:` nunca se guarda en el servidor: se reemplaza por la URL definitiva al subir.
+- Se revisa si la persona o el equipo de seguridad pide restringirlo: la alternativa es subir la imagen al elegirla (en vez de al guardar) y mostrar solo la URL del servidor.
+
 ---
 
 ## 5. Contrato de Seguridad CSRF y Pagos

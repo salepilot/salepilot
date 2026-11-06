@@ -5,6 +5,8 @@ import {
   AppearanceDeviceControl,
   type AppearancePreviewDevice,
   type AppearancePreviewOrientation,
+  type AppearancePreviewOrientations,
+  type AppearanceRotatableDevice,
 } from '../AppearanceDeviceControl';
 
 /** Atajos de teclado (valores de ARIA, no texto visible). */
@@ -14,8 +16,8 @@ const REDO_SHORTCUT = 'Control+Shift+Z Meta+Shift+Z';
 interface AppearanceEditorToolbarProps {
   device: AppearancePreviewDevice;
   onDeviceChange: (device: AppearancePreviewDevice) => void;
-  orientation: AppearancePreviewOrientation;
-  onOrientationChange: (orientation: AppearancePreviewOrientation) => void;
+  orientations: AppearancePreviewOrientations;
+  onOrientationChange: (device: AppearanceRotatableDevice, orientation: AppearancePreviewOrientation) => void;
   isDirty: boolean;
   hasUnpublished: boolean;
   isSaving: boolean;
@@ -41,7 +43,7 @@ interface AppearanceEditorToolbarProps {
 export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = ({
   device,
   onDeviceChange,
-  orientation,
+  orientations,
   onOrientationChange,
   isDirty,
   hasUnpublished,
@@ -116,7 +118,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         <AppearanceDeviceControl
           device={device}
           onChange={onDeviceChange}
-          orientation={orientation}
+          orientations={orientations}
           onOrientationChange={onOrientationChange}
         />
       </div>

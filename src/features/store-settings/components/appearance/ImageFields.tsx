@@ -108,6 +108,7 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = I
                 />
               )}
             </div>
+            {kind === 'hero' && <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.appearanceImages.heroHint')}</p>}
             {fileError && (
               <p role="alert" className="text-sm text-[var(--color-danger-text)]">
                 {fileError}

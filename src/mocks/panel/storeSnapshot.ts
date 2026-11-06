@@ -6,7 +6,17 @@ import { db } from '../db';
 type StoreSettings = components['schemas']['StoreSettings'];
 type PublicSettings = Pick<
   StoreSettings,
-  'publishedAppearance' | 'legalData' | 'policies' | 'policiesVersion' | 'policiesUpdatedAt' | 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl' | 'assistantEnabled'
+  | 'publishedAppearance'
+  | 'legalData'
+  | 'policies'
+  | 'policiesVersion'
+  | 'policiesUpdatedAt'
+  | 'pqrChannelUrl'
+  | 'termsUrl'
+  | 'privacyUrl'
+  | 'assistantEnabled'
+  | 'assistantDisplayName'
+  | 'assistantWelcomeMessage'
 >;
 
 /**
@@ -43,6 +53,8 @@ const snapshotSchema = z.object({
   termsUrl: z.string(),
   privacyUrl: z.string(),
   assistantEnabled: z.boolean(),
+  assistantDisplayName: z.string().nullable().optional(),
+  assistantWelcomeMessage: z.string().nullable().optional(),
 });
 
 type StoreSnapshot = z.infer<typeof snapshotSchema>;
@@ -75,6 +87,8 @@ export const buildStoreSnapshot = (settings: PublicSettings): string => {
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,
     assistantEnabled: settings.assistantEnabled,
+    assistantDisplayName: settings.assistantDisplayName ?? null,
+    assistantWelcomeMessage: settings.assistantWelcomeMessage ?? null,
   };
   return toBase64Url(JSON.stringify(snapshot));
 };
@@ -106,5 +120,7 @@ export const applyStoreSnapshot = (search: string): void => {
     termsUrl: snapshot.termsUrl,
     privacyUrl: snapshot.privacyUrl,
     assistantEnabled: snapshot.assistantEnabled,
+    assistantDisplayName: snapshot.assistantDisplayName ?? null,
+    assistantWelcomeMessage: snapshot.assistantWelcomeMessage ?? null,
   };
 };

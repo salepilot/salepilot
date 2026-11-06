@@ -47,7 +47,7 @@ interface StoreHomeLayoutProps {
 /** Id de la sección de contacto: el botón «Contactar» de la portada enlaza a él. */
 export const STORE_CONTACT_ANCHOR = 'store-contact';
 
-const HERO_VARIANT: Readonly<Record<StoreTemplateId, HeroBannerVariant>> = {
+export const HERO_VARIANT: Readonly<Record<StoreTemplateId, HeroBannerVariant>> = {
   essential: 'compact',
   showcase: 'image',
   services: 'split',
@@ -60,7 +60,7 @@ const FEATURED_GRID: Readonly<Record<StoreTemplateId, string>> = {
   services: RESPONSIVE_GRID.plans,
 };
 
-const SECTION_GAP: Readonly<Record<StoreDensity, string>> = { compact: 'gap-8', comfortable: 'gap-12' };
+export const SECTION_GAP: Readonly<Record<StoreDensity, string>> = { compact: 'gap-8', comfortable: 'gap-12' };
 const CATEGORY_CHIPS = 'flex flex-wrap gap-3';
 const SECTION_HEADING = 'text-2xl font-bold text-[var(--color-text)]';
 
@@ -114,7 +114,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
         <section key="categories" className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             {accentRule}
-          <h2 className={SECTION_HEADING}>{t('storefront.home.featuredCategories')}</h2>
+            <h2 className={SECTION_HEADING}>{t('storefront.home.featuredCategories')}</h2>
           </div>
           <div className={templateId === 'essential' ? RESPONSIVE_GRID.storeCategories : CATEGORY_CHIPS}>
             {categories.map((category) => (

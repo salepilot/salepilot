@@ -71,6 +71,8 @@ export const createStoreSettingsFixture = ({ published = true }: StoreSettingsFi
   termsUrl: 'https://ejemplo.com.co/terminos',
   privacyUrl: 'https://ejemplo.com.co/privacidad',
   assistantEnabled: true,
+  assistantDisplayName: 'Sofía',
+  assistantWelcomeMessage: 'Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.',
   legalReviewedDate: published ? INITIAL_REVIEW_DATE : null,
   appearance: DEFAULT_APPEARANCE,
   publishedAppearance: DEFAULT_APPEARANCE,

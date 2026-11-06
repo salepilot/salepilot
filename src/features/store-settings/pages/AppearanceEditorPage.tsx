@@ -15,6 +15,8 @@ import {
   isPreviewOrientation,
   type AppearancePreviewDevice,
   type AppearancePreviewOrientation,
+  type AppearancePreviewOrientations,
+  type AppearanceRotatableDevice,
 } from '../components/appearance/AppearanceDeviceControl';
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
@@ -31,7 +33,10 @@ import { isSameAppearance } from '../model/appearanceForm';
 const STATUS_ID = 'appearance-status';
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const DEVICE_PARAM = 'device';
-const ORIENTATION_PARAM = 'orientation';
+const ORIENTATION_PARAM: Readonly<Record<AppearanceRotatableDevice, string>> = {
+  tablet: 'tabletOrientation',
+  mobile: 'mobileOrientation',
+};
 
 interface AppearanceEditorContentProps {
   settings: StoreSettings;
@@ -54,27 +59,28 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const [searchParams, setSearchParams] = useSearchParams();
   const deviceParam = searchParams.get(DEVICE_PARAM);
   const device: AppearancePreviewDevice = isPreviewDevice(deviceParam) ? deviceParam : DEFAULT_PREVIEW_DEVICE;
-  const orientationParam = searchParams.get(ORIENTATION_PARAM);
-  const orientation: AppearancePreviewOrientation = isPreviewOrientation(orientationParam)
-    ? orientationParam
-    : DEFAULT_PREVIEW_ORIENTATION;
+  // Cada dispositivo guarda su propia orientación: girar uno no cambia la de los demás.
+  const readOrientation = (target: AppearanceRotatableDevice): AppearancePreviewOrientation => {
+    const value = searchParams.get(ORIENTATION_PARAM[target]);
+    return isPreviewOrientation(value) ? value : DEFAULT_PREVIEW_ORIENTATION;
+  };
+  const orientations: AppearancePreviewOrientations = { tablet: readOrientation('tablet'), mobile: readOrientation('mobile') };
   const setDevice = (next: AppearancePreviewDevice) =>
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
         if (next === DEFAULT_PREVIEW_DEVICE) params.delete(DEVICE_PARAM);
         else params.set(DEVICE_PARAM, next);
-        if (next === DEFAULT_PREVIEW_DEVICE) params.delete(ORIENTATION_PARAM);
         return params;
       },
       { replace: true },
     );
-  const setOrientation = (next: AppearancePreviewOrientation) =>
+  const setOrientation = (target: AppearanceRotatableDevice, next: AppearancePreviewOrientation) =>
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
-        if (next === DEFAULT_PREVIEW_ORIENTATION) params.delete(ORIENTATION_PARAM);
-        else params.set(ORIENTATION_PARAM, next);
+        if (next === DEFAULT_PREVIEW_ORIENTATION) params.delete(ORIENTATION_PARAM[target]);
+        else params.set(ORIENTATION_PARAM[target], next);
         return params;
       },
       { replace: true },
@@ -171,12 +177,11 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const preview = (showDeviceControl: boolean) => (
     <AppearancePreview
       form={state.form}
-      businessName={settings.legalData.companyName}
-      contact={{ phone: settings.legalData.phone, email: settings.legalData.supportEmail, address: settings.legalData.address }}
-      shipping={settings.policies.shipping}
+      settings={settings}
+      localFiles={state.images.localFiles}
       device={device}
       onDeviceChange={setDevice}
-      orientation={orientation}
+      orientations={orientations}
       onOrientationChange={setOrientation}
       showDeviceControl={showDeviceControl}
     />
@@ -202,7 +207,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
           <AppearanceEditorToolbar
             device={device}
             onDeviceChange={setDevice}
-            orientation={orientation}
+            orientations={orientations}
             onOrientationChange={setOrientation}
             isDirty={state.isDirty}
             hasUnpublished={hasUnpublished}

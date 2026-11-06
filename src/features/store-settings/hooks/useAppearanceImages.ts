@@ -4,6 +4,7 @@ import { IMAGE_ACCEPTED_TYPES, IMAGE_MAX_BYTES, type StoreImageKind } from '@/sh
 import { useUploadAppearanceImage } from '../api/useAppearanceImage';
 import { validateAppearanceFields, type AppearanceFormValues, type SettingsForm } from './useAppearanceValue';
 
+/** El encuadre ya viene recortado por el editor de imagen: el punto focal queda al centro. */
 const FOCAL_CENTER = 0.5;
 /** Mientras la imagen no se sube, el servidor aún no ha leído sus dimensiones reales. */
 const PENDING_SIZE = { width: 1600, height: 900 } as const;
@@ -22,6 +23,9 @@ export const useAppearanceImages = (form: SettingsForm) => {
   const [pending, setPending] = useState<PendingFiles>({});
   const [errors, setErrors] = useState<ImageErrors>({});
   const objectUrls = useRef<Set<string>>(new Set());
+  // Se conservan por URL para la vista previa, incluso si la persona quita la imagen y deshace.
+  // Es un Map estable: la vista previa se recalcula cuando cambia la apariencia, no el Map.
+  const [localFiles] = useState<Map<string, File>>(() => new Map());
 
   const clearPending = useCallback(() => {
     setPending({});
@@ -33,8 +37,9 @@ export const useAppearanceImages = (form: SettingsForm) => {
     () => () => {
       objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
       objectUrls.current.clear();
+      localFiles.clear();
     },
-    [],
+    [localFiles],
   );
 
   const attach = (kind: StoreImageKind, file: File) => {
@@ -49,11 +54,12 @@ export const useAppearanceImages = (form: SettingsForm) => {
     setErrors((current) => ({ ...current, [kind]: undefined }));
     const url = URL.createObjectURL(file);
     objectUrls.current.add(url);
+    localFiles.set(url, file);
     setPending((current) => ({ ...current, [kind]: file }));
     const previous = form.getValues(`appearance.${kind}`);
     form.setValue(
       `appearance.${kind}`,
-      { url, alt: previous?.alt ?? '', ...PENDING_SIZE, focalX: previous?.focalX ?? FOCAL_CENTER, focalY: previous?.focalY ?? FOCAL_CENTER },
+      { url, alt: previous?.alt ?? '', ...PENDING_SIZE, focalX: FOCAL_CENTER, focalY: FOCAL_CENTER },
       { shouldDirty: true },
     );
     void validateAppearanceFields(form);
@@ -85,6 +91,7 @@ export const useAppearanceImages = (form: SettingsForm) => {
     attach,
     remove,
     uploadAll,
+    localFiles,
     reset: clearPending,
     isUploading: upload.isPending,
     uploadError: upload.error,

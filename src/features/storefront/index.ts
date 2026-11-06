@@ -7,3 +7,4 @@ export { CartPage } from './pages/CartPage';
 export { CheckoutPage } from './pages/CheckoutPage';
 export { CheckoutResultPage } from './pages/CheckoutResultPage';
 export { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+export { extensionKeys } from './hooks/queryKeys';

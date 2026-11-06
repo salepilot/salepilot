@@ -120,7 +120,7 @@ export const LegalPolicyPage: React.FC = () => {
         {t('storefront.legal.sicBefore')}{' '}
         <TextLink href={CONSUMER_AUTHORITY_URL} external underline="always">
           {t('storefront.legal.sicLink')}
-        </TextLink>
+        </TextLink>{' '}
         {t('storefront.legal.sicAfter')}
       </div>
 

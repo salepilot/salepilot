@@ -305,9 +305,10 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       );
       expect(await screen.findByText(/NIT 900\.111\.222-3/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /centro legal/i })).toHaveAttribute('href', '/politicas');
-      expect(screen.getByRole('link', { name: /peticiones, quejas y reclamos/i })).toHaveAttribute('href', '/politicas/pqr');
       expect(screen.getByRole('link', { name: /radicar una pqr/i })).toHaveAttribute('href', 'https://demo.co/pqr');
-      expect(screen.getByRole('link', { name: /derecho de retracto/i })).toHaveAttribute('href', '/politicas/withdrawal');
+      // Los demás documentos viven en el Centro legal: el pie no los repite uno por uno.
+      const legalColumn = screen.getByRole('navigation', { name: /legal/i });
+      expect(within(legalColumn).queryByRole('link', { name: /derecho de retracto|política de envíos|cambios y devoluciones|garantía|reversión del pago|peticiones, quejas y reclamos/i })).toBeNull();
       // Un enlace con esquema peligroso se descarta
       expect(screen.queryByRole('link', { name: /aviso de privacidad/i })).toBeNull();
     });

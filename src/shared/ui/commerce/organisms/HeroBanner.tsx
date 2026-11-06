@@ -8,10 +8,10 @@ import { focalObjectPosition } from '../atoms/appearanceImage.constants';
 
 /**
  * Variantes de la portada (una por plantilla):
- * - `banner`: degradado del color del negocio (el aspecto histórico).
- * - `compact`: la misma portada más baja, para tiendas con muchos productos.
- * - `image`: imagen a todo el ancho con el texto sobre un velo oscuro; sin imagen cae a `banner`.
- * - `split`: texto y imagen lado a lado desde `lg`; sin imagen es solo el texto.
+ * - `banner`: degradado del color del negocio (el aspecto histórico); con imagen, la imagen a todo el ancho.
+ * - `compact`: la misma portada más baja, para tiendas con muchos productos; con imagen, también más baja.
+ * - `image`: imagen a todo el ancho con el texto sobre un velo oscuro, la más alta; sin imagen cae a `banner`.
+ * - `split`: texto y imagen lado a lado desde `lg`; sin imagen es solo el texto, a ancho completo.
  */
 export type HeroBannerVariant = 'banner' | 'compact' | 'image' | 'split';
 
@@ -42,6 +42,13 @@ const BANNER_PADDING: Readonly<Record<HeroBannerVariant, string>> = {
   image: 'p-8 md:p-12',
   split: 'p-8 md:p-12',
 };
+/** Altura y relleno cuando la portada lleva imagen: baja en la compacta, media en el banner, alta en «con imagen». */
+const IMAGE_HEIGHTS: Readonly<Record<HeroBannerVariant, string>> = {
+  compact: 'min-h-48 p-5 md:min-h-64 md:p-8',
+  banner: 'min-h-64 p-6 md:min-h-80 md:p-12',
+  image: 'min-h-72 p-6 md:min-h-96 md:p-12',
+  split: '',
+};
 const HEADING_BASE = 'font-extrabold tracking-tight outline-none';
 const HEADING_SIZES: Readonly<Record<HeroBannerVariant, string>> = {
   banner: 'text-3xl md:text-5xl',
@@ -66,8 +73,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   className = '',
 }) => {
   const Heading = headingLevel;
-  const isImage = variant === 'image' && image !== null;
   const isSplit = variant === 'split';
+  // Si el negocio subió una portada, se ve en toda variante de ancho completo; la variante solo cambia la altura.
+  const isImage = !isSplit && image !== null;
   const onDarkSurface = !isSplit;
 
   const heading = (
@@ -115,7 +123,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   if (isSplit) {
     return (
       <section
-        className={`${RESPONSIVE_GRID.detail} items-center rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-6 md:p-10 ${className}`}
+        className={`${image ? RESPONSIVE_GRID.detail : 'grid grid-cols-1'} items-center rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-6 md:p-10 ${className}`}
       >
         <div className="flex flex-col items-start gap-4 text-[var(--color-text)]">{copy}</div>
         {image && (
@@ -144,7 +152,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           style={{ objectPosition: focalObjectPosition(image) }}
         />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/45 to-black/10" />
-        <div className="flex min-h-72 flex-col items-start justify-end gap-4 p-6 md:min-h-96 md:p-12">{copy}</div>
+        <div className={`flex flex-col items-start justify-end gap-4 ${IMAGE_HEIGHTS[variant]}`}>{copy}</div>
       </section>
     );
   }

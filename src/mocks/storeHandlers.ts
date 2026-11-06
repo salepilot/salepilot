@@ -1,9 +1,10 @@
 import { http, HttpResponse } from 'msw';
-import type { components } from '@/shared/api';
+import { z } from 'zod';
+import type { AssistantBlock, components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
 import { bookingInfoFor, isBookableProduct } from './bookings/storeBookingHandlers';
-import { matchCategories, searchProducts, suggestQuery } from './search';
+import { matchCategories, normalize, searchProducts, suggestQuery } from './search';
 
 /**
  * Mocks de la tienda pública (/store/*). Las respuestas siguen api/openapi.yaml
@@ -125,7 +126,13 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
     pqrChannelUrl: settings.pqrChannelUrl,
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,
-    assistant: { enabled: settings.assistantEnabled },
+    assistant: {
+      enabled: settings.assistantEnabled,
+      displayName: settings.assistantDisplayName ?? null,
+      welcomeMessage: settings.assistantWelcomeMessage ?? null,
+      // Sin avatar propio: el front usa el logo publicado si es cuadrado.
+      avatarUrl: null,
+    },
     // La tienda pública usa solo la apariencia publicada, nunca el borrador.
     appearance: settings.publishedAppearance,
     purchaseRules: db.storePurchaseRules,
@@ -233,33 +240,255 @@ const checkoutTotal = (checkout: CheckoutDraft): number => {
   return (cart?.totalCop ?? 0) + deliveryCost(option, cart);
 };
 
-const sseEvent = (block: unknown): string => `data: ${JSON.stringify(block)}\n\n`;
+const sseEvent = (block: AssistantBlock): string => `data: ${JSON.stringify(block)}\n\n`;
 
-const assistantReply = (text: string): unknown[] => {
-  const lower = text.toLowerCase();
-  if (lower.includes('asesor') || lower.includes('humano')) {
+interface AssistantReplyContext {
+  productId?: string | null;
+  cartId?: string | null;
+}
+
+const formatCop = (amount: number): string =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+/** Texto visible de una política configurada por el negocio; nunca se inventa una política. */
+const policyText = (html: string): string => {
+  const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.length > 260 ? `${text.slice(0, 257)}…` : text;
+};
+
+const quickReplies = (...options: string[]): AssistantBlock => ({
+  type: 'AssistantQuickRepliesBlock',
+  options,
+});
+
+/**
+ * Respuestas del asesor simulado. Imita el patrón comercial: entiende la intención, consulta el
+ * catálogo y las políticas reales y nunca inventa precios, disponibilidad ni descuentos.
+ */
+const assistantReply = (text: string, context?: AssistantReplyContext): AssistantBlock[] => {
+  const lower = normalize(text);
+  const active = db.products.filter((p) => p.status === 'active');
+  const contextProduct = context?.productId
+    ? db.products.find((p) => p.id === context.productId && p.status === 'active')
+    : undefined;
+
+  const searchMatches = (query: string): ProductFixtureLike[] => {
+    const found = query
+      .split(/\s+/)
+      .filter((word) => word.length > 3)
+      .flatMap((word) => searchProducts(active, word, collectionNamesById()).items);
+    return [...new Map(found.map((product) => [product.id, product])).values()];
+  };
+
+  const words = new Set(lower.split(' '));
+  const wantsHuman =
+    words.has('asesor') ||
+    words.has('asesora') ||
+    words.has('humano') ||
+    words.has('humana') ||
+    words.has('persona') ||
+    lower.includes('hablar con');
+  if (wantsHuman) {
     return [
       { type: 'AssistantTextBlock', text: 'Claro, te comunico con una persona de nuestro equipo.' },
       { type: 'AssistantHandoffNoticeBlock', reason: 'Te estamos comunicando con un asesor humano.' },
     ];
   }
-  // Cada palabra se busca por separado (la frase es conversacional: «busco…», «quiero…») y se unen los resultados.
-  const active = db.products.filter((p) => p.status === 'active');
-  const found = lower
-    .split(/\s+/)
-    .filter((w) => w.length > 3)
-    .flatMap((w) => searchProducts(active, w, collectionNamesById()).items);
-  const matches = [...new Map(found.map((p) => [p.id, p])).values()].slice(0, 2);
+
+  const normalizedWords = lower.split(' ').filter(Boolean);
+  const isShortClosing =
+    normalizedWords.length <= 3 &&
+    normalizedWords.some((word) => word === 'gracias' || word === 'ok' || word === 'listo');
+  if (isShortClosing) {
+    return [
+      { type: 'AssistantTextBlock', text: 'Con gusto. Si necesitas algo más, aquí estoy.' },
+      quickReplies('Ver novedades', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (lower.includes('comparar') || lower.includes('comparacion') || lower.includes('diferencia')) {
+    const compared = searchMatches(lower);
+    if (contextProduct && !compared.some((product) => product.id === contextProduct.id)) {
+      compared.unshift(contextProduct);
+    }
+    if (compared.length < 2) {
+      for (const product of active) {
+        if (compared.length >= 2) break;
+        if (!compared.some((candidate) => candidate.id === product.id)) compared.push(product);
+      }
+    }
+    const candidates = compared.slice(0, 2);
+    if (candidates.length >= 2) {
+      const attributeKeys = [
+        ...new Set(candidates.flatMap((product) => product.variants.flatMap((variant) => Object.keys(variant.attributes)))),
+      ].slice(0, 4);
+      return [
+        { type: 'AssistantTextBlock', text: 'Comparo estas opciones del catálogo real:' },
+        {
+          type: 'AssistantComparisonBlock',
+          productIds: candidates.map((product) => product.id),
+          attributeKeys,
+        },
+        quickReplies('Ver más opciones', 'Hablar con un asesor'),
+      ];
+    }
+    return [
+      { type: 'AssistantTextBlock', text: 'Necesito dos productos para comparar. Dime cuáles te interesan.' },
+      quickReplies('Ver novedades', 'Ver ofertas', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (lower.includes('envio') || lower.includes('entrega') || lower.includes('llega') || lower.includes('demora')) {
+    const asksCost = lower.includes('cuesta') || lower.includes('costo') || lower.includes('precio');
+    const delivery = contextProduct ? toDetail(contextProduct).estimatedDelivery : null;
+    const threshold = db.storePurchaseRules.freeShippingFromCop;
+    const freeShipping = threshold !== null ? ` El envío es gratis desde ${formatCop(threshold)}.` : '';
+    const shippingCosts = DELIVERY_OPTIONS.map(
+      (option) => `${option.name}: ${formatCop(option.costCop)} (${option.estimatedDays})`,
+    ).join('; ');
+
+    return [
+      {
+        type: 'AssistantTextBlock',
+        text: asksCost
+          ? `Opciones de entrega: ${shippingCosts}.${freeShipping}`
+          : delivery
+            ? `Este producto se entrega en ${delivery}.${freeShipping}`
+            : `Sobre envíos: ${policyText(db.storeSettings.policies.shipping)}${freeShipping}`,
+      },
+      quickReplies('¿Y las devoluciones?', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (
+    lower.includes('devolucion') ||
+    lower.includes('cambio') ||
+    lower.includes('retracto') ||
+    lower.includes('garantia')
+  ) {
+    return [
+      {
+        type: 'AssistantTextBlock',
+        text: `Sobre devoluciones y cambios: ${policyText(db.storeSettings.policies.returns)}`,
+      },
+      quickReplies('¿Cuánto tarda el envío?', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (lower.includes('pago') || lower.includes('pagar') || lower.includes('tarjeta') || lower.includes('contra entrega')) {
+    const methods = paymentMethods().map((method) => method.name);
+    return [
+      {
+        type: 'AssistantTextBlock',
+        text:
+          methods.length > 0
+            ? `Métodos de pago disponibles: ${methods.join('; ')}. El checkout muestra el total con impuestos y el costo de envío antes de pagar.`
+            : 'El negocio no ha publicado medios de pago en este momento.',
+      },
+      quickReplies('¿Cuánto cuesta el envío?', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (lower.includes('oferta') || lower.includes('descuento') || lower.includes('promocion')) {
+    const offers = active
+      .filter((product) => typeof product.compareAtPriceCop === 'number' && product.compareAtPriceCop > product.priceCop)
+      .slice(0, 2);
+    if (offers.length > 0) {
+      return [
+        { type: 'AssistantTextBlock', text: 'Estas son las opciones con precio anterior en el catálogo:' },
+        { type: 'AssistantProductRefsBlock', productIds: offers.map((product) => product.id) },
+        quickReplies('Ver novedades', 'Hablar con un asesor'),
+      ];
+    }
+    return [
+      { type: 'AssistantTextBlock', text: 'No hay ofertas publicadas en este momento. Puedo mostrarte novedades del catálogo.' },
+      quickReplies('Ver novedades', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (
+    lower.includes('carrito') ||
+    lower.includes('terminar mi compra') ||
+    lower.includes('termino mi compra') ||
+    lower.includes('finalizar')
+  ) {
+    const cart = context?.cartId ? db.carts.get(context.cartId) : undefined;
+    const lineCount = cart?.lines.reduce((total, line) => total + line.quantity, 0) ?? 0;
+    if (cart && lineCount > 0) {
+      return [
+        {
+          type: 'AssistantTextBlock',
+          text: `Tu carrito tiene ${lineCount} ${lineCount === 1 ? 'producto' : 'productos'} por ${formatCop(cart.totalCop)}.`,
+        },
+        { type: 'AssistantCartSummaryRequestBlock', cartId: cart.id },
+        quickReplies('¿Tienen envío gratis?', 'Hablar con un asesor'),
+      ];
+    }
+    return [
+      { type: 'AssistantTextBlock', text: 'Todavía no veo productos en tu carrito. Puedo ayudarte a encontrar algo del catálogo.' },
+      quickReplies('Buscar un regalo', 'Ver novedades', 'Hablar con un asesor'),
+    ];
+  }
+
+  if (
+    contextProduct &&
+    (lower.includes('opcion') ||
+      lower.includes('talla') ||
+      lower.includes('color') ||
+      lower.includes('variante'))
+  ) {
+    if (contextProduct.variants.length > 1) {
+      return [
+        {
+          type: 'AssistantTextBlock',
+          text: `Este producto tiene ${contextProduct.variants.length} opciones. Elige la que prefieras en la ficha; allí se confirman el precio y la disponibilidad.`,
+        },
+        {
+          type: 'AssistantVariantPromptBlock',
+          productId: contextProduct.id,
+          promptText: 'Selecciona la opción para continuar.',
+        },
+        quickReplies('Comparar este producto', 'Hablar con un asesor'),
+      ];
+    }
+    return [
+      { type: 'AssistantTextBlock', text: 'Este producto no tiene opciones para elegir.' },
+      { type: 'AssistantProductRefsBlock', productIds: [contextProduct.id] },
+    ];
+  }
+
+  const matches = searchMatches(lower).slice(0, 2);
   if (matches.length > 0) {
     return [
       { type: 'AssistantTextBlock', text: 'Encontré estas opciones en el catálogo:' },
-      { type: 'AssistantProductRefsBlock', productIds: matches.map((p) => p.id) },
-      { type: 'AssistantQuickRepliesBlock', options: ['Ver más opciones', 'Hablar con un asesor'] },
+      { type: 'AssistantProductRefsBlock', productIds: matches.map((product) => product.id) },
+      quickReplies('Ver más opciones', 'Hablar con un asesor'),
     ];
   }
+
+  if (contextProduct) {
+    return [
+      {
+        type: 'AssistantTextBlock',
+        text: `Sigo con ${contextProduct.name}. Puedo ayudarte con sus opciones, el envío, la disponibilidad o compararlo con otra referencia.`,
+      },
+      { type: 'AssistantProductRefsBlock', productIds: [contextProduct.id] },
+      quickReplies(
+        '¿Qué opciones tiene?',
+        '¿Cuánto tarda el envío?',
+        'Comparar este producto',
+        'Hablar con un asesor',
+      ),
+    ];
+  }
+
   return [
     { type: 'AssistantTextBlock', text: '¿Qué estás buscando? Puedo recomendarte productos del catálogo.' },
-    { type: 'AssistantQuickRepliesBlock', options: ['Ver ofertas', 'Hablar con un asesor'] },
+    quickReplies('Ver ofertas', 'Hablar con un asesor'),
   ];
 };
 
@@ -347,11 +576,15 @@ export const storeHandlers = [
     });
   }),
 
-  // GET /store/products/{slug} (también resuelve por id)
+  // GET /store/products/{slug}
   http.get('/api/v1/store/products/:slug', ({ params }) => {
-    const product = db.products.find((p) =>
-      p.status === 'active' && (p.slug === params.slug || p.id === params.slug),
-    );
+    const product = db.products.find((p) => p.status === 'active' && p.slug === params.slug);
+    return product ? HttpResponse.json(toDetail(product)) : notFound('Producto no encontrado');
+  }),
+
+  // GET /store/products/by-id/{id}: hidratación del asistente sin depender del slug.
+  http.get('/api/v1/store/products/by-id/:id', ({ params }) => {
+    const product = db.products.find((p) => p.status === 'active' && p.id === params.id);
     return product ? HttpResponse.json(toDetail(product)) : notFound('Producto no encontrado');
   }),
 
@@ -621,9 +854,20 @@ export const storeHandlers = [
 
   // POST /store/assistant/messages (SSE con bloques tipados)
   http.post('/api/v1/store/assistant/messages', async ({ request }) => {
-    const body = (await request.json().catch(() => ({}))) as { text?: string; conversationId?: string | null };
+    const assistantMessageSchema = z.object({
+      text: z.string().optional(),
+      conversationId: z.string().nullable().optional(),
+      context: z
+        .object({
+          productId: z.string().nullable().optional(),
+          cartId: z.string().nullable().optional(),
+        })
+        .optional(),
+    });
+    const parsedBody = assistantMessageSchema.safeParse(await request.json().catch(() => ({})));
+    const body = parsedBody.success ? parsedBody.data : {};
     const encoder = new TextEncoder();
-    const blocks = assistantReply(body.text ?? '');
+    const blocks = assistantReply(body.text ?? '', body.context);
     const stream = new ReadableStream({
       start(controller) {
         for (const block of blocks) controller.enqueue(encoder.encode(sseEvent(block)));

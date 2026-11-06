@@ -9,3 +9,5 @@ export * from './BotConfigRoute';
 export * from './BotTestRoute';
 export * from './BotWorkspaceLayout';
 export * from './StorefrontShell';
+export * from './StoreAppearancePreviewShell';
+export * from './AppearancePreviewPage';

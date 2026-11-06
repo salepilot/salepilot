@@ -1,23 +1,32 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Icon } from '@/shared/ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { COP } from '@/shared/commerce';
+import { safeExternalUrl } from '@/shared/commerce/policies';
+import { env, isMockingEnabled } from '@/shared/config/env';
 import { useTranslation } from '@/shared/i18n';
-import { mapToMoney } from '@/shared/commerce/mappers';
-import type { ProductSummary } from '@/shared/commerce/types';
-import { useStoreAppearance, type StoreAppearance } from '@/shared/storefront-theme';
-import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
-import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
-import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
-import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
+import { panelPath } from '@/shared/navigation';
+import {
+  STORE_PREVIEW_READY,
+  STORE_PREVIEW_SCROLLBARS,
+  STORE_PREVIEW_UPDATE,
+  buildAppearancePreviewUrl,
+  type StoreAppearance,
+  type StorePreviewConfig,
+} from '@/shared/storefront-theme';
+import type { StoreSettings } from '../../api/useStoreSettings';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
+import { STORE_PREVIEW_MOCK_PARAM, STORE_PREVIEW_MOCK_VISIBLE } from '../../model/appearancePreview.constants';
+import { resolvePreviewAppearanceImages, type LocalPreviewFiles } from '../../model/appearancePreviewImages';
 import {
   AppearanceDeviceControl,
   DEFAULT_PREVIEW_DEVICE,
   DEFAULT_PREVIEW_ORIENTATION,
+  DEFAULT_PREVIEW_ORIENTATIONS,
   PREVIEW_DEVICE_DIMENSIONS,
   PREVIEW_DEVICE_WIDTH,
   type AppearancePreviewDevice,
   type AppearancePreviewOrientation,
+  type AppearancePreviewOrientations,
+  type AppearanceRotatableDevice,
 } from './AppearanceDeviceControl';
 
 export type { AppearancePreviewDevice } from './AppearanceDeviceControl';
@@ -26,196 +35,166 @@ export type { AppearancePreviewOrientation } from './AppearanceDeviceControl';
 /** Alto mínimo del lienzo cuando la columna es muy baja. */
 const MIN_VIEWPORT_HEIGHT_PX = 288;
 
-const SAMPLE_COUNT = 4;
-const SAMPLE_BASE_PRICE_COP = 45000;
-const SAMPLE_PRICE_STEP_COP = 12000;
-const SAMPLE_CATEGORY_COUNT = 3;
-const SAMPLE_PRODUCT_IMAGE = 'https://placehold.co/600x600/e0e7ff/1e3a8a?text=Producto';
-
-/** Documento vacío del iframe; sus estilos se copian de la aplicación al cargar. */
-const PREVIEW_DOC = '<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body></body></html>';
-const STYLE_MARK = 'data-preview-style';
-const SCROLLBAR_STYLE_MARK = 'data-preview-scrollbar-style';
-const STYLE_SELECTOR = 'style, link[rel="stylesheet"]';
-const FORCED_LIGHT_CLASS = 'force-light-theme';
-const FALLBACK_LANG = 'es';
-const DEVICE_FRAME_INSETS: Readonly<
-  Record<AppearancePreviewDevice, Readonly<Record<AppearancePreviewOrientation, { left: number; right: number; top: number; bottom: number }>>>
-> = {
-  desktop: {
-    portrait: { left: 0, right: 0, top: 0, bottom: 0 },
-    landscape: { left: 0, right: 0, top: 0, bottom: 0 },
-  },
-  tablet: {
-    portrait: { left: 14, right: 14, top: 14, bottom: 14 },
-    landscape: { left: 14, right: 14, top: 14, bottom: 14 },
-  },
-  mobile: {
-    portrait: { left: 12, right: 12, top: 26, bottom: 12 },
-    landscape: { left: 26, right: 12, top: 12, bottom: 12 },
-  },
+/** Solo se embebe la tienda de SalePilot; una URL externa del negocio se queda en la vista previa del panel. */
+const isStoreHost = (url: URL): boolean => {
+  const host = url.hostname.toLowerCase();
+  return host.endsWith(`.${env.VITE_PUBLIC_DOMAIN.toLowerCase()}`) || host.endsWith(`.${env.VITE_LOCAL_DOMAIN.toLowerCase()}`);
 };
 
-const sampleProduct = (number: number, name: string): ProductSummary => {
-  const priceCop = SAMPLE_BASE_PRICE_COP + number * SAMPLE_PRICE_STEP_COP;
-  return {
-    id: `preview-${number}`,
-    name,
-    slug: `preview-${number}`,
-    priceCop,
-    price: mapToMoney(priceCop),
-    previousPriceCop: null,
-    isAvailable: true,
-    imageUrl: SAMPLE_PRODUCT_IMAGE,
-  };
+/** Si el servidor no entrega `publicUrl`, se reconstruye con el slug y el dominio de la superficie. */
+const buildStoreUrlFromSlug = (slug: string): string | undefined => {
+  if (!slug) return undefined;
+  const { protocol, port } = window.location;
+  const domain = isMockingEnabled ? env.VITE_LOCAL_DOMAIN : env.VITE_PUBLIC_DOMAIN;
+  return `${protocol}//${slug}.${domain}${port ? `:${port}` : ''}`;
 };
 
-/**
- * Copia las hojas de estilo de la aplicación al iframe. Así la vista previa usa los componentes
- * reales, pero las media queries se evalúan contra el ancho del dispositivo elegido, no del panel.
- */
-const copyStylesTo = (doc: Document): void => {
-  doc.head.querySelectorAll(`[${STYLE_MARK}]`).forEach((node) => node.remove());
-
-  const base = doc.createElement('base');
-  base.href = document.baseURI;
-  base.setAttribute(STYLE_MARK, '');
-  doc.head.prepend(base);
-
-  document.head.querySelectorAll(STYLE_SELECTOR).forEach((node) => {
-    const clone = node.cloneNode(true);
-    if (!(clone instanceof Element)) return;
-    clone.setAttribute(STYLE_MARK, '');
-    doc.head.appendChild(clone);
-  });
-
-  doc.body.className = FORCED_LIGHT_CLASS;
-  doc.documentElement.lang = document.documentElement.lang || FALLBACK_LANG;
-};
-
-const setPreviewScrollbarsHidden = (doc: Document, hidden: boolean): void => {
-  const existingStyle = doc.head.querySelector(`[${SCROLLBAR_STYLE_MARK}]`);
-  if (!hidden) {
-    existingStyle?.remove();
-    return;
-  }
-  if (existingStyle) return;
-
-  const style = doc.createElement('style');
-  style.setAttribute(SCROLLBAR_STYLE_MARK, '');
-  style.textContent = `
-    html {
-      width: 100% !important;
-      height: 100% !important;
-      overflow: hidden !important;
-    }
-    body {
-      width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-      overscroll-behavior: contain;
-    }
-    * {
-      -ms-overflow-style: none !important;
-      scrollbar-width: none !important;
-    }
-    *::-webkit-scrollbar {
-      display: none !important;
-      width: 0 !important;
-      height: 0 !important;
-    }
-  `;
-  doc.head.appendChild(style);
-};
-
-const scrollPreview = (doc: Document | null, deltaY: number): void => {
-  if (!doc) return;
-  const scrollTarget = doc.head.querySelector(`[${SCROLLBAR_STYLE_MARK}]`)
-    ? doc.body
-    : doc.scrollingElement ?? doc.documentElement;
-  const maxScroll = Math.max(0, scrollTarget.scrollHeight - scrollTarget.clientHeight);
-  const nextScroll = Math.max(0, Math.min(maxScroll, scrollTarget.scrollTop + deltaY));
-  scrollTarget.scrollTop = nextScroll;
-  if (scrollTarget.scrollTop !== nextScroll) {
-    doc.defaultView?.scrollBy(0, deltaY);
-  }
-};
-
-/** El tema se aplica dentro del iframe cuando el portal ya tiene un elemento real. */
-const PreviewCanvas: React.FC<{ appearance: StoreAppearance; children: React.ReactNode }> = ({ appearance, children }) => {
-  const canvasRef = useRef<HTMLDivElement>(null);
-  useStoreAppearance(canvasRef, appearance);
-  const { t } = useTranslation();
-  return (
-    <div ref={canvasRef} className="force-light-theme min-h-full bg-[var(--color-surface)] text-[var(--color-text)]">
-      <StoreAnnouncementBar text={appearance.content.announcement} label={t('storefront.announcement.label')} />
-      <div className="p-4 md:p-6">{children}</div>
-    </div>
-  );
-};
+/** Datos que la tienda de la vista previa recibe del editor, sin guardar nada en el servidor. */
+const toPreviewConfig = (settings: StoreSettings, appearance: StoreAppearance): StorePreviewConfig => ({
+  appearance,
+  businessName: settings.legalData.companyName,
+  currency: COP,
+  policies: settings.policies,
+  policiesVersion: settings.policiesVersion,
+  policiesUpdatedAt: settings.policiesUpdatedAt,
+  legalData: settings.legalData,
+  pqrChannelUrl: settings.pqrChannelUrl,
+  termsUrl: settings.termsUrl,
+  privacyUrl: settings.privacyUrl,
+  assistant: { enabled: settings.assistantEnabled },
+});
 
 interface AppearancePreviewProps {
   form: SettingsForm;
-  /** Datos del negocio que la vista previa usa tal como los entregó el servidor. */
-  businessName: string;
-  contact: { phone: string; email: string; address: string };
-  shipping: string;
+  /** Datos del negocio que la tienda de la vista previa usa tal como los entregó el servidor. */
+  settings: StoreSettings;
+  /** Archivos elegidos y aún no subidos (por URL `blob:`): se leen directamente para no depender de `fetch(blob:)`. */
+  localFiles?: LocalPreviewFiles;
   /** Estado del dispositivo controlado por la barra superior del editor. */
   device?: AppearancePreviewDevice;
   onDeviceChange?: (device: AppearancePreviewDevice) => void;
-  orientation?: AppearancePreviewOrientation;
-  onOrientationChange?: (orientation: AppearancePreviewOrientation) => void;
+  orientations?: AppearancePreviewOrientations;
+  onOrientationChange?: (device: AppearanceRotatableDevice, orientation: AppearancePreviewOrientation) => void;
   /** Muestra el selector dentro de la vista previa (hoja móvil del editor). */
   showDeviceControl?: boolean;
 }
 
 /**
- * Vista previa en vivo del inicio con los componentes reales de la tienda y datos de ejemplo.
- * El iframe permite comprobar escritorio, tablet y móvil; no navega ni se anuncia a lectores de pantalla.
+ * Vista previa en vivo de la tienda dentro de un iframe.
+ *
+ * El iframe carga siempre la tienda real (`settings.publicUrl`, o se reconstruye con el slug) con
+ * `preview=appearance`; la tienda monta sus mismas páginas y componentes, usa un catálogo de ejemplo y recibe la
+ * apariencia sin guardar por `postMessage`. Las imágenes locales se convierten antes de enviarse a `data:` porque un
+ * `blob:` del panel no se puede cargar desde otro origen. Al ser un documento propio, `matchMedia`, `innerWidth`,
+ * `document.title`, las media queries y el scroll se comportan como en un navegador real; el editor solo cambia el
+ * ancho y el alto del iframe y lo escala para que quepa en la columna.
  */
 export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
   form,
-  businessName,
-  contact,
-  shipping,
+  settings,
+  localFiles,
   device: controlledDevice,
   onDeviceChange,
-  orientation: controlledOrientation,
+  orientations: controlledOrientations,
   onOrientationChange,
   showDeviceControl = false,
 }) => {
   const { t } = useTranslation();
   const { appearance } = useAppearanceValue(form);
+  const [resolvedAppearance, setResolvedAppearance] = useState<StoreAppearance>(appearance);
+  const imageCacheRef = useRef(new Map<string, string>());
+
+  // Un `blob:` del panel no se puede cargar en el origen de la tienda: se transforma a `data:` antes de enviarlo.
+  useEffect(() => {
+    let cancelled = false;
+    void resolvePreviewAppearanceImages(appearance, imageCacheRef.current, localFiles).then((resolved) => {
+      if (!cancelled) setResolvedAppearance(resolved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [appearance, localFiles]);
+
+  const config = useMemo(() => toPreviewConfig(settings, resolvedAppearance), [resolvedAppearance, settings]);
+  const previewTarget = useMemo(() => {
+    const panelPreview = { url: panelPath.storeAppearancePreview(), origin: window.location.origin };
+    const storeUrl = safeExternalUrl(settings.publicUrl) ?? buildStoreUrlFromSlug(settings.slug);
+    if (!storeUrl) return panelPreview;
+    try {
+      const url = new URL(storeUrl);
+      if (!isStoreHost(url)) return panelPreview;
+      // En el mock, una tienda en borrador solo es visible con el interruptor de desarrollo.
+      if (isMockingEnabled && settings.status !== 'published') {
+        url.searchParams.set(STORE_PREVIEW_MOCK_PARAM, STORE_PREVIEW_MOCK_VISIBLE);
+      }
+      return { url: buildAppearancePreviewUrl(url.toString(), window.location.origin), origin: url.origin };
+    } catch {
+      return panelPreview;
+    }
+  }, [settings.publicUrl, settings.slug, settings.status]);
   const [internalDevice, setInternalDevice] = useState<AppearancePreviewDevice>(DEFAULT_PREVIEW_DEVICE);
   const device = controlledDevice ?? internalDevice;
   const setDevice = onDeviceChange ?? setInternalDevice;
-  const [internalOrientation, setInternalOrientation] = useState<AppearancePreviewOrientation>(DEFAULT_PREVIEW_ORIENTATION);
-  const orientation = controlledOrientation ?? internalOrientation;
-  const setOrientation = onOrientationChange ?? setInternalOrientation;
-  const [frameDoc, setFrameDoc] = useState<Document | null>(null);
+  const [internalOrientations, setInternalOrientations] = useState<AppearancePreviewOrientations>(DEFAULT_PREVIEW_ORIENTATIONS);
+  const orientations = controlledOrientations ?? internalOrientations;
+  const setOrientation =
+    onOrientationChange ??
+    ((target: AppearanceRotatableDevice, next: AppearancePreviewOrientation) =>
+      setInternalOrientations((current) => ({ ...current, [target]: next })));
+  const orientation = device === 'desktop' ? DEFAULT_PREVIEW_ORIENTATION : orientations[device];
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const shieldRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
+  const configRef = useRef(config);
+  const frameReadyRef = useRef<string | null>(null);
 
-  // La tienda se pinta al ancho real del dispositivo y se reduce para caber: así sus puntos de corte responden
-  // como en un dispositivo de verdad, aunque la columna del editor sea más angosta.
-  const dimensions =
-    device === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop, height: 0 } : PREVIEW_DEVICE_DIMENSIONS[device][orientation];
-  const frameInsets = DEVICE_FRAME_INSETS[device][orientation];
-  const frameWidth = dimensions.width + frameInsets.left + frameInsets.right;
-  const frameHeight = dimensions.height + frameInsets.top + frameInsets.bottom;
-  const scale = viewport
-    ? device === 'desktop'
-      ? Math.min(1, viewport.width / frameWidth)
-      : Math.min(1, viewport.width / frameWidth, viewport.height / frameHeight)
-    : 1;
-  const scaleRef = useRef(scale);
   useEffect(() => {
-    scaleRef.current = scale;
-  }, [scale]);
+    configRef.current = config;
+  }, [config]);
+
+  const sendConfig = useCallback(() => {
+    const frameWindow = frameRef.current?.contentWindow;
+    if (!frameWindow) return;
+    frameWindow.postMessage({ type: STORE_PREVIEW_UPDATE, config: configRef.current }, previewTarget.origin);
+  }, [previewTarget.origin]);
+
+  const sendScrollbarMode = useCallback(() => {
+    const frameWindow = frameRef.current?.contentWindow;
+    if (!frameWindow) return;
+    frameWindow.postMessage(
+      { type: STORE_PREVIEW_SCROLLBARS, hidden: device !== 'desktop' },
+      previewTarget.origin,
+    );
+  }, [device, previewTarget.origin]);
+
+  // El documento de la vista previa avisa cuando ya escucha. Así la primera apariencia no se pierde aunque el
+  // `onLoad` del iframe llegue antes de que React monte el manejador del mensaje dentro del documento.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== previewTarget.origin) return;
+      if (event.source !== frameRef.current?.contentWindow) return;
+      const data: unknown = event.data;
+      if (typeof data !== 'object' || data === null) return;
+      if (!('type' in data)) return;
+      if (data.type !== STORE_PREVIEW_READY) return;
+      frameReadyRef.current = previewTarget.url;
+      setReadyUrl(previewTarget.url);
+      sendConfig();
+      sendScrollbarMode();
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [previewTarget.origin, previewTarget.url, sendConfig, sendScrollbarMode]);
+
+  useEffect(() => {
+    if (frameReadyRef.current === previewTarget.url) sendConfig();
+  }, [config, previewTarget.url, sendConfig]);
+
+  useEffect(() => {
+    if (frameReadyRef.current === previewTarget.url) sendScrollbarMode();
+  }, [device, previewTarget.url, sendScrollbarMode]);
 
   useEffect(() => {
     const element = viewportRef.current;
@@ -228,67 +207,19 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const doc = frameRef.current?.contentDocument;
-    if (!doc) return;
-    copyStylesTo(doc);
-    setFrameDoc(doc);
-  }, []);
+  // La tienda se pinta al ancho real del dispositivo y se reduce para caber: así sus puntos de corte responden
+  // como en un dispositivo de verdad, aunque la columna del editor sea más angosta.
+  const dimensions =
+    device === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop, height: 0 } : PREVIEW_DEVICE_DIMENSIONS[device][orientation];
+  const previewWidth = dimensions.width;
+  const previewHeight = dimensions.height;
+  const scale = viewport
+    ? device === 'desktop'
+      ? Math.min(1, viewport.width / previewWidth)
+      : Math.min(1, viewport.width / previewWidth, viewport.height / previewHeight)
+    : 1;
+  const isFrameReady = readyUrl === previewTarget.url;
 
-  useEffect(() => {
-    if (frameDoc) setPreviewScrollbarsHidden(frameDoc, device !== 'desktop');
-  }, [device, frameDoc]);
-
-  // La vista previa no es interactiva: una capa transparente recibe rueda y tacto y los convierte
-  // en desplazamiento dentro del iframe, así no se navega ni se agrega al carrito por accidente.
-  useEffect(() => {
-    const shield = shieldRef.current;
-    const viewportElement = viewportRef.current;
-    if (!shield || !viewportElement) return undefined;
-    let lastTouchY: number | null = null;
-
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      scrollPreview(frameRef.current?.contentDocument ?? null, event.deltaY / scaleRef.current);
-    };
-    const onTouchStart = (event: TouchEvent) => {
-      lastTouchY = event.touches[0]?.clientY ?? null;
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      const y = event.touches[0]?.clientY;
-      if (lastTouchY === null || y === undefined) return;
-      event.preventDefault();
-      scrollPreview(frameRef.current?.contentDocument ?? null, (lastTouchY - y) / scaleRef.current);
-      lastTouchY = y;
-    };
-
-    viewportElement.addEventListener('wheel', onWheel, { passive: false });
-    shield.addEventListener('touchstart', onTouchStart, { passive: true });
-    shield.addEventListener('touchmove', onTouchMove, { passive: false });
-    return () => {
-      viewportElement.removeEventListener('wheel', onWheel);
-      shield.removeEventListener('touchstart', onTouchStart);
-      shield.removeEventListener('touchmove', onTouchMove);
-    };
-  }, []);
-
-  const handleFrameLoad = () => {
-    const doc = frameRef.current?.contentDocument;
-    if (!doc) return;
-    copyStylesTo(doc);
-    setPreviewScrollbarsHidden(doc, device !== 'desktop');
-    setFrameDoc(doc);
-  };
-
-  const products = Array.from({ length: SAMPLE_COUNT }, (_, index) =>
-    sampleProduct(index + 1, t('storeSettings.appearance.sampleProduct', { number: index + 1 })),
-  );
-  const categories = Array.from({ length: SAMPLE_CATEGORY_COUNT }, (_, index) => ({
-    id: `preview-cat-${index + 1}`,
-    name: t('storeSettings.appearance.sampleCategory', { number: index + 1 }),
-    slug: `preview-cat-${index + 1}`,
-    count: SAMPLE_COUNT,
-  }));
   return (
     <section aria-label={t('storeSettings.appearance.previewTitle')} className="flex h-full min-h-0 flex-col gap-2">
       {showDeviceControl && (
@@ -296,11 +227,41 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
           <AppearanceDeviceControl
             device={device}
             onChange={setDevice}
-            orientation={orientation}
+            orientations={orientations}
             onOrientationChange={setOrientation}
           />
         </div>
       )}
+
+      <div className="flex items-center justify-center">
+        {device === 'desktop' ? (
+          <span
+            data-preview-device-size=""
+            className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 font-mono text-xs tabular-nums text-[var(--color-text-muted)]"
+          >
+            {t('storeSettings.appearance.previewDeviceWidth', { width: dimensions.width })}
+          </span>
+        ) : (
+          <button
+            type="button"
+            data-preview-device-size=""
+            aria-label={t(
+              orientation === 'portrait'
+                ? 'storeSettings.appearance.rotateToLandscape'
+                : 'storeSettings.appearance.rotateToPortrait',
+            )}
+            aria-live="polite"
+            aria-atomic="true"
+            className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 font-mono text-xs tabular-nums text-[var(--color-text-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--state-focus-ring-color)]"
+            onClick={() => setOrientation(device, orientation === 'portrait' ? 'landscape' : 'portrait')}
+          >
+            {t('storeSettings.appearance.previewDeviceDimensions', {
+              width: dimensions.width,
+              height: dimensions.height,
+            })}
+          </button>
+        )}
+      </div>
 
       <div ref={viewportRef} className="relative min-h-[18rem] min-w-0 flex-1 overflow-hidden">
         <div
@@ -308,55 +269,25 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
           {...(viewport
             ? {
                 style: {
-                  width: frameWidth * scale,
-                  height: device === 'desktop' ? viewport.height : frameHeight * scale,
-                  left: (viewport.width - frameWidth * scale) / 2,
-                  top: device === 'desktop' ? 0 : (viewport.height - frameHeight * scale) / 2,
+                  width: previewWidth * scale,
+                  height: device === 'desktop' ? viewport.height : previewHeight * scale,
+                  left: (viewport.width - previewWidth * scale) / 2,
+                  top: device === 'desktop' ? 0 : (viewport.height - previewHeight * scale) / 2,
                 },
               }
             : {})}
         >
-          {viewport && device !== 'desktop' && (
-            <div
-              data-preview-device-frame={device}
-              aria-hidden="true"
-              className={`absolute left-0 top-0 origin-top-left box-border overflow-hidden border-[10px] border-[var(--color-text)] bg-[var(--color-text)] shadow-xl ${
-                device === 'tablet' ? 'rounded-[2rem]' : 'rounded-[2.5rem]'
-              }`}
-              style={{ width: frameWidth, height: frameHeight, transform: `scale(${scale})` }}
-            >
-              {device === 'mobile' && (
-                <>
-                  <span
-                    className={`absolute z-10 rounded-full bg-[var(--color-surface)] ${
-                      orientation === 'portrait'
-                        ? 'left-1/2 top-[7px] h-2.5 w-20 -translate-x-1/2'
-                        : 'left-[7px] top-1/2 h-20 w-2.5 -translate-y-1/2'
-                    }`}
-                  />
-                  <span
-                    className={`absolute z-10 rounded-full bg-[var(--color-text-muted)] ${
-                      orientation === 'portrait'
-                        ? 'bottom-[7px] left-1/2 h-1 w-10 -translate-x-1/2'
-                        : 'right-[7px] top-1/2 h-10 w-1 -translate-y-1/2'
-                    }`}
-                  />
-                </>
-              )}
-            </div>
-          )}
           <iframe
             ref={frameRef}
             title={t('storeSettings.appearance.previewTitle')}
             aria-hidden="true"
             tabIndex={-1}
-            srcDoc={PREVIEW_DOC}
-            onLoad={handleFrameLoad}
-            className={`pointer-events-none bg-[var(--color-surface)] ${
+            src={previewTarget.url}
+            className={`absolute left-0 top-0 origin-top-left bg-[var(--color-surface)] ${
               viewport
                 ? device === 'desktop'
-                  ? 'absolute left-0 top-0 origin-top-left rounded-2xl border border-[var(--color-border)]'
-                  : `absolute origin-top-left ${device === 'tablet' ? 'rounded-[1.4rem]' : 'rounded-[1.8rem]'}`
+                  ? 'rounded-2xl border border-[var(--color-border)]'
+                  : 'rounded-lg border border-[var(--color-border)]'
                 : 'h-full min-h-[18rem] w-full rounded-2xl border border-[var(--color-border)]'
             }`}
             {...(viewport
@@ -367,39 +298,19 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
                       : {
                           width: dimensions.width,
                           height: dimensions.height,
-                          left: frameInsets.left,
-                          top: frameInsets.top,
+                          transform: `scale(${scale})`,
                         },
                 }
               : {})}
           />
-          <div
-            ref={shieldRef}
-            data-preview-scroll-shield=""
-            aria-hidden="true"
-            className={`absolute inset-0 touch-none ${device === 'mobile' ? 'rounded-[2.5rem]' : device === 'tablet' ? 'rounded-[2rem]' : 'rounded-2xl'}`}
-          />
-        </div>
-        {frameDoc &&
-          createPortal(
-            <PreviewCanvas appearance={appearance}>
-              <StoreHomeLayout
-                appearance={appearance}
-                businessName={businessName}
-                categories={categories}
-                contact={contact}
-                renderFeatured={(gridClassName) => <ProductGrid products={products} gridClassName={gridClassName} />}
-                policies={
-                  shipping.trim() === '' ? null : (
-                    <PolicyHighlight icon={<Icon name="Package" size={24} />} title={t('storefront.home.shippingTitle')} text={shipping} />
-                  )
-                }
-                onExplore={() => undefined}
-                onCategory={() => undefined}
-              />
-            </PreviewCanvas>,
-            frameDoc.body,
+          {!isFrameReady && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 animate-pulse rounded-2xl bg-[var(--color-surface-subtle)]"
+              data-preview-loading=""
+            />
           )}
+        </div>
       </div>
     </section>
   );

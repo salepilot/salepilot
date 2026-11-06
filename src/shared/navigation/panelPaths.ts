@@ -49,6 +49,8 @@ export const PANEL_ROUTE = {
   storeSettings: 'store-settings',
   /** Editor visual de la apariencia: pantalla propia, sin el marco de navegación del panel. */
   storeAppearance: 'store-settings/apariencia',
+  /** Documento real de la tienda que se carga dentro del iframe de la vista previa. */
+  storeAppearancePreview: 'store-settings/apariencia/preview',
   team: 'team',
   teamInvite: 'team/invite',
   billing: 'billing',
@@ -98,6 +100,7 @@ export const panelPath = {
   channelsConnect: (): string => fillPath(PANEL_ROUTE.channelsConnect),
   storeSettings: (): string => fillPath(PANEL_ROUTE.storeSettings),
   storeAppearance: (): string => fillPath(PANEL_ROUTE.storeAppearance),
+  storeAppearancePreview: (): string => fillPath(PANEL_ROUTE.storeAppearancePreview),
   team: (): string => fillPath(PANEL_ROUTE.team),
   teamInvite: (): string => fillPath(PANEL_ROUTE.teamInvite),
   billing: (): string => fillPath(PANEL_ROUTE.billing),

@@ -87,14 +87,9 @@ export const LegalPoliciesPage: React.FC = () => {
             return (
               <li key={key}>
                 <Card className="flex h-full flex-col gap-3 p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-                      <Icon name={POLICY_ICONS[key]} size={20} />
-                    </span>
-                    <span className="rounded-full border border-[var(--color-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-                      {t('storefront.legalHub.document')}
-                    </span>
-                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]">
+                    <Icon name={POLICY_ICONS[key]} size={20} />
+                  </span>
                   <h2 className="text-base font-bold text-[var(--color-text)]">{t(POLICY_TITLE_KEYS[key])}</h2>
                   <p className="flex-1 text-sm leading-relaxed text-[var(--color-text-muted)]">
                     {t(POLICY_DESCRIPTION_KEYS[key])}
@@ -123,7 +118,7 @@ export const LegalPoliciesPage: React.FC = () => {
         {t('storefront.legal.sicBefore')}{' '}
         <TextLink href={CONSUMER_AUTHORITY_URL} external underline="always">
           {t('storefront.legal.sicLink')}
-        </TextLink>
+        </TextLink>{' '}
         {t('storefront.legal.sicAfter')}
       </div>
 

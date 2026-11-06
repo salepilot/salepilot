@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
@@ -125,9 +125,10 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(device.getByRole('radio', { name: /^tablet · 768 px$/i })).not.toBeChecked();
     expect(device.getByRole('radio', { name: /^móvil · 375 px$/i })).not.toBeChecked();
 
-    await waitFor(() => {
-      expect(preview?.contentDocument?.querySelector('[data-store-template="essential"]')).not.toBeNull();
-    });
+    // La tienda real vive en su propio host y documento, no en un portal dentro del panel.
+    expect(preview?.getAttribute('src')).toContain('la-jugueteria.localhost');
+    expect(preview?.getAttribute('src')).toContain('preview=appearance');
+    expect(preview?.getAttribute('srcdoc')).toBeNull();
   });
 
   it('solo hay una fila de Diseño abierta a la vez', async () => {
@@ -165,7 +166,7 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     fireEvent.click(publish());
     expect(await screen.findByText(/apariencia publicada\. tu tienda ya la usa/i, undefined, SLOW)).toBeInTheDocument();
     expect(db.storeSettings.publishedAppearance.templateId).toBe('services');
-    expect(screen.getByText(/^cambios publicados$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^apariencia publicada$/i)).toBeInTheDocument();
   });
 
   it('guardar solo envía la apariencia: un dato legal faltante o inválido no bloquea el diseño (PATCH parcial)', async () => {
@@ -391,5 +392,59 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(publish()).toBeDisabled();
     expect(save()).toBeDisabled();
     expect(screen.getByText(/puede ver el editor, pero no modificarlo/i)).toBeInTheDocument();
+  });
+  describe('aviso de portada sin imagen', () => {
+    const HERO = { url: 'https://placehold.co/1600x900', alt: 'Fachada', width: 1600, height: 900, focalX: 0.5, focalY: 0.5 };
+    const IMAGE_NOTICE = /mientras tanto se verá el banner con tu color/i;
+    const SPLIT_NOTICE = /la portada dividida se verá solo con texto/i;
+    const setAppearance = (patch: Partial<typeof db.storeSettings.appearance>) => {
+      db.storeSettings = { ...db.storeSettings, appearance: { ...db.storeSettings.appearance, ...patch } };
+    };
+    const openHero = async () => {
+      renderPage();
+      await goToContent();
+      await openSection(/editar el contenido de portada/i);
+      await screen.findByRole('radiogroup', { name: /estilo de la portada/i });
+    };
+
+    it('aparece al elegir «Con imagen» sin imagen y desaparece con otro estilo', async () => {
+      setAppearance({ templateId: 'essential', heroVariant: 'compact', hero: null });
+      await openHero();
+      expect(screen.queryByText(IMAGE_NOTICE)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('radio', { name: /^con imagen$/i }));
+      // Se anuncia a lectores de pantalla como estado, sin quitar el foco.
+      expect(screen.getByText(IMAGE_NOTICE).closest('[role="status"]')).not.toBeNull();
+
+      fireEvent.click(screen.getByRole('radio', { name: /^banner$/i }));
+      expect(screen.queryByText(IMAGE_NOTICE)).not.toBeInTheDocument();
+    });
+
+    it('con «Dividida» avisa que la portada será solo texto', async () => {
+      setAppearance({ templateId: 'essential', heroVariant: 'compact', hero: null });
+      await openHero();
+      fireEvent.click(screen.getByRole('radio', { name: /^dividida$/i }));
+      expect(screen.getByText(SPLIT_NOTICE)).toBeInTheDocument();
+      expect(screen.queryByText(IMAGE_NOTICE)).not.toBeInTheDocument();
+    });
+
+    it('«Según la plantilla» avisa solo cuando la plantilla pide imagen', async () => {
+      setAppearance({ templateId: 'showcase', heroVariant: 'template', hero: null });
+      await openHero();
+      expect(screen.getByText(IMAGE_NOTICE)).toBeInTheDocument();
+      cleanup();
+
+      setAppearance({ templateId: 'essential', heroVariant: 'template', hero: null });
+      await openHero();
+      expect(screen.queryByText(IMAGE_NOTICE)).not.toBeInTheDocument();
+      expect(screen.queryByText(SPLIT_NOTICE)).not.toBeInTheDocument();
+    });
+
+    it('no aparece cuando ya hay imagen de portada', async () => {
+      setAppearance({ templateId: 'essential', heroVariant: 'image', hero: HERO });
+      await openHero();
+      expect(screen.queryByText(IMAGE_NOTICE)).not.toBeInTheDocument();
+      expect(screen.queryByText(SPLIT_NOTICE)).not.toBeInTheDocument();
+    });
   });
 });

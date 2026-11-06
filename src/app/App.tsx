@@ -89,6 +89,9 @@ const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m
 const AppearanceEditorPage = lazy(() =>
   import('@/features/store-settings').then((m) => ({ default: m.AppearanceEditorPage })),
 );
+const AppearancePreviewPage = lazy(() =>
+  import('./pages').then((m) => ({ default: m.AppearancePreviewPage })),
+);
 
 const FALLBACK_HOST = 'localhost';
 
@@ -176,6 +179,20 @@ export const panelRoutes = createRoutesFromElements(
           <SubscriptionGate>
             <ProtectedPage allowedRoles={STORE_VIEW_ROLES}>
               <AppearanceEditorPage />
+            </ProtectedPage>
+          </SubscriptionGate>
+        </RequireAuth>
+      }
+    />
+
+    {/* Documento real de la tienda dentro del iframe del editor: comparte el mismo origen y la misma sesión. */}
+    <Route
+      path={PANEL_PATHS.storeAppearancePreview}
+      element={
+        <RequireAuth>
+          <SubscriptionGate>
+            <ProtectedPage allowedRoles={STORE_VIEW_ROLES}>
+              <AppearancePreviewPage />
             </ProtectedPage>
           </SubscriptionGate>
         </RequireAuth>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -272,16 +272,17 @@ describe('Editor: preguntas frecuentes', () => {
     expect(screen.getByRole('button', { name: /agregar pregunta/i })).toBeInTheDocument();
   });
 
-  it('la vista previa muestra la sección con las preguntas escritas', async () => {
+  it('la vista previa se carga en su propio documento con la ruta real de la tienda', async () => {
     const { container } = renderEditor();
     await openFaq();
     fireEvent.click(await screen.findByRole('button', { name: /agregar pregunta/i }));
     fireEvent.change(screen.getByLabelText(/^pregunta 1$/i), { target: { value: '¿Hacen envíos?' } });
     fireEvent.change(screen.getByLabelText(/^respuesta 1$/i), { target: { value: 'A todo el país.' } });
 
-    await waitFor(() => {
-      const doc = container.querySelector('iframe')?.contentDocument;
-      expect(within(doc?.body ?? document.body).getByText('¿Hacen envíos?')).toBeInTheDocument();
-    }, SLOW);
+    const preview = container.querySelector('iframe');
+    expect(preview).not.toBeNull();
+    expect(preview?.getAttribute('src')).toContain('la-jugueteria.localhost');
+    expect(preview?.getAttribute('src')).toContain('preview=appearance');
+    expect(preview?.getAttribute('srcdoc')).toBeNull();
   }, 30000);
 });

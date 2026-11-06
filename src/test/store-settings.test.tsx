@@ -105,6 +105,22 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(db.storeSettings.assistantEnabled).toBe(!wasEnabled);
   });
 
+  it('saves the assistant name and welcome message from the purchase experience tab', async () => {
+    renderPage('/?tab=legal');
+    expect(await screen.findByLabelText(/razón social/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /compra y experiencia/i }));
+
+    const name = await screen.findByLabelText(/nombre del asesor/i);
+    const welcome = screen.getByLabelText(/mensaje de bienvenida/i);
+    fireEvent.change(name, { target: { value: 'Laura' } });
+    fireEvent.change(welcome, { target: { value: 'Hola, soy Laura. Te ayudo a elegir.' } });
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument();
+    expect(db.storeSettings.assistantDisplayName).toBe('Laura');
+    expect(db.storeSettings.assistantWelcomeMessage).toBe('Hola, soy Laura. Te ayudo a elegir.');
+  });
+
 it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    expect(await screen.findByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(screen.queryByRole('link', { name: /datos legales completos/i })).toBeNull();    expect(screen.queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/enlace externo de términos/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
 
   it('saves the legal review date, unlocks publishing and publishes after confirming', async () => {

@@ -17,20 +17,28 @@ import { STORE_TEMPLATE_IDS } from './templates.constants';
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 /** Solo http(s): una URL de imagen externa nunca puede ser `javascript:` ni `data:`. */
 const imageUrl = z.string().regex(/^https?:\/\//i);
+/** Vista previa del editor: además admite `blob:` y `data:`, la URL temporal de una imagen que aún no se sube. */
+const previewImageUrl = z.string().regex(/^(https?:\/\/|blob:|data:image\/)/i);
+const imageAlt = z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH);
+/** La vista previa no bloquea por un alt vacío: la imagen se prueba antes de completar el texto alternativo. */
+const previewImageAlt = z.string().trim().max(IMAGE_ALT_MAX_LENGTH);
 const focal = z.number().min(0).max(1);
 
-const imageSchema = z.object({
-  url: imageUrl,
-  alt: z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  focalX: focal,
-  focalY: focal,
-});
+const createImageSchema = (urlSchema: z.ZodString, altSchema: z.ZodString) =>
+  z.object({
+    url: urlSchema,
+    alt: altSchema,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    focalX: focal,
+    focalY: focal,
+  });
 
 const sectionKeySchema = z.enum(STORE_SECTION_KEYS);
 
-export const storeAppearanceSchema = z.object({
+const createAppearanceSchema = (urlSchema: z.ZodString, altSchema: z.ZodString) => {
+  const imageSchema = createImageSchema(urlSchema, altSchema);
+  return z.object({
   templateId: z.enum(STORE_TEMPLATE_IDS),
   colors: z.object({ primary: hexColor, accent: hexColor.nullable() }),
   fontPairId: z.enum(STORE_FONT_PAIR_IDS),
@@ -76,21 +84,29 @@ export const storeAppearanceSchema = z.object({
   heroVariant: z.enum(STORE_HERO_VARIANTS).default('template'),
   listing: z.object({ defaultSort: z.enum(STORE_LISTING_SORTS) }).default({ defaultSort: 'popular' }),
   partners: z
-    .array(z.object({ name: z.string().trim().min(1).max(CONTENT_LIMITS.partnerName), url: imageUrl, width: z.number().int().positive(), height: z.number().int().positive() }))
+    .array(z.object({ name: z.string().trim().min(1).max(CONTENT_LIMITS.partnerName), url: urlSchema, width: z.number().int().positive(), height: z.number().int().positive() }))
     .max(CONTENT_LIMITS.partnerItems)
     .default([]),
   logo: imageSchema.nullable(),
   hero: imageSchema.nullable(),
   story: imageSchema.nullable(),
-});
+  });
+};
+
+export const storeAppearanceSchema = createAppearanceSchema(imageUrl, imageAlt);
+/**
+ * Igual que `storeAppearanceSchema`, pero admite imágenes locales (`blob:`/`data:`) y un texto alternativo
+ * todavía vacío: la persona está probando la imagen antes de completar el formulario.
+ */
+export const previewAppearanceSchema = createAppearanceSchema(previewImageUrl, previewImageAlt);
 
 /**
  * Convierte lo que llega de la API en una apariencia segura para pintar. Sin bloque, con forma inválida o con
  * colores que no cumplen AA, la tienda no se rompe: cae a los valores por defecto (el servidor ya valida; esto
  * solo evita una tienda ilegible si llegara algo inesperado).
  */
-export const resolveAppearance = (raw: unknown): StoreAppearance => {
-  const parsed = storeAppearanceSchema.safeParse(raw);
+export const resolveAppearance = (raw: unknown, options: { allowLocalImages?: boolean } = {}): StoreAppearance => {
+  const parsed = (options.allowLocalImages ? previewAppearanceSchema : storeAppearanceSchema).safeParse(raw);
   if (!parsed.success) return DEFAULT_APPEARANCE;
   const data = completeSections(parsed.data);
   const { colors } = data;
