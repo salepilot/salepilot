@@ -37,8 +37,8 @@ export const AccessMethods = () => {
   }, [location.state, showSuccess, t]);
 
   return (
-    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-5`}>
-      <div className="space-y-1">
+    <div className={`${PAGE_WIDTH_CLASSES.form} space-y-stack-lg`}>
+      <div className="space-y-stack-sm">
         <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">
           {t('auth.methods.title')}
         </h1>

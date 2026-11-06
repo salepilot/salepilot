@@ -129,8 +129,8 @@ export const Register = () => {
   const stepText = SIGNUP_STEP_TEXT[state.step];
 
   return (
-    <Card className="w-full p-6 sm:p-8 space-y-5">
-        <div className="text-center space-y-2">
+    <Card className="w-full p-surface space-y-stack-md">
+        <div className="text-center space-y-stack-sm">
           <p className="text-xs text-[var(--color-text-muted)]">
             {t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
           </p>

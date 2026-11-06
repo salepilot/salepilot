@@ -84,8 +84,8 @@ export const ForgotPassword = () => {
   const stepText = RECOVER_STEP_TEXT[state.step];
 
   return (
-    <Card className="w-full p-6 sm:p-8 space-y-5 shadow-xl">
-        <div className="text-center space-y-1">
+    <Card className="w-full p-surface space-y-stack-md shadow-xl">
+        <div className="text-center space-y-stack-sm">
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
           <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>
         </div>
