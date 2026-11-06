@@ -18,6 +18,7 @@ const APPEARANCE_ERROR_PATHS: Path<AppearanceFormValues>[] = [
   'appearance.colors.accent',
   'appearance.sections',
   'appearance.content.steps',
+  'appearance.content.faq',
   'appearance.logo.alt',
   'appearance.hero.alt',
   'appearance.story.alt',

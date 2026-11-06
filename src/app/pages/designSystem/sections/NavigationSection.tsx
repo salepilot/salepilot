@@ -22,9 +22,10 @@ import { DS_LAYERS } from '../../designSystemShowcase.constants';
 import { DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
-/** Dónde estoy y cómo me muevo: encabezados, barra de listado, paginación y pestañas. */
 /** Ids de las dos filas de muestra del acordeón (no son texto de la interfaz). */
 const DS_SAMPLE_ACCORDION_IDS = { first: 'first', second: 'second' } as const;
+
+/** Dónde estoy y cómo me muevo: encabezados, barra de listado, paginación y pestañas. */
 
 export const NavigationSection: React.FC = () => {
   const { t } = useTranslation();
