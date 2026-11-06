@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/navigation';
-import { useStoreConfig, useCategories, useCart } from '@/shared/commerce';
+import { useStoreConfig, useCategories, useCart, usePreviewMode } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph, policyPath } from '@/shared/commerce/policies';
@@ -8,7 +8,8 @@ import { useTranslation } from '@/shared/i18n';
 import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
-import { matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
+import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
+import { Link, matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { StoreCheckoutHeader } from './StoreCheckoutHeader';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useStoreAppearance } from '@/shared/storefront-theme';
@@ -28,6 +29,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
+  const isPreview = usePreviewMode();
   const location = useLocation();
   const isCheckout = Boolean(matchPath(`/${STORE_ROUTE.checkout}`, location.pathname));
   useHistoryScrollRestoration();
@@ -104,6 +106,21 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         
         {/* Footer */}
         <StoreFooter />
+
+        {/* Cookies (T6): no en la vista previa del editor, que ni navega ni mide. */}
+        {!isPreview && (
+          <CookieConsentManager
+            {...(config?.policies?.privacy?.trim()
+              ? {
+                  policyLink: (
+                    <Link to={policyPath('privacy')} className="font-medium text-[var(--color-primary)] underline underline-offset-2">
+                      {t('storefront.footer.privacy')}
+                    </Link>
+                  ),
+                }
+              : {})}
+          />
+        )}
     </div>
   );
 };

@@ -147,7 +147,8 @@ Estructura tus auditorías de la siguiente manera:
 - Estilos: sin <style> ni atributos style en HTML; se permite asignar estilos por CSSOM (prop style de
   React, element.style.setProperty) solo para valores calculados (virtualización, variables de tema).
 - Almacenamiento del navegador: solo ids opacos (cartId, checkoutId y su clave de idempotencia,
-  conversationId) con caducidad, y el modo de tema (`app_theme_mode`); nunca datos personales, borradores de mensajes, tokens,
+  conversationId) con caducidad, el modo de tema (`app_theme_mode`) y la decisión de cookies (`salepilot.consent.v1`:
+  versión, fecha y categorías, 12 meses, patrón T6); nunca datos personales, borradores de mensajes, tokens,
   entitlements ni estado de suscripción. Única excepción: el panel de escenarios del mock (solo
   `npm run dev`, sessionStorage, clave `salepilot.mock.scenarios.v1`) guarda la configuración de escenarios
   (banderas de red, overrides, plan simulado), nunca datos de personas,

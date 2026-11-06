@@ -1,10 +1,12 @@
 import { useTranslation } from '@/shared/i18n';
 import { authPath } from '@/shared/navigation';
+import { useConsent } from '@/shared/consent';
 import { BrandLogo } from '@/shared/ui';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 export const LandingFooter = () => {
   const { t } = useTranslation();
+  const { openPreferences } = useConsent();
 
   const legalLinks = [
     { href: authPath.terms(), label: t('marketing.terms') },
@@ -47,6 +49,13 @@ export const LandingFooter = () => {
                 {link.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={openPreferences}
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              {t('consent.footerLink')}
+            </button>
           </nav>
         </div>
 

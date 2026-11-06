@@ -1,5 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { usePreviewMode } from '@/shared/commerce';
+import { EXTENSIONS_CONSENT_CATEGORY, useConsent } from '@/shared/consent';
 import { usePublicExtensions, type PublicExtension, type StoreExtensionSlot } from '../hooks/usePublicExtensions';
 
 /** Límites de altura de una extensión, en px; el servidor ya los respeta y aquí se vuelven a exigir. */
@@ -44,9 +46,13 @@ const ExtensionFrame: React.FC<{ extension: PublicExtension }> = ({ extension })
  */
 export const ExtensionSlot: React.FC<{ slot: StoreExtensionSlot }> = ({ slot }) => {
   const { t } = useTranslation();
-  const { data } = usePublicExtensions();
+  const isPreview = usePreviewMode();
+  const { isAllowed } = useConsent();
+  // Contenido de terceros: no se pide ni se pinta hasta que la persona lo permita (patrón T6).
+  const hasConsent = isAllowed(EXTENSIONS_CONSENT_CATEGORY);
+  const { data } = usePublicExtensions({ enabled: !isPreview && hasConsent });
   const extensions = (data ?? []).filter((extension) => extension.slot === slot && isSafeExtensionSource(extension.src));
-  if (extensions.length === 0) return null;
+  if (isPreview || !hasConsent || extensions.length === 0) return null;
 
   return (
     <section aria-label={t('storefront.extensions.region')} className="space-y-4">

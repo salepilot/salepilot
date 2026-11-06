@@ -2,29 +2,24 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { storePath } from '@/shared/navigation';
 import { useStoreConfig } from '../../../commerce/hooks';
-import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl, type PolicyKey } from '../../../commerce/policies';
+import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '../../../commerce/policies';
 import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
+import { useConsent } from '@/shared/consent';
 import { FOOTER_LINK_CLASS } from './storeFooter.styles';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
 
-const POLICY_LINKS: { key: PolicyKey; label: TranslationKey }[] = [
-  { key: 'shipping', label: 'storefront.footer.shipping' },
-  { key: 'returns', label: 'storefront.footer.returns' },
-  { key: 'warranty', label: 'storefront.footer.warranty' },
-  { key: 'withdrawal', label: 'storefront.footer.withdrawal' },
-  { key: 'paymentReversal', label: 'storefront.footer.paymentReversal' },
-  { key: 'pqr', label: 'storefront.footer.pqr' },
-];
-
 /**
  * Pie de la tienda. Los datos del vendedor y los enlaces legales salen SOLO de la
- * configuración del negocio: si falta un dato no se muestra uno inventado.
+ * configuración del negocio: si falta un dato no se muestra uno inventado. La columna legal es corta a propósito:
+ * el Centro legal reúne los ocho documentos (envíos, cambios, garantía, retracto, reversión y PQR) y el pie solo
+ * enlaza a él, a los términos, a la privacidad y a la autoridad de consumo.
  */
 export const StoreFooter: React.FC = () => {
   const { t } = useTranslation();
   const { data: config } = useStoreConfig();
+  const { openPreferences } = useConsent();
 
   if (!config) return null;
 
@@ -99,14 +94,13 @@ export const StoreFooter: React.FC = () => {
                 </Link>
               </li>
             ) : privacy && external(privacy, 'storefront.footer.privacy')}
-            {POLICY_LINKS.map(({ key, label }) => (
-              <li key={key}>
-                <Link to={policyPath(key)} className={FOOTER_LINK_CLASS}>
-                  {t(label)}
-                </Link>
-              </li>
-            ))}
             {external(CONSUMER_AUTHORITY_URL, 'storefront.footer.sic')}
+            <li>
+              <button type="button" onClick={openPreferences} className={FOOTER_LINK_CLASS}>
+                <Icon name="Cookie" size="xs" className="mr-1 inline-block" />
+                {t('consent.footerLink')}
+              </button>
+            </li>
           </ul>
         </nav>
       </div>

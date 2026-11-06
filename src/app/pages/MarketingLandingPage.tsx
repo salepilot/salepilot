@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { authPath } from '@/shared/navigation';
+import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
 import { BentoGridFeatures } from './landing/BentoGridFeatures';
 import { FaqSection } from './landing/FaqSection';
 import { FinalCtaBanner } from './landing/FinalCtaBanner';
@@ -39,6 +41,14 @@ export const MarketingLandingPage = () => {
       </main>
 
       <LandingFooter />
+
+      <CookieConsentManager
+        policyLink={
+          <a href={authPath.privacy()} className="font-medium text-[var(--color-primary)] underline underline-offset-2">
+            {t('marketing.privacy')}
+          </a>
+        }
+      />
     </div>
   );
 };

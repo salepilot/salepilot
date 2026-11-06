@@ -8,6 +8,11 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreUnavailableState } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
 import { StoreLogo } from '@/shared/ui/commerce/atoms';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
+import { CookieBanner } from '@/shared/ui/organisms/CookieBanner';
+import { CookiePreferencesDialog } from '@/shared/ui/organisms/CookiePreferencesDialog';
+import { NO_CONSENT } from '@/shared/consent';
+import { Button } from '@/shared/ui/atoms/Button';
+import { Icon } from '@/shared/ui/atoms/Icon';
 import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { useTranslation } from '@/shared/i18n';
 import { DS_COMPONENT_TITLES, DS_LAYERS, DS_SAMPLE } from '../../../designSystemShowcase.constants';
@@ -25,6 +30,7 @@ export const StoreShellGroup: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState(DS_SAMPLE_ACTIVE_CATEGORY);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [lastSearch, setLastSearch] = useState('');
+  const [cookiesOpen, setCookiesOpen] = useState(false);
 
   return (
     <DsGroup id="store-shell" title={t('designSystem.store.shell.title')} description={t('designSystem.store.shell.description')}>
@@ -76,6 +82,37 @@ export const StoreShellGroup: React.FC = () => {
         </DsSample>
       </DsBlock>
 
+      <DsBlock
+        title={t('designSystem.storeSamples.cookiesTitle')}
+        description={t('designSystem.storeSamples.cookiesDescription')}
+        layers={[DS_LAYERS.organism]}
+      >
+        <DsSample title={t('designSystem.storeSamples.cookiesBanner')}>
+          <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+            <CookieBanner
+              placement="inline"
+              onAcceptAll={() => undefined}
+              onRejectAll={() => undefined}
+              onConfigure={() => setCookiesOpen(true)}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.storeSamples.cookiesDialog')}>
+          <Button variant="outline" onClick={() => setCookiesOpen(true)}>
+            <Icon name="Cookie" size="sm" />
+            {t('designSystem.storeSamples.cookiesOpenDialog')}
+          </Button>
+          <CookiePreferencesDialog
+            isOpen={cookiesOpen}
+            choices={NO_CONSENT}
+            onClose={() => setCookiesOpen(false)}
+            onSave={() => setCookiesOpen(false)}
+            onAcceptAll={() => setCookiesOpen(false)}
+            onRejectAll={() => setCookiesOpen(false)}
+          />
+        </DsSample>
+      </DsBlock>
+
       <DsBlock title={t('designSystem.store.shell.identity')} description={t('designSystem.store.shell.identityDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
         <DsSample title={DS_COMPONENT_TITLES.logoOnly} description={t('designSystem.commerce.storeLogoNote')}>
           <StoreLogo businessName={DS_SAMPLE.businessName} fallbackLabel={DS_SAMPLE.fallbackLabel} />
@@ -105,7 +142,11 @@ export const StoreShellGroup: React.FC = () => {
         layers={[DS_LAYERS.organism]}
       >
         <AssistantLauncher isOpen={assistantOpen} onClick={() => setAssistantOpen((open) => !open)} />
-        <AssistantPanel isOpen={assistantOpen} onClose={() => setAssistantOpen(false)}>
+        <AssistantPanel
+          isOpen={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          subtitle={t('designSystem.storeSamples.assistantSubtitle')}
+        >
           <p className="p-4 text-sm text-[var(--color-text-muted)]">{t('designSystem.storeSamples.assistantBody')}</p>
         </AssistantPanel>
       </DsBlock>

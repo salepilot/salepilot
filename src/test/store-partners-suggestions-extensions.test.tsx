@@ -1,3 +1,4 @@
+import { consentStore } from '@/shared/consent';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -21,6 +22,12 @@ import {
   type StoreAppearance,
 } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
+
+// jsdom no decodifica imágenes ni dibuja en canvas: el editor se sustituye por uno que aplica el archivo tal cual.
+vi.mock('@/shared/ui/organisms/imageEditor/ImageEditorDialog', () => ({
+  ImageEditorDialog: ({ isOpen, source, onApply }: { isOpen: boolean; source: File | string | null; onApply: (file: File) => void }) =>
+    isOpen && source instanceof File ? <button type="button" onClick={() => onApply(source)}>Usar imagen</button> : null,
+}));
 
 type Role = 'owner' | 'admin';
 let currentRole: Role = 'owner';
@@ -150,6 +157,7 @@ describe('Marcas y aliados', () => {
       return field;
     });
     fireEvent.change(input, { target: { files: [new File(['x'], 'wompi.webp', { type: 'image/webp' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar imagen' }));
     const name = await screen.findByLabelText(/^nombre del logo 1$/i);
     expect(name).toHaveValue('wompi');
     fireEvent.change(name, { target: { value: 'Wompi' } });
@@ -172,6 +180,7 @@ describe('Marcas y aliados', () => {
     expect(await screen.findByText(/no pudimos subir el logo/i)).toBeInTheDocument();
 
     fireEvent.change(input, { target: { files: [new File(['x'], 'marca.png', { type: 'image/png' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar imagen' }));
     const name = await screen.findByLabelText(/^nombre del logo 1$/i);
     fireEvent.change(name, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: /^guardar$/i }));
@@ -321,6 +330,7 @@ describe('Extensiones', () => {
   beforeEach(() => {
     db.reset();
     currentRole = 'owner';
+    consentStore.save({ preferences: false, analytics: false, marketing: true });
   });
   afterEach(() => cleanup());
 

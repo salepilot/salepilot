@@ -72,6 +72,7 @@ const DS_NON_STORE_SECTION: Record<string, DsSectionId> = {
   TrialStatus: DS_SECTION_IDS.feedback,
   TrialManagerBanner: DS_SECTION_IDS.feedback,
   UnsavedChangesGuard: DS_SECTION_IDS.feedback,
+  ImageEditorDialog: DS_SECTION_IDS.actions,
 };
 
 export const getComponentSection = (name: string): DsSectionId => DS_NON_STORE_SECTION[name] ?? DS_SECTION_IDS.store;
@@ -112,6 +113,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'SearchEmptyState', layer: 'Molécula', usedIn: 'Búsqueda sin resultados', status: 'En uso' },
   { name: 'CategoryCard', layer: 'Molécula', usedIn: 'Inicio (categorías destacadas)', status: 'En uso' },
   { name: 'StoreAnnouncementBar', layer: 'Molécula', usedIn: 'Franja superior de toda la tienda (anuncio del negocio)', status: 'En uso' },
+  { name: 'CookieBanner', layer: 'Organismo', usedIn: 'Pie de la tienda y de la landing (aviso de cookies, T6)', status: 'En uso' },
+  { name: 'CookiePreferencesDialog', layer: 'Organismo', usedIn: 'Aviso de cookies y enlace «Preferencias de cookies» del pie (T6)', status: 'En uso' },
   { name: 'PolicyHighlight', layer: 'Molécula', usedIn: 'Inicio y ficha (políticas)', status: 'En uso' },
   { name: 'ProductSpecifications', layer: 'Molécula', usedIn: 'Ficha (especificaciones)', status: 'En uso' },
   { name: 'AlertBanner', layer: 'Molécula', usedIn: 'Carrito (conflictos de stock y precio)', status: 'En uso' },
@@ -125,6 +128,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'ViewModeToggle', layer: 'Molécula', usedIn: 'Catálogo, pedidos, contactos y conversaciones (tabla o tarjetas y columnas)', status: 'En uso' },
   { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
   { name: 'ColorInput', layer: 'Átomo', usedIn: 'Catálogo del Design System (átomos)', status: 'En uso' },
+  { name: 'ImageEditorDialog', layer: 'Organismo', usedIn: 'Mi tienda → Apariencia (logo, portada, historia y marcas)', status: 'En uso' },
   { name: 'UnsavedChangesGuard', layer: 'Organismo', usedIn: 'Configuración del bot y Mi tienda', status: 'En uso' },
   { name: 'MoneyText', layer: 'Molécula', usedIn: 'Totales de pedido y checkout (exacto) y medidores (compacto)', status: 'En uso' },
   { name: 'TextLink', layer: 'Átomo', usedIn: 'Ayuda, documentos legales y asistente', status: 'En uso' },
@@ -157,7 +161,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'ProductGallery', layer: 'Organismo', usedIn: 'Ficha de producto', status: 'En uso' },
   { name: 'CartLines', layer: 'Organismo', usedIn: 'Carrito', status: 'En uso' },
   { name: 'CartSummary', layer: 'Organismo', usedIn: 'Carrito', status: 'En uso' },
-  { name: 'HeroBanner', layer: 'Organismo', usedIn: 'Inicio de la tienda (variantes banner, compact, image y split)', status: 'En uso' },
+  { name: 'HeroBanner', layer: 'Organismo', usedIn: 'Inicio de la tienda (variantes banner, compact, image y split; con imagen de portada, todas menos split la muestran a ancho completo)', status: 'En uso' },
   { name: 'StoryBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (plantillas Vitrina y Servicios)', status: 'En uso' },
   { name: 'Accordion', layer: 'Organismo', usedIn: 'Preguntas frecuentes de la tienda y de la landing', status: 'En uso' },
   { name: 'PartnersBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Marcas y aliados)', status: 'En uso' },
@@ -309,3 +313,9 @@ export const DS_SAMPLE_COLOR = '#4f46e5';
 
 /** Ids del detalle de las tarjetas de prueba del catálogo: distintos del de la barra lateral, que ya está en la página. */
 export const DS_TRIAL_DETAIL_IDS = { card: 'ds-trial-status-detail', collapsed: 'ds-trial-status-collapsed-detail' } as const;
+
+/** Foto de ejemplo del editor de imagen (SVG en línea, sin red) y su límite de peso. */
+const DS_IMAGE_SAMPLE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#g)"/><circle cx="480" cy="420" r="220" fill="#ffffff" fill-opacity=".85"/><rect x="860" y="300" width="520" height="520" rx="60" fill="#111827" fill-opacity=".6"/></svg>';
+export const DS_IMAGE_SAMPLE_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(DS_IMAGE_SAMPLE_SVG)}`;
+export const DS_IMAGE_SAMPLE_MAX_BYTES = 2 * 1024 * 1024;
