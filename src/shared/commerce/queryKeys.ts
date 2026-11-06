@@ -13,4 +13,6 @@ export const commerceKeys = {
   storeConfig: (tenantKey: string) => [...commerceKeys.storeConfigAll, tenantKey] as const,
   cartAll: ['cart'] as const,
   cart: (cartId: string | null) => ['cart', cartId] as const,
+  /** Prefijo de la disponibilidad pública de reservas (tienda), para invalidarla desde la agenda. */
+  storeBookingAvailabilityAll: ['store-booking-availability'] as const,
 };

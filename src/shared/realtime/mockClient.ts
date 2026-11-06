@@ -48,6 +48,30 @@ export class MockRealtimeClient implements RealtimeClient {
               occurredAt: new Date().toISOString(),
             },
           },
+          {
+            event: 'booking:updated',
+            data: {
+              bookingId: 'bk_seed_1',
+              bookingNumber: 'RES-000001',
+              contactId: 'con_5000',
+              conversationId: null,
+              kind: 'status_changed',
+              status: 'confirmed',
+              startsAt: new Date().toISOString(),
+              occurredAt: new Date().toISOString(),
+            },
+          },
+          {
+            event: 'waitlist:updated',
+            data: {
+              waitlistId: 'wl_801',
+              contactId: 'con_5001',
+              conversationId: null,
+              status: 'offered',
+              startsAt: new Date().toISOString(),
+              occurredAt: new Date().toISOString(),
+            },
+          },
         ];
 
         const randomEvent = events[Math.floor(Math.random() * events.length)]!;

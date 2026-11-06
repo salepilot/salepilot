@@ -1165,9 +1165,9 @@ export interface paths {
         get?: never;
         /**
          * Activar o configurar la reserva de un producto del catálogo
-         * @description Activar la reserva exige que el producto esté activo en el catálogo. Con `paymentMode: online` la tienda debe
-         *     tener un método de pago configurado (422 `payment_not_configured`). Desactivar la reserva no cancela las
-         *     reservas ya aceptadas.
+         * @description Activar la reserva exige que el producto esté activo en el catálogo. Con `paymentMode: online` o `deposit` la
+         *     tienda debe tener un método de pago configurado (422 `payment_not_configured`). Desactivar la reserva no cancela
+         *     las reservas ya aceptadas.
          */
         put: operations["updateBookableService"];
         post?: never;
@@ -1194,7 +1194,9 @@ export interface paths {
         /**
          * Crear una reserva desde el panel (por ejemplo, tras una llamada)
          * @description El servidor valida el horario con las mismas reglas que la tienda, salvo la antelación mínima, que un asesor
-         *     puede saltarse. Una reserva creada por el panel nace `confirmed`. Horario ocupado: 409 `slot_unavailable`.
+         *     puede saltarse. Una reserva creada por el panel nace `confirmed`. Si el servicio cobra en línea o por depósito,
+         *     el cobro queda pendiente en `paymentStatus` y el panel solo lo refleja: no captura datos de tarjeta ni genera un
+         *     enlace de pago. Horario ocupado: 409 `slot_unavailable`.
          */
         post: operations["createBooking"];
         delete?: never;
@@ -2446,7 +2448,7 @@ export interface paths {
          * @description La reserva siempre nace de una acción explícita de la persona (botón «Reservar»); el asistente puede proponer
          *     un horario de la disponibilidad pero nunca crea ni confirma la reserva por su cuenta. El servidor revalida el
          *     horario: ocupado o fuera de la ventana, 409 `slot_unavailable`. El estado inicial lo decide el servidor:
-         *     `pending_payment` (pago en línea, con `paymentUrl` y retención del cupo por `paymentHoldMinutes`),
+         *     `pending_payment` (pago en línea o depósito, con `paymentUrl` y retención del cupo por `paymentHoldMinutes`),
          *     `pending_confirmation` (confirmación manual) o `confirmed`. Con la misma `Idempotency-Key` devuelve la reserva
          *     ya creada (200) en lugar de duplicarla. `acceptedPrivacy` debe ser `true` (habeas data).
          */
@@ -3455,7 +3457,7 @@ export interface components {
             previousPaymentStatus?: "pending" | "authorized" | "paid" | "failed" | "expired" | "pay_on_delivery" | "refunded" | "partially_refunded" | null;
         };
         /**
-         * @description `pending_payment` espera el pago en línea y retiene el cupo `paymentHoldMinutes`; vencido pasa a `expired`.
+         * @description `pending_payment` espera el pago en línea (total o depósito) y retiene el cupo `paymentHoldMinutes`; vencido pasa a `expired`.
          *     `pending_confirmation` espera que el negocio confirme (modo manual). `confirmed` ya tiene el cupo asegurado.
          *     `completed`, `no_show`, `cancelled` y `expired` son finales. Las transiciones las valida el servidor.
          * @example confirmed
@@ -3463,14 +3465,18 @@ export interface components {
          */
         BookingStatus: "pending_payment" | "pending_confirmation" | "confirmed" | "completed" | "no_show" | "cancelled" | "expired";
         /**
-         * @description `none`: el servicio no se cobra por la tienda. `online`: se paga todo al reservar con la pasarela alojada (el
-         *     front nunca captura datos de tarjeta). `deposit`: se paga en línea un porcentaje (`depositPercent`) al reservar
-         *     y el saldo en el lugar. `on_site`: se paga todo en el lugar y la tienda lo dice antes de reservar.
+         * @description `none`: el servicio no se cobra por la tienda; `depositCop` y `balanceCop` son 0. `online`: se paga todo al
+         *     reservar con la pasarela alojada (el front nunca captura datos de tarjeta) y `balanceCop` es 0. `deposit`: se
+         *     paga en línea un porcentaje (`depositPercent`) al reservar y el saldo en el lugar. `on_site`: se paga todo en el
+         *     lugar y la tienda lo dice antes de reservar; `balanceCop` es el total.
          * @example on_site
          * @enum {string}
          */
         BookingPaymentMode: "none" | "online" | "deposit" | "on_site";
         /**
+         * @description `not_required` cuando el servicio no se cobra por la tienda. `pending`/`deposit_pending` mientras el pago en
+         *     línea está pendiente; `paid`/`deposit_paid` cuando la pasarela lo confirma; `pay_on_site` cuando se cobra en el
+         *     lugar. `failed`, `expired` y los estados de devolución los decide el servidor.
          * @example pay_on_site
          * @enum {string}
          */
@@ -3714,12 +3720,12 @@ export interface components {
              */
             rescheduleCount: number;
             /**
-             * @description Parte que se paga en línea al reservar (0 si no es de depósito ni de pago en línea; con pago en línea es el total).
+             * @description Parte que se paga en línea al reservar (0 si no se cobra por la tienda o se paga en el lugar; con pago en línea es el total y con depósito es el porcentaje).
              * @example 0
              */
             depositCop: number;
             /**
-             * @description Parte que se paga en el lugar.
+             * @description Parte que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
              * @example 4500000
              */
             balanceCop: number;
@@ -3917,12 +3923,12 @@ export interface components {
             /** @example Camila Rojas */
             professionalName: string | null;
             /**
-             * @description Lo que se paga en línea al reservar.
+             * @description Lo que se paga en línea al reservar. 0 si el servicio no se cobra por la tienda o se paga en el lugar; con pago en línea es el total.
              * @example 0
              */
             depositCop: number;
             /**
-             * @description Lo que se paga en el lugar.
+             * @description Lo que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
              * @example 4500000
              */
             balanceCop: number;
@@ -3972,7 +3978,7 @@ export interface components {
              */
             bookingAccessToken: string;
             /**
-             * @description Pasarela alojada cuando `paymentMode` es `online`; `null` en los demás casos.
+             * @description Pasarela alojada cuando `paymentMode` es `online` o `deposit`; `null` cuando no hay cobro en línea.
              * @example https://pasarela.ejemplo.co/pay/bk_7001
              */
             paymentUrl: string | null;
@@ -4045,12 +4051,12 @@ export interface components {
             /** @example 718487 */
             taxAmountCop: number;
             /**
-             * @description Lo que se paga en línea al reservar. 0 si el servicio no es de depósito ni de pago en línea; con pago en línea es el total.
+             * @description Lo que se paga en línea al reservar. 0 si no se cobra por la tienda o se paga en el lugar; con pago en línea es el total y con depósito es el porcentaje.
              * @example 0
              */
             depositCop: number;
             /**
-             * @description Lo que se paga en el lugar. 0 si todo se paga en línea.
+             * @description Lo que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
              * @example 4500000
              */
             balanceCop: number;

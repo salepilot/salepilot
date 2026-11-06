@@ -3,6 +3,7 @@ import { TextLink } from '@/shared/ui';
 import { useProductById } from '@/shared/commerce';
 import { storePath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
+import { readAssistantConversationId } from '../hooks/useAssistantChat';
 
 interface AssistantVariantPromptProps {
   productId: string;
@@ -18,7 +19,7 @@ export const AssistantVariantPrompt: React.FC<AssistantVariantPromptProps> = ({ 
     <p className="text-sm text-[var(--color-text)]">
       {promptText}{' '}
       {product && (
-        <TextLink to={storePath.product(product.slug)} underline="always">
+        <TextLink to={storePath.product(product.slug, readAssistantConversationId())} underline="always">
           {t('storefront.product.viewOptions')}
         </TextLink>
       )}

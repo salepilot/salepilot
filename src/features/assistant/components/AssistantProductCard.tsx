@@ -5,6 +5,7 @@ import { AvailabilityBadge, ProductImage } from '@/shared/ui/commerce/atoms';
 import { useCart, useProductById } from '@/shared/commerce';
 import { analytics } from '@/shared/analytics';
 import { ASSISTANT_ANALYTICS_SOURCE, STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { readAssistantConversationId } from '../hooks/useAssistantChat';
 import { useTranslation } from '@/shared/i18n';
 import { availabilityStatusForProduct } from '../model/assistantProduct';
 
@@ -39,7 +40,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
   // Con varias variantes (talla, color…) la persona debe elegir en la ficha; no se asume una por ella.
   const needsOptions = product.variants.length > 1;
   const isBookable = Boolean(product.booking);
-  const productPath = storePath.product(product.slug);
+  const productPath = storePath.product(product.slug, readAssistantConversationId());
 
   const handleAdd = async () => {
     setFailed(false);

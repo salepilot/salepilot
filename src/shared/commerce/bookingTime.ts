@@ -20,6 +20,14 @@ const WEEK_DAYS = 7;
 /** Fecha de calendario (YYYY-MM-DD) en Bogotá de un instante. */
 export const dateKeyOf = (value: string | number | Date): string => DAY_KEY_FORMAT.format(new Date(value));
 
+/** Una fecha de calendario real en formato YYYY-MM-DD; evita que una URL con 2026-99-99 rompa el calendario. */
+export const isDateKey = (value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year = 0, month = 0, day = 0] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+
 export const todayKey = (): string => dateKeyOf(Date.now());
 
 export const addDaysToKey = (key: string, days: number): string => {

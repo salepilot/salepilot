@@ -4,7 +4,7 @@ import { Icon, IconButton, MoneyText, SortableTableHead, Table, TableBody, Table
 import { useTableSort } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { formatWhen } from '@/shared/commerce/bookingTime';
-import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
+import { BOOKING_PAYMENT_LABEL, BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import type { Booking, BookingSort } from '../api/bookings.constants';
 import { BookingStatusBadge } from './BookingStatusBadge';
@@ -81,6 +81,12 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
             <TableCell className="font-medium text-[var(--color-text)]">{booking.contactName}</TableCell>
             <TableCell>
               <span className="block">{booking.serviceName}</span>
+              {booking.professionalName && (
+                <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                  <Icon name="UserRound" size={12} className="shrink-0" />
+                  {booking.professionalName}
+                </span>
+              )}
               <span className="block text-xs text-[var(--color-text-muted)]">{t(booking.participants === 1 ? 'bookings.people_one' : 'bookings.people_other', { count: booking.participants })}</span>
             </TableCell>
             <TableCell className="capitalize">{formatWhen(booking.startsAt)}</TableCell>
@@ -89,6 +95,9 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
             </TableCell>
             <TableCell className="text-right">
               <MoneyText amount={booking.totalCop} size="sm" className="font-bold" />
+              {booking.paymentStatus !== 'not_required' && (
+                <span className="block text-xs text-[var(--color-text-muted)]">{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>
+              )}
             </TableCell>
             <TableCell className="text-right">
               <IconButton

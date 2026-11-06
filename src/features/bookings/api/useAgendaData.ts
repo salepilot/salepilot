@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type components } from '@/shared/api';
+import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { BOOKINGS_PAGE_SIZE, EMPTY_BOOKING_ERROR, type Booking } from './bookings.constants';
 import { agendaKeys, bookingKeys } from './queryKeys';
 
@@ -19,11 +20,21 @@ const required = <T>(data: T | undefined): T => {
 };
 
 /** Reservas de un rango de fechas (la semana del calendario), de la más próxima a la más lejana. */
-export const useBookingsRange = (from: string, to: string) =>
+export const useBookingsRange = (from: string, to: string, professionalId: string | null = null) =>
   useQuery<{ items: Booking[]; hasMore: boolean }, Error>({
-    queryKey: agendaKeys.range(from, to),
+    queryKey: agendaKeys.range(from, to, professionalId),
     queryFn: async () => {
-      const { data } = await apiClient.GET('/bookings', { params: { query: { from, to, sort: 'startsAt_asc', limit: CALENDAR_PAGE_SIZE } } });
+      const { data } = await apiClient.GET('/bookings', {
+        params: {
+          query: {
+            from,
+            to,
+            sort: 'startsAt_asc',
+            limit: CALENDAR_PAGE_SIZE,
+            ...(professionalId ? { professionalId } : {}),
+          },
+        },
+      });
       const page = required(data);
       return { items: page.items, hasMore: Boolean(page.nextCursor) };
     },
@@ -61,7 +72,10 @@ export const useCreateBookingFromPanel = () => {
     },
     onSuccess: async (booking) => {
       client.setQueryData(bookingKeys.detail(booking.id), booking);
-      await client.invalidateQueries({ queryKey: bookingKeys.all, refetchType: 'active' });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: bookingKeys.all, refetchType: 'active' }),
+        client.invalidateQueries({ queryKey: commerceKeys.storeBookingAvailabilityAll }),
+      ]);
     },
   });
 };

@@ -6,6 +6,8 @@ export const STORE_SEARCH_PARAMS = {
   sort: 'sort',
   cursor: 'cursor',
   variant: 'variant',
+  /** Conversación del asesor que originó la reserva; se conserva para marcarla como `assistant`. */
+  conversationId: 'conversationId',
 } as const;
 
 /** Parámetros de la URL que no son filtros de facets. */

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, Button, Dialog, ErrorState, FormField, Icon, Textarea } from '@/shared/ui';
+import { AlertBanner, Button, Dialog, ErrorState, FormField, Icon, Select, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { addDaysToKey, todayKey } from '@/shared/commerce/bookingTime';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
 import { OPEN_BOOKING_STATUSES, RESCHEDULE_WEEK_DAYS, type Booking } from '../api/bookings.constants';
+import { useEnabledServices, useProfessionals } from '../api/useAgendaData';
 import { useCancelBookingSeries, usePanelAvailability, useRescheduleBooking, useUpdateBookingStatus } from '../api/useBookings';
 
 const REASON_MAX = 300;
@@ -80,12 +81,21 @@ const RescheduleDialog: React.FC<{ booking: Booking; onDone: () => void; onClose
   const { t } = useTranslation();
   const [weekStart, setWeekStart] = useState<string>(() => todayKey());
   const [selected, setSelected] = useState<string | null>(null);
+  const [professionalId, setProfessionalId] = useState<string>(() => booking.professionalId ?? '');
+  const professionals = useProfessionals();
+  const services = useEnabledServices();
+  const service = services.data?.find((candidate) => candidate.productId === booking.productId);
+  const servicePros = (professionals.data ?? []).filter(
+    (professional) => professional.isActive && (service?.professionalIds ?? []).includes(professional.id),
+  );
+  // Si el profesional actual ya no atiende el servicio, se usa «cualquiera disponible» sin un efecto de estado.
+  const effectiveProfessionalId = professionalId && servicePros.some((professional) => professional.id === professionalId) ? professionalId : '';
   const availability = usePanelAvailability({
     productId: booking.productId,
     from: weekStart,
     to: addDaysToKey(weekStart, RESCHEDULE_WEEK_DAYS - 1),
     participants: booking.participants,
-    professionalId: null,
+    professionalId: effectiveProfessionalId || null,
     excludeBookingId: booking.id,
   });
   const reschedule = useRescheduleBooking(booking.id);
@@ -93,7 +103,7 @@ const RescheduleDialog: React.FC<{ booking: Booking; onDone: () => void; onClose
   const confirm = async () => {
     if (!selected) return;
     try {
-      await reschedule.mutateAsync({ startsAt: selected, professionalId: null });
+      await reschedule.mutateAsync({ startsAt: selected, professionalId: effectiveProfessionalId || null });
       onDone();
     } catch {
       setSelected(null);
@@ -101,9 +111,33 @@ const RescheduleDialog: React.FC<{ booking: Booking; onDone: () => void; onClose
     }
   };
 
+  const changeWeek = (next: string) => {
+    setWeekStart(next);
+    setSelected(null);
+  };
+
   return (
     <Dialog isOpen onClose={onClose} title={t('bookingsDetail.rescheduleTitle')} description={t('bookingsDetail.rescheduleHint')} maxWidth="lg">
       <div className="space-y-4">
+        {servicePros.length > 0 ? (
+          <FormField label={t('bookingsDetail.rescheduleProfessional')}>
+            <Select
+              value={effectiveProfessionalId}
+              onChange={(event) => {
+                setProfessionalId(event.target.value);
+                setSelected(null);
+              }}
+              options={[
+                { value: '', label: t('bookingsNew.anyProfessional') },
+                ...servicePros.map((professional) => ({ value: professional.id, label: professional.name })),
+              ]}
+            />
+          </FormField>
+        ) : (
+          <p className="text-sm text-[var(--color-text-muted)]">
+            {t('bookingsDetail.rescheduleProfessional')}: {booking.professionalName ?? t('bookingsNew.anyProfessional')}
+          </p>
+        )}
         {availability.error ? (
           <ErrorState title={t('bookingsDetail.actionError')} error={availability.error} onRetry={() => void availability.refetch()} />
         ) : (
@@ -112,7 +146,7 @@ const RescheduleDialog: React.FC<{ booking: Booking; onDone: () => void; onClose
             value={selected}
             onChange={setSelected}
             weekStart={weekStart}
-            onWeekChange={setWeekStart}
+            onWeekChange={changeWeek}
             canGoBack={weekStart > todayKey()}
             isLoading={availability.isLoading}
           />

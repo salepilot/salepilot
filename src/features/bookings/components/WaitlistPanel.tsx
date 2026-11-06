@@ -8,6 +8,7 @@ import { WAITLIST_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRemoveFromWaitlist, useWaitlistList, type WaitlistEntry, type WaitlistStatus } from '../api/useAgendaData';
+import { useBookingSettings } from '../api/useAgendaSetup';
 
 const STATUS_PARAM = 'waitStatus';
 const STATUSES: readonly WaitlistStatus[] = ['waiting', 'offered', 'booked', 'expired', 'cancelled'];
@@ -19,11 +20,18 @@ const BADGE_VARIANT: Record<WaitlistStatus, 'primary' | 'success' | 'warning' | 
   cancelled: 'danger',
 };
 
+interface WaitlistPanelProps {
+  /** Retirar a alguien es una acción de operación; el servidor exige owner, admin o agente. */
+  canEdit: boolean;
+}
+
 /** Personas esperando un horario lleno. Ofrecer el cupo y vencerlo lo hace el servidor; el panel solo puede retirar a alguien. */
-export const WaitlistPanel: React.FC = () => {
+export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const status = STATUSES.find((candidate) => candidate === searchParams.get(STATUS_PARAM));
+  const settings = useBookingSettings();
+  const waitlistEnabled = settings.data?.waitlistEnabled ?? true;
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useWaitlistList(status);
   const remove = useRemoveFromWaitlist();
   const [confirming, setConfirming] = useState<WaitlistEntry | null>(null);
@@ -51,7 +59,7 @@ export const WaitlistPanel: React.FC = () => {
     }
   };
 
-  const canLeave = (entry: WaitlistEntry): boolean => entry.status === 'waiting' || entry.status === 'offered';
+  const canLeave = (entry: WaitlistEntry): boolean => canEdit && (entry.status === 'waiting' || entry.status === 'offered');
 
   return (
     <section aria-labelledby="waitlist-title" className="space-y-4">
@@ -61,6 +69,12 @@ export const WaitlistPanel: React.FC = () => {
         </h2>
         <p className="text-sm text-[var(--color-text-muted)]">{t('bookingsWaitlist.subtitle')}</p>
       </div>
+      {!canEdit && <AlertBanner variant="info" title={t('bookingsSetup.common.readOnly')} />}
+      {!waitlistEnabled && (
+        <AlertBanner variant="info" title={t('bookingsWaitlist.disabledTitle')}>
+          <p className="text-sm">{t('bookingsWaitlist.disabledDesc')}</p>
+        </AlertBanner>
+      )}
 
       <div className="max-w-xs">
         <Select
@@ -105,6 +119,12 @@ export const WaitlistPanel: React.FC = () => {
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--color-text-muted)]">{entry.serviceName}</p>
+                  {entry.professionalName && (
+                    <p className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                      <Icon name="UserRound" size={14} className="shrink-0" />
+                      <span>{entry.professionalName}</span>
+                    </p>
+                  )}
                   <p className="flex items-center gap-1.5 text-xs capitalize text-[var(--color-text)]">
                     <Icon name="CalendarClock" size={14} className="shrink-0 text-[var(--color-primary)]" />
                     <span>{formatWhen(entry.startsAt)}</span>

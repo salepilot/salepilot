@@ -181,7 +181,9 @@ describe('Panel: calendario y lista de espera', () => {
     renderAgenda(`/bookings?view=calendar&week=${week}`);
     const link = await screen.findByRole('link', { name: /laura gómez/i }, SLOW);
     expect(link).toHaveAttribute('href', `/bookings/${SEED_ID}`);
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7);
+    // Vista compacta: siete días seleccionables y el detalle del día elegido.
+    expect(screen.getAllByRole('button', { name: /reserva(s)?$/i })).toHaveLength(7);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
 
     const range = screen.getByText(/ al /i, { selector: 'p' }).textContent;
     fireEvent.click(screen.getByRole('button', { name: /semana siguiente/i }));
@@ -189,9 +191,18 @@ describe('Panel: calendario y lista de espera', () => {
     expect(screen.queryByRole('link', { name: /laura gómez/i })).not.toBeInTheDocument();
   });
 
+  it('en pantalla ancha monta solo la rejilla semanal', async () => {
+    stubDesktop(true);
+    const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
+    const week = startOfWeekKey(dateKeyOf(seed?.startsAt ?? ''));
+    renderAgenda(`/bookings?view=calendar&week=${week}`);
+    expect(await screen.findAllByRole('heading', { level: 3 }, SLOW)).toHaveLength(7);
+    expect(screen.getAllByRole('link', { name: /laura gómez/i })).toHaveLength(1);
+  });
+
   it('un vacío en el calendario lo dice y la vista de lista sigue disponible', async () => {
     renderAgenda('/bookings?view=calendar&week=2030-01-07');
-    expect(await screen.findAllByText(/sin reservas/i, undefined, SLOW)).toHaveLength(7);
+    expect(await screen.findAllByText(/no hay reservas este día/i, undefined, SLOW)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /^lista$/i }));
     expect(await screen.findByText('RES-000001', undefined, SLOW)).toBeInTheDocument();
   });
@@ -201,16 +212,20 @@ describe('Panel: calendario y lista de espera', () => {
     expect(await screen.findByText(/nadie está en la lista de espera/i, undefined, SLOW)).toBeInTheDocument();
   });
 
-  it('muestra a quien espera y permite sacarlo con confirmación', async () => {
+  const joinFullSlot = async (phone: string, name: string, key: string) => {
     const days = (offset: number) => new Date(Date.now() - 5 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
     const availability = await call('GET', `/store/services/taller-manualidades-ninos/availability?from=${days(1)}&to=${days(14)}&includeFull=true`);
     const full = (availability.body['slots'] as { startsAt: string; canJoinWaitlist: boolean }[]).find((slot) => slot.canJoinWaitlist);
     await call(
       'POST',
       '/store/services/taller-manualidades-ninos/waitlist',
-      { startsAt: full?.startsAt, participants: 1, customer: { fullName: 'Luis Espera', phone: '+573007770000' }, acceptedPrivacy: true },
-      { 'Idempotency-Key': 'wl_panel_1' },
+      { startsAt: full?.startsAt, participants: 1, customer: { fullName: name, phone }, acceptedPrivacy: true },
+      { 'Idempotency-Key': key },
     );
+  };
+
+  it('muestra a quien espera y permite sacarlo con confirmación', async () => {
+    await joinFullSlot('+573007770000', 'Luis Espera', 'wl_panel_1');
 
     renderAgenda('/bookings?tab=waitlist');
     expect(await screen.findByText('Luis Espera', undefined, SLOW)).toBeInTheDocument();
@@ -222,6 +237,15 @@ describe('Panel: calendario y lista de espera', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /^sacar de la lista$/i }));
     expect(await screen.findByText(/persona retirada de la lista/i, undefined, SLOW)).toBeInTheDocument();
     expect(db.bookings.waitlist[0]?.status).toBe('cancelled');
+  });
+
+  it('con rol de solo lectura no ofrece sacar a nadie de la lista de espera', async () => {
+    await joinFullSlot('+573007770001', 'Luis Solo Lee', 'wl_panel_2');
+    currentRole = 'viewer';
+    renderAgenda('/bookings?tab=waitlist');
+    expect(await screen.findByText('Luis Solo Lee', undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByText(/tu rol puede ver esta sección/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sacar a luis solo lee/i })).not.toBeInTheDocument();
   });
 });
 

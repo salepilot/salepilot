@@ -5,10 +5,11 @@ import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
+import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
+import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
@@ -110,7 +111,7 @@ export const BookingNew: React.FC = () => {
       // Un rechazo definitivo del servidor no se reintenta con la misma clave; un fallo de red sí.
       if (error instanceof ApiError) {
         setIdempotencyKey(uuidv4());
-        if (error.code === 'slot_unavailable' || error.code === 'series_slot_unavailable') {
+        if (['slot_unavailable', 'series_slot_unavailable', 'outside_booking_window'].includes(error.code)) {
           setSelected(null);
           void availability.refetch();
         }
@@ -130,7 +131,17 @@ export const BookingNew: React.FC = () => {
       ? t('bookingsNew.errSlotUnavailable')
       : apiError?.code === 'series_slot_unavailable'
         ? t('bookingsNew.errSeries', { dates: unavailableDates(apiError) })
-        : null;
+        : apiError?.code === 'outside_booking_window'
+          ? t('bookingsNew.errOutsideWindow')
+          : apiError?.code === 'recurrence_outside_horizon'
+            ? t('bookingsNew.errRecurrenceHorizon')
+            : apiError?.code === 'recurrence_not_allowed'
+              ? t('bookingsNew.errRecurrenceNotAllowed')
+              : apiError?.code === 'recurrence_requires_on_site_payment'
+                ? t('bookingsNew.errRecurrencePayment')
+                : apiError?.code === 'service_not_bookable'
+                  ? t('bookingsNew.errServiceNotBookable')
+                  : null;
 
   const header = (
     <DetailHeader
@@ -171,7 +182,14 @@ export const BookingNew: React.FC = () => {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6`}>
         {header}
-        <EmptyState headingLevel="h2" title={t('bookingsNew.noServicesTitle')} description={t('bookingsNew.noServicesDesc')} />
+        <EmptyState
+          headingLevel="h2"
+          title={t('bookingsNew.noServicesTitle')}
+          description={t('bookingsNew.noServicesDesc')}
+          actionLabel={t('bookingsNew.configureServices')}
+          actionIcon={<Icon name="Settings" size={14} />}
+          onAction={() => navigate(`${panelPath.bookings()}?tab=services`)}
+        />
       </div>
     );
   }
@@ -215,6 +233,24 @@ export const BookingNew: React.FC = () => {
             />
           </FormField>
         )}
+        {service && (
+          <div className="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[var(--color-text-muted)]">{t('bookingsNew.duration')}</span>
+              <span className="font-medium text-[var(--color-text)]">{t('bookingsNew.durationValue', { minutes: service.durationMinutes })}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[var(--color-text-muted)]">{t('bookingsNew.paymentMode')}</span>
+              <span className="font-medium text-[var(--color-text)]">{t(BOOKING_PAYMENT_MODE_LABEL[service.paymentMode])}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2">
+              <span className="font-medium text-[var(--color-text)]">{t('bookingsNew.estimatedTotal')}</span>
+              <MoneyText amount={service.priceCop * participants} mode="exact" size="md" className="font-bold" />
+            </div>
+            {service.paymentMode === 'none' && <p className="text-xs text-[var(--color-text-muted)]">{t('bookingsNew.noChargeHint')}</p>}
+            {repeat !== 'none' && <p className="text-xs text-[var(--color-text-muted)]">{t('bookingsNew.totalPerOccurrence')}</p>}
+          </div>
+        )}
       </Card>
 
       <Card className="space-y-3 p-5">
@@ -233,7 +269,12 @@ export const BookingNew: React.FC = () => {
               create.reset();
             }}
             weekStart={weekStart}
-            onWeekChange={setWeekStart}
+            onWeekChange={(next) => {
+              setWeekStart(next);
+              setSelected(null);
+              setSlotError(false);
+              create.reset();
+            }}
             canGoBack={weekStart > todayKey()}
             isLoading={availability.isLoading}
           />
@@ -276,6 +317,12 @@ export const BookingNew: React.FC = () => {
           <Textarea rows={2} maxLength={BOOKING_NOTES_MAX} {...form.register('notes')} />
         </FormField>
       </Card>
+
+      {service && (service.paymentMode === 'online' || service.paymentMode === 'deposit') && (
+        <AlertBanner variant="info" title={t('bookingsNew.paymentPendingTitle')}>
+          <p className="text-sm">{t('bookingsNew.paymentPendingDesc')}</p>
+        </AlertBanner>
+      )}
 
       {businessMessage && <AlertBanner variant="warning" title={businessMessage} />}
       {create.error && !businessMessage && <ErrorState title={t('bookingsNew.errGeneric')} message={t('bookingsNew.errGenericDesc')} error={create.error} />}

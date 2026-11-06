@@ -90,7 +90,8 @@ export const useCancelBooking = (id: string) => {
 export const useRescheduleBooking = (id: string) => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { startsAt: string; professionalId: string | null }) => {
+    // Sin `professionalId` el servidor conserva el profesional actual.
+    mutationFn: async (input: { startsAt: string; professionalId?: string | null }) => {
       const { data } = await api.POST('/store/bookings/{id}/reschedule', { params: { path: { id } }, body: input });
       return required(data);
     },
@@ -118,6 +119,8 @@ export const useOpenWaitlistSession = () =>
     },
   });
 
+const WAITLIST_POLL_MS = 15_000;
+
 export const useWaitlistEntry = (id: string, enabled = true) =>
   useQuery({
     queryKey: bookingKeys.waitlist(id),
@@ -125,6 +128,11 @@ export const useWaitlistEntry = (id: string, enabled = true) =>
     queryFn: async () => {
       const { data } = await api.GET('/store/waitlist/{id}', { params: { path: { id } } });
       return required(data);
+    },
+    // Una oferta de cupo llega del servidor: mientras la persona espera, la página se refresca sola.
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'waiting' || status === 'offered' ? WAITLIST_POLL_MS : false;
     },
   });
 

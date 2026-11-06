@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
+import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { BOOKINGS_PAGE_SIZE, EMPTY_BOOKING_ERROR, type Booking, type BookingSlot } from './bookings.constants';
-import { bookingKeys, type BookingListFilters } from './queryKeys';
+import { agendaKeys, bookingKeys, type BookingListFilters } from './queryKeys';
 
 interface BookingsPage {
   items: Booking[];
@@ -26,6 +27,7 @@ export const useBookingsList = (filters: BookingListFilters) =>
             ...(filters.to ? { to: filters.to } : {}),
             ...(filters.q ? { q: filters.q } : {}),
             ...(filters.contactId ? { contactId: filters.contactId } : {}),
+            ...(filters.professionalId ? { professionalId: filters.professionalId } : {}),
             ...(filters.sort ? { sort: filters.sort } : {}),
             ...(typeof pageParam === 'string' ? { cursor: pageParam } : {}),
             limit: BOOKINGS_PAGE_SIZE,
@@ -50,12 +52,19 @@ export const useBooking = (id: string | undefined) =>
     staleTime: 30_000,
   });
 
-/** Tras cualquier cambio se actualiza el detalle y se vuelven a pedir las listas. */
+/**
+ * Tras cualquier cambio se actualiza el detalle y se vuelven a pedir las listas. También se refresca la lista de
+ * espera: cancelar o mover una reserva libera cupo y el servidor puede ofrecérselo a la siguiente persona.
+ */
 const useAfterChange = () => {
   const client = useQueryClient();
   return async (booking?: Booking): Promise<void> => {
     if (booking) client.setQueryData(bookingKeys.detail(booking.id), booking);
-    await client.invalidateQueries({ queryKey: bookingKeys.all, refetchType: 'active' });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: bookingKeys.all, refetchType: 'active' }),
+      client.invalidateQueries({ queryKey: agendaKeys.waitlistAll, refetchType: 'active' }),
+      client.invalidateQueries({ queryKey: commerceKeys.storeBookingAvailabilityAll }),
+    ]);
   };
 };
 
@@ -105,6 +114,7 @@ export interface PanelAvailabilityParams {
 export const usePanelAvailability = (params: PanelAvailabilityParams) =>
   useQuery<BookingSlot[], Error>({
     queryKey: bookingKeys.availability(params.productId, params.from, params.to, params.participants, params.professionalId, params.excludeBookingId),
+    enabled: params.productId !== '',
     queryFn: async () => {
       const { data } = await apiClient.GET('/bookings/availability', {
         params: {

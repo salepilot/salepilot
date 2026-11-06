@@ -2,20 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { useRBAC } from '@/shared/entitlements';
-import { DetailHeader, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
+import { Badge, DetailHeader, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { formatWhen } from '@/shared/commerce/bookingTime';
-import { BOOKING_PAYMENT_LABEL, BOOKING_SOURCE_LABEL } from '@/shared/commerce/bookingLabels';
+import { BOOKING_PAYMENT_LABEL, BOOKING_PAYMENT_MODE_LABEL, BOOKING_SOURCE_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { BOOKING_WRITE_ROLES } from '../api/bookings.constants';
 import { useBooking } from '../api/useBookings';
 import { BookingActions } from '../components/BookingActions';
 import { BookingStatusBadge } from '../components/BookingStatusBadge';
-
-const EDIT_ROLES: readonly string[] = ['owner', 'admin', 'agent'];
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -101,7 +100,16 @@ export const BookingDetail: React.FC = () => {
         title={t('bookingsDetail.title', { number: booking.bookingNumber })}
         backFallback={panelPath.bookings()}
         backLabel={backLabel}
-        badges={<BookingStatusBadge status={booking.status} />}
+        badges={
+          <>
+            <BookingStatusBadge status={booking.status} />
+            {booking.paymentStatus === 'pending' || booking.paymentStatus === 'deposit_pending' ? (
+              <Badge variant="warning" className="font-medium">
+                {t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}
+              </Badge>
+            ) : null}
+          </>
+        }
         subtitle={t('bookingsDetail.registered', { date: formatDate(new Date(booking.createdAt)) })}
         actions={
           booking.conversationId && (
@@ -161,7 +169,7 @@ export const BookingDetail: React.FC = () => {
             </Card>
           )}
 
-          <BookingActions booking={booking} onNotice={setNotice} canEdit={EDIT_ROLES.includes(user?.role ?? '')} />
+          <BookingActions booking={booking} onNotice={setNotice} canEdit={BOOKING_WRITE_ROLES.includes(user?.role ?? '')} />
         </div>
 
         <div className="space-y-6">
@@ -186,6 +194,7 @@ export const BookingDetail: React.FC = () => {
                   <MoneyText amount={booking.refundedCop} mode="exact" size="md" />
                 </Row>
               )}
+              <Row label={t('bookingsDetail.paymentMode')}>{t(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</Row>
               <Row label={t('bookingsDetail.paymentStatus')}>{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</Row>
             </dl>
           </Card>

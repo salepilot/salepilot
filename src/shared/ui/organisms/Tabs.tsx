@@ -17,6 +17,8 @@ export interface TabsProps {
   onChange?: (id: string) => void;
   storageKey?: string;
   className?: string;
+  /** Nombre accesible del tablist; si falta se usa el genérico del sistema de diseño. */
+  ariaLabel?: string;
 }
 
 export const Tabs: React.FC<TabsProps> = ({
@@ -26,6 +28,7 @@ export const Tabs: React.FC<TabsProps> = ({
   onChange,
   storageKey,
   className = '',
+  ariaLabel,
 }) => {
   const [selectedId, setSelectedId] = usePersistentSelection(
     storageKey ?? null,
@@ -153,7 +156,7 @@ export const Tabs: React.FC<TabsProps> = ({
     <div className={`w-full ${className}`}>
       <div
         role="tablist"
-        aria-label={t('ui.tabs')}
+        aria-label={ariaLabel ?? t('ui.tabs')}
         aria-orientation="horizontal"
         onKeyDown={handleKeyDown}
         onWheel={handleWheel}

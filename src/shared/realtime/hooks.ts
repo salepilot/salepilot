@@ -25,10 +25,26 @@ export const useRealtimeSync = () => {
       void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.dashboard });
     });
 
+    // La agenda, el detalle y la lista de espera se refrescan sin recargar cuando otra persona o la tienda reserva.
+    const refreshBookings = () => {
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.bookings });
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.waitlist });
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.dashboard });
+    };
+    const unsubBookingCreated = client.subscribe(REALTIME_EVENTS.bookingCreated, refreshBookings);
+    const unsubBookingUpdated = client.subscribe(REALTIME_EVENTS.bookingUpdated, refreshBookings);
+    const unsubWaitlist = client.subscribe(REALTIME_EVENTS.waitlistUpdated, () => {
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.waitlist });
+      void queryClient.invalidateQueries({ queryKey: REALTIME_QUERY_ROOTS.bookings });
+    });
+
     return () => {
       unsubMessage();
       unsubOrder();
       unsubStatus();
+      unsubBookingCreated();
+      unsubBookingUpdated();
+      unsubWaitlist();
     };
   }, [client, queryClient]);
 };

@@ -82,7 +82,8 @@ export const computeSlots = (state: BookingState, query: SlotQuery, now: number)
   const holds = holdsOf(state, query);
   const durationMs = config.durationMinutes * MINUTE_MS;
   const bufferMs = config.bufferMinutes * MINUTE_MS;
-  const earliest = query.ignoreLeadTime ? 0 : now + settings.leadTimeMinutes * MINUTE_MS;
+  // El panel puede saltarse la antelación mínima, pero nunca ofrecer una hora que ya pasó.
+  const earliest = now + (query.ignoreLeadTime ? 0 : settings.leadTimeMinutes * MINUTE_MS);
   const todayStart = dateKeyStart(dateKeyOf(now));
   const horizonEnd = todayStart + (settings.horizonDays + 1) * DAY_MS;
   const usesProfessionals = config.professionalIds.length > 0;

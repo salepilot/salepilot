@@ -5,7 +5,8 @@ import { useTranslation } from '@/shared/i18n';
 import { useDebounce } from '@/shared/hooks';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { BOOKING_PARAMS, BOOKING_STATUSES } from '../api/bookings.constants';
+import { BOOKING_PARAMS, BOOKING_SCOPE_PARAM, BOOKING_SCOPES, BOOKING_STATUSES } from '../api/bookings.constants';
+import { useProfessionals } from '../api/useAgendaData';
 
 /** Espera antes de consultar al servidor mientras se escribe. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -16,9 +17,11 @@ export const BookingFilters: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentQ = searchParams.get(BOOKING_PARAMS.query) ?? '';
   const currentStatus = searchParams.get(BOOKING_PARAMS.status) ?? '';
+  const currentProfessional = searchParams.get(BOOKING_PARAMS.professionalId) ?? '';
   const currentFrom = searchParams.get(BOOKING_PARAMS.from) ?? '';
   const currentTo = searchParams.get(BOOKING_PARAMS.to) ?? '';
-  const hasActiveFilters = Boolean(currentQ || currentStatus || currentFrom || currentTo);
+  const hasActiveFilters = Boolean(currentQ || currentStatus || currentProfessional || currentFrom || currentTo);
+  const professionals = useProfessionals();
 
   const [draft, setDraft] = useState(currentQ);
   const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
@@ -59,6 +62,10 @@ export const BookingFilters: React.FC = () => {
     updateParams((next) => {
       if (value) next.set(key, value);
       else next.delete(key);
+      // Elegir fechas sale del modo «Próximas»: el rango elegido manda.
+      if ((key === BOOKING_PARAMS.from || key === BOOKING_PARAMS.to) && value) {
+        next.set(BOOKING_SCOPE_PARAM, BOOKING_SCOPES.all);
+      }
     });
 
   const clearFilters = () => {
@@ -66,15 +73,22 @@ export const BookingFilters: React.FC = () => {
     pushedQ.current = '';
     updateParams((next) => {
       next.delete(BOOKING_PARAMS.status);
+      next.delete(BOOKING_PARAMS.professionalId);
+      next.delete(BOOKING_PARAMS.contactId);
       next.delete(BOOKING_PARAMS.from);
       next.delete(BOOKING_PARAMS.to);
       next.delete(BOOKING_PARAMS.query);
+      next.delete(BOOKING_SCOPE_PARAM);
     });
   };
 
   const statusOptions = [
     { label: t('bookings.filters.allStatuses'), value: '' },
     ...BOOKING_STATUSES.map((status) => ({ label: t(BOOKING_STATUS_LABEL[status]), value: status })),
+  ];
+  const professionalOptions = [
+    { label: t('bookings.filters.allProfessionals'), value: '' },
+    ...(professionals.data ?? []).map((professional) => ({ label: professional.name, value: professional.id })),
   ];
 
   return (
@@ -91,12 +105,21 @@ export const BookingFilters: React.FC = () => {
             className="text-sm"
           />
         </div>
-        <div className="sm:col-span-2 lg:col-span-2">
+        <div>
           <Select
             value={currentStatus}
             onChange={(event) => setFilter(BOOKING_PARAMS.status, event.target.value)}
             aria-label={t('bookings.filters.status')}
             options={statusOptions}
+            className="text-sm"
+          />
+        </div>
+        <div>
+          <Select
+            value={currentProfessional}
+            onChange={(event) => setFilter(BOOKING_PARAMS.professionalId, event.target.value)}
+            aria-label={t('bookings.filters.professional')}
+            options={professionalOptions}
             className="text-sm"
           />
         </div>

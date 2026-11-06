@@ -184,7 +184,7 @@ describe('Simulador de reservas: pago, depósito y cotización', () => {
     expect(quote.body).toMatchObject({ totalCop: 380000, depositCop: 114000, balanceCop: 266000 });
     expect(Number(quote.body['depositCop']) + Number(quote.body['balanceCop'])).toBe(quote.body['totalCop']);
     const free = await call('GET', `/store/services/${SLUGS.asesoria}/quote`);
-    expect(free.body).toMatchObject({ depositCop: 0, balanceCop: 25000 });
+    expect(free.body).toMatchObject({ totalCop: 25000, depositCop: 0, balanceCop: 0 });
   });
 
   it('el pago en línea retiene el cupo, devuelve la pasarela y se confirma al pagar', async () => {
@@ -443,6 +443,30 @@ describe('Simulador de reservas: panel', () => {
     expect(moved.body).toMatchObject({ startsAt: slots[1]?.startsAt, rescheduleCount: 1 });
   });
 
+  it('no permite agendar desde el panel en una hora que ya pasó', async () => {
+    const past = new Date(Date.now() - 60 * 60000).toISOString();
+    const created = await call(
+      'POST',
+      '/bookings',
+      { productId: productId(SLUGS.club), startsAt: past, participants: 1, customer: customer('+573004445577') },
+      { 'Idempotency-Key': nextKey() },
+    );
+    expect(created.status).toBe(422);
+    expect(created.body['code']).toBe('outside_booking_window');
+  });
+
+  it('una reserva del panel con pago en línea nace confirmada y deja el cobro pendiente', async () => {
+    const { slots } = await slotsOf(SLUGS.taller);
+    const created = await call(
+      'POST',
+      '/bookings',
+      { productId: productId(SLUGS.taller), startsAt: slots[0]?.startsAt, participants: 1, customer: customer('+573004445588') },
+      { 'Idempotency-Key': nextKey() },
+    );
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ source: 'panel', status: 'confirmed', paymentStatus: 'pending' });
+  });
+
   it('los ajustes llevan versión y no dejan guardar un horario que deje reservas abiertas fuera', async () => {
     const settings = (await call('GET', '/bookings/settings')).body as unknown as Schemas['BookingSettings'];
     const stale = await call('PUT', '/bookings/settings', { ...settings, version: settings.version + 5 });
@@ -473,6 +497,30 @@ describe('Simulador de reservas: panel', () => {
     expect(created.status).toBe(201);
     const deactivated = await call('PUT', `/bookings/professionals/${String(created.body['id'])}`, { name: 'Nueva Persona', isActive: false, weeklyHours: null, closures: [] });
     expect(deactivated.body).toMatchObject({ isActive: false });
+  });
+
+  it('no permite activar pago en línea sin una pasarela conectada', async () => {
+    db.storePayments = {
+      ...db.storePayments,
+      providers: db.storePayments.providers.map((provider) => ({ ...provider, status: 'not_connected' as const })),
+    };
+    const services = (await call('GET', '/bookings/services')).body['items'] as Schemas['BookableService'][];
+    const plain = services.find((service) => !service.isEnabled);
+    expect(plain).toBeDefined();
+    const base = {
+      isEnabled: true,
+      durationMinutes: 45,
+      bufferMinutes: 0,
+      capacityPerSlot: 1,
+      maxParticipantsPerBooking: 1,
+      paymentMode: 'online',
+      depositPercent: null,
+      professionalIds: [],
+      allowsRecurrence: false,
+    };
+    const saved = await call('PUT', `/bookings/services/${plain?.productId}`, base);
+    expect(saved.status).toBe(422);
+    expect(saved.body['code']).toBe('payment_not_configured');
   });
 
   it('la disponibilidad del panel incluye todo lo público y excluye la reserva que se reprograma', async () => {
@@ -528,5 +576,21 @@ describe('Simulador de reservas: avisos en el chat', () => {
     await call('PUT', '/bookings/bk_seed_2/status', { status: 'cancelled', reason: 'Prueba' });
     const kinds = (db.conversationMessages[conversationId] ?? []).filter((message) => message.type === 'waitlist_event').map((message) => message.waitlistEvent?.kind);
     expect(kinds).toEqual(['joined', 'offered']);
+  });
+
+  it('una reserva nacida en el asesor de la tienda conserva la conversación y deja su aviso', async () => {
+    const conversationId = `conv_store_audit_${Date.now()}`;
+    const { slots } = await slotsOf(SLUGS.club);
+    const created = await book(SLUGS.club, slots[0]?.startsAt ?? '', { conversationId });
+    expect(created.status).toBe(201);
+    const booking = created.body['booking'] as Schemas['StoreBooking'];
+    const record = db.bookings.bookings.find((candidate) => candidate.id === booking.id);
+    expect(record).toMatchObject({ source: 'assistant', conversationId });
+    expect(db.conversations.find((conversation) => conversation.id === conversationId)).toMatchObject({
+      channel: 'store_assistant',
+      contactId: record?.contactId,
+    });
+    const notices = db.conversationMessages[conversationId] ?? [];
+    expect(notices.at(-1)?.bookingEvent).toMatchObject({ kind: 'created', bookingId: booking.id });
   });
 });

@@ -1,21 +1,27 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, ErrorState, Icon, IconButton, Skeleton } from '@/shared/ui';
+import { useMediaQuery } from '@/shared/hooks';
+import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, dateKeyOf, formatDayLong, formatDayNumber, formatHour, formatMonthDay, formatTime, formatWeekday, minutesOfDay, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import type { Booking } from '../api/bookings.constants';
 import { CALENDAR_PAGE_SIZE, useBookingsRange } from '../api/useAgendaData';
+import { useBookingSettings } from '../api/useAgendaSetup';
 import { BookingStatusBadge } from './BookingStatusBadge';
 
 const WEEK_DAYS = 7;
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const DEFAULT_START_HOUR = 8;
+const DEFAULT_END_HOUR = 20;
 
 interface BookingCalendarProps {
   /** Lunes de la semana que se muestra (YYYY-MM-DD, hora de Bogotá). */
   weekStart: string;
   selectedDay: string;
+  /** Filtro de la agenda; `null` muestra a todos los profesionales. */
+  professionalId: string | null;
   onWeekChange: (weekStart: string) => void;
   onDayChange: (day: string) => void;
   onToday: () => void;
@@ -31,12 +37,22 @@ const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
   return (
     <Link
       to={panelPath.booking(booking.id)}
-      aria-label={t('bookingsCalendar.item', {
-        time,
-        service: booking.serviceName,
-        customer: booking.contactName,
-        status: t(BOOKING_STATUS_LABEL[booking.status]),
-      })}
+      aria-label={
+        booking.professionalName
+          ? t('bookingsCalendar.itemWithProfessional', {
+              time,
+              service: booking.serviceName,
+              customer: booking.contactName,
+              professional: booking.professionalName,
+              status: t(BOOKING_STATUS_LABEL[booking.status]),
+            })
+          : t('bookingsCalendar.item', {
+              time,
+              service: booking.serviceName,
+              customer: booking.contactName,
+              status: t(BOOKING_STATUS_LABEL[booking.status]),
+            })
+      }
       className={`flex min-h-11 flex-col items-start gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
         isCancelled ? 'opacity-60' : ''
       }`}
@@ -55,6 +71,12 @@ const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
         <Icon name="ConciergeBell" size={14} className="mt-0.5 shrink-0" />
         <span className="line-clamp-2">{booking.serviceName}</span>
       </span>
+      {booking.professionalName && (
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+          <Icon name="UserRound" size={14} className="shrink-0" />
+          <span className="line-clamp-1">{booking.professionalName}</span>
+        </span>
+      )}
     </Link>
   );
 };
@@ -63,13 +85,38 @@ const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
  * Calendario semanal: retícula de siete días en pantallas amplias y selección de día con agenda cronológica en espacios menores.
  * Consulta el mismo rango de reservas que la lista, sin inventar horarios ni disponibilidad.
  */
-export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, selectedDay, onWeekChange, onDayChange, onToday, onOpenList }) => {
+export const BookingCalendar: React.FC<BookingCalendarProps> = ({
+  weekStart,
+  selectedDay,
+  professionalId,
+  onWeekChange,
+  onDayChange,
+  onToday,
+  onOpenList,
+}) => {
   const { t } = useTranslation();
+  const isWide = useMediaQuery(WIDE_DESKTOP_MEDIA_QUERY);
   const days = useMemo(() => weekKeys(weekStart), [weekStart]);
   const from = days[0] ?? weekStart;
   const to = days[WEEK_DAYS - 1] ?? weekStart;
-  const { data, isLoading, error, refetch } = useBookingsRange(from, to);
+  const { data, isLoading, error, refetch } = useBookingsRange(from, to, professionalId);
+  const settings = useBookingSettings();
   const today = todayKey();
+
+  /** La rejilla solo pinta las horas que la agenda puede usar; las reservas siempre caben aunque falte configuración. */
+  const hours = useMemo(() => {
+    const intervals = (settings.data?.weeklyHours ?? []).flatMap((day) => day.intervals);
+    const starts = intervals.map((interval) => Number(interval.start.slice(0, 2)));
+    const ends = intervals.map((interval) => {
+      const hour = Number(interval.end.slice(0, 2));
+      return interval.end.slice(3, 5) === '00' ? Math.max(0, hour - 1) : hour;
+    });
+    const bookingHours = (data?.items ?? []).map((booking) => Math.floor(minutesOfDay(booking.startsAt) / 60));
+    const hasKnownHours = starts.length > 0 || bookingHours.length > 0;
+    const first = hasKnownHours ? Math.max(0, Math.min(...starts, ...bookingHours)) : DEFAULT_START_HOUR;
+    const last = hasKnownHours ? Math.min(23, Math.max(...ends, ...bookingHours)) : DEFAULT_END_HOUR;
+    return Array.from({ length: Math.max(1, last - first + 1) }, (_, index) => first + index);
+  }, [settings.data, data]);
 
   const byDay = useMemo(() => {
     const grouped = new Map<string, Booking[]>();
@@ -125,28 +172,32 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, sel
       {isLoading ? (
         <div role="status" aria-busy="true">
           <span className="sr-only">{t('common.loading')}</span>
-          <div className="space-y-3 2xl:hidden">
-            <Skeleton className="h-14 w-full rounded-2xl" />
-            <Skeleton className="h-52 w-full rounded-2xl" />
-          </div>
-          <div className="hidden overflow-hidden rounded-2xl border border-[var(--color-border)] 2xl:block">
-            <div className="grid grid-cols-8">
-              <Skeleton className="h-20 rounded-none" />
-              {days.map((day) => <Skeleton key={day} className="h-20 rounded-none" />)}
-              {HOURS.map((hour) => (
-                <React.Fragment key={hour}>
-                  <Skeleton className="h-12 rounded-none" />
-                  {days.map((day) => <Skeleton key={`${hour}-${day}`} className="h-12 rounded-none" />)}
-                </React.Fragment>
-              ))}
+          {isWide ? (
+            <div className="overflow-hidden rounded-2xl border border-[var(--color-border)]">
+              <div className="grid grid-cols-8">
+                <Skeleton className="h-20 rounded-none" />
+                {days.map((day) => <Skeleton key={day} className="h-20 rounded-none" />)}
+                {hours.map((hour) => (
+                  <React.Fragment key={hour}>
+                    <Skeleton className="h-12 rounded-none" />
+                    {days.map((day) => <Skeleton key={`${hour}-${day}`} className="h-12 rounded-none" />)}
+                  </React.Fragment>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3">
+              <Skeleton className="h-14 w-full rounded-2xl" />
+              <Skeleton className="h-52 w-full rounded-2xl" />
+            </div>
+          )}
         </div>
       ) : error ? (
         <ErrorState title={t('bookingsCalendar.loadError')} error={error} onRetry={() => void refetch()} />
       ) : (
         <>
-          <div className="space-y-3 2xl:hidden">
+          {isWide ? null : (
+          <div className="space-y-3">
             <div role="group" aria-label={range} className="grid grid-cols-7 gap-1">
               {days.map((day) => {
                 const items = byDay.get(day) ?? [];
@@ -198,8 +249,10 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, sel
               )}
             </Card>
           </div>
+          )}
 
-          <div className="hidden overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] 2xl:block">
+          {isWide ? (
+          <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
             <div className="grid grid-cols-8 divide-x divide-[var(--color-border)] border-b border-[var(--color-border)]">
               <div aria-hidden="true" />
               {days.map((day) => {
@@ -207,7 +260,10 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, sel
                 const isToday = day === today;
                 return (
                   <div key={day} className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 p-2 text-center ${isToday ? 'bg-[var(--color-surface-subtle)]' : ''}`}>
-                    <h3 className="text-xs font-medium capitalize text-[var(--color-text-muted)]">{formatWeekday(day)}</h3>
+                    <h3 className="text-xs font-medium capitalize text-[var(--color-text-muted)]">
+                      {formatWeekday(day)}
+                      <span className="sr-only">, {formatDayLong(day)}</span>
+                    </h3>
                     <p className={`text-lg font-bold ${isToday ? 'text-[var(--color-primary)]' : 'text-[var(--color-text)]'}`} aria-current={isToday ? 'date' : undefined}>
                       {formatDayNumber(day)}
                     </p>
@@ -219,7 +275,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, sel
               })}
             </div>
             <ol aria-label={range}>
-              {HOURS.map((hour) => (
+              {hours.map((hour) => (
                 <li key={hour} className="grid grid-cols-8 border-b border-[var(--color-border-subtle)] last:border-b-0">
                   <div className="flex min-h-12 items-start justify-end px-2 py-1 text-[10px] text-[var(--color-text-muted)]">
                     <time>{formatHour(hour)}</time>
@@ -239,6 +295,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ weekStart, sel
               ))}
             </ol>
           </div>
+          ) : null}
 
           {data?.hasMore && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 text-sm text-[var(--color-text-muted)]">

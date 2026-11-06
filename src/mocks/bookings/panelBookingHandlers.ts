@@ -182,6 +182,11 @@ export const panelBookingHandlers = [
     if (!product) return notFoundError('Producto');
     const unknownProfessional = body.data.professionalIds.some((id) => !state().professionals.some((professional) => professional.id === id));
     if (unknownProfessional) return validationError(['professionalIds']);
+    const requiresGateway = body.data.paymentMode === 'online' || body.data.paymentMode === 'deposit';
+    const hasGateway = db.storePayments.providers.some((provider) => provider.status === 'connected');
+    if (requiresGateway && !hasGateway) {
+      return apiError(422, 'payment_not_configured', 'La tienda no tiene un método de pago configurado para el cobro en línea.');
+    }
     state().services[productId] = { ...body.data, updatedAt: new Date().toISOString() };
     return HttpResponse.json(serviceView(productId, state().services[productId]));
   }),

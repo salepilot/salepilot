@@ -2,11 +2,12 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, LinkButton, SegmentedControl, Tabs, type SegmentedOption, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { addDaysToKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
+import { Gate, useSubscription } from '@/shared/entitlements';
+import { addDaysToKey, isDateKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { BOOKING_PARAMS } from '../api/bookings.constants';
+import { BOOKING_FEATURE, BOOKING_PARAMS, BOOKING_WRITE_ROLES } from '../api/bookings.constants';
 import { BookingCalendar } from '../components/BookingCalendar';
 import { BookingsList } from '../components/BookingsList';
 import { WaitlistPanel } from '../components/WaitlistPanel';
@@ -22,9 +23,6 @@ type Tab = (typeof TABS)[keyof typeof TABS];
 type View = 'list' | 'calendar';
 const CALENDAR_VIEW: View = 'calendar';
 
-const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
-const CREATE_ROLES: readonly string[] = ['owner', 'admin', 'agent'];
-
 /**
  * Agenda: reservas (en lista o calendario semanal) y lista de espera. La pestaña, la vista, semana y día viven
  * en la dirección para que se puedan compartir y sobrevivan a la recarga.
@@ -32,13 +30,15 @@ const CREATE_ROLES: readonly string[] = ['owner', 'admin', 'agent'];
 export const Bookings: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useSession();
+  const { entitlements, hasFeature } = useSubscription();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get(AGENDA_PARAMS.tab);
   const activeTab: Tab = Object.values(TABS).find((candidate) => candidate === tabParam) ?? TABS.bookings;
   const canEditSetup = SETUP_WRITE_ROLES.includes(user?.role ?? '');
+  const canEditBookings = BOOKING_WRITE_ROLES.includes(user?.role ?? '');
   const view: View = searchParams.get(AGENDA_PARAMS.view) === CALENDAR_VIEW ? CALENDAR_VIEW : 'list';
   const weekParam = searchParams.get(AGENDA_PARAMS.week);
-  const weekStart = weekParam && DATE_KEY.test(weekParam) ? startOfWeekKey(weekParam) : startOfWeekKey(todayKey());
+  const weekStart = weekParam && isDateKey(weekParam) ? startOfWeekKey(weekParam) : startOfWeekKey(todayKey());
   const weekDays = weekKeys(weekStart);
   const dayParam = searchParams.get(AGENDA_PARAMS.day);
   const selectedDay = dayParam && weekDays.includes(dayParam) ? dayParam : weekDays.includes(todayKey()) ? todayKey() : weekStart;
@@ -73,6 +73,7 @@ export const Bookings: React.FC = () => {
       icon: <Icon name="CalendarDays" size={16} />,
       content: (
         <div className="space-y-6">
+          <h2 className="sr-only">{t('bookingsTabs.bookings')}</h2>
           <SegmentedControl
             label={t('bookingsView.label')}
             semantics="pressed"
@@ -89,6 +90,7 @@ export const Bookings: React.FC = () => {
             <BookingCalendar
               weekStart={weekStart}
               selectedDay={selectedDay}
+              professionalId={searchParams.get(BOOKING_PARAMS.professionalId)}
               onWeekChange={changeWeek}
               onDayChange={(day) => update((params) => params.set(AGENDA_PARAMS.day, day))}
               onToday={() =>
@@ -100,6 +102,7 @@ export const Bookings: React.FC = () => {
               onOpenList={(from, to) =>
                 update((params) => {
                   params.delete(AGENDA_PARAMS.view);
+                  params.delete(BOOKING_PARAMS.cursor);
                   params.set(BOOKING_PARAMS.from, from);
                   params.set(BOOKING_PARAMS.to, to);
                 })
@@ -111,11 +114,21 @@ export const Bookings: React.FC = () => {
         </div>
       ),
     },
-    { id: TABS.waitlist, label: t('bookingsTabs.waitlist'), icon: <Icon name="Hourglass" size={16} />, content: <WaitlistPanel /> },
+    { id: TABS.waitlist, label: t('bookingsTabs.waitlist'), icon: <Icon name="Hourglass" size={16} />, content: <WaitlistPanel canEdit={canEditBookings} /> },
     { id: TABS.professionals, label: t('bookingsTabs.professionals'), icon: <Icon name="Users" size={16} />, content: <ProfessionalsPanel canEdit={canEditSetup} /> },
     { id: TABS.services, label: t('bookingsTabs.services'), icon: <Icon name="ConciergeBell" size={16} />, content: <ServicesPanel canEdit={canEditSetup} /> },
     { id: TABS.settings, label: t('bookingsTabs.settings'), icon: <Icon name="Settings" size={16} />, content: <SettingsPanel canEdit={canEditSetup} /> },
   ];
+
+  // Si el plan no incluye reservas, el servidor también lo bloqueará; se evita ofrecer una agenda vacía.
+  if (entitlements !== null && !hasFeature(BOOKING_FEATURE)) {
+    return (
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
+        <PageHeader title={t('bookings.title')} description={t('bookings.subtitle')} />
+        <Gate feature={BOOKING_FEATURE}>{null}</Gate>
+      </div>
+    );
+  }
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
@@ -123,7 +136,7 @@ export const Bookings: React.FC = () => {
         title={t('bookings.title')}
         description={t('bookings.subtitle')}
         actions={
-          CREATE_ROLES.includes(user?.role ?? '') && (
+          canEditBookings && (
             <LinkButton to={panelPath.bookingNew()} variant="primary" className="w-full sm:w-auto">
               <Icon name="Plus" size={16} />
               <span>{t('bookingsNew.title')}</span>
@@ -134,6 +147,7 @@ export const Bookings: React.FC = () => {
 
       <Tabs
         items={tabItems}
+        ariaLabel={t('bookingsTabs.label')}
         activeTabId={activeTab}
         onChange={(id) =>
           update((params) => {

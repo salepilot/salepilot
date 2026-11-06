@@ -202,6 +202,16 @@ export const ContactDetail: React.FC = () => {
               <span>{t('contacts.detail.viewOrders')}</span>
             </LinkButton>
             <p className="text-[11px] text-[var(--color-text-muted)] leading-snug">{t('contacts.detail.searchHint')}</p>
+            <LinkButton
+              to={panelPath.bookingsOfContact(contact.id)}
+              variant="outline"
+              size="sm"
+              fullWidth
+              aria-label={t('contacts.detail.viewBookingsAria', { name: contact.name })}
+            >
+              <Icon name="CalendarDays" size={14} />
+              <span>{t('contacts.detail.viewBookings')}</span>
+            </LinkButton>
           </Card>
         </div>
       </div>

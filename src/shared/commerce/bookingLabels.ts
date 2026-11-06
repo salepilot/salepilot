@@ -14,6 +14,14 @@ export const BOOKING_STATUS_LABEL: Readonly<Record<Schemas['BookingStatus'], Tra
   expired: 'bookings.status.expired',
 };
 
+/** Forma de cobro configurada para el servicio. */
+export const BOOKING_PAYMENT_MODE_LABEL: Readonly<Record<Schemas['BookingPaymentMode'], TranslationKey>> = {
+  none: 'bookingsSetup.services.payment.none',
+  on_site: 'bookingsSetup.services.payment.on_site',
+  online: 'bookingsSetup.services.payment.online',
+  deposit: 'bookingsSetup.services.payment.deposit',
+};
+
 export const BOOKING_PAYMENT_LABEL: Readonly<Record<Schemas['BookingPaymentStatus'], TranslationKey>> = {
   not_required: 'bookings.payment.not_required',
   pending: 'bookings.payment.pending',

@@ -35,6 +35,12 @@ const storeConversationId = (id: string): void => {
   }
 };
 
+/**
+ * Identificador vigente de la conversación del asesor. Lo usan los enlaces a la ficha para que la reserva
+ * conserve el origen y el aviso llegue al chat del panel.
+ */
+export const readAssistantConversationId = (): string | null => readConversationId();
+
 let messageCounter = 0;
 const nextId = (): string => `msg-${(messageCounter += 1)}`;
 

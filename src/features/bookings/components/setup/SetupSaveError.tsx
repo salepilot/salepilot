@@ -1,7 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 import { SETUP_ERROR_CODES } from '../../model/setup.constants';
 
 interface SetupSaveErrorProps {
@@ -38,7 +40,19 @@ export const SetupSaveError: React.FC<SetupSaveErrorProps> = ({ error, onReload 
     return (
       <AlertBanner variant="warning" title={t('bookingsSetup.common.outsideHoursTitle')}>
         <p className="text-sm">{t('bookingsSetup.common.outsideHoursDesc')}</p>
-        <p className="mt-1 break-words text-sm font-medium">{idsOf(error).join(', ')}</p>
+        <p className="mt-1 break-words text-sm font-medium">
+          {idsOf(error).map((id, index) => (
+            <React.Fragment key={id}>
+              {index > 0 && ', '}
+              <Link
+                to={panelPath.booking(id)}
+                className="rounded text-[var(--color-primary)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              >
+                {id}
+              </Link>
+            </React.Fragment>
+          ))}
+        </p>
       </AlertBanner>
     );
   }

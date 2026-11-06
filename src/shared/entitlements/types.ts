@@ -21,6 +21,7 @@ export interface PlanLimits {
 }
 
 export interface PlanFeatures {
+  bookings?: boolean;
   'channels.instagram'?: boolean;
   'bot.simulator'?: boolean;
   'bot.simulator.ai'?: boolean;

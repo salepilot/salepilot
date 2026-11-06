@@ -87,7 +87,8 @@ describe('Agenda: ajustes', () => {
     renderTab('settings');
     fireEvent.click(await screen.findByRole('button', { name: /guardar cambios/i }, SLOW));
     expect(await screen.findByText(/reservas que quedarían fuera de este horario/i, undefined, SLOW)).toBeInTheDocument();
-    expect(screen.getByText(/bk_seed_1, bk_seed_2/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'bk_seed_1' })).toHaveAttribute('href', '/bookings/bk_seed_1');
+    expect(screen.getByRole('link', { name: 'bk_seed_2' })).toHaveAttribute('href', '/bookings/bk_seed_2');
   });
 
   it('sin permiso de edición todo queda en solo lectura', async () => {
@@ -183,6 +184,11 @@ describe('Agenda: servicios reservables', () => {
     fireEvent.change(within(dialog).getByLabelText(/^cobro/i), { target: { value: 'deposit' } });
     expect(await within(dialog).findByLabelText(/porcentaje del depósito/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('switch', { name: /permitir repetir la cita/i })).toBeDisabled();
+
+    // El 30 % que se ve por defecto es el que se guarda, sin obligar a tocar el selector.
+    fireEvent.click(within(dialog).getByRole('button', { name: /guardar cambios/i }));
+    expect(await screen.findByText(/servicio guardado/i, undefined, SLOW)).toBeInTheDocument();
+    expect(Object.values(db.bookings.services).find((config) => config.paymentMode === 'deposit' && config.depositPercent === 30)).toBeDefined();
   });
 
   it('sin permiso solo se consulta', async () => {

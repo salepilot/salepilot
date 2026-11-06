@@ -111,7 +111,10 @@ export const amountsFor = (config: BookableServiceConfig, priceCop: number, part
   const totalCop = priceCop * participants;
   const depositCop =
     config.paymentMode === 'online' ? totalCop : config.paymentMode === 'deposit' ? Math.round((totalCop * (config.depositPercent ?? 0)) / 100) : 0;
-  return { totalCop, taxAmountCop: taxOf(totalCop), depositCop, balanceCop: totalCop - depositCop };
+  // `none` no cobra por la tienda ni deja saldo pendiente; `on_site` sí es todo en el lugar.
+  const balanceCop =
+    config.paymentMode === 'on_site' ? totalCop : config.paymentMode === 'deposit' ? totalCop - depositCop : 0;
+  return { totalCop, taxAmountCop: taxOf(totalCop), depositCop, balanceCop };
 };
 
 /* ---------- Ciclo de vida ---------- */
@@ -254,6 +257,9 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
     throw new BookingError(422, 'recurrence_outside_horizon', 'Alguna de las citas queda fuera de la ventana de reserva.');
   }
   const earliest = now + state.settings.leadTimeMinutes * MINUTE_MS;
+  if (params.startMs < now) {
+    throw new BookingError(422, 'outside_booking_window', 'Ese horario ya pasó.');
+  }
   if (!params.fromPanel && params.startMs < earliest) {
     throw new BookingError(422, 'outside_booking_window', 'Ese horario ya no admite reservas por la tienda.');
   }
@@ -291,7 +297,13 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
     const number = state.counters.booking;
     const id = `bk_${7000 + number}`;
     const professionalId = assigned[index] ?? null;
-    const status: BookingStatus = isPaidOnline ? 'pending_payment' : state.settings.confirmationMode === 'manual' && params.source !== 'panel' ? 'pending_confirmation' : 'confirmed';
+    // Una reserva del panel nace confirmada (contrato); el cobro puede quedar pendiente para gestionarlo después.
+    const status: BookingStatus =
+      isPaidOnline && !params.fromPanel
+        ? 'pending_payment'
+        : state.settings.confirmationMode === 'manual' && params.source !== 'panel'
+          ? 'pending_confirmation'
+          : 'confirmed';
     return {
       id,
       bookingNumber: `RES-${pad6(number)}`,
@@ -324,7 +336,7 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
       createdAt: new Date(now).toISOString(),
       updatedAt: new Date(now).toISOString(),
       accessToken: `bat_${id}`,
-      holdExpiresAt: isPaidOnline ? new Date(now + state.settings.paymentHoldMinutes * MINUTE_MS).toISOString() : null,
+      holdExpiresAt: isPaidOnline && !params.fromPanel ? new Date(now + state.settings.paymentHoldMinutes * MINUTE_MS).toISOString() : null,
       createdAtMs: now,
     };
   });
@@ -346,10 +358,18 @@ export const rescheduleRecord = (
 ): void => {
   const config = state.services[record.productId];
   if (!config) throw new BookingError(422, 'service_not_bookable', 'Este servicio ya no se puede reservar.');
-  const wantedProfessional = professionalId ?? record.professionalId;
+  if (startMs < now) throw new BookingError(422, 'outside_booking_window', 'Ese horario ya pasó.');
+  // Sin profesional explícito se conserva el actual; `null` significa «cualquiera disponible».
+  const wantedProfessional = professionalId === undefined ? record.professionalId : professionalId;
   const slot = findSlot(
     state,
-    { productId: record.productId, participants: record.participants, professionalId: professionalId ?? null, ignoreLeadTime: !options.byCustomer, excludeBookingId: record.id },
+    {
+      productId: record.productId,
+      participants: record.participants,
+      professionalId: wantedProfessional ?? null,
+      ignoreLeadTime: !options.byCustomer,
+      excludeBookingId: record.id,
+    },
     startMs,
     now,
   );

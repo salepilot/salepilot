@@ -84,9 +84,42 @@ const waitlistJoinSchema = z.object({
   conversationId: z.string().nullable().optional(),
 });
 
-/** La conversación del asistente solo cuenta si existe; si no, la reserva se trata como directa de la tienda. */
-const knownConversation = (id: string | null | undefined): string | null =>
-  id && db.conversations.some((conversation) => conversation.id === id) ? id : null;
+/**
+ * La conversación del asistente solo cuenta si existe. El asistente de la tienda genera IDs `conv_store_*` que aún
+ * no están en la bandeja: al reservar se crean con el contacto real para que el aviso llegue al chat del panel.
+ */
+const knownConversation = (id: string | null | undefined, contactId: string): string | null => {
+  if (!id) return null;
+  if (db.conversations.some((conversation) => conversation.id === id)) return id;
+  if (!id.startsWith('conv_store_')) return null;
+  const contact = db.contacts.find((candidate) => candidate.id === contactId);
+  if (!contact) return null;
+  const now = new Date().toISOString();
+  db.conversations = [
+    {
+      id,
+      contactId,
+      contactName: contact.fullName,
+      contactPhone: contact.phone,
+      channel: 'store_assistant',
+      status: 'bot_active',
+      assigneeId: null,
+      unreadCount: 0,
+      lastMessageAt: now,
+      lastMessagePreview: 'Reserva iniciada desde el asesor de la tienda.',
+      lastMessageDirection: 'inbound',
+      handoffReason: null,
+      handoffDeferred: false,
+      callbackAvailable: false,
+      callbackRequestedAt: null,
+      callbackPreferredAt: null,
+      whatsappWindowEndsAt: null,
+      tags: ['reserva'],
+    },
+    ...db.conversations,
+  ];
+  return id;
+};
 
 export const storeBookingHandlers = [
   /* Disponibilidad */
@@ -158,7 +191,7 @@ export const storeBookingHandlers = [
 
       const { data } = body;
       const contactId = ensureContact(state(), data.customer);
-      const conversationId = knownConversation(data.conversationId);
+      const conversationId = knownConversation(data.conversationId, contactId);
       const result = createBookings(
         state(),
         {
@@ -267,6 +300,7 @@ export const storeBookingHandlers = [
         if (existing) return HttpResponse.json({ entry: toStoreWaitlist(state(), existing), waitlistAccessToken: existing.accessToken }, { status: 200 });
       }
       const { data } = body;
+      const contactId = ensureContact(state(), data.customer);
       const entry = joinWaitlist(
         state(),
         {
@@ -274,8 +308,8 @@ export const storeBookingHandlers = [
           startMs: Date.parse(data.startsAt),
           participants: data.participants,
           professionalId: data.professionalId ?? null,
-          contactId: ensureContact(state(), data.customer),
-          conversationId: knownConversation(data.conversationId),
+          contactId,
+          conversationId: knownConversation(data.conversationId, contactId),
         },
         now,
       );

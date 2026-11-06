@@ -6,6 +6,7 @@ import { MoneyText } from '@/shared/ui/molecules/MoneyText';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
+import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
 import { storePath } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
@@ -61,7 +62,8 @@ const RescheduleDialog: React.FC<{ booking: StoreBooking; onClose: () => void }>
   const confirm = async () => {
     if (!selected) return;
     try {
-      await reschedule.mutateAsync({ startsAt: selected, professionalId: null });
+      // Se omite el profesional: el servidor conserva el de la reserva.
+      await reschedule.mutateAsync({ startsAt: selected });
       onClose();
     } catch {
       setSelected(null);
@@ -69,18 +71,32 @@ const RescheduleDialog: React.FC<{ booking: StoreBooking; onClose: () => void }>
     }
   };
 
+  const changeWeek = (next: string) => {
+    setWeekStart(next);
+    setSelected(null);
+  };
+
   return (
     <Dialog isOpen onClose={onClose} title={t('storefront.bookingPage.rescheduleTitle')} maxWidth="lg">
       <div className="space-y-4">
-        <BookingSlotPicker
-          slots={slots}
-          value={selected}
-          onChange={setSelected}
-          weekStart={weekStart}
-          onWeekChange={setWeekStart}
-          canGoBack={weekStart > todayKey()}
-          isLoading={availability.isLoading}
-        />
+        {availability.error ? (
+          <ErrorState
+            title={t('storefront.booking.slotsError')}
+            message={t('storefront.bookingPage.actionErrorDesc')}
+            error={availability.error}
+            onRetry={() => void availability.refetch()}
+          />
+        ) : (
+          <BookingSlotPicker
+            slots={slots}
+            value={selected}
+            onChange={setSelected}
+            weekStart={weekStart}
+            onWeekChange={changeWeek}
+            canGoBack={weekStart > todayKey()}
+            isLoading={availability.isLoading}
+          />
+        )}
         {reschedule.error && <ErrorState title={t('storefront.bookingPage.actionError')} message={t('storefront.bookingPage.actionErrorDesc')} error={reschedule.error} />}
         <div className="flex gap-2">
           <Button variant="primary" className="flex-1" onClick={() => void confirm()} disabled={!selected} isLoading={reschedule.isPending}>
@@ -233,6 +249,7 @@ export const BookingPage: React.FC = () => {
           <DetailRow label={t('storefront.bookingPage.total')}>
             <MoneyText amount={booking.totalCop} mode="exact" size="md" />
           </DetailRow>
+          <DetailRow label={t('storefront.bookingPage.paymentMode')}>{t(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</DetailRow>
           {booking.depositCop > 0 && (
             <DetailRow label={t('storefront.bookingPage.paidOnline')}>
               <MoneyText amount={booking.depositCop} mode="exact" size="md" />
@@ -244,6 +261,16 @@ export const BookingPage: React.FC = () => {
             </DetailRow>
           )}
           {booking.notes && <DetailRow label={t('storefront.bookingPage.notes')}>{booking.notes}</DetailRow>}
+          {booking.cancelDeadline && (
+            <DetailRow label={t('storefront.bookingPage.cancelUntil')}>
+              <span className="capitalize">{formatWhen(booking.cancelDeadline)}</span>
+            </DetailRow>
+          )}
+          {booking.rescheduleDeadline && (
+            <DetailRow label={t('storefront.bookingPage.rescheduleUntil')}>
+              <span className="capitalize">{formatWhen(booking.rescheduleDeadline)}</span>
+            </DetailRow>
+          )}
         </dl>
       </Card>
 

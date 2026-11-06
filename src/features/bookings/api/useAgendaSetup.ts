@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type components } from '@/shared/api';
+import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { EMPTY_BOOKING_ERROR } from './bookings.constants';
 import { agendaKeys, bookingKeys } from './queryKeys';
 
@@ -9,6 +10,7 @@ export type BookingSettingsUpdate = Schemas['BookingSettingsUpdate'];
 export type ProfessionalUpdate = Schemas['BookingProfessionalUpdate'];
 export type ServiceUpdate = Schemas['BookableServiceUpdate'];
 export type BookableServiceRow = Schemas['BookableService'];
+export type StorePaymentSettings = Schemas['StorePaymentSettings'];
 
 const SERVICES_LIMIT = 100;
 
@@ -37,7 +39,10 @@ export const useSaveBookingSettings = () => {
     // La respuesta ya trae el estado vigente (con la versión nueva); la disponibilidad pública cambia con ella.
     onSuccess: async (settings) => {
       client.setQueryData(agendaKeys.settings, settings);
-      await client.invalidateQueries({ queryKey: bookingKeys.availabilityRoot });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: bookingKeys.availabilityRoot }),
+        client.invalidateQueries({ queryKey: commerceKeys.storeBookingAvailabilityAll }),
+      ]);
     },
   });
 };
@@ -53,6 +58,17 @@ export const useAllServices = () =>
     staleTime: 30_000,
   });
 
+/** Estado de pagos de la tienda: solo con una pasarela conectada se puede cobrar en línea o pedir depósito. */
+export const useStorePaymentStatus = () =>
+  useQuery<StorePaymentSettings, Error>({
+    queryKey: agendaKeys.storePayments,
+    queryFn: async () => {
+      const { data } = await apiClient.GET('/store-settings/payments');
+      return required(data);
+    },
+    staleTime: 60_000,
+  });
+
 export const useSaveService = () => {
   const client = useQueryClient();
   return useMutation({
@@ -60,7 +76,14 @@ export const useSaveService = () => {
       const { data } = await apiClient.PUT('/bookings/services/{productId}', { params: { path: { productId } }, body });
       return required(data);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: agendaKeys.servicesAll }),
+    onSuccess: async () => {
+      // Duración, cupo y profesionales cambian los horarios que ofrece la agenda y la tienda.
+      await Promise.all([
+        client.invalidateQueries({ queryKey: agendaKeys.servicesAll }),
+        client.invalidateQueries({ queryKey: bookingKeys.availabilityRoot }),
+        client.invalidateQueries({ queryKey: commerceKeys.storeBookingAvailabilityAll }),
+      ]);
+    },
   });
 };
 
@@ -74,6 +97,13 @@ export const useSaveProfessional = () => {
           : await apiClient.PUT('/bookings/professionals/{id}', { params: { path: { id } }, body });
       return required(data);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: agendaKeys.professionals }),
+    onSuccess: async () => {
+      // Horario, ausencias y estado activo cambian la disponibilidad de todos sus servicios.
+      await Promise.all([
+        client.invalidateQueries({ queryKey: agendaKeys.professionals }),
+        client.invalidateQueries({ queryKey: bookingKeys.availabilityRoot }),
+        client.invalidateQueries({ queryKey: commerceKeys.storeBookingAvailabilityAll }),
+      ]);
+    },
   });
 };

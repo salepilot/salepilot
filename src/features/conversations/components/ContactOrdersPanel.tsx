@@ -98,6 +98,10 @@ export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, 
             <span>{t('conversations.orders.viewAll')}</span>
           </LinkButton>
         )}
+        <LinkButton to={panelPath.bookingsOfContact(contactId)} variant="outline" size="md" fullWidth>
+          <Icon name="CalendarDays" size={16} />
+          <span>{t('conversations.orders.viewBookings', { name: contactName })}</span>
+        </LinkButton>
       </div>
     </Sheet>
   );

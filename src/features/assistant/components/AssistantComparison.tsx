@@ -7,6 +7,7 @@ import { AvailabilityBadge, type AvailabilityStatus } from '@/shared/ui/commerce
 import { storePath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { availabilityStatusForProduct } from '../model/assistantProduct';
+import { readAssistantConversationId } from '../hooks/useAssistantChat';
 import { AssistantProductCard } from './AssistantProductCard';
 
 interface AssistantComparisonProps {
@@ -104,7 +105,7 @@ export const AssistantComparison: React.FC<AssistantComparisonProps> = ({ produc
             </th>
             {products.map((product) => (
               <th key={product.id} scope="col" className="w-auto p-2 text-left align-top">
-                <TextLink to={storePath.product(product.slug)} standalone className="text-xs">
+                <TextLink to={storePath.product(product.slug, readAssistantConversationId())} standalone className="text-xs">
                   <span className="line-clamp-2 break-words" title={product.name}>
                     {product.name}
                   </span>

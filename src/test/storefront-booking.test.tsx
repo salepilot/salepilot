@@ -136,6 +136,20 @@ describe('Tienda: reservar un servicio', () => {
     expect(db.bookings.bookings.find((record) => record.contactPhone === '+573001234567')).toMatchObject({ status: 'confirmed', source: 'store' });
   });
 
+  it('una ficha abierta desde el asistente conserva la conversación al reservar', async () => {
+    renderAt('/p/club-juego-semanal?conversationId=conv_store_ui_test');
+    await pickFirstSlot();
+    fillCustomer('+573001239999');
+    fireEvent.click(await screen.findByRole('checkbox', { name: /acepto la política/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^reservar$/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: /tu reserva res-/i }, SLOW)).toBeInTheDocument();
+    expect(db.bookings.bookings.find((record) => record.contactPhone === '+573001239999')).toMatchObject({
+      source: 'assistant',
+      conversationId: 'conv_store_ui_test',
+    });
+  });
+
   it('un horario lleno ofrece la lista de espera y deja a la persona en la fila', async () => {
     renderAt('/p/taller-manualidades-ninos');
     await screen.findByRole('button', { name: /semana siguiente/i }, SLOW);

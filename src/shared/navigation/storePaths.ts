@@ -33,7 +33,10 @@ export const storePath = {
     const base = fill(STORE_ROUTE.search, {});
     return query ? `${base}?${STORE_QUERY_PARAM}=${encodeURIComponent(query)}` : base;
   },
-  product: (slugOrId: string): string => fill(STORE_ROUTE.product, { slug: slugOrId }),
+  product: (slugOrId: string, conversationId?: string | null): string => {
+    const base = fill(STORE_ROUTE.product, { slug: slugOrId });
+    return conversationId ? `${base}?conversationId=${encodeURIComponent(conversationId)}` : base;
+  },
   cart: (): string => fill(STORE_ROUTE.cart, {}),
   checkout: (id: string): string => fill(STORE_ROUTE.checkout, { id }),
   checkoutResult: (): string => fill(STORE_ROUTE.checkoutResult, {}),

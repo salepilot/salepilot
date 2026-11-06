@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, Button, Card, Checkbox, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Textarea, type SegmentedOption } from '@/shared/ui';
+import { AlertBanner, Button, Card, Checkbox, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import type { StoreBookingInfo } from '@/shared/commerce/types';
@@ -38,6 +38,8 @@ interface BookingPanelProps {
   productId: string;
   productSlug: string;
   info: StoreBookingInfo;
+  /** Conversación del asesor que abrió la ficha; se guarda en la reserva para atribuirla y avisar en el chat. */
+  conversationId?: string | null;
 }
 
 /**
@@ -45,7 +47,7 @@ interface BookingPanelProps {
  * de contacto, cotización con impuestos y aceptación de la política de datos. La reserva nace únicamente de pulsar
  * «Reservar»; un horario lleno ofrece la lista de espera.
  */
-export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSlug, info }) => {
+export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSlug, info, conversationId = null }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const goToBooking = useGoToBooking();
@@ -106,6 +108,11 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
       setSlotError(true);
       return;
     }
+    if (!isWaitlist && !quote.data) {
+      setNotice(t('storefront.booking.quotePending'));
+      void quote.refetch();
+      return;
+    }
     resetAttempt();
     const customer = { fullName: values.fullName, phone: normalizePhone(values.phone.trim()), email: values.email === '' ? null : values.email };
     try {
@@ -113,7 +120,14 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
         const joined = await joinWaitlist.mutateAsync({
           slug: productSlug,
           idempotencyKey,
-          body: { startsAt: selected, participants, professionalId: professionalId || null, customer, acceptedPrivacy: true },
+          body: {
+            startsAt: selected,
+            participants,
+            professionalId: professionalId || null,
+            customer,
+            acceptedPrivacy: true,
+            ...(conversationId ? { conversationId } : {}),
+          },
         });
         await openWaitlistSession.mutateAsync({ id: joined.entry.id, token: joined.waitlistAccessToken });
         navigate(storePath.waitlist(joined.entry.id));
@@ -130,6 +144,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           customer,
           notes: values.notes === '' ? null : values.notes,
           acceptedPrivacy: true,
+          ...(conversationId ? { conversationId } : {}),
         },
       });
       await openBookingSession.mutateAsync({ id: created.booking.id, token: created.bookingAccessToken });
@@ -204,7 +219,12 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
                 resetAttempt();
               }}
               weekStart={weekStart}
-              onWeekChange={setWeekStart}
+              onWeekChange={(next) => {
+                setWeekStart(next);
+                setSelected(null);
+                setSlotError(false);
+                resetAttempt();
+              }}
               canGoBack={weekStart > todayKey()}
               isLoading={availability.isLoading}
             />
@@ -265,14 +285,26 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           </fieldset>
         )}
 
-        {!isWaitlist && quote.data && (
-          <BookingQuoteSummary
-            totalCop={quote.data.totalCop}
-            depositCop={quote.data.depositCop}
-            balanceCop={quote.data.balanceCop}
-            paymentMode={info.paymentMode}
-            depositPercent={info.depositPercent}
+        {!isWaitlist && quote.isError && (
+          <ErrorState
+            title={t('storefront.booking.quoteError')}
+            message={t('storefront.booking.quoteErrorDesc')}
+            error={quote.error}
+            onRetry={() => void quote.refetch()}
           />
+        )}
+        {!isWaitlist && !quote.data && !quote.isError && <Skeleton className="h-32 w-full rounded-2xl" />}
+        {!isWaitlist && quote.data && (
+          <div className="space-y-1">
+            <BookingQuoteSummary
+              totalCop={quote.data.totalCop}
+              depositCop={quote.data.depositCop}
+              balanceCop={quote.data.balanceCop}
+              paymentMode={info.paymentMode}
+              depositPercent={info.depositPercent}
+            />
+            {repeat !== 'none' && <p className="text-xs text-[var(--color-text-muted)]">{t('storefront.booking.totalPerOccurrence')}</p>}
+          </div>
         )}
 
         <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
@@ -309,7 +341,14 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           <ErrorState title={t('storefront.booking.errGeneric')} message={t('storefront.booking.errGenericDesc')} error={submitError} />
         )}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={isSubmitting} disabled={isSubmitting}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          className="w-full"
+          isLoading={isSubmitting}
+          disabled={isSubmitting || (!isWaitlist && quote.isError)}
+        >
           <Icon name={isWaitlist ? 'Hourglass' : 'CalendarCheck'} size={18} />
           <span>{submitLabel}</span>
         </Button>

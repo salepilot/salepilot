@@ -1,19 +1,28 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, Icon, Skeleton } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, Icon, SegmentedControl, Skeleton, type SegmentedOption } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
+import { isDateKey, todayKey } from '@/shared/commerce/bookingTime';
 import { panelPath } from '@/shared/navigation';
-import { BOOKING_PARAMS, BOOKING_SORT_PARAM, BOOKING_SORTS, BOOKING_STATUSES, type Booking } from '../api/bookings.constants';
+import {
+  BOOKING_PARAMS,
+  BOOKING_SCOPE_PARAM,
+  BOOKING_SCOPES,
+  BOOKING_SORT_PARAM,
+  BOOKING_SORTS,
+  BOOKING_STATUSES,
+  type Booking,
+  type BookingScope,
+} from '../api/bookings.constants';
 import type { BookingListFilters } from '../api/queryKeys';
 import { useBookingsList } from '../api/useBookings';
 import { BookingCard } from './BookingCard';
 import { BookingFilters } from './BookingFilters';
 import { BookingTable } from './BookingTable';
 
-const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
-const dateParam = (value: string | null): string | undefined => (value && DATE_KEY.test(value) ? value : undefined);
+const dateParam = (value: string | null): string | undefined => (value && isDateKey(value) ? value : undefined);
 
 /**
  * Lista de la agenda: filtros en la dirección, una sola vista montada (tabla desde 1024 px, tarjetas por debajo)
@@ -25,15 +34,23 @@ export const BookingsList: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const isTableAvailable = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
 
+  const scope: BookingScope =
+    searchParams.get(BOOKING_SCOPE_PARAM) === BOOKING_SCOPES.all ? BOOKING_SCOPES.all : BOOKING_SCOPES.upcoming;
+  const explicitFrom = dateParam(searchParams.get(BOOKING_PARAMS.from));
+  const explicitTo = dateParam(searchParams.get(BOOKING_PARAMS.to));
   const filters: BookingListFilters = {
     status: BOOKING_STATUSES.find((status) => status === searchParams.get(BOOKING_PARAMS.status)),
-    from: dateParam(searchParams.get(BOOKING_PARAMS.from)),
-    to: dateParam(searchParams.get(BOOKING_PARAMS.to)),
+    // La agenda abre en «Próximas»: sin fechas explícitas, el historial no tapa las citas de hoy en adelante.
+    from: explicitFrom ?? (scope === BOOKING_SCOPES.upcoming ? todayKey() : undefined),
+    to: explicitTo,
     q: searchParams.get(BOOKING_PARAMS.query) || undefined,
     contactId: searchParams.get(BOOKING_PARAMS.contactId) || undefined,
+    professionalId: searchParams.get(BOOKING_PARAMS.professionalId) || undefined,
     sort: BOOKING_SORTS.find((sort) => sort === searchParams.get(BOOKING_SORT_PARAM)),
   };
-  const hasFilters = Boolean(filters.status || filters.from || filters.to || filters.q || filters.contactId);
+  const otherFilters = Boolean(filters.status || explicitFrom || explicitTo || filters.q || filters.professionalId);
+  const hasFilters = Boolean(filters.contactId) || otherFilters;
+  const contactOnly = Boolean(filters.contactId) && !otherFilters;
 
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useBookingsList(filters);
   const bookings = data?.pages.flatMap((page) => page.items) ?? [];
@@ -57,6 +74,23 @@ export const BookingsList: React.FC = () => {
       },
       { replace: true },
     );
+  const changeScope = (nextScope: BookingScope) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(BOOKING_PARAMS.from);
+        next.delete(BOOKING_PARAMS.to);
+        next.delete(BOOKING_PARAMS.cursor);
+        if (nextScope === BOOKING_SCOPES.all) next.set(BOOKING_SCOPE_PARAM, BOOKING_SCOPES.all);
+        else next.delete(BOOKING_SCOPE_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+  const scopeOptions: SegmentedOption<BookingScope>[] = [
+    { value: BOOKING_SCOPES.upcoming, label: t('bookings.scope.upcoming') },
+    { value: BOOKING_SCOPES.all, label: t('bookings.scope.all') },
+  ];
   const open = (booking: Booking) => navigate(panelPath.booking(booking.id));
 
   return (
@@ -74,6 +108,19 @@ export const BookingsList: React.FC = () => {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SegmentedControl
+          label={t('bookings.scope.label')}
+          semantics="pressed"
+          options={scopeOptions}
+          value={scope}
+          onChange={changeScope}
+        />
+        <p className="text-xs text-[var(--color-text-muted)]">
+          {t(scope === BOOKING_SCOPES.upcoming ? 'bookings.scope.upcomingHint' : 'bookings.scope.allHint')}
+        </p>
+      </div>
+
       <BookingFilters />
 
       {isLoading ? (
@@ -86,9 +133,36 @@ export const BookingsList: React.FC = () => {
       ) : isError ? (
         <ErrorState error={error} title={t('bookings.loadError')} message={t('bookings.loadErrorDesc')} onRetry={() => void refetch()} />
       ) : bookings.length === 0 ? (
-        hasFilters ? (
+        contactOnly && scope === BOOKING_SCOPES.upcoming ? (
           <EmptyState
-            headingLevel="h2"
+            headingLevel="h3"
+            title={t('bookings.emptyContactUpcomingTitle')}
+            description={t('bookings.emptyContactUpcomingDesc')}
+            actionLabel={t('bookings.scope.all')}
+            actionIcon={<Icon name="CalendarDays" size={14} />}
+            onAction={() => changeScope(BOOKING_SCOPES.all)}
+          />
+        ) : contactOnly ? (
+          <EmptyState
+            headingLevel="h3"
+            title={t('bookings.emptyContactTitle')}
+            description={t('bookings.emptyContactDesc')}
+            actionLabel={t('bookings.filters.clearContact')}
+            actionIcon={<Icon name="FunnelX" size={14} />}
+            onAction={clearContact}
+          />
+        ) : !hasFilters && scope === BOOKING_SCOPES.upcoming ? (
+          <EmptyState
+            headingLevel="h3"
+            title={t('bookings.emptyUpcomingTitle')}
+            description={t('bookings.emptyUpcomingDesc')}
+            actionLabel={t('bookings.scope.all')}
+            actionIcon={<Icon name="CalendarDays" size={14} />}
+            onAction={() => changeScope(BOOKING_SCOPES.all)}
+          />
+        ) : hasFilters ? (
+          <EmptyState
+            headingLevel="h3"
             title={t('bookings.emptyFilteredTitle')}
             description={t('bookings.emptyFilteredDesc')}
             actionLabel={t('bookings.filters.clear')}
@@ -97,7 +171,7 @@ export const BookingsList: React.FC = () => {
           />
         ) : (
           <EmptyState
-            headingLevel="h2"
+            headingLevel="h3"
             title={t('bookings.emptyTitle')}
             description={t('bookings.emptyDesc')}
             actionLabel={t('bookings.emptyAction')}

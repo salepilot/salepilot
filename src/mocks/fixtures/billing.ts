@@ -5,6 +5,7 @@
 const ANNUAL_DISCOUNT_PERCENT = 20;
 const LAUNCH_MONTHS = 3;
 const FEATURES_ON = {
+  bookings: true,
   'channels.instagram': true,
   'bot.simulator': true,
   'bot.simulator.ai': true,

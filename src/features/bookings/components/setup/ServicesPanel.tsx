@@ -6,7 +6,7 @@ import { AlertBanner, Badge, Button, Card, Checkbox, Dialog, EmptyState, ErrorSt
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useProfessionals } from '../../api/useAgendaData';
-import { useAllServices, useSaveService, type BookableServiceRow } from '../../api/useAgendaSetup';
+import { useAllServices, useSaveService, useStorePaymentStatus, type BookableServiceRow } from '../../api/useAgendaSetup';
 import { DEFAULT_DEPOSIT_PERCENT, DEPOSIT_PERCENTS, ONLINE_PAYMENT_MODES, PAYMENT_MODES, SERVICE_FIELDS, SERVICE_RANGES } from '../../model/setup.constants';
 import { SetupSaveError } from './SetupSaveError';
 
@@ -45,6 +45,7 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
   const { t } = useTranslation();
   const save = useSaveService();
   const professionals = useProfessionals();
+  const payments = useStorePaymentStatus();
   const schema = useMemo(() => createSchema(t), [t]);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -55,14 +56,25 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
       capacityPerSlot: service.capacityPerSlot,
       maxParticipantsPerBooking: service.maxParticipantsPerBooking,
       paymentMode: service.paymentMode,
-      depositPercent: service.depositPercent,
+      depositPercent: service.depositPercent ?? (service.paymentMode === 'deposit' ? DEFAULT_DEPOSIT_PERCENT : null),
       professionalIds: service.professionalIds,
       allowsRecurrence: service.allowsRecurrence,
     },
   });
   const { errors } = form.formState;
   const paymentMode = useWatch({ control: form.control, name: 'paymentMode' });
+  const depositPercent = useWatch({ control: form.control, name: 'depositPercent' });
   const online = ONLINE_PAYMENT_MODES.includes(paymentMode);
+  const onlineProviderConnected = payments.data ? payments.data.providers.some((provider) => provider.status === 'connected') : true;
+  const paymentUnavailable = online && !onlineProviderConnected;
+  const paymentHint =
+    paymentMode === 'none'
+      ? t('bookingsSetup.services.paymentHint.none')
+      : paymentMode === 'on_site'
+        ? t('bookingsSetup.services.paymentHint.on_site')
+        : paymentMode === 'online'
+          ? t('bookingsSetup.services.paymentHint.online')
+          : t('bookingsSetup.services.paymentHint.deposit', { percent: depositPercent ?? DEFAULT_DEPOSIT_PERCENT });
   const activePros = (professionals.data ?? []).filter((professional) => professional.isActive || service.professionalIds.includes(professional.id));
 
   const submit = form.handleSubmit(async (values) => {
@@ -90,14 +102,34 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+      {payments.isSuccess && !onlineProviderConnected && (
+        <AlertBanner variant="warning" title={t('bookingsSetup.services.errPaymentNotConfigured')} />
+      )}
       <Switch label={t('bookingsSetup.services.isEnabled')} {...form.register('isEnabled')} />
       <div className={RESPONSIVE_GRID.form}>
         {numberField('durationMinutes', t('bookingsSetup.services.duration'))}
         {numberField('bufferMinutes', t('bookingsSetup.services.buffer'))}
         {numberField('capacityPerSlot', t('bookingsSetup.services.capacity'), t('bookingsSetup.services.capacityHint'))}
         {numberField('maxParticipantsPerBooking', t('bookingsSetup.services.maxParticipants'))}
-        <FormField label={t('bookingsSetup.services.paymentMode')}>
-          <Select options={PAYMENT_MODES.map((mode) => ({ value: mode, label: t(`bookingsSetup.services.payment.${mode}`) }))} {...form.register('paymentMode')} />
+        <FormField
+          label={t('bookingsSetup.services.paymentMode')}
+          hint={paymentHint}
+          error={paymentUnavailable ? t('bookingsSetup.services.errPaymentNotConfigured') : undefined}
+        >
+          <Select
+            options={PAYMENT_MODES.map((mode) => ({
+              value: mode,
+              label: t(`bookingsSetup.services.payment.${mode}`),
+              disabled: ONLINE_PAYMENT_MODES.includes(mode) && !onlineProviderConnected,
+            }))}
+            {...form.register('paymentMode', {
+              onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
+                if (event.target.value === 'deposit' && form.getValues('depositPercent') === null) {
+                  form.setValue('depositPercent', DEFAULT_DEPOSIT_PERCENT, { shouldDirty: true, shouldValidate: true });
+                }
+              },
+            })}
+          />
         </FormField>
         {paymentMode === 'deposit' && (
           <FormField label={t('bookingsSetup.services.depositPercent')} htmlFor={SERVICE_FIELDS.depositPercent} error={errors.depositPercent?.message}>
@@ -156,7 +188,7 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
           <Icon name="X" size={16} />
           <span>{t('bookingsSetup.common.cancel')}</span>
         </Button>
-        <Button type="submit" isLoading={save.isPending}>
+        <Button type="submit" isLoading={save.isPending} disabled={paymentUnavailable}>
           <Icon name="Save" size={16} />
           <span>{t('bookingsSetup.common.save')}</span>
         </Button>

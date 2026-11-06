@@ -6,6 +6,7 @@ export interface BookingListFilters {
   to?: string | undefined;
   q?: string | undefined;
   contactId?: string | undefined;
+  professionalId?: string | undefined;
   sort?: BookingSort | undefined;
 }
 
@@ -22,11 +23,13 @@ export const bookingKeys = {
 /** Claves de lo que rodea a la agenda (calendario, servicios, profesionales y lista de espera). */
 export const agendaKeys = {
   settings: ['bookings-settings'] as const,
-  range: (from: string, to: string) => ['bookings', 'range', from, to] as const,
+  range: (from: string, to: string, professionalId: string | null = null) => ['bookings', 'range', from, to, professionalId] as const,
   services: (enabledOnly: boolean) => ['bookings-services', enabledOnly] as const,
   /** Prefijo para invalidar servicios activos e inactivos. */
   servicesAll: ['bookings-services'] as const,
   professionals: ['bookings-professionals'] as const,
   waitlistAll: ['bookings-waitlist'] as const,
   waitlist: (status: string | null) => ['bookings-waitlist', status] as const,
+  /** Estado de pagos de la tienda, necesario para ofrecer cobro en línea o depósito. */
+  storePayments: ['store-settings', 'payments'] as const,
 };

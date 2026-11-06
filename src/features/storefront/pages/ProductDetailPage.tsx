@@ -74,6 +74,7 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   const selectedVariantIdFromUrl = searchParams.get(STORE_SEARCH_PARAMS.variant) || undefined;
+  const assistantConversationId = searchParams.get(STORE_SEARCH_PARAMS.conversationId);
   // Con una sola variante (producto simple) no hay nada que elegir: se usa esa.
   const soleVariantId = product?.variants?.length === 1 ? product.variants[0]?.id : undefined;
   // La variante elegida vive en la URL: es la única fuente de verdad.
@@ -353,7 +354,7 @@ export const ProductDetailPage: React.FC = () => {
 
           {product.booking && (
             <div ref={primaryActionRef}>
-              <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} />
+              <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} conversationId={assistantConversationId} />
             </div>
           )}
 

@@ -105,7 +105,7 @@ export const WaitlistPage: React.FC = () => {
   }
 
   const view = STATUS_VIEW[entry.status];
-  const actionError = accept.error ?? leave.error;
+  const actionError = accept.error ?? leave.error ?? openBookingSession.error;
   const offerCode = actionError instanceof ApiError ? actionError.code : null;
 
   return (
