@@ -68,8 +68,9 @@ export const AppearanceDeviceControl: React.FC<{
         ref={groupRef}
         role="radiogroup"
         aria-label={t('storeSettings.appearance.previewDeviceGroup')}
+        aria-orientation="horizontal"
         onKeyDown={onKeyDown}
-        className="flex items-center gap-1 rounded-full border border-[var(--color-border)] p-1"
+        className="flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-1 shadow-sm"
       >
         {PREVIEW_DEVICES.map((option) => {
           const selected = device === option;
@@ -83,13 +84,22 @@ export const AppearanceDeviceControl: React.FC<{
               tabIndex={selected ? 0 : -1}
               aria-label={named(option)}
               onClick={() => onChange(option)}
-              icon={<Icon name={DEVICE_ICON[option]} size={16} />}
+              className={`!rounded-full transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
+                selected ? 'shadow-sm' : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]'
+              }`}
+              icon={<Icon name={DEVICE_ICON[option]} size={18} strokeWidth={selected ? 2 : 1.75} />}
             />
           );
         })}
       </div>
-      <span aria-hidden="true" className="hidden whitespace-nowrap text-xs font-medium text-[var(--color-text-muted)] sm:inline">
-        {named(device)}
+      <span
+        aria-hidden="true"
+        className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-[var(--color-text-muted)] sm:flex"
+      >
+        <span className="font-semibold text-[var(--color-text)]">{t(DEVICE_LABEL[device])}</span>
+        <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
+          {t('storeSettings.appearance.previewDeviceWidth', { width: PREVIEW_DEVICE_WIDTH[device] })}
+        </span>
       </span>
     </div>
   );
