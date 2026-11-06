@@ -91,21 +91,21 @@ export const BookingFilters: React.FC = () => {
             className="text-sm"
           />
         </div>
-        <Select
-          value={currentStatus}
-          onChange={(event) => setFilter(BOOKING_PARAMS.status, event.target.value)}
-          aria-label={t('bookings.filters.status')}
-          options={statusOptions}
-          className="text-sm"
-        />
-        <div className="flex gap-2">
-          <FormField label={t('bookings.filters.from')} className="min-w-0 flex-1">
-            <Input type="date" value={currentFrom} max={currentTo || undefined} onChange={(event) => setFilter(BOOKING_PARAMS.from, event.target.value)} className="text-sm" />
-          </FormField>
-          <FormField label={t('bookings.filters.to')} className="min-w-0 flex-1">
-            <Input type="date" value={currentTo} min={currentFrom || undefined} onChange={(event) => setFilter(BOOKING_PARAMS.to, event.target.value)} className="text-sm" />
-          </FormField>
+        <div className="sm:col-span-2 lg:col-span-2">
+          <Select
+            value={currentStatus}
+            onChange={(event) => setFilter(BOOKING_PARAMS.status, event.target.value)}
+            aria-label={t('bookings.filters.status')}
+            options={statusOptions}
+            className="text-sm"
+          />
         </div>
+        <FormField label={t('bookings.filters.from')} className="min-w-0">
+          <Input type="date" value={currentFrom} max={currentTo || undefined} onChange={(event) => setFilter(BOOKING_PARAMS.from, event.target.value)} className="text-sm" />
+        </FormField>
+        <FormField label={t('bookings.filters.to')} className="min-w-0">
+          <Input type="date" value={currentTo} min={currentFrom || undefined} onChange={(event) => setFilter(BOOKING_PARAMS.to, event.target.value)} className="text-sm" />
+        </FormField>
       </div>
 
       {hasActiveFilters && (

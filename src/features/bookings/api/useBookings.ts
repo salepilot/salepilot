@@ -26,6 +26,7 @@ export const useBookingsList = (filters: BookingListFilters) =>
             ...(filters.to ? { to: filters.to } : {}),
             ...(filters.q ? { q: filters.q } : {}),
             ...(filters.contactId ? { contactId: filters.contactId } : {}),
+            ...(filters.sort ? { sort: filters.sort } : {}),
             ...(typeof pageParam === 'string' ? { cursor: pageParam } : {}),
             limit: BOOKINGS_PAGE_SIZE,
           },

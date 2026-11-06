@@ -6,6 +6,8 @@ import { LOCALE, TIME_ZONE } from '@/shared/i18n/format.constants';
  */
 const DAY_KEY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const TIME_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+const HOUR_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', hour: 'numeric' });
+const HOUR_PARTS_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
 const LONG_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 const DAY_LONG_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const DAY_SHORT_FORMAT = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', weekday: 'short' });
@@ -31,6 +33,15 @@ export const weekKeys = (startKey: string): string[] => Array.from({ length: WEE
 const atNoon = (key: string): Date => new Date(`${key}${NOON_UTC}`);
 
 export const formatTime = (iso: string): string => TIME_FORMAT.format(new Date(iso));
+/** Hora local de una reserva, expresada como minutos desde la medianoche en Bogotá. */
+export const minutesOfDay = (iso: string): number => {
+  const parts = HOUR_PARTS_FORMAT.formatToParts(new Date(iso));
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
+  return hour * 60 + minute;
+};
+/** Etiqueta localizada de una hora del día (0 a 23), sin conversión por zona horaria. */
+export const formatHour = (hour: number): string => HOUR_FORMAT.format(new Date(Date.UTC(2000, 0, 1, hour)));
 /** «martes, 3 de noviembre, 3:00 p. m.» */
 export const formatWhen = (iso: string): string => LONG_FORMAT.format(new Date(iso));
 export const formatDayLong = (key: string): string => DAY_LONG_FORMAT.format(atNoon(key));

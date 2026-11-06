@@ -1,10 +1,11 @@
-import type { components } from '@/shared/api';
+import type { components, paths } from '@/shared/api';
 
 type Schemas = components['schemas'];
 
 export type BookingStatus = Schemas['BookingStatus'];
 export type Booking = Schemas['Booking'];
 export type BookingSlot = Schemas['StoreSlot'];
+export type BookingSort = NonNullable<NonNullable<paths['/bookings']['get']['parameters']['query']>['sort']>;
 
 /** Mensaje técnico cuando la API responde sin cuerpo (no se muestra a la gente). */
 export const EMPTY_BOOKING_ERROR = 'empty_booking';
@@ -20,6 +21,9 @@ export const BOOKING_PARAMS = {
   contactId: 'contactId',
   cursor: 'cursor',
 } as const;
+
+export const BOOKING_SORT_PARAM = 'sort';
+export const BOOKING_SORTS: readonly BookingSort[] = ['startsAt_asc', 'startsAt_desc'];
 
 /** Estados en el orden en que se ofrecen en el filtro. */
 export const BOOKING_STATUSES: readonly BookingStatus[] = [

@@ -5,7 +5,7 @@ import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
-import { BOOKING_PARAMS, BOOKING_STATUSES, type Booking } from '../api/bookings.constants';
+import { BOOKING_PARAMS, BOOKING_SORT_PARAM, BOOKING_SORTS, BOOKING_STATUSES, type Booking } from '../api/bookings.constants';
 import type { BookingListFilters } from '../api/queryKeys';
 import { useBookingsList } from '../api/useBookings';
 import { BookingCard } from './BookingCard';
@@ -31,6 +31,7 @@ export const BookingsList: React.FC = () => {
     to: dateParam(searchParams.get(BOOKING_PARAMS.to)),
     q: searchParams.get(BOOKING_PARAMS.query) || undefined,
     contactId: searchParams.get(BOOKING_PARAMS.contactId) || undefined,
+    sort: BOOKING_SORTS.find((sort) => sort === searchParams.get(BOOKING_SORT_PARAM)),
   };
   const hasFilters = Boolean(filters.status || filters.from || filters.to || filters.q || filters.contactId);
 
@@ -111,7 +112,24 @@ export const BookingsList: React.FC = () => {
           </p>
 
           {isTableAvailable ? (
-            <BookingTable bookings={bookings} onSelect={open} />
+            <BookingTable
+              key={filters.sort ?? 'default'}
+              bookings={bookings}
+              serverSort={filters.sort}
+              onServerSortChange={(sort) =>
+                setSearchParams(
+                  (previous) => {
+                    const next = new URLSearchParams(previous);
+                    if (sort) next.set(BOOKING_SORT_PARAM, sort);
+                    else next.delete(BOOKING_SORT_PARAM);
+                    next.delete(BOOKING_PARAMS.cursor);
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+              onSelect={open}
+            />
           ) : (
             <div className={RESPONSIVE_GRID.entity}>
               {bookings.map((booking) => (

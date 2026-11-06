@@ -2,7 +2,7 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, LinkButton, SegmentedControl, Tabs, type SegmentedOption, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { startOfWeekKey, todayKey } from '@/shared/commerce/bookingTime';
+import { addDaysToKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -16,7 +16,7 @@ import { SettingsPanel } from '../components/setup/SettingsPanel';
 import { SETUP_WRITE_ROLES } from '../model/setup.constants';
 
 /** Parámetros de la dirección del contenedor de la agenda (identificadores, no texto visible). */
-const AGENDA_PARAMS = { tab: 'tab', view: 'view', week: 'week' } as const;
+const AGENDA_PARAMS = { tab: 'tab', view: 'view', week: 'week', day: 'day' } as const;
 const TABS = { bookings: 'bookings', waitlist: 'waitlist', professionals: 'professionals', services: 'services', settings: 'settings' } as const;
 type Tab = (typeof TABS)[keyof typeof TABS];
 type View = 'list' | 'calendar';
@@ -26,7 +26,7 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const CREATE_ROLES: readonly string[] = ['owner', 'admin', 'agent'];
 
 /**
- * Agenda: reservas (en lista o en calendario por semana) y lista de espera. La pestaña, la vista y la semana viven
+ * Agenda: reservas (en lista o calendario semanal) y lista de espera. La pestaña, la vista, semana y día viven
  * en la dirección para que se puedan compartir y sobrevivan a la recarga.
  */
 export const Bookings: React.FC = () => {
@@ -39,6 +39,9 @@ export const Bookings: React.FC = () => {
   const view: View = searchParams.get(AGENDA_PARAMS.view) === CALENDAR_VIEW ? CALENDAR_VIEW : 'list';
   const weekParam = searchParams.get(AGENDA_PARAMS.week);
   const weekStart = weekParam && DATE_KEY.test(weekParam) ? startOfWeekKey(weekParam) : startOfWeekKey(todayKey());
+  const weekDays = weekKeys(weekStart);
+  const dayParam = searchParams.get(AGENDA_PARAMS.day);
+  const selectedDay = dayParam && weekDays.includes(dayParam) ? dayParam : weekDays.includes(todayKey()) ? todayKey() : weekStart;
 
   const update = (mutate: (next: URLSearchParams) => void) =>
     setSearchParams(
@@ -49,6 +52,14 @@ export const Bookings: React.FC = () => {
       },
       { replace: true },
     );
+
+  const changeWeek = (nextWeekStart: string) => {
+    const weekdayOffset = Math.max(weekDays.indexOf(selectedDay), 0);
+    update((params) => {
+      params.set(AGENDA_PARAMS.week, nextWeekStart);
+      params.set(AGENDA_PARAMS.day, addDaysToKey(nextWeekStart, weekdayOffset));
+    });
+  };
 
   const viewOptions: SegmentedOption<View>[] = [
     { value: 'list', label: t('bookingsView.list') },
@@ -77,7 +88,15 @@ export const Bookings: React.FC = () => {
           {view === 'calendar' ? (
             <BookingCalendar
               weekStart={weekStart}
-              onWeekChange={(next) => update((params) => params.set(AGENDA_PARAMS.week, next))}
+              selectedDay={selectedDay}
+              onWeekChange={changeWeek}
+              onDayChange={(day) => update((params) => params.set(AGENDA_PARAMS.day, day))}
+              onToday={() =>
+                update((params) => {
+                  params.set(AGENDA_PARAMS.week, startOfWeekKey(todayKey()));
+                  params.set(AGENDA_PARAMS.day, todayKey());
+                })
+              }
               onOpenList={(from, to) =>
                 update((params) => {
                   params.delete(AGENDA_PARAMS.view);
