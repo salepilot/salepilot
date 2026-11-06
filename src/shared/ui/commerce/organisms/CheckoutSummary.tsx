@@ -74,6 +74,8 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
               <span className="text-xs font-normal text-[var(--color-text-muted)]">
                 {t('storefront.checkout.summaryShippingPending')}
               </span>
+            ) : shippingCostCop === 0 ? (
+              <span className="text-[var(--color-success-text)]">{t('storefront.checkout.shippingFree')}</span>
             ) : (
               <MoneyText amount={shippingCostCop} size="sm" className="font-semibold" />
             )}

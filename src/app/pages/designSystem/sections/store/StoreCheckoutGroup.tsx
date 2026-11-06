@@ -60,6 +60,17 @@ export const StoreCheckoutGroup: React.FC = () => {
           </div>
           <CartSummary subtotal={mapToMoney(subtotal)} total={mapToMoney(subtotal)} onCheckout={() => undefined} />
         </div>
+        <DsSample title={t('designSystem.organismSamples.cartBlockedTitle')} description={t('designSystem.organismSamples.cartBlockedDescription')}>
+          <div className="max-w-sm">
+            <CartSummary
+              subtotal={mapToMoney(subtotal)}
+              total={mapToMoney(subtotal)}
+              shippingText={t('storefront.cart.freeShippingTag')}
+              checkoutBlockedReason={t('storefront.cart.minimumBlocked')}
+              onCheckout={() => undefined}
+            />
+          </div>
+        </DsSample>
         {lines.length === 0 && (
           <Button variant="outline" size="sm" onClick={() => setLines(DS_SAMPLE_CART_LINES)}>
             <Icon name="RotateCcw" size={14} />

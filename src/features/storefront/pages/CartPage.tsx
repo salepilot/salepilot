@@ -1,9 +1,13 @@
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon, ErrorState, MoneyText } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
-import { CART_ERROR_CODES } from '../hooks/store.constants';
+import { ApiError } from '@/shared/api';
+import { CART_ERROR_CODES, CHECKOUT_ERROR_CODES } from '../hooks/store.constants';
 import { useStartCheckout } from '../hooks/useCheckout';
 import { readErrorInfo } from '../hooks/errorInfo';
+import { CartSuggestions } from '../components/CartSuggestions';
+import { CartPurchaseRules } from '../components/CartPurchaseRules';
+import { evaluatePurchaseRules } from '../model/purchaseRules';
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart, useStoreConfig } from '@/shared/commerce/hooks';
@@ -165,17 +169,22 @@ export const CartPage: React.FC = () => {
     }
   };
 
+  // Las reglas las define el propietario y las aplica el servidor; aquí solo se explican y se evita un intento inútil.
+  const rulesStatus = evaluatePurchaseRules(cart?.totalCop ?? 0, config?.purchaseRules);
+  const blockedReason = rulesStatus.belowMinimum ? t('storefront.cart.minimumBlocked') : undefined;
+
   const handleGoToCheckout = async () => {
-    if (!cartId || !cart?.lines?.length) return;
+    if (!cartId || !cart?.lines?.length || rulesStatus.belowMinimum) return;
     setConflictNotice(null);
     try {
       const checkout = await startCheckout.mutateAsync(cartId);
       navigate(storePath.checkout(checkout.id));
-    } catch {
+    } catch (error) {
+      const belowMinimum = error instanceof ApiError && error.code === CHECKOUT_ERROR_CODES.minimumOrderNotMet;
       setConflictNotice({
         type: 'out_of_stock',
-        message: t('storefront.checkout.initError'),
-        details: t('storefront.checkout.initErrorDesc'),
+        message: belowMinimum ? t('storefront.cart.minimumTitle') : t('storefront.checkout.initError'),
+        details: belowMinimum ? t('storefront.cart.minimumBlocked') : t('storefront.checkout.initErrorDesc'),
       });
     }
   };
@@ -225,6 +234,7 @@ export const CartPage: React.FC = () => {
           actionIcon={<Icon name="Store" size={14} />}
           onAction={() => navigate(storePath.home())}
         />
+        <CartSuggestions />
       </div>
     );
   }
@@ -304,6 +314,8 @@ export const CartPage: React.FC = () => {
             }
           />
 
+          <CartPurchaseRules status={rulesStatus} />
+
           <LegalNotice />
         </div>
 
@@ -315,6 +327,8 @@ export const CartPage: React.FC = () => {
             taxIncluded={true}
             onCheckout={handleGoToCheckout}
             isProcessing={isProcessingCheckout}
+            checkoutBlockedReason={blockedReason}
+            {...(rulesStatus.hasFreeShipping ? { shippingText: t('storefront.cart.freeShippingTag') } : {})}
           />
         </div>
       </div>
@@ -330,8 +344,9 @@ export const CartPage: React.FC = () => {
           variant="primary"
           size="lg"
           onClick={handleGoToCheckout}
-          disabled={isProcessingCheckout || lines.length === 0}
+          disabled={isProcessingCheckout || lines.length === 0 || rulesStatus.belowMinimum}
           aria-busy={isProcessingCheckout}
+          {...(blockedReason ? { title: blockedReason } : {})}
           className="flex-1 max-w-[220px] py-3.5 font-bold flex items-center justify-center gap-2 shadow-md"
         >
           <span>{t('storefront.cart.checkout')}</span>

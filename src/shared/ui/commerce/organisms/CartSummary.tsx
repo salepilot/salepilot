@@ -12,6 +12,8 @@ interface CartSummaryProps {
   shippingText?: string;
   onCheckout: () => void;
   isProcessing?: boolean;
+  /** Si existe, el botón de pago queda deshabilitado y este texto explica por qué (por ejemplo, pedido mínimo). */
+  checkoutBlockedReason?: string | undefined;
 }
 
 export const CartSummary: React.FC<CartSummaryProps> = ({
@@ -21,8 +23,10 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   shippingText,
   onCheckout,
   isProcessing = false,
+  checkoutBlockedReason,
 }) => {
   const { t } = useTranslation();
+  const blockedId = React.useId();
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-xs flex flex-col gap-6 sticky top-24">
       <h2 className="font-extrabold text-xl text-[var(--color-text)] border-b pb-4 flex items-center gap-2">
@@ -65,13 +69,19 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
           variant="primary"
           size="lg"
           onClick={onCheckout}
-          disabled={isProcessing}
+          disabled={isProcessing || Boolean(checkoutBlockedReason)}
           aria-busy={isProcessing}
+          {...(checkoutBlockedReason ? { 'aria-describedby': blockedId } : {})}
           className="w-full py-4 text-base font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all"
         >
           <span>{t('storefront.cart.checkout')}</span>
           <Icon name="ArrowRight" size={20} />
         </Button>
+        {checkoutBlockedReason && (
+          <p id={blockedId} className="mt-2 text-xs text-[var(--color-text-muted)]">
+            {checkoutBlockedReason}
+          </p>
+        )}
       </div>
     </div>
   );

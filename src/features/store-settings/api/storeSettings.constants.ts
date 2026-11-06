@@ -29,12 +29,18 @@ export const TAX_REGIME_OPTIONS = [
 ] as const;
 
 /** Pestañas de «Mi tienda»; la activa viaja en la URL (`?tab=`) para sobrevivir a la recarga. */
-export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', payments: 'payments', appearance: 'appearance' } as const;
+export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', payments: 'payments', purchase: 'purchase', appearance: 'appearance' } as const;
 export type StoreTab = (typeof STORE_TABS)[keyof typeof STORE_TABS];
 export const STORE_TAB_PARAM = 'tab';
 /** La apariencia tiene su propio editor a pantalla completa; no es una pestaña de este formulario. */
 export type VisibleStoreTab = Exclude<StoreTab, 'appearance'>;
-export const STORE_TAB_ORDER: readonly VisibleStoreTab[] = [STORE_TABS.summary, STORE_TABS.legal, STORE_TABS.policies, STORE_TABS.payments];
+export const STORE_TAB_ORDER: readonly VisibleStoreTab[] = [
+  STORE_TABS.summary,
+  STORE_TABS.legal,
+  STORE_TABS.policies,
+  STORE_TABS.payments,
+  STORE_TABS.purchase,
+];
 
 /** Campo del formulario multipart que indica qué imagen de la apariencia se sube (logo, portada o historia). */
 export const APPEARANCE_IMAGE_KIND_FIELD = 'kind';

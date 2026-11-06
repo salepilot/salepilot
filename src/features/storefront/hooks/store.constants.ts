@@ -27,6 +27,11 @@ export const CART_ERROR_CODES = {
   priceChanged: 'price_changed',
 } as const;
 
+/** Códigos de error del servidor al crear o completar el checkout. */
+export const CHECKOUT_ERROR_CODES = {
+  minimumOrderNotMet: 'minimum_order_not_met',
+} as const;
+
 export const HOME_LIST_NAME = 'inicio_destacados';
 
 /** Clave i18n del error genérico al cargar un listado. */
