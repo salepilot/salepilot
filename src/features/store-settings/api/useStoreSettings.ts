@@ -100,6 +100,33 @@ export const usePolicyVersions = (enabled: boolean) =>
     },
   });
 
+interface RestorePolicyVersionInput {
+  versionId: string;
+  version: number;
+}
+
+/** Restaura una versión publicada como una versión nueva; no borra el historial. */
+export const useRestorePolicyVersion = () => {
+  const queryClient = useQueryClient();
+  const mutation = useSettingsMutation<RestorePolicyVersionInput>(
+    async ({ versionId, version }) =>
+      (
+        await apiClient.POST('/store-settings/policies/versions/{versionId}/restore', {
+          params: { path: { versionId } },
+          body: { version },
+        })
+      ).data,
+  );
+  return {
+    ...mutation,
+    mutateAsync: async (input: RestorePolicyVersionInput): Promise<StoreSettings> => {
+      const data = await mutation.mutateAsync(input);
+      await queryClient.invalidateQueries({ queryKey: storeSettingsKeys.policyVersions });
+      return data;
+    },
+  };
+};
+
 export type StoreRutFile = components['schemas']['StoreRutFile'];
 
 /** Sube la copia del RUT; el vínculo con la tienda se guarda con el resto del formulario. */

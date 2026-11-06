@@ -66,6 +66,15 @@ describe('Políticas: versión publicada y evidencia de aceptación', () => {
     expect(history?.items[0]?.version).toBe(version + 1);
     expect(history?.items[0]?.isCurrent).toBe(true);
     expect(history?.items[1]?.isCurrent).toBe(false);
+
+    const previous = history?.items[1];
+    expect(previous).toBeTruthy();
+    const restored = await apiClient.POST('/store-settings/policies/versions/{versionId}/restore', {
+      params: { path: { versionId: previous?.id ?? '' } },
+      body: { version: changed.data?.version ?? 0 },
+    });
+    expect(restored.data?.policies.returns).toBe(base.policies.returns);
+    expect(restored.data?.policiesVersion).toBe(version + 2);
   });
 
   it('records the accepted policy version and timestamp on the order', async () => {
@@ -73,6 +82,7 @@ describe('Políticas: versión publicada y evidencia de aceptación', () => {
     const acceptedVersion = db.storeSettings.policiesVersion;
     const accepted = await fillCheckout(checkoutId, {
       acceptTerms: true,
+      acceptDataProcessing: true,
       policiesVersion: acceptedVersion,
     });
     expect(accepted.data?.acceptTerms).toBe(true);
@@ -82,7 +92,19 @@ describe('Políticas: versión publicada y evidencia de aceptación', () => {
     });
 
     expect(result?.order.termsAcceptedAt).toBeTruthy();
+    expect(result?.order.dataProcessingAcceptedAt).toBeTruthy();
     expect(result?.order.policiesVersion).toBe(acceptedVersion);
+  });
+
+  it('requires a separate authorization for personal data', async () => {
+    const checkoutId = await seedCheckout();
+    await fillCheckout(checkoutId, { acceptTerms: true });
+
+    await expect(
+      apiClient.POST('/store/checkouts/{id}/complete', {
+        params: { path: { id: checkoutId }, header: { 'Idempotency-Key': 'policies-data-missing' } },
+      }),
+    ).rejects.toMatchObject({ code: 'data_consent_required' });
   });
 
   it('does not complete a checkout without explicit acceptance', async () => {

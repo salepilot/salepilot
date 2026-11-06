@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
 import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, Select, Skeleton, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
+import { ApiError } from '@/shared/api';
 import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -42,6 +43,7 @@ const createCheckoutSchema = (t: Translate) =>
     deliveryOptionId: z.string({ message: t('storefront.checkout.errDelivery') }).min(1, t('storefront.checkout.errDelivery')),
     paymentMethodKind: z.enum(PAYMENT_KINDS, { message: t('storefront.checkout.errPayment') }),
     acceptTerms: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errTerms') }),
+    acceptDataProcessing: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errDataConsent') }),
   }).superRefine((values, context) => {
     if (isColombiaDepartment(values.department) && !isMunicipalityOf(values.department, values.city)) {
       context.addIssue({ code: 'custom', path: [CITY_FIELD], message: t('storefront.checkout.errCity') });
@@ -61,6 +63,7 @@ const FIELD_ORDER: { name: FieldName; label: TranslationKey }[] = [
   { name: 'deliveryOptionId', label: 'storefront.checkout.deliverySection' },
   { name: 'paymentMethodKind', label: 'storefront.checkout.paymentSection' },
   { name: 'acceptTerms', label: 'storefront.checkout.acceptPrefix' },
+  { name: 'acceptDataProcessing', label: 'storefront.checkout.dataConsentPrefix' },
 ];
 
 const CheckoutSkeleton: React.FC = () => {
@@ -86,7 +89,7 @@ export const CheckoutPage: React.FC = () => {
   const { id: checkoutId = '' } = useParams<{ id: string }>();
 
   const { cart, isLoading: isCartLoading, error: cartError, refetch: refetchCart } = useCart();
-  const { data: config } = useStoreConfig();
+  const { data: config, refetch: refetchConfig } = useStoreConfig();
   const {
     deliveryOptions = [],
     isLoadingDelivery,
@@ -122,7 +125,7 @@ export const CheckoutPage: React.FC = () => {
     formState: { errors, submitCount },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { acceptTerms: false },
+    defaultValues: { acceptTerms: false, acceptDataProcessing: false },
   });
 
   const selectedDeliveryId = useWatch({ control, name: 'deliveryOptionId' });
@@ -169,6 +172,7 @@ export const CheckoutPage: React.FC = () => {
         deliveryOptionId: values.deliveryOptionId,
         paymentMethodKind: values.paymentMethodKind,
         acceptTerms: values.acceptTerms,
+        acceptDataProcessing: values.acceptDataProcessing,
         ...(config?.policiesVersion ? { policiesVersion: config.policiesVersion } : {}),
       });
       const result = await completeCheckout.mutateAsync({ idempotencyKey });
@@ -182,6 +186,12 @@ export const CheckoutPage: React.FC = () => {
       }
       navigate(storePath.order(result.order.id));
     } catch (error: unknown) {
+      if (error instanceof ApiError && error.code === 'policies_changed') {
+        // Reaceptación: las políticas cambiaron mientras la persona compraba.
+        setValue('acceptTerms', false);
+        setValue('acceptDataProcessing', false);
+        void refetchConfig();
+      }
       setSubmitError(error);
     }
   };
@@ -191,7 +201,7 @@ export const CheckoutPage: React.FC = () => {
     value: option.id,
     title: option.name,
     description: t('storefront.checkout.deliveryEta', { eta: option.estimatedDays }),
-    trailing: formatCurrencyCOP(option.costCop),
+    trailing: option.costCop === 0 ? t('storefront.checkout.shippingFree') : formatCurrencyCOP(option.costCop),
   }));
   const paymentCards: OptionCard[] = paymentMethods.map((method) => ({
     id: method.id,
@@ -421,19 +431,6 @@ export const CheckoutPage: React.FC = () => {
                   ) : (
                     t('storefront.checkout.termsLink')
                   )}
-                  {t('storefront.checkout.acceptAnd')}
-                  {hasPrivacyPage ? (
-                    <TextLink to={policyPath('privacy')} underline="always">
-                      {t('storefront.checkout.privacyLink')}
-                    </TextLink>
-                  ) : privacyUrl ? (
-                    <TextLink href={privacyUrl} external underline="always">
-                      {t('storefront.checkout.privacyLink')}
-                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </TextLink>
-                  ) : (
-                    t('storefront.checkout.privacyLink')
-                  )}
                   .
                 </>
               }
@@ -441,6 +438,34 @@ export const CheckoutPage: React.FC = () => {
             {errors.acceptTerms && (
               <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
                 {errors.acceptTerms.message}
+              </p>
+            )}
+            <Checkbox
+              id="acceptDataProcessing"
+              error={Boolean(errors.acceptDataProcessing)}
+              {...register('acceptDataProcessing')}
+              label={
+                <>
+                  {t('storefront.checkout.dataConsentPrefix')}
+                  {hasPrivacyPage ? (
+                    <TextLink to={policyPath('privacy')} underline="always">
+                      {t('storefront.checkout.dataConsentLink')}
+                    </TextLink>
+                  ) : privacyUrl ? (
+                    <TextLink href={privacyUrl} external underline="always">
+                      {t('storefront.checkout.dataConsentLink')}
+                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
+                    </TextLink>
+                  ) : (
+                    t('storefront.checkout.dataConsentLink')
+                  )}
+                  .
+                </>
+              }
+            />
+            {errors.acceptDataProcessing && (
+              <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
+                {errors.acceptDataProcessing.message}
               </p>
             )}
             <p className="text-xs text-[var(--color-text-muted)]">

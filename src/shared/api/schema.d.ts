@@ -859,6 +859,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/policies/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaurar una versión publicada de las políticas
+         * @description Publica de nuevo el contenido de la versión indicada como una versión nueva. El historial no se reescribe:
+         *     la restauración queda registrada como la versión vigente. Control de concurrencia con `version` (409).
+         */
+        post: operations["restoreStorePolicyVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/payments": {
         parameters: {
             query?: never;
@@ -951,6 +972,34 @@ export interface paths {
         put?: never;
         /** Volver a verificar las credenciales guardadas contra la pasarela */
         post: operations["verifyPaymentProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/purchase-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener las reglas de compra de la tienda (envío gratis y compra mínima)
+         * @description Aprobado 2026-11-05. Las define el propietario de la tienda; ninguna tiene valor por defecto (null = sin regla).
+         *     El servidor es la fuente de verdad: calcula el costo de envío y valida el pedido mínimo al crear y al completar
+         *     el checkout. El front solo las refleja en el carrito.
+         */
+        get: operations["getStorePurchaseRules"];
+        /**
+         * Guardar las reglas de compra de la tienda
+         * @description Solo el rol owner. Montos en pesos enteros, de 0 a 100.000.000 (propuesta ajustable). Si hay envío gratis y
+         *     compra mínima a la vez, el envío gratis debe ser igual o mayor que la mínima (si no, nunca se aplicaría): 422
+         *     validation_error con details.fields.
+         */
+        put: operations["updateStorePurchaseRules"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2932,6 +2981,13 @@ export interface components {
         StorePolicyVersionList: {
             items: components["schemas"]["StorePolicyVersion"][];
         };
+        StorePolicyRestore: {
+            /**
+             * @description Versión de la configuración para control de concurrencia.
+             * @example 4
+             */
+            version: number;
+        };
         StoreAppearanceRestore: {
             /** @example 3 */
             version: number;
@@ -4164,10 +4220,16 @@ export interface components {
             paidAt?: string | null;
             /**
              * Format: date-time
-             * @description Fecha en que el comprador aceptó los términos y la política de privacidad.
+             * @description Fecha en que el comprador aceptó los términos y condiciones de compra.
              * @example 2026-10-22T15:00:00Z
              */
             termsAcceptedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha en que el comprador autorizó el tratamiento de sus datos personales.
+             * @example 2026-10-22T15:00:00Z
+             */
+            dataProcessingAcceptedAt?: string | null;
             /**
              * @description Versión de las políticas aceptada en el checkout.
              * @example 1
@@ -4843,7 +4905,22 @@ export interface components {
             /** @example 2026-10-22T10:00:00Z */
             completedAt?: string | null;
         };
+        StorePurchaseRules: {
+            /**
+             * @description Desde este subtotal (productos con impuestos, sin envío) el envío es gratis en todas las opciones de entrega.
+             *     null = sin envío gratis.
+             * @example 150000
+             */
+            freeShippingFromCop: number | null;
+            /**
+             * @description Subtotal mínimo para poder comprar. Por debajo, el servidor rechaza crear y completar el checkout con
+             *     422 minimum_order_not_met. null = sin mínimo.
+             * @example 40000
+             */
+            minimumOrderCop: number | null;
+        };
         StoreConfig: {
+            purchaseRules?: components["schemas"]["StorePurchaseRules"];
             appearance: components["schemas"]["StoreAppearance"];
             /** @example Moda & Estilo Colombia */
             businessName: string;
@@ -5037,8 +5114,10 @@ export interface components {
             };
             deliveryOptionId?: string | null;
             paymentMethodKind?: string | null;
-            /** @description El comprador aceptó los términos y la política de privacidad; obligatorio para completar. */
+            /** @description El comprador aceptó los términos y condiciones de compra; obligatorio para completar. */
             acceptTerms?: boolean;
+            /** @description El comprador autorizó el tratamiento de sus datos personales; obligatorio para completar. */
+            acceptDataProcessing?: boolean;
             /** @description Versión de las políticas que el comprador tenía delante al aceptar. */
             policiesVersion?: number;
         };
@@ -7075,6 +7154,35 @@ export interface operations {
             403: components["responses"]["403Error"];
         };
     };
+    restoreStorePolicyVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePolicyRestore"];
+            };
+        };
+        responses: {
+            /** @description Políticas restauradas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
     getStorePayments: {
         parameters: {
             query?: never;
@@ -7195,6 +7303,53 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+        };
+    };
+    getStorePurchaseRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reglas vigentes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePurchaseRules"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateStorePurchaseRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePurchaseRules"];
+            };
+        };
+        responses: {
+            /** @description Reglas guardadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePurchaseRules"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     updateManualPayments: {
@@ -9428,8 +9583,10 @@ export interface operations {
                      * @enum {string}
                      */
                     paymentMethodKind?: "hosted_redirect" | "cash_on_delivery" | "bank_transfer" | "cash_voucher";
-                    /** @description El comprador aceptó los términos y la política de privacidad. */
+                    /** @description El comprador aceptó los términos y condiciones de compra. */
                     acceptTerms?: boolean;
+                    /** @description El comprador autorizó el tratamiento de sus datos personales. */
+                    acceptDataProcessing?: boolean;
                     /** @description Versión de las políticas que el comprador tenía delante al aceptar. */
                     policiesVersion?: number;
                 };

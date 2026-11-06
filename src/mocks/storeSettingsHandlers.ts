@@ -84,6 +84,14 @@ const WOMPI_PRIVATE_PREFIX = /^prv_(test|prod)_/;
 
 const toPaymentSettings = (): StorePaymentSettings => ({ ...db.storePayments, webhookUrl: MOCK_WEBHOOK_URL });
 
+const toPolicyVersion = (snapshot: (typeof db.storePolicyVersions)[number]): Schemas['StorePolicyVersion'] => ({
+  id: snapshot.id,
+  version: snapshot.version,
+  publishedAt: snapshot.publishedAt,
+  publishedByName: snapshot.publishedByName,
+  isCurrent: snapshot.isCurrent,
+});
+
 const isPaymentProvider = (value: unknown): value is PaymentProviderId => typeof value === 'string' && PAYMENT_PROVIDERS.includes(value);
 
 const replaceProvider = (next: StorePaymentProvider): void => {
@@ -182,10 +190,73 @@ const APPEARANCE_VERSIONS_LIMIT = 10;
 const MOCK_PUBLISHER_NAME = 'Carlos Mendoza';
 let versionCounter = 0;
 
+/** Tope de las reglas de compra, en pesos (PROPUESTA ajustable, docs/decisiones.md). */
+const PURCHASE_RULE_MAX_COP = 100_000_000;
+
+const isValidRuleAmount = (value: unknown): value is number | null =>
+  value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= PURCHASE_RULE_MAX_COP);
+
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),
 
-  http.get('/api/v1/store-settings/policies/versions', () => HttpResponse.json({ items: db.storePolicyVersions })),
+  http.get('/api/v1/store-settings/purchase-rules', () => HttpResponse.json(db.storePurchaseRules)),
+
+  // Solo el propietario las define; el servidor las valida y es quien aplica el envío gratis y el pedido mínimo.
+  http.put('/api/v1/store-settings/purchase-rules', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as Schemas['StorePurchaseRules'] | null;
+    if (!body) return validationError(['body']);
+    const invalid: string[] = [];
+    if (!isValidRuleAmount(body.freeShippingFromCop)) invalid.push('freeShippingFromCop');
+    if (!isValidRuleAmount(body.minimumOrderCop)) invalid.push('minimumOrderCop');
+    if (
+      invalid.length === 0 &&
+      body.freeShippingFromCop !== null &&
+      body.minimumOrderCop !== null &&
+      body.freeShippingFromCop < body.minimumOrderCop
+    ) {
+      invalid.push('freeShippingFromCop');
+    }
+    if (invalid.length > 0) return validationError(invalid);
+    db.storePurchaseRules = { freeShippingFromCop: body.freeShippingFromCop, minimumOrderCop: body.minimumOrderCop };
+    return HttpResponse.json(db.storePurchaseRules);
+  }),
+
+  http.get('/api/v1/store-settings/policies/versions', () =>
+    HttpResponse.json({ items: db.storePolicyVersions.map(toPolicyVersion) }),
+  ),
+
+  http.post('/api/v1/store-settings/policies/versions/:versionId/restore', async ({ params, request }) => {
+    const body = (await request.json().catch(() => null)) as Schemas['StorePolicyRestore'] | null;
+    if (!body || typeof body.version !== 'number') return validationError(['version']);
+    if (body.version !== db.storeSettings.version) {
+      return HttpResponse.json(
+        { code: 'version_conflict', message: 'Otra persona modificó la tienda. Recarga para ver los cambios.', requestId: 'req_409' },
+        { status: 409 },
+      );
+    }
+    const snapshot = db.storePolicyVersions.find((version) => version.id === params.versionId);
+    if (!snapshot) return HttpResponse.json({ code: 'not_found', message: 'Versión no encontrada', requestId: 'req_404' }, { status: 404 });
+
+    const nextVersion = db.storeSettings.policiesVersion + 1;
+    const publishedAt = new Date().toISOString();
+    db.storeSettings = {
+      ...db.storeSettings,
+      policies: snapshot.policies,
+      policiesVersion: nextVersion,
+      policiesUpdatedAt: publishedAt,
+      version: db.storeSettings.version + 1,
+    };
+    db.storePolicyVersions = db.storePolicyVersions.map((version) => ({ ...version, isCurrent: false }));
+    db.storePolicyVersions.unshift({
+      id: `polv_${Date.now()}`,
+      version: nextVersion,
+      publishedAt,
+      publishedByName: MOCK_PUBLISHER_NAME,
+      isCurrent: true,
+      policies: snapshot.policies,
+    });
+    return HttpResponse.json(toStoreSettings());
+  }),
 
   http.get('/api/v1/store-settings/appearance/images', () =>
     HttpResponse.json({ items: [...db.storeMedia].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }),
@@ -266,6 +337,7 @@ export const storeSettingsHandlers = [
         publishedAt: policiesPublishedAt,
         publishedByName: MOCK_PUBLISHER_NAME,
         isCurrent: true,
+        policies: body.policies,
       });
     }
     // Una tienda publicada que deja de cumplir los requisitos vuelve a borrador y deja de ser visitable.

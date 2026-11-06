@@ -89,6 +89,7 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       expect(standard).not.toBeChecked();
       expect(await screen.findByRole('radio', { name: /pago contra entrega/i })).not.toBeChecked();
       expect(screen.getByRole('checkbox', { name: /acepto los términos/i })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i })).not.toBeChecked();
 
       // Enviar vacío muestra el resumen de errores en español
       fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
@@ -130,6 +131,7 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
       fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i }));
 
       // El total que se muestra es el que calcula el servidor: productos + envío elegido
       const expectedTotal = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(cartTotal + 12000).replace(/\s/g, ' ');
@@ -167,6 +169,7 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
       fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i }));
       fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
 
       expect(await screen.findByText(/uno de los productos se agotó/i)).toBeInTheDocument();

@@ -128,6 +128,7 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
     assistant: { enabled: settings.assistantEnabled },
     // La tienda pública usa solo la apariencia publicada, nunca el borrador.
     appearance: settings.publishedAppearance,
+    purchaseRules: db.storePurchaseRules,
   };
 };
 
@@ -202,10 +203,34 @@ const contactForPurchase = (contact: { fullName: string; phone?: string | undefi
   return id;
 };
 
+/** El envío es gratis cuando el subtotal del carrito alcanza el umbral que definió el propietario. */
+const isFreeShipping = (cart: Cart | undefined): boolean => {
+  const threshold = db.storePurchaseRules.freeShippingFromCop;
+  return threshold !== null && cart !== undefined && cart.totalCop >= threshold;
+};
+
+const deliveryCost = (option: { costCop: number } | undefined, cart: Cart | undefined): number =>
+  option === undefined || isFreeShipping(cart) ? 0 : option.costCop;
+
+/** Pedido mínimo: el servidor lo valida al crear y al completar el checkout. */
+const minimumOrderError = (cart: Cart | undefined) => {
+  const minimum = db.storePurchaseRules.minimumOrderCop;
+  if (minimum === null || cart === undefined || cart.totalCop >= minimum) return null;
+  return HttpResponse.json(
+    {
+      code: 'minimum_order_not_met',
+      message: 'El pedido no alcanza el valor mínimo de compra de la tienda',
+      requestId: 'req_min_order',
+      details: { minimumOrderCop: minimum },
+    },
+    { status: 422 },
+  );
+};
+
 const checkoutTotal = (checkout: CheckoutDraft): number => {
   const cart = db.carts.get(checkout.cartId);
   const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
-  return (cart?.totalCop ?? 0) + (option?.costCop ?? 0);
+  return (cart?.totalCop ?? 0) + deliveryCost(option, cart);
 };
 
 const sseEvent = (block: unknown): string => `data: ${JSON.stringify(block)}\n\n`;
@@ -430,6 +455,8 @@ export const storeHandlers = [
     if (!cart || cart.lines.length === 0) {
       return HttpResponse.json({ code: 'empty_cart', message: 'El carrito está vacío', requestId: 'req_422' }, { status: 422 });
     }
+    const belowMinimum = minimumOrderError(cart);
+    if (belowMinimum) return belowMinimum;
     const draft: CheckoutDraft = { id: `chk_${Date.now()}`, cartId: cart.id, totalCop: cart.totalCop, status: 'open' };
     db.checkouts.set(draft.id, draft);
     return HttpResponse.json(draft, { status: 201 });
@@ -447,9 +474,13 @@ export const storeHandlers = [
   }),
 
   // GET /store/checkouts/{id}/delivery-options
-  http.get('/api/v1/store/checkouts/:id/delivery-options', () =>
-    HttpResponse.json({ items: DELIVERY_OPTIONS, nextCursor: null }),
-  ),
+  http.get('/api/v1/store/checkouts/:id/delivery-options', ({ params }) => {
+    const cart = db.carts.get(db.checkouts.get(String(params.id))?.cartId ?? '');
+    return HttpResponse.json({
+      items: DELIVERY_OPTIONS.map((option) => ({ ...option, costCop: deliveryCost(option, cart) })),
+      nextCursor: null,
+    });
+  }),
 
   // GET /store/checkouts/{id}/payment-methods
   http.get('/api/v1/store/checkouts/:id/payment-methods', () =>
@@ -487,7 +518,13 @@ export const storeHandlers = [
 
     if (checkout.acceptTerms !== true) {
       return HttpResponse.json(
-        { code: 'terms_not_accepted', message: 'Debes aceptar los términos y la política de privacidad', requestId: 'req_terms' },
+        { code: 'terms_not_accepted', message: 'Debes aceptar los términos y condiciones', requestId: 'req_terms' },
+        { status: 422 },
+      );
+    }
+    if (checkout.acceptDataProcessing !== true) {
+      return HttpResponse.json(
+        { code: 'data_consent_required', message: 'Debes autorizar el tratamiento de tus datos personales', requestId: 'req_data_consent' },
         { status: 422 },
       );
     }
@@ -522,7 +559,10 @@ export const storeHandlers = [
     const isCod = kind === 'cash_on_delivery' || dev.scenarios.payOnDelivery;
     const paymentStatus: Order['paymentStatus'] = isCod ? 'pay_on_delivery' : dev.scenarios.paymentPending ? 'pending' : 'paid';
     const now = new Date().toISOString();
-    const totalCop = cart.totalCop + option.costCop;
+    const belowMinimum = minimumOrderError(cart);
+    if (belowMinimum) return belowMinimum;
+    const shippingCostCop = deliveryCost(option, cart);
+    const totalCop = cart.totalCop + shippingCostCop;
     const order: Order = {
       id: `ord_${Date.now()}`,
       orderNumber: `PED-${String(Math.floor(Math.random() * 900000) + 100000)}`,
@@ -543,7 +583,7 @@ export const storeHandlers = [
       })),
       subtotalCop: cart.subtotalCop,
       taxAmountCop: cart.taxAmountCop,
-      shippingCostCop: option.costCop,
+      shippingCostCop,
       totalCop,
       shippingAddress: {
         addressLine: checkout.shippingAddress.addressLine,
@@ -554,6 +594,7 @@ export const storeHandlers = [
       paymentMethodKind: kind,
       createdAt: now,
       termsAcceptedAt: now,
+      dataProcessingAcceptedAt: now,
       policiesVersion: checkout.policiesVersion ?? db.storeSettings.policiesVersion,
     };
     // Mismo almacén que lee el panel (GET /orders): la compra aparece allí de inmediato.

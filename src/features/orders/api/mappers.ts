@@ -37,6 +37,7 @@ export interface OrderViewModel {
   paidAt?: Date | undefined;
   /** Evidencia de aceptación de políticas en el checkout; ausente en pedidos anteriores. */
   termsAcceptedAt?: Date | undefined;
+  dataProcessingAcceptedAt?: Date | undefined;
   policiesVersion?: number | undefined;
 }
 
@@ -72,5 +73,6 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
   createdAt: new Date(dto.createdAt),
   paidAt: dto.paidAt ? new Date(dto.paidAt) : undefined,
   termsAcceptedAt: dto.termsAcceptedAt ? new Date(dto.termsAcceptedAt) : undefined,
+  dataProcessingAcceptedAt: dto.dataProcessingAcceptedAt ? new Date(dto.dataProcessingAcceptedAt) : undefined,
   policiesVersion: dto.policiesVersion ?? undefined,
 });

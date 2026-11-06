@@ -165,6 +165,7 @@ describe('MSW & Data Layer Global Handling', () => {
         deliveryOptionId: 'del_standard',
         paymentMethodKind: 'cash_on_delivery',
         acceptTerms: true,
+        acceptDataProcessing: true,
       },
     });
     // El total del servidor incluye el envío elegido

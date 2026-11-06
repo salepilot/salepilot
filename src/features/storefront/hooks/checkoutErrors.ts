@@ -8,6 +8,9 @@ const CODE_MESSAGES: Record<string, TranslationKey> = {
   payment_rejected: 'storefront.checkout.codePaymentRejected',
   gateway_timeout: 'storefront.checkout.codeGatewayTimeout',
   checkout_incomplete: 'storefront.checkout.codeIncomplete',
+  terms_not_accepted: 'storefront.checkout.codeTermsRequired',
+  data_consent_required: 'storefront.checkout.codeDataConsentRequired',
+  policies_changed: 'storefront.checkout.codePoliciesChanged',
 };
 
 /** Clave i18n del mensaje para el cliente según el código de error del servidor. */

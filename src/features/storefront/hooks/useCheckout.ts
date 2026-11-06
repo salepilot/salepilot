@@ -12,6 +12,7 @@ export interface CheckoutUpdate {
   deliveryOptionId?: string;
   paymentMethodKind?: 'hosted_redirect' | 'cash_on_delivery' | 'bank_transfer' | 'cash_voucher';
   acceptTerms?: boolean;
+  acceptDataProcessing?: boolean;
   policiesVersion?: number;
 }
 

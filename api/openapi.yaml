@@ -1802,6 +1802,40 @@ paths:
         '403':
           $ref: '#/components/responses/403Error'
 
+  /store-settings/policies/versions/{versionId}/restore:
+    post:
+      summary: Restaurar una versión publicada de las políticas
+      description: |
+        Publica de nuevo el contenido de la versión indicada como una versión nueva. El historial no se reescribe:
+        la restauración queda registrada como la versión vigente. Control de concurrencia con `version` (409).
+      operationId: restoreStorePolicyVersion
+      x-roles: [owner, admin]
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePolicyRestore'
+      responses:
+        '200':
+          description: Políticas restauradas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
   # ---------------------------------------------------------------------------
   # PAGOS DE LA TIENDA (PANEL) - PROPUESTA 0.2.1
   # Cada negocio cobra con su propia cuenta (Wompi o Mercado Pago). Los secretos solo viajan de ida
@@ -1922,6 +1956,50 @@ paths:
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
+
+  /store-settings/purchase-rules:
+    get:
+      summary: Obtener las reglas de compra de la tienda (envío gratis y compra mínima)
+      description: |
+        Aprobado 2026-11-05. Las define el propietario de la tienda; ninguna tiene valor por defecto (null = sin regla).
+        El servidor es la fuente de verdad: calcula el costo de envío y valida el pedido mínimo al crear y al completar
+        el checkout. El front solo las refleja en el carrito.
+      operationId: getStorePurchaseRules
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Reglas vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePurchaseRules'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Guardar las reglas de compra de la tienda
+      description: |
+        Solo el rol owner. Montos en pesos enteros, de 0 a 100.000.000 (propuesta ajustable). Si hay envío gratis y
+        compra mínima a la vez, el envío gratis debe ser igual o mayor que la mínima (si no, nunca se aplicaría): 422
+        validation_error con details.fields.
+      operationId: updateStorePurchaseRules
+      x-roles: [owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePurchaseRules'
+      responses:
+        '200':
+          description: Reglas guardadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePurchaseRules'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
   /store-settings/payments/manual:
     put:
@@ -4535,7 +4613,10 @@ paths:
                   example: hosted_redirect
                 acceptTerms:
                   type: boolean
-                  description: El comprador aceptó los términos y la política de privacidad.
+                  description: El comprador aceptó los términos y condiciones de compra.
+                acceptDataProcessing:
+                  type: boolean
+                  description: El comprador autorizó el tratamiento de sus datos personales.
                 policiesVersion:
                   type: integer
                   description: Versión de las políticas que el comprador tenía delante al aceptar.
@@ -6125,6 +6206,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StorePolicyVersion'
+    StorePolicyRestore:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          description: Versión de la configuración para control de concurrencia.
+          example: 4
 
     StoreAppearanceRestore:
       type: object
@@ -7723,7 +7812,12 @@ components:
         termsAcceptedAt:
           type: [string, "null"]
           format: date-time
-          description: Fecha en que el comprador aceptó los términos y la política de privacidad.
+          description: Fecha en que el comprador aceptó los términos y condiciones de compra.
+          example: "2026-10-22T15:00:00Z"
+        dataProcessingAcceptedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Fecha en que el comprador autorizó el tratamiento de sus datos personales.
           example: "2026-10-22T15:00:00Z"
         policiesVersion:
           type: [integer, "null"]
@@ -8646,10 +8740,33 @@ components:
           type: [string, "null"]
           example: "2026-10-22T10:00:00Z"
 
+    StorePurchaseRules:
+      type: object
+      required: [freeShippingFromCop, minimumOrderCop]
+      properties:
+        freeShippingFromCop:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100000000
+          description: |
+            Desde este subtotal (productos con impuestos, sin envío) el envío es gratis en todas las opciones de entrega.
+            null = sin envío gratis.
+          example: 150000
+        minimumOrderCop:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100000000
+          description: |
+            Subtotal mínimo para poder comprar. Por debajo, el servidor rechaza crear y completar el checkout con
+            422 minimum_order_not_met. null = sin mínimo.
+          example: 40000
+
     StoreConfig:
       type: object
       required: [businessName, currency, policies, policiesVersion, policiesUpdatedAt, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant, appearance]
       properties:
+        purchaseRules:
+          $ref: '#/components/schemas/StorePurchaseRules'
         appearance:
           $ref: '#/components/schemas/StoreAppearance'
         businessName:
@@ -8965,7 +9082,10 @@ components:
           type: [string, "null"]
         acceptTerms:
           type: boolean
-          description: El comprador aceptó los términos y la política de privacidad; obligatorio para completar.
+          description: El comprador aceptó los términos y condiciones de compra; obligatorio para completar.
+        acceptDataProcessing:
+          type: boolean
+          description: El comprador autorizó el tratamiento de sus datos personales; obligatorio para completar.
         policiesVersion:
           type: integer
           description: Versión de las políticas que el comprador tenía delante al aceptar.

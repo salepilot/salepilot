@@ -74,6 +74,7 @@ describe('El dashboard sale de los pedidos y conversaciones reales (mock)', () =
         deliveryOptionId: 'del_standard',
         paymentMethodKind: 'cash_on_delivery',
         acceptTerms: true,
+        acceptDataProcessing: true,
       }),
     });
     const done = await fetch(`/api/v1/store/checkouts/${checkout.id}/complete`, {

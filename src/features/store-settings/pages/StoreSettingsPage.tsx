@@ -24,6 +24,7 @@ import { LegalSection } from '../components/LegalSection';
 import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { PolicyHistorySection } from '../components/PolicyHistorySection';
+import { PurchaseRulesSection } from '../components/PurchaseRulesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
@@ -36,11 +37,12 @@ type PendingAction = 'publish' | 'unpublish' | null;
 type Notice = 'published' | 'unpublished' | null;
 
 
-const TAB_ICONS: Record<VisibleStoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'CreditCard'> = {
+const TAB_ICONS: Record<VisibleStoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'CreditCard' | 'Truck'> = {
   summary: 'ListChecks',
   legal: 'FileText',
   policies: 'ScrollText',
   payments: 'CreditCard',
+  purchase: 'Truck',
 };
 
 const TAB_LABEL_KEYS = {
@@ -48,6 +50,7 @@ const TAB_LABEL_KEYS = {
   legal: 'storeSettings.tabs.legal',
   policies: 'storeSettings.tabs.policies',
   payments: 'storeSettings.tabs.payments',
+  purchase: 'storeSettings.tabs.purchase',
 } as const;
 
 const PageHeading: React.FC = () => {
@@ -133,10 +136,11 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     policies: formPanel(
       <div className="space-y-2">
         <PoliciesSection form={state.form} />
-        <PolicyHistorySection />
+        <PolicyHistorySection currentVersion={settings.version} canEdit={canEdit} />
       </div>,
     ),
     payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
+    purchase: <PurchaseRulesSection canEdit={user?.role === 'owner'} />,
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({

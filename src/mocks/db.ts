@@ -4,6 +4,7 @@ import {
   createStorePolicyVersionsFixture,
   createStoreSettingsFixture,
   type StorePaymentsState,
+  type StorePolicyVersionSnapshot,
   type StoreSettingsState,
 } from './fixtures/storeSettings';
 import { createBookingState, type BookingState } from './bookings/state';
@@ -65,9 +66,11 @@ class MockDatabase {
   };
   storeSettings: StoreSettingsState = createStoreSettingsFixture();
   /** Versiones publicadas de las políticas (inmutables, más reciente primero). */
-  storePolicyVersions: components['schemas']['StorePolicyVersion'][] = createStorePolicyVersionsFixture();
+  storePolicyVersions: StorePolicyVersionSnapshot[] = createStorePolicyVersionsFixture(this.storeSettings.policies);
   /** Versiones publicadas de la apariencia (snapshots inmutables, más reciente primero). */
   storeAppearanceVersions: StoreAppearanceSnapshot[] = [];
+  /** Reglas de compra que define el propietario (sin valor por defecto: null = sin regla). */
+  storePurchaseRules: components['schemas']['StorePurchaseRules'] = { freeShippingFromCop: null, minimumOrderCop: null };
   /** Biblioteca de medios de la tienda (imágenes ya subidas). */
   storeMedia = [...storeMediaFixture];
   storePayments: StorePaymentsState = createStorePaymentsFixture();
@@ -107,8 +110,9 @@ class MockDatabase {
     this.carts.clear();
     this.checkouts.clear();
     this.storeSettings = createStoreSettingsFixture();
-    this.storePolicyVersions = createStorePolicyVersionsFixture();
+    this.storePolicyVersions = createStorePolicyVersionsFixture(this.storeSettings.policies);
     this.storeAppearanceVersions = [];
+    this.storePurchaseRules = { freeShippingFromCop: null, minimumOrderCop: null };
     this.storeMedia = [...storeMediaFixture];
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);

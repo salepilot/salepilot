@@ -32,6 +32,7 @@ const buy = async (slug: string, quantity: number, contact: { fullName: string; 
     deliveryOptionId: 'del_standard',
     paymentMethodKind: 'cash_on_delivery',
     acceptTerms: true,
+    acceptDataProcessing: true,
   });
   if (between) await between();
   const done = await call('POST', `/store/checkouts/${checkout.id}/complete`, {}, { 'Idempotency-Key': key });

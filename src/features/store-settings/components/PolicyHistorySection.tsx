@@ -1,7 +1,8 @@
 import React from 'react';
+import { Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { LOCALE } from '@/shared/i18n/format.constants';
-import { usePolicyVersions } from '../api/useStoreSettings';
+import { usePolicyVersions, useRestorePolicyVersion } from '../api/useStoreSettings';
 import { useSingleOpen } from '../hooks/useSingleOpen';
 import { SettingsDisclosure } from './SettingsDisclosure';
 
@@ -17,12 +18,23 @@ const formatDate = (value: string): string => {
   }).format(date);
 };
 
+interface PolicyHistorySectionProps {
+  currentVersion: number;
+  canEdit: boolean;
+}
+
 /** Historial inmutable de publicaciones de políticas; se carga solo al abrir la fila. */
-export const PolicyHistorySection: React.FC = () => {
+export const PolicyHistorySection: React.FC<PolicyHistorySectionProps> = ({ currentVersion, canEdit }) => {
   const { t } = useTranslation();
   const { openId, toggle } = useSingleOpen<'history'>(null);
   const isOpen = openId === 'history';
   const { data: versions = [], isLoading, error } = usePolicyVersions(isOpen);
+  const restore = useRestorePolicyVersion();
+
+  const restoreVersion = (versionId: string) => {
+    if (!window.confirm(t('storeSettings.form.policyRestoreConfirm'))) return;
+    restore.mutate({ versionId, version: currentVersion });
+  };
 
   return (
     <SettingsDisclosure
@@ -36,6 +48,16 @@ export const PolicyHistorySection: React.FC = () => {
       isOpen={isOpen}
       onToggle={() => toggle('history')}
     >
+      {restore.isSuccess && (
+        <p role="status" className="text-sm text-[var(--color-success-text)]">
+          {t('storeSettings.form.policyRestoreSuccess')}
+        </p>
+      )}
+      {restore.error && (
+        <p role="alert" className="text-sm text-[var(--color-danger-text)]">
+          {t('storeSettings.form.policyRestoreError')}
+        </p>
+      )}
       {error ? (
         <p role="alert" className="text-sm text-[var(--color-danger-text)]">
           {t('storeSettings.form.policyHistoryError')}
@@ -57,11 +79,21 @@ export const PolicyHistorySection: React.FC = () => {
                   </span>
                 )}
               </span>
-              <span className="text-xs text-[var(--color-text-muted)]">
+              <span className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
                 {t('storeSettings.form.policyHistoryMeta', {
                   date: formatDate(version.publishedAt),
                   author: version.publishedByName,
                 })}
+                {canEdit && !version.isCurrent && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={restore.isPending && restore.variables?.versionId === version.id}
+                    onClick={() => restoreVersion(version.id)}
+                  >
+                    {t('storeSettings.form.policyRestore')}
+                  </Button>
+                )}
               </span>
             </li>
           ))}
