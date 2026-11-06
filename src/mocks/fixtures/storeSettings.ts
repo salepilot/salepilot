@@ -5,6 +5,16 @@ import { buildLegalDocuments, EXAMPLE_SELLER as BASE_EXAMPLE_SELLER, type LegalD
 
 export type StoreSettingsState = Omit<components['schemas']['StoreSettings'], 'readiness' | 'publicUrl'>;
 
+/**
+ * En un navegador automatizado (Playwright) la tienda arranca publicada y con la revisión legal registrada.
+ * Así las pruebas pueden navegar las rutas públicas directamente, sin depender de `?mock=storevisible`.
+ * En desarrollo manual sigue en borrador para que se vea el flujo de publicación.
+ */
+const isAutomatedBrowser = (): boolean =>
+  typeof navigator !== 'undefined' && navigator.webdriver === true;
+
+const AUTOMATED_REVIEW_DATE = '2026-11-05';
+
 /** Datos de EJEMPLO con el nombre de la tienda mock: siguen siendo de ejemplo (isExample) y sin revisión legal. */
 const EXAMPLE_SELLER = { ...BASE_EXAMPLE_SELLER, legalName: 'La Juguetería S.A.S.', tradeName: 'La Juguetería' };
 
@@ -32,7 +42,7 @@ export const createStorePaymentsFixture = (): StorePaymentsState => ({
 });
 
 export const createStoreSettingsFixture = (): StoreSettingsState => ({
-  status: 'draft',
+  status: isAutomatedBrowser() ? 'published' : 'draft',
   suspendedReason: null,
   slug: MOCK_TENANT_SLUG,
   version: 1,
@@ -59,7 +69,7 @@ export const createStoreSettingsFixture = (): StoreSettingsState => ({
   termsUrl: 'https://ejemplo.com.co/terminos',
   privacyUrl: 'https://ejemplo.com.co/privacidad',
   assistantEnabled: true,
-  legalReviewedDate: null,
+  legalReviewedDate: isAutomatedBrowser() ? AUTOMATED_REVIEW_DATE : null,
   appearance: DEFAULT_APPEARANCE,
   publishedAppearance: DEFAULT_APPEARANCE,
 });
