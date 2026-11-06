@@ -22,8 +22,8 @@ export const ColorFields: React.FC<{ form: SettingsForm; hideHeading?: boolean }
         <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceColors.hint')}</p>
       </div>
 
-      {/* Dos columnas cuando el panel es ancho (consulta de contenedor), no según el viewport. */}
-      <div className="space-y-4 @md:grid @md:grid-cols-2 @md:items-start @md:gap-x-6 @md:space-y-0">
+      {/* Los dos colores van lado a lado si caben y se apilan si no; sin columnas propias. */}
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <FormField label={t('storeSettings.appearanceColors.primary')} hint={primary} error={primaryError} className="w-auto">
           <ColorInput value={primary} onChange={(event) => setColors({ primary: event.target.value, accent })} />
