@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
-import { storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
+import { defaultSectionsFor, storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
 import { STORE_SNAPSHOT_PARAM, buildStoreSnapshot } from './panel/storeSnapshot';
@@ -20,7 +20,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
-const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story'];
+const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story', 'partner'];
 /** Dimensiones simuladas: el servidor real las lee del archivo. */
 const MOCK_IMAGE_SIZE = { width: 1600, height: 900 } as const;
 
@@ -190,6 +190,62 @@ const APPEARANCE_VERSIONS_LIMIT = 10;
 const MOCK_PUBLISHER_NAME = 'Carlos Mendoza';
 let versionCounter = 0;
 
+type AppearanceSuggestion = Schemas['StoreAppearanceSuggestion'];
+type AppearanceStyle = Schemas['StoreAppearanceStyle'];
+
+interface SuggestionPreset {
+  keywords: readonly string[];
+  id: string;
+  title: string;
+  description: string;
+  style: Omit<AppearanceStyle, 'sections'>;
+}
+
+/**
+ * Propuestas del servidor simulado. Solo valores curados (colores con contraste AA incluidos): una IA real tampoco
+ * puede salirse de esta lista, y nunca propone textos, imágenes ni políticas.
+ */
+const SUGGESTION_PRESETS: readonly SuggestionPreset[] = [
+  {
+    keywords: ['elegante', 'sobrio', 'lujo', 'joyer', 'premium', 'clasic'],
+    id: 'sug_elegant',
+    title: 'Elegante y sobrio',
+    description: 'Titulares con serifa, esquinas rectas y la portada con imagen a todo ancho.',
+    style: { templateId: 'showcase', colors: { primary: '#334155', accent: '#9a3412' }, fontPairId: 'editorial', radius: 'sm', density: 'comfortable', heroVariant: 'image' },
+  },
+  {
+    keywords: ['moderno', 'limpio', 'minimal', 'tecnolog', 'simple'],
+    id: 'sug_modern',
+    title: 'Moderno y limpio',
+    description: 'Tipografía geométrica, esquinas suaves y una densidad compacta.',
+    style: { templateId: 'essential', colors: { primary: '#1d4ed8', accent: null }, fontPairId: 'geometric', radius: 'lg', density: 'compact', heroVariant: 'banner' },
+  },
+  {
+    keywords: ['alegre', 'color', 'divertido', 'juguet', 'niño', 'nino', 'infantil'],
+    id: 'sug_playful',
+    title: 'Alegre y colorido',
+    description: 'Tipografía redondeada, esquinas muy suaves y un color de acento que resalta.',
+    style: { templateId: 'showcase', colors: { primary: '#be123c', accent: '#0f766e' }, fontPairId: 'rounded', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
+  },
+  {
+    keywords: ['servicio', 'cita', 'agenda', 'salon', 'salón', 'consult', 'clase'],
+    id: 'sug_services',
+    title: 'Cercano para servicios',
+    description: 'Plantilla de servicios con tipografía humanista y la portada dividida.',
+    style: { templateId: 'services', colors: { primary: '#0f766e', accent: null }, fontPairId: 'humanist', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
+  },
+];
+
+const FALLBACK_PRESET_IDS: readonly string[] = ['sug_modern', 'sug_elegant'];
+const SUGGESTION_PROMPT_MAX = 300;
+
+const toSuggestion = (preset: SuggestionPreset): AppearanceSuggestion => ({
+  id: preset.id,
+  title: preset.title,
+  description: preset.description,
+  style: { ...preset.style, sections: defaultSectionsFor(preset.style.templateId) },
+});
+
 /** Tope de las reglas de compra, en pesos (PROPUESTA ajustable, docs/decisiones.md). */
 const PURCHASE_RULE_MAX_COP = 100_000_000;
 
@@ -198,6 +254,37 @@ const isValidRuleAmount = (value: unknown): value is number | null =>
 
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),
+
+  // Sugerencias de estilo: solo propone, no guarda nada. Palabras clave simples en lugar de una IA real.
+  http.post('/api/v1/store-settings/appearance/suggestions', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { prompt?: unknown } | null;
+    const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+    if (prompt === '' || prompt.length > SUGGESTION_PROMPT_MAX) return validationError(['prompt']);
+    const lower = prompt.toLowerCase();
+    const matches = SUGGESTION_PRESETS.filter((preset) => preset.keywords.some((word) => lower.includes(word)));
+    const chosen = matches.length > 0 ? matches : SUGGESTION_PRESETS.filter((preset) => FALLBACK_PRESET_IDS.includes(preset.id));
+    return HttpResponse.json({ items: chosen.slice(0, 3).map(toSuggestion) });
+  }),
+
+  http.get('/api/v1/store-settings/extensions', () =>
+    HttpResponse.json({
+      items: db.storeExtensions.map(({ id, name, description, slot, enabled }) => ({ id, name, description, slot, enabled })),
+    }),
+  ),
+
+  // Solo el propietario las activa o apaga; qué extensiones existen lo decide SalePilot, no el negocio.
+  http.put('/api/v1/store-settings/extensions/:extensionId', async ({ request, params }) => {
+    const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null;
+    if (typeof body?.enabled !== 'boolean') return validationError(['enabled']);
+    const index = db.storeExtensions.findIndex((item) => item.id === params.extensionId);
+    const current = db.storeExtensions[index];
+    if (index < 0 || !current) {
+      return HttpResponse.json({ code: 'not_found', message: 'Esa extensión no está instalada', requestId: 'req_404' }, { status: 404 });
+    }
+    const next = { ...current, enabled: body.enabled };
+    db.storeExtensions = db.storeExtensions.map((item, position) => (position === index ? next : item));
+    return HttpResponse.json({ id: next.id, name: next.name, description: next.description, slot: next.slot, enabled: next.enabled });
+  }),
 
   http.get('/api/v1/store-settings/purchase-rules', () => HttpResponse.json(db.storePurchaseRules)),
 

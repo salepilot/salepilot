@@ -289,6 +289,13 @@ export const storeHandlers = [
     return HttpResponse.json({ ...buildStoreConfig(tenant.name), id: tenant.id, slug: tenant.slug, status: db.storeSettings.status });
   }),
 
+  // GET /store/extensions: solo las que el propietario activó
+  http.get('/api/v1/store/extensions', () =>
+    HttpResponse.json({
+      items: db.storeExtensions.filter((item) => item.enabled).map(({ id, slot, name, src, height }) => ({ id, slot, name, src, height })),
+    }),
+  ),
+
   // GET /store/categories
   http.get('/api/v1/store/categories', () =>
     HttpResponse.json({

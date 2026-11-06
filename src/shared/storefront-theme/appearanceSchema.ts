@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { CONTENT_LIMITS, IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, STORE_SECTION_KEYS, type StoreAppearance } from './appearance.constants';
+import {
+  CONTENT_LIMITS,
+  IMAGE_ALT_MAX_LENGTH,
+  STORE_DENSITIES,
+  STORE_HERO_VARIANTS,
+  STORE_LISTING_SORTS,
+  STORE_RADII,
+  STORE_SECTION_KEYS,
+  type StoreAppearance,
+} from './appearance.constants';
 import { DEFAULT_APPEARANCE, completeSections } from './defaultAppearance';
 import { STORE_FONT_PAIR_IDS } from './fonts.constants';
 import { isAccessibleAccent, isAccessiblePrimary } from './palette';
@@ -34,6 +43,16 @@ export const storeAppearanceSchema = z.object({
     heroSubtitle: z.string().trim().max(CONTENT_LIMITS.heroSubtitle).nullable(),
     storyTitle: z.string().trim().max(CONTENT_LIMITS.storyTitle).nullable(),
     storyBody: z.string().trim().max(CONTENT_LIMITS.storyBody).nullable(),
+    testimonials: z
+      .array(
+        z.object({
+          quote: z.string().trim().min(1).max(CONTENT_LIMITS.testimonialQuote),
+          author: z.string().trim().min(1).max(CONTENT_LIMITS.testimonialAuthor),
+        }),
+      )
+      .max(CONTENT_LIMITS.testimonialItems)
+      .default([]),
+    testimonialsConfirmed: z.boolean().default(false),
     faq: z
       .array(
         z.object({
@@ -54,6 +73,12 @@ export const storeAppearanceSchema = z.object({
   }),
   product: z.object({ showRelated: z.boolean() }).default({ showRelated: true }),
   cart: z.object({ showSuggestions: z.boolean() }).default({ showSuggestions: true }),
+  heroVariant: z.enum(STORE_HERO_VARIANTS).default('template'),
+  listing: z.object({ defaultSort: z.enum(STORE_LISTING_SORTS) }).default({ defaultSort: 'popular' }),
+  partners: z
+    .array(z.object({ name: z.string().trim().min(1).max(CONTENT_LIMITS.partnerName), url: imageUrl, width: z.number().int().positive(), height: z.number().int().positive() }))
+    .max(CONTENT_LIMITS.partnerItems)
+    .default([]),
   logo: imageSchema.nullable(),
   hero: imageSchema.nullable(),
   story: imageSchema.nullable(),

@@ -8,6 +8,7 @@ import {
   Dialog,
   ErrorState,
   Icon,
+  LinkButton,
   Skeleton,
   Tabs,
   UnsavedChangesGuard,
@@ -24,11 +25,13 @@ import { LegalSection } from '../components/LegalSection';
 import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { PolicyHistorySection } from '../components/PolicyHistorySection';
+import { ExtensionsSection } from '../components/ExtensionsSection';
 import { PurchaseRulesSection } from '../components/PurchaseRulesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
 import { StoreStatusCard } from '../components/StoreStatusCard';
+import { StoreAssistantSection } from '../components/StoreAssistantSection';
 import { STORE_TABS, STORE_TAB_ORDER, STORE_TAB_PARAM, type StoreTab, type VisibleStoreTab } from '../api/storeSettings.constants';
 import { usePublishStore, useStoreSettings, useUnpublishStore, type StoreSettings } from '../api/useStoreSettings';
 import { useStoreSettingsForm } from '../hooks/useStoreSettingsForm';
@@ -37,12 +40,13 @@ type PendingAction = 'publish' | 'unpublish' | null;
 type Notice = 'published' | 'unpublished' | null;
 
 
-const TAB_ICONS: Record<VisibleStoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'CreditCard' | 'Truck'> = {
+const TAB_ICONS: Record<VisibleStoreTab, 'ListChecks' | 'FileText' | 'ScrollText' | 'CreditCard' | 'ShoppingCart' | 'Puzzle'> = {
   summary: 'ListChecks',
   legal: 'FileText',
   policies: 'ScrollText',
   payments: 'CreditCard',
-  purchase: 'Truck',
+  purchase: 'ShoppingCart',
+  extensions: 'Puzzle',
 };
 
 const TAB_LABEL_KEYS = {
@@ -51,11 +55,23 @@ const TAB_LABEL_KEYS = {
   policies: 'storeSettings.tabs.policies',
   payments: 'storeSettings.tabs.payments',
   purchase: 'storeSettings.tabs.purchase',
+  extensions: 'storeSettings.tabs.extensions',
 } as const;
 
 const PageHeading: React.FC = () => {
   const { t } = useTranslation();
-  return <PageHeader title={t('storeSettings.title')} description={t('storeSettings.subtitle')} />;
+  return (
+    <PageHeader
+      title={t('storeSettings.title')}
+      description={t('storeSettings.subtitle')}
+      actions={
+        <LinkButton to={panelPath.storeAppearance()} variant="primary">
+          <Icon name="Palette" size={16} />
+          <span>{t('storeSettings.appearanceAccess.open')}</span>
+        </LinkButton>
+      }
+    />
+  );
 };
 
 interface StoreSettingsContentProps {
@@ -140,7 +156,13 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
       </div>,
     ),
     payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
-    purchase: <PurchaseRulesSection canEdit={user?.role === 'owner'} />,
+    purchase: (
+      <div className="space-y-6">
+        <PurchaseRulesSection canEdit={user?.role === 'owner'} />
+        {formPanel(<StoreAssistantSection form={state.form} />)}
+      </div>
+    ),
+    extensions: <ExtensionsSection canEdit={user?.role === 'owner'} />,
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({

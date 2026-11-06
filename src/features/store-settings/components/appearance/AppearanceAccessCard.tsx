@@ -1,8 +1,7 @@
 import React from 'react';
-import { Badge, Card, Icon, LinkButton } from '@/shared/ui';
+import { Badge, Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { panelPath } from '@/shared/navigation';
 import type { StoreSettings } from '../../api/useStoreSettings';
 import { isSameAppearance } from '../../model/appearanceForm';
 
@@ -15,11 +14,23 @@ const TEMPLATE_NAME_KEYS: Readonly<Record<string, TranslationKey>> = {
   services: 'storeSettings.appearanceTemplate.servicesName',
 };
 
-/** Acceso al editor visual desde el resumen de «Mi tienda», con el estado real de la apariencia. */
+const STATUS_BADGE_KEYS: Record<'saved' | 'pending' | 'published', TranslationKey> = {
+  saved: 'storeSettings.appearance.statusBadgeSaved',
+  pending: 'storeSettings.appearance.statusBadgePending',
+  published: 'storeSettings.appearance.statusBadgePublished',
+};
+
+/** Resumen del estado de la apariencia y su plantilla; el acceso al editor está en la cabecera de la página. */
 export const AppearanceAccessCard: React.FC<{ settings: StoreSettings }> = ({ settings }) => {
   const { t } = useTranslation();
   const { appearance, publishedAppearance } = settings;
   const hasUnpublished = !isSameAppearance(appearance, publishedAppearance);
+  const statusKey =
+    settings.status !== 'published'
+      ? STATUS_BADGE_KEYS.saved
+      : hasUnpublished
+        ? STATUS_BADGE_KEYS.pending
+        : STATUS_BADGE_KEYS.published;
   const templateName = t(TEMPLATE_NAME_KEYS[appearance.templateId] ?? 'storeSettings.appearanceTemplate.essentialName');
 
   return (
@@ -43,15 +54,7 @@ export const AppearanceAccessCard: React.FC<{ settings: StoreSettings }> = ({ se
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <Badge variant={hasUnpublished ? 'warning' : 'success'}>
-            {hasUnpublished
-              ? t('storeSettings.appearance.statusBadgePending')
-              : t('storeSettings.appearance.statusBadgePublished')}
-          </Badge>
-          <LinkButton to={panelPath.storeAppearance()} size="sm" variant="primary">
-            <Icon name="ArrowRight" size={14} />
-            <span>{t('storeSettings.appearanceAccess.open')}</span>
-          </LinkButton>
+          <Badge variant={settings.status !== 'published' ? 'neutral' : hasUnpublished ? 'warning' : 'success'}>{t(statusKey)}</Badge>
         </div>
       </div>
     </Card>

@@ -59,7 +59,7 @@ export const FIELD_TAB: Record<string, StoreTab> = {
   rutFileName: STORE_TABS.legal,
   rutFileUrl: STORE_TABS.legal,
   legalReviewedDate: STORE_TABS.legal,
-  assistantEnabled: STORE_TABS.legal,
+  assistantEnabled: STORE_TABS.purchase,
   appearance: STORE_TABS.appearance,
   pqrChannelUrl: STORE_TABS.policies,
   termsUrl: STORE_TABS.policies,

@@ -7,6 +7,7 @@ import { readErrorInfo } from '../hooks/errorInfo';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 import { useIsInView } from '../hooks/useIsInView';
 import { ProductStickyBar } from '../components/ProductStickyBar';
+import { ExtensionSlot } from '../components/ExtensionSlot';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -431,6 +432,8 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <ExtensionSlot slot="product_end" />
 
       {/* Related Products Section */}
       {appearance.product.showRelated && relatedProducts.length > 0 && (

@@ -8,7 +8,9 @@ import { ContactBlock } from '../organisms/ContactBlock';
 import { HeroBanner, type HeroBannerVariant } from '../organisms/HeroBanner';
 import { FaqBlock } from '../organisms/FaqBlock';
 import { HowItWorks } from '../organisms/HowItWorks';
+import { PartnersBlock } from '../organisms/PartnersBlock';
 import { StoryBlock } from '../organisms/StoryBlock';
+import { TestimonialsBlock } from '../organisms/TestimonialsBlock';
 
 export interface StoreHomeCategory {
   id: string;
@@ -91,7 +93,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
     hero: () => (
       <HeroBanner
         key="hero"
-        variant={HERO_VARIANT[templateId]}
+        variant={appearance.heroVariant === 'template' ? HERO_VARIANT[templateId] : appearance.heroVariant}
         title={content.heroTitle ?? businessName}
         {...(content.heroSubtitle ? { description: content.heroSubtitle } : {})}
         ctaLabel={isServices ? t('storefront.home.servicesButton') : t('storefront.home.exploreButton')}
@@ -153,6 +155,14 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
         />
       ) : null,
     how_it_works: () => <HowItWorks key="how_it_works" title={t('storefront.home.howItWorksTitle')} steps={content.steps} />,
+    testimonials: () => (
+      <TestimonialsBlock
+        key="testimonials"
+        title={t('storefront.home.testimonialsTitle')}
+        items={content.testimonialsConfirmed ? content.testimonials : []}
+      />
+    ),
+    partners: () => <PartnersBlock key="partners" title={t('storefront.home.partnersTitle')} items={appearance.partners} />,
     faq: () => <FaqBlock key="faq" title={t('storefront.home.faqTitle')} items={content.faq} />,
     contact: () =>
       contact ? (

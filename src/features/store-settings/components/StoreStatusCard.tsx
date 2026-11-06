@@ -4,6 +4,7 @@ import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { PUBLISH_BLOCKED_ID, PUBLISH_DIRTY_ID } from '../api/storeSettings.constants';
 import type { StoreSettings } from '../api/useStoreSettings';
+import { getReadinessHref, READINESS_LABEL_KEYS } from '../model/readinessNavigation';
 
 const COPIED_FEEDBACK_MS = 2000;
 
@@ -55,6 +56,8 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
       ? t('storeSettings.status.suspended')
       : t('storeSettings.status.draft');
   const showPublishHints = canEdit && !isPublished && !isSuspended;
+  const nextRequirement = settings.readiness.items.find((item) => !item.isMet);
+  const nextRequirementHref = nextRequirement ? getReadinessHref(nextRequirement.key) : undefined;
   const urlLabel = t('storeSettings.publicUrlLabel');
   // Se muestra solo la dirección (sin parámetros); el enlace y «copiar» usan la dirección completa.
   const displayUrl = publicUrl ? toDisplayUrl(publicUrl) : '';
@@ -83,10 +86,14 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
           )}
           {publicUrl && (
             <div className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] min-w-0">
-              <span className="shrink-0">{t('storeSettings.publicUrl')}</span>
-              <TextLink href={publicUrl} external underline="always" className="break-all">
-                {displayUrl}
-              </TextLink>
+              <span className="shrink-0">{t(isPublished ? 'storeSettings.publicUrl' : 'storeSettings.publicUrlAssigned')}</span>
+              {isPublished ? (
+                <TextLink href={publicUrl} external underline="always" className="break-all">
+                  {displayUrl}
+                </TextLink>
+              ) : (
+                <span className="break-all">{displayUrl}</span>
+              )}
               <IconButton
                 size="sm"
                 aria-label={t('common.copyValueOf', { label: urlLabel })}
@@ -98,10 +105,15 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
               </span>
             </div>
           )}
+          {publicUrl && !isPublished && (
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {t(isSuspended ? 'storeSettings.publicUrlSuspendedHint' : 'storeSettings.publicUrlDraftHint')}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          {publicUrl && (
+          {publicUrl && isPublished && (
             <TextLink
               href={publicUrl}
               external
@@ -138,9 +150,19 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
       </div>
 
       {showPublishHints && !settings.readiness.isReady && (
-        <p id={PUBLISH_BLOCKED_ID} className="text-sm text-[var(--color-text-muted)]">
-          {t('storeSettings.publishBlocked')}
-        </p>
+        <div id={PUBLISH_BLOCKED_ID} className="space-y-1 text-sm text-[var(--color-text-muted)]">
+          <p>{t('storeSettings.publishBlocked')}</p>
+          {nextRequirement && (
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-medium text-[var(--color-text)]">{t(READINESS_LABEL_KEYS[nextRequirement.key])}</span>
+              {nextRequirementHref ? (
+                <TextLink to={nextRequirementHref}>{t('storeSettings.resolveRequirement')}</TextLink>
+              ) : (
+                <span>{t('storeSettings.readiness.serverManaged')}</span>
+              )}
+            </div>
+          )}
+        </div>
       )}
       {showPublishHints && isFormDirty && (
         <p id={PUBLISH_DIRTY_ID} className="text-sm text-[var(--color-warning-text)]">

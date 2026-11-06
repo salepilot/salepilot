@@ -8,7 +8,7 @@ export type StoreFontPairId = StoreAppearance['fontPairId'];
 export type StoreRadius = StoreAppearance['radius'];
 export type StoreDensity = StoreAppearance['density'];
 export type StoreSectionKey = StoreAppearance['sections'][number]['key'];
-export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'faq', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
+export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'testimonials', 'partners', 'faq', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
 export type StoreAppearanceImage = Schemas['StoreAppearanceImage'];
 export type StoreImageKind = 'logo' | 'hero' | 'story';
 
@@ -31,6 +31,11 @@ export type StoreAppearanceContent = StoreAppearance['content'];
 export const CONTENT_LIMITS = {
   announcement: 120,
   faqItems: 6,
+  testimonialItems: 3,
+  partnerItems: 6,
+  partnerName: 60,
+  testimonialQuote: 200,
+  testimonialAuthor: 60,
   faqQuestion: 100,
   faqAnswer: 400,
   heroTitle: 80,
@@ -42,6 +47,12 @@ export const CONTENT_LIMITS = {
   stepDescription: 160,
 } as const;
 
+/** Estilos de portada que ofrece el editor; `template` deja decidir a la plantilla. */
+export const STORE_HERO_VARIANTS = ['template', 'compact', 'banner', 'image', 'split'] as const satisfies readonly StoreAppearance['heroVariant'][];
+
+/** Órdenes iniciales del catálogo que ofrece el editor (los mismos que entiende la API). */
+export const STORE_LISTING_SORTS = ['popular', 'newest', 'price_asc', 'price_desc'] as const satisfies readonly StoreAppearance['listing']['defaultSort'][];
+
 export const STORE_RADII: readonly StoreRadius[] = ['none', 'sm', 'md', 'lg'];
 export const STORE_DENSITIES: readonly StoreDensity[] = ['compact', 'comfortable'];
 
@@ -50,6 +61,7 @@ export const APPEARANCE_FIELD = {
   primary: 'appearance.colors.primary',
   accent: 'appearance.colors.accent',
   sections: 'appearance.sections',
+  testimonialsConfirmed: 'appearance.content.testimonialsConfirmed',
 } as const;
 
 /** Atributos que la tienda lleva en su elemento raíz para que el CSS y las plantillas reaccionen. */

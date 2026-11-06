@@ -24,9 +24,9 @@ const PANELS = { design: 'design', content: 'content', global: 'global' } as con
 type Panel = (typeof PANELS)[keyof typeof PANELS];
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
-const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'story', 'how_it_works', 'faq'];
+const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'story', 'how_it_works', 'testimonials', 'partners', 'faq'];
 type DesignRow = 'template' | 'colors' | 'font' | 'shape' | 'logo';
-const SECTION_IMAGE = { hero: ['hero'], story: ['story'], how_it_works: [], faq: [] } as const;
+const SECTION_IMAGE = { hero: ['hero'], story: ['story'], how_it_works: [], testimonials: [], partners: [], faq: [] } as const;
 
 interface AppearanceEditorSidebarProps {
   form: SettingsForm;
@@ -76,7 +76,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const matchesPublished = isSameAppearance(appearance, publishedAppearance);
   const hasDesignErrors = Boolean(errors?.colors || errors?.logo);
   const hasContentErrors = Boolean(
-    errors?.sections || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.hero || errors?.story,
+    errors?.sections || errors?.partners || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.hero || errors?.story,
   );
   const hasGlobalErrors = Boolean(errors?.content?.announcement);
 

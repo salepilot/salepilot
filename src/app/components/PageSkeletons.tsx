@@ -22,26 +22,45 @@ export const InternalPageSkeleton = () => {
 };
 
 const AuthCardSkeleton = () => (
-  <div className="w-full max-w-md space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl sm:p-8">
+  <div className="w-full max-w-md space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5">
     <div className="space-y-2 text-center">
-      <Skeleton className="mx-auto h-6 w-28 rounded-full" />
-      <Skeleton className="mx-auto h-8 w-3/4 rounded-lg" />
-      <Skeleton className="mx-auto h-4 w-full max-w-xs rounded" />
+      <Skeleton className="mx-auto h-5 w-20 rounded-full" />
+      <Skeleton className="mx-auto h-7 w-2/3 rounded-lg" />
+      <Skeleton className="mx-auto h-3.5 w-40 rounded" />
     </div>
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-24 rounded" />
-        <Skeleton className="h-11 w-full rounded-xl" />
+
+    <div className="space-y-3">
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-2.5">
+        <Skeleton className="h-9 w-full rounded-xl" />
       </div>
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-28 rounded" />
-        <Skeleton className="h-11 w-full rounded-xl" />
+
+      <div className="flex items-center gap-2 px-1">
+        <div className="h-px flex-1 bg-[var(--color-border)]" />
+        <Skeleton className="h-3 w-12 rounded" />
+        <div className="h-px flex-1 bg-[var(--color-border)]" />
       </div>
-      <Skeleton className="h-11 w-full rounded-xl" />
-    </div>
-    <div className="space-y-2 text-center">
-      <Skeleton className="mx-auto h-4 w-40 rounded" />
-      <Skeleton className="mx-auto h-4 w-32 rounded" />
+
+      <div className="space-y-2">
+        <Skeleton className="h-3.5 w-16 rounded" />
+        <Skeleton className="h-10 w-full rounded-xl" />
+      </div>
+
+      <Skeleton className="h-10 w-full rounded-xl" />
+
+      <div className="flex justify-center">
+        <Skeleton className="h-3.5 w-28 rounded" />
+      </div>
+
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton className="h-3.5 w-16 rounded" />
+          <Skeleton className="h-7 w-14 rounded-lg" />
+        </div>
+      </div>
+
+      <div className="pt-1 text-center">
+        <Skeleton className="mx-auto h-3.5 w-36 rounded" />
+      </div>
     </div>
   </div>
 );

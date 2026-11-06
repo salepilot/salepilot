@@ -7,9 +7,12 @@ import { APPEARANCE_IMAGE_KIND_FIELD, EMPTY_RESPONSE_ERROR, RUT_FORM_FIELD } fro
 export type StoreAppearanceUpload = components['schemas']['StoreAppearanceUpload'];
 export type StoreMediaAsset = components['schemas']['StoreMediaAsset'];
 
+/** Además del logo, la portada y la historia, se pueden subir logos de marcas y aliados (`partner`). */
+export type StoreUploadKind = StoreImageKind | 'partner';
+
 interface UploadInput {
   file: File;
-  kind: StoreImageKind;
+  kind: StoreUploadKind;
 }
 
 /** Imágenes ya subidas a la tienda, para elegirlas sin volver a subirlas. */

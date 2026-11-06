@@ -30,6 +30,38 @@ import {
   storeMediaFixture,
 } from './fixtures';
 
+export interface StoreExtensionRecord {
+  id: string;
+  name: string;
+  description: string;
+  slot: components['schemas']['StoreExtensionSlot'];
+  src: string;
+  height: number;
+  enabled: boolean;
+}
+
+/** Dos extensiones de ejemplo; los dominios son de muestra y no existen. */
+const createStoreExtensions = (): StoreExtensionRecord[] => [
+  {
+    id: 'ext_loyalty',
+    name: 'Programa de puntos',
+    description: 'Muestra los puntos que suma el cliente con su compra.',
+    slot: 'cart_end',
+    src: 'https://apps.ejemplo.co/loyalty/widget',
+    height: 120,
+    enabled: false,
+  },
+  {
+    id: 'ext_reviews',
+    name: 'Reseñas verificadas',
+    description: 'Muestra las reseñas de compradores bajo la ficha del producto.',
+    slot: 'product_end',
+    src: 'https://apps.ejemplo.co/reviews/widget',
+    height: 320,
+    enabled: false,
+  },
+];
+
 export interface StoreAppearanceSnapshot {
   id: string;
   publishedAt: string;
@@ -70,6 +102,8 @@ class MockDatabase {
   /** Versiones publicadas de la apariencia (snapshots inmutables, más reciente primero). */
   storeAppearanceVersions: StoreAppearanceSnapshot[] = [];
   /** Reglas de compra que define el propietario (sin valor por defecto: null = sin regla). */
+  /** Extensiones instaladas por SalePilot en la tienda (el propietario solo las activa o apaga). */
+  storeExtensions: StoreExtensionRecord[] = createStoreExtensions();
   storePurchaseRules: components['schemas']['StorePurchaseRules'] = { freeShippingFromCop: null, minimumOrderCop: null };
   /** Biblioteca de medios de la tienda (imágenes ya subidas). */
   storeMedia = [...storeMediaFixture];
@@ -113,6 +147,7 @@ class MockDatabase {
     this.storePolicyVersions = createStorePolicyVersionsFixture(this.storeSettings.policies);
     this.storeAppearanceVersions = [];
     this.storePurchaseRules = { freeShippingFromCop: null, minimumOrderCop: null };
+    this.storeExtensions = createStoreExtensions();
     this.storeMedia = [...storeMediaFixture];
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWatch } from 'react-hook-form';
-import { Button, ErrorState, FormField, Icon, Input, Select, Switch } from '@/shared/ui';
+import { Button, ErrorState, FormField, Icon, Input, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { RUT_ACCEPT_ATTRIBUTE, RUT_INPUT_ID, TAX_REGIME_OPTIONS } from '../api/storeSettings.constants';
@@ -10,7 +10,7 @@ import { todayIso } from '../model/storeSettingsForm';
 import { SettingsDisclosure } from './SettingsDisclosure';
 import { StoreTextField } from './StoreTextField';
 
-type LegalRow = 'seller' | 'tax' | 'review' | 'assistant';
+type LegalRow = 'seller' | 'tax' | 'review';
 const SELLER_FIELDS = ['companyName', 'nit', 'address', 'phone', 'supportEmail'] as const;
 
 interface LegalSectionProps {
@@ -20,7 +20,7 @@ interface LegalSectionProps {
   canEdit: boolean;
 }
 
-/** Datos del vendedor, régimen tributario con RUT, fecha de revisión legal y asistente. */
+/** Datos del vendedor, régimen tributario con RUT y fecha de revisión legal. */
 export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputRef, canEdit }) => {
   const { t } = useTranslation();
   const { errors } = form.formState;
@@ -181,19 +181,6 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
         </div>
       </SettingsDisclosure>
 
-      <SettingsDisclosure
-        headingLevel={2}
-        title={t('storeSettings.form.assistantSection')}
-        summary={values.assistantEnabled ? t('storeSettings.form.summaryOn') : t('storeSettings.form.summaryOff')}
-        isOpen={openId === 'assistant'}
-        onToggle={() => toggle('assistant')}
-      >
-        <Switch
-          label={t('storeSettings.form.assistant')}
-          description={t('storeSettings.form.assistantHint')}
-          {...form.register('assistantEnabled')}
-        />
-      </SettingsDisclosure>
     </div>
   );
 };

@@ -1,9 +1,18 @@
 import React from 'react';
-import { FormField, Input, Switch } from '@/shared/ui';
+import { FormField, Input, Select, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { CONTENT_LIMITS } from '@/shared/storefront-theme';
+import { CONTENT_LIMITS, STORE_LISTING_SORTS, type StoreAppearance } from '@/shared/storefront-theme';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 import { toNullableText } from '../../model/appearanceForm';
+
+const SORT_LABELS = {
+  popular: 'storefront.sort.popular',
+  newest: 'storefront.sort.newest',
+  price_asc: 'storefront.sort.priceAsc',
+  price_desc: 'storefront.sort.priceDesc',
+} as const;
+
+const isListingSort = (value: string): value is StoreAppearance['listing']['defaultSort'] => STORE_LISTING_SORTS.some((sort) => sort === value);
 
 /**
  * Lo que aplica a toda la tienda: el anuncio de la franja superior y las opciones curadas de la ficha.
@@ -41,6 +50,20 @@ export const GlobalFields: React.FC<{ form: SettingsForm }> = ({ form }) => {
           checked={appearance.product.showRelated}
           onChange={(event) => update({ ...appearance, product: { ...appearance.product, showRelated: event.target.checked } })}
         />
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-[var(--color-text)]">{t('storeSettings.appearanceGlobal.catalogTitle')}</legend>
+        <FormField label={t('storeSettings.appearanceGlobal.defaultSort')} hint={t('storeSettings.appearanceGlobal.defaultSortHint')}>
+          <Select
+            value={appearance.listing.defaultSort}
+            options={STORE_LISTING_SORTS.map((value) => ({ value, label: t(SORT_LABELS[value]) }))}
+            onChange={(event) => {
+              const defaultSort = event.target.value;
+              if (isListingSort(defaultSort)) update({ ...appearance, listing: { defaultSort } });
+            }}
+          />
+        </FormField>
       </fieldset>
 
       <fieldset className="space-y-2">

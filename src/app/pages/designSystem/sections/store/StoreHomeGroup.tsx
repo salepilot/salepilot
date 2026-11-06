@@ -4,11 +4,13 @@ import { CategoryCard, PolicyHighlight } from '@/shared/ui/commerce/molecules';
 import { ContactBlock } from '@/shared/ui/commerce/organisms/ContactBlock';
 import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { FaqBlock } from '@/shared/ui/commerce/organisms/FaqBlock';
+import { PartnersBlock } from '@/shared/ui/commerce/organisms/PartnersBlock';
+import { TestimonialsBlock } from '@/shared/ui/commerce/organisms/TestimonialsBlock';
 import { HowItWorks } from '@/shared/ui/commerce/organisms/HowItWorks';
 import { StoryBlock } from '@/shared/ui/commerce/organisms/StoryBlock';
 import { useTranslation } from '@/shared/i18n';
 import { DS_COMPONENT_TITLES, DS_CATEGORY_NAMES, DS_LAYERS } from '../../../designSystemShowcase.constants';
-import { DS_SAMPLE_ACCENT, DS_SAMPLE_HOME_CONTACT } from '../../homeTemplateSamples.constants';
+import { DS_SAMPLE_ACCENT, DS_SAMPLE_HOME_CONTACT, DS_SAMPLE_PARTNER_LOGO } from '../../homeTemplateSamples.constants';
 import { DesignSystemHomeTemplateSamples } from '../../DesignSystemHomeTemplateSamples';
 import { DsBlock, DsGroup, DsSample } from '../../DsBlock';
 
@@ -47,6 +49,24 @@ export const StoreHomeGroup: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.howItWorks')}>
           <HowItWorks title={t('designSystem.samples.commerce.howTitle')} steps={steps} />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.partnersBlock')}>
+          <PartnersBlock
+            title={t('storefront.home.partnersTitle')}
+            items={[
+              { name: t('designSystem.samples.commerce.partnerName1'), url: DS_SAMPLE_PARTNER_LOGO, width: 240, height: 80 },
+              { name: t('designSystem.samples.commerce.partnerName2'), url: DS_SAMPLE_PARTNER_LOGO, width: 240, height: 80 },
+            ]}
+          />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.testimonialsBlock')}>
+          <TestimonialsBlock
+            title={t('storefront.home.testimonialsTitle')}
+            items={[
+              { quote: t('designSystem.samples.commerce.testimonialQuote1'), author: t('designSystem.samples.commerce.testimonialAuthor1') },
+              { quote: t('designSystem.samples.commerce.testimonialQuote2'), author: t('designSystem.samples.commerce.testimonialAuthor2') },
+            ]}
+          />
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.faqBlock')}>
           <FaqBlock

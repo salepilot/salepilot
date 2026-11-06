@@ -1,7 +1,11 @@
 import React from 'react';
 import { Button, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { AppearanceDeviceControl, type AppearancePreviewDevice } from '../AppearanceDeviceControl';
+import {
+  AppearanceDeviceControl,
+  type AppearancePreviewDevice,
+  type AppearancePreviewOrientation,
+} from '../AppearanceDeviceControl';
 
 /** Atajos de teclado (valores de ARIA, no texto visible). */
 const UNDO_SHORTCUT = 'Control+Z Meta+Z';
@@ -10,6 +14,8 @@ const REDO_SHORTCUT = 'Control+Shift+Z Meta+Shift+Z';
 interface AppearanceEditorToolbarProps {
   device: AppearancePreviewDevice;
   onDeviceChange: (device: AppearancePreviewDevice) => void;
+  orientation: AppearancePreviewOrientation;
+  onOrientationChange: (orientation: AppearancePreviewOrientation) => void;
   isDirty: boolean;
   hasUnpublished: boolean;
   isSaving: boolean;
@@ -23,6 +29,8 @@ interface AppearanceEditorToolbarProps {
   onPublish: () => void;
   /** Abre la lista de versiones publicadas. */
   onVersions: () => void;
+  /** Abre las sugerencias de estilo con IA. */
+  onSuggestions: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
   onPreview?: () => void;
   /** Id del texto de estado: explica por qué «Publicar» está deshabilitado mientras hay cambios sin guardar. */
@@ -33,6 +41,8 @@ interface AppearanceEditorToolbarProps {
 export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = ({
   device,
   onDeviceChange,
+  orientation,
+  onOrientationChange,
   isDirty,
   hasUnpublished,
   isSaving,
@@ -45,6 +55,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onSave,
   onPublish,
   onVersions,
+  onSuggestions,
   onPreview,
   statusId,
 }) => {
@@ -84,6 +95,16 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         <IconButton
           size="sm"
           variant="ghost"
+          aria-label={t('storeSettings.appearanceSuggestions.open')}
+          onClick={onSuggestions}
+          icon={<Icon name="Sparkles" size={16} />}
+        />
+      )}
+
+      {canEdit && (
+        <IconButton
+          size="sm"
+          variant="ghost"
           aria-label={t('storeSettings.appearanceVersions.open')}
           onClick={onVersions}
           icon={<Icon name="History" size={16} />}
@@ -92,7 +113,12 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
 
       {/* Por debajo de lg la vista previa vive en una hoja, que lleva su propio selector. */}
       <div className="hidden lg:block">
-        <AppearanceDeviceControl device={device} onChange={onDeviceChange} />
+        <AppearanceDeviceControl
+          device={device}
+          onChange={onDeviceChange}
+          orientation={orientation}
+          onOrientationChange={onOrientationChange}
+        />
       </div>
 
       <Button

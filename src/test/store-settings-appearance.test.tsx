@@ -239,6 +239,8 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
       'how_it_works',
       'featured',
       'story',
+      'testimonials',
+      'partners',
       'faq',
       'contact',
       'policies',

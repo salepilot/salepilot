@@ -1664,7 +1664,7 @@ paths:
               properties:
                 kind:
                   type: string
-                  enum: [logo, hero, story]
+                  enum: [logo, hero, story, partner]
                 file:
                   type: string
                   format: binary
@@ -1952,6 +1952,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StorePaymentProvider'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /store-settings/appearance/suggestions:
+    post:
+      summary: Pedir sugerencias de estilo a la IA (solo valores curados; nunca se aplican solas)
+      description: |
+        Aprobado 2026-11-05. Recibe una descripción corta del estilo que busca el negocio y devuelve hasta 3
+        propuestas hechas SOLO con valores curados (plantilla, color principal y acento con contraste AA, par
+        tipográfico, radio, densidad, estilo de portada y secciones activas). Nunca propone ni reescribe textos,
+        imágenes, políticas, preguntas ni opiniones: eso lo aporta la gente. No guarda nada: el front muestra la
+        diferencia, la persona la aplica al borrador y decide si guarda y publica. 402 `feature_not_in_plan` si el
+        plan no incluye la IA; 422 `validation_error` si la descripción es inválida.
+      operationId: suggestStoreAppearance
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAppearanceSuggestionRequest'
+      responses:
+        '200':
+          description: Propuestas de estilo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceSuggestionList'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/extensions:
+    get:
+      summary: Listar las extensiones instaladas en la tienda y si están activas
+      description: |
+        Aprobado 2026-11-05. Las extensiones son apps de terceros que SalePilot registra y revisa; el negocio solo las
+        activa o desactiva. Cada una ocupa un espacio con nombre (`slot`) y se muestra aislada: ver `/store/extensions`.
+      operationId: listStoreExtensions
+      x-roles: [owner, admin, viewer]
+      responses:
+        '200':
+          description: Extensiones instaladas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreExtensionAdminList'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /store-settings/extensions/{extensionId}:
+    put:
+      summary: Activar o desactivar una extensión instalada
+      description: Solo el rol owner. El servidor es quien decide qué extensiones existen; el front solo las enciende o apaga.
+      operationId: updateStoreExtension
+      x-roles: [owner]
+      parameters:
+        - name: extensionId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ext_loyalty
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreExtensionUpdate'
+      responses:
+        '200':
+          description: Extensión actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreExtensionAdmin'
         '403':
           $ref: '#/components/responses/403Error'
         '404':
@@ -4529,6 +4610,27 @@ paths:
           $ref: '#/components/responses/StoreUnavailableError'
 
   # CHECKOUT
+  /store/extensions:
+    get:
+      summary: Extensiones activas de la tienda, por espacio
+      description: |
+        Aprobado 2026-11-05. Devuelve solo las extensiones que el propietario activó. La tienda las muestra dentro de un
+        iframe aislado (`sandbox="allow-scripts"`, sin `allow-same-origin`, sin navegación ni formularios ni
+        ventanas), de altura fija, sin acceso al DOM, a las cookies ni al almacenamiento de la tienda. `src` es siempre
+        https y de un dominio que SalePilot revisó y agregó a `frame-src` de la CSP.
+      operationId: listPublicStoreExtensions
+      x-roles: [public]
+      security: []
+      responses:
+        '200':
+          description: Extensiones activas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreExtensionPublicList'
+        '404':
+          $ref: '#/components/responses/StoreUnavailableError'
+
   /store/checkouts:
     post:
       summary: Iniciar borrador de checkout desde un carrito
@@ -5960,8 +6062,32 @@ components:
       description: |
         Textos de las secciones, escritos por el negocio (la IA no los inventa). Todo es opcional: una sección
         sin su texto no se muestra en la tienda.
-      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps, announcement, faq]
+      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps, announcement, faq, testimonials, testimonialsConfirmed]
       properties:
+        testimonials:
+          type: array
+          maxItems: 3
+          description: |
+            Opiniones de clientes de la sección "Opiniones" (aprobado 2026-11-05). Texto simple escrito o autorizado por
+            el negocio: sin calificaciones, estrellas ni cifras. Solo se publican si `testimonialsConfirmed` es true.
+          items:
+            type: object
+            required: [quote, author]
+            properties:
+              quote:
+                type: string
+                minLength: 1
+                maxLength: 200
+              author:
+                type: string
+                minLength: 1
+                maxLength: 60
+        testimonialsConfirmed:
+          type: boolean
+          description: |
+            El propietario confirmó que las opiniones son reales y que cada persona autorizó publicarlas. Con opiniones
+            escritas y sin esta confirmación, el servidor rechaza guardar (422, details.fields).
+
         faq:
           type: array
           maxItems: 6
@@ -6064,8 +6190,44 @@ components:
         Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
         (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
         lista y secciones que la plantilla no admite. Sin CSS libre.
-      required: [templateId, colors, fontPairId, radius, density, sections, content, product, cart, logo, hero, story]
+      required: [templateId, colors, fontPairId, radius, density, sections, content, product, cart, heroVariant, listing, partners, logo, hero, story]
       properties:
+        partners:
+          type: array
+          maxItems: 6
+          description: |
+            Logos de marcas, aliados o medios de pago de la sección "Marcas y aliados" (aprobado 2026-11-05). Los sube el
+            propietario con `POST /store-settings/appearance/images` (kind partner); el nombre sirve de texto alternativo.
+            Solo se admiten los que el negocio puede mostrar: el servidor no valida derechos de marca.
+          items:
+            type: object
+            required: [name, url, width, height]
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 60
+              url:
+                type: string
+                example: https://cdn.ejemplo.co/tienda/partner-1.webp
+              width:
+                type: integer
+              height:
+                type: integer
+
+        heroVariant:
+          type: string
+          enum: [template, compact, banner, image, split]
+          description: Estilo de la portada. `template` deja que la plantilla elegida decida; los demás son valores curados.
+        listing:
+          type: object
+          description: Valores iniciales del catálogo de la tienda (aprobado 2026-11-05).
+          required: [defaultSort]
+          properties:
+            defaultSort:
+              type: string
+              enum: [popular, newest, price_asc, price_desc]
+              description: Orden con el que entra el cliente al catálogo y a la búsqueda cuando la URL no trae uno.
         cart:
           type: object
           description: |
@@ -6118,7 +6280,7 @@ components:
             properties:
               key:
                 type: string
-                enum: [hero, categories, featured, story, how_it_works, faq, contact, policies]
+                enum: [hero, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
               enabled:
                 type: boolean
         content:
@@ -8757,6 +8919,153 @@ components:
         completedAt:
           type: [string, "null"]
           example: "2026-10-22T10:00:00Z"
+
+    StoreAppearanceStyle:
+      type: object
+      description: Solo los valores curados de la apariencia que la IA puede proponer. No incluye textos, imágenes ni políticas.
+      required: [templateId, colors, fontPairId, radius, density, heroVariant, sections]
+      properties:
+        templateId:
+          type: string
+          enum: [essential, showcase, services]
+        colors:
+          type: object
+          required: [primary, accent]
+          properties:
+            primary:
+              type: string
+              pattern: '^#[0-9a-fA-F]{6}$'
+            accent:
+              type: [string, "null"]
+              pattern: '^#[0-9a-fA-F]{6}$'
+        fontPairId:
+          type: string
+          enum: [system, humanist, geometric, editorial, rounded, compact]
+        radius:
+          type: string
+          enum: [none, sm, md, lg]
+        density:
+          type: string
+          enum: [compact, comfortable]
+        heroVariant:
+          type: string
+          enum: [template, compact, banner, image, split]
+        sections:
+          type: array
+          items:
+            type: object
+            required: [key, enabled]
+            properties:
+              key:
+                type: string
+                enum: [hero, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
+              enabled:
+                type: boolean
+
+    StoreAppearanceSuggestionRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 300
+          example: Quiero un estilo elegante y sobrio para joyería
+
+    StoreAppearanceSuggestion:
+      type: object
+      required: [id, title, description, style]
+      properties:
+        id:
+          type: string
+          example: sug_01
+        title:
+          type: string
+          maxLength: 60
+          example: Elegante y sobrio
+        description:
+          type: string
+          maxLength: 200
+        style:
+          $ref: '#/components/schemas/StoreAppearanceStyle'
+
+    StoreAppearanceSuggestionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/StoreAppearanceSuggestion'
+
+    StoreExtensionSlot:
+      type: string
+      enum: [home_end, product_end, cart_end]
+      description: Espacios con nombre donde la tienda admite una extensión. No hay espacios en el checkout ni en el pago.
+
+    StoreExtensionAdmin:
+      type: object
+      required: [id, name, description, slot, enabled]
+      properties:
+        id:
+          type: string
+          example: ext_loyalty
+        name:
+          type: string
+          example: Programa de puntos
+        description:
+          type: string
+        slot:
+          $ref: '#/components/schemas/StoreExtensionSlot'
+        enabled:
+          type: boolean
+
+    StoreExtensionAdminList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreExtensionAdmin'
+
+    StoreExtensionUpdate:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    StoreExtensionPublic:
+      type: object
+      required: [id, slot, name, src, height]
+      properties:
+        id:
+          type: string
+        slot:
+          $ref: '#/components/schemas/StoreExtensionSlot'
+        name:
+          type: string
+          description: Nombre accesible del iframe.
+        src:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://apps.ejemplo.co/loyalty/widget
+        height:
+          type: integer
+          minimum: 80
+          maximum: 600
+
+    StoreExtensionPublicList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreExtensionPublic'
 
     StorePurchaseRules:
       type: object

@@ -4,16 +4,33 @@ import { useTranslation } from '@/shared/i18n';
 
 export const PREVIEW_DEVICES = ['desktop', 'tablet', 'mobile'] as const;
 export type AppearancePreviewDevice = (typeof PREVIEW_DEVICES)[number];
+export type AppearancePreviewOrientation = 'portrait' | 'landscape';
 export const DEFAULT_PREVIEW_DEVICE: AppearancePreviewDevice = 'desktop';
+export const DEFAULT_PREVIEW_ORIENTATION: AppearancePreviewOrientation = 'portrait';
 
 export const isPreviewDevice = (value: string | null): value is AppearancePreviewDevice =>
   PREVIEW_DEVICES.some((device) => device === value);
+export const isPreviewOrientation = (value: string | null): value is AppearancePreviewOrientation =>
+  value === 'portrait' || value === 'landscape';
 
 /** Ancho real, en px, con el que se pinta la tienda en cada dispositivo (sus puntos de corte responden a él). */
 export const PREVIEW_DEVICE_WIDTH: Readonly<Record<AppearancePreviewDevice, number>> = {
   desktop: 1280,
   tablet: 768,
   mobile: 375,
+};
+
+export const PREVIEW_DEVICE_DIMENSIONS: Readonly<
+  Record<Exclude<AppearancePreviewDevice, 'desktop'>, Readonly<Record<AppearancePreviewOrientation, { width: number; height: number }>>>
+> = {
+  tablet: {
+    portrait: { width: 768, height: 1024 },
+    landscape: { width: 1024, height: 768 },
+  },
+  mobile: {
+    portrait: { width: 375, height: 812 },
+    landscape: { width: 812, height: 375 },
+  },
 };
 
 const DEVICE_ICON: Readonly<Record<AppearancePreviewDevice, 'Monitor' | 'Tablet' | 'Smartphone'>> = {
@@ -40,11 +57,22 @@ const KEY_STEP: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1
 export const AppearanceDeviceControl: React.FC<{
   device: AppearancePreviewDevice;
   onChange: (device: AppearancePreviewDevice) => void;
-}> = ({ device, onChange }) => {
+  orientation: AppearancePreviewOrientation;
+  onOrientationChange: (orientation: AppearancePreviewOrientation) => void;
+}> = ({ device, onChange, orientation, onOrientationChange }) => {
   const { t } = useTranslation();
   const groupRef = useRef<HTMLDivElement>(null);
-  const named = (option: AppearancePreviewDevice) =>
-    t('storeSettings.appearance.previewDeviceNamed', { name: t(DEVICE_LABEL[option]), width: PREVIEW_DEVICE_WIDTH[option] });
+  const dimensions =
+    device === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop } : PREVIEW_DEVICE_DIMENSIONS[device][orientation];
+  const named = (option: AppearancePreviewDevice) => {
+    const optionDimensions =
+      option === 'desktop' ? { width: PREVIEW_DEVICE_WIDTH.desktop } : PREVIEW_DEVICE_DIMENSIONS[option][orientation];
+    return t(option === 'desktop' ? 'storeSettings.appearance.previewDeviceNamed' : 'storeSettings.appearance.previewDeviceOrientedNamed', {
+      name: t(DEVICE_LABEL[option]),
+      orientation: t(`storeSettings.appearance.orientation.${orientation}`),
+      width: optionDimensions.width,
+    });
+  };
 
   const select = (index: number) => {
     const next = PREVIEW_DEVICES[(index + PREVIEW_DEVICES.length) % PREVIEW_DEVICES.length];
@@ -84,7 +112,7 @@ export const AppearanceDeviceControl: React.FC<{
               tabIndex={selected ? 0 : -1}
               aria-label={named(option)}
               onClick={() => onChange(option)}
-              className={`!rounded-full transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
+              className={`!min-h-11 !min-w-11 !rounded-full transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
                 selected ? 'shadow-sm' : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]'
               }`}
               icon={<Icon name={DEVICE_ICON[option]} size={18} strokeWidth={selected ? 2 : 1.75} />}
@@ -97,10 +125,29 @@ export const AppearanceDeviceControl: React.FC<{
         className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-[var(--color-text-muted)] sm:flex"
       >
         <span className="font-semibold text-[var(--color-text)]">{t(DEVICE_LABEL[device])}</span>
+        {device !== 'desktop' && (
+          <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5">
+            {t(`storeSettings.appearance.orientation.${orientation}`)}
+          </span>
+        )}
         <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
-          {t('storeSettings.appearance.previewDeviceWidth', { width: PREVIEW_DEVICE_WIDTH[device] })}
+          {t('storeSettings.appearance.previewDeviceWidth', { width: dimensions.width })}
         </span>
       </span>
+      {device !== 'desktop' && (
+        <IconButton
+          size="sm"
+          variant="outline"
+          aria-label={t(
+            orientation === 'portrait'
+              ? 'storeSettings.appearance.rotateToLandscape'
+              : 'storeSettings.appearance.rotateToPortrait',
+          )}
+          onClick={() => onOrientationChange(orientation === 'portrait' ? 'landscape' : 'portrait')}
+          className="!min-h-11 !min-w-11"
+          icon={<Icon name="RotateCcw" size={16} />}
+        />
+      )}
     </div>
   );
 };

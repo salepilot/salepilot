@@ -71,7 +71,7 @@ describe('La tienda aplica su apariencia publicada', () => {
       colors: { primary: '#1d4ed8', accent: '#d97706' },
       fontPairId: 'editorial',
       radius: 'lg',
-      content: { announcement: null, faq: [], heroTitle: 'Titular propio', heroSubtitle: 'Subtítulo propio', storyTitle: null, storyBody: 'Historia propia.', steps: [] },
+      content: { announcement: null, faq: [], testimonials: [], testimonialsConfirmed: false, heroTitle: 'Titular propio', heroSubtitle: 'Subtítulo propio', storyTitle: null, storyBody: 'Historia propia.', steps: [] },
       hero: IMAGE,
     });
     const { container } = renderStore();

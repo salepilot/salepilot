@@ -33,6 +33,8 @@ const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content'
   showcase: {
     announcement: null,
     faq: [],
+    testimonials: [],
+    testimonialsConfirmed: false,
     heroTitle: 'Tienda de muestra',
     heroSubtitle: 'Piezas pensadas con calma.',
     storyTitle: 'Hecho a mano',
@@ -42,6 +44,8 @@ const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content'
   services: {
     announcement: null,
     faq: [],
+    testimonials: [],
+    testimonialsConfirmed: false,
     heroTitle: 'Servicios de muestra',
     heroSubtitle: 'Descripción corta de lo que ofrece el negocio.',
     storyTitle: null,
@@ -76,3 +80,6 @@ export const DS_SAMPLE_APPEARANCES: Readonly<Record<StoreTemplateId, StoreAppear
 
 /** Acento de muestra con contraste AA sobre superficie clara, para mostrar el filete en el catálogo. */
 export const DS_SAMPLE_ACCENT = '#b45309';
+
+/** Logo de muestra para el catálogo (imagen de marcador de posición). */
+export const DS_SAMPLE_PARTNER_LOGO = 'https://placehold.co/240x80/e0e7ff/1e3a8a?text=Logo';

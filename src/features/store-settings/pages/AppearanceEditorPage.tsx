@@ -8,10 +8,18 @@ import { useMediaQuery } from '@/shared/hooks';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { usePublishAppearance, useStoreSettings, type StoreSettings } from '../api/useStoreSettings';
 import { AppearancePreview } from '../components/appearance/AppearancePreview';
-import { DEFAULT_PREVIEW_DEVICE, isPreviewDevice, type AppearancePreviewDevice } from '../components/appearance/AppearanceDeviceControl';
+import {
+  DEFAULT_PREVIEW_DEVICE,
+  DEFAULT_PREVIEW_ORIENTATION,
+  isPreviewDevice,
+  isPreviewOrientation,
+  type AppearancePreviewDevice,
+  type AppearancePreviewOrientation,
+} from '../components/appearance/AppearanceDeviceControl';
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
+import { AppearanceSuggestionsSheet } from '../components/appearance/editor/AppearanceSuggestionsSheet';
 import { AppearanceVersionsSheet } from '../components/appearance/editor/AppearanceVersionsSheet';
 import { useCanEditStore } from '../hooks/useCanEditStore';
 import { useAppearanceEditorForm } from '../hooks/useAppearanceEditorForm';
@@ -23,6 +31,7 @@ import { isSameAppearance } from '../model/appearanceForm';
 const STATUS_ID = 'appearance-status';
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const DEVICE_PARAM = 'device';
+const ORIENTATION_PARAM = 'orientation';
 
 interface AppearanceEditorContentProps {
   settings: StoreSettings;
@@ -39,17 +48,33 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const [publishedNotice, setPublishedNotice] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [restoredNotice, setRestoredNotice] = useState(false);
-  // El ancho de la vista previa viaja en la URL (?device=) para sobrevivir a la recarga y poder compartirse.
+  // El dispositivo y la orientación de la vista previa viajan en la URL para sobrevivir a la recarga.
   const [searchParams, setSearchParams] = useSearchParams();
   const deviceParam = searchParams.get(DEVICE_PARAM);
   const device: AppearancePreviewDevice = isPreviewDevice(deviceParam) ? deviceParam : DEFAULT_PREVIEW_DEVICE;
+  const orientationParam = searchParams.get(ORIENTATION_PARAM);
+  const orientation: AppearancePreviewOrientation = isPreviewOrientation(orientationParam)
+    ? orientationParam
+    : DEFAULT_PREVIEW_ORIENTATION;
   const setDevice = (next: AppearancePreviewDevice) =>
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
         if (next === DEFAULT_PREVIEW_DEVICE) params.delete(DEVICE_PARAM);
         else params.set(DEVICE_PARAM, next);
+        if (next === DEFAULT_PREVIEW_DEVICE) params.delete(ORIENTATION_PARAM);
+        return params;
+      },
+      { replace: true },
+    );
+  const setOrientation = (next: AppearancePreviewOrientation) =>
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next === DEFAULT_PREVIEW_ORIENTATION) params.delete(ORIENTATION_PARAM);
+        else params.set(ORIENTATION_PARAM, next);
         return params;
       },
       { replace: true },
@@ -151,6 +176,8 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       shipping={settings.policies.shipping}
       device={device}
       onDeviceChange={setDevice}
+      orientation={orientation}
+      onOrientationChange={setOrientation}
       showDeviceControl={showDeviceControl}
     />
   );
@@ -175,6 +202,8 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
           <AppearanceEditorToolbar
             device={device}
             onDeviceChange={setDevice}
+            orientation={orientation}
+            onOrientationChange={setOrientation}
             isDirty={state.isDirty}
             hasUnpublished={hasUnpublished}
             isSaving={state.isSaving}
@@ -187,6 +216,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onSave={save}
             onPublish={() => void handlePublish()}
             onVersions={() => setVersionsOpen(true)}
+            onSuggestions={() => setSuggestionsOpen(true)}
             statusId={STATUS_ID}
             {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
           />
@@ -223,6 +253,8 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       >
         <div className="h-[60vh] min-h-[20rem]">{preview(true)}</div>
       </Sheet>
+
+      <AppearanceSuggestionsSheet isOpen={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} form={state.form} />
 
       <AppearanceVersionsSheet
         isOpen={versionsOpen}

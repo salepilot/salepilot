@@ -5,6 +5,7 @@ import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
+import { ExtensionSlot } from '../components/ExtensionSlot';
 import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
@@ -94,6 +95,7 @@ export const StorefrontHome: React.FC = () => {
   ) : null;
 
   return (
+    <div className="flex flex-col gap-12">
     <StoreHomeLayout
       appearance={appearance}
       businessName={config?.businessName || t('storefront.home.heroTitle')}
@@ -127,5 +129,7 @@ export const StorefrontHome: React.FC = () => {
         )
       }
     />
+    <ExtensionSlot slot="home_end" />
+    </div>
   );
 };

@@ -3,33 +3,12 @@ import { useSingleOpen } from '../hooks/useSingleOpen';
 import { SettingsDisclosure } from './SettingsDisclosure';
 import { Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { panelPath } from '@/shared/navigation';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import type { TranslationKey } from '@/shared/i18n/types';
-import { STORE_TABS, STORE_TAB_PARAM, type StoreTab } from '../api/storeSettings.constants';
 import type { ReadinessKey, StoreSettings } from '../api/useStoreSettings';
-
-const LABEL_KEYS: Record<ReadinessKey, TranslationKey> = {
-  legal_data: 'storeSettings.readiness.legalData',
-  legal_review: 'storeSettings.readiness.legalReview',
-  policies: 'storeSettings.readiness.policies',
-  delivery_method: 'storeSettings.readiness.deliveryMethod',
-  payment_method: 'storeSettings.readiness.paymentMethod',
-  visible_product: 'storeSettings.readiness.visibleProduct',
-};
-
-/** Pestaña de esta pantalla que resuelve cada requisito; «producto visible» enlaza al Catálogo. */
-const RESOLVING_TAB: Partial<Record<ReadinessKey, StoreTab>> = {
-  legal_data: STORE_TABS.legal,
-  legal_review: STORE_TABS.legal,
-  policies: STORE_TABS.policies,
-  payment_method: STORE_TABS.payments,
-};
+import { getReadinessHref, READINESS_LABEL_KEYS } from '../model/readinessNavigation';
 
 /** La entrega la fija el servidor: todavía no hay dónde configurarla desde el panel. */
 const SERVER_MANAGED: readonly ReadinessKey[] = ['delivery_method'];
-
-const tabPath = (tab: StoreTab): string => `${panelPath.storeSettings()}?${STORE_TAB_PARAM}=${tab}`;
 
 interface ReadinessChecklistProps {
   readiness: StoreSettings['readiness'];
@@ -45,13 +24,12 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
   const { openId, toggle } = useSingleOpen<'met'>(null);
 
   const renderItem = (item: (typeof readiness.items)[number]) => {
-    const label = t(LABEL_KEYS[item.key]);
-    const tab = RESOLVING_TAB[item.key];
+    const label = t(READINESS_LABEL_KEYS[item.key]);
+    const href = getReadinessHref(item.key);
     const needsAction = !item.isMet;
 
     let content: React.ReactNode = label;
-    if (needsAction && tab) content = <TextLink to={tabPath(tab)}>{label}</TextLink>;
-    else if (needsAction && item.key === 'visible_product') content = <TextLink to={panelPath.catalog()}>{label}</TextLink>;
+    if (needsAction && href) content = <TextLink to={href}>{label}</TextLink>;
 
     return (
       <li

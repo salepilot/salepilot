@@ -20,5 +20,7 @@ export * from './AssistantPanel';
 export * from './StoryBlock';
 export * from './HowItWorks';
 export * from './FaqBlock';
+export * from './TestimonialsBlock';
+export * from './PartnersBlock';
 export * from './ContactBlock';
 export * from './BookingSlotPicker';

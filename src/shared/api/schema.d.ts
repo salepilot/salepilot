@@ -978,6 +978,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/appearance/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir sugerencias de estilo a la IA (solo valores curados; nunca se aplican solas)
+         * @description Aprobado 2026-11-05. Recibe una descripción corta del estilo que busca el negocio y devuelve hasta 3
+         *     propuestas hechas SOLO con valores curados (plantilla, color principal y acento con contraste AA, par
+         *     tipográfico, radio, densidad, estilo de portada y secciones activas). Nunca propone ni reescribe textos,
+         *     imágenes, políticas, preguntas ni opiniones: eso lo aporta la gente. No guarda nada: el front muestra la
+         *     diferencia, la persona la aplica al borrador y decide si guarda y publica. 402 `feature_not_in_plan` si el
+         *     plan no incluye la IA; 422 `validation_error` si la descripción es inválida.
+         */
+        post: operations["suggestStoreAppearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar las extensiones instaladas en la tienda y si están activas
+         * @description Aprobado 2026-11-05. Las extensiones son apps de terceros que SalePilot registra y revisa; el negocio solo las
+         *     activa o desactiva. Cada una ocupa un espacio con nombre (`slot`) y se muestra aislada: ver `/store/extensions`.
+         */
+        get: operations["listStoreExtensions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-settings/extensions/{extensionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activar o desactivar una extensión instalada
+         * @description Solo el rol owner. El servidor es quien decide qué extensiones existen; el front solo las enciende o apaga.
+         */
+        put: operations["updateStoreExtension"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/purchase-rules": {
         parameters: {
             query?: never;
@@ -2162,6 +2228,29 @@ export interface paths {
         patch: operations["updateCartItem"];
         trace?: never;
     };
+    "/store/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extensiones activas de la tienda, por espacio
+         * @description Aprobado 2026-11-05. Devuelve solo las extensiones que el propietario activó. La tienda las muestra dentro de un
+         *     iframe aislado (`sandbox="allow-scripts"`, sin `allow-same-origin`, sin navegación ni formularios ni
+         *     ventanas), de altura fija, sin acceso al DOM, a las cookies ni al almacenamiento de la tienda. `src` es siempre
+         *     https y de un dominio que SalePilot revisó y agregó a `frame-src` de la CSP.
+         */
+        get: operations["listPublicStoreExtensions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store/checkouts": {
         parameters: {
             query?: never;
@@ -2853,6 +2942,19 @@ export interface components {
          */
         StoreAppearanceContent: {
             /**
+             * @description Opiniones de clientes de la sección "Opiniones" (aprobado 2026-11-05). Texto simple escrito o autorizado por
+             *     el negocio: sin calificaciones, estrellas ni cifras. Solo se publican si `testimonialsConfirmed` es true.
+             */
+            testimonials: {
+                quote: string;
+                author: string;
+            }[];
+            /**
+             * @description El propietario confirmó que las opiniones son reales y que cada persona autorizó publicarlas. Con opiniones
+             *     escritas y sin esta confirmación, el servidor rechaza guardar (422, details.fields).
+             */
+            testimonialsConfirmed: boolean;
+            /**
              * @description Preguntas frecuentes de la sección "Preguntas frecuentes" (aprobado 2026-11-05). Texto simple escrito por el
              *     negocio, sin HTML ni enlaces; la IA no las inventa. Sin preguntas la sección no se muestra.
              */
@@ -2903,6 +3005,31 @@ export interface components {
          *     lista y secciones que la plantilla no admite. Sin CSS libre.
          */
         StoreAppearance: {
+            /**
+             * @description Logos de marcas, aliados o medios de pago de la sección "Marcas y aliados" (aprobado 2026-11-05). Los sube el
+             *     propietario con `POST /store-settings/appearance/images` (kind partner); el nombre sirve de texto alternativo.
+             *     Solo se admiten los que el negocio puede mostrar: el servidor no valida derechos de marca.
+             */
+            partners: {
+                name: string;
+                /** @example https://cdn.ejemplo.co/tienda/partner-1.webp */
+                url: string;
+                width: number;
+                height: number;
+            }[];
+            /**
+             * @description Estilo de la portada. `template` deja que la plantilla elegida decida; los demás son valores curados.
+             * @enum {string}
+             */
+            heroVariant: "template" | "compact" | "banner" | "image" | "split";
+            /** @description Valores iniciales del catálogo de la tienda (aprobado 2026-11-05). */
+            listing: {
+                /**
+                 * @description Orden con el que entra el cliente al catálogo y a la búsqueda cuando la URL no trae uno.
+                 * @enum {string}
+                 */
+                defaultSort: "popular" | "newest" | "price_asc" | "price_desc";
+            };
             /** @description Opciones curadas del carrito (aprobado 2026-11-05). Totales, líneas y botón de pago no se pueden ocultar. */
             cart: {
                 /** @description Muestra productos del catálogo bajo el carrito vacío. */
@@ -2935,7 +3062,7 @@ export interface components {
             /** @description Secciones del inicio en el orden elegido por el negocio. La plantilla define cuáles existen y cuáles son obligatorias; el orden es libre. */
             sections: {
                 /** @enum {string} */
-                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "faq" | "contact" | "policies";
+                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
                 enabled: boolean;
             }[];
             content: components["schemas"]["StoreAppearanceContent"];
@@ -4912,6 +5039,78 @@ export interface components {
             completed: boolean;
             /** @example 2026-10-22T10:00:00Z */
             completedAt?: string | null;
+        };
+        /** @description Solo los valores curados de la apariencia que la IA puede proponer. No incluye textos, imágenes ni políticas. */
+        StoreAppearanceStyle: {
+            /** @enum {string} */
+            templateId: "essential" | "showcase" | "services";
+            colors: {
+                primary: string;
+                accent: string | null;
+            };
+            /** @enum {string} */
+            fontPairId: "system" | "humanist" | "geometric" | "editorial" | "rounded" | "compact";
+            /** @enum {string} */
+            radius: "none" | "sm" | "md" | "lg";
+            /** @enum {string} */
+            density: "compact" | "comfortable";
+            /** @enum {string} */
+            heroVariant: "template" | "compact" | "banner" | "image" | "split";
+            sections: {
+                /** @enum {string} */
+                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
+                enabled: boolean;
+            }[];
+        };
+        StoreAppearanceSuggestionRequest: {
+            /** @example Quiero un estilo elegante y sobrio para joyería */
+            prompt: string;
+        };
+        StoreAppearanceSuggestion: {
+            /** @example sug_01 */
+            id: string;
+            /** @example Elegante y sobrio */
+            title: string;
+            description: string;
+            style: components["schemas"]["StoreAppearanceStyle"];
+        };
+        StoreAppearanceSuggestionList: {
+            items: components["schemas"]["StoreAppearanceSuggestion"][];
+        };
+        /**
+         * @description Espacios con nombre donde la tienda admite una extensión. No hay espacios en el checkout ni en el pago.
+         * @enum {string}
+         */
+        StoreExtensionSlot: "home_end" | "product_end" | "cart_end";
+        StoreExtensionAdmin: {
+            /** @example ext_loyalty */
+            id: string;
+            /** @example Programa de puntos */
+            name: string;
+            description: string;
+            slot: components["schemas"]["StoreExtensionSlot"];
+            enabled: boolean;
+        };
+        StoreExtensionAdminList: {
+            items: components["schemas"]["StoreExtensionAdmin"][];
+        };
+        StoreExtensionUpdate: {
+            enabled: boolean;
+        };
+        StoreExtensionPublic: {
+            id: string;
+            slot: components["schemas"]["StoreExtensionSlot"];
+            /** @description Nombre accesible del iframe. */
+            name: string;
+            /**
+             * Format: uri
+             * @example https://apps.ejemplo.co/loyalty/widget
+             */
+            src: string;
+            height: number;
+        };
+        StoreExtensionPublicList: {
+            items: components["schemas"]["StoreExtensionPublic"][];
         };
         StorePurchaseRules: {
             /**
@@ -7022,7 +7221,7 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     /** @enum {string} */
-                    kind: "logo" | "hero" | "story";
+                    kind: "logo" | "hero" | "story" | "partner";
                     /** Format: binary */
                     file: string;
                 };
@@ -7307,6 +7506,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorePaymentProvider"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    suggestStoreAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAppearanceSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Propuestas de estilo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceSuggestionList"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listStoreExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensiones instaladas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreExtensionAdminList"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateStoreExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreExtensionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Extensión actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreExtensionAdmin"];
                 };
             };
             403: components["responses"]["403Error"];
@@ -9518,6 +9793,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Cart"];
+                };
+            };
+            404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    listPublicStoreExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensiones activas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreExtensionPublicList"];
                 };
             };
             404: components["responses"]["StoreUnavailableError"];

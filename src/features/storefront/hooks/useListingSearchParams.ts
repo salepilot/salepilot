@@ -2,15 +2,18 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { DEFAULT_SORT, NON_FILTER_PARAMS, SORT_VALUES, STORE_SEARCH_PARAMS, type SortValue } from './store.constants';
+import { NON_FILTER_PARAMS, SORT_VALUES, STORE_SEARCH_PARAMS, type SortValue } from './store.constants';
+import { useStoreAppearanceConfig } from './useStoreAppearanceConfig';
 
-const parseSort = (value: string | null): SortValue => SORT_VALUES.find((sort) => sort === value) ?? DEFAULT_SORT;
+const parseSort = (value: string | null, fallback: SortValue): SortValue => SORT_VALUES.find((sort) => sort === value) ?? fallback;
 
 /** Lee y actualiza orden y filtros del listado desde la URL (la URL es la fuente de verdad). */
 export const useListingSearchParams = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  // Sin `?sort=` en la URL manda el orden inicial que eligió el negocio en «Mi tienda → Apariencia».
+  const defaultSort = useStoreAppearanceConfig().listing.defaultSort;
 
-  const sort = parseSort(searchParams.get(STORE_SEARCH_PARAMS.sort));
+  const sort = parseSort(searchParams.get(STORE_SEARCH_PARAMS.sort), defaultSort);
   const q = searchParams.get(STORE_SEARCH_PARAMS.query) ?? '';
 
   const filters = useMemo(() => {
@@ -25,12 +28,12 @@ export const useListingSearchParams = () => {
   const setSort = useCallback(
     (next: string) => {
       const params = new URLSearchParams(searchParams);
-      params.set(STORE_SEARCH_PARAMS.sort, parseSort(next));
+      params.set(STORE_SEARCH_PARAMS.sort, parseSort(next, defaultSort));
       params.delete(STORE_SEARCH_PARAMS.cursor);
       // Un filtro no es una pantalla nueva: reemplaza para no llenar el historial.
       setSearchParams(params, { replace: true });
     },
-    [searchParams, setSearchParams],
+    [defaultSort, searchParams, setSearchParams],
   );
 
   const toggleFilter = useCallback(

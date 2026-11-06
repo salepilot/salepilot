@@ -5,6 +5,8 @@ import {
   IMAGE_ALT_MAX_LENGTH,
   STORE_DENSITIES,
   STORE_FONT_PAIR_IDS,
+  STORE_HERO_VARIANTS,
+  STORE_LISTING_SORTS,
   STORE_RADII,
   STORE_SECTION_KEYS,
   STORE_TEMPLATE_IDS,
@@ -24,12 +26,14 @@ const ISSUE_PATH: Readonly<Record<AppearanceIssueCode, readonly string[]>> = {
   accent_contrast: ['colors', 'accent'],
   sections_mismatch: ['sections'],
   required_section_off: ['sections'],
+  testimonials_unconfirmed: ['content', 'testimonialsConfirmed'],
 };
 const ISSUE_MESSAGE: Readonly<Record<AppearanceIssueCode, TranslationKey>> = {
   primary_contrast: 'storeSettings.appearanceColors.errPrimary',
   accent_contrast: 'storeSettings.appearanceColors.errAccent',
   sections_mismatch: 'storeSettings.appearanceSections.errSections',
   required_section_off: 'storeSettings.appearanceSections.errSections',
+  testimonials_unconfirmed: 'storeSettings.appearanceContent.errTestimonialsUnconfirmed',
 };
 
 /**
@@ -60,6 +64,15 @@ export const createAppearanceFormSchema = (t: Translate) => {
       sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
       content: z.object({
         announcement: text(CONTENT_LIMITS.announcement),
+        testimonials: z
+          .array(
+            z.object({
+              quote: z.string().trim().min(1, t('storeSettings.appearanceContent.errTestimonialEmpty')).max(CONTENT_LIMITS.testimonialQuote),
+              author: z.string().trim().min(1, t('storeSettings.appearanceContent.errTestimonialEmpty')).max(CONTENT_LIMITS.testimonialAuthor),
+            }),
+          )
+          .max(CONTENT_LIMITS.testimonialItems),
+        testimonialsConfirmed: z.boolean(),
         faq: z
           .array(
             z.object({
@@ -82,6 +95,18 @@ export const createAppearanceFormSchema = (t: Translate) => {
           .max(CONTENT_LIMITS.steps),
       }),
       product: z.object({ showRelated: z.boolean() }),
+      heroVariant: z.enum(STORE_HERO_VARIANTS),
+      partners: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1, t('storeSettings.appearanceContent.errPartnerName')).max(CONTENT_LIMITS.partnerName),
+            url: z.string().min(1),
+            width: z.number().int().positive(),
+            height: z.number().int().positive(),
+          }),
+        )
+        .max(CONTENT_LIMITS.partnerItems),
+      listing: z.object({ defaultSort: z.enum(STORE_LISTING_SORTS) }),
       cart: z.object({ showSuggestions: z.boolean() }),
       logo: image,
       hero: image,

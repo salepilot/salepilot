@@ -4,6 +4,10 @@ export const checkoutKeys = {
   payment: (checkoutId: string) => ['checkout', checkoutId, 'payment'] as const,
 };
 
+export const extensionKeys = {
+  list: (tenantKey: string) => ['store', tenantKey, 'extensions'] as const,
+};
+
 export const orderKeys = {
   detail: (orderId: string) => ['order', orderId] as const,
 };

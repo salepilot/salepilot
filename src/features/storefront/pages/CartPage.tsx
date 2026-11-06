@@ -7,6 +7,7 @@ import { useStartCheckout } from '../hooks/useCheckout';
 import { readErrorInfo } from '../hooks/errorInfo';
 import { CartSuggestions } from '../components/CartSuggestions';
 import { CartPurchaseRules } from '../components/CartPurchaseRules';
+import { ExtensionSlot } from '../components/ExtensionSlot';
 import { evaluatePurchaseRules } from '../model/purchaseRules';
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -332,6 +333,8 @@ export const CartPage: React.FC = () => {
           />
         </div>
       </div>
+
+      <ExtensionSlot slot="cart_end" />
 
       {/* Mobile Sticky Bottom Bar for Checkout */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-[var(--color-surface)] border-t p-4 shadow-2xl lg:hidden flex items-center justify-between gap-4 min-w-0">

@@ -88,8 +88,8 @@ describe('Editor: selector de dispositivo de la vista previa', () => {
     renderEditor();
     const radios = await group();
     const desktop = radios.getByRole('radio', { name: /^escritorio · 1280 px$/i });
-    const tablet = radios.getByRole('radio', { name: /^tablet · 768 px$/i });
-    const mobile = radios.getByRole('radio', { name: /^móvil · 375 px$/i });
+    const tablet = radios.getByRole('radio', { name: /^tablet · vertical · 768 px$/i });
+    const mobile = radios.getByRole('radio', { name: /^móvil · vertical · 375 px$/i });
     expect(desktop).toBeChecked();
     expect(desktop).toHaveAttribute('tabindex', '0');
     expect(tablet).toHaveAttribute('tabindex', '-1');
@@ -116,15 +116,34 @@ describe('Editor: selector de dispositivo de la vista previa', () => {
     expect(await radios.findByRole('radio', { name: /^escritorio/i, checked: true })).toBeInTheDocument();
   });
 
-  it('el dispositivo viaja en la URL (?device=), sobrevive a la recarga y un valor inválido vuelve a escritorio', async () => {
+  it('el dispositivo y la orientación viajan en la URL y un valor inválido vuelve a escritorio/vertical', async () => {
     const first = renderEditor('?device=tablet');
-    expect(await (await group()).findByRole('radio', { name: /^tablet/i, checked: true })).toBeInTheDocument();
-    fireEvent.click((await group()).getByRole('radio', { name: /^móvil/i }));
+    const radios = await group();
+    expect(await radios.findByRole('radio', { name: /^tablet · vertical/i, checked: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /girar a horizontal/i }));
+    expect(screen.getByTestId('search')).toHaveTextContent('orientation=landscape');
+    expect(radios.getByRole('radio', { name: /^tablet · horizontal · 1024 px/i })).toBeChecked();
+    first.unmount();
+
+    const landscape = renderEditor('?device=tablet&orientation=landscape');
+    expect(await (await group()).findByRole('radio', { name: /^tablet · horizontal · 1024 px/i, checked: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /girar a vertical/i }));
+    expect(screen.getByTestId('search')).toHaveTextContent('device=tablet');
+    expect(screen.getByTestId('search')).not.toHaveTextContent('orientation');
+    landscape.unmount();
+
+    renderEditor('?device=tablet&orientation=unknown');
+    expect(await (await group()).findByRole('radio', { name: /^tablet · vertical · 768 px/i, checked: true })).toBeInTheDocument();
+    cleanup();
+
+    const firstDevice = renderEditor('?device=tablet');
+    const firstDeviceRadios = await group();
+    fireEvent.click(firstDeviceRadios.getByRole('radio', { name: /^móvil/i }));
     expect(screen.getByTestId('search')).toHaveTextContent('device=mobile');
 
-    fireEvent.click((await group()).getByRole('radio', { name: /^escritorio/i }));
+    fireEvent.click(firstDeviceRadios.getByRole('radio', { name: /^escritorio/i }));
     expect(screen.getByTestId('search')).not.toHaveTextContent('device');
-    first.unmount();
+    firstDevice.unmount();
 
     renderEditor('?device=televisor');
     expect(await (await group()).findByRole('radio', { name: /^escritorio/i, checked: true })).toBeInTheDocument();
@@ -146,11 +165,56 @@ describe('Editor: selector de dispositivo de la vista previa', () => {
 
     fireEvent.click(radios.getByRole('radio', { name: /^tablet/i }));
     expect(frame().style.width).toBe('768px');
-    expect(Number.parseFloat(frame().style.transform.replace('scale(', ''))).toBeCloseTo(640 / 768, 3);
+    expect(container.querySelector('[data-preview-device-frame="tablet"]')).toHaveStyle({
+      transform: `scale(${600 / 1052})`,
+    });
+    expect(frame().style.height).toBe('1024px');
 
+    fireEvent.click(screen.getByRole('button', { name: /girar a horizontal/i }));
+    expect(frame().style.width).toBe('1024px');
+    expect(frame().style.height).toBe('768px');
+    expect(container.querySelector('[data-preview-device-frame="tablet"]')).toHaveStyle({
+      transform: `scale(${640 / 1052})`,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /girar a vertical/i }));
     fireEvent.click(radios.getByRole('radio', { name: /^móvil/i }));
     expect(frame().style.width).toBe('375px');
-    expect(frame().style.transform).toBe('scale(1)');
+    expect(container.querySelector('[data-preview-device-frame="mobile"]')).toHaveStyle({
+      transform: `scale(${600 / 850})`,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /girar a horizontal/i }));
+    expect(frame().style.width).toBe('812px');
+    expect(frame().style.height).toBe('375px');
+    expect(container.querySelector('[data-preview-device-frame="mobile"]')).toHaveStyle({
+      transform: `scale(${640 / 850})`,
+    });
+  });
+
+  it('muestra marcos físicos en tablet y móvil, oculta la barra y conserva el scroll con rueda', async () => {
+    const { container } = renderEditor();
+    const radios = await group();
+    const frame = container.querySelector('iframe');
+    const viewport = container.querySelector('[data-preview-scroll-shield]')?.parentElement?.parentElement;
+    if (!frame || !viewport || !frame.contentDocument) throw new Error('No hay vista previa');
+    setViewport(640, 600);
+
+    fireEvent.click(radios.getByRole('radio', { name: /^tablet/i }));
+    expect(container.querySelector('[data-preview-device-frame="tablet"]')).toBeInTheDocument();
+    expect(frame.contentDocument.head.querySelector('[data-preview-scrollbar-style]')).toBeInTheDocument();
+
+    const scrollRoot = frame.contentDocument.body;
+    Object.defineProperty(scrollRoot, 'scrollHeight', { configurable: true, value: 1200 });
+    Object.defineProperty(scrollRoot, 'clientHeight', { configurable: true, value: 300 });
+    scrollRoot.scrollTop = 0;
+    fireEvent.wheel(viewport, { deltaY: 120 });
+    expect(scrollRoot.scrollTop).toBeCloseTo(120 / (600 / 1052));
+
+    fireEvent.click(radios.getByRole('radio', { name: /^móvil/i }));
+    expect(container.querySelector('[data-preview-device-frame="mobile"]')).toBeInTheDocument();
+    fireEvent.click(radios.getByRole('radio', { name: /^escritorio/i }));
+    expect(container.querySelector('[data-preview-device-frame]')).toBeNull();
+    expect(frame.contentDocument.head.querySelector('[data-preview-scrollbar-style]')).toBeNull();
   });
 
   it('por debajo de lg el selector vive en la hoja de vista previa', async () => {

@@ -82,3 +82,9 @@ require-trusted-types-for 'script';
 
 - **CSRF**: Las peticiones de mutación (`POST`, `PUT`, `DELETE`) emplean cookies `SameSite=Strict` o `SameSite=Lax` combinadas con una cabecera personalizada obligatoria (`X-Requested-With: SalePilot-Client` o token anti-CSRF emitido por el backend), previniendo ataques de falsificación de peticiones en sitios cruzados.
 - **Pagos y Trial**: El front nunca procesa, ve ni almacena datos de tarjetas de crédito. Los flujos de pago utilizan exclusivamente redirección a pasarelas alojadas (`hosted_redirect`) validadas contra una lista blanca estricta de URLs. El reloj y los permisos del cliente jamás deciden el estado de la prueba gratuita o la suscripción; el backend autoriza cada acción mediante `entitlements`.
+
+### Extensiones de terceros en la tienda (2026-11-05)
+
+- Cada extensión se pinta en un `iframe` con `sandbox="allow-scripts"` (nunca `allow-same-origin`, `allow-top-navigation`, `allow-forms`, `allow-popups` ni `allow-modals`), `referrerpolicy="no-referrer"`, altura fija y solo `https`. La extensión no puede leer cookies, almacenamiento ni el DOM de la tienda, ni abrir otras páginas.
+- La CSP de la tienda debe incluir en `frame-src` **solo el dominio exacto** de cada extensión que SalePilot haya revisado y el propietario pueda activar; un dominio nuevo no se activa hasta que se agregue. No hay espacios en el checkout ni en el pago.
+- Los logos de marcas y aliados salen del mismo CDN de imágenes de la tienda: agregar ese origen a `img-src`, nunca un `https:` genérico.
