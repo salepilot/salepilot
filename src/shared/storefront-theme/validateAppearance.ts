@@ -1,6 +1,6 @@
 import { APPEARANCE_FIELD, type StoreAppearance, type StoreSectionKey } from './appearance.constants';
 import { isAccessibleAccent, isAccessiblePrimary } from './palette';
-import { STORE_TEMPLATES } from './templates.constants';
+import { sectionsForAppearance } from './templates.constants';
 
 export type AppearanceIssueCode =
   | 'primary_contrast'
@@ -30,19 +30,19 @@ export const validateAppearance = (appearance: StoreAppearance): AppearanceIssue
     issues.push({ code: 'testimonials_unconfirmed', field: APPEARANCE_FIELD.testimonialsConfirmed });
   }
 
-  const template = STORE_TEMPLATES[appearance.templateId];
+  const sections = sectionsForAppearance(appearance);
   // El orden es libre dentro de la plantilla; lo que no se admite es una sección ajena, repetida o ausente.
-  const templateKeys = new Set<StoreSectionKey>(template.sections.map((allowed) => allowed.key));
+  const templateKeys = new Set<StoreSectionKey>(sections.map((allowed) => allowed.key));
   const appearanceKeys = new Set(appearance.sections.map((section) => section.key));
   const sameSections =
-    appearance.sections.length === template.sections.length &&
+    appearance.sections.length === sections.length &&
     appearanceKeys.size === appearance.sections.length &&
     [...appearanceKeys].every((key) => templateKeys.has(key));
   if (!sameSections) {
     issues.push({ code: 'sections_mismatch', field: APPEARANCE_FIELD.sections });
     return issues;
   }
-  template.sections.forEach((allowed) => {
+  sections.forEach((allowed) => {
     const section = appearance.sections.find((candidate) => candidate.key === allowed.key);
     if (allowed.required && section?.enabled !== true) {
       issues.push({ code: 'required_section_off', field: `appearance.sections.${allowed.key}` });

@@ -29,7 +29,6 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, isBusy = fals
 
   return (
     <div className="space-y-4">
-      <GoogleAuthSection intent="signup" disabled={isFormBusy} onBusyChange={onGoogleBusyChange} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <p className="text-sm text-[var(--color-text-muted)]">{t('auth.signup.emailSubtitle')}</p>
         <FormField label={t('auth.email')} error={errors.email?.message} required>
@@ -39,6 +38,7 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, isBusy = fals
           {t('auth.signup.sendCode')}
         </Button>
       </form>
+      <GoogleAuthSection intent="signup" layout="provider-alternative" disabled={isFormBusy} onBusyChange={onGoogleBusyChange} />
     </div>
   );
 };

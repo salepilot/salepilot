@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Icon, IconButton, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { STORE_TEMPLATES, type StoreSectionKey } from '@/shared/storefront-theme';
+import { sectionsForAppearance, type StoreSectionKey } from '@/shared/storefront-theme';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 
 /** Activa, apaga y ordena las secciones del inicio. Las obligatorias no se pueden apagar; las demás sí. */
@@ -17,7 +17,7 @@ export const SectionToggles: React.FC<{
   const [draggingKey, setDraggingKey] = useState<StoreSectionKey | null>(null);
   const [dragOverKey, setDragOverKey] = useState<StoreSectionKey | null>(null);
   const [openKey, setOpenKey] = useState<StoreSectionKey | null>(null);
-  const template = STORE_TEMPLATES[appearance.templateId];
+  const templateSections = sectionsForAppearance(appearance);
   const sectionsError = errors?.sections?.message ?? errors?.sections?.root?.message;
 
   const setEnabled = (key: StoreSectionKey, enabled: boolean) =>
@@ -57,7 +57,7 @@ export const SectionToggles: React.FC<{
       </div>
       <ul className="divide-y divide-[var(--color-border-subtle)]">
         {appearance.sections.map((section, index) => {
-          const definition = template.sections.find((candidate) => candidate.key === section.key);
+          const definition = templateSections.find((candidate) => candidate.key === section.key);
           const name = t(`storeSettings.appearanceSections.${section.key}`);
           const isFirst = index === 0;
           const isLast = index === appearance.sections.length - 1;

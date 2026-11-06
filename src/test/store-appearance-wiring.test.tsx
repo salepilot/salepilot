@@ -93,12 +93,13 @@ describe('La tienda aplica su apariencia publicada', () => {
     expect(await screen.findByRole('img', { name: 'Logo del negocio' })).toHaveAttribute('src', 'https://cdn.ejemplo.co/logo.png');
   });
 
-  it('sin apariencia personalizada conserva el aspecto de siempre', async () => {
+  it('la apariencia predeterminada usa el layout Catálogo Grid', async () => {
     publish(DEFAULT_APPEARANCE);
     const { container } = renderStore();
     await screen.findByRole('heading', { level: 1 });
     const root = storeRoot(container);
     expect(root).toHaveAttribute(APPEARANCE_ATTRIBUTE.template, 'essential');
+    expect(root).toHaveAttribute(APPEARANCE_ATTRIBUTE.layout, 'catalog_grid');
     expect(root.style.getPropertyValue('--primary-color')).toBe(DEFAULT_APPEARANCE.colors.primary);
   });
 
@@ -119,7 +120,7 @@ describe('La tienda aplica su apariencia publicada', () => {
   });
 
   it('el titular de la portada es el nombre del negocio cuando no escribió uno', async () => {
-    publish(DEFAULT_APPEARANCE);
+    publish(createAppearanceForTemplate('essential'));
     renderStore();
     expect(await screen.findByRole('heading', { level: 1, name: 'Tienda Moda Demo' })).toBeInTheDocument();
   });

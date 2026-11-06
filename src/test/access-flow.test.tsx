@@ -12,6 +12,7 @@ import { apiClient, setAccessToken } from '@/shared/api';
 import { Login } from '@/features/auth/pages/Login';
 import { AccessReturn } from '@/features/auth/pages/AccessReturn';
 import { parseAccessReturn } from '@/features/auth/model/accessReturn';
+import { SignupEmailStep } from '@/features/auth/components/SignupEmailStep';
 
 const { startSession, login, googleEnabled, startGoogleAuth } = vi.hoisted(() => ({
   startSession: vi.fn(),
@@ -75,6 +76,21 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     cleanup();
   });
 
+  it('puts email before Google and offers password recovery after the email step', async () => {
+    googleEnabled.value = true;
+    render(wrap(<Login />));
+
+    const continueButton = screen.getByRole('button', { name: /^continuar$/i });
+    const separator = screen.getByText('o');
+    const googleButton = screen.getByRole('button', { name: /continuar con google/i });
+    expect(continueButton.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(separator.compareDocumentPosition(googleButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /recuperar contraseña/i })).toBeNull();
+
+    await goToPasswordStep();
+    expect(screen.getByRole('link', { name: /recuperar contraseña/i })).toHaveAttribute('href', '/forgot-password');
+  });
+
   it('shows the same password step for any email and never asks the server about the account', async () => {
     let calls = 0;
     server.use(http.post('/api/v1/auth/otp/request', () => { calls += 1; return new HttpResponse(null, { status: 202 }); }));
@@ -88,6 +104,17 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
     };
     expect(await stepFor('existe@ejemplo.co')).toEqual(await stepFor('no-existe@ejemplo.co'));
     expect(calls).toBe(0);
+  });
+
+  it('puts signup email and code before Google', () => {
+    googleEnabled.value = true;
+    render(wrap(<SignupEmailStep isSubmitting={false} onSubmit={vi.fn()} />));
+
+    const sendCodeButton = screen.getByRole('button', { name: /enviar código/i });
+    const separator = screen.getByText('o');
+    const googleButton = screen.getByRole('button', { name: /continuar con google/i });
+    expect(sendCodeButton.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(separator.compareDocumentPosition(googleButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('validates the email in Spanish before moving on', async () => {

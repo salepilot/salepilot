@@ -3,6 +3,8 @@ import { apiClient } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
+import { usePreviewMode } from '@/shared/commerce/previewMode';
+import { useProducts } from '@/shared/commerce';
 import { mapProductSummary } from '@/shared/commerce/mappers';
 import { t } from '@/shared/i18n';
 import { LISTING_ERROR_KEY } from './store.constants';
@@ -21,8 +23,11 @@ export interface ListingParams {
  * Reemplaza la carga manual con useState que repetían CategoryPage y SearchPage.
  */
 export const useCatalogListing = (params: ListingParams, analyticsProps: Record<string, string | number>) => {
+  const isPreview = usePreviewMode();
+  const previewProducts = useProducts({ sort: 'popular' }, { enabled: isPreview });
   const query = useInfiniteQuery({
     queryKey: commerceKeys.listing(params),
+    enabled: !isPreview,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const { data } = await apiClient.GET('/store/products', {
@@ -37,7 +42,7 @@ export const useCatalogListing = (params: ListingParams, analyticsProps: Record<
         },
       });
       if (!data) throw new Error(t(LISTING_ERROR_KEY));
-      if (!pageParam) {
+      if (!isPreview && !pageParam) {
         analytics.track(STORE_EVENTS.viewItemList, { ...analyticsProps, count: data.items.length });
       }
       return data;
@@ -48,15 +53,15 @@ export const useCatalogListing = (params: ListingParams, analyticsProps: Record<
   const pages = query.data?.pages ?? [];
 
   return {
-    products: pages.flatMap((page) => page.items.map(mapProductSummary)),
-    facets: pages[0]?.facets ?? [],
+    products: isPreview ? previewProducts.data?.items ?? [] : pages.flatMap((page) => page.items.map(mapProductSummary)),
+    facets: isPreview ? [] : pages[0]?.facets ?? [],
     /** Corrección sugerida por el servidor cuando la búsqueda no tuvo resultados. */
-    didYouMean: pages[0]?.didYouMean ?? null,
-    hasNextPage: query.hasNextPage,
+    didYouMean: isPreview ? null : pages[0]?.didYouMean ?? null,
+    hasNextPage: isPreview ? false : query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
-    isLoading: query.isLoading,
-    isFetchingNextPage: query.isFetchingNextPage,
-    error: query.error,
-    refetch: query.refetch,
+    isLoading: isPreview ? previewProducts.isLoading : query.isLoading,
+    isFetchingNextPage: isPreview ? false : query.isFetchingNextPage,
+    error: isPreview ? previewProducts.error : query.error,
+    refetch: isPreview ? previewProducts.refetch : query.refetch,
   };
 };

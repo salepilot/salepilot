@@ -34,6 +34,7 @@ export const StoreCheckoutGroup: React.FC = () => {
   const [cartCount, setCartCount] = useState(2);
   const [miniCartOpen, setMiniCartOpen] = useState(false);
   const [option, setOption] = useState('');
+  const [galleryOption, setGalleryOption] = useState('');
   const [demoState, setDemoState] = useState<CheckoutDemoState>(CHECKOUT_DEMO_STATE.cart);
 
   const subtotal = lines.reduce((total, line) => total + (line.totalPriceCop ?? 0), 0);
@@ -101,6 +102,26 @@ export const StoreCheckoutGroup: React.FC = () => {
           options={DS_DELIVERY_OPTIONS}
           selectedValue={option}
           onSelect={setOption}
+          emptyMessage={t('designSystem.commerce.deliveryEmpty')}
+          loadingMessage={t('designSystem.commerce.deliveryLoading')}
+        />
+      </DsBlock>
+
+      <DsBlock title={DS_COMPONENT_TITLES.optionCardGroup} description={t('designSystem.store.checkout.galleryDescription')} layers={[DS_LAYERS.molecule]}>
+        <OptionCardGroup
+          name={`${DS_OPTION_GROUP_NAME}Gallery`}
+          legend={t('designSystem.commerce.deliveryLegend')}
+          options={DS_DELIVERY_OPTIONS.map((item, index) => ({
+            ...item,
+            preview: (
+              <svg viewBox="0 0 120 60" className="block h-auto w-full">
+                <rect x="8" y="8" width="104" height={index === 0 ? 14 : 28} rx="2" className="fill-[var(--color-primary)] opacity-80" />
+                <rect x="8" y="34" width="48" height="18" rx="2" className="fill-[var(--color-border)]" />
+              </svg>
+            ),
+          }))}
+          selectedValue={galleryOption}
+          onSelect={setGalleryOption}
           emptyMessage={t('designSystem.commerce.deliveryEmpty')}
           loadingMessage={t('designSystem.commerce.deliveryLoading')}
         />

@@ -54,11 +54,14 @@ export const applyAppearance = (element: HTMLElement, appearance: StoreAppearanc
     element.style.setProperty(name, value);
   }
   element.setAttribute(APPEARANCE_ATTRIBUTE.template, appearance.templateId);
+  if (appearance.layoutId) element.setAttribute(APPEARANCE_ATTRIBUTE.layout, appearance.layoutId);
+  else element.removeAttribute(APPEARANCE_ATTRIBUTE.layout);
   element.setAttribute(APPEARANCE_ATTRIBUTE.density, appearance.density);
 };
 
 export const clearAppearance = (element: HTMLElement): void => {
   for (const name of ALL_VARS) element.style.removeProperty(name);
   element.removeAttribute(APPEARANCE_ATTRIBUTE.template);
+  element.removeAttribute(APPEARANCE_ATTRIBUTE.layout);
   element.removeAttribute(APPEARANCE_ATTRIBUTE.density);
 };

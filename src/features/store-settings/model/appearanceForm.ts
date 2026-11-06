@@ -10,6 +10,7 @@ import {
   STORE_RADII,
   STORE_SECTION_KEYS,
   STORE_TEMPLATE_IDS,
+  STOREFRONT_LAYOUT_IDS,
   validateAppearance,
   type AppearanceIssueCode,
 } from '@/shared/storefront-theme';
@@ -57,6 +58,7 @@ export const createAppearanceFormSchema = (t: Translate) => {
   return z
     .object({
       templateId: z.enum(STORE_TEMPLATE_IDS),
+      layoutId: z.enum(STOREFRONT_LAYOUT_IDS).optional(),
       colors: z.object({ primary: hex, accent: hex.nullable() }),
       fontPairId: z.enum(STORE_FONT_PAIR_IDS),
       radius: z.enum(STORE_RADII),

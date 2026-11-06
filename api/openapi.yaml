@@ -6286,7 +6286,14 @@ components:
         templateId:
           type: string
           enum: [essential, showcase, services]
-          description: essential = catálogo denso; showcase = vitrina visual; services = servicios con agenda.
+          description: Preset visual legado conservado para compatibilidad con apariencias existentes.
+        layoutId:
+          type: string
+          enum: [catalog_grid, monoproduct_hero, editorial_magazine, minimalist, promotional_retail, visual_shopping]
+          description: |
+            Estructura de contenido de la tienda, independiente de colores y tipografía. Opcional para conservar tiendas
+            creadas antes de su introducción; si falta, el front preserva la presentación anterior hasta que el negocio
+            elija una estructura nueva.
         colors:
           type: object
           required: [primary, accent]
@@ -8971,6 +8978,10 @@ components:
         templateId:
           type: string
           enum: [essential, showcase, services]
+        layoutId:
+          type: string
+          enum: [catalog_grid, monoproduct_hero, editorial_magazine, minimalist, promotional_retail, visual_shopping]
+          description: Estructura de tienda propuesta. Opcional por compatibilidad; si falta, el front conserva la estructura actual del negocio.
         colors:
           type: object
           required: [primary, accent]

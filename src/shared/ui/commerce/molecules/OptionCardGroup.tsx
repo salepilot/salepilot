@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { Skeleton } from '../../atoms/Skeleton';
+import { Icon } from '../../atoms/Icon';
 
 export interface OptionCard {
   id: string;
@@ -8,6 +9,8 @@ export interface OptionCard {
   title: string;
   description?: string | undefined;
   trailing?: string | undefined;
+  /** Miniatura decorativa (SVG con aria-hidden): con ella el grupo se muestra como galería de tarjetas. */
+  preview?: React.ReactNode;
 }
 
 interface OptionCardGroupProps {
@@ -42,6 +45,7 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
   error,
 }) => {
   const errorId = useId();
+  const isGallery = options.some((option) => option.preview);
 
   return (
     <fieldset className="space-y-3 border-none p-0 m-0" aria-describedby={error ? errorId : undefined} aria-busy={isLoading}>
@@ -56,20 +60,31 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
       ) : options.length === 0 ? (
         <p className="text-sm text-[var(--color-text-muted)]">{emptyMessage}</p>
       ) : (
-        options.map((option) => {
+        <div className="space-y-3">
+        {options.map((option) => {
           const inputId = `${name}-${option.id}`;
           return (
             <label
               key={option.id}
               htmlFor={inputId}
-              className="flex items-start gap-3 p-4 min-h-14 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer has-[:checked]:border-[var(--color-primary)] has-[:checked]:ring-2 has-[:checked]:ring-[var(--color-primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)]"
+              className={`${isGallery ? 'group relative items-center pr-12' : 'items-start'} flex gap-3 p-4 min-h-14 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer has-[:checked]:border-[var(--color-primary)] has-[:checked]:ring-2 has-[:checked]:ring-[var(--color-primary)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)]`}
             >
+              {option.preview && (
+                <span aria-hidden="true" className="block w-24 shrink-0 overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)]">
+                  {option.preview}
+                </span>
+              )}
+              {isGallery && (
+                <span aria-hidden="true" className="absolute right-3 top-1/2 hidden -translate-y-1/2 h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-white group-has-[:checked]:flex">
+                  <Icon name="Check" size={14} />
+                </span>
+              )}
               {register ? (
                 <input
                   id={inputId}
                   type="radio"
                   value={option.value}
-                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
+                  className={isGallery ? 'sr-only' : 'mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]'}
                   {...register}
                 />
               ) : (
@@ -80,7 +95,7 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
                   value={option.value}
                   checked={selectedValue === option.value}
                   onChange={() => onSelect?.(option.value)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
+                  className={isGallery ? 'sr-only' : 'mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]'}
                 />
               )}
               <span className="flex-1 min-w-0">
@@ -94,7 +109,8 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
               )}
             </label>
           );
-        })
+        })}
+        </div>
       )}
 
       {error && (

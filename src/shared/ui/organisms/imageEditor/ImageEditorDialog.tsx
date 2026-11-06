@@ -1,0 +1,327 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
+import { Button } from '../../atoms/Button';
+import { Icon } from '../../atoms/Icon';
+import { Skeleton } from '../../atoms/Skeleton';
+import { ErrorState } from '../../molecules/ErrorState';
+import { FormField } from '../../molecules/FormField';
+import { IconButton } from '../../molecules/IconButton';
+import { SegmentedControl } from '../../molecules/SegmentedControl';
+import { RESPONSIVE_GRID } from '../../responsive.constants';
+import { Dialog } from '../Dialog';
+import { drawEdit, renderEditedFile } from './imageEditor.canvas';
+import {
+  IMAGE_EDIT_LIMITS,
+  IMAGE_EDIT_PRESETS,
+  IMAGE_EDIT_PREVIEW_WIDTH,
+  type ImageEditPresetKey,
+} from './imageEditor.constants';
+import {
+  clamp,
+  clampPan,
+  frameSize,
+  INITIAL_IMAGE_EDIT,
+  isEditDirty,
+  rotateEdit,
+  type ImageEdit,
+  type Size,
+} from './imageEditor.model';
+
+const FILE_EXTENSION = /\.[^.]+$/;
+const FALLBACK_NAME = 'imagen';
+const PERCENT = 100;
+const CORS_MODE = 'anonymous';
+const MAX_PREVIEW_HEIGHT_CLASS = 'max-h-[45dvh]';
+
+export interface ImageEditorDialogProps {
+  isOpen: boolean;
+  /** Para qué se usa la foto: fija las proporciones permitidas y el tamaño del archivo resultante. */
+  preset: ImageEditPresetKey;
+  /** Archivo recién elegido o dirección de una foto ya subida (debe permitir CORS). */
+  source: File | string | null;
+  /** Nombre de lo que se edita ("Logo", "Imagen de portada"), para el título y las etiquetas. */
+  name: string;
+  /** Peso máximo del archivo resultante en bytes. */
+  maxBytes: number;
+  onCancel: () => void;
+  /** Recibe el archivo ya recortado y reducido; quien lo llama decide cuándo subirlo. */
+  onApply: (file: File) => void;
+}
+
+type LoadState = 'loading' | 'ready' | 'error';
+
+/**
+ * Editor de imagen antes de usarla (patrón P12). Recorta con un marco fijo según el uso, acerca, mueve, gira,
+ * refleja y ajusta brillo y contraste. Funciona solo con teclado: flechas mueven, + y − acercan.
+ * Devuelve un archivo nuevo; el original no se modifica.
+ */
+export const ImageEditorDialog: React.FC<ImageEditorDialogProps> = ({ isOpen, source, ...props }) => {
+  // Cada vez que se abre se monta de nuevo: la edición siempre parte de cero.
+  if (!isOpen || source === null) return null;
+  return <ImageEditorBody source={source} {...props} />;
+};
+
+interface ImageEditorBodyProps extends Omit<ImageEditorDialogProps, 'isOpen' | 'source'> {
+  source: File | string;
+}
+
+const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name, maxBytes, onCancel, onApply }) => {
+  const { t } = useTranslation();
+  const hintId = useId();
+  const { ratios, maxWidth } = IMAGE_EDIT_PRESETS[preset];
+  const [ratioId, setRatioId] = useState(ratios[0]?.id ?? '');
+  const [edit, setEdit] = useState<ImageEdit>(INITIAL_IMAGE_EDIT);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [isApplying, setIsApplying] = useState(false);
+  const [applyFailed, setApplyFailed] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+
+  const ratio = ratios.find((item) => item.id === ratioId) ?? ratios[0];
+  const previewFrame = useMemo<Size>(
+    () => (ratio ? frameSize(ratio, IMAGE_EDIT_PREVIEW_WIDTH) : { width: IMAGE_EDIT_PREVIEW_WIDTH, height: IMAGE_EDIT_PREVIEW_WIDTH }),
+    [ratio],
+  );
+  const sourceSize: Size | null = image ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+
+  // Carga de la foto. Un archivo local usa una URL temporal que se libera al terminar.
+  useEffect(() => {
+    const url = typeof source === 'string' ? source : URL.createObjectURL(source);
+    const element = new Image();
+    if (typeof source === 'string') element.crossOrigin = CORS_MODE;
+    element.onload = () => {
+      setImage(element);
+      setLoadState('ready');
+    };
+    element.onerror = () => setLoadState('error');
+    element.src = url;
+    return () => {
+      element.onload = null;
+      element.onerror = null;
+      if (typeof source !== 'string') URL.revokeObjectURL(url);
+    };
+  }, [source, attempt]);
+
+  useEffect(() => {
+    if (canvasRef.current && image) drawEdit(canvasRef.current, image, edit, previewFrame);
+  }, [image, edit, previewFrame]);
+
+  const change = (patch: Partial<ImageEdit>) => {
+    setEdit((current) => {
+      const next = { ...current, ...patch };
+      return sourceSize ? clampPan(next, sourceSize, previewFrame) : next;
+    });
+  };
+
+  const pickRatio = (id: string) => {
+    setRatioId(id);
+    setEdit((current) => ({ ...current, panX: 0, panY: 0 }));
+  };
+
+  const zoomBy = (delta: number) => change({ zoom: clamp(edit.zoom + delta, IMAGE_EDIT_LIMITS.zoomMin, IMAGE_EDIT_LIMITS.zoomMax) });
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = IMAGE_EDIT_LIMITS.panKeyStep;
+    const moves: Record<string, Partial<ImageEdit>> = {
+      ArrowLeft: { panX: edit.panX - step },
+      ArrowRight: { panX: edit.panX + step },
+      ArrowUp: { panY: edit.panY - step },
+      ArrowDown: { panY: edit.panY + step },
+    };
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault();
+      change(move);
+    } else if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      zoomBy(IMAGE_EDIT_LIMITS.zoomKeyStep);
+    } else if (event.key === '-') {
+      event.preventDefault();
+      zoomBy(-IMAGE_EDIT_LIMITS.zoomKeyStep);
+    }
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, y: event.clientY };
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    const canvas = canvasRef.current;
+    if (!start || !canvas) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return;
+    drag.current = { x: event.clientX, y: event.clientY };
+    change({ panX: edit.panX + (event.clientX - start.x) / box.width, panY: edit.panY + (event.clientY - start.y) / box.height });
+  };
+
+  const apply = async () => {
+    if (!image || !ratio || source === null) return;
+    setIsApplying(true);
+    setApplyFailed(false);
+    const outputWidth = Math.min(maxWidth, Math.max(image.naturalWidth, image.naturalHeight));
+    const baseName = typeof source === 'string' ? FALLBACK_NAME : source.name.replace(FILE_EXTENSION, '') || FALLBACK_NAME;
+    const file = await renderEditedFile(image, edit, frameSize(ratio, outputWidth), baseName, maxBytes);
+    setIsApplying(false);
+    if (file) onApply(file);
+    else setApplyFailed(true);
+  };
+
+  const dirty = isEditDirty(edit);
+  const ready = loadState === 'ready' && sourceSize !== null;
+
+  return (
+    <Dialog
+      isOpen
+      onClose={onCancel}
+      title={t('ui.imageEditor.title', { name })}
+      description={t('ui.imageEditor.description')}
+      maxWidth="xl"
+      dismissible={!dirty && !isApplying}
+    >
+      <div className="space-y-4">
+        {loadState === 'loading' && (
+          <div role="status" aria-busy="true">
+            <span className="sr-only">{t('ui.imageEditor.loading')}</span>
+            <Skeleton className="aspect-video w-full rounded-xl" />
+          </div>
+        )}
+
+        {loadState === 'error' && (
+          <ErrorState
+            title={t('ui.imageEditor.loadError')}
+            message={t('ui.imageEditor.loadErrorMessage')}
+            onRetry={() => {
+              setLoadState('loading');
+              setAttempt((current) => current + 1);
+            }}
+          />
+        )}
+
+        {ready && (
+          <div className={RESPONSIVE_GRID.form}>
+            <div className="space-y-2">
+              <div
+                role="group"
+                tabIndex={0}
+                aria-label={t('ui.imageEditor.canvasLabel', { name })}
+                aria-describedby={hintId}
+                onKeyDown={onKeyDown}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={() => {
+                  drag.current = null;
+                }}
+                onPointerCancel={() => {
+                  drag.current = null;
+                }}
+                className="touch-none cursor-grab overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] active:cursor-grabbing"
+              >
+                <canvas ref={canvasRef} aria-hidden="true" className={`mx-auto block h-auto w-auto max-w-full ${MAX_PREVIEW_HEIGHT_CLASS}`} />
+              </div>
+              <p id={hintId} className="text-xs text-[var(--color-text-muted)]">
+                {t('ui.imageEditor.hint')}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {ratios.length > 1 && (
+                <SegmentedControl
+                  label={t('ui.imageEditor.ratio')}
+                  value={ratioId}
+                  onChange={pickRatio}
+                  options={ratios.map((item) => ({ value: item.id, label: `${item.width}:${item.height}` }))}
+                  fill
+                />
+              )}
+
+              <FormField label={t('ui.imageEditor.zoom')}>
+                <input
+                  type="range"
+                  min={IMAGE_EDIT_LIMITS.zoomMin}
+                  max={IMAGE_EDIT_LIMITS.zoomMax}
+                  step={IMAGE_EDIT_LIMITS.zoomStep}
+                  value={edit.zoom}
+                  aria-valuetext={`${Math.round(edit.zoom * PERCENT)} %`}
+                  className="min-h-11 w-full accent-[var(--color-primary)]"
+                  onChange={(event) => change({ zoom: Number(event.target.value) })}
+                />
+              </FormField>
+
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('ui.imageEditor.transform')}>
+                <IconButton
+                  aria-label={t('ui.imageEditor.rotateLeft')}
+                  variant="outline"
+                  icon={<Icon name="RotateCcw" size={16} />}
+                  onClick={() => sourceSize && setEdit(rotateEdit(edit, -1, sourceSize, previewFrame))}
+                />
+                <IconButton
+                  aria-label={t('ui.imageEditor.rotateRight')}
+                  variant="outline"
+                  icon={<Icon name="RotateCw" size={16} />}
+                  onClick={() => sourceSize && setEdit(rotateEdit(edit, 1, sourceSize, previewFrame))}
+                />
+                <IconButton
+                  aria-label={t('ui.imageEditor.flip')}
+                  aria-pressed={edit.flipX}
+                  variant={edit.flipX ? 'secondary' : 'outline'}
+                  icon={<Icon name="ArrowLeftRight" size={16} />}
+                  onClick={() => change({ flipX: !edit.flipX })}
+                />
+              </div>
+
+              <FormField label={t('ui.imageEditor.brightness')}>
+                <input
+                  type="range"
+                  min={IMAGE_EDIT_LIMITS.toneMin}
+                  max={IMAGE_EDIT_LIMITS.toneMax}
+                  step={IMAGE_EDIT_LIMITS.toneStep}
+                  value={edit.brightness}
+                  aria-valuetext={`${edit.brightness} %`}
+                  className="min-h-11 w-full accent-[var(--color-primary)]"
+                  onChange={(event) => change({ brightness: Number(event.target.value) })}
+                />
+              </FormField>
+              <FormField label={t('ui.imageEditor.contrast')}>
+                <input
+                  type="range"
+                  min={IMAGE_EDIT_LIMITS.toneMin}
+                  max={IMAGE_EDIT_LIMITS.toneMax}
+                  step={IMAGE_EDIT_LIMITS.toneStep}
+                  value={edit.contrast}
+                  aria-valuetext={`${edit.contrast} %`}
+                  className="min-h-11 w-full accent-[var(--color-primary)]"
+                  onChange={(event) => change({ contrast: Number(event.target.value) })}
+                />
+              </FormField>
+            </div>
+          </div>
+        )}
+
+        {applyFailed && (
+          <p role="alert" className="text-sm text-[var(--color-danger-text)]">
+            {t('ui.imageEditor.applyError')}
+          </p>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <Button type="button" variant="outline" disabled={!ready || !dirty || isApplying} onClick={() => setEdit(INITIAL_IMAGE_EDIT)}>
+            <Icon name="Undo2" size={16} />
+            <span>{t('ui.imageEditor.reset')}</span>
+          </Button>
+          <Button type="button" variant="secondary" disabled={isApplying} onClick={onCancel}>
+            <Icon name="X" size={16} />
+            <span>{t('ui.imageEditor.cancel')}</span>
+          </Button>
+          <Button type="button" variant="primary" disabled={!ready} isLoading={isApplying} onClick={() => void apply()}>
+            <Icon name="Check" size={16} />
+            <span>{t('ui.imageEditor.apply')}</span>
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};

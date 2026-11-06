@@ -7,6 +7,7 @@ import {
   FormField,
   Icon,
   IconButton,
+  ImageEditorDialog,
   Input,
   LinkButton,
   Select,
@@ -18,7 +19,7 @@ import {
 } from '@/shared/ui';
 import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { DS_LAYERS, DS_SAMPLE_COLOR, DS_SEGMENT, DS_SELECT_OPTIONS } from '../../designSystemShowcase.constants';
+import { DS_IMAGE_SAMPLE_MAX_BYTES, DS_IMAGE_SAMPLE_URL, DS_LAYERS, DS_SAMPLE_COLOR, DS_SEGMENT, DS_SELECT_OPTIONS } from '../../designSystemShowcase.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
 /** Cómo se pide algo a la persona: botones, enlaces, campos y controles de elección. */
@@ -30,6 +31,8 @@ export const ActionsSection: React.FC = () => {
   const [checkboxChecked, setCheckboxChecked] = useState(true);
   const [color, setColor] = useState(DS_SAMPLE_COLOR);
   const [chipPressed, setChipPressed] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editedUrl, setEditedUrl] = useState<string | null>(null);
   const [segment, setSegment] = useState<string>(DS_SEGMENT.month);
 
   return (
@@ -72,6 +75,33 @@ export const ActionsSection: React.FC = () => {
             </IconButton>
             <IconButton aria-label={t('designSystem.atoms.buttons.loadingAction')} isLoading variant="primary" />
           </div>
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.imageEditor.title')} description={t('designSystem.imageEditor.description')} layers={[DS_LAYERS.organism]}>
+        <DsSample title={t('designSystem.imageEditor.sample')}>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" onClick={() => setEditorOpen(true)}>
+              <Icon name="Crop" size={16} />
+              <span>{t('designSystem.imageEditor.open')}</span>
+            </Button>
+            {editedUrl && <img src={editedUrl} alt={t('designSystem.imageEditor.resultAlt')} className="h-20 w-32 rounded-lg border border-[var(--color-border-subtle)] object-cover" />}
+          </div>
+          <ImageEditorDialog
+            isOpen={editorOpen}
+            preset="hero"
+            source={DS_IMAGE_SAMPLE_URL}
+            name={t('designSystem.imageEditor.name')}
+            maxBytes={DS_IMAGE_SAMPLE_MAX_BYTES}
+            onCancel={() => setEditorOpen(false)}
+            onApply={(file) => {
+              setEditedUrl((previous) => {
+                if (previous) URL.revokeObjectURL(previous);
+                return URL.createObjectURL(file);
+              });
+              setEditorOpen(false);
+            }}
+          />
         </DsSample>
       </DsBlock>
 

@@ -1,33 +1,27 @@
 import React, { useState } from 'react';
-import { Button, Dialog, ErrorState, FormField, Icon, Skeleton } from '@/shared/ui';
+import { Button, Dialog, ErrorState, Icon, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { focalObjectPosition } from '@/shared/ui/commerce/atoms/appearanceImage.constants';
 import type { StoreImageKind } from '@/shared/storefront-theme';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useAppearanceMediaLibrary, type StoreMediaAsset } from '../../api/useAppearanceImage';
-
-const FOCAL_STEPS = 100;
-const FOCAL_CENTER = 50;
 
 interface MediaLibraryDialogProps {
   isOpen: boolean;
   kind: StoreImageKind | null;
   onClose: () => void;
-  onSelect: (asset: StoreMediaAsset, focalX: number, focalY: number) => void;
+  onSelect: (asset: StoreMediaAsset) => void;
   /** Cierra la biblioteca y abre el selector de archivos para subir una imagen nueva. */
   onUpload: () => void;
 }
 
 /**
- * Biblioteca de imágenes ya subidas. Deja elegir una y ajustar su encuadre antes de aplicarla;
- * la imagen no se vuelve a subir.
+ * Biblioteca de imágenes ya subidas. Deja elegir una; el recorte lo hace el editor de imagen
+ * (ImageEditorDialog) y el resultado se sube como imagen nueva, sin tocar la original.
  */
 export const MediaLibraryDialog: React.FC<MediaLibraryDialogProps> = ({ isOpen, kind, onClose, onSelect, onUpload }) => {
   const { t } = useTranslation();
   const library = useAppearanceMediaLibrary(isOpen && kind !== null);
   const [selected, setSelected] = useState<StoreMediaAsset | null>(null);
-  const [focalX, setFocalX] = useState(FOCAL_CENTER);
-  const [focalY, setFocalY] = useState(FOCAL_CENTER);
 
   if (kind === null) return null;
 
@@ -97,41 +91,6 @@ export const MediaLibraryDialog: React.FC<MediaLibraryDialogProps> = ({ isOpen, 
           </ul>
         )}
 
-        {selected && (
-          <div className="space-y-3 rounded-xl border border-[var(--color-border-subtle)] p-3">
-            <div className="aspect-video overflow-hidden rounded-lg bg-[var(--color-surface-subtle)]">
-              <img
-                src={selected.url}
-                alt=""
-                className="h-full w-full object-cover"
-                style={{ objectPosition: focalObjectPosition({ focalX: focalX / FOCAL_STEPS, focalY: focalY / FOCAL_STEPS }) }}
-              />
-            </div>
-            <div className={RESPONSIVE_GRID.form}>
-              <FormField label={t('storeSettings.appearanceImages.focalX', { name: kindName })}>
-                <input
-                  type="range"
-                  min={0}
-                  max={FOCAL_STEPS}
-                  value={focalX}
-                  className="min-h-11 w-full accent-[var(--color-primary)]"
-                  onChange={(event) => setFocalX(Number(event.target.value))}
-                />
-              </FormField>
-              <FormField label={t('storeSettings.appearanceImages.focalY', { name: kindName })}>
-                <input
-                  type="range"
-                  min={0}
-                  max={FOCAL_STEPS}
-                  value={focalY}
-                  className="min-h-11 w-full accent-[var(--color-primary)]"
-                  onChange={(event) => setFocalY(Number(event.target.value))}
-                />
-              </FormField>
-            </div>
-          </div>
-        )}
-
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>
             <Icon name="X" size={16} />
@@ -142,7 +101,7 @@ export const MediaLibraryDialog: React.FC<MediaLibraryDialogProps> = ({ isOpen, 
             variant="primary"
             disabled={!selected}
             onClick={() => {
-              if (selected) onSelect(selected, focalX / FOCAL_STEPS, focalY / FOCAL_STEPS);
+              if (selected) onSelect(selected);
             }}
           >
             <Icon name="Check" size={16} />

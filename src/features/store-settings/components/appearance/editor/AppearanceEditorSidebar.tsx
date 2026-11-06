@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertBanner, Button, Dialog, ErrorState, Icon, Tabs, type TabItem } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { createAppearanceForTemplate, type StoreSectionKey } from '@/shared/storefront-theme';
+import { STOREFRONT_LAYOUTS, createAppearanceForLayout, createAppearanceForTemplate, type StoreSectionKey } from '@/shared/storefront-theme';
 import type { StoreSettings } from '../../../api/useStoreSettings';
 import type { AppearanceImagesState } from '../../../hooks/useAppearanceImages';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
@@ -82,7 +82,13 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
 
   const confirmReset = () => {
     images.reset();
-    update(pendingReset === 'published' ? publishedAppearance : createAppearanceForTemplate(appearance.templateId));
+    update(
+      pendingReset === 'published'
+        ? publishedAppearance
+        : appearance.layoutId
+          ? createAppearanceForLayout(appearance.layoutId)
+          : createAppearanceForTemplate(appearance.templateId),
+    );
     setPendingReset(null);
   };
 
@@ -103,12 +109,14 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
     return (
       <>
         <ContentFields form={form} section={key} />
-        {SECTION_IMAGE[key].length > 0 && <ImageFields form={form} images={images} only={SECTION_IMAGE[key]} />}
+        {SECTION_IMAGE[key].length > 0 &&
+          !(key === 'hero' && appearance.layoutId && STOREFRONT_LAYOUTS[appearance.layoutId].heroUsesProductImage) &&
+          <ImageFields form={form} images={images} only={SECTION_IMAGE[key]} />}
       </>
     );
   };
 
-  const templateName = t(`storeSettings.appearanceTemplate.${appearance.templateId}Name`);
+  const templateName = t(`storeSettings.appearanceTemplate.${appearance.layoutId ?? appearance.templateId}Name`);
   const fontName = t(`storeSettings.appearanceFonts.${appearance.fontPairId}Name`);
   const designRows: { id: DesignRow; title: string; summary: React.ReactNode; hasErrors: boolean; content: React.ReactNode }[] = [
     {

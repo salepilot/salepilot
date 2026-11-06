@@ -8,5 +8,7 @@ export * from './PlanGateModal';
 export * from './TrialManagerBanner';
 export * from './TrialStatus';
 export * from './UnsavedChangesGuard';
+export * from './imageEditor/ImageEditorDialog';
+export * from './imageEditor/imageEditor.constants';
 export * from './CookieBanner';
 export * from './CookiePreferencesDialog';

@@ -1,5 +1,6 @@
 import type { StoreAppearance, StoreTemplateId } from './appearance.constants';
-import { STORE_TEMPLATES, defaultSectionsFor } from './templates.constants';
+import { STORE_TEMPLATES, defaultSectionsFor, defaultSectionsForLayout, sectionsForAppearance } from './templates.constants';
+import { STOREFRONT_LAYOUTS, type StorefrontLayoutId } from './layouts.constants';
 
 export type { StoreAppearance } from './appearance.constants';
 
@@ -10,11 +11,12 @@ export type { StoreAppearance } from './appearance.constants';
  */
 export const DEFAULT_APPEARANCE: StoreAppearance = {
   templateId: 'essential',
+  layoutId: 'catalog_grid',
   colors: { primary: '#4f46e5', accent: null },
   fontPairId: 'system',
   radius: 'md',
   density: 'comfortable',
-  sections: defaultSectionsFor('essential'),
+  sections: defaultSectionsForLayout('catalog_grid'),
   content: { announcement: null, heroTitle: null, heroSubtitle: null, storyTitle: null, storyBody: null, steps: [], faq: [], testimonials: [], testimonialsConfirmed: false },
   product: { showRelated: true },
   cart: { showSuggestions: true },
@@ -32,7 +34,7 @@ export const DEFAULT_APPEARANCE: StoreAppearance = {
  */
 export const completeSections = (appearance: StoreAppearance): StoreAppearance => {
   const known = new Set(appearance.sections.map((item) => item.key));
-  const missing = STORE_TEMPLATES[appearance.templateId].sections.filter((item) => !known.has(item.key));
+  const missing = sectionsForAppearance(appearance).filter((item) => !known.has(item.key));
   if (missing.length === 0) return appearance;
   return {
     ...appearance,
@@ -47,15 +49,37 @@ export const completeSections = (appearance: StoreAppearance): StoreAppearance =
  */
 export const createAppearanceForTemplate = (templateId: StoreTemplateId, previous?: StoreAppearance): StoreAppearance => {
   if (!previous) {
-    return { ...DEFAULT_APPEARANCE, templateId, ...STORE_TEMPLATES[templateId].defaults, sections: defaultSectionsFor(templateId) };
+    return {
+      ...DEFAULT_APPEARANCE,
+      templateId,
+      layoutId: undefined,
+      ...STORE_TEMPLATES[templateId].defaults,
+      sections: defaultSectionsFor(templateId),
+    };
   }
   const previousEnabled = new Map(previous.sections.map(({ key, enabled }) => [key, enabled]));
   return {
     ...previous,
     templateId,
+    layoutId: undefined,
     sections: STORE_TEMPLATES[templateId].sections.map(({ key, required, enabledByDefault }) => ({
       key,
       // Una sección obligatoria de la plantilla nueva queda activa aunque en la anterior estuviera apagada.
+      enabled: required || (previousEnabled.get(key) ?? enabledByDefault),
+    })),
+  };
+};
+
+export const createAppearanceForLayout = (layoutId: StorefrontLayoutId, previous?: StoreAppearance): StoreAppearance => {
+  const layout = STOREFRONT_LAYOUTS[layoutId];
+  const appearance = createAppearanceForTemplate(layout.legacyTemplateId, previous);
+  const previousEnabled = new Map((previous?.sections ?? []).map(({ key, enabled }) => [key, enabled]));
+
+  return {
+    ...appearance,
+    layoutId,
+    sections: layout.sections.map(({ key, required, enabledByDefault }) => ({
+      key,
       enabled: required || (previousEnabled.get(key) ?? enabledByDefault),
     })),
   };

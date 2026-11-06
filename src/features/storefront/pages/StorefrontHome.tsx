@@ -3,25 +3,41 @@ import { storePath } from '@/shared/navigation';
 import { useProducts, useStoreConfig, useCategories, usePreviewMode } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-import { PolicyHighlight } from '@/shared/ui/commerce/molecules/PolicyHighlight';
 import { SECTION_GAP, StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { ExtensionSlot } from '../components/ExtensionSlot';
 import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { HOME_LIST_NAME, HOME_SKELETON_HERO } from '../hooks/store.constants';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 import { useNavigate } from 'react-router-dom';
+import type { StoreAppearance, StorefrontLayoutId } from '@/shared/storefront-theme';
+import { CatalogGridTemplate } from '../templates/CatalogGridTemplate';
+import { MonoproductHeroTemplate } from '../templates/MonoproductHeroTemplate';
+import { StorefrontPolicyHighlights } from '../components/StorefrontPolicyHighlights';
 
 import { useTranslation } from '@/shared/i18n';
 
+/** Estructuras con plantilla propia; las demás (y las tiendas sin estructura) usan el inicio por secciones. */
+const DEDICATED_TEMPLATES: Readonly<Partial<Record<StorefrontLayoutId, React.FC>>> = {
+  catalog_grid: CatalogGridTemplate,
+  monoproduct_hero: MonoproductHeroTemplate,
+};
+
 export const StorefrontHome: React.FC = () => {
+  const appearance = useStoreAppearanceConfig();
+
+  const Template = appearance.layoutId ? DEDICATED_TEMPLATES[appearance.layoutId] : undefined;
+  if (Template) return <Template />;
+
+  return <SectionedStorefrontHome appearance={appearance} />;
+};
+
+const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ appearance }) => {
   const { t } = useTranslation();
   const isPreview = usePreviewMode();
   const { data: config } = useStoreConfig();
-  const appearance = useStoreAppearanceConfig();
   const { data: categories = [] } = useCategories();
   const { data: productsData, isLoading, error, refetch } = useProducts({ sort: 'popular' });
   const h1Ref = useRef<HTMLHeadingElement>(null);
@@ -63,41 +79,8 @@ export const StorefrontHome: React.FC = () => {
   }
 
   const products = productsData?.items || [];
-  const shippingText = config?.policies ? firstParagraph(config.policies.shipping) : '';
-  const returnsText = config?.policies ? firstParagraph(config.policies.returns) : '';
-  const warrantyText = config?.policies ? firstParagraph(config.policies.warranty) : '';
-  const hasPolicyHighlights = Boolean(shippingText || returnsText || warrantyText);
   const legal = config?.legalData;
-
-  // Políticas: solo las que el negocio escribió; nunca un título con el cuerpo vacío.
-  const policies = hasPolicyHighlights ? (
-    <section key="policies" className={RESPONSIVE_GRID.plans}>
-      {shippingText && (
-        <PolicyHighlight
-          icon={<Icon name="Package" size={24} />}
-          title={t('storefront.home.shippingTitle')}
-          text={shippingText}
-          link={{ to: policyPath('shipping'), label: t('storefront.ui.viewPolicy') }}
-        />
-      )}
-      {returnsText && (
-        <PolicyHighlight
-          icon={<Icon name="RefreshCw" size={24} />}
-          title={t('storefront.home.returnsTitle')}
-          text={returnsText}
-          link={{ to: policyPath('returns'), label: t('storefront.ui.viewPolicy') }}
-        />
-      )}
-      {warrantyText && (
-        <PolicyHighlight
-          icon={<Icon name="ShieldCheck" size={24} />}
-          title={t('storefront.home.warrantyTitle')}
-          text={warrantyText}
-          link={{ to: policyPath('warranty'), label: t('storefront.ui.viewPolicy') }}
-        />
-      )}
-    </section>
-  ) : null;
+  const policies = <StorefrontPolicyHighlights />;
 
   return (
     <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>

@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { authPath } from '@/shared/navigation';
-import { Button, FormField, Icon, Input, TextLink } from '@/shared/ui';
+import { Button, FormField, Icon, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { createAccessEmailSchema, type AccessEmailValues } from '../model/validation';
@@ -29,7 +28,6 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChan
 
   return (
     <div className="space-y-4">
-      <GoogleAuthSection intent="login" onBusyChange={onGoogleBusyChange} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <p className="text-xs text-[var(--color-text-muted)]">{t('auth.access.emailSubtitle')}</p>
         <FormField label={t('auth.email')} error={errors.email?.message} required>
@@ -40,11 +38,7 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChan
           <Icon name="ArrowRight" size={16} />
         </Button>
       </form>
-      <div className="text-center">
-        <TextLink to={authPath.forgotPassword()} className="text-xs">
-          {t('auth.forgotPassword')}
-        </TextLink>
-      </div>
+      <GoogleAuthSection intent="login" layout="provider-alternative" onBusyChange={onGoogleBusyChange} />
       <DevPreviewMethods />
     </div>
   );

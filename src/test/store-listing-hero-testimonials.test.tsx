@@ -148,7 +148,15 @@ describe('Catálogo: orden inicial', () => {
   beforeEach(() => db.reset());
   afterEach(() => cleanup());
 
-  const Probe: React.FC = () => <output data-testid="sort">{useListingSearchParams().sort}</output>;
+  const Probe: React.FC = () => {
+    const { sort, filters } = useListingSearchParams();
+    return (
+      <>
+        <output data-testid="sort">{sort}</output>
+        <output data-testid="filters">{JSON.stringify(filters)}</output>
+      </>
+    );
+  };
 
   const publish = (defaultSort: StoreAppearance['listing']['defaultSort']) => {
     server.use(
@@ -199,6 +207,12 @@ describe('Catálogo: orden inicial', () => {
     publish('popular');
     renderProbe();
     await waitFor(() => expect(screen.getByTestId('sort')).toHaveTextContent('popular'), SLOW);
+  });
+
+  it('no interpreta la captura publicada del mock como filtro del catálogo', async () => {
+    publish('popular');
+    renderProbe('?mock=storevisible&mockstore=eyJwdWJsaXNoZWRBcHBlYXJhbmNlIjp7fX0&availability=in_stock');
+    await waitFor(() => expect(screen.getByTestId('filters')).toHaveTextContent('{"availability":["in_stock"]}'), SLOW);
   });
 });
 

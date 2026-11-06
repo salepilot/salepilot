@@ -67,5 +67,6 @@ export const APPEARANCE_FIELD = {
 /** Atributos que la tienda lleva en su elemento raíz para que el CSS y las plantillas reaccionen. */
 export const APPEARANCE_ATTRIBUTE = {
   template: 'data-store-template',
+  layout: 'data-store-layout',
   density: 'data-store-density',
 } as const;

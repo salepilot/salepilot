@@ -1,4 +1,4 @@
-export { DEFAULT_APPEARANCE, createAppearanceForTemplate } from './defaultAppearance';
+export { DEFAULT_APPEARANCE, createAppearanceForLayout, createAppearanceForTemplate } from './defaultAppearance';
 export {
   APPEARANCE_ATTRIBUTE,
   CONTENT_LIMITS,
@@ -20,8 +20,23 @@ export {
   type StoreSectionKey,
   type StoreTemplateId,
 } from './appearance.constants';
-export { STORE_TEMPLATES, STORE_TEMPLATE_IDS, defaultSectionsFor, type StoreTemplateDefinition, type TemplateSection } from './templates.constants';
+export {
+  STORE_TEMPLATES,
+  STORE_TEMPLATE_IDS,
+  defaultSectionsFor,
+  defaultSectionsForLayout,
+  sectionsForAppearance,
+  type StoreTemplateDefinition,
+  type TemplateSection,
+} from './templates.constants';
+export { STOREFRONT_LAYOUTS, type StorefrontLayoutDefinition, type StorefrontLayoutSection } from './layouts.constants';
 export { STORE_FONT_PAIRS, STORE_FONT_PAIR_IDS, type StoreFontPair } from './fonts.constants';
+export {
+  ACTIVE_STOREFRONT_LAYOUT_IDS,
+  STOREFRONT_LAYOUT_IDS,
+  type ActiveStorefrontLayoutId,
+  type StorefrontLayoutId,
+} from './layouts.constants';
 export { previewAppearanceSchema, resolveAppearance, storeAppearanceSchema } from './appearanceSchema';
 export { validateAppearance, type AppearanceIssue, type AppearanceIssueCode } from './validateAppearance';
 export { contrastRatio, isHexColor, readableTextOn } from './color';

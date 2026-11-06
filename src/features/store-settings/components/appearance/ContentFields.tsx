@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Button, ErrorState, FormField, Icon, IconButton, Input, SegmentedControl, Switch, Textarea, type SegmentedOption } from '@/shared/ui';
+import { Button, ErrorState, FormField, Icon, IconButton, ImageEditorDialog, Input, SegmentedControl, Switch, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import {
   CONTENT_LIMITS,
   IMAGE_ACCEPTED_TYPES,
   IMAGE_MAX_BYTES,
   STORE_HERO_VARIANTS,
-  STORE_TEMPLATES,
+  sectionsForAppearance,
   type StoreSectionKey,
 } from '@/shared/storefront-theme';
 import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
@@ -36,7 +36,7 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const { content } = appearance;
-  const has = (key: StoreSectionKey) => section === key && STORE_TEMPLATES[appearance.templateId].sections.some((candidate) => candidate.key === key);
+  const has = (key: StoreSectionKey) => section === key && sectionsForAppearance(appearance).some((candidate) => candidate.key === key);
   const setContent = (patch: Partial<typeof content>) => update({ ...appearance, content: { ...content, ...patch } });
   const setStep = (index: number, patch: Partial<(typeof content.steps)[number]>) =>
     setContent({ steps: content.steps.map((step, position) => (position === index ? { ...step, ...patch } : step)) });
@@ -69,6 +69,7 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
   const partnerInput = useRef<HTMLInputElement>(null);
   const uploadPartner = useUploadAppearanceImage();
   const [partnerFileError, setPartnerFileError] = useState(false);
+  const [partnerSource, setPartnerSource] = useState<File | null>(null);
   const setPartner = (index: number, patch: Partial<(typeof appearance.partners)[number]>) =>
     update({ ...appearance, partners: appearance.partners.map((item, position) => (position === index ? { ...item, ...patch } : item)) });
   const movePartner = (index: number, offset: number) => {
@@ -116,13 +117,15 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
           <FormField label={t('storeSettings.appearanceContent.heroSubtitle')}>
             <Input value={content.heroSubtitle ?? ''} maxLength={CONTENT_LIMITS.heroSubtitle} onChange={(event) => setContent({ heroSubtitle: toNullableText(event.target.value) })} />
           </FormField>
-          <SegmentedControl
-            label={t('storeSettings.appearanceContent.heroVariant')}
-            options={heroVariants}
-            value={appearance.heroVariant}
-            onChange={(heroVariant) => update({ ...appearance, heroVariant })}
-          />
-          {heroImageNotice && (
+          {!appearance.layoutId && (
+            <SegmentedControl
+              label={t('storeSettings.appearanceContent.heroVariant')}
+              options={heroVariants}
+              value={appearance.heroVariant}
+              onChange={(heroVariant) => update({ ...appearance, heroVariant })}
+            />
+          )}
+          {!appearance.layoutId && heroImageNotice && (
             <p role="status" className="flex items-start gap-2 text-xs text-[var(--color-warning-text)]">
               <Icon name="Info" size={14} className="mt-0.5 shrink-0" />
               <span>{t(heroImageNotice)}</span>
@@ -254,7 +257,12 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = '';
-                  if (file) void addPartner(file);
+                  if (!file) return;
+                  // Un archivo que no es imagen se rechaza antes de abrir el editor.
+                  if (IMAGE_ACCEPTED_TYPES.includes(file.type)) {
+                    setPartnerFileError(false);
+                    setPartnerSource(file);
+                  } else setPartnerFileError(true);
                 }}
               />
               <Button type="button" size="sm" variant="outline" isLoading={uploadPartner.isPending} onClick={() => partnerInput.current?.click()}>
@@ -263,6 +271,18 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
               </Button>
             </>
           )}
+          <ImageEditorDialog
+            isOpen={partnerSource !== null}
+            preset="partner"
+            source={partnerSource}
+            name={t('storeSettings.appearanceContent.partnerImageName')}
+            maxBytes={IMAGE_MAX_BYTES}
+            onCancel={() => setPartnerSource(null)}
+            onApply={(file) => {
+              setPartnerSource(null);
+              void addPartner(file);
+            }}
+          />
           {(uploadPartner.error || partnerFileError) && (
             <ErrorState
               title={t('storeSettings.appearanceContent.partnerUploadError')}

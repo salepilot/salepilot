@@ -11,6 +11,7 @@ import { HowItWorks } from '../organisms/HowItWorks';
 import { PartnersBlock } from '../organisms/PartnersBlock';
 import { StoryBlock } from '../organisms/StoryBlock';
 import { TestimonialsBlock } from '../organisms/TestimonialsBlock';
+import { STORE_HOME_PRESENTATION } from './storeHomePresentation.constants';
 
 export interface StoreHomeCategory {
   id: string;
@@ -85,6 +86,9 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   const { t } = useTranslation();
   const { templateId, content, sections } = appearance;
   const isServices = templateId === 'services';
+  const presentation = appearance.layoutId ? STORE_HOME_PRESENTATION[appearance.layoutId] : undefined;
+  const featuredGrid = presentation?.featuredGrid ?? FEATURED_GRID[templateId];
+  const categoryVariant = presentation?.categoryVariant ?? (templateId === 'essential' ? 'tile' : 'chip');
   const hasContact = contact !== null;
   const hasAccent = appearance.colors.accent !== null;
   const accentRule = hasAccent ? <span aria-hidden="true" className={ACCENT_RULE_CLASS} /> : null;
@@ -93,7 +97,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
     hero: () => (
       <HeroBanner
         key="hero"
-        variant={appearance.heroVariant === 'template' ? HERO_VARIANT[templateId] : appearance.heroVariant}
+        variant={appearance.heroVariant === 'template' ? (presentation?.heroVariant ?? HERO_VARIANT[templateId]) : appearance.heroVariant}
         title={content.heroTitle ?? businessName}
         {...(content.heroSubtitle ? { description: content.heroSubtitle } : {})}
         ctaLabel={isServices ? t('storefront.home.servicesButton') : t('storefront.home.exploreButton')}
@@ -116,14 +120,14 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
             {accentRule}
             <h2 className={SECTION_HEADING}>{t('storefront.home.featuredCategories')}</h2>
           </div>
-          <div className={templateId === 'essential' ? RESPONSIVE_GRID.storeCategories : CATEGORY_CHIPS}>
+          <div className={categoryVariant === 'tile' ? RESPONSIVE_GRID.storeCategories : CATEGORY_CHIPS}>
             {categories.map((category) => (
               <CategoryCard
                 key={category.id}
                 name={category.name}
                 count={category.count}
                 image={category.image ?? null}
-                variant={templateId === 'essential' ? 'tile' : 'chip'}
+                variant={categoryVariant}
                 onClick={() => onCategory(category.slug)}
               />
             ))}
@@ -141,7 +145,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
           </div>
           {featuredActions}
         </div>
-        {renderFeatured(FEATURED_GRID[templateId])}
+        {renderFeatured(featuredGrid)}
       </section>
     ),
     story: () =>
@@ -175,7 +179,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
   const hasHero = sections.some((section) => section.key === 'hero' && section.enabled);
 
   return (
-    <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
+    <div className={`flex flex-col ${(presentation?.sectionGap ?? SECTION_GAP)[appearance.density]}`}>
       {!hasHero && (
         <FallbackHeading ref={titleRef} tabIndex={-1} className="sr-only outline-none">
           {content.heroTitle ?? businessName}

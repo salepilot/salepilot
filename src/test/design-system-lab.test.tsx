@@ -15,6 +15,15 @@ const renderShowcase = () =>
     </AppProviders>,
   );
 
+const renderPreview = (section: string) =>
+  render(
+    <AppProviders>
+      <MemoryRouter initialEntries={[`/ui/preview?section=${section}`]}>
+        <DesignSystemPreview />
+      </MemoryRouter>
+    </AppProviders>,
+  );
+
 describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () => {
   afterEach(cleanup);
 
@@ -24,12 +33,12 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     expect(screen.queryByTitle(/vista previa del catálogo/i)).toBeNull();
   });
 
-  it('opens an iframe with the real width of each screen size and the active tab', async () => {
+  it('opens an iframe with the real width of each screen size and the active section', async () => {
     renderShowcase();
     fireEvent.click(await screen.findByRole('button', { name: '360 px' }));
     const frame = screen.getByTitle(/vista previa del catálogo a 360 px/i);
     expect(frame).toHaveAttribute('width', '360');
-    expect(frame.getAttribute('src')).toMatch(/ui\/preview\?tab=atoms&disabled=false/);
+    expect(frame.getAttribute('src')).toMatch(/ui\/preview\?section=foundations&disabled=false/);
 
     fireEvent.click(screen.getByRole('button', { name: '1536 px' }));
     expect(screen.getByTitle(/a 1536 px/i)).toHaveAttribute('width', '1536');
@@ -46,10 +55,10 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     expect(screen.getByRole('button', { name: /^normal$/i })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('renders the preview with the tab and the disabled state from the address', async () => {
+  it('renders the preview with the section and the disabled state from the address', async () => {
     const { container } = render(
       <AppProviders>
-        <MemoryRouter initialEntries={['/ui/preview?tab=molecules&disabled=true']}>
+        <MemoryRouter initialEntries={['/ui/preview?section=actions&disabled=true']}>
           <DesignSystemPreview />
         </MemoryRouter>
       </AppProviders>,
@@ -58,35 +67,29 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     expect(container.querySelector('fieldset')).toBeDisabled();
   });
 
-  it('muestra organismos reales en vivo en la pestaña de organismos', async () => {
-    render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/ui/preview?tab=organisms']}>
-          <DesignSystemPreview />
-        </MemoryRouter>
-      </AppProviders>,
-    );
+  it('muestra organismos reales en vivo en la sección de la tienda y en la de navegación', async () => {
+    renderPreview('store');
     expect(await screen.findByText('CartLines y CartSummary')).toBeInTheDocument();
     expect(screen.getByText('Camiseta básica')).toBeInTheDocument();
     expect(screen.getAllByText(/Total a pagar/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole('tab', { name: 'Segunda' })).toBeInTheDocument();
+    cleanup();
+
+    renderPreview('navigation');
+    expect(await screen.findByRole('tab', { name: 'Segunda' })).toBeInTheDocument();
   });
 
   it('muestra en vivo los organismos de la tienda y del panel con datos de muestra', async () => {
-    render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/ui/preview?tab=organisms']}>
-          <DesignSystemPreview />
-        </MemoryRouter>
-      </AppProviders>,
-    );
+    renderPreview('store');
     expect(await screen.findByText('StoreHeader y CategoryMenu')).toBeInTheDocument();
     expect(screen.getByText('ProductGrid y ProductCard')).toBeInTheDocument();
     expect((await screen.findAllByText('Gorra de lana')).length).toBeGreaterThan(0);
     // El pie y el aviso legal leen la configuración de muestra, no la de una tienda real.
-    expect((await screen.findAllByText(/Tienda de muestra S\.A\.S\./)).length).toBeGreaterThan(0);
-    expect(screen.getByText('TrialStatus y TrialBanner')).toBeInTheDocument();
-    expect(screen.getByText('PaymentCheckoutModal')).toBeInTheDocument();
+    expect((await screen.findAllByText(/Tienda de muestra S.A.S./)).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /abrir asistente|asistente/i })).toBeInTheDocument();
+    cleanup();
+
+    renderPreview('feedback');
+    expect(await screen.findByText('TrialStatus y TrialBanner')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /abrir pago del plan/i })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import type { StoreAppearance, StoreFontPairId, StoreRadius, StoreSectionKey, StoreTemplateId } from './appearance.constants';
+import { STOREFRONT_LAYOUTS } from './layouts.constants';
 
 export interface TemplateSection {
   key: StoreSectionKey;
@@ -41,6 +42,16 @@ export const STORE_TEMPLATES: Readonly<Record<StoreTemplateId, StoreTemplateDefi
 
 export const STORE_TEMPLATE_IDS: readonly StoreTemplateId[] = ['essential', 'showcase', 'services'];
 
+export const sectionsForAppearance = (
+  appearance: Pick<StoreAppearance, 'layoutId' | 'templateId'>,
+): readonly TemplateSection[] => {
+  if (appearance.layoutId) return STOREFRONT_LAYOUTS[appearance.layoutId].sections;
+  return STORE_TEMPLATES[appearance.templateId].sections;
+};
+
 /** Lista de secciones de la plantilla con sus valores por defecto. */
 export const defaultSectionsFor = (templateId: StoreTemplateId): StoreAppearance['sections'] =>
   STORE_TEMPLATES[templateId].sections.map(({ key, enabledByDefault }) => ({ key, enabled: enabledByDefault }));
+
+export const defaultSectionsForLayout = (layoutId: keyof typeof STOREFRONT_LAYOUTS): StoreAppearance['sections'] =>
+  STOREFRONT_LAYOUTS[layoutId].sections.map(({ key, enabledByDefault }) => ({ key, enabled: enabledByDefault }));

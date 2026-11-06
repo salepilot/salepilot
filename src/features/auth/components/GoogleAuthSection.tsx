@@ -6,13 +6,14 @@ import { isGoogleAuthEnabled, startGoogleAuth, type GoogleIntent } from '../mode
 
 interface GoogleAuthSectionProps {
   intent: GoogleIntent;
+  layout?: 'provider-first' | 'provider-alternative';
   disabled?: boolean;
   /** Avisa al formulario hermano para que deshabilite sus acciones mientras se redirige a Google. */
   onBusyChange?: (isBusy: boolean) => void;
 }
 
 /** «Continuar con Google» y el separador «o». No renderiza nada si la bandera está apagada. */
-export const GoogleAuthSection = ({ intent, disabled = false, onBusyChange }: GoogleAuthSectionProps) => {
+export const GoogleAuthSection = ({ intent, layout = 'provider-first', disabled = false, onBusyChange }: GoogleAuthSectionProps) => {
   const { t } = useTranslation();
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -36,8 +37,17 @@ export const GoogleAuthSection = ({ intent, disabled = false, onBusyChange }: Go
     startGoogleAuth(intent);
   };
 
+  const separator = (
+    <div className="flex items-center gap-3 text-xs text-[var(--color-text-muted)]" aria-hidden="true">
+      <span className="h-px flex-1 bg-[var(--color-border)]" />
+      <span>{t('auth.access.or')}</span>
+      <span className="h-px flex-1 bg-[var(--color-border)]" />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
+      {layout === 'provider-alternative' && separator}
       <Button
         type="button"
         variant="outline"
@@ -51,11 +61,7 @@ export const GoogleAuthSection = ({ intent, disabled = false, onBusyChange }: Go
           {t('auth.access.google')}
         </span>
       </Button>
-      <div className="flex items-center gap-3 text-xs text-[var(--color-text-muted)]" aria-hidden="true">
-        <span className="h-px flex-1 bg-[var(--color-border)]" />
-        <span>{t('auth.access.or')}</span>
-        <span className="h-px flex-1 bg-[var(--color-border)]" />
-      </div>
+      {layout === 'provider-first' && separator}
     </div>
   );
 };

@@ -16,6 +16,8 @@ export const NON_FILTER_PARAMS: readonly string[] = [
   STORE_SEARCH_PARAMS.category,
   // Escenario de desarrollo (`?mock=`); nunca es un filtro de catálogo.
   'mock',
+  // Configuración publicada que transporta el mock entre el panel y el host de la tienda.
+  'mockstore',
 ];
 
 export const SORT_VALUES = ['popular', 'newest', 'price_asc', 'price_desc'] as const;
@@ -33,6 +35,7 @@ export const CHECKOUT_ERROR_CODES = {
 } as const;
 
 export const HOME_LIST_NAME = 'inicio_destacados';
+export const MONOPRODUCT_LIST_NAME = 'inicio_monoproducto';
 
 /** Clave i18n del error genérico al cargar un listado. */
 export const LISTING_ERROR_KEY = 'errors.network' as const;

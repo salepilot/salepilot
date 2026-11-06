@@ -1,15 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Button, FormField, Icon, IconButton, Input } from '@/shared/ui';
+import { Button, FormField, Icon, IconButton, ImageEditorDialog, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { IMAGE_ACCEPTED_TYPES, STORE_TEMPLATES, type StoreImageKind, type StoreSectionKey } from '@/shared/storefront-theme';
-import type { StoreMediaAsset } from '../../api/useAppearanceImage';
+import { IMAGE_ACCEPTED_TYPES, IMAGE_MAX_BYTES, sectionsForAppearance, type StoreImageKind, type StoreSectionKey } from '@/shared/storefront-theme';
 import type { AppearanceImagesState } from '../../hooks/useAppearanceImages';
-import { useAppearanceValue, validateAppearanceFields, type SettingsForm } from '../../hooks/useAppearanceValue';
+import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 import { MediaLibraryDialog } from './MediaLibraryDialog';
 
 const ACCEPT = IMAGE_ACCEPTED_TYPES.join(',');
-const FOCAL_STEPS = 100;
 /** Imágenes que admite el inicio y la sección de la plantilla que las usa (el logo no depende de ninguna). */
 const IMAGE_KIND_SECTION: Readonly<Record<StoreImageKind, StoreSectionKey | null>> = { logo: null, hero: 'hero', story: 'story' };
 const IMAGE_KINDS: readonly StoreImageKind[] = ['logo', 'hero', 'story'];
@@ -28,34 +25,14 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = I
   const { appearance, update, errors } = useAppearanceValue(form);
   const inputs = useRef<Partial<Record<StoreImageKind, HTMLInputElement | null>>>({});
   const [libraryKind, setLibraryKind] = useState<StoreImageKind | null>(null);
-  const sectionKeys = STORE_TEMPLATES[appearance.templateId].sections.map((section) => section.key);
+  /** Foto que se está editando antes de usarla: archivo nuevo, foto de la biblioteca o la imagen actual. */
+  const [editing, setEditing] = useState<{ kind: StoreImageKind; source: File | string } | null>(null);
+  const sectionKeys = sectionsForAppearance(appearance).map((section) => section.key);
   const kinds = only.filter((kind) => IMAGE_KIND_SECTION[kind] === null || sectionKeys.includes(IMAGE_KIND_SECTION[kind]));
 
   const setImage = (kind: StoreImageKind, patch: Partial<NonNullable<(typeof appearance)[StoreImageKind]>>) => {
     const current = appearance[kind];
     if (current) update({ ...appearance, [kind]: { ...current, ...patch } });
-  };
-
-  const chooseFromLibrary = (asset: StoreMediaAsset, focalX: number, focalY: number) => {
-    if (libraryKind === null) return;
-    const kind = libraryKind;
-    const previous = appearance[kind];
-    // Si había un archivo local esperando, se descarta: la biblioteca manda.
-    images.remove(kind);
-    form.setValue(
-      `appearance.${kind}`,
-      {
-        url: asset.url,
-        alt: previous?.alt ?? '',
-        width: asset.width,
-        height: asset.height,
-        focalX,
-        focalY,
-      },
-      { shouldDirty: true },
-    );
-    void validateAppearanceFields(form);
-    setLibraryKind(null);
   };
 
   return (
@@ -84,7 +61,10 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = I
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
-                if (file) images.attach(kind, file);
+                if (!file) return;
+                // Un archivo que no es imagen se rechaza (con su mensaje) antes de abrir el editor.
+                if (IMAGE_ACCEPTED_TYPES.includes(file.type)) setEditing({ kind, source: file });
+                else images.attach(kind, file);
               }}
             />
             <div className="flex flex-wrap items-center gap-3">
@@ -99,6 +79,14 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = I
                 <Icon name="Images" size={14} />
                 <span>{image ? t('storeSettings.appearanceImages.replace') : t('storeSettings.appearanceImages.choose')}</span>
               </Button>
+              {image && (
+                <IconButton
+                  aria-label={t('storeSettings.appearanceImages.edit', { name })}
+                  variant="ghost"
+                  icon={<Icon name="Crop" size={16} />}
+                  onClick={() => setEditing({ kind, source: image.url })}
+                />
+              )}
               {image && (
                 <IconButton
                   aria-label={t('storeSettings.appearanceImages.remove', { name })}
@@ -121,28 +109,34 @@ export const ImageFields: React.FC<ImageFieldsProps> = ({ form, images, only = I
                 <FormField label={t('storeSettings.appearanceImages.alt', { name })} hint={t('storeSettings.appearanceImages.altHint')} error={altError} required>
                   <Input value={image.alt} onChange={(event) => setImage(kind, { alt: event.target.value })} />
                 </FormField>
-                {kind !== 'logo' && (
-                  <div className={RESPONSIVE_GRID.form}>
-                    <FormField label={t('storeSettings.appearanceImages.focalX', { name })}>
-                      <input type="range" min={0} max={FOCAL_STEPS} value={Math.round(image.focalX * FOCAL_STEPS)} className="min-h-11 w-full accent-[var(--color-primary)]" onChange={(event) => setImage(kind, { focalX: Number(event.target.value) / FOCAL_STEPS })} />
-                    </FormField>
-                    <FormField label={t('storeSettings.appearanceImages.focalY', { name })}>
-                      <input type="range" min={0} max={FOCAL_STEPS} value={Math.round(image.focalY * FOCAL_STEPS)} className="min-h-11 w-full accent-[var(--color-primary)]" onChange={(event) => setImage(kind, { focalY: Number(event.target.value) / FOCAL_STEPS })} />
-                    </FormField>
-                  </div>
-                )}
               </>
             )}
           </fieldset>
         );
       })}
 
+      <ImageEditorDialog
+        isOpen={editing !== null}
+        preset={editing?.kind ?? 'hero'}
+        source={editing?.source ?? null}
+        name={editing ? t(`storeSettings.appearanceImages.${editing.kind}`) : ''}
+        maxBytes={IMAGE_MAX_BYTES}
+        onCancel={() => setEditing(null)}
+        onApply={(file) => {
+          if (editing) images.attach(editing.kind, file);
+          setEditing(null);
+        }}
+      />
+
       {libraryKind !== null && (
         <MediaLibraryDialog
           isOpen
           kind={libraryKind}
           onClose={() => setLibraryKind(null)}
-          onSelect={chooseFromLibrary}
+          onSelect={(asset) => {
+            setEditing({ kind: libraryKind, source: asset.url });
+            setLibraryKind(null);
+          }}
           onUpload={() => {
             const kind = libraryKind;
             setLibraryKind(null);

@@ -15,6 +15,7 @@ import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout'
 import {
   CONTENT_LIMITS,
   STORE_TEMPLATES,
+  createAppearanceForLayout,
   createAppearanceForTemplate,
   isAccessibleAccent,
   isAccessiblePrimary,
@@ -97,6 +98,9 @@ const homeProps = {
 describe('Marcas y aliados', () => {
   beforeEach(() => {
     db.reset();
+    // El editor parte de una estructura que admite la sección (el catálogo en rejilla no la incluye).
+    const appearance = createAppearanceForLayout('editorial_magazine');
+    db.storeSettings = { ...db.storeSettings, appearance, publishedAppearance: appearance };
     stubDesktop();
   });
   afterEach(() => cleanup());
@@ -267,6 +271,7 @@ describe('Sugerencias de estilo con IA', () => {
     const next = applyStyle(current, await elegant());
     expect(next.fontPairId).toBe('editorial');
     expect(next.templateId).toBe('showcase');
+    expect(next.layoutId).toBe('editorial_magazine');
     expect(next.content).toEqual(current.content);
     expect(next.logo).toEqual(current.logo);
     expect(next.partners).toEqual(PARTNERS);
@@ -281,7 +286,7 @@ describe('Sugerencias de estilo con IA', () => {
 
     const same = applyStyle(current, style);
     expect(describeStyleChanges(same, style)).toEqual([]);
-    expect(describeStyleChanges(current, style).map((change) => change.key)).toEqual(expect.arrayContaining(['template', 'font', 'radius']));
+    expect(describeStyleChanges(current, style).map((change) => change.key)).toEqual(expect.arrayContaining(['layout', 'font', 'radius']));
   });
 
   it('en el editor se pide, se revisa lo que cambiaría y recién al aplicarlo entra al borrador', async () => {

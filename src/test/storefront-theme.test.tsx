@@ -8,11 +8,13 @@ import {
   DEFAULT_APPEARANCE,
   STORE_TEMPLATES,
   STORE_TEMPLATE_IDS,
+  STOREFRONT_LAYOUT_IDS,
   applyAppearance,
   appearanceToCssVars,
   clearAppearance,
   contrastRatio,
   createAppearanceForTemplate,
+  createAppearanceForLayout,
   derivePrimaryPalette,
   isAccessibleAccent,
   isAccessiblePrimary,
@@ -54,6 +56,20 @@ describe('Plantillas', () => {
     for (const id of STORE_TEMPLATE_IDS) {
       expect(validateAppearance(createAppearanceForTemplate(id))).toEqual([]);
     }
+  });
+
+  it('cada estructura genera una apariencia válida con su layoutId', () => {
+    for (const id of STOREFRONT_LAYOUT_IDS) {
+      const appearance = createAppearanceForLayout(id);
+      expect(appearance.layoutId).toBe(id);
+      expect(validateAppearance(appearance)).toEqual([]);
+    }
+  });
+
+  it('las plantillas heredadas no conservan el layout estructural anterior', () => {
+    const legacy = createAppearanceForTemplate('showcase', DEFAULT_APPEARANCE);
+    expect(legacy.layoutId).toBeUndefined();
+    expect(validateAppearance(legacy)).toEqual([]);
   });
 
   it('cambiar de plantilla conserva colores, fuente, imágenes y el estado de las secciones comunes', () => {

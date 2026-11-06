@@ -2,6 +2,7 @@ import React from 'react';
 import { Badge, Card, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
+import type { StorefrontLayoutId } from '@/shared/storefront-theme';
 import type { StoreSettings } from '../../api/useStoreSettings';
 import { isSameAppearance } from '../../model/appearanceForm';
 
@@ -12,6 +13,14 @@ const TEMPLATE_NAME_KEYS: Readonly<Record<string, TranslationKey>> = {
   essential: 'storeSettings.appearanceTemplate.essentialName',
   showcase: 'storeSettings.appearanceTemplate.showcaseName',
   services: 'storeSettings.appearanceTemplate.servicesName',
+};
+const LAYOUT_NAME_KEYS: Readonly<Record<StorefrontLayoutId, TranslationKey>> = {
+  catalog_grid: 'storeSettings.appearanceTemplate.catalog_gridName',
+  monoproduct_hero: 'storeSettings.appearanceTemplate.monoproduct_heroName',
+  editorial_magazine: 'storeSettings.appearanceTemplate.editorial_magazineName',
+  minimalist: 'storeSettings.appearanceTemplate.minimalistName',
+  promotional_retail: 'storeSettings.appearanceTemplate.promotional_retailName',
+  visual_shopping: 'storeSettings.appearanceTemplate.visual_shoppingName',
 };
 
 const STATUS_BADGE_KEYS: Record<'saved' | 'pending' | 'published', TranslationKey> = {
@@ -31,7 +40,9 @@ export const AppearanceAccessCard: React.FC<{ settings: StoreSettings }> = ({ se
       : hasUnpublished
         ? STATUS_BADGE_KEYS.pending
         : STATUS_BADGE_KEYS.published;
-  const templateName = t(TEMPLATE_NAME_KEYS[appearance.templateId] ?? 'storeSettings.appearanceTemplate.essentialName');
+  const templateName = appearance.layoutId
+    ? t(LAYOUT_NAME_KEYS[appearance.layoutId])
+    : t(TEMPLATE_NAME_KEYS[appearance.templateId] ?? 'storeSettings.appearanceTemplate.essentialName');
 
   return (
     <Card className="p-6">

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ApiError } from '@/shared/api';
 import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
-import type { StoreSectionKey } from '@/shared/storefront-theme';
+import type { StoreSectionKey, StorefrontLayoutId } from '@/shared/storefront-theme';
 import { Button, Card, EmptyState, ErrorState, FormField, Icon, Sheet, Textarea } from '@/shared/ui';
 import { useAppearanceSuggestions, type AppearanceSuggestion } from '../../../api/useAppearanceSuggestions';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
@@ -63,6 +63,8 @@ export const AppearanceSuggestionsSheet: React.FC<AppearanceSuggestionsSheetProp
     switch (change.key) {
       case 'template':
         return t('storeSettings.appearanceSuggestions.changeTemplate', { value: t(`storeSettings.appearanceTemplate.${first as 'essential' | 'showcase' | 'services'}Name`) });
+      case 'layout':
+        return t('storeSettings.appearanceSuggestions.changeLayout', { value: t(`storeSettings.appearanceTemplate.${first as StorefrontLayoutId}Name`) });
       case 'primary':
         return t('storeSettings.appearanceSuggestions.changePrimary', { value: first });
       case 'accent':

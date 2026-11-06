@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
-import { defaultSectionsFor, storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
+import { defaultSectionsFor, defaultSectionsForLayout, storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
 import { STORE_SNAPSHOT_PARAM, buildStoreSnapshot } from './panel/storeSnapshot';
@@ -211,28 +211,35 @@ const SUGGESTION_PRESETS: readonly SuggestionPreset[] = [
     id: 'sug_elegant',
     title: 'Elegante y sobrio',
     description: 'Titulares con serifa, esquinas rectas y la portada con imagen a todo ancho.',
-    style: { templateId: 'showcase', colors: { primary: '#334155', accent: '#9a3412' }, fontPairId: 'editorial', radius: 'sm', density: 'comfortable', heroVariant: 'image' },
+    style: { templateId: 'showcase', layoutId: 'editorial_magazine', colors: { primary: '#334155', accent: '#9a3412' }, fontPairId: 'editorial', radius: 'sm', density: 'comfortable', heroVariant: 'image' },
   },
   {
     keywords: ['moderno', 'limpio', 'minimal', 'tecnolog', 'simple'],
     id: 'sug_modern',
     title: 'Moderno y limpio',
     description: 'Tipografía geométrica, esquinas suaves y una densidad compacta.',
-    style: { templateId: 'essential', colors: { primary: '#1d4ed8', accent: null }, fontPairId: 'geometric', radius: 'lg', density: 'compact', heroVariant: 'banner' },
+    style: { templateId: 'essential', layoutId: 'minimalist', colors: { primary: '#1d4ed8', accent: null }, fontPairId: 'geometric', radius: 'lg', density: 'compact', heroVariant: 'banner' },
   },
   {
     keywords: ['alegre', 'color', 'divertido', 'juguet', 'niño', 'nino', 'infantil'],
     id: 'sug_playful',
     title: 'Alegre y colorido',
     description: 'Tipografía redondeada, esquinas muy suaves y un color de acento que resalta.',
-    style: { templateId: 'showcase', colors: { primary: '#be123c', accent: '#0f766e' }, fontPairId: 'rounded', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
+    style: { templateId: 'showcase', layoutId: 'visual_shopping', colors: { primary: '#be123c', accent: '#0f766e' }, fontPairId: 'rounded', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
+  },
+  {
+    keywords: ['oferta', 'promo', 'descuento', 'outlet', 'rebaja', 'liquidaci'],
+    id: 'sug_promo',
+    title: 'Ofertas y promociones',
+    description: 'Estructura promocional con banner, categorías a la vista y catálogo denso.',
+    style: { templateId: 'essential', layoutId: 'promotional_retail', colors: { primary: '#b91c1c', accent: '#1d4ed8' }, fontPairId: 'compact', radius: 'md', density: 'compact', heroVariant: 'banner' },
   },
   {
     keywords: ['servicio', 'cita', 'agenda', 'salon', 'salón', 'consult', 'clase'],
     id: 'sug_services',
     title: 'Cercano para servicios',
     description: 'Plantilla de servicios con tipografía humanista y la portada dividida.',
-    style: { templateId: 'services', colors: { primary: '#0f766e', accent: null }, fontPairId: 'humanist', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
+    style: { templateId: 'services', layoutId: 'monoproduct_hero', colors: { primary: '#0f766e', accent: null }, fontPairId: 'humanist', radius: 'lg', density: 'comfortable', heroVariant: 'split' },
   },
 ];
 
@@ -243,7 +250,7 @@ const toSuggestion = (preset: SuggestionPreset): AppearanceSuggestion => ({
   id: preset.id,
   title: preset.title,
   description: preset.description,
-  style: { ...preset.style, sections: defaultSectionsFor(preset.style.templateId) },
+  style: { ...preset.style, sections: preset.style.layoutId ? defaultSectionsForLayout(preset.style.layoutId) : defaultSectionsFor(preset.style.templateId) },
 });
 
 /** Tope de las reglas de compra, en pesos (PROPUESTA ajustable, docs/decisiones.md). */
