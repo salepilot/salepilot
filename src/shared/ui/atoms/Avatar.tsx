@@ -6,14 +6,22 @@ export interface AvatarProps {
   alt?: string;
   name?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** `contain` muestra la imagen completa (logos) en vez de recortarla para llenar el círculo. */
+  imageFit?: 'cover' | 'contain';
   className?: string;
 }
+
+const IMAGE_FIT_CLASSES = {
+  cover: 'object-cover',
+  contain: 'object-contain p-[15%]',
+} as const;
 
 export const Avatar: React.FC<AvatarProps> = ({
   src,
   alt = '',
   name = '',
   size = 'md',
+  imageFit = 'cover',
   className = '',
 }) => {
   const [imageError, setImageError] = useState(false);
@@ -38,7 +46,7 @@ export const Avatar: React.FC<AvatarProps> = ({
           src={src}
           alt={alt || name}
           onError={() => setImageError(true)}
-          className="w-full h-full object-cover"
+          className={`w-full h-full ${IMAGE_FIT_CLASSES[imageFit]}`}
         />
       ) : (
         <span>{getInitials(name)}</span>

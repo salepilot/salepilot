@@ -31,7 +31,7 @@ export const AssistantChatSheet: React.FC<AssistantChatSheetProps> = ({
   const title = (
     <div className="flex items-center gap-3">
       {profile.avatarUrl ? (
-        <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="sm" />
+        <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="sm" imageFit="contain" />
       ) : (
         <div
           className="w-8 h-8 shrink-0 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center"

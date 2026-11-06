@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
+import { readImageSize } from '@/shared/media/imageSize';
 import { defaultSectionsFor, defaultSectionsForLayout, previewAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
@@ -499,18 +500,19 @@ export const storeSettingsHandlers = [
         { status: 422 },
       );
     }
-    const url = await toDataUrl(file);
+    const [url, size] = await Promise.all([toDataUrl(file), readImageSize(file)]);
+    const dimensions = size ?? MOCK_IMAGE_SIZE;
     db.storeMedia = [
       {
         id: `media_${Date.now()}`,
         url,
         fileName: file.name,
-        ...MOCK_IMAGE_SIZE,
+        ...dimensions,
         createdAt: new Date().toISOString(),
       },
       ...db.storeMedia,
     ];
-    return HttpResponse.json({ url, ...MOCK_IMAGE_SIZE });
+    return HttpResponse.json({ url, ...dimensions });
   }),
 
   http.post('/api/v1/store-settings/appearance/publish', () => {

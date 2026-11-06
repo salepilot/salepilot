@@ -7,6 +7,8 @@ import { ImageEditorDialog, IMAGE_EDIT_PRESETS } from '@/shared/ui';
 import { renderEditedFile } from '@/shared/ui/organisms/imageEditor/imageEditor.canvas';
 import {
   clampPan,
+  closestRatio,
+  containZoom,
   frameSize,
   INITIAL_IMAGE_EDIT,
   isEditDirty,
@@ -69,6 +71,17 @@ describe('Editor de imagen: lógica de recorte', () => {
       expect(preset.ratios.length).toBeGreaterThan(0);
       expect(preset.maxWidth).toBeGreaterThan(0);
     });
+  });
+
+  it('un logo parte de la proporción más cercana y con la imagen completa', () => {
+    const logo = IMAGE_EDIT_PRESETS.logo;
+    const wideFrame = frameSize(logo.ratios[1] ?? logo.ratios[0]!, 640);
+    // 1200×300 (4:1) en el marco 3:1: entra completo con un zoom menor que 1.
+    expect(closestRatio({ width: 1200, height: 300 }, logo.ratios)).toBe('wide');
+    expect(containZoom({ width: 1200, height: 300 }, 0, wideFrame)).toBeCloseTo(0.75, 2);
+    // 1:1 elige el marco cuadrado y no necesita alejarse.
+    expect(closestRatio({ width: 400, height: 400 }, logo.ratios)).toBe('square');
+    expect(containZoom({ width: 400, height: 400 }, 0, frameSize(logo.ratios[0]!, 640))).toBeCloseTo(1);
   });
 });
 
@@ -195,6 +208,15 @@ describe('Editor de imagen: diálogo', () => {
     const wide = screen.getByRole('radio', { name: '21:9' });
     fireEvent.click(wide);
     expect(wide).toBeChecked();
+  });
+
+  it('un logo se abre con la proporción más cercana y sin recortar', async () => {
+    renderDialog({ preset: 'logo' });
+    await screen.findByRole('group', { name: /vista previa/i });
+    // La foto de prueba es 1600×1000 (1,6:1): el marco cuadrado es el más cercano y se aleja para caber.
+    await waitFor(() => expect(screen.getByRole('radio', { name: '1:1' })).toBeChecked());
+    expect(Number((screen.getByRole('slider', { name: /acercamiento/i }) as HTMLInputElement).value)).toBeCloseTo(0.625, 2);
+    expect(screen.getByRole('button', { name: /restablecer/i })).toBeDisabled();
   });
 
   it('«Restablecer» solo se habilita tras editar y devuelve los valores originales', async () => {

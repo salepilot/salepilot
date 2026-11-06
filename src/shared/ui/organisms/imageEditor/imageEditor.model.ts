@@ -29,8 +29,9 @@ export const INITIAL_IMAGE_EDIT: ImageEdit = {
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-export const isEditDirty = (edit: ImageEdit): boolean =>
-  (Object.keys(INITIAL_IMAGE_EDIT) as (keyof ImageEdit)[]).some((key) => edit[key] !== INITIAL_IMAGE_EDIT[key]);
+/** `baseline` es el estado de partida del editor: para un logo puede incluir el zoom que muestra la imagen completa. */
+export const isEditDirty = (edit: ImageEdit, baseline: ImageEdit = INITIAL_IMAGE_EDIT): boolean =>
+  (Object.keys(INITIAL_IMAGE_EDIT) as (keyof ImageEdit)[]).some((key) => edit[key] !== baseline[key]);
 
 /** Dimensiones de la foto ya girada. */
 export const rotatedSize = (source: Size, rotation: number): Size =>
@@ -42,6 +43,31 @@ export const rotatedSize = (source: Size, rotation: number): Size =>
 export const coverScale = (source: Size, rotation: number, frame: Size): number => {
   const rotated = rotatedSize(source, rotation);
   return Math.max(frame.width / rotated.width, frame.height / rotated.height);
+};
+
+/** Escala con la que la foto cabe entera dentro del marco (puede dejar márgenes). */
+export const containScale = (source: Size, rotation: number, frame: Size): number => {
+  const rotated = rotatedSize(source, rotation);
+  return Math.min(frame.width / rotated.width, frame.height / rotated.height);
+};
+
+/** Zoom que muestra la foto completa dentro del marco (≤ 1). */
+export const containZoom = (source: Size, rotation: number, frame: Size): number =>
+  containScale(source, rotation, frame) / coverScale(source, rotation, frame);
+
+/** Proporción del catálogo más cercana a la de la foto; los logos anchos no se recortan por defecto. */
+export const closestRatio = (
+  source: Size,
+  ratios: readonly { id: string; width: number; height: number }[],
+): string => {
+  const sourceAspect = source.width / source.height;
+  return ratios.reduce(
+    (best, item) => {
+      const distance = Math.abs(Math.log(item.width / item.height / sourceAspect));
+      return distance < best.distance ? { id: item.id, distance } : best;
+    },
+    { id: ratios[0]?.id ?? '', distance: Number.POSITIVE_INFINITY },
+  ).id;
 };
 
 /** Limita el desplazamiento para que la foto no deje un borde vacío cuando llena el marco. */

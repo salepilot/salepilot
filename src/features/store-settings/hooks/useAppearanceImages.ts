@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { readImageSize } from '@/shared/media/imageSize';
 import { IMAGE_ACCEPTED_TYPES, IMAGE_MAX_BYTES, type StoreImageKind } from '@/shared/storefront-theme';
 import { useUploadAppearanceImage } from '../api/useAppearanceImage';
 import { validateAppearanceFields, type AppearanceFormValues, type SettingsForm } from './useAppearanceValue';
@@ -62,6 +63,12 @@ export const useAppearanceImages = (form: SettingsForm) => {
       { url, alt: previous?.alt ?? '', ...PENDING_SIZE, focalX: FOCAL_CENTER, focalY: FOCAL_CENTER },
       { shouldDirty: true },
     );
+    // Las medidas reales llegan del navegador antes de subir; el marcador solo cubre el primer instante.
+    void readImageSize(file).then((size) => {
+      if (!size) return;
+      const current = form.getValues(`appearance.${kind}`);
+      if (current?.url === url) form.setValue(`appearance.${kind}`, { ...current, ...size }, { shouldDirty: true });
+    });
     void validateAppearanceFields(form);
   };
 
