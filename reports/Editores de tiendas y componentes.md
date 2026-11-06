@@ -139,7 +139,7 @@ La distancia no está en el número de secciones, sino en cuatro piezas. Primero
 | P0 · Fase 2 | Carrito drawer, página y estados | 70,19% de abandono y 32 mejoras pendientes | Hecho como opciones curadas: sugerencias con el carrito vacío, y envío gratis y compra mínima definidos por el propietario |
 | P1 | Variantes de sección | Menos combinaciones y más consistencia | No |
 | P1 | Settings condicionales | Evita campos irrelevantes | No |
-| P1 | Testimonios, FAQ, logos, rich text e imagen con texto | Composiciones reutilizables de alto valor | Parcial, vía `story` y `how_it_works` |
+| P1 | Testimonios, FAQ, logos, rich text e imagen con texto | Composiciones reutilizables de alto valor | Parcial: `story`, `how_it_works` y, desde el 2026-11-05, preguntas frecuentes (`faq`); faltan testimonios y logos |
 | P1 | Listado: banner, orden, grid/lista y paginación | Base del catálogo | Existe, no editable |
 | P2 | Slots de app sandboxeados | Extensibilidad sin romper el tema | No |
 | P2 | IA con propuesta y confirmación | Acelera sin aplicar cambios a ciegas | No |
