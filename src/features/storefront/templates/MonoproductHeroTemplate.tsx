@@ -8,6 +8,7 @@ import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { ProductImage } from '@/shared/ui/commerce/atoms/ProductImage';
 import { AvailabilityBadge } from '@/shared/ui/commerce/atoms/AvailabilityBadge';
 import { Price } from '@/shared/ui/commerce/atoms/Price';
+import { BannersBlock } from '@/shared/ui/commerce/organisms/BannersBlock';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { StoryBlock } from '@/shared/ui/commerce/organisms/StoryBlock';
@@ -137,6 +138,7 @@ export const MonoproductHeroTemplate: React.FC = () => {
         </div>
       </section>
     ),
+    banners: () => <BannersBlock key="banners" items={appearance.banners} />,
     story: () =>
       storyBody && (
         <StoryBlock

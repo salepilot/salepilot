@@ -164,8 +164,14 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     setApplyFailed(false);
     const outputWidth = Math.min(maxWidth, Math.max(image.naturalWidth, image.naturalHeight));
     const baseName = typeof source === 'string' ? FALLBACK_NAME : source.name.replace(FILE_EXTENSION, '') || FALLBACK_NAME;
-    const file = await renderEditedFile(image, edit, frameSize(ratio, outputWidth), baseName, maxBytes);
-    setIsApplying(false);
+    let file: File | null = null;
+    try {
+      file = await renderEditedFile(image, edit, frameSize(ratio, outputWidth), baseName, maxBytes);
+    } catch {
+      file = null;
+    } finally {
+      setIsApplying(false);
+    }
     if (file) onApply(file);
     else setApplyFailed(true);
   };

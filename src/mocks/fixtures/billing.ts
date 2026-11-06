@@ -11,6 +11,8 @@ const FEATURES_ON = {
   'analytics.export': true,
   'store.assistant': true,
   'connectors.custom_webhook': true,
+  custom_rbac: true,
+  odoo_sync: true,
 };
 const FREE_LIMITS = { messages_month: 500, channels: 2, seats: 5, connectors: 1, ai_tokens: 1000000, import_rows_per_job: 5000 };
 const PRO_LIMITS = { messages_month: 5000, channels: 5, seats: 10, connectors: 5, ai_tokens: 10000000, import_rows_per_job: 50000 };
@@ -62,26 +64,35 @@ export const billingPlansFixture = [
   },
 ];
 
-/** La prueba gratuita es el plan Gratuito durante 3 días: funciones completas, límites del plan Gratuito. */
+/**
+ * Suscripción inicial del mock: plan Business activo (el más alto), con todas las funciones y los
+ * límites más amplios. Así se puede recorrer la app completa sin topes ni bloqueos de plan.
+ */
 export const billingSubscriptionFixture = {
-  plan: 'free' as const,
-  status: 'trialing' as const,
-  trialEndsAt: new Date(Date.now() + 3 * 86400000).toISOString(),
-  currentPeriodEnd: null,
+  plan: 'business' as const,
+  status: 'active' as const,
+  trialEndsAt: null,
+  currentPeriodEnd: new Date(Date.now() + 27 * 86400000).toISOString(),
   cancelAtPeriodEnd: false,
+  billingInterval: 'month' as const,
+  priceCop: 260000,
+  nextPriceCop: null,
+  priceChangesAt: null,
+  pendingPlan: null,
+  pendingChangeAt: null,
   serverTime: new Date().toISOString(),
 };
 
 export const billingEntitlementsFixture = {
-  limits: { ...FREE_LIMITS },
+  limits: { ...BUSINESS_LIMITS },
   features: { ...FEATURES_ON },
 };
 
-/** Cobros de ejemplo: valores finales, sin desglose de impuestos (el vendedor no es responsable de IVA). */
+/** Cobros de ejemplo del plan Business: valores finales, sin desglose de impuestos. */
 export const billingInvoicesFixture = {
   items: [
-    { id: 'inv_20260922', issuedAt: '2026-09-22T12:00:00Z', amountCop: 91000, status: 'paid', documentUrl: null },
-    { id: 'inv_20260822', issuedAt: '2026-08-22T12:00:00Z', amountCop: 91000, status: 'paid', documentUrl: null },
+    { id: 'inv_20260922', issuedAt: '2026-09-22T12:00:00Z', amountCop: 260000, status: 'paid', documentUrl: null },
+    { id: 'inv_20260822', issuedAt: '2026-08-22T12:00:00Z', amountCop: 260000, status: 'paid', documentUrl: null },
   ],
   nextCursor: null,
 };

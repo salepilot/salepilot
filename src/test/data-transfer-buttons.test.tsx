@@ -132,6 +132,7 @@ describe('Botón Importar CSV', () => {
   });
 
   it('avisa cuando el archivo supera las filas del plan', async () => {
+    db.billingEntitlements = { ...db.billingEntitlements, limits: { ...db.billingEntitlements.limits, import_rows_per_job: 5000 } };
     renderWith(<ImportButton entity="catalog_products" />);
     fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
     await screen.findByRole('button', { name: /elegir archivo csv/i });

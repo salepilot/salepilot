@@ -50,7 +50,7 @@ export const resolvePreviewAppearanceImages = async (
   cache: Map<string, string>,
   localFiles: LocalPreviewFiles = new Map(),
 ): Promise<StoreAppearance> => {
-  const [logo, hero, story, partners] = await Promise.all([
+  const [logo, hero, story, partners, banners] = await Promise.all([
     resolveImage(appearance.logo, cache, localFiles),
     resolveImage(appearance.hero, cache, localFiles),
     resolveImage(appearance.story, cache, localFiles),
@@ -60,6 +60,7 @@ export const resolvePreviewAppearanceImages = async (
         url: await resolveUrl(partner.url, cache, localFiles.get(partner.url)),
       })),
     ),
+    Promise.all(appearance.banners.map(async (banner) => ({ ...banner, image: await resolveImage(banner.image, cache, localFiles) }))),
   ]);
-  return { ...appearance, logo, hero, story, partners };
+  return { ...appearance, logo, hero, story, partners, banners };
 };

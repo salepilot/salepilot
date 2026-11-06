@@ -10,7 +10,7 @@ import { server } from '@/mocks/server';
 import { AppearanceEditorPage } from '@/features/store-settings';
 import { StorefrontRoot } from '@/features/storefront/components/StorefrontRoot';
 import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage';
-import { CONTENT_LIMITS, DEFAULT_APPEARANCE, type StoreAppearance } from '@/shared/storefront-theme';
+import { CONTENT_LIMITS, createAppearanceForTemplate, DEFAULT_APPEARANCE, type StoreAppearance } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
 
 vi.mock('@/shared/session', () => ({
@@ -152,6 +152,10 @@ describe('Tienda: opción de productos relacionados en la ficha', () => {
 
 describe('Editor: grupo «Global»', () => {
   beforeEach(() => {
+    db.reset();
+    // El editor parte de la plantilla base; el mock de demostración trae la tienda ya personalizada.
+    const base = createAppearanceForTemplate('essential');
+    db.storeSettings = { ...db.storeSettings, appearance: base, publishedAppearance: base };
     window.matchMedia = vi.fn((query: string) => ({
       matches: true,
       media: query,

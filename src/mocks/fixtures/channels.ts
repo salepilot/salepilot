@@ -4,6 +4,10 @@ import type { components } from '@/shared/api';
 export type ChannelFixture = components['schemas']['Channel'];
 export type IntegrationFixture = components['schemas']['Integration'];
 
+/**
+ * Canales de ejemplo todos conectados: WhatsApp, Instagram, Messenger y chat web. Así «Canales»
+ * enseña el uso real de cada tarjeta, el estado activo y la sincronización, sin dejar canales a medias.
+ */
 export const channelsFixture: ChannelFixture[] = [
   {
     id: 'ch_whatsapp',
@@ -19,11 +23,31 @@ export const channelsFixture: ChannelFixture[] = [
     id: 'ch_instagram',
     type: 'instagram',
     name: 'Instagram Direct',
-    status: 'needs_attention',
+    status: 'connected',
     phoneNumber: null,
     accountLabel: '@mi_tienda',
-    statusReason: 'token_expired',
-    lastSyncAt: null,
+    statusReason: null,
+    lastSyncAt: new Date().toISOString(),
+  },
+  {
+    id: 'ch_messenger',
+    type: 'messenger',
+    name: 'Messenger de la página',
+    status: 'connected',
+    phoneNumber: null,
+    accountLabel: 'La Juguetería',
+    statusReason: null,
+    lastSyncAt: new Date().toISOString(),
+  },
+  {
+    id: 'ch_webchat',
+    type: 'webchat',
+    name: 'Chat de la tienda',
+    status: 'connected',
+    phoneNumber: null,
+    accountLabel: 'lajugueteria.co',
+    statusReason: null,
+    lastSyncAt: new Date().toISOString(),
   },
 ];
 

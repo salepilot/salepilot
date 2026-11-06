@@ -3,7 +3,7 @@ import { Link, type LinkProps } from 'react-router-dom';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS } from './atoms.styles';
 
 export interface LinkButtonProps extends LinkProps {
-  variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost' | 'inverse';
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
 }

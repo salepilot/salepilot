@@ -5,10 +5,14 @@
  */
 const PEXELS_HOST = 'https://images.pexels.com';
 
+/** URL comprimida con el ancho y el alto indicados (recorte centrado), para portadas y banners. */
+export const pexelsPhotoUrl = (photoId: number, width: number, height: number): string =>
+  `${PEXELS_HOST}/photos/${photoId}/pexels-photo-${photoId}.jpeg?auto=compress&cs=tinysrgb&w=${width}&h=${height}&fit=crop`;
+
 /** URL cuadrada y comprimida; `variant` cambia el recorte para tener galerías con fotos distintas del mismo id. */
 export const pexelsUrl = (photoId: number, size = 800, variant = 0): string => {
   const height = size - variant * 40;
-  return `${PEXELS_HOST}/photos/${photoId}/pexels-photo-${photoId}.jpeg?auto=compress&cs=tinysrgb&w=${size}&h=${height}&fit=crop`;
+  return pexelsPhotoUrl(photoId, size, height);
 };
 
 export const PHOTOS = {

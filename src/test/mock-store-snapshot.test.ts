@@ -4,16 +4,17 @@ import { STORE_SNAPSHOT_PARAM, applyStoreSnapshot, buildStoreSnapshot, readStore
 import { toStoreSettings } from '@/mocks/storeSettingsHandlers';
 import { createAppearanceForTemplate } from '@/shared/storefront-theme';
 
-const searchFor = (snapshot: string) => `?mock=storevisible&${STORE_SNAPSHOT_PARAM}=${snapshot}`;
+const hashFor = (snapshot: string) => `#${STORE_SNAPSHOT_PARAM}=${snapshot}`;
 
 describe('Mock: la tienda recibe lo que el panel publicó (otro host = otra base simulada)', () => {
   it('la dirección pública publicada lleva la captura; en borrador no', () => {
+    db.storeSettings = { ...db.storeSettings, status: 'draft' };
     expect(toStoreSettings().publicUrl).not.toContain(STORE_SNAPSHOT_PARAM);
 
     db.storeSettings = { ...db.storeSettings, status: 'published' };
     const url = new URL(toStoreSettings().publicUrl);
     expect(url.searchParams.get('mock')).toBe('storevisible');
-    expect(url.searchParams.get(STORE_SNAPSHOT_PARAM)).toBeTruthy();
+    expect(new URLSearchParams(url.hash.slice(1)).get(STORE_SNAPSHOT_PARAM)).toBeTruthy();
   });
 
   it('aplica la apariencia publicada, los datos legales y las políticas a la base de la tienda', () => {
@@ -31,7 +32,7 @@ describe('Mock: la tienda recibe lo que el panel publicó (otro host = otra base
       publishedAppearance: createAppearanceForTemplate('essential'),
       legalData: { ...db.storeSettings.legalData, rutFileName: 'rut-local.pdf' },
     };
-    applyStoreSnapshot(searchFor(snapshot));
+    applyStoreSnapshot(hashFor(snapshot));
 
     expect(db.storeSettings.publishedAppearance.templateId).toBe('showcase');
     expect(db.storeSettings.legalData.companyName).toBe('Nueva Razón S.A.S.');
@@ -51,9 +52,9 @@ describe('Mock: la tienda recibe lo que el panel publicó (otro host = otra base
 
   it('ignora una captura dañada o inválida y deja la base como estaba', () => {
     const before = JSON.stringify(db.storeSettings.publishedAppearance);
-    expect(readStoreSnapshot('?mockstore=%%%')).toBeNull();
-    expect(readStoreSnapshot(searchFor('eyJhIjoxfQ'))).toBeNull();
-    applyStoreSnapshot(searchFor('eyJhIjoxfQ'));
+    expect(readStoreSnapshot('#mockstore=%%%')).toBeNull();
+    expect(readStoreSnapshot(hashFor('eyJhIjoxfQ'))).toBeNull();
+    applyStoreSnapshot(hashFor('eyJhIjoxfQ'));
     expect(JSON.stringify(db.storeSettings.publishedAppearance)).toBe(before);
   });
 });

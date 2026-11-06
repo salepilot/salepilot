@@ -67,10 +67,10 @@ export interface DevState {
 }
 
 const defaultDevState: DevState = {
-  subscriptionStatus: 'trialing',
-  trialDay: 1,
+  subscriptionStatus: 'active',
+  trialDay: 0,
   canceledDaysLeft: 5,
-  usagePercentage: 25,
+  usagePercentage: 15,
   serverTimeOffsetMs: 18000000, // 5 horas de diferencia respecto al navegador
   storeVisibleOverride: true,
   storeSettings: {

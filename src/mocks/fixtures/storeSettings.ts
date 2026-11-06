@@ -1,7 +1,7 @@
 import { MOCK_TENANT_SLUG } from './jugueteria/constants';
 import type { components } from '@/shared/api';
-import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 import { buildLegalDocuments, EXAMPLE_SELLER as BASE_EXAMPLE_SELLER, type LegalDocumentKey } from '@/shared/commerce/legal';
+import { createStoreAppearanceFixture } from './storeAppearance';
 
 export type StoreSettingsState = Omit<components['schemas']['StoreSettings'], 'readiness' | 'publicUrl'>;
 
@@ -26,17 +26,33 @@ const policyText = (key: LegalDocumentKey): string =>
  */
 export type StorePaymentsState = Omit<components['schemas']['StorePaymentSettings'], 'webhookUrl'>;
 
-/** Pagos de EJEMPLO: ninguna pasarela conectada y solo contra entrega activo, como en el estado inicial del mock. */
-export const createStorePaymentsFixture = (): StorePaymentsState => ({
-  providers: [
-    { provider: 'wompi', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
-    { provider: 'mercadopago', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
-  ],
-  manualMethods: {
-    bankTransfer: { isEnabled: false, bankName: '', accountNumber: '', holderName: '', instructions: '' },
-    cashOnDelivery: { isEnabled: true, instructions: '' },
-  },
-});
+/**
+ * Pagos de ejemplo con todos los medios activos: las dos pasarelas conectadas en modo de prueba y los
+ * dos métodos manuales habilitados. Así el checkout muestra tarjeta/PSE/Nequi, transferencia y contra
+ * entrega, y «Mi tienda → Pagos» enseña los estados conectados, la verificación y los datos manuales.
+ */
+export const createStorePaymentsFixture = (): StorePaymentsState => {
+  const verifiedAt = new Date().toISOString();
+  return {
+    providers: [
+      { provider: 'wompi', status: 'connected', mode: 'test', keyHint: '…1234', lastVerifiedAt: verifiedAt },
+      { provider: 'mercadopago', status: 'connected', mode: 'test', keyHint: '…7788', lastVerifiedAt: verifiedAt },
+    ],
+    manualMethods: {
+      bankTransfer: {
+        isEnabled: true,
+        bankName: 'Bancolombia',
+        accountNumber: '123-456789-01',
+        holderName: 'La Juguetería S.A.S',
+        instructions: 'Envía el comprobante al correo de la tienda para confirmar tu pedido.',
+      },
+      cashOnDelivery: {
+        isEnabled: true,
+        instructions: 'Pagas en efectivo cuando recibes el pedido.',
+      },
+    },
+  };
+};
 
 export interface StoreSettingsFixtureOptions {
   /** `false` deja la tienda en borrador y sin revisión legal para probar el flujo de publicación. */
@@ -74,8 +90,8 @@ export const createStoreSettingsFixture = ({ published = true }: StoreSettingsFi
   assistantDisplayName: 'Sofía',
   assistantWelcomeMessage: 'Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.',
   legalReviewedDate: published ? INITIAL_REVIEW_DATE : null,
-  appearance: DEFAULT_APPEARANCE,
-  publishedAppearance: DEFAULT_APPEARANCE,
+  appearance: createStoreAppearanceFixture(),
+  publishedAppearance: createStoreAppearanceFixture(),
 });
 
 export type StorePolicyVersionSnapshot = components['schemas']['StorePolicyVersion'] & {

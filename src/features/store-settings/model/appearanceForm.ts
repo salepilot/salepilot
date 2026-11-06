@@ -3,6 +3,9 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import {
   CONTENT_LIMITS,
   IMAGE_ALT_MAX_LENGTH,
+  findBannerCopyIssue,
+  STORE_BANNER_STYLES,
+  STORE_BANNER_TARGETS,
   STORE_DENSITIES,
   STORE_FONT_PAIR_IDS,
   STORE_HERO_VARIANTS,
@@ -20,6 +23,8 @@ type Translate = (key: TranslationKey) => string;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const FOCAL_MIN = 0;
 const FOCAL_MAX = 1;
+const BANNER_CTA_PATH: string[] = ['ctaLabel'];
+const BANNER_COPY_FIELDS = ['title', 'text'] as const;
 
 /** Dónde se muestra cada regla de apariencia del servidor dentro del formulario, y con qué texto. */
 const ISSUE_PATH: Readonly<Record<AppearanceIssueCode, readonly string[]>> = {
@@ -108,6 +113,33 @@ export const createAppearanceFormSchema = (t: Translate) => {
           }),
         )
         .max(CONTENT_LIMITS.partnerItems),
+      banners: z
+        .array(
+          z
+            .object({
+              style: z.enum(STORE_BANNER_STYLES),
+              title: text(CONTENT_LIMITS.bannerTitle),
+              text: text(CONTENT_LIMITS.bannerText),
+              ctaLabel: text(CONTENT_LIMITS.bannerCta),
+              ctaTarget: z.enum(STORE_BANNER_TARGETS).nullable(),
+              image,
+            })
+            .superRefine((banner, ctx) => {
+              const hasImage = banner.image !== null && banner.style !== 'text';
+              if (banner.style === 'image' ? !hasImage : !banner.title && !banner.text && !hasImage) {
+                ctx.addIssue({ code: 'custom', path: [], message: t('storeSettings.appearanceContent.errBannerEmpty') });
+              }
+              for (const field of BANNER_COPY_FIELDS) {
+                if (findBannerCopyIssue(banner[field]) !== null) {
+                  ctx.addIssue({ code: 'custom', path: [field], message: t('storeSettings.appearanceContent.errBannerCopy') });
+                }
+              }
+              if (Boolean(banner.ctaLabel) !== Boolean(banner.ctaTarget) && banner.style !== 'image') {
+                ctx.addIssue({ code: 'custom', path: [...BANNER_CTA_PATH], message: t('storeSettings.appearanceContent.errBannerCta') });
+              }
+            }),
+        )
+        .max(CONTENT_LIMITS.bannerItems),
       listing: z.object({ defaultSort: z.enum(STORE_LISTING_SORTS) }),
       cart: z.object({ showSuggestions: z.boolean() }),
       logo: image,

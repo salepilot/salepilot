@@ -4,6 +4,7 @@ import { useCategories, useStoreConfig } from '@/shared/commerce';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import type { FilterFacet } from '@/shared/ui/commerce/organisms/FiltersPanel';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
+import { BannersBlock } from '@/shared/ui/commerce/organisms/BannersBlock';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
@@ -86,6 +87,7 @@ export const CatalogGridTemplate: React.FC = () => {
         focusHeading={!isPreview}
       />
     ),
+    banners: () => <BannersBlock key="banners" items={appearance.banners} />,
     categories: () =>
       categories.length > 0 && (
         <section key="categories" className="space-y-5">

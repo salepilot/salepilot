@@ -42,6 +42,20 @@ const VALID_KEYS = {
   integritySecret: 'integridad-secreta-1',
 };
 
+/** Línea base sin pasarelas conectadas para los flujos de conexión y validación de credenciales. */
+const resetPayments = () => {
+  db.storePayments = {
+    providers: [
+      { provider: 'wompi', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
+      { provider: 'mercadopago', status: 'not_connected', mode: null, keyHint: null, lastVerifiedAt: null },
+    ],
+    manualMethods: {
+      bankTransfer: { isEnabled: false, bankName: '', accountNumber: '', holderName: '', instructions: '' },
+      cashOnDelivery: { isEnabled: true, instructions: '' },
+    },
+  };
+};
+
 const fillWompi = (values: Partial<typeof VALID_KEYS> = {}) => {
   const data = { ...VALID_KEYS, ...values };
   fireEvent.change(screen.getByLabelText(/llave pública/i), { target: { value: data.publicKey } });
@@ -66,15 +80,17 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
   });
 
   describe('Estado inicial y permisos', () => {
-    it('shows both gateways as not connected, the events URL and the manual methods', async () => {
+    it('shows both gateways connected, the events URL and the manual methods active', async () => {
       renderPage();
 
       const wompi = await providerCard('Wompi');
       const mercadoPago = await providerCard('Mercado Pago');
-      expect(within(wompi).getByText(/sin conectar/i)).toBeInTheDocument();
-      expect(within(mercadoPago).getByText(/sin conectar/i)).toBeInTheDocument();
+      expect(within(wompi).getByText(/conectad[ao]/i)).toBeInTheDocument();
+      expect(within(mercadoPago).getByText(/conectad[ao]/i)).toBeInTheDocument();
       expect(screen.getByText('https://api.salepilot.co/webhooks/pagos/tnt_mock')).toBeInTheDocument();
-      expect(await screen.findByRole('group', { name: /métodos manuales/i })).toBeInTheDocument();
+      const manual = await screen.findByRole('group', { name: /métodos manuales/i });
+      expect(within(manual).getByRole('switch', { name: /transferencia bancaria/i })).toBeChecked();
+      expect(within(manual).getByRole('switch', { name: /pago contra entrega/i })).toBeChecked();
     });
 
     it('lets only the owner manage gateways; an admin sees the reason instead of the buttons', async () => {
@@ -108,6 +124,8 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
   });
 
   describe('Wompi: llaves de solo escritura', () => {
+    beforeEach(() => resetPayments());
+
     it('asks for the four keys as password fields and validates them before sending', async () => {
       renderPage();
       const card = await providerCard('Wompi');
@@ -178,6 +196,8 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
   });
 
   describe('Verificar y desconectar', () => {
+    beforeEach(() => resetPayments());
+
     it('verifies a connected gateway and refreshes its last verification', async () => {
       renderPage();
       await connectWompi();
@@ -214,6 +234,7 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
     });
 
     it('returns a published store to draft when its only payment method is disconnected', async () => {
+      resetPayments();
       db.storePayments = {
         providers: db.storePayments.providers.map((p) => (p.provider === 'wompi' ? { ...p, status: 'connected', mode: 'test', keyHint: '…c123' } : p)),
         manualMethods: { ...db.storePayments.manualMethods, cashOnDelivery: { isEnabled: false, instructions: '' } },
@@ -229,6 +250,8 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
   });
 
   describe('Mercado Pago (OAuth)', () => {
+    beforeEach(() => resetPayments());
+
     it('asks the server for the authorization URL and redirects to it without handling secrets', async () => {
       renderPage();
       const card = await providerCard('Mercado Pago');
@@ -263,6 +286,8 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
   });
 
   describe('Métodos manuales', () => {
+    beforeEach(() => resetPayments());
+
     it('requires bank, account and holder when the transfer is enabled', async () => {
       renderPage();
       const manual = await screen.findByRole('group', { name: /métodos manuales/i });
@@ -297,6 +322,7 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
 
   describe('Requisito «método de pago» de la publicación', () => {
     it('links the pending requirement to the Payments tab', async () => {
+      resetPayments();
       db.storePayments = {
         ...db.storePayments,
         manualMethods: { ...db.storePayments.manualMethods, cashOnDelivery: { isEnabled: false, instructions: '' } },
@@ -308,6 +334,7 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
     });
 
     it('is met by a connected gateway', async () => {
+      resetPayments();
       db.storePayments = {
         providers: db.storePayments.providers.map((p) => (p.provider === 'wompi' ? { ...p, status: 'connected', mode: 'test', keyHint: '…c123' } : p)),
         manualMethods: { ...db.storePayments.manualMethods, cashOnDelivery: { isEnabled: false, instructions: '' } },
@@ -320,6 +347,7 @@ describe('Feature: Mi tienda → Pagos (credenciales por negocio)', () => {
     });
 
     it('does not count a gateway with invalid credentials', async () => {
+      resetPayments();
       db.storePayments = {
         providers: db.storePayments.providers.map((p) => (p.provider === 'wompi' ? { ...p, status: 'invalid_credentials', mode: 'test', keyHint: '…c123' } : p)),
         manualMethods: { ...db.storePayments.manualMethods, cashOnDelivery: { isEnabled: false, instructions: '' } },

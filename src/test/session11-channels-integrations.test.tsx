@@ -335,6 +335,11 @@ describe('Sesión 11 - Canales e Integraciones', () => {
     });
 
     it('reconnects a channel that needs attention without creating another one', async () => {
+      db.channels = db.channels.map((channel) =>
+        channel.id === 'ch_instagram'
+          ? { ...channel, status: 'needs_attention', statusReason: 'token_expired', lastSyncAt: null }
+          : channel,
+      );
       let received: unknown = null;
       server.use(
         http.post('/api/v1/channels/connect-sessions', async ({ request }) => {
@@ -355,8 +360,10 @@ describe('Sesión 11 - Canales e Integraciones', () => {
     });
 
     it('invites to upgrade instead of opening the dialog when the plan has no channels left', async () => {
+      const total = db.channels.length;
+      db.billingEntitlements = { ...db.billingEntitlements, limits: { ...db.billingEntitlements.limits, channels: total } };
       renderWithProviders(<Settings />, '/channels', true);
-      expect(await screen.findByText(/2 de 2 canales/i)).toBeInTheDocument();
+      expect(await screen.findByText(new RegExp(`${total} de ${total} canales`, 'i'))).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /conectar canal/i }));
       expect(await screen.findByText(/más canales/i)).toBeInTheDocument();
       expect(screen.queryByRole('radio', { name: /whatsapp/i })).toBeNull();

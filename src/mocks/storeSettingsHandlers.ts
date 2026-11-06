@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
-import { defaultSectionsFor, defaultSectionsForLayout, storeAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
+import { defaultSectionsFor, defaultSectionsForLayout, previewAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
 import { STORE_SNAPSHOT_PARAM, buildStoreSnapshot } from './panel/storeSnapshot';
@@ -20,9 +20,24 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
-const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story', 'partner'];
+const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story', 'partner', 'banner'];
 /** Dimensiones simuladas: el servidor real las lee del archivo. */
 const MOCK_IMAGE_SIZE = { width: 1600, height: 900 } as const;
+/** Tamaño de bloque al convertir el archivo a base64 sin desbordar la pila de argumentos. */
+const BINARY_CHUNK = 0x8000;
+
+/**
+ * El mock no tiene un CDN real: conserva la imagen subida como `data:` para que el editor, la vista previa
+ * y la tienda muestren la foto de verdad en lugar de un marcador con el nombre del archivo.
+ */
+const toDataUrl = async (file: File): Promise<string> => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += BINARY_CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + BINARY_CHUNK));
+  }
+  return `data:${file.type};base64,${btoa(binary)}`;
+};
 
 export const computeReadiness = (): StoreSettings['readiness'] => {
   const { legalData, policies, legalReviewedDate } = db.storeSettings;
@@ -55,7 +70,8 @@ const mockPublicUrl = (slug: string, isPublished: boolean, settings: Parameters<
   const baseHost = hostname.startsWith(panelPrefix) ? hostname.slice(panelPrefix.length) : hostname;
   const base = `${protocol}//${slug}.${baseHost}${port ? `:${port}` : ''}`;
   // La captura lleva lo ya publicado (apariencia, datos legales, políticas): la pestaña de la tienda no comparte base con el panel.
-  return isPublished ? `${base}/?${MOCK_QUERY_PARAM}=storevisible&${STORE_SNAPSHOT_PARAM}=${buildStoreSnapshot(settings)}` : base;
+  // La captura viaja en el fragmento: no la envía al servidor y evita el 431 con políticas y apariencia largas.
+  return isPublished ? `${base}/?${MOCK_QUERY_PARAM}=storevisible#${STORE_SNAPSHOT_PARAM}=${buildStoreSnapshot(settings)}` : base;
 };
 
 export const toStoreSettings = (): StoreSettings => ({
@@ -273,6 +289,15 @@ export const storeSettingsHandlers = [
     return HttpResponse.json({ items: chosen.slice(0, 3).map(toSuggestion) });
   }),
 
+  http.get('/api/v1/store-settings/appearance/guidance', () => HttpResponse.json({ tourCompleted: db.appearanceTourCompleted })),
+
+  http.put('/api/v1/store-settings/appearance/guidance', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { tourCompleted?: unknown } | null;
+    if (typeof body?.tourCompleted !== 'boolean') return validationError(['tourCompleted']);
+    db.appearanceTourCompleted = body.tourCompleted;
+    return HttpResponse.json({ tourCompleted: db.appearanceTourCompleted });
+  }),
+
   http.get('/api/v1/store-settings/extensions', () =>
     HttpResponse.json({
       items: db.storeExtensions.map(({ id, name, description, slot, enabled }) => ({ id, name, description, slot, enabled })),
@@ -368,7 +393,7 @@ export const storeSettingsHandlers = [
       );
     }
 
-    const parsed = storeAppearanceSchema.safeParse(body.appearance);
+    const parsed = previewAppearanceSchema.safeParse(body.appearance);
     const invalid = parsed.success ? validateAppearance(parsed.data).map((issue) => issue.field) : ['appearance'];
     if (invalid.length > 0) return validationError(invalid);
 
@@ -402,7 +427,7 @@ export const storeSettingsHandlers = [
         (key) => body.policies[key] !== db.storeSettings.policies[key],
       );
     if (body.appearance) {
-      const parsed = storeAppearanceSchema.safeParse(body.appearance);
+      const parsed = previewAppearanceSchema.safeParse(body.appearance);
       if (!parsed.success) invalid.push('appearance');
       else invalid.push(...validateAppearance(parsed.data).map((issue) => issue.field));
     }
@@ -474,8 +499,7 @@ export const storeSettingsHandlers = [
         { status: 422 },
       );
     }
-    // placehold.co es el único origen de imágenes externo que admite la CSP; el CDN de ejemplo no resuelve.
-    const url = `https://placehold.co/${MOCK_IMAGE_SIZE.width}x${MOCK_IMAGE_SIZE.height}?text=${encodeURIComponent(file.name)}`;
+    const url = await toDataUrl(file);
     db.storeMedia = [
       {
         id: `media_${Date.now()}`,

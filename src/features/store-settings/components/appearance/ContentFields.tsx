@@ -12,13 +12,14 @@ import {
 import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { useUploadAppearanceImage } from '../../api/useAppearanceImage';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
+import { BannerFields } from './BannerFields';
 import { toNullableText } from '../../model/appearanceForm';
 import { HERO_IMAGE_MISSING_KEY, HERO_SPLIT_IMAGE_MISSING_KEY } from '../../model/appearanceContent.constants';
 
 const STORY_ROWS = 4;
 const FAQ_ANSWER_ROWS = 3;
 
-export type ContentSection = 'hero' | 'story' | 'how_it_works' | 'testimonials' | 'partners' | 'faq';
+export type ContentSection = 'hero' | 'banners' | 'story' | 'how_it_works' | 'testimonials' | 'partners' | 'faq';
 
 const PARTNER_ACCEPT = IMAGE_ACCEPTED_TYPES.join(',');
 const FILE_EXTENSION = /\.[^.]+$/;
@@ -222,6 +223,8 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
           )}
         </fieldset>
       )}
+
+      {has('banners') && <BannerFields form={form} />}
 
       {has('partners') && (
         <fieldset className="space-y-4">

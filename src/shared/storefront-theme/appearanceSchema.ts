@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   CONTENT_LIMITS,
   IMAGE_ALT_MAX_LENGTH,
+  STORE_BANNER_STYLES,
+  STORE_BANNER_TARGETS,
   STORE_DENSITIES,
   STORE_HERO_VARIANTS,
   STORE_LISTING_SORTS,
@@ -9,6 +11,7 @@ import {
   STORE_SECTION_KEYS,
   type StoreAppearance,
 } from './appearance.constants';
+import { findBannerCopyIssue } from './bannerCopy';
 import { DEFAULT_APPEARANCE, completeSections } from './defaultAppearance';
 import { STORE_FONT_PAIR_IDS } from './fonts.constants';
 import { STOREFRONT_LAYOUT_IDS } from './layouts.constants';
@@ -88,6 +91,19 @@ const createAppearanceSchema = (urlSchema: z.ZodString, altSchema: z.ZodString) 
   partners: z
     .array(z.object({ name: z.string().trim().min(1).max(CONTENT_LIMITS.partnerName), url: urlSchema, width: z.number().int().positive(), height: z.number().int().positive() }))
     .max(CONTENT_LIMITS.partnerItems)
+    .default([]),
+  banners: z
+    .array(
+      z.object({
+        style: z.enum(STORE_BANNER_STYLES),
+        title: z.string().trim().max(CONTENT_LIMITS.bannerTitle).nullable().refine((value) => findBannerCopyIssue(value) === null),
+        text: z.string().trim().max(CONTENT_LIMITS.bannerText).nullable().refine((value) => findBannerCopyIssue(value) === null),
+        ctaLabel: z.string().trim().max(CONTENT_LIMITS.bannerCta).nullable(),
+        ctaTarget: z.enum(STORE_BANNER_TARGETS).nullable(),
+        image: imageSchema.nullable(),
+      }),
+    )
+    .max(CONTENT_LIMITS.bannerItems)
     .default([]),
   logo: imageSchema.nullable(),
   hero: imageSchema.nullable(),

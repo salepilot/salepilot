@@ -24,6 +24,10 @@ vi.mock('@/shared/entitlements', async (importOriginal) => {
       dataRetentionEndsAt: null,
     }),
     useCan: () => ({ allowed: true }),
+    // `useVisibleNavItems` consume este hook público; se deriva del mismo estado simulado.
+    useSubscriptionRestriction: () =>
+      trial.state.status === 'trial_expired' ||
+      (trial.state.status === 'canceled' && trial.state.periodDaysRemaining <= 0),
   };
 });
 

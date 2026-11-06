@@ -27,7 +27,9 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   fetchPriority,
   ...props
 }) => {
-  const [hasError, setHasError] = React.useState(false);
+  // El error es de una dirección concreta: si la imagen cambia (p. ej. al guardar, de la URL temporal a la del servidor), se reintenta.
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const hasError = failedSrc === src;
 
   if (hasError || !src) {
     return (
@@ -47,7 +49,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
       <img
         src={src}
         alt={decorative ? '' : alt}
-        onError={() => setHasError(true)}
+        onError={() => setFailedSrc(src)}
         loading={priority ? 'eager' : loading || 'lazy'}
         fetchPriority={priority ? 'high' : fetchPriority || 'auto'}
         className={`w-full h-full object-cover transition-opacity duration-300 ${className}`}

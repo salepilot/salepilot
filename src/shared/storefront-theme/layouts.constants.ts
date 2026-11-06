@@ -40,19 +40,20 @@ export const STOREFRONT_LAYOUTS: Readonly<Record<StorefrontLayoutId, StorefrontL
   catalog_grid: {
     id: 'catalog_grid',
     legacyTemplateId: 'essential',
-    sections: [section('categories', false), section('featured', true), section('policies', false)],
+    sections: [section('banners', false, false), section('categories', false), section('featured', true), section('policies', false)],
   },
   monoproduct_hero: {
     id: 'monoproduct_hero',
     legacyTemplateId: 'showcase',
     heroUsesProductImage: true,
-    sections: [section('hero', true), section('featured', true), section('story', false), section('policies', false)],
+    sections: [section('hero', true), section('banners', false, false), section('featured', true), section('story', false), section('policies', false)],
   },
   editorial_magazine: {
     id: 'editorial_magazine',
     legacyTemplateId: 'showcase',
     sections: [
       section('hero', true),
+      section('banners', false, false),
       section('story', false),
       section('featured', true),
       section('categories', false),
@@ -65,16 +66,16 @@ export const STOREFRONT_LAYOUTS: Readonly<Record<StorefrontLayoutId, StorefrontL
   minimalist: {
     id: 'minimalist',
     legacyTemplateId: 'essential',
-    sections: [section('featured', true), section('categories', false, false), section('policies', false, false)],
+    sections: [section('banners', false, false), section('featured', true), section('categories', false, false), section('policies', false, false)],
   },
   promotional_retail: {
     id: 'promotional_retail',
     legacyTemplateId: 'essential',
-    sections: [section('hero', false), section('categories', false), section('featured', true), section('policies', false, false)],
+    sections: [section('hero', false), section('banners', false), section('categories', false), section('featured', true), section('policies', false, false)],
   },
   visual_shopping: {
     id: 'visual_shopping',
     legacyTemplateId: 'showcase',
-    sections: [section('hero', true), section('story', false), section('featured', true), section('categories', false, false)],
+    sections: [section('hero', true), section('banners', false, false), section('story', false), section('featured', true), section('categories', false, false)],
   },
 };

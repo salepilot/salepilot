@@ -4,16 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppearancePreviewPage } from '@/app/pages';
 import { DEFAULT_PREVIEW_STORE_CONFIG } from '@/app/pages/appearancePreview.constants';
 import type { StoreConfig } from '@/shared/api';
-import { DEFAULT_APPEARANCE, STORE_PREVIEW_UPDATE } from '@/shared/storefront-theme';
+import { createAppearanceForTemplate, STORE_PREVIEW_UPDATE } from '@/shared/storefront-theme';
 
 const previewAppearance = {
-  ...DEFAULT_APPEARANCE,
-  templateId: 'showcase' as const,
-  sections: DEFAULT_APPEARANCE.sections.map((section) =>
+  ...createAppearanceForTemplate('showcase'),
+  sections: createAppearanceForTemplate('showcase').sections.map((section) =>
     section.key === 'faq' ? { ...section, enabled: true } : section,
   ),
   content: {
-    ...DEFAULT_APPEARANCE.content,
+    ...createAppearanceForTemplate('showcase').content,
     faq: [{ question: '¿Hacen envíos?', answer: 'A todo el país.' }],
   },
 };

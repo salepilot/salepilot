@@ -65,6 +65,10 @@ export const RESPONSIVE_GRID = {
   /** Categorías del inicio: tarjetas compactas, no una por fila en móvil. */
   storeCategories:
     'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5',
+  /** Banners promocionales de la tienda: 1 (ancho completo), 2 (1→2) o 3 (1→2→3) según cuántos haya. */
+  storeBannersOne: 'grid grid-cols-1 gap-6',
+  storeBannersTwo: 'grid grid-cols-1 gap-6 md:grid-cols-2',
+  storeBannersThree: 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3',
   /** Tienda minimalista: pocas tarjetas grandes y mucho aire, 1→2. */
   storeMinimal: 'grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10',
   /** Tienda visual: imágenes grandes, 2 columnas desde 360 px → 3 (md) → 4 (xl). */

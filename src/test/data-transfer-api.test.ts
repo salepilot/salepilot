@@ -77,6 +77,7 @@ describe('Exportaciones e importaciones (mocks del contrato)', () => {
   });
 
   it('rechaza archivos que superan el límite de filas del plan', async () => {
+    db.billingEntitlements = { ...db.billingEntitlements, limits: { ...db.billingEntitlements.limits, import_rows_per_job: 5000 } };
     const rows = Array.from({ length: 5001 }, (_, index) => `Producto ${index},SKU-${index}`);
     const created = await createImport(csvFile(rows));
     expect(created.response.status).toBe(402);

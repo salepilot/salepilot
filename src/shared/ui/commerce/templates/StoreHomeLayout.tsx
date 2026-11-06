@@ -3,6 +3,7 @@ import type { StoreAppearance, StoreDensity, StoreSectionKey, StoreTemplateId } 
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
 import { ACCENT_RULE_CLASS } from '../atoms/appearanceImage.constants';
+import { BannersBlock } from '../organisms/BannersBlock';
 import { CategoryCard } from '../molecules/CategoryCard';
 import { ContactBlock } from '../organisms/ContactBlock';
 import { HeroBanner, type HeroBannerVariant } from '../organisms/HeroBanner';
@@ -113,6 +114,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
         headingLevel={headingLevel}
       />
     ),
+    banners: () => <BannersBlock key="banners" items={appearance.banners} />,
     categories: () =>
       categories.length === 0 ? null : (
         <section key="categories" className="flex flex-col gap-6">

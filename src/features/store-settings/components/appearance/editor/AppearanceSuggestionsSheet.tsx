@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api';
 import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -24,6 +24,8 @@ interface AppearanceSuggestionsSheetProps {
   isOpen: boolean;
   onClose: () => void;
   form: SettingsForm;
+  /** Petición prellenada (chips de arranque): se escribe en el cuadro y se envía una vez por cada `id`. */
+  seed?: { id: number; prompt: string } | null;
 }
 
 /**
@@ -31,7 +33,7 @@ interface AppearanceSuggestionsSheetProps {
  * imágenes ni políticas. Cada propuesta muestra qué cambiaría y solo se aplica al borrador por acción explícita de la
  * persona, que además decide si guarda y publica. Deshacer revierte lo aplicado.
  */
-export const AppearanceSuggestionsSheet: React.FC<AppearanceSuggestionsSheetProps> = ({ isOpen, onClose, form }) => {
+export const AppearanceSuggestionsSheet: React.FC<AppearanceSuggestionsSheetProps> = ({ isOpen, onClose, form, seed }) => {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
   const { appearance, update } = useAppearanceValue(form);
@@ -40,15 +42,34 @@ export const AppearanceSuggestionsSheet: React.FC<AppearanceSuggestionsSheetProp
   const [items, setItems] = useState<AppearanceSuggestion[] | null>(null);
   const trimmed = prompt.trim();
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (trimmed === '' || suggest.isPending) return;
+  const run = async (text: string) => {
+    if (text === '' || suggest.isPending) return;
     try {
-      setItems(await suggest.mutateAsync(trimmed));
+      setItems(await suggest.mutateAsync(text));
     } catch {
       setItems(null);
     }
   };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void run(trimmed);
+  };
+
+  // Una idea de arranque nueva escribe su texto en el cuadro (ajuste durante el dibujo) y se envía una sola vez.
+  const [shownSeedId, setShownSeedId] = useState<number | null>(null);
+  if (seed && seed.id !== shownSeedId) {
+    setShownSeedId(seed.id);
+    setPrompt(seed.prompt);
+  }
+  const sentSeedId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isOpen || !seed || !isOnline || sentSeedId.current === seed.id) return;
+    sentSeedId.current = seed.id;
+    void run(seed.prompt.trim());
+    // run cambia con el estado de la mutación; aquí solo importa que haya una idea nueva.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, seed, isOnline]);
 
   const apply = (suggestion: AppearanceSuggestion) => {
     update(applyStyle(appearance, suggestion.style));
@@ -91,7 +112,7 @@ export const AppearanceSuggestionsSheet: React.FC<AppearanceSuggestionsSheetProp
       <div className="space-y-5">
         <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceSuggestions.description')}</p>
 
-        <form onSubmit={(event) => void submit(event)} className="space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-3" noValidate>
           <FormField label={t('storeSettings.appearanceSuggestions.promptLabel')} hint={t('storeSettings.appearanceSuggestions.promptHint')}>
             <Textarea rows={3} value={prompt} maxLength={SUGGESTION_PROMPT_MAX} onChange={(event) => setPrompt(event.target.value)} />
           </FormField>

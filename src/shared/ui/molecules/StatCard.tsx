@@ -1,6 +1,6 @@
 import React from 'react';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import { type MetricNumber } from '@/shared/i18n';
+import { type MetricNumber, useTranslation } from '@/shared/i18n';
 import { Icon } from '../atoms/Icon';
 import { Skeleton } from '../atoms/Skeleton';
 import {
@@ -86,6 +86,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   isLoading = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const toneStyles = STAT_CARD_TONES[tone];
   const surfaceClasses = `${STAT_CARD_BASE} ${STAT_CARD_SURFACES[surface]}`;
   const size = valueSize ?? STAT_CARD_DEFAULT_VALUE_SIZE[layout];
@@ -98,7 +99,8 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   if (isLoading) {
     return (
-      <div className={`${surfaceClasses} p-5 ${className}`} aria-hidden="true">
+      <div className={`${surfaceClasses} p-5 ${className}`} role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
         <Skeleton className="mb-2 h-3 w-24" />
         <Skeleton className="mb-2 h-7 w-28" />
         <Skeleton className="h-3 w-20" />

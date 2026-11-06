@@ -1003,6 +1003,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/appearance/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer si la persona ya completó el recorrido de ayuda del editor de apariencia
+         * @description Aprobado 2026-11-06 (PROPUESTA ajustable). Preferencia por persona, no por negocio. El servidor es la
+         *     fuente de verdad para no repetir el recorrido en otro navegador; el front nunca la guarda en el navegador.
+         */
+        get: operations["getAppearanceGuidance"];
+        /** Marcar el recorrido de ayuda del editor como completado u omitido (o reiniciarlo) */
+        put: operations["updateAppearanceGuidance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/extensions": {
         parameters: {
             query?: never;
@@ -3033,6 +3055,12 @@ export interface components {
          */
         StoreAppearance: {
             /**
+             * @description Banners promocionales de la sección "Banners" (aprobado 2026-11-06): de 1 a 3, estáticos y sin cuenta regresiva.
+             *     Los textos los aporta el negocio; precios y descuentos se muestran siempre desde el catálogo. El destino es
+             *     interno y curado (todo el catálogo o una política), nunca una URL externa.
+             */
+            banners: components["schemas"]["StoreBanner"][];
+            /**
              * @description Logos de marcas, aliados o medios de pago de la sección "Marcas y aliados" (aprobado 2026-11-05). Los sube el
              *     propietario con `POST /store-settings/appearance/images` (kind partner); el nombre sirve de texto alternativo.
              *     Solo se admiten los que el negocio puede mostrar: el servidor no valida derechos de marca.
@@ -3096,7 +3124,7 @@ export interface components {
             /** @description Secciones del inicio en el orden elegido por el negocio. La plantilla define cuáles existen y cuáles son obligatorias; el orden es libre. */
             sections: {
                 /** @enum {string} */
-                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
+                key: "hero" | "banners" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
                 enabled: boolean;
             }[];
             content: components["schemas"]["StoreAppearanceContent"];
@@ -5076,6 +5104,22 @@ export interface components {
             /** @example 2026-10-22T10:00:00Z */
             completedAt?: string | null;
         };
+        StoreBanner: {
+            /**
+             * @description Imagen con texto sobre una capa de contraste, solo texto sobre el color del negocio, o solo imagen.
+             * @enum {string}
+             */
+            style: "image_text" | "text" | "image";
+            title: string | null;
+            text: string | null;
+            ctaLabel: string | null;
+            /**
+             * @description Destino interno de la tienda; con etiqueta y destino a la vez o ninguno de los dos.
+             * @enum {string|null}
+             */
+            ctaTarget: "catalog" | "terms" | "privacy" | "shipping" | "returns" | "warranty" | "withdrawal" | "paymentReversal" | "pqr" | null;
+            image: components["schemas"]["StoreAppearanceImage"] | null;
+        };
         /** @description Solo los valores curados de la apariencia que la IA puede proponer. No incluye textos, imágenes ni políticas. */
         StoreAppearanceStyle: {
             /** @enum {string} */
@@ -5099,9 +5143,13 @@ export interface components {
             heroVariant: "template" | "compact" | "banner" | "image" | "split";
             sections: {
                 /** @enum {string} */
-                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
+                key: "hero" | "banners" | "categories" | "featured" | "story" | "how_it_works" | "testimonials" | "partners" | "faq" | "contact" | "policies";
                 enabled: boolean;
             }[];
+        };
+        StoreAppearanceGuidance: {
+            /** @description true si la persona terminó u omitió el recorrido; false lo vuelve a ofrecer. */
+            tourCompleted: boolean;
         };
         StoreAppearanceSuggestionRequest: {
             /** @example Quiero un estilo elegante y sobrio para joyería */
@@ -7277,7 +7325,7 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     /** @enum {string} */
-                    kind: "logo" | "hero" | "story" | "partner";
+                    kind: "logo" | "hero" | "story" | "partner" | "banner";
                     /** Format: binary */
                     file: string;
                 };
@@ -7591,6 +7639,53 @@ export interface operations {
                 };
             };
             402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getAppearanceGuidance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado del recorrido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceGuidance"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateAppearanceGuidance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAppearanceGuidance"];
+            };
+        };
+        responses: {
+            /** @description Estado del recorrido guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceGuidance"];
+                };
+            };
             403: components["responses"]["403Error"];
             422: components["responses"]["422Error"];
         };

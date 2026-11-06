@@ -70,6 +70,21 @@ describe('Entitlements: permisos por rol y plan', () => {
   });
 });
 
+/** Límites del plan Gratuito para las pruebas que necesitan recorrer la prueba gratuita. */
+const FREE_LIMITS = { messages_month: 500, channels: 2, seats: 5, connectors: 1, ai_tokens: 1_000_000, import_rows_per_job: 5000 };
+
+const useFreeTrial = () => {
+  db.billingSubscription = {
+    ...db.billingSubscription,
+    plan: 'free',
+    status: 'trialing',
+    trialEndsAt: new Date(Date.now() + 3 * 86400000).toISOString(),
+    currentPeriodEnd: null,
+  };
+  db.billingEntitlements = { ...db.billingEntitlements, limits: { ...FREE_LIMITS } };
+  updateDevState({ subscriptionStatus: 'trialing', usagePercentage: 25 });
+};
+
 describe('Entitlements: el servidor es la fuente de verdad', { timeout: 20_000 }, () => {
   beforeEach(() => {
     db.reset();
@@ -90,7 +105,8 @@ describe('Entitlements: el servidor es la fuente de verdad', { timeout: 20_000 }
     await waitFor(() => expect(result.current.entitlements).not.toBeNull());
     expect(result.current.hasFeature('bot.simulator')).toBe(true);
     expect(result.current.hasFeature('analytics.export')).toBe(true);
-    expect(result.current.getLimit('messages_month')).toMatchObject({ limit: 500, used: 125, percentage: 25 });
+    expect(result.current.hasFeature('odoo_sync')).toBe(true);
+    expect(result.current.getLimit('messages_month')).toMatchObject({ limit: 25000, used: 3750, percentage: 15 });
     expect(result.current.getLimit('metrica_inexistente')).toBeNull();
   });
 
@@ -316,8 +332,8 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('shows the real usage and the plans from the server, with no invented numbers', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: /planes y consumo/i })).toBeInTheDocument();
-    expect(await screen.findByRole('progressbar', { name: /mensajes al mes.*125.*500 mensajes/i })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: /usuarios.*4.*5 asesores/i })).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: /mensajes al mes.*3\.750.*25\.000 mensajes/i })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: /usuarios.*4.*20 asesores/i })).toBeInTheDocument();
     expect(screen.queryByText(/850|2\.100/)).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 }).some((node) => /pro/i.test(node.textContent ?? ''))).toBe(true);
   });
@@ -325,12 +341,13 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('shows the token consumption on the current plan and only the limits on the others', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
-    expect(await screen.findByRole('progressbar', { name: /tokens de ia.*1.000.000 tokens/i })).toBeInTheDocument();
+    expect(await screen.findByRole('progressbar', { name: /tokens de ia.*50.000.000 tokens/i })).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(5);
     expect(screen.queryByText(/historial de consumo diario/i)).toBeNull();
   });
 
   it('offers Pro and Business from the trial and shows no charge history, because the trial has no charges', async () => {
+    useFreeTrial();
     renderPage();
     await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
     expect(await screen.findByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();
@@ -398,6 +415,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   });
 
   it('shows launch and later prices, the annual discount and never the cost or margin', async () => {
+    useFreeTrial();
     renderPage();
     await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
     expect(await screen.findByText(/prueba de 3 días, sin tarjeta/i)).toBeInTheDocument();

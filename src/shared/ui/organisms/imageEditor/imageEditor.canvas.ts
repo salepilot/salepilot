@@ -22,8 +22,22 @@ export const drawEdit = (canvas: HTMLCanvasElement, image: HTMLImageElement, edi
   context.restore();
 };
 
+/**
+ * Un lienzo «contaminado» (foto de otro origen sin CORS) lanza `SecurityError` al exportar: se trata como que el
+ * navegador no pudo codificar, no como una excepción sin capturar.
+ */
 const toBlob = (canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> =>
-  new Promise((resolve) => canvas.toBlob(resolve, IMAGE_EDIT_OUTPUT.mimeType, quality));
+  new Promise((resolve) => {
+    try {
+      canvas.toBlob(resolve, IMAGE_EDIT_OUTPUT.mimeType, quality);
+    } catch {
+      resolve(null);
+    }
+  });
+
+/** Safari no codifica WebP y entrega PNG: el archivo lleva el tipo real del contenido, no el pedido. */
+const outputFormat = (blob: Blob): { mimeType: string; extension: string } =>
+  IMAGE_EDIT_OUTPUT.fallbacks.find((format) => format.mimeType === blob.type) ?? IMAGE_EDIT_OUTPUT;
 
 /**
  * Genera el archivo final. Prueba calidades de mayor a menor hasta que cabe en `maxBytes`; si ninguna cabe,
@@ -45,7 +59,8 @@ export const renderEditedFile = async (
       const blob = await toBlob(canvas, quality);
       if (!blob) return null;
       if (blob.size > 0 && blob.size <= maxBytes) {
-        return new File([blob], `${baseName}.${IMAGE_EDIT_OUTPUT.extension}`, { type: IMAGE_EDIT_OUTPUT.mimeType });
+        const format = outputFormat(blob);
+        return new File([blob], `${baseName}.${format.extension}`, { type: format.mimeType });
       }
     }
   }

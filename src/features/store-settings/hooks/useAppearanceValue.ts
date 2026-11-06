@@ -22,6 +22,7 @@ const APPEARANCE_ERROR_PATHS: Path<AppearanceFormValues>[] = [
   'appearance.content.testimonials',
   'appearance.content.testimonialsConfirmed',
   'appearance.partners',
+  'appearance.banners',
   'appearance.logo.alt',
   'appearance.hero.alt',
   'appearance.story.alt',

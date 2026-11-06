@@ -21,6 +21,9 @@ import {
 import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
+import { APPEARANCE_TOUR_STEPS, tourTarget, TOUR_TARGETS } from '../model/appearanceTour.constants';
+import { AppearanceTour } from '../components/appearance/editor/AppearanceTour';
+import { useAppearanceGuidance, useUpdateAppearanceGuidance } from '../api/useAppearanceGuidance';
 import { AppearanceSuggestionsSheet } from '../components/appearance/editor/AppearanceSuggestionsSheet';
 import { AppearanceVersionsSheet } from '../components/appearance/editor/AppearanceVersionsSheet';
 import { useCanEditStore } from '../hooks/useCanEditStore';
@@ -55,6 +58,22 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [restoredNotice, setRestoredNotice] = useState(false);
+  const [seed, setSeed] = useState<{ id: number; prompt: string } | null>(null);
+  const [tourRequested, setTourRequested] = useState(false);
+  const guidance = useAppearanceGuidance();
+  const updateGuidance = useUpdateAppearanceGuidance();
+  // Primera visita: el recorrido se ofrece solo una vez; después se relanza desde «Ayuda».
+  const [tourDismissed, setTourDismissed] = useState(false);
+  const tourOpen = tourRequested || (canEdit && guidance.data?.tourCompleted === false && !tourDismissed);
+  const closeTour = () => {
+    setTourRequested(false);
+    setTourDismissed(true);
+    if (guidance.data?.tourCompleted === false) updateGuidance.mutate({ tourCompleted: true });
+  };
+  const startAi = (prompt?: string) => {
+    if (prompt) setSeed((current) => ({ id: (current?.id ?? 0) + 1, prompt }));
+    setSuggestionsOpen(true);
+  };
   // El dispositivo y la orientación de la vista previa viajan en la URL para sobrevivir a la recarga.
   const [searchParams, setSearchParams] = useSearchParams();
   const deviceParam = searchParams.get(DEVICE_PARAM);
@@ -170,6 +189,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         canEdit={canEdit}
         publishedAppearance={settings.publishedAppearance}
         errorNotice={errorNotice}
+        onAiStart={startAi}
       />
     </fieldset>
   );
@@ -221,7 +241,8 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onSave={save}
             onPublish={() => void handlePublish()}
             onVersions={() => setVersionsOpen(true)}
-            onSuggestions={() => setSuggestionsOpen(true)}
+            onSuggestions={() => startAi()}
+            onHelp={() => setTourRequested(true)}
             statusId={STATUS_ID}
             {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
           />
@@ -232,7 +253,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             <aside className="w-[22rem] shrink-0 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] xl:w-[24rem]">
               {sidebar}
             </aside>
-            <section className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">
+            <section {...tourTarget(TOUR_TARGETS.preview)} className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">
               <div className="mx-auto flex h-full max-w-[1400px] flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
@@ -259,7 +280,9 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         <div className="h-[60vh] min-h-[20rem]">{preview(true)}</div>
       </Sheet>
 
-      <AppearanceSuggestionsSheet isOpen={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} form={state.form} />
+      <AppearanceSuggestionsSheet isOpen={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} form={state.form} seed={seed} />
+
+      {tourOpen && <AppearanceTour steps={APPEARANCE_TOUR_STEPS} onFinish={closeTour} onSkip={closeTour} />}
 
       <AppearanceVersionsSheet
         isOpen={versionsOpen}

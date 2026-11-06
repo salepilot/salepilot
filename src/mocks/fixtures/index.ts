@@ -9,3 +9,4 @@ export * from './billing';
 export * from './botConfig';
 export * from './onboarding';
 export * from './storeMedia';
+export * from './storeAppearance';

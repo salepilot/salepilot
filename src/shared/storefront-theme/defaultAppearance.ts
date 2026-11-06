@@ -23,6 +23,7 @@ export const DEFAULT_APPEARANCE: StoreAppearance = {
   heroVariant: 'template',
   listing: { defaultSort: 'popular' },
   partners: [],
+  banners: [],
   logo: null,
   hero: null,
   story: null,

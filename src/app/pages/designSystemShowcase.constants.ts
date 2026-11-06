@@ -164,6 +164,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'HeroBanner', layer: 'Organismo', usedIn: 'Inicio de la tienda (variantes banner, compact, image y split; con imagen de portada, todas menos split la muestran a ancho completo)', status: 'En uso' },
   { name: 'StoryBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (plantillas Vitrina y Servicios)', status: 'En uso' },
   { name: 'Accordion', layer: 'Organismo', usedIn: 'Preguntas frecuentes de la tienda y de la landing', status: 'En uso' },
+  { name: 'PromoBanner', layer: 'Organismo', usedIn: 'Banners del inicio de la tienda (tres estilos: imagen con texto, solo texto, solo imagen)', status: 'En uso' },
+  { name: 'BannersBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Banners, de 1 a 3 en columnas)', status: 'En uso' },
   { name: 'PartnersBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Marcas y aliados)', status: 'En uso' },
   { name: 'TestimonialsBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Opiniones)', status: 'En uso' },
   { name: 'FaqBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Preguntas frecuentes)', status: 'En uso' },

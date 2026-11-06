@@ -5,5 +5,6 @@ export const storeSettingsKeys = {
   extensions: ['store-settings', 'extensions'] as const,
   versions: ['store-settings', 'appearance', 'versions'] as const,
   policyVersions: ['store-settings', 'policies', 'versions'] as const,
+  guidance: ['store-settings', 'appearance', 'guidance'] as const,
   media: ['store-settings', 'appearance', 'images'] as const,
 };

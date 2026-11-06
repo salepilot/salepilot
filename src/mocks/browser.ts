@@ -47,9 +47,10 @@ export async function startMockWorker(): Promise<ServiceWorkerRegistration | und
     if (isDevelopmentMode) {
       try {
         const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
+        const hash = typeof window !== 'undefined' && window.location ? window.location.hash : '';
         startScenarioPersistence(search);
-        // La tienda abre en otro host con su propia base simulada: recibe lo que el panel ya publicó por la URL.
-        applyStoreSnapshot(search);
+        // La tienda abre en otro host con su propia base simulada: recibe lo que el panel ya publicó por el fragmento.
+        applyStoreSnapshot(hash);
         attachRequestLog();
         if (shouldMountDevPanel(window.location.hostname, window.location.pathname)) {
           void import('./panel/mount')

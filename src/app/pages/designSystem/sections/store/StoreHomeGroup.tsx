@@ -4,6 +4,8 @@ import { CategoryCard, PolicyHighlight } from '@/shared/ui/commerce/molecules';
 import { ContactBlock } from '@/shared/ui/commerce/organisms/ContactBlock';
 import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { FaqBlock } from '@/shared/ui/commerce/organisms/FaqBlock';
+import { PromoBanner } from '@/shared/ui/commerce/organisms/PromoBanner';
+import { BannersBlock } from '@/shared/ui/commerce/organisms/BannersBlock';
 import { PartnersBlock } from '@/shared/ui/commerce/organisms/PartnersBlock';
 import { TestimonialsBlock } from '@/shared/ui/commerce/organisms/TestimonialsBlock';
 import { HowItWorks } from '@/shared/ui/commerce/organisms/HowItWorks';
@@ -49,6 +51,29 @@ export const StoreHomeGroup: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.howItWorks')}>
           <HowItWorks title={t('designSystem.samples.commerce.howTitle')} steps={steps} />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.promoBanner')}>
+          <div className="space-y-4">
+            <PromoBanner banner={{ style: 'text', title: t('designSystem.samples.commerce.bannerTitle1'), text: t('designSystem.samples.commerce.bannerText1'), ctaLabel: t('designSystem.samples.commerce.bannerCta1'), ctaTarget: 'catalog', image: null }} />
+            <PromoBanner
+              banner={{
+                style: 'image_text',
+                title: t('designSystem.samples.commerce.bannerTitle2'),
+                text: t('designSystem.samples.commerce.bannerText1'),
+                ctaLabel: t('designSystem.samples.commerce.bannerCta1'),
+                ctaTarget: 'catalog',
+                image: { url: DS_SAMPLE_PARTNER_LOGO, alt: t('designSystem.samples.commerce.bannerImageAlt'), width: 240, height: 80, focalX: 0.5, focalY: 0.5 },
+              }}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.bannersBlock')}>
+          <BannersBlock
+            items={[
+              { style: 'text', title: t('designSystem.samples.commerce.bannerTitle1'), text: t('designSystem.samples.commerce.bannerText1'), ctaLabel: t('designSystem.samples.commerce.bannerCta1'), ctaTarget: 'catalog', image: null },
+              { style: 'text', title: t('designSystem.samples.commerce.bannerTitle2'), text: null, ctaLabel: null, ctaTarget: null, image: null },
+            ]}
+          />
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.partnersBlock')}>
           <PartnersBlock

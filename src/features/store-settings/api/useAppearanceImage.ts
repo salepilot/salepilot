@@ -8,7 +8,7 @@ export type StoreAppearanceUpload = components['schemas']['StoreAppearanceUpload
 export type StoreMediaAsset = components['schemas']['StoreMediaAsset'];
 
 /** Además del logo, la portada y la historia, se pueden subir logos de marcas y aliados (`partner`). */
-export type StoreUploadKind = StoreImageKind | 'partner';
+export type StoreUploadKind = StoreImageKind | 'partner' | 'banner';
 
 interface UploadInput {
   file: File;

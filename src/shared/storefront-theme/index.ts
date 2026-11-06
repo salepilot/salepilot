@@ -6,6 +6,8 @@ export {
   IMAGE_ACCEPTED_TYPES,
   IMAGE_ALT_MAX_LENGTH,
   IMAGE_MAX_BYTES,
+  STORE_BANNER_STYLES,
+  STORE_BANNER_TARGETS,
   STORE_DENSITIES,
   STORE_HERO_VARIANTS,
   STORE_LISTING_SORTS,
@@ -13,6 +15,9 @@ export {
   STORE_SECTION_KEYS,
   type StoreAppearance,
   type StoreAppearanceImage,
+  type StoreBanner,
+  type StoreBannerStyle,
+  type StoreBannerTarget,
   type StoreDensity,
   type StoreFontPairId,
   type StoreImageKind,
@@ -20,6 +25,7 @@ export {
   type StoreSectionKey,
   type StoreTemplateId,
 } from './appearance.constants';
+export { findBannerCopyIssue, type BannerCopyIssue } from './bannerCopy';
 export {
   STORE_TEMPLATES,
   STORE_TEMPLATE_IDS,

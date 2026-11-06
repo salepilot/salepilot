@@ -62,8 +62,8 @@ export const PlanTab = ({ state }: { state: DevState }) => (
         />
       </Field>
 
-      <PanelButton onClick={() => updateDevState({ subscriptionStatus: 'trialing', usagePercentage: 25, canceledDaysLeft: 5 })}>
-        Volver al estado inicial del plan
+      <PanelButton onClick={() => updateDevState({ subscriptionStatus: 'active', usagePercentage: 15, canceledDaysLeft: 5 })}>
+        Volver al plan Business del inicio
       </PanelButton>
     </Section>
   </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { tourTarget, TOUR_TARGETS } from '../../../model/appearanceTour.constants';
 import {
   AppearanceDeviceControl,
   type AppearancePreviewDevice,
@@ -33,6 +34,8 @@ interface AppearanceEditorToolbarProps {
   onVersions: () => void;
   /** Abre las sugerencias de estilo con IA. */
   onSuggestions: () => void;
+  /** Inicia el recorrido de ayuda. */
+  onHelp: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
   onPreview?: () => void;
   /** Id del texto de estado: explica por qué «Publicar» está deshabilitado mientras hay cambios sin guardar. */
@@ -58,6 +61,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onPublish,
   onVersions,
   onSuggestions,
+  onHelp,
   onPreview,
   statusId,
 }) => {
@@ -97,11 +101,20 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         <IconButton
           size="sm"
           variant="ghost"
+          {...tourTarget(TOUR_TARGETS.ai)}
           aria-label={t('storeSettings.appearanceSuggestions.open')}
           onClick={onSuggestions}
           icon={<Icon name="Sparkles" size={16} />}
         />
       )}
+
+      <IconButton
+        size="sm"
+        variant="ghost"
+        aria-label={t('storeSettings.appearanceTour.open')}
+        onClick={onHelp}
+        icon={<Icon name="CircleQuestionMark" size={16} />}
+      />
 
       {canEdit && (
         <IconButton
@@ -126,6 +139,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
       <Button
         type="button"
         size="sm"
+        {...tourTarget(TOUR_TARGETS.save)}
         variant={isDirty ? 'primary' : 'outline'}
         onClick={onSave}
         isLoading={isSaving}
@@ -139,6 +153,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         type="button"
         size="sm"
         variant={!isDirty && hasUnpublished ? 'primary' : 'outline'}
+        {...tourTarget(TOUR_TARGETS.publish)}
         onClick={onPublish}
         isLoading={isPublishing}
         disabled={!canEdit || isDirty || !hasUnpublished}

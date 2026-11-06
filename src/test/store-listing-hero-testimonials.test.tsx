@@ -219,6 +219,9 @@ describe('Catálogo: orden inicial', () => {
 describe('Editor: estilo de portada, opiniones y orden inicial', () => {
   beforeEach(() => {
     db.reset();
+    // El editor parte de la plantilla base; el mock de demostración trae la tienda ya personalizada.
+    const base = createAppearanceForTemplate('essential');
+    db.storeSettings = { ...db.storeSettings, appearance: base, publishedAppearance: base };
     window.matchMedia = vi.fn((query: string) => ({
       matches: true,
       media: query,

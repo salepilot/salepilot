@@ -1664,7 +1664,7 @@ paths:
               properties:
                 kind:
                   type: string
-                  enum: [logo, hero, story, partner]
+                  enum: [logo, hero, story, partner, banner]
                 file:
                   type: string
                   format: binary
@@ -1984,6 +1984,45 @@ paths:
                 $ref: '#/components/schemas/StoreAppearanceSuggestionList'
         '402':
           $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/appearance/guidance:
+    get:
+      summary: Leer si la persona ya completó el recorrido de ayuda del editor de apariencia
+      description: |
+        Aprobado 2026-11-06 (PROPUESTA ajustable). Preferencia por persona, no por negocio. El servidor es la
+        fuente de verdad para no repetir el recorrido en otro navegador; el front nunca la guarda en el navegador.
+      operationId: getAppearanceGuidance
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Estado del recorrido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceGuidance'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Marcar el recorrido de ayuda del editor como completado u omitido (o reiniciarlo)
+      operationId: updateAppearanceGuidance
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAppearanceGuidance'
+      responses:
+        '200':
+          description: Estado del recorrido guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceGuidance'
         '403':
           $ref: '#/components/responses/403Error'
         '422':
@@ -6227,8 +6266,17 @@ components:
         Apariencia de la tienda pública. Solo valores curados: el servidor rechaza colores sin contraste AA
         (texto sobre el primario y primario sobre la superficie clara; la tienda no tiene modo oscuro), fuentes fuera de la
         lista y secciones que la plantilla no admite. Sin CSS libre.
-      required: [templateId, colors, fontPairId, radius, density, sections, content, product, cart, heroVariant, listing, partners, logo, hero, story]
+      required: [templateId, colors, fontPairId, radius, density, sections, content, product, cart, heroVariant, listing, partners, banners, logo, hero, story]
       properties:
+        banners:
+          type: array
+          maxItems: 3
+          description: |
+            Banners promocionales de la sección "Banners" (aprobado 2026-11-06): de 1 a 3, estáticos y sin cuenta regresiva.
+            Los textos los aporta el negocio; precios y descuentos se muestran siempre desde el catálogo. El destino es
+            interno y curado (todo el catálogo o una política), nunca una URL externa.
+          items:
+            $ref: '#/components/schemas/StoreBanner'
         partners:
           type: array
           maxItems: 6
@@ -6324,7 +6372,7 @@ components:
             properties:
               key:
                 type: string
-                enum: [hero, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
+                enum: [hero, banners, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
               enabled:
                 type: boolean
         content:
@@ -8970,6 +9018,31 @@ components:
           type: [string, "null"]
           example: "2026-10-22T10:00:00Z"
 
+    StoreBanner:
+      type: object
+      required: [style, title, text, ctaLabel, ctaTarget, image]
+      properties:
+        style:
+          type: string
+          enum: [image_text, text, image]
+          description: Imagen con texto sobre una capa de contraste, solo texto sobre el color del negocio, o solo imagen.
+        title:
+          type: [string, "null"]
+          maxLength: 60
+        text:
+          type: [string, "null"]
+          maxLength: 140
+        ctaLabel:
+          type: [string, "null"]
+          maxLength: 24
+        ctaTarget:
+          type: [string, "null"]
+          enum: [catalog, terms, privacy, shipping, returns, warranty, withdrawal, paymentReversal, pqr, null]
+          description: Destino interno de la tienda; con etiqueta y destino a la vez o ninguno de los dos.
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/StoreAppearanceImage'
+            - type: 'null'
     StoreAppearanceStyle:
       type: object
       description: Solo los valores curados de la apariencia que la IA puede proponer. No incluye textos, imágenes ni políticas.
@@ -9012,9 +9085,17 @@ components:
             properties:
               key:
                 type: string
-                enum: [hero, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
+                enum: [hero, banners, categories, featured, story, how_it_works, testimonials, partners, faq, contact, policies]
               enabled:
                 type: boolean
+
+    StoreAppearanceGuidance:
+      type: object
+      required: [tourCompleted]
+      properties:
+        tourCompleted:
+          type: boolean
+          description: true si la persona terminó u omitió el recorrido; false lo vuelve a ofrecer.
 
     StoreAppearanceSuggestionRequest:
       type: object

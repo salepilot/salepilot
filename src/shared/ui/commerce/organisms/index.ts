@@ -24,3 +24,5 @@ export * from './TestimonialsBlock';
 export * from './PartnersBlock';
 export * from './ContactBlock';
 export * from './BookingSlotPicker';
+export * from './PromoBanner';
+export * from './BannersBlock';

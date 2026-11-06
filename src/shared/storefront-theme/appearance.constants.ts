@@ -8,9 +8,12 @@ export type StoreFontPairId = StoreAppearance['fontPairId'];
 export type StoreRadius = StoreAppearance['radius'];
 export type StoreDensity = StoreAppearance['density'];
 export type StoreSectionKey = StoreAppearance['sections'][number]['key'];
-export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'testimonials', 'partners', 'faq', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
+export const STORE_SECTION_KEYS = ['hero', 'banners', 'categories', 'featured', 'story', 'how_it_works', 'testimonials', 'partners', 'faq', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
 export type StoreAppearanceImage = Schemas['StoreAppearanceImage'];
 export type StoreImageKind = 'logo' | 'hero' | 'story';
+export type StoreBanner = Schemas['StoreBanner'];
+export type StoreBannerStyle = StoreBanner['style'];
+export type StoreBannerTarget = NonNullable<StoreBanner['ctaTarget']>;
 
 /** Superficie clara de la tienda (--color-surface en src/index.css): la tienda no tiene modo oscuro. */
 export const STORE_SURFACE_COLOR = '#fcfcfd';
@@ -33,6 +36,10 @@ export const CONTENT_LIMITS = {
   faqItems: 6,
   testimonialItems: 3,
   partnerItems: 6,
+  bannerItems: 3,
+  bannerTitle: 60,
+  bannerText: 140,
+  bannerCta: 24,
   partnerName: 60,
   testimonialQuote: 200,
   testimonialAuthor: 60,
@@ -46,6 +53,10 @@ export const CONTENT_LIMITS = {
   stepTitle: 60,
   stepDescription: 160,
 } as const;
+
+/** Estilos de banner promocional y destinos internos que puede abrir su botón (nunca una URL externa). */
+export const STORE_BANNER_STYLES = ['image_text', 'text', 'image'] as const satisfies readonly StoreBannerStyle[];
+export const STORE_BANNER_TARGETS = ['catalog', 'shipping', 'returns', 'warranty', 'withdrawal', 'paymentReversal', 'terms', 'privacy', 'pqr'] as const satisfies readonly StoreBannerTarget[];
 
 /** Estilos de portada que ofrece el editor; `template` deja decidir a la plantilla. */
 export const STORE_HERO_VARIANTS = ['template', 'compact', 'banner', 'image', 'split'] as const satisfies readonly StoreAppearance['heroVariant'][];

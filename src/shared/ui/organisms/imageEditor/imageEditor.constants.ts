@@ -1,5 +1,5 @@
 /** Usos de una foto en la tienda; cada uno fija las proporciones permitidas y el tamaño de salida. */
-export const IMAGE_EDIT_PRESET_KEYS = ['logo', 'hero', 'story', 'partner'] as const;
+export const IMAGE_EDIT_PRESET_KEYS = ['logo', 'hero', 'story', 'partner', 'banner'] as const;
 export type ImageEditPresetKey = (typeof IMAGE_EDIT_PRESET_KEYS)[number];
 
 export interface ImageEditRatio {
@@ -21,6 +21,7 @@ export const IMAGE_EDIT_PRESETS: Readonly<Record<ImageEditPresetKey, ImageEditPr
   logo: { ratios: [{ id: 'square', width: 1, height: 1 }, { id: 'wide', width: 3, height: 1 }], maxWidth: 512 },
   hero: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1920 },
   story: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 1200 },
+  banner: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1600 },
   partner: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 400 },
 };
 
@@ -48,6 +49,11 @@ export const IMAGE_EDIT_FULL_TURN = 360;
 export const IMAGE_EDIT_OUTPUT = {
   mimeType: 'image/webp',
   extension: 'webp',
+  /** Formatos que el navegador puede entregar si no sabe codificar WebP (también los admite el servidor). */
+  fallbacks: [
+    { mimeType: 'image/png', extension: 'png' },
+    { mimeType: 'image/jpeg', extension: 'jpg' },
+  ],
   qualities: [0.9, 0.8, 0.7, 0.55, 0.4],
   /** Si ninguna calidad cabe, se reduce el tamaño por este factor y se vuelve a intentar. */
   shrinkFactor: 0.75,

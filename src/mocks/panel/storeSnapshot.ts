@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { components } from '@/shared/api';
-import { storeAppearanceSchema } from '@/shared/storefront-theme';
+import { previewAppearanceSchema } from '@/shared/storefront-theme';
 import { db } from '../db';
 
 type StoreSettings = components['schemas']['StoreSettings'];
@@ -20,15 +20,19 @@ type PublicSettings = Pick<
 >;
 
 /**
- * Parámetro de la URL con lo que el panel ya publicó. La tienda abre en otro host (`<slug>.<dominio>`) y cada
- * origen arranca su propia base simulada: sin esto, la pestaña de la tienda nunca se entera de lo que el panel
+ * Captura de lo que el panel ya publicó. La tienda abre en otro host (`<slug>.<dominio>`) y cada origen
+ * arranca su propia base simulada: sin esto, la pestaña de la tienda nunca se entera de lo que el panel
  * guardó y publicó. Solo existe en el mock; el servidor real entrega la configuración pública a todos los hosts.
- * Nunca lleva el RUT, el borrador de la apariencia ni datos de personas.
+ * Viaja en el fragmento (`#`) y no en la query: el navegador no lo envía al servidor, así una captura grande
+ * (apariencia + políticas) no provoca un 431 por cabeceras demasiado largas. Nunca lleva el RUT, el borrador de
+ * la apariencia ni datos de personas.
  */
 export const STORE_SNAPSHOT_PARAM = 'mockstore';
 
 const snapshotSchema = z.object({
-  publishedAppearance: storeAppearanceSchema,
+  // El mock no tiene CDN: las imágenes subidas viajan como `data:` dentro de la captura. Fuera del mock
+  // la tienda sigue validando con `storeAppearanceSchema` y solo acepta http(s).
+  publishedAppearance: previewAppearanceSchema,
   legalData: z.object({
     companyName: z.string(),
     nit: z.string(),
@@ -93,9 +97,9 @@ export const buildStoreSnapshot = (settings: PublicSettings): string => {
   return toBase64Url(JSON.stringify(snapshot));
 };
 
-/** Lee la captura de la URL; si falta o es ilegible no cambia nada. */
-export const readStoreSnapshot = (search: string): StoreSnapshot | null => {
-  const raw = new URLSearchParams(search).get(STORE_SNAPSHOT_PARAM);
+/** Lee la captura del fragmento de la URL; si falta o es ilegible no cambia nada. */
+export const readStoreSnapshot = (hash: string): StoreSnapshot | null => {
+  const raw = new URLSearchParams(hash.replace(/^#/, '')).get(STORE_SNAPSHOT_PARAM);
   if (!raw) return null;
   try {
     const parsed = snapshotSchema.safeParse(JSON.parse(fromBase64Url(raw)));
@@ -106,8 +110,8 @@ export const readStoreSnapshot = (search: string): StoreSnapshot | null => {
 };
 
 /** Aplica la captura a la base simulada de esta pestaña (el RUT y el borrador de la apariencia no se tocan). */
-export const applyStoreSnapshot = (search: string): void => {
-  const snapshot = readStoreSnapshot(search);
+export const applyStoreSnapshot = (hash: string): void => {
+  const snapshot = readStoreSnapshot(hash);
   if (!snapshot) return;
   db.storeSettings = {
     ...db.storeSettings,

@@ -5,7 +5,7 @@ import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
 import { AppearanceEditorPage } from '@/features/store-settings';
-import { DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
+import { createAppearanceForTemplate, DEFAULT_APPEARANCE } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
 
 let currentRole: 'owner' | 'viewer' = 'owner';
@@ -93,6 +93,11 @@ const primaryColor = async () => {
 
 describe('Editor de apariencia (/store-settings/apariencia)', () => {
   beforeEach(() => {
+    db.reset();
+    // El mock de demostración arranca con una tienda publicada y muy personalizada; el editor se prueba
+    // sobre la plantilla base (sin estructura) para que cada caso controle su propio punto de partida.
+    const base = createAppearanceForTemplate('essential');
+    db.storeSettings = { ...db.storeSettings, appearance: base, publishedAppearance: base };
     currentRole = 'owner';
     stubDesktop();
     URL.createObjectURL = vi.fn(() => 'blob:vista-previa');

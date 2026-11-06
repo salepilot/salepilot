@@ -15,6 +15,8 @@ import { ImageFields } from '../ImageFields';
 import { SectionToggles } from '../SectionToggles';
 import { TemplatePicker } from '../TemplatePicker';
 import { SettingsDisclosure } from '../../SettingsDisclosure';
+import { AppearanceStarterBand } from './AppearanceStarterBand';
+import { tourTarget, TOUR_TARGETS } from '../../../model/appearanceTour.constants';
 
 /** Separa los valores resumidos de una fila (no es texto de la interfaz). */
 const SUMMARY_SEPARATOR = ' · ';
@@ -24,9 +26,9 @@ const PANELS = { design: 'design', content: 'content', global: 'global' } as con
 type Panel = (typeof PANELS)[keyof typeof PANELS];
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
-const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'story', 'how_it_works', 'testimonials', 'partners', 'faq'];
+const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'banners', 'story', 'how_it_works', 'testimonials', 'partners', 'faq'];
 type DesignRow = 'template' | 'colors' | 'font' | 'shape' | 'logo';
-const SECTION_IMAGE = { hero: ['hero'], story: ['story'], how_it_works: [], testimonials: [], partners: [], faq: [] } as const;
+const SECTION_IMAGE = { hero: ['hero'], banners: [], story: ['story'], how_it_works: [], testimonials: [], partners: [], faq: [] } as const;
 
 interface AppearanceEditorSidebarProps {
   form: SettingsForm;
@@ -36,6 +38,8 @@ interface AppearanceEditorSidebarProps {
   publishedAppearance: StoreSettings['publishedAppearance'];
   /** Error de guardado o de publicación ya traducido y con su reintento. */
   errorNotice?: React.ReactNode;
+  /** Abre las sugerencias con IA; con texto, las pide de inmediato. */
+  onAiStart: (prompt?: string) => void;
 }
 
 const isContentSection = (key: StoreSectionKey): key is ContentSection => CONTENT_SECTIONS.some((candidate) => candidate === key);
@@ -53,12 +57,16 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   canEdit,
   publishedAppearance,
   errorNotice,
+  onAiStart,
 }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const [searchParams, setSearchParams] = useSearchParams();
   const [pendingReset, setPendingReset] = useState<PendingReset>(null);
   const [openRow, setOpenRow] = useState<DesignRow | null>(null);
+  const [starterDismissed, setStarterDismissed] = useState(false);
+  // La banda de arranque solo se ofrece mientras el borrador sigue como se abrió el editor.
+  const [initialAppearance] = useState(appearance);
 
   const panelParam = searchParams.get(PANEL_PARAM);
   const activePanel: Panel = panelParam === PANELS.content ? PANELS.content : panelParam === PANELS.global ? PANELS.global : PANELS.design;
@@ -73,10 +81,11 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       { replace: true },
     );
 
+  const showStarter = canEdit && !starterDismissed && activePanel === PANELS.design && isSameAppearance(appearance, initialAppearance);
   const matchesPublished = isSameAppearance(appearance, publishedAppearance);
   const hasDesignErrors = Boolean(errors?.colors || errors?.logo);
   const hasContentErrors = Boolean(
-    errors?.sections || errors?.partners || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.hero || errors?.story,
+    errors?.sections || errors?.partners || errors?.banners || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.hero || errors?.story,
   );
   const hasGlobalErrors = Boolean(errors?.content?.announcement);
 
@@ -221,7 +230,11 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
         />
       )}
 
+      {showStarter && <AppearanceStarterBand onPick={(prompt) => onAiStart(prompt)} onWrite={() => onAiStart()} onDismiss={() => setStarterDismissed(true)} />}
+
+      <div {...tourTarget(TOUR_TARGETS.tabs)}>
       <Tabs items={tabItems} activeTabId={activePanel} onChange={(id) => goToPanel(id === PANELS.content ? PANELS.content : id === PANELS.global ? PANELS.global : PANELS.design)} />
+      </div>
 
       <div className="flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-4">
         <Button type="button" size="sm" variant="outline" disabled={matchesPublished} onClick={() => setPendingReset('published')}>
