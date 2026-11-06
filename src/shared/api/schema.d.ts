@@ -2853,6 +2853,14 @@ export interface components {
          */
         StoreAppearanceContent: {
             /**
+             * @description Preguntas frecuentes de la sección "Preguntas frecuentes" (aprobado 2026-11-05). Texto simple escrito por el
+             *     negocio, sin HTML ni enlaces; la IA no las inventa. Sin preguntas la sección no se muestra.
+             */
+            faq: {
+                question: string;
+                answer: string;
+            }[];
+            /**
              * @description Anuncio de la franja superior de la tienda (Fase 2 del editor, aprobado 2026-11-05). Texto simple escrito
              *     por el negocio, sin enlaces ni HTML. Vacío o null = no se muestra franja. Convive con el aviso de envíos.
              */
@@ -2927,7 +2935,7 @@ export interface components {
             /** @description Secciones del inicio en el orden elegido por el negocio. La plantilla define cuáles existen y cuáles son obligatorias; el orden es libre. */
             sections: {
                 /** @enum {string} */
-                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "contact" | "policies";
+                key: "hero" | "categories" | "featured" | "story" | "how_it_works" | "faq" | "contact" | "policies";
                 enabled: boolean;
             }[];
             content: components["schemas"]["StoreAppearanceContent"];

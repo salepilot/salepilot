@@ -6,6 +6,7 @@ import { ACCENT_RULE_CLASS } from '../atoms/appearanceImage.constants';
 import { CategoryCard } from '../molecules/CategoryCard';
 import { ContactBlock } from '../organisms/ContactBlock';
 import { HeroBanner, type HeroBannerVariant } from '../organisms/HeroBanner';
+import { FaqBlock } from '../organisms/FaqBlock';
 import { HowItWorks } from '../organisms/HowItWorks';
 import { StoryBlock } from '../organisms/StoryBlock';
 
@@ -152,6 +153,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
         />
       ) : null,
     how_it_works: () => <HowItWorks key="how_it_works" title={t('storefront.home.howItWorksTitle')} steps={content.steps} />,
+    faq: () => <FaqBlock key="faq" title={t('storefront.home.faqTitle')} items={content.faq} />,
     contact: () =>
       contact ? (
         <ContactBlock key="contact" id={STORE_CONTACT_ANCHOR} phone={contact.phone} email={contact.email} address={contact.address} />

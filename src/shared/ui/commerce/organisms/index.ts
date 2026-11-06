@@ -19,5 +19,6 @@ export * from './AssistantLauncher';
 export * from './AssistantPanel';
 export * from './StoryBlock';
 export * from './HowItWorks';
+export * from './FaqBlock';
 export * from './ContactBlock';
 export * from './BookingSlotPicker';

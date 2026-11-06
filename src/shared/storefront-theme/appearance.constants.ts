@@ -8,7 +8,7 @@ export type StoreFontPairId = StoreAppearance['fontPairId'];
 export type StoreRadius = StoreAppearance['radius'];
 export type StoreDensity = StoreAppearance['density'];
 export type StoreSectionKey = StoreAppearance['sections'][number]['key'];
-export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
+export const STORE_SECTION_KEYS = ['hero', 'categories', 'featured', 'story', 'how_it_works', 'faq', 'contact', 'policies'] as const satisfies readonly StoreSectionKey[];
 export type StoreAppearanceImage = Schemas['StoreAppearanceImage'];
 export type StoreImageKind = 'logo' | 'hero' | 'story';
 
@@ -30,6 +30,9 @@ export type StoreAppearanceContent = StoreAppearance['content'];
 /** Límites de los textos del negocio; los mismos del contrato. */
 export const CONTENT_LIMITS = {
   announcement: 120,
+  faqItems: 6,
+  faqQuestion: 100,
+  faqAnswer: 400,
   heroTitle: 80,
   heroSubtitle: 160,
   storyTitle: 80,

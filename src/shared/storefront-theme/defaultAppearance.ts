@@ -15,12 +15,26 @@ export const DEFAULT_APPEARANCE: StoreAppearance = {
   radius: 'md',
   density: 'comfortable',
   sections: defaultSectionsFor('essential'),
-  content: { announcement: null, heroTitle: null, heroSubtitle: null, storyTitle: null, storyBody: null, steps: [] },
+  content: { announcement: null, heroTitle: null, heroSubtitle: null, storyTitle: null, storyBody: null, steps: [], faq: [] },
   product: { showRelated: true },
   cart: { showSuggestions: true },
   logo: null,
   hero: null,
   story: null,
+};
+
+/**
+ * Agrega las secciones que la plantilla admite y la apariencia guardada aún no conoce (por ejemplo, una sección
+ * nueva en una tienda ya personalizada). Entran apagadas o como defina la plantilla, al final, para que nada cambie.
+ */
+export const completeSections = (appearance: StoreAppearance): StoreAppearance => {
+  const known = new Set(appearance.sections.map((item) => item.key));
+  const missing = STORE_TEMPLATES[appearance.templateId].sections.filter((item) => !known.has(item.key));
+  if (missing.length === 0) return appearance;
+  return {
+    ...appearance,
+    sections: [...appearance.sections, ...missing.map(({ key, enabledByDefault }) => ({ key, enabled: enabledByDefault }))],
+  };
 };
 
 /**

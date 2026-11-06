@@ -14,6 +14,7 @@ import {
   useToast,
 } from '@/shared/ui';
 import type { ListViewMode } from '@/shared/ui';
+import { Accordion } from '@/shared/ui/organisms/Accordion';
 import { useGridDensity } from '@/shared/hooks';
 import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
@@ -22,6 +23,9 @@ import { DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
 /** Dónde estoy y cómo me muevo: encabezados, barra de listado, paginación y pestañas. */
+/** Ids de las dos filas de muestra del acordeón (no son texto de la interfaz). */
+const DS_SAMPLE_ACCORDION_IDS = { first: 'first', second: 'second' } as const;
+
 export const NavigationSection: React.FC = () => {
   const { t } = useTranslation();
   const { showInfo } = useToast();
@@ -80,6 +84,16 @@ export const NavigationSection: React.FC = () => {
         <DsSample title={t('designSystem.molecules.pagination')}>
           <Pagination currentPage={currentPage} totalPages={5} onPageChange={setCurrentPage} />
         </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.organismSamples.accordionTitle')} description={t('designSystem.organismSamples.accordionDescription')} layers={[DS_LAYERS.organism]}>
+        <Accordion
+          defaultOpenId={DS_SAMPLE_ACCORDION_IDS.first}
+          items={[
+            { id: DS_SAMPLE_ACCORDION_IDS.first, title: t('designSystem.organismSamples.accordionOne'), content: <p>{t('designSystem.organismSamples.accordionOneBody')}</p> },
+            { id: DS_SAMPLE_ACCORDION_IDS.second, title: t('designSystem.organismSamples.accordionTwo'), content: <p>{t('designSystem.organismSamples.accordionTwoBody')}</p> },
+          ]}
+        />
       </DsBlock>
 
       <DsBlock title={t('designSystem.organismSamples.tabsTitle')} description={t('designSystem.organismSamples.tabsDescription')} layers={[DS_LAYERS.organism]}>

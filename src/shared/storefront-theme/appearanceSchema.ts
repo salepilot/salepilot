@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CONTENT_LIMITS, IMAGE_ALT_MAX_LENGTH, STORE_DENSITIES, STORE_RADII, STORE_SECTION_KEYS, type StoreAppearance } from './appearance.constants';
-import { DEFAULT_APPEARANCE } from './defaultAppearance';
+import { DEFAULT_APPEARANCE, completeSections } from './defaultAppearance';
 import { STORE_FONT_PAIR_IDS } from './fonts.constants';
 import { isAccessibleAccent, isAccessiblePrimary } from './palette';
 import { STORE_TEMPLATE_IDS } from './templates.constants';
@@ -34,6 +34,15 @@ export const storeAppearanceSchema = z.object({
     heroSubtitle: z.string().trim().max(CONTENT_LIMITS.heroSubtitle).nullable(),
     storyTitle: z.string().trim().max(CONTENT_LIMITS.storyTitle).nullable(),
     storyBody: z.string().trim().max(CONTENT_LIMITS.storyBody).nullable(),
+    faq: z
+      .array(
+        z.object({
+          question: z.string().trim().min(1).max(CONTENT_LIMITS.faqQuestion),
+          answer: z.string().trim().min(1).max(CONTENT_LIMITS.faqAnswer),
+        }),
+      )
+      .max(CONTENT_LIMITS.faqItems)
+      .default([]),
     steps: z
       .array(
         z.object({
@@ -58,7 +67,8 @@ export const storeAppearanceSchema = z.object({
 export const resolveAppearance = (raw: unknown): StoreAppearance => {
   const parsed = storeAppearanceSchema.safeParse(raw);
   if (!parsed.success) return DEFAULT_APPEARANCE;
-  const { colors } = parsed.data;
+  const data = completeSections(parsed.data);
+  const { colors } = data;
   const hasSafeColors = isAccessiblePrimary(colors.primary) && (colors.accent === null || isAccessibleAccent(colors.accent));
-  return hasSafeColors ? parsed.data : { ...parsed.data, colors: DEFAULT_APPEARANCE.colors };
+  return hasSafeColors ? data : { ...data, colors: DEFAULT_APPEARANCE.colors };
 };

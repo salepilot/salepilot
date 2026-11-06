@@ -24,9 +24,9 @@ const PANELS = { design: 'design', content: 'content', global: 'global' } as con
 type Panel = (typeof PANELS)[keyof typeof PANELS];
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
-const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'story', 'how_it_works'];
+const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'story', 'how_it_works', 'faq'];
 type DesignRow = 'template' | 'colors' | 'font' | 'shape' | 'logo';
-const SECTION_IMAGE = { hero: ['hero'], story: ['story'], how_it_works: [] } as const;
+const SECTION_IMAGE = { hero: ['hero'], story: ['story'], how_it_works: [], faq: [] } as const;
 
 interface AppearanceEditorSidebarProps {
   form: SettingsForm;

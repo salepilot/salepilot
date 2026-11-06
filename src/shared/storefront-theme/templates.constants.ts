@@ -24,17 +24,17 @@ const section = (key: StoreSectionKey, required: boolean, enabledByDefault = tru
 export const STORE_TEMPLATES: Readonly<Record<StoreTemplateId, StoreTemplateDefinition>> = {
   essential: {
     id: 'essential',
-    sections: [section('hero', false), section('categories', false), section('featured', true), section('policies', false), section('contact', false, false)],
+    sections: [section('hero', false), section('categories', false), section('featured', true), section('faq', false, false), section('policies', false), section('contact', false, false)],
     defaults: { fontPairId: 'system', radius: 'md' },
   },
   showcase: {
     id: 'showcase',
-    sections: [section('hero', true), section('featured', true), section('story', false), section('categories', false), section('policies', false), section('contact', false, false)],
+    sections: [section('hero', true), section('featured', true), section('story', false), section('categories', false), section('faq', false, false), section('policies', false), section('contact', false, false)],
     defaults: { fontPairId: 'editorial', radius: 'sm' },
   },
   services: {
     id: 'services',
-    sections: [section('hero', true), section('featured', true), section('how_it_works', false), section('story', false, false), section('contact', true), section('policies', false)],
+    sections: [section('hero', true), section('featured', true), section('how_it_works', false), section('story', false, false), section('faq', false, false), section('contact', true), section('policies', false)],
     defaults: { fontPairId: 'humanist', radius: 'lg' },
   },
 };

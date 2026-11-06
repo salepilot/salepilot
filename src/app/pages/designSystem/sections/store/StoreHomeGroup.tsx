@@ -3,6 +3,7 @@ import { Icon, useToast } from '@/shared/ui';
 import { CategoryCard, PolicyHighlight } from '@/shared/ui/commerce/molecules';
 import { ContactBlock } from '@/shared/ui/commerce/organisms/ContactBlock';
 import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
+import { FaqBlock } from '@/shared/ui/commerce/organisms/FaqBlock';
 import { HowItWorks } from '@/shared/ui/commerce/organisms/HowItWorks';
 import { StoryBlock } from '@/shared/ui/commerce/organisms/StoryBlock';
 import { useTranslation } from '@/shared/i18n';
@@ -46,6 +47,15 @@ export const StoreHomeGroup: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.howItWorks')}>
           <HowItWorks title={t('designSystem.samples.commerce.howTitle')} steps={steps} />
+        </DsSample>
+        <DsSample title={t('designSystem.samples.commerce.faqBlock')}>
+          <FaqBlock
+            title={t('storefront.home.faqTitle')}
+            items={[
+              { question: t('designSystem.samples.commerce.faqQuestion1'), answer: t('designSystem.samples.commerce.faqAnswer1') },
+              { question: t('designSystem.samples.commerce.faqQuestion2'), answer: t('designSystem.samples.commerce.faqAnswer2') },
+            ]}
+          />
         </DsSample>
         <DsSample title={t('designSystem.samples.commerce.contactBlock')}>
           <ContactBlock {...DS_SAMPLE_HOME_CONTACT} />

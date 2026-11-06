@@ -159,6 +159,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'CartSummary', layer: 'Organismo', usedIn: 'Carrito', status: 'En uso' },
   { name: 'HeroBanner', layer: 'Organismo', usedIn: 'Inicio de la tienda (variantes banner, compact, image y split)', status: 'En uso' },
   { name: 'StoryBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (plantillas Vitrina y Servicios)', status: 'En uso' },
+  { name: 'Accordion', layer: 'Organismo', usedIn: 'Preguntas frecuentes de la tienda y de la landing', status: 'En uso' },
+  { name: 'FaqBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (sección Preguntas frecuentes)', status: 'En uso' },
   { name: 'HowItWorks', layer: 'Organismo', usedIn: 'Inicio de la tienda (plantilla Servicios)', status: 'En uso' },
   { name: 'ContactBlock', layer: 'Organismo', usedIn: 'Inicio de la tienda (plantilla Servicios)', status: 'En uso' },
   { name: 'StoreHomeLayout', layer: 'Plantilla', usedIn: 'Inicio de la tienda (Esencial, Vitrina y Servicios)', status: 'En uso' },

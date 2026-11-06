@@ -60,6 +60,14 @@ export const createAppearanceFormSchema = (t: Translate) => {
       sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
       content: z.object({
         announcement: text(CONTENT_LIMITS.announcement),
+        faq: z
+          .array(
+            z.object({
+              question: z.string().trim().min(1, t('storeSettings.appearanceContent.errFaqEmpty')).max(CONTENT_LIMITS.faqQuestion),
+              answer: z.string().trim().min(1, t('storeSettings.appearanceContent.errFaqEmpty')).max(CONTENT_LIMITS.faqAnswer),
+            }),
+          )
+          .max(CONTENT_LIMITS.faqItems),
         heroTitle: text(CONTENT_LIMITS.heroTitle),
         heroSubtitle: text(CONTENT_LIMITS.heroSubtitle),
         storyTitle: text(CONTENT_LIMITS.storyTitle),

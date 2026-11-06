@@ -5960,8 +5960,26 @@ components:
       description: |
         Textos de las secciones, escritos por el negocio (la IA no los inventa). Todo es opcional: una sección
         sin su texto no se muestra en la tienda.
-      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps, announcement]
+      required: [heroTitle, heroSubtitle, storyTitle, storyBody, steps, announcement, faq]
       properties:
+        faq:
+          type: array
+          maxItems: 6
+          description: |
+            Preguntas frecuentes de la sección "Preguntas frecuentes" (aprobado 2026-11-05). Texto simple escrito por el
+            negocio, sin HTML ni enlaces; la IA no las inventa. Sin preguntas la sección no se muestra.
+          items:
+            type: object
+            required: [question, answer]
+            properties:
+              question:
+                type: string
+                minLength: 1
+                maxLength: 100
+              answer:
+                type: string
+                minLength: 1
+                maxLength: 400
         announcement:
           type: [string, "null"]
           maxLength: 120
@@ -6100,7 +6118,7 @@ components:
             properties:
               key:
                 type: string
-                enum: [hero, categories, featured, story, how_it_works, contact, policies]
+                enum: [hero, categories, featured, story, how_it_works, faq, contact, policies]
               enabled:
                 type: boolean
         content:

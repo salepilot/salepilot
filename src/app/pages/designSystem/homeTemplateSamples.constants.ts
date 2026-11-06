@@ -32,6 +32,7 @@ const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content'
   essential: DEFAULT_APPEARANCE.content,
   showcase: {
     announcement: null,
+    faq: [],
     heroTitle: 'Tienda de muestra',
     heroSubtitle: 'Piezas pensadas con calma.',
     storyTitle: 'Hecho a mano',
@@ -40,6 +41,7 @@ const SAMPLE_CONTENT: Readonly<Record<StoreTemplateId, StoreAppearance['content'
   },
   services: {
     announcement: null,
+    faq: [],
     heroTitle: 'Servicios de muestra',
     heroSubtitle: 'Descripción corta de lo que ofrece el negocio.',
     storyTitle: null,

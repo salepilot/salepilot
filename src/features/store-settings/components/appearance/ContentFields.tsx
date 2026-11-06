@@ -6,8 +6,9 @@ import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearance
 import { toNullableText } from '../../model/appearanceForm';
 
 const STORY_ROWS = 4;
+const FAQ_ANSWER_ROWS = 3;
 
-export type ContentSection = 'hero' | 'story' | 'how_it_works';
+export type ContentSection = 'hero' | 'story' | 'how_it_works' | 'faq';
 
 /** Textos de UNA sección del inicio; se muestran dentro de su fila en «Secciones del inicio». */
 export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSection }> = ({ form, section }) => {
@@ -18,6 +19,17 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
   const setContent = (patch: Partial<typeof content>) => update({ ...appearance, content: { ...content, ...patch } });
   const setStep = (index: number, patch: Partial<(typeof content.steps)[number]>) =>
     setContent({ steps: content.steps.map((step, position) => (position === index ? { ...step, ...patch } : step)) });
+
+  const setFaq = (index: number, patch: Partial<(typeof content.faq)[number]>) =>
+    setContent({ faq: content.faq.map((item, position) => (position === index ? { ...item, ...patch } : item)) });
+  const moveFaq = (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= content.faq.length) return;
+    const next = [...content.faq];
+    const [moved] = next.splice(index, 1);
+    if (moved) next.splice(target, 0, moved);
+    setContent({ faq: next });
+  };
 
   return (
     <div className="space-y-4">
@@ -72,6 +84,55 @@ export const ContentFields: React.FC<{ form: SettingsForm; section: ContentSecti
             <Button type="button" size="sm" variant="outline" onClick={() => setContent({ steps: [...content.steps, { title: '', description: '' }] })}>
               <Icon name="Plus" size={14} />
               <span>{t('storeSettings.appearanceContent.addStep')}</span>
+            </Button>
+          )}
+        </fieldset>
+      )}
+
+      {has('faq') && (
+        <fieldset className="space-y-4">
+          <legend className="text-sm font-medium text-[var(--color-text)]">{t('storeSettings.appearanceContent.faq')}</legend>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.appearanceContent.faqHint')}</p>
+          {content.faq.map((item, index) => {
+            const number = index + 1;
+            const faqError = errors?.content?.faq?.[index]?.question?.message ?? errors?.content?.faq?.[index]?.answer?.message;
+            return (
+              <div key={number} className="space-y-3 rounded-xl border border-[var(--color-border-subtle)] p-3">
+                <FormField label={t('storeSettings.appearanceContent.faqQuestion', { number })} error={faqError}>
+                  <Input value={item.question} maxLength={CONTENT_LIMITS.faqQuestion} onChange={(event) => setFaq(index, { question: event.target.value })} />
+                </FormField>
+                <FormField label={t('storeSettings.appearanceContent.faqAnswer', { number })}>
+                  <Textarea rows={FAQ_ANSWER_ROWS} value={item.answer} maxLength={CONTENT_LIMITS.faqAnswer} onChange={(event) => setFaq(index, { answer: event.target.value })} />
+                </FormField>
+                <div className="flex items-center justify-end gap-1">
+                  <IconButton
+                    aria-label={t('storeSettings.appearanceContent.moveFaqUp', { number })}
+                    variant="ghost"
+                    disabled={index === 0}
+                    icon={<Icon name="ArrowUp" size={16} />}
+                    onClick={() => moveFaq(index, -1)}
+                  />
+                  <IconButton
+                    aria-label={t('storeSettings.appearanceContent.moveFaqDown', { number })}
+                    variant="ghost"
+                    disabled={index === content.faq.length - 1}
+                    icon={<Icon name="ArrowDown" size={16} />}
+                    onClick={() => moveFaq(index, 1)}
+                  />
+                  <IconButton
+                    aria-label={t('storeSettings.appearanceContent.removeFaq', { number })}
+                    variant="ghost"
+                    icon={<Icon name="X" size={16} />}
+                    onClick={() => setContent({ faq: content.faq.filter((_, position) => position !== index) })}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {content.faq.length < CONTENT_LIMITS.faqItems && (
+            <Button type="button" size="sm" variant="outline" onClick={() => setContent({ faq: [...content.faq, { question: '', answer: '' }] })}>
+              <Icon name="Plus" size={14} />
+              <span>{t('storeSettings.appearanceContent.addFaq')}</span>
             </Button>
           )}
         </fieldset>
