@@ -26,11 +26,15 @@ describe('DTO to ViewModel Mappers', () => {
       paymentMethodKind: 'hosted_redirect',
       createdAt: '2026-10-25T14:30:00.000Z',
       paidAt: '2026-10-25T14:35:00.000Z',
+      termsAcceptedAt: '2026-10-25T14:30:00.000Z',
+      policiesVersion: 2,
     });
     expect(vm.id).toBe('ord_123');
     expect(vm.createdAt).toBeInstanceOf(Date);
     expect(vm.createdAt.toISOString()).toBe('2026-10-25T14:30:00.000Z');
     expect(vm.paidAt?.toISOString()).toBe('2026-10-25T14:35:00.000Z');
+    expect(vm.termsAcceptedAt?.toISOString()).toBe('2026-10-25T14:30:00.000Z');
+    expect(vm.policiesVersion).toBe(2);
     expect(isMoney(vm.total)).toBe(true);
     expect(vm.total.amount).toBe(150000);
     expect(vm.total.currency).toBe('COP');

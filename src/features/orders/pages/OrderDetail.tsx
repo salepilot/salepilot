@@ -198,6 +198,37 @@ export const OrderDetail: React.FC = () => {
             </div>
           </Card>
 
+          {(order.termsAcceptedAt || order.policiesVersion) && (
+            <Card className="p-5 space-y-3">
+              <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+                <Icon name="ShieldCheck" size={18} className="text-[var(--color-primary)]" />
+                <span>{t('ordersUi.detail.policiesSection')}</span>
+              </h2>
+              <div className="space-y-2 text-sm">
+                {order.policiesVersion && (
+                  <div>
+                    <span className="text-xs text-[var(--color-text-subtle)] block">
+                      {t('ordersUi.detail.policiesVersion')}
+                    </span>
+                    <span className="font-medium text-[var(--color-text)]">
+                      {t('ordersUi.detail.policiesVersionValue', { version: order.policiesVersion })}
+                    </span>
+                  </div>
+                )}
+                {order.termsAcceptedAt && (
+                  <div>
+                    <span className="text-xs text-[var(--color-text-subtle)] block">
+                      {t('ordersUi.detail.policiesAcceptedAtLabel')}
+                    </span>
+                    <span className="font-medium text-[var(--color-text)]">
+                      {t('ordersUi.detail.policiesAcceptedAt', { date: formatDate(order.termsAcceptedAt) })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
           <Card className="p-5">
             <OrderTimeline order={order} />
           </Card>

@@ -35,6 +35,9 @@ export interface OrderViewModel {
   carrier?: string | undefined;
   createdAt: Date;
   paidAt?: Date | undefined;
+  /** Evidencia de aceptación de políticas en el checkout; ausente en pedidos anteriores. */
+  termsAcceptedAt?: Date | undefined;
+  policiesVersion?: number | undefined;
 }
 
 /** Refleja el contrato tal cual: no se rellenan datos que el servidor no envió. */
@@ -68,4 +71,6 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
   carrier: dto.carrier ?? undefined,
   createdAt: new Date(dto.createdAt),
   paidAt: dto.paidAt ? new Date(dto.paidAt) : undefined,
+  termsAcceptedAt: dto.termsAcceptedAt ? new Date(dto.termsAcceptedAt) : undefined,
+  policiesVersion: dto.policiesVersion ?? undefined,
 });

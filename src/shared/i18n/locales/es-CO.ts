@@ -1643,6 +1643,11 @@ export const esCO = {
       paymentSection: 'Información de pago',
       paymentMethod: 'Método de pago',
       paymentState: 'Estado del pago',
+      policiesSection: 'Aceptación de políticas',
+      policiesVersion: 'Versión aceptada',
+      policiesVersionValue: 'v{{version}}',
+      policiesAcceptedAtLabel: 'Aceptada el',
+      policiesAcceptedAt: '{{date}}',
     },
   },
   catalog: {
