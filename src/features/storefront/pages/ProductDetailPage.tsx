@@ -4,6 +4,9 @@ import { storePath, useBackNavigation } from '@/shared/navigation';
 import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { CART_ERROR_CODES, STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
+import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
+import { useIsInView } from '../hooks/useIsInView';
+import { ProductStickyBar } from '../components/ProductStickyBar';
 import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -42,6 +45,9 @@ const DESCRIPTION_META = 'meta[name=description]';
 
 export const ProductDetailPage: React.FC = () => {
   const { t } = useTranslation();
+  const appearance = useStoreAppearanceConfig();
+  // La acción principal (agregar o reservar): cuando sale de la vista, en móvil aparece la barra fija.
+  const { ref: primaryActionRef, element: primaryAction, isInView: isPrimaryActionInView } = useIsInView<HTMLDivElement>();
   const { slug } = useParams<{ slug: string }>();
   const { goBack } = useBackNavigation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -264,7 +270,7 @@ export const ProductDetailPage: React.FC = () => {
   const totalCartItemsCount = cart?.lines?.reduce((acc, item) => acc + item.quantity, 0) || 0;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 pb-24 lg:pb-0">
       {productLd && <JsonLd data={productLd} />}
       {/* Breadcrumbs */}
       <Breadcrumbs
@@ -329,7 +335,11 @@ export const ProductDetailPage: React.FC = () => {
             />
           )}
 
-          {product.booking && <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} />}
+          {product.booking && (
+            <div ref={primaryActionRef}>
+              <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} />
+            </div>
+          )}
 
           {/* Quantity & Add To Cart (los servicios con cita se reservan en el panel de arriba) */}
           <div className="space-y-4 pt-2">
@@ -355,12 +365,14 @@ export const ProductDetailPage: React.FC = () => {
               </AlertBanner>
             )}
 
-            <AddToCartButton
-              status={isAddingToCart ? 'loading' : !isAvailable ? 'disabled' : 'idle'}
-              reason={!isAvailable ? t('storefront.product.outOfStock') : undefined}
-              onClick={handleAddToCart}
-              className="w-full py-3 text-base shadow-sm"
-            />
+            <div ref={primaryActionRef}>
+              <AddToCartButton
+                status={isAddingToCart ? 'loading' : !isAvailable ? 'disabled' : 'idle'}
+                reason={!isAvailable ? t('storefront.product.outOfStock') : undefined}
+                onClick={handleAddToCart}
+                className="w-full py-3 text-base shadow-sm"
+              />
+            </div>
             </>
             )}
 
@@ -421,7 +433,7 @@ export const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* Related Products Section */}
-      {relatedProducts.length > 0 && (
+      {appearance.product.showRelated && relatedProducts.length > 0 && (
         <div className="border-t pt-10 space-y-6">
           <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
           <div className={RESPONSIVE_GRID.storeCatalog}>
@@ -430,6 +442,28 @@ export const ProductDetailPage: React.FC = () => {
             ))}
           </div>
         </div>
+      )}
+
+      {isAvailable && !isPrimaryActionInView && (
+        <ProductStickyBar price={currentPriceMoney} originalPrice={previousPriceMoney}>
+          {product.booking ? (
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              onClick={() => primaryAction?.scrollIntoView({ block: 'center' })}
+            >
+              <Icon name="CalendarClock" size={16} />
+              <span>{t('storefront.product.stickyBook')}</span>
+            </Button>
+          ) : (
+            <AddToCartButton
+              status={isAddingToCart ? 'loading' : 'idle'}
+              onClick={handleAddToCart}
+              className="w-full py-3"
+            />
+          )}
+        </ProductStickyBar>
       )}
 
       {/* Mini Cart Drawer */}
