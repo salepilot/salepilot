@@ -1791,7 +1791,7 @@ paths:
         Cada cambio en el contenido de las políticas crea una versión inmutable. La versión vigente es la que
         acepta el checkout; las órdenes guardan la versión que el comprador aceptó.
       operationId: listStorePolicyVersions
-      x-roles: [owner, admin]
+      x-roles: [owner, admin, viewer]
       responses:
         '200':
           description: Versiones publicadas
