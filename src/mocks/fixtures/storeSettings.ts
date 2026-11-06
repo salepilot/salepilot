@@ -63,3 +63,14 @@ export const createStoreSettingsFixture = (): StoreSettingsState => ({
   appearance: DEFAULT_APPEARANCE,
   publishedAppearance: DEFAULT_APPEARANCE,
 });
+
+/** Primera versión publicada de las políticas de la tienda de ejemplo. */
+export const createStorePolicyVersionsFixture = (): components['schemas']['StorePolicyVersion'][] => [
+  {
+    id: 'polv_0001',
+    version: 1,
+    publishedAt: new Date().toISOString(),
+    publishedByName: 'Carlos Mendoza',
+    isCurrent: true,
+  },
+];

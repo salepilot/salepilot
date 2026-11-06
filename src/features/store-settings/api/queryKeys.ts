@@ -1,5 +1,7 @@
 export const storeSettingsKeys = {
   all: ['store-settings'] as const,
   payments: ['store-settings', 'payments'] as const,
+  versions: ['store-settings', 'appearance', 'versions'] as const,
+  policyVersions: ['store-settings', 'policies', 'versions'] as const,
   media: ['store-settings', 'appearance', 'images'] as const,
 };

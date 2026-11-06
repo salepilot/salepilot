@@ -1784,6 +1784,24 @@ paths:
         '409':
           $ref: '#/components/responses/409Error'
 
+  /store-settings/policies/versions:
+    get:
+      summary: Listar las versiones publicadas de las políticas (más reciente primero)
+      description: |
+        Cada cambio en el contenido de las políticas crea una versión inmutable. La versión vigente es la que
+        acepta el checkout; las órdenes guardan la versión que el comprador aceptó.
+      operationId: listStorePolicyVersions
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Versiones publicadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorePolicyVersionList'
+        '403':
+          $ref: '#/components/responses/403Error'
+
   # ---------------------------------------------------------------------------
   # PAGOS DE LA TIENDA (PANEL) - PROPUESTA 0.2.1
   # Cada negocio cobra con su propia cuenta (Wompi o Mercado Pago). Los secretos solo viajan de ida
@@ -6079,6 +6097,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StoreAppearanceVersion'
+
+    StorePolicyVersion:
+      type: object
+      required: [id, version, publishedAt, publishedByName, isCurrent]
+      properties:
+        id:
+          type: string
+          example: polv_0003
+        version:
+          type: integer
+          example: 3
+        publishedAt:
+          type: string
+          format: date-time
+        publishedByName:
+          type: string
+          example: Carlos Mendoza
+        isCurrent:
+          type: boolean
+          description: Es la versión que hoy acepta el checkout.
+    StorePolicyVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorePolicyVersion'
 
     StoreAppearanceRestore:
       type: object

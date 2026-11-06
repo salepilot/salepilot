@@ -61,6 +61,11 @@ describe('Políticas: versión publicada y evidencia de aceptación', () => {
     });
     expect(changed.data?.policiesVersion).toBe(version + 1);
     expect(changed.data?.policiesUpdatedAt).toBeTruthy();
+
+    const { data: history } = await apiClient.GET('/store-settings/policies/versions');
+    expect(history?.items[0]?.version).toBe(version + 1);
+    expect(history?.items[0]?.isCurrent).toBe(true);
+    expect(history?.items[1]?.isCurrent).toBe(false);
   });
 
   it('records the accepted policy version and timestamp on the order', async () => {

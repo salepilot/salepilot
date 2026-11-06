@@ -249,6 +249,14 @@ it('links each pending requirement to the tab that resolves it', async () => {  
       fireEvent.change(screen.getByLabelText(/política de envíos/i), { target: { value: '' } });
       expect(row(/^política de envíos/i)).toHaveTextContent(/sin completar/i);
     });
+
+    it('Políticas shows the published version history', async () => {
+      renderPage('/?tab=policies');
+      const history = await screen.findByRole('button', { name: /historial de políticas/i });
+      fireEvent.click(history);
+      expect(await screen.findByText(/versión 1/i)).toBeInTheDocument();
+      expect(screen.getByText(/vigente/i)).toBeInTheDocument();
+    });
   });
 
   describe('copia del RUT', () => {

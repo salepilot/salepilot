@@ -23,6 +23,7 @@ import { AppearanceAccessCard } from '../components/appearance/AppearanceAccessC
 import { LegalSection } from '../components/LegalSection';
 import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
+import { PolicyHistorySection } from '../components/PolicyHistorySection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
@@ -129,7 +130,12 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
       </div>
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
-    policies: formPanel(<PoliciesSection form={state.form} />),
+    policies: formPanel(
+      <div className="space-y-2">
+        <PoliciesSection form={state.form} />
+        <PolicyHistorySection />
+      </div>,
+    ),
     payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
   };
 

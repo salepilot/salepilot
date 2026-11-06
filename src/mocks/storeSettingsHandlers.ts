@@ -185,6 +185,8 @@ let versionCounter = 0;
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),
 
+  http.get('/api/v1/store-settings/policies/versions', () => HttpResponse.json({ items: db.storePolicyVersions })),
+
   http.get('/api/v1/store-settings/appearance/images', () =>
     HttpResponse.json({ items: [...db.storeMedia].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }),
   ),
@@ -239,13 +241,15 @@ export const storeSettingsHandlers = [
     }
     if (invalid.length > 0) return validationError(invalid);
 
+    const nextPoliciesVersion = policiesChanged ? db.storeSettings.policiesVersion + 1 : db.storeSettings.policiesVersion;
+    const policiesPublishedAt = new Date().toISOString();
     db.storeSettings = {
       ...db.storeSettings,
       ...(body.appearance ? { appearance: body.appearance } : {}),
       legalData: body.legalData,
       policies: body.policies,
       ...(policiesChanged
-        ? { policiesVersion: db.storeSettings.policiesVersion + 1, policiesUpdatedAt: new Date().toISOString() }
+        ? { policiesVersion: nextPoliciesVersion, policiesUpdatedAt: policiesPublishedAt }
         : {}),
       pqrChannelUrl: body.pqrChannelUrl,
       termsUrl: body.termsUrl,
@@ -254,6 +258,16 @@ export const storeSettingsHandlers = [
       legalReviewedDate: body.legalReviewedDate,
       version: db.storeSettings.version + 1,
     };
+    if (policiesChanged) {
+      db.storePolicyVersions = db.storePolicyVersions.map((version) => ({ ...version, isCurrent: false }));
+      db.storePolicyVersions.unshift({
+        id: `polv_${Date.now()}`,
+        version: nextPoliciesVersion,
+        publishedAt: policiesPublishedAt,
+        publishedByName: MOCK_PUBLISHER_NAME,
+        isCurrent: true,
+      });
+    }
     // Una tienda publicada que deja de cumplir los requisitos vuelve a borrador y deja de ser visitable.
     if (db.storeSettings.status === 'published' && !computeReadiness().isReady) {
       db.storeSettings = { ...db.storeSettings, status: 'draft' };

@@ -838,6 +838,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/policies/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar las versiones publicadas de las políticas (más reciente primero)
+         * @description Cada cambio en el contenido de las políticas crea una versión inmutable. La versión vigente es la que
+         *     acepta el checkout; las órdenes guardan la versión que el comprador aceptó.
+         */
+        get: operations["listStorePolicyVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/payments": {
         parameters: {
             query?: never;
@@ -2895,6 +2916,21 @@ export interface components {
         };
         StoreAppearanceVersionList: {
             items: components["schemas"]["StoreAppearanceVersion"][];
+        };
+        StorePolicyVersion: {
+            /** @example polv_0003 */
+            id: string;
+            /** @example 3 */
+            version: number;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @example Carlos Mendoza */
+            publishedByName: string;
+            /** @description Es la versión que hoy acepta el checkout. */
+            isCurrent: boolean;
+        };
+        StorePolicyVersionList: {
+            items: components["schemas"]["StorePolicyVersion"][];
         };
         StoreAppearanceRestore: {
             /** @example 3 */
@@ -7016,6 +7052,27 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+        };
+    };
+    listStorePolicyVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versiones publicadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePolicyVersionList"];
+                };
+            };
+            403: components["responses"]["403Error"];
         };
     };
     getStorePayments: {

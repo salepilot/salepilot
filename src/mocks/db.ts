@@ -1,5 +1,11 @@
 import type { components } from '@/shared/api';
-import { createStorePaymentsFixture, createStoreSettingsFixture, type StorePaymentsState, type StoreSettingsState } from './fixtures/storeSettings';
+import {
+  createStorePaymentsFixture,
+  createStorePolicyVersionsFixture,
+  createStoreSettingsFixture,
+  type StorePaymentsState,
+  type StoreSettingsState,
+} from './fixtures/storeSettings';
 import { createBookingState, type BookingState } from './bookings/state';
 import {
   tenantsFixture,
@@ -22,6 +28,13 @@ import {
   onboardingProgressFixture,
   storeMediaFixture,
 } from './fixtures';
+
+export interface StoreAppearanceSnapshot {
+  id: string;
+  publishedAt: string;
+  publishedByName: string;
+  appearance: components['schemas']['StoreAppearance'];
+}
 
 class MockDatabase {
   tenants = [...tenantsFixture];
@@ -51,6 +64,10 @@ class MockDatabase {
     isCompleted: onboardingProgressFixture.isCompleted,
   };
   storeSettings: StoreSettingsState = createStoreSettingsFixture();
+  /** Versiones publicadas de las políticas (inmutables, más reciente primero). */
+  storePolicyVersions: components['schemas']['StorePolicyVersion'][] = createStorePolicyVersionsFixture();
+  /** Versiones publicadas de la apariencia (snapshots inmutables, más reciente primero). */
+  storeAppearanceVersions: StoreAppearanceSnapshot[] = [];
   /** Biblioteca de medios de la tienda (imágenes ya subidas). */
   storeMedia = [...storeMediaFixture];
   storePayments: StorePaymentsState = createStorePaymentsFixture();
@@ -90,6 +107,8 @@ class MockDatabase {
     this.carts.clear();
     this.checkouts.clear();
     this.storeSettings = createStoreSettingsFixture();
+    this.storePolicyVersions = createStorePolicyVersionsFixture();
+    this.storeAppearanceVersions = [];
     this.storeMedia = [...storeMediaFixture];
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);

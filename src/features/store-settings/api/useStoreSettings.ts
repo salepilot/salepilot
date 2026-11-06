@@ -46,8 +46,59 @@ export const usePublishStore =() =>
 export const useUnpublishStore = () =>
   useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/unpublish', {})).data);
 
-export const usePublishAppearance = () =>
-  useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/appearance/publish', {})).data);
+export const usePublishAppearance = () => {
+  const queryClient = useQueryClient();
+  const mutation = useSettingsMutation<void>(async () => (await apiClient.POST('/store-settings/appearance/publish', {})).data);
+  // Publicar crea una versión nueva en el servidor: la lista guardada deja de ser vigente.
+  return {
+    ...mutation,
+    mutateAsync: async (): Promise<StoreSettings> => {
+      const data = await mutation.mutateAsync();
+      await queryClient.invalidateQueries({ queryKey: storeSettingsKeys.versions });
+      return data;
+    },
+  };
+};
+
+export type StoreAppearanceVersion = components['schemas']['StoreAppearanceVersion'];
+
+/** Versiones publicadas de la apariencia (más reciente primero). Solo se pide al abrir la lista. */
+export const useAppearanceVersions = (enabled: boolean) =>
+  useQuery({
+    queryKey: storeSettingsKeys.versions,
+    enabled,
+    queryFn: async (): Promise<StoreAppearanceVersion[]> => {
+      const { data } = await apiClient.GET('/store-settings/appearance/versions');
+      if (!data) throw new Error(EMPTY_RESPONSE_ERROR);
+      return data.items;
+    },
+  });
+
+interface RestoreAppearanceInput {
+  versionId: string;
+  version: number;
+}
+
+/** Restaura una versión publicada como borrador; la tienda pública no cambia hasta publicar. */
+export const useRestoreAppearanceVersion = () =>
+  useSettingsMutation<RestoreAppearanceInput>(
+    async ({ versionId, version }) =>
+      (await apiClient.POST('/store-settings/appearance/versions/{versionId}/restore', { params: { path: { versionId } }, body: { version } })).data,
+  );
+
+export type StorePolicyVersion = components['schemas']['StorePolicyVersion'];
+
+/** Historial de políticas publicadas; se pide al abrir la sección, no en cada carga del panel. */
+export const usePolicyVersions = (enabled: boolean) =>
+  useQuery({
+    queryKey: storeSettingsKeys.policyVersions,
+    enabled,
+    queryFn: async (): Promise<StorePolicyVersion[]> => {
+      const { data } = await apiClient.GET('/store-settings/policies/versions');
+      if (!data) throw new Error(EMPTY_RESPONSE_ERROR);
+      return data.items;
+    },
+  });
 
 export type StoreRutFile = components['schemas']['StoreRutFile'];
 
