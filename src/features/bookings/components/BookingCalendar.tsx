@@ -27,6 +27,8 @@ interface BookingCalendarProps {
   onToday: () => void;
   /** Abre la lista con el mismo rango cuando la semana tiene más reservas de las que caben. */
   onOpenList: (from: string, to: string) => void;
+  /** Selector lista/calendario: se pinta junto a «Hoy». */
+  viewToggle: React.ReactNode;
 }
 
 const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
@@ -93,6 +95,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
   onDayChange,
   onToday,
   onOpenList,
+  viewToggle,
 }) => {
   const { t } = useTranslation();
   const isWide = useMediaQuery(WIDE_DESKTOP_MEDIA_QUERY);
@@ -163,10 +166,13 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
             onClick={() => onWeekChange(addDaysToKey(weekStart, WEEK_DAYS))}
           />
         </div>
-        <Button variant="outline" size="sm" onClick={onToday} className="min-h-11">
-          <Icon name="CalendarCheck" size={14} />
-          <span>{t('bookingsCalendar.today')}</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={onToday} className="min-h-11">
+            <Icon name="CalendarCheck" size={14} />
+            <span>{t('bookingsCalendar.today')}</span>
+          </Button>
+          {viewToggle}
+        </div>
       </Card>
 
       {isLoading ? (

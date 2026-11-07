@@ -87,3 +87,7 @@ export const resolveBackOrigin = (previousPathname: string | null | undefined): 
   return 'other';
 };
 export const ACTIVE_PARAM = 'true';
+
+/** Claves de los chips de filtros activos y clases del selector de vistas (no son texto de la interfaz). */
+export const ACTIVE_CHIP_KEYS = { view: 'view', status: 'status', unreplied: 'unreplied' } as const;
+export const VIEW_CONTROL_CLASSES = { sheet: '', inline: 'sm:w-auto' } as const;

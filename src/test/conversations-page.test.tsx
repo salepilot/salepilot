@@ -26,6 +26,20 @@ vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }))
 
 type Message = components['schemas']['Message'];
 
+/** jsdom no tiene ancho de escritorio: este stub hace que todas las consultas `min-width` coincidan. */
+const stubDesktop = () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+};
+
 const LocationProbe = () => {
   const location = useLocation();
   return <span data-testid="location-search">{location.search}</span>;
@@ -81,6 +95,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
     });
 
     it('filters by assignment and unanswered status and sorts the inbox', async () => {
+      stubDesktop();
       renderAt('/conversations');
       await screen.findAllByRole('link', { name: /abrir la conversación con/i });
 
@@ -146,7 +161,8 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(screen.getByTestId('location-search')).not.toHaveTextContent('layout=cards');
     });
 
-    it('muestra los filtros en la tarjeta, sin paneles ocultos', async () => {
+    it('desde lg muestra los filtros en la tarjeta, sin paneles ocultos', async () => {
+      stubDesktop();
       renderAt('/conversations');
 
       expect(await screen.findByRole('combobox', { name: 'Estado de la conversación' })).toBeInTheDocument();
@@ -154,6 +170,29 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toBeInTheDocument();
       expect(screen.getByRole('group', { name: 'Vistas de conversaciones' })).toBeInTheDocument();
       expect(screen.queryByRole('dialog', { name: 'Filtros de conversaciones' })).not.toBeInTheDocument();
+    });
+
+    it('por debajo de lg deja la búsqueda a la vista y mueve los filtros a una hoja con chips quitables', async () => {
+      renderAt('/conversations');
+      await screen.findAllByRole('link', { name: /abrir la conversación con/i });
+
+      expect(screen.getByRole('searchbox', { name: /buscar/i })).toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Estado de la conversación' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filtros de conversaciones' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Filtros de conversaciones' });
+      fireEvent.change(within(sheet).getByRole('combobox', { name: 'Estado de la conversación' }), {
+        target: { value: 'waiting_agent' },
+      });
+      await waitFor(() => expect(screen.getByTestId('location-search')).toHaveTextContent('status=waiting_agent'));
+      expect(screen.getByRole('button', { name: 'Filtros de conversaciones (1 activos)' })).toBeInTheDocument();
+
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Ver resultados' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filtros de conversaciones' })).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar filtro: Esperando asesor' }));
+      await waitFor(() => expect(screen.getByTestId('location-search')).not.toHaveTextContent('status='));
+      expect(screen.queryByRole('button', { name: /Quitar filtro/ })).not.toBeInTheDocument();
     });
 
     it('shows the unread count in the accessible name of the conversation', async () => {

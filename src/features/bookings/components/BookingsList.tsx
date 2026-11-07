@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, Icon, ListToolbar, SegmentedControl, Skeleton, type SegmentedOption } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, Icon, ListToolbar, Skeleton } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -20,6 +20,7 @@ import type { BookingListFilters } from '../api/queryKeys';
 import { useBookingsList } from '../api/useBookings';
 import { BookingCard } from './BookingCard';
 import { BookingFilters } from './BookingFilters';
+import { BookingScopeControl } from './BookingScopeControl';
 import { BookingTable } from './BookingTable';
 
 const dateParam = (value: string | null): string | undefined => (value && isDateKey(value) ? value : undefined);
@@ -28,7 +29,12 @@ const dateParam = (value: string | null): string | undefined => (value && isDate
  * Lista de la agenda: filtros en la dirección, una sola vista montada (tabla desde 1024 px, tarjetas por debajo)
  * y paginación por cursor.
  */
-export const BookingsList: React.FC = () => {
+interface BookingsListProps {
+  /** Selector lista/calendario: se pinta en la barra de la lista. */
+  viewToggle: React.ReactNode;
+}
+
+export const BookingsList: React.FC<BookingsListProps> = ({ viewToggle }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -87,10 +93,6 @@ export const BookingsList: React.FC = () => {
       },
       { replace: true },
     );
-  const scopeOptions: SegmentedOption<BookingScope>[] = [
-    { value: BOOKING_SCOPES.upcoming, label: t('bookings.scope.upcoming') },
-    { value: BOOKING_SCOPES.all, label: t('bookings.scope.all') },
-  ];
   const open = (booking: Booking) => navigate(panelPath.booking(booking.id));
 
   return (
@@ -108,7 +110,7 @@ export const BookingsList: React.FC = () => {
         </div>
       )}
 
-      <BookingFilters />
+      <BookingFilters scope={scope} onScopeChange={changeScope} />
 
       <ListToolbar
         isLoading={isLoading}
@@ -119,7 +121,8 @@ export const BookingsList: React.FC = () => {
           </>
         }
       >
-        <SegmentedControl label={t('bookings.scope.label')} semantics="pressed" options={scopeOptions} value={scope} onChange={changeScope} />
+        {isTableAvailable && <BookingScopeControl scope={scope} onChange={changeScope} />}
+        {viewToggle}
       </ListToolbar>
 
       {isLoading ? (

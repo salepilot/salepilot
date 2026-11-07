@@ -1982,6 +1982,7 @@ export const esCO = {
       policiesVersionValue: 'v{{version}}',
       policiesAcceptedAtLabel: 'Aceptada el',
       dataConsentAcceptedAtLabel: 'Datos autorizados el',
+      title: 'Filtros de pedidos',
       policiesAcceptedAt: '{{date}}',
     },
   },
@@ -2706,6 +2707,9 @@ export const esCO = {
     },
     settings: {
       title: 'Ajustes de la agenda',
+      title: 'Filtros de reservas',
+      fromChip: 'Desde {{date}}',
+      toChip: 'Hasta {{date}}',
       subtitle: 'Horarios, plazos y reglas que el servidor aplica a todas las reservas.',
       timezone: 'Zona horaria: {{zone}} (fija)',
       rulesSection: 'Reglas de reserva',
@@ -4345,6 +4349,13 @@ export const esCO = {
       store: {
         title: 'Tienda virtual',
         description: 'Datos legales, publicación y experiencia de compra.',
+    filterSheet: {
+      triggerActive: '{{label}} ({{count}} activos)',
+      clear: 'Limpiar filtros',
+      apply: 'Ver resultados',
+      active: 'Filtros activos',
+      remove: 'Quitar filtro: {{label}}',
+    },
       },
       team: {
         title: 'Equipo y plan',
@@ -5172,6 +5183,12 @@ export const esCO = {
       assistantBody: 'Aquí va la conversación del asesor de la tienda.',
     },
     organisms: {
+      filterSheet: 'Hoja de filtros',
+      filterSheetDescription: 'Botón de solo icono con insignia y hoja inferior para los filtros de un listado por debajo de lg; la búsqueda queda siempre visible.',
+      filterSheetTitle: 'Filtros de ejemplo',
+      filterSheetSearch: 'Buscar en el ejemplo',
+      filterSheetSelect: 'Estado de ejemplo',
+      filterSheetOption: 'Todos',
       title: 'Dialog, Sheet y toasts',
       description: 'Paneles emergentes, notificaciones flotantes y diálogos nativos accesibles.',
       openDialog: 'Abrir modal nativo',

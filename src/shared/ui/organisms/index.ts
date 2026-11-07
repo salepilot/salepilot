@@ -2,6 +2,7 @@ export * from './Tabs';
 export * from './Accordion';
 export * from './Dialog';
 export * from './Sheet';
+export * from './FilterSheet';
 export * from './Toast';
 export * from './PaymentCheckoutModal';
 export * from './PlanGateModal';

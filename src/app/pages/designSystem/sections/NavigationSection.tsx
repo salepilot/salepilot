@@ -11,11 +11,14 @@ import {
   EditorTaskPanel,
   EditorSkeleton,
   EditorWorkspace,
+  FilterSheet,
   Icon,
+  Input,
   ListToolbar,
   PageHeader,
   Pagination,
   SectionHeader,
+  Select,
   Tabs,
   ViewModeToggle,
   useToast,
@@ -26,7 +29,7 @@ import { useGridDensity } from '@/shared/hooks';
 import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { DS_LAYERS } from '../../designSystemShowcase.constants';
-import { DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
+import { DS_SAMPLE_FILTER_VALUES, DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
 /** Id de la tarea y de la versión de muestra del editor (no son texto de la interfaz). */
@@ -46,6 +49,7 @@ export const NavigationSection: React.FC = () => {
   const [editorPreviewOpen, setEditorPreviewOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [sampleFilterOn, setSampleFilterOn] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -202,6 +206,24 @@ export const NavigationSection: React.FC = () => {
           <ListToolbar summary={t('designSystem.molecules.listToolbarSummary')}>
             <ViewModeToggle mode={listMode} onModeChange={setListMode} tableAvailable density={density} />
           </ListToolbar>
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.filterSheet')} description={t('designSystem.molecules.filterSheetDescription')}>
+          <FilterSheet
+            title={t('designSystem.molecules.filterSheetTitle')}
+            search={<Input type="search" aria-label={t('designSystem.molecules.filterSheetSearch')} placeholder={t('designSystem.molecules.filterSheetSearch')} />}
+            chips={sampleFilterOn ? [{ key: DS_SAMPLE_FILTER_VALUES.on, label: t('designSystem.molecules.filterSheetSelect'), onRemove: () => setSampleFilterOn(false) }] : []}
+            onClear={() => setSampleFilterOn(false)}
+          >
+            <Select
+              aria-label={t('designSystem.molecules.filterSheetSelect')}
+              value={sampleFilterOn ? DS_SAMPLE_FILTER_VALUES.on : DS_SAMPLE_FILTER_VALUES.all}
+              onChange={(event) => setSampleFilterOn(event.target.value === DS_SAMPLE_FILTER_VALUES.on)}
+              options={[
+                { label: t('designSystem.molecules.filterSheetOption'), value: DS_SAMPLE_FILTER_VALUES.all },
+                { label: t('designSystem.molecules.filterSheetSelect'), value: DS_SAMPLE_FILTER_VALUES.on },
+              ]}
+            />
+          </FilterSheet>
         </DsSample>
         <DsSample title={t('designSystem.molecules.pagination')}>
           <Pagination currentPage={currentPage} totalPages={5} onPageChange={setCurrentPage} />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Icon, LinkButton, SegmentedControl, Tabs, type SegmentedOption, type TabItem, PageHeader } from '@/shared/ui';
+import { Icon, LinkButton, Tabs, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Gate, useSubscription } from '@/shared/entitlements';
 import { addDaysToKey, isDateKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
@@ -8,6 +8,7 @@ import { panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { BOOKING_FEATURE, BOOKING_PARAMS, BOOKING_WRITE_ROLES } from '../api/bookings.constants';
+import { AgendaViewToggle, type AgendaView } from '../components/AgendaViewToggle';
 import { BookingCalendar } from '../components/BookingCalendar';
 import { BookingsList } from '../components/BookingsList';
 import { WaitlistPanel } from '../components/WaitlistPanel';
@@ -20,7 +21,7 @@ import { SETUP_WRITE_ROLES } from '../model/setup.constants';
 const AGENDA_PARAMS = { tab: 'tab', view: 'view', week: 'week', day: 'day' } as const;
 const TABS = { bookings: 'bookings', waitlist: 'waitlist', professionals: 'professionals', services: 'services', settings: 'settings' } as const;
 type Tab = (typeof TABS)[keyof typeof TABS];
-type View = 'list' | 'calendar';
+type View = AgendaView;
 const CALENDAR_VIEW: View = 'calendar';
 
 /**
@@ -61,10 +62,12 @@ export const Bookings: React.FC = () => {
     });
   };
 
-  const viewOptions: SegmentedOption<View>[] = [
-    { value: 'list', label: t('bookingsView.list') },
-    { value: 'calendar', label: t('bookingsView.calendar') },
-  ];
+  const changeView = (next: View) =>
+    update((params) => {
+      if (next === CALENDAR_VIEW) params.set(AGENDA_PARAMS.view, CALENDAR_VIEW);
+      else params.delete(AGENDA_PARAMS.view);
+    });
+  const viewToggle = <AgendaViewToggle view={view} onChange={changeView} />;
 
   const tabItems: TabItem[] = [
     {
@@ -74,20 +77,9 @@ export const Bookings: React.FC = () => {
       content: (
         <div className="space-y-4">
           <h2 className="sr-only">{t('bookingsTabs.bookings')}</h2>
-          <SegmentedControl
-            label={t('bookingsView.label')}
-            semantics="pressed"
-            options={viewOptions}
-            value={view}
-            onChange={(next) =>
-              update((params) => {
-                if (next === CALENDAR_VIEW) params.set(AGENDA_PARAMS.view, CALENDAR_VIEW);
-                else params.delete(AGENDA_PARAMS.view);
-              })
-            }
-          />
           {view === 'calendar' ? (
             <BookingCalendar
+              viewToggle={viewToggle}
               weekStart={weekStart}
               selectedDay={selectedDay}
               professionalId={searchParams.get(BOOKING_PARAMS.professionalId)}
@@ -109,7 +101,7 @@ export const Bookings: React.FC = () => {
               }
             />
           ) : (
-            <BookingsList />
+            <BookingsList viewToggle={viewToggle} />
           )}
         </div>
       ),

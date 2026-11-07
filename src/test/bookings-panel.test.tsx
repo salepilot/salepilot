@@ -178,7 +178,7 @@ describe('Panel: calendario y lista de espera', () => {
   it('el calendario muestra la semana de la reserva, enlaza a su ficha y cambia de semana', async () => {
     const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
     const week = startOfWeekKey(dateKeyOf(seed?.startsAt ?? ''));
-    renderAgenda(`/bookings?view=calendar&week=${week}`);
+    renderAgenda(`/bookings?view=calendar&week=${week}&day=${dateKeyOf(seed?.startsAt ?? '')}`);
     const link = await screen.findByRole('link', { name: /laura gómez/i }, SLOW);
     expect(link).toHaveAttribute('href', `/bookings/${SEED_ID}`);
     // Vista compacta: siete días seleccionables y el detalle del día elegido.

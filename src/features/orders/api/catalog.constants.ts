@@ -12,3 +12,6 @@ export const CATALOG_URL_PARAMS = {
   view: 'view',
 } as const;
 export const CATALOG_EMPTY_RESPONSE_ERROR = 'La respuesta del catálogo está vacía.';
+
+/** Claves de los chips de filtros activos del catálogo (no son texto de la interfaz). */
+export const CATALOG_CHIP_KEYS = { status: 'status', category: 'category', collection: 'collection' } as const;

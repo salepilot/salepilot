@@ -35,3 +35,5 @@ export const DS_SAMPLE_FACETS: FilterFacet[] = [
 
 export const DS_SAMPLE_INITIAL_SORT = SORT_KEYS.popular;
 export const DS_SAMPLE_TAB_IDS = { first: 'first', second: 'second' } as const;
+/** Valores del filtro de muestra de la hoja de filtros (no son texto de la interfaz). */
+export const DS_SAMPLE_FILTER_VALUES = { all: 'all', on: 'on' } as const;
