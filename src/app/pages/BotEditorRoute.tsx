@@ -1,9 +1,9 @@
-import { BotTestPage, type SimulatorChatSlots } from '@/features/bot';
+import { BotEditorPage, type SimulatorChatSlots } from '@/features/bot';
 import { Composer, MessageBubble } from '@/features/conversations';
 
 const SIMULATOR_CONVERSATION_ID = 'bot-test';
 
-/** La prueba del bot usa los mismos mensajes y composer del chat real; esa composición vive en la capa de aplicación. */
+/** El editor del bot prueba con los mismos mensajes y composer del chat real; esa composición vive en la capa de aplicación. */
 const chatSlots: SimulatorChatSlots = {
   renderMessage: (message) => (
     <MessageBubble
@@ -22,4 +22,4 @@ const chatSlots: SimulatorChatSlots = {
   renderComposer: ({ onSend, disabled, quickReplies }) => <Composer onSend={onSend} disabled={disabled} quickReplies={quickReplies} />,
 };
 
-export const BotTestRoute = () => <BotTestPage chatSlots={chatSlots} />;
+export const BotEditorRoute = () => <BotEditorPage chatSlots={chatSlots} />;

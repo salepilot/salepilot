@@ -384,8 +384,6 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
 
   it.each([
     ['/bots', ['owner', 'admin', 'agent', 'viewer']],
-    ['/bots/config', ['owner', 'admin', 'agent', 'viewer']],
-    ['/bots/config/probar', ['owner', 'admin']],
   ])('%s only admits the roles declared for the bot surface', (path, expectedRoles) => {
     const matches = matchRoutes(panelRoutes, path);
     expect(matches).not.toBeNull();

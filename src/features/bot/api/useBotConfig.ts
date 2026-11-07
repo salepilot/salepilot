@@ -1,27 +1,15 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiClient } from '@/shared/api';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api';
 import { botKeys } from './queryKeys';
 import { mapBotConfigDtoToViewModel, type BotConfigViewModel, type ServerBotConfig } from './mappers';
 import {
-  CONFLICT_ERROR_NAME,
   DEFAULT_LANGUAGE,
   DEFAULT_MAX_UNANSWERED,
   DEFAULT_TIMEZONE,
   DEFAULT_TONE,
   EMPTY_CONFIG_ERROR,
-  HTTP_CONFLICT,
-  IF_MATCH_PREFIX,
   INITIAL_VERSION,
 } from './bot.constants';
-
-export class BotConfigConflictError extends Error {
-  serverConfig: BotConfigViewModel;
-  constructor(message: string, serverConfig: BotConfigViewModel) {
-    super(message);
-    this.name = CONFLICT_ERROR_NAME;
-    this.serverConfig = serverConfig;
-  }
-}
 
 export const useBotConfig = () => {
   return useQuery<BotConfigViewModel, Error>({
@@ -35,8 +23,8 @@ export const useBotConfig = () => {
   });
 };
 
-/** Cuerpo del PUT: el contrato completo. La versión viaja en `If-Match`; el servidor decide la nueva. */
-const buildBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
+/** Cuerpo del contrato completo (borrador). El servidor decide la versión nueva. */
+export const buildBotConfigBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
   id: input.id ?? '',
   version: input.version ?? INITIAL_VERSION,
   botName: input.botName ?? '',
@@ -70,35 +58,3 @@ const buildBody = (input: Partial<BotConfigViewModel>): ServerBotConfig => ({
   updatedAt: (input.updatedAt ?? new Date()).toISOString(),
 });
 
-export const useUpdateBotConfig = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      input,
-      currentVersion,
-    }: {
-      input: Partial<BotConfigViewModel>;
-      currentVersion?: number;
-    }) => {
-      try {
-        const { data } = await apiClient.PUT('/bot-config', {
-          ...(currentVersion ? { headers: { 'If-Match': `${IF_MATCH_PREFIX}${currentVersion}` } } : {}),
-          body: buildBody(input),
-        });
-        if (!data) throw new Error(EMPTY_CONFIG_ERROR);
-        return mapBotConfigDtoToViewModel(data);
-      } catch (error: unknown) {
-        // Otra persona guardó antes: se trae la versión vigente para mostrar las diferencias.
-        if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
-          const { data: latest } = await apiClient.GET('/bot-config');
-          throw new BotConfigConflictError(error.message, mapBotConfigDtoToViewModel(latest));
-        }
-        throw error;
-      }
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: botKeys.config() });
-    },
-  });
-};

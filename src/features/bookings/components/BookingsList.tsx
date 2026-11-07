@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, Icon, SegmentedControl, Skeleton, type SegmentedOption } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, Icon, ListToolbar, SegmentedControl, Skeleton, type SegmentedOption } from '@/shared/ui';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -108,20 +108,19 @@ export const BookingsList: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl
-          label={t('bookings.scope.label')}
-          semantics="pressed"
-          options={scopeOptions}
-          value={scope}
-          onChange={changeScope}
-        />
-        <p className="text-xs text-[var(--color-text-muted)]">
-          {t(scope === BOOKING_SCOPES.upcoming ? 'bookings.scope.upcomingHint' : 'bookings.scope.allHint')}
-        </p>
-      </div>
-
       <BookingFilters />
+
+      <ListToolbar
+        isLoading={isLoading}
+        summary={
+          <>
+            {t(bookings.length === 1 ? 'bookings.showing_one' : 'bookings.showing_other', { count: bookings.length })}
+            <span className="hidden lg:inline">{` · ${t(scope === BOOKING_SCOPES.upcoming ? 'bookings.scope.upcomingHint' : 'bookings.scope.allHint')}`}</span>
+          </>
+        }
+      >
+        <SegmentedControl label={t('bookings.scope.label')} semantics="pressed" options={scopeOptions} value={scope} onChange={changeScope} />
+      </ListToolbar>
 
       {isLoading ? (
         <div role="status" aria-busy="true" className="space-y-3">
@@ -181,10 +180,6 @@ export const BookingsList: React.FC = () => {
         )
       ) : (
         <div className="space-y-4">
-          <p className="px-1 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
-            {t(bookings.length === 1 ? 'bookings.showing_one' : 'bookings.showing_other', { count: bookings.length })}
-          </p>
-
           {isTableAvailable ? (
             <BookingTable
               key={filters.sort ?? 'default'}

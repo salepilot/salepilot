@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { Badge, ErrorState, Sheet, Skeleton, TextLink, UnsavedChangesGuard } from '@/shared/ui';
+import {
+  Badge,
+  EditorLoadError,
+  EditorShell,
+  EditorSkeleton,
+  EditorWorkspace,
+  ErrorState,
+  TextLink,
+  UnsavedChangesGuard,
+} from '@/shared/ui';
+import { panelPath } from '@/shared/navigation';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { useMediaQuery } from '@/shared/hooks';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { usePublishAppearance, useStoreSettings, type StoreSettings } from '../api/useStoreSettings';
 import { AppearancePreview } from '../components/appearance/AppearancePreview';
@@ -18,7 +27,6 @@ import {
   type AppearancePreviewOrientations,
   type AppearanceRotatableDevice,
 } from '../components/appearance/AppearanceDeviceControl';
-import { AppearanceEditorChrome } from '../components/appearance/editor/AppearanceEditorChrome';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
 import { TASK_PARAM, parseTask } from '../model/appearanceTasks.constants';
@@ -36,7 +44,6 @@ import { useAppearanceValue } from '../hooks/useAppearanceValue';
 import { isSameAppearance } from '../model/appearanceForm';
 
 const STATUS_ID = 'appearance-status';
-const DESKTOP_QUERY = '(min-width: 1024px)';
 const DEVICE_PARAM = 'device';
 const ORIENTATION_PARAM: Readonly<Record<AppearanceRotatableDevice, string>> = {
   tablet: 'tabletOrientation',
@@ -118,7 +125,6 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       },
       { replace: true },
     );
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   // Con una tarea abierta el panel se ensancha para editar cómodo; la vista previa sigue visible al lado.
   const taskOpen = parseTask(searchParams.get(TASK_PARAM)) !== null;
 
@@ -197,7 +203,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     />
   ) : null;
 
-  const sidebar = (
+  const sidebar = (isDesktop: boolean) => (
     <AppearanceEditorSidebar
       form={state.form}
       images={state.images}
@@ -217,7 +223,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     />
   );
 
-  const preview = (showDeviceControl: boolean) => (
+  const preview = (inSheet: boolean) => (
     <AppearancePreview
       form={state.form}
       settings={settings}
@@ -226,13 +232,16 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       onDeviceChange={setDevice}
       orientations={orientations}
       onOrientationChange={setOrientation}
-      showDeviceControl={showDeviceControl}
+      showDeviceControl={inSheet}
     />
   );
 
   return (
     <>
-      <AppearanceEditorChrome
+      <EditorShell
+        title={t('storeSettings.appearanceEditor.title')}
+        backFallback={panelPath.storeSettings()}
+        backLabel={t('storeSettings.appearanceEditor.back')}
         status={
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Badge variant={isPublishedStatus ? 'success' : 'warning'}>{statusBadge}</Badge>
@@ -272,45 +281,22 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             }
             onHelp={startTour}
             statusId={STATUS_ID}
-            {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
+            onPreview={() => setPreviewOpen(true)}
           />
         }
       >
-        {isDesktop ? (
-          <>
-            <aside
-              className={`shrink-0 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] motion-reduce:transition-none ${
-                taskOpen ? "w-[26rem] xl:w-[34rem]" : "w-[22rem] xl:w-[24rem]"
-              }`}
-            >
-              {sidebar}
-            </aside>
-            <section {...tourTarget(TOUR_TARGETS.preview)} className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">
-              <div className="mx-auto flex h-full max-w-[1400px] flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    {t('storeSettings.appearanceEditor.previewLive')}
-                  </p>
-                  <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.appearanceEditor.previewHint')}</p>
-                </div>
-                <div className="min-h-0 flex-1">{preview(false)}</div>
-              </div>
-            </section>
-          </>
-        ) : (
-          <div className="w-full overflow-y-auto bg-[var(--color-surface)]">{sidebar}</div>
-        )}
-      </AppearanceEditorChrome>
-
-      <Sheet
-        isOpen={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        title={t('storeSettings.appearanceEditor.previewSheetTitle')}
-        ariaLabel={t('storeSettings.appearanceEditor.previewSheetTitle')}
-        position="bottom"
-      >
-        <div className="h-[60vh] min-h-[20rem]">{preview(true)}</div>
-      </Sheet>
+        <EditorWorkspace
+          panel={sidebar}
+          canvas={preview}
+          panelWide={taskOpen}
+          canvasLabel={t('storeSettings.appearanceEditor.previewLive')}
+          canvasHint={t('storeSettings.appearanceEditor.previewHint')}
+          canvasDataAttributes={tourTarget(TOUR_TARGETS.preview)}
+          isPreviewOpen={previewOpen}
+          onPreviewClose={() => setPreviewOpen(false)}
+          previewSheetTitle={t('storeSettings.appearanceEditor.previewSheetTitle')}
+        />
+      </EditorShell>
 
       <AppearanceSuggestionsSheet isOpen={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} form={state.form} seed={seed} />
 
@@ -341,41 +327,36 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   );
 };
 
-const EditorLoading: React.FC = () => {
+const EditorChrome: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useTranslation();
   return (
-    <AppearanceEditorChrome>
-      <div className="flex w-full min-h-0" role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        <div className="hidden w-[22rem] shrink-0 space-y-4 border-r border-[var(--color-border)] bg-[var(--color-surface)] p-6 lg:block xl:w-[24rem]">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-11 w-full rounded-xl" />
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-11 w-full rounded-xl" />
-        </div>
-        <div className="min-w-0 flex-1 p-4 xl:p-6">
-          <Skeleton className="h-[70vh] w-full rounded-2xl" />
-        </div>
-      </div>
-    </AppearanceEditorChrome>
+    <EditorShell
+      title={t('storeSettings.appearanceEditor.title')}
+      backFallback={panelPath.storeSettings()}
+      backLabel={t('storeSettings.appearanceEditor.back')}
+    >
+      {children}
+    </EditorShell>
   );
 };
 
-const EditorLoadError: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => {
+const EditorLoading: React.FC = () => (
+  <EditorChrome>
+    <EditorSkeleton />
+  </EditorChrome>
+);
+
+const EditorLoadFailure: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => {
   const { t } = useTranslation();
   return (
-    <AppearanceEditorChrome>
-      <div className="mx-auto w-full max-w-xl self-center p-6">
-        <ErrorState
-          title={t('storeSettings.loadError')}
-          message={t('storeSettings.loadErrorMessage')}
-          error={error}
-          onRetry={onRetry}
-        />
-      </div>
-    </AppearanceEditorChrome>
+    <EditorChrome>
+      <EditorLoadError
+        title={t('storeSettings.loadError')}
+        message={t('storeSettings.loadErrorMessage')}
+        error={error}
+        onRetry={onRetry}
+      />
+    </EditorChrome>
   );
 };
 
@@ -385,7 +366,7 @@ export const AppearanceEditorPage: React.FC = () => {
   const { data: settings, isLoading, error, refetch } = useStoreSettings();
 
   if (isLoading) return <EditorLoading />;
-  if (error || !settings) return <EditorLoadError error={error} onRetry={() => void refetch()} />;
+  if (error || !settings) return <EditorLoadFailure error={error} onRetry={() => void refetch()} />;
 
   return <AppearanceEditorContent settings={settings} onReload={() => void refetch()} />;
 };

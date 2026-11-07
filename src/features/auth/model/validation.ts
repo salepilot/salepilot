@@ -56,3 +56,14 @@ export const createChangePasswordSchema = (t: Translate) =>
       path: CONFIRM_FIELD,
     });
 export type ChangePasswordValues = z.infer<ReturnType<typeof createChangePasswordSchema>>;
+
+/** Nombre visible de una passkey; se recorta antes de guardar. */
+export const createPasskeyNameSchema = (t: Translate) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t('auth.validation.passkeyNameRequired'))
+      .max(60, t('auth.validation.passkeyNameTooLong')),
+  });
+export type PasskeyNameValues = z.infer<ReturnType<typeof createPasskeyNameSchema>>;

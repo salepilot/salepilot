@@ -1,24 +1,19 @@
 // @vitest-environment jsdom
 
-import React, { useState } from 'react';
+import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 expect.extend(matchers);
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { TestDataRouter } from './TestDataRouter';
-import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
+import { db } from '@/mocks/db';
+import { renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';
 import { toFormValues } from '@/features/bot/model/formValues';
 import { decideIntent, fieldForIntent, resolveReply } from '@/features/bot/model/simulatorEngine';
-import { useSimulatorChat } from '@/features/bot/model/useSimulatorChat';
-import { BotSimulator } from '@/features/bot/components/BotSimulator';
-import type { BotFieldFocusRequest, BotFieldKey } from '@/features/bot/model/botFields.constants';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
-import type { BotConfigFormValues } from '@/features/bot/model/validation';
 import { ApiError } from '@/shared/api';
 import type { AiReplyPort } from '@/features/bot/model/simulationRequest';
-import { SimulatorHarness, chatSlots } from './botSimulatorHarness';
+import { SimulatorHarness } from './botSimulatorHarness';
 
 const config: BotConfigViewModel = {
   id: 'bot_cfg_01',
@@ -47,21 +42,17 @@ const config: BotConfigViewModel = {
   updatedAt: new Date(),
 };
 
-const Workspace: React.FC = () => {
-  const [draft, setDraft] = useState<BotConfigFormValues>(toFormValues(config));
-  return (
-    <TestDataRouter>
-      <QueryClientProvider client={new QueryClient()}>
-        <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} />
-        <SimulatorHarness config={draft} />
-      </QueryClientProvider>
-    </TestDataRouter>
-  );
+/** La pantalla de configuración: tarea de identidad a la izquierda y el chat de prueba con el borrador al lado. */
+const renderWorkspace = async () => {
+  db.reset();
+  seedBotConfig(config);
+  stubViewport(true);
+  return renderBotEditor({ entry: '/bots/config?task=identity' });
 };
 
 describe('Chat de prueba en vivo del bot', () => {
   it('shows the welcome message in the chat as soon as it is edited', async () => {
-    render(<Workspace />);
+    await renderWorkspace();
     expect(screen.getByText('¡Hola! Bienvenido a la tienda.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByDisplayValue('¡Hola! Bienvenido a la tienda.'), { target: { value: 'Bienvenido a Luna Moda' } });
@@ -70,7 +61,7 @@ describe('Chat de prueba en vivo del bot', () => {
   });
 
   it('answers out of hours with the configured message, or says it is not configured', async () => {
-    render(<Workspace />);
+    await renderWorkspace();
     fireEvent.click(screen.getByRole('button', { name: /simular fuera de horario/i }));
     fireEvent.click(screen.getByRole('button', { name: /^descuento$/i }));
     expect(await screen.findByText(/sin configurar: aún no escribiste el mensaje fuera de horario/i, {}, { timeout: 2500 })).toBeInTheDocument();
@@ -85,13 +76,13 @@ describe('Chat de prueba en vivo del bot', () => {
   });
 
   it('updates answers already shown when the configuration changes', async () => {
-    render(<Workspace />);
+    await renderWorkspace();
     fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
     expect(await screen.findByText(/aún no configuraste la política de envíos/i, {}, { timeout: 2500 })).toBeInTheDocument();
   });
 
-  it('hides the scenario row scrollbar while keeping mouse-wheel scrolling', () => {
-    render(<Workspace />);
+  it('hides the scenario row scrollbar while keeping mouse-wheel scrolling', async () => {
+    await renderWorkspace();
     const scenarios = screen.getByRole('group', { name: 'Probar un caso' });
 
     Object.defineProperties(scenarios, {
@@ -106,8 +97,8 @@ describe('Chat de prueba en vivo del bot', () => {
     expect(scenarios.scrollLeft).toBe(40);
   });
 
-  it('scrolls the scenario row when dragged with the mouse', () => {
-    render(<Workspace />);
+  it('scrolls the scenario row when dragged with the mouse', async () => {
+    await renderWorkspace();
     const scenarios = screen.getByRole('group', { name: 'Probar un caso' });
     Object.defineProperties(scenarios, {
       scrollWidth: { configurable: true, value: 500 },
@@ -123,52 +114,21 @@ describe('Chat de prueba en vivo del bot', () => {
   });
 });
 
-const JumpWorkspace: React.FC = () => {
-  const [draft, setDraft] = useState<BotConfigFormValues>(toFormValues(config));
-  const [focusRequest, setFocusRequest] = useState<BotFieldFocusRequest | null>(null);
-  const chat = useSimulatorChat(draft);
-  return (
-    <TestDataRouter>
-      <QueryClientProvider client={new QueryClient()}>
-        <BotConfigForm initialConfig={config} userRole="owner" onDraftChange={setDraft} focusRequest={focusRequest} />
-        <BotSimulator
-          config={draft}
-          chat={chat}
-          slots={chatSlots}
-          onEditField={(field: BotFieldKey) => setFocusRequest((previous) => ({ field, nonce: (previous?.nonce ?? 0) + 1 }))}
-        />
-      </QueryClientProvider>
-    </TestDataRouter>
-  );
-};
-
 describe('Saltar del chat al campo de configuración', () => {
   beforeEach(() => {
-    localStorage.clear();
     // jsdom no implementa scrollIntoView.
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it('switches to the right tab and focuses the field without reloading', async () => {
-    render(<JumpWorkspace />);
-    expect(screen.getByRole('tab', { name: /identidad/i })).toHaveAttribute('aria-selected', 'true');
+  it('abre la tarea correcta y enfoca el campo sin recargar la pantalla', async () => {
+    await renderWorkspace();
+    expect(screen.getByRole('region', { name: /identidad/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /editar: política de envíos/i }, { timeout: 2500 }));
 
-    await waitFor(() => expect(screen.getByRole('tab', { name: /reglas del negocio/i })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(screen.getByRole('region', { name: /reglas del negocio/i })).toBeInTheDocument());
     await waitFor(() => expect(document.activeElement?.closest('[data-bot-field]')?.getAttribute('data-bot-field')).toBe('shippingPolicy'));
-  });
-
-  it('jumps again to the same field after the person moved to another tab', async () => {
-    render(<JumpWorkspace />);
-    fireEvent.click(screen.getByRole('button', { name: /editar: mensaje de bienvenida/i }));
-    await waitFor(() => expect(document.activeElement?.closest('[data-bot-field]')?.getAttribute('data-bot-field')).toBe('welcomeMessage'));
-
-    fireEvent.click(screen.getByRole('tab', { name: /límites/i }));
-    expect(screen.getByRole('tab', { name: /límites/i })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(screen.getByRole('button', { name: /editar: mensaje de bienvenida/i }));
-    await waitFor(() => expect(screen.getByRole('tab', { name: /identidad/i })).toHaveAttribute('aria-selected', 'true'));
   });
 });
 

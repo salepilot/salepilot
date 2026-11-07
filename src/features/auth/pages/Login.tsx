@@ -22,7 +22,7 @@ type LoginState = { step: 'email'; email: string } | { step: 'password'; email: 
 
 export const Login = () => {
   const { t } = useTranslation();
-  const { login, startSession } = useAuth();
+  const { login, startSession, sessionEndedByInactivity } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [state, setState] = useState<LoginState>({ step: 'email', email: '' });
@@ -30,7 +30,7 @@ export const Login = () => {
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const [codeUnavailable, setCodeUnavailable] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGoogleBusy, setIsGoogleBusy] = useState(false);
+  const [isAccessBusy, setIsAccessBusy] = useState(false);
   const h1Ref = useRef<HTMLHeadingElement>(null);
 
   const requestCode = useRequestLoginCodeMutation();
@@ -117,6 +117,12 @@ export const Login = () => {
           {stepText.subtitle && <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
         </div>
 
+        {sessionEndedByInactivity && !error && (
+          <div role="status" className="p-3 bg-[var(--color-surface-subtle)] text-[var(--color-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-border)]">
+            {t('session.endedByInactivity')}
+          </div>
+        )}
+
         {error && (
           <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
             {error}
@@ -126,8 +132,8 @@ export const Login = () => {
         {state.step === 'email' && (
           <AccessEmailStep
             initialEmail={state.email}
-            isBusy={isGoogleBusy}
-            onGoogleBusyChange={setIsGoogleBusy}
+            isBusy={isAccessBusy}
+            onAlternativeBusyChange={setIsAccessBusy}
             onSubmit={handleEmail}
           />
         )}

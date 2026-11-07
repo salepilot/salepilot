@@ -89,7 +89,12 @@ class MockDatabase {
   exportJobs: components['schemas']['ExportJob'][] = [];
   importJobs: components['schemas']['ImportJob'][] = [];
   callbackRequests: components['schemas']['CallbackRequest'][] = [];
-  botConfig = { ...botConfigFixture };
+  botConfig: components['schemas']['BotConfig'] = { ...botConfigFixture };
+  /** Borrador del bot: null = igual a lo publicado. `botConfig` es lo publicado (lo que lee el bot en vivo). */
+  botDraft: components['schemas']['BotConfig'] | null = null;
+  botDraftVersion = 1;
+  /** Versiones publicadas del bot (snapshots inmutables, más reciente primero). */
+  botConfigVersions: { id: string; publishedAt: string; publishedByName: string; config: components['schemas']['BotConfig'] }[] = [];
   botStatus: components['schemas']['BotStatus'] = { status: 'active', updatedAt: new Date().toISOString() };
   onboardingProgress = {
     steps: [...onboardingProgressFixture.steps],
@@ -137,6 +142,9 @@ class MockDatabase {
     this.importJobs = [];
     this.callbackRequests = [];
     this.botConfig = { ...botConfigFixture };
+    this.botDraft = null;
+    this.botDraftVersion = 1;
+    this.botConfigVersions = [];
     this.botStatus = { status: 'active', updatedAt: new Date().toISOString() };
     this.onboardingProgress = {
       steps: [...onboardingProgressFixture.steps],

@@ -32,9 +32,14 @@ const FLAGS: readonly { name: string; value: string; description: string }[] = [
     description: 'Sin valor se enciende en desarrollo y se apaga fuera de él.',
   },
   {
+    name: 'VITE_AUTH_PASSKEY_ENABLED',
+    value: env.VITE_AUTH_PASSKEY_ENABLED ? 'true' : 'false',
+    description: 'Inicio de sesión y administración de passkeys. Sin valor se enciende en desarrollo.',
+  },
+  {
     name: 'VITE_AUTH_UPCOMING_METHODS_VISIBLE',
     value: env.VITE_AUTH_UPCOMING_METHODS_VISIBLE ? 'true' : 'false',
-    description: 'Muestra passkeys y 2FA como «Próximamente» (fase 2).',
+    description: 'Muestra como «Próximamente» lo que aún no está disponible (passkeys apagadas y 2FA).',
   },
   {
     name: 'VITE_TRIAL_DAYS',

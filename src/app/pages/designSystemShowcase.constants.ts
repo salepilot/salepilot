@@ -139,6 +139,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'BrandIcons', layer: 'Átomo', usedIn: 'Iconos de canales (Instagram y Facebook)', status: 'En uso' },
   { name: 'BackButton', layer: 'Molécula', usedIn: 'Compuesto dentro de DetailHeader y pantallas sin permiso', status: 'En uso' },
   { name: 'DetailHeader', layer: 'Molécula', usedIn: 'Fichas, altas y ediciones del panel (pedido, contacto, reserva, producto, equipo, canal y bot)', status: 'En uso' },
+  { name: 'EditorShell / EditorWorkspace / EditorSkeleton / EditorLoadError / EditorTaskPanel', layer: 'Plantilla', usedIn: 'Patrón P11: editores de apariencia de la tienda y del bot (agenda en la siguiente fase)', status: 'En uso' },
+  { name: 'DraftVersionsSheet', layer: 'Organismo', usedIn: 'Patrón P11: historial de versiones publicadas de la apariencia y del bot', status: 'En uso' },
   { name: 'PageHeader', layer: 'Molécula', usedIn: 'Compuesto dentro de PageShell y resumen del bot (se adopta por área en la re-auditoría)', status: 'En uso' },
   { name: 'ListToolbar', layer: 'Molécula', usedIn: 'Pedidos, contactos, catálogo, conversaciones y canales del bot', status: 'En uso' },
   { name: 'MaskedValue', layer: 'Molécula', usedIn: 'Contactos (teléfono y correo)', status: 'En uso' },

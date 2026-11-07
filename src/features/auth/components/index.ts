@@ -14,5 +14,7 @@ export * from './PasswordMethodCard';
 export * from './GoogleMethodCard';
 export * from './UpcomingMethodsCard';
 export * from './MethodIcon';
-export * from './DevPreviewMethods';
+export * from './PasskeyLoginButton';
+export * from './PasskeysCard';
 export * from './EmailChip';
+export * from './InactivityDialog';

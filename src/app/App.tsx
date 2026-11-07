@@ -46,9 +46,7 @@ const Conversations = lazy(() => import('@/features/conversations').then((m) => 
 const ConversationDetail = lazy(() => import('@/features/conversations').then((m) => ({ default: m.ConversationDetail })));
 const NewLeadPage = lazy(() => import('@/features/conversations').then((m) => ({ default: m.NewLeadPage })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
-const BotConfigDetail = lazy(() => import('./pages').then((m) => ({ default: m.BotConfigRoute })));
-const BotTestPage = lazy(() => import('./pages').then((m) => ({ default: m.BotTestRoute })));
-const BotWorkspaceLayout = lazy(() => import('./pages').then((m) => ({ default: m.BotWorkspaceLayout })));
+const BotEditorPage = lazy(() => import('./pages').then((m) => ({ default: m.BotEditorRoute })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
 const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductDetail })));
 const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
@@ -185,6 +183,20 @@ export const panelRoutes = createRoutesFromElements(
       }
     />
 
+    {/* La configuración del bot es el editor P11 y también va a pantalla completa, fuera del marco del panel. */}
+    <Route
+      path={PANEL_PATHS.botConfig}
+      element={
+        <RequireAuth>
+          <SubscriptionGate>
+            <ProtectedPage allowedRoles={BOT_READ_ROLES}>
+              <BotEditorPage />
+            </ProtectedPage>
+          </SubscriptionGate>
+        </RequireAuth>
+      }
+    />
+
     {/* Documento real de la tienda dentro del iframe del editor: comparte el mismo origen y la misma sesión. */}
     <Route
       path={PANEL_PATHS.storeAppearancePreview}
@@ -231,25 +243,6 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CreateContactPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contact} element={<ProtectedPage allowedRoles={ALL_ROLES}><ContactDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={BOT_READ_ROLES}><Bots /></ProtectedPage>} />
-      {/* Layout sin ruta: conserva borrador y conversación al pasar de la ficha a la prueba. */}
-      <Route
-        element={
-          <ProtectedPage allowedRoles={BOT_READ_ROLES}>
-            <BotWorkspaceLayout />
-          </ProtectedPage>
-        }
-      >
-        <Route path={PANEL_PATHS.botConfig} element={<BotConfigDetail />} />
-        {/* Probar consume `bot-config/simulate`, que el servidor limita a owner/admin. */}
-        <Route
-          path={PANEL_PATHS.botTest}
-          element={
-            <ProtectedPage allowedRoles={ADMIN_ROLES}>
-              <BotTestPage />
-            </ProtectedPage>
-          }
-        />
-      </Route>
       <Route path={PANEL_PATHS.channels} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
       <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><ChannelsConnectPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage allowedRoles={STORE_VIEW_ROLES}><StoreSettingsPage /></ProtectedPage>} />

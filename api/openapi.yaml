@@ -64,6 +64,360 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  # ---------------------------------------------------------------------------
+  # PASSKEYS (FASE 2) — PROPUESTA 0.3, requiere WEBAUTHN_RP_ID/RP_NAME/ORIGINS
+  # ---------------------------------------------------------------------------
+  /auth/passkey/options:
+    post:
+      summary: Obtener opciones para iniciar sesión con passkey
+      operationId: authPasskeyOptions
+      x-roles: [public]
+      x-consumer: "Front: botón «Iniciar sesión con passkey»; API: genera un desafío WebAuthn de corta vida y lo asocia a una cookie opaca."
+      security: []
+      description: >
+        Flujo sin correo (credenciales detectables). El desafío se guarda en el servidor con
+        caducidad corta y se elimina al usarlo. `allowCredentials` se omite para que el
+        autenticador ofrezca las passkeys guardadas para este RP ID.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Opcional; limita la ceremonia a las passkeys de esa cuenta.
+                  example: invitado@ejemplo.co
+      responses:
+        '200':
+          description: Opciones para `navigator.credentials.get`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, publicKey]
+                properties:
+                  challengeId:
+                    type: string
+                    description: Identificador opaco de esta ceremonia; se devuelve al verificar.
+                    example: pkc_1001
+                  publicKey:
+                    type: object
+                    required: [challenge, rpId, timeout, userVerification]
+                    properties:
+                      challenge:
+                        type: string
+                        description: Desafío en base64url (sin relleno).
+                        example: bW9jay1jaGFsbGVuZ2U
+                      rpId:
+                        type: string
+                        example: salepilot.co
+                      timeout:
+                        type: integer
+                        example: 60000
+                      userVerification:
+                        type: string
+                        enum: [required, preferred, discouraged]
+                        example: preferred
+                      allowCredentials:
+                        type: array
+                        items:
+                          type: object
+                          required: [type, id]
+                          properties:
+                            type:
+                              type: string
+                              enum: [public-key]
+                            id:
+                              type: string
+                              description: ID de credencial en base64url.
+                            transports:
+                              type: array
+                              items:
+                                type: string
+                                enum: [usb, nfc, ble, internal, hybrid]
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /auth/passkey/verify:
+    post:
+      summary: Verificar una passkey e iniciar sesión
+      operationId: authPasskeyVerify
+      x-roles: [public]
+      x-consumer: "Front: botón «Iniciar sesión con passkey»; API: valida origen, RP ID, desafío y firma, actualiza el contador y crea la sesión."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, credential]
+              properties:
+                challengeId:
+                  type: string
+                  example: pkc_1001
+                credential:
+                  $ref: '#/components/schemas/PasskeyCredential'
+      responses:
+        '200':
+          description: Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly).
+          headers:
+            Set-Cookie:
+              description: Cookie __Secure-refresh (HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth, sin Domain).
+              schema:
+                type: string
+                example: __Secure-refresh=<opaque>; Max-Age=604800; Path=/api/v1/auth; Secure; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '401':
+          $ref: '#/components/responses/AuthPasskeyInvalidError'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /auth/passkeys:
+    get:
+      summary: Listar las passkeys de la cuenta
+      operationId: authListPasskeys
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: Métodos de acceso; API: lista las passkeys con nombre, tipo de autenticador y fechas."
+      responses:
+        '200':
+          description: Passkeys de la cuenta.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Passkey'
+        '401':
+          $ref: '#/components/responses/401Error'
+    post:
+      summary: Registrar una nueva passkey
+      operationId: authCreatePasskey
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: diálogo «Agregar passkey»; API: verifica la atestación, guarda la credencial y devuelve la passkey creada."
+      description: >
+        Solo con el correo verificado y una sesión reciente. La credencial debe ser detectable
+        (resident key) y se guarda el contador de firmas para detectar regresiones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, name, credential]
+              properties:
+                challengeId:
+                  type: string
+                  example: pkr_1001
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  example: Portátil del trabajo
+                credential:
+                  $ref: '#/components/schemas/PasskeyAttestationCredential'
+      responses:
+        '201':
+          description: Passkey registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Passkey'
+        '400':
+          $ref: '#/components/responses/AuthPasskeyInvalidError'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+
+  /auth/passkeys/options:
+    post:
+      summary: Obtener opciones para registrar una passkey
+      operationId: authPasskeyRegistrationOptions
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: diálogo «Agregar passkey»; API: exige sesión reciente y crea el desafío de registro."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                  example: Portátil del trabajo
+      responses:
+        '200':
+          description: Opciones para `navigator.credentials.create`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, publicKey]
+                properties:
+                  challengeId:
+                    type: string
+                    example: pkr_1001
+                  publicKey:
+                    type: object
+                    required: [challenge, rp, user, pubKeyCredParams, timeout, attestation, authenticatorSelection]
+                    properties:
+                      challenge:
+                        type: string
+                        description: Desafío en base64url (sin relleno).
+                        example: bW9jay1jaGFsbGVuZ2U
+                      rp:
+                        type: object
+                        required: [id, name]
+                        properties:
+                          id:
+                            type: string
+                            example: salepilot.co
+                          name:
+                            type: string
+                            example: SalePilot
+                      user:
+                        type: object
+                        required: [id, name, displayName]
+                        properties:
+                          id:
+                            type: string
+                            description: Identificador opaco de la cuenta en base64url.
+                            example: dXNyXzEwMDE
+                          name:
+                            type: string
+                            example: invitado@ejemplo.co
+                          displayName:
+                            type: string
+                            example: Invitado
+                      pubKeyCredParams:
+                        type: array
+                        items:
+                          type: object
+                          required: [type, alg]
+                          properties:
+                            type:
+                              type: string
+                              enum: [public-key]
+                            alg:
+                              type: integer
+                              example: -7
+                      timeout:
+                        type: integer
+                        example: 60000
+                      attestation:
+                        type: string
+                        enum: [none, indirect, direct, enterprise]
+                        example: none
+                      authenticatorSelection:
+                        type: object
+                        required: [residentKey, userVerification]
+                        properties:
+                          residentKey:
+                            type: string
+                            enum: [required, preferred, discouraged]
+                            example: required
+                          userVerification:
+                            type: string
+                            enum: [required, preferred, discouraged]
+                            example: preferred
+                          authenticatorAttachment:
+                            type: string
+                            enum: [platform, cross-platform]
+                            example: platform
+                      excludeCredentials:
+                        type: array
+                        items:
+                          type: object
+                          required: [type, id]
+                          properties:
+                            type:
+                              type: string
+                              enum: [public-key]
+                            id:
+                              type: string
+                              description: ID de credencial existente en base64url.
+                            transports:
+                              type: array
+                              items:
+                                type: string
+                                enum: [usb, nfc, ble, internal, hybrid]
+        '401':
+          $ref: '#/components/responses/401Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+
+  /auth/passkeys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: pky_1001
+    patch:
+      summary: Renombrar una passkey
+      operationId: authRenamePasskey
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: botón «Renombrar»; API: cambia solo el nombre visible."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  example: Portátil del trabajo
+      responses:
+        '200':
+          description: Passkey renombrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Passkey'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar una passkey
+      operationId: authDeletePasskey
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: botón «Eliminar»; API: revoca la credencial y respeta «nunca el último método»."
+      responses:
+        '204':
+          description: Passkey eliminada.
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/AuthLastMethodError'
+
   /auth/otp/request:
     post:
       summary: Solicitar un código de acceso por correo
@@ -1385,6 +1739,118 @@ paths:
                 $ref: '#/components/schemas/BotConfig'
         '403':
           $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  # ---------------------------------------------------------------------------
+  # BORRADOR, PUBLICACIÓN E HISTORIAL DEL BOT - PROPUESTA 0.3.2 (patrón P11, aprobada 2026-11-06)
+  # `GET/PUT /bot-config` siguen siendo la configuración publicada: es lo único que lee el bot en vivo.
+  # ---------------------------------------------------------------------------
+  /bot-config/draft:
+    get:
+      summary: Obtener el borrador y lo publicado de la configuración del bot
+      operationId: getBotConfigDraft
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Estado del borrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfigDraftState'
+    patch:
+      summary: Guardar el borrador (no cambia lo publicado)
+      description: |
+        Guarda solo el borrador. El bot en vivo sigue usando la configuración publicada hasta `POST /bot-config/publish`.
+        Control de concurrencia con `version` (409 `version_conflict`). 422 con `details.fields` con las rutas que fallan.
+      operationId: updateBotConfigDraft
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotConfigDraftUpdate'
+      responses:
+        '200':
+          description: Borrador guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfigDraftState'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bot-config/publish:
+    post:
+      summary: Publicar el borrador (el bot en vivo pasa a usarlo)
+      description: |
+        Valida el borrador, lo promueve a configuración publicada y crea una versión inmutable. Se conservan las
+        últimas 10 (propuesta ajustable). 422 con `details.fields` si el borrador no es válido.
+      operationId: publishBotConfig
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Configuración publicada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfigDraftState'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /bot-config/versions:
+    get:
+      summary: Listar las versiones publicadas del bot (más reciente primero)
+      operationId: listBotConfigVersions
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Versiones publicadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfigVersionList'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /bot-config/versions/{versionId}/restore:
+    post:
+      summary: Restaurar una versión publicada como borrador (no publica)
+      description: |
+        Reemplaza el borrador por el contenido de la versión indicada. No toca lo publicado: el bot en vivo no cambia
+        hasta publicar de nuevo. 404 si la versión ya no existe; 409 `version_conflict` si el borrador cambió.
+      operationId: restoreBotConfigVersion
+      x-roles: [owner, admin]
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotConfigRestore'
+      responses:
+        '200':
+          description: Borrador restaurado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotConfigDraftState'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
         '409':
           $ref: '#/components/responses/409Error'
 
@@ -6548,6 +7014,108 @@ components:
           type: string
           example: Si el correo puede recibir un código, lo enviaremos.
 
+    PasskeyCredential:
+      type: object
+      description: Aserción WebAuthn serializada; los buffers binarios viajan en base64url y la firma se verifica en el servidor.
+      required: [id, rawId, type, response]
+      properties:
+        id:
+          type: string
+          description: ID de credencial en base64url.
+          example: bW9jay1wYXNza2V5LWNyZWRlbnRpYWw
+        rawId:
+          type: string
+          example: bW9jay1wYXNza2V5LWNyZWRlbnRpYWw
+        type:
+          type: string
+          enum: [public-key]
+          example: public-key
+        response:
+          type: object
+          required: [clientDataJSON, authenticatorData, signature]
+          properties:
+            clientDataJSON:
+              type: string
+              description: JSON del cliente en base64url.
+            authenticatorData:
+              type: string
+              description: Datos del autenticador en base64url.
+            signature:
+              type: string
+              description: Firma de la aserción en base64url.
+            userHandle:
+              type: [string, "null"]
+              description: Identificador opaco de la cuenta, si el autenticador lo devuelve.
+        clientExtensionResults:
+          type: object
+          additionalProperties: true
+        authenticatorAttachment:
+          type: string
+          enum: [platform, cross-platform]
+
+    PasskeyAttestationCredential:
+      type: object
+      description: Atestación WebAuthn serializada; los buffers binarios viajan en base64url.
+      required: [id, rawId, type, response]
+      properties:
+        id:
+          type: string
+          description: ID de credencial en base64url.
+          example: bW9jay1uZXctcGFzc2tleQ
+        rawId:
+          type: string
+          example: bW9jay1uZXctcGFzc2tleQ
+        type:
+          type: string
+          enum: [public-key]
+          example: public-key
+        response:
+          type: object
+          required: [clientDataJSON, attestationObject]
+          properties:
+            clientDataJSON:
+              type: string
+              description: JSON del cliente en base64url.
+            attestationObject:
+              type: string
+              description: Objeto de atestación en base64url.
+            transports:
+              type: array
+              description: Transportes que reporta el autenticador.
+              items:
+                type: string
+                enum: [usb, nfc, ble, internal, hybrid, smart-card]
+        clientExtensionResults:
+          type: object
+          additionalProperties: true
+        authenticatorAttachment:
+          type: string
+          enum: [platform, cross-platform]
+
+    Passkey:
+      type: object
+      required: [id, name, authenticatorAttachment, createdAt, lastUsedAt]
+      properties:
+        id:
+          type: string
+          example: pky_1001
+        name:
+          type: string
+          maxLength: 60
+          example: Portátil del trabajo
+        authenticatorAttachment:
+          type: [string, "null"]
+          enum: [platform, cross-platform, null]
+          description: platform = este dispositivo; cross-platform = llave de seguridad.
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-11-06T15:04:05.000Z'
+        lastUsedAt:
+          type: [string, "null"]
+          format: date-time
+          example: null
+
     AuthSession:
       type: object
       required: [accessToken, expiresIn, user]
@@ -8109,6 +8677,61 @@ components:
           description: Versión de las políticas aceptada en el checkout.
           example: 1
 
+    BotConfigDraftState:
+      type: object
+      required: [version, draft, published, hasUnpublished]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: Revisión del borrador; se envía al guardar y al restaurar.
+        draft:
+          $ref: '#/components/schemas/BotConfig'
+        published:
+          $ref: '#/components/schemas/BotConfig'
+        hasUnpublished:
+          type: boolean
+          description: El borrador difiere de lo publicado.
+    BotConfigDraftUpdate:
+      type: object
+      required: [version, config]
+      properties:
+        version:
+          type: integer
+          example: 3
+        config:
+          $ref: '#/components/schemas/BotConfig'
+    BotConfigVersion:
+      type: object
+      required: [id, publishedAt, publishedByName, isCurrent]
+      properties:
+        id:
+          type: string
+          example: bcv_0004
+        publishedAt:
+          type: string
+          format: date-time
+        publishedByName:
+          type: string
+          example: Marvin
+        isCurrent:
+          type: boolean
+          description: Es la versión que hoy usa el bot en vivo.
+    BotConfigVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotConfigVersion'
+    BotConfigRestore:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: integer
+          example: 3
     BotConfig:
       type: object
       description: Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar.
@@ -9751,6 +10374,16 @@ components:
           example:
             code: AUTH_PROVIDER_ERROR
             message: No fue posible completar el acceso con el proveedor. Inténtalo otra vez.
+
+    AuthPasskeyInvalidError:
+      description: La passkey no pudo verificarse (desafío vencido o reutilizado, origen o RP ID incorrecto, o firma inválida).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: AUTH_PASSKEY_INVALID
+            message: No pudimos verificar la passkey. Inténtalo de nuevo.
             requestId: req_auth_provider_error
 
     AuthLastMethodError:

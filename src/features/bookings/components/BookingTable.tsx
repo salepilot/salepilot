@@ -21,6 +21,9 @@ const NUMBER_LINK_CLASSES =
 
 /** Claves de orden (identificadores, no texto visible). */
 const SORT_KEYS = { number: 'bookingNumber', customer: 'contactName', service: 'serviceName', when: 'startsAt', status: 'status' } as const;
+/** Columnas compactas (no crecen) y flexibles (se recortan con elipsis y conservan el texto completo en `title`). */
+const COMPACT_COL = 'whitespace-nowrap';
+const FLEX_CELL = 'min-w-36 max-w-56 xl:max-w-72';
 const SERVER_SORTS = { ascending: 'startsAt_asc', descending: 'startsAt_desc' } as const;
 
 export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort, onServerSortChange, onSelect }) => {
@@ -49,7 +52,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
     <Table density="compact">
       <TableHeader>
         <TableRow>
-          <SortableTableHead sort={ariaSort(SORT_KEYS.number)} onToggle={() => toggleSort(SORT_KEYS.number)}>
+          <SortableTableHead className={COMPACT_COL} sort={ariaSort(SORT_KEYS.number)} onToggle={() => toggleSort(SORT_KEYS.number)}>
             {t('bookings.columns.number')}
           </SortableTableHead>
           <SortableTableHead sort={ariaSort(SORT_KEYS.customer)} onToggle={() => toggleSort(SORT_KEYS.customer)}>
@@ -58,13 +61,13 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
           <SortableTableHead sort={ariaSort(SORT_KEYS.service)} onToggle={() => toggleSort(SORT_KEYS.service)}>
             {t('bookings.columns.service')}
           </SortableTableHead>
-          <SortableTableHead sort={ariaSort(SORT_KEYS.when)} onToggle={toggleWhenSort}>
+          <SortableTableHead className={COMPACT_COL} sort={ariaSort(SORT_KEYS.when)} onToggle={toggleWhenSort}>
             {t('bookings.columns.when')}
           </SortableTableHead>
-          <SortableTableHead sort={ariaSort(SORT_KEYS.status)} onToggle={() => toggleSort(SORT_KEYS.status)}>
+          <SortableTableHead className={COMPACT_COL} sort={ariaSort(SORT_KEYS.status)} onToggle={() => toggleSort(SORT_KEYS.status)}>
             {t('bookings.columns.status')}
           </SortableTableHead>
-          <TableHead className="text-right">{t('bookings.columns.total')}</TableHead>
+          <TableHead className={`${COMPACT_COL} text-right`}>{t('bookings.columns.total')}</TableHead>
           <TableHead className="text-right">
             <span className="sr-only">{t('common.actions')}</span>
           </TableHead>
@@ -78,22 +81,26 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
                 {booking.bookingNumber}
               </Link>
             </TableCell>
-            <TableCell className="font-medium text-[var(--color-text)]">{booking.contactName}</TableCell>
-            <TableCell>
-              <span className="block">{booking.serviceName}</span>
+            <TableCell className={`${FLEX_CELL} font-medium text-[var(--color-text)]`}>
+              <span className="block truncate" title={booking.contactName}>{booking.contactName}</span>
+            </TableCell>
+            <TableCell className={FLEX_CELL}>
+              <span className="block truncate" title={booking.serviceName}>{booking.serviceName}</span>
               {booking.professionalName && (
-                <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                <span className="flex min-w-0 items-center gap-1 text-xs text-[var(--color-text-muted)]">
                   <Icon name="UserRound" size={12} className="shrink-0" />
-                  {booking.professionalName}
+                  <span className="truncate" title={booking.professionalName}>{booking.professionalName}</span>
                 </span>
               )}
+            </TableCell>
+            <TableCell className={COMPACT_COL}>
+              <span className="block capitalize">{formatWhen(booking.startsAt)}</span>
               <span className="block text-xs text-[var(--color-text-muted)]">{t(booking.participants === 1 ? 'bookings.people_one' : 'bookings.people_other', { count: booking.participants })}</span>
             </TableCell>
-            <TableCell className="capitalize">{formatWhen(booking.startsAt)}</TableCell>
-            <TableCell>
+            <TableCell className={COMPACT_COL}>
               <BookingStatusBadge status={booking.status} />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className={`${COMPACT_COL} text-right`}>
               <MoneyText amount={booking.totalCop} size="sm" className="font-bold" />
               {booking.paymentStatus !== 'not_required' && (
                 <span className="block text-xs text-[var(--color-text-muted)]">{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>

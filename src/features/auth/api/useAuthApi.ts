@@ -4,6 +4,7 @@ import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
 import { parseAccessMethods } from '../model/accessMethods';
 import { ACCESS_METHODS_PATH } from '../model/auth.constants';
+import { authenticateWithPasskey, isPasskeyAuthEnabled, registerPasskey } from '../model/passkey';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 const EMPTY_AUTH_ERROR = 'Respuesta vacía del servidor (autenticación)';
@@ -42,6 +43,63 @@ export const useLoginMutation = () => {
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me(), user);
     },
+  });
+};
+
+/** Acceso sin contraseña: opciones, ceremonia WebAuthn (o simulación con mocks) y verificación. */
+export const usePasskeyLoginMutation = () => {
+  return useMutation({
+    mutationFn: () => authenticateWithPasskey(),
+  });
+};
+
+/** Passkeys registradas en la cuenta (Seguridad → Métodos de acceso). */
+export const usePasskeys = () => {
+  return useQuery({
+    queryKey: authKeys.passkeys(),
+    queryFn: async () => {
+      const response = await apiClient.GET('/auth/passkeys');
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data.items;
+    },
+    enabled: isPasskeyAuthEnabled(),
+    staleTime: 0,
+    retry: false,
+  });
+};
+
+/** Registra una passkey nueva con la ceremonia WebAuthn o la simulación de los mocks. */
+export const useCreatePasskeyMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => registerPasskey(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
+  });
+};
+
+export const useRenamePasskeyMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) => {
+      const response = await apiClient.PATCH('/auth/passkeys/{id}', {
+        params: { path: { id } },
+        body: { name },
+      });
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
+  });
+};
+
+export const useDeletePasskeyMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.DELETE('/auth/passkeys/{id}', { params: { path: { id } } });
+      return true;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
   });
 };
 

@@ -21,6 +21,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtener opciones para iniciar sesión con passkey
+         * @description Flujo sin correo (credenciales detectables). El desafío se guarda en el servidor con caducidad corta y se elimina al usarlo. `allowCredentials` se omite para que el autenticador ofrezca las passkeys guardadas para este RP ID.
+         */
+        post: operations["authPasskeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verificar una passkey e iniciar sesión */
+        post: operations["authPasskeyVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar las passkeys de la cuenta */
+        get: operations["authListPasskeys"];
+        put?: never;
+        /**
+         * Registrar una nueva passkey
+         * @description Solo con el correo verificado y una sesión reciente. La credencial debe ser detectable (resident key) y se guarda el contador de firmas para detectar regresiones.
+         */
+        post: operations["authCreatePasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Obtener opciones para registrar una passkey */
+        post: operations["authPasskeyRegistrationOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar una passkey */
+        delete: operations["authDeletePasskey"];
+        options?: never;
+        head?: never;
+        /** Renombrar una passkey */
+        patch: operations["authRenamePasskey"];
+        trace?: never;
+    };
     "/auth/otp/request": {
         parameters: {
             query?: never;
@@ -559,6 +654,87 @@ export interface paths {
          */
         put: operations["updateBotConfig"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot-config/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener el borrador y lo publicado de la configuración del bot */
+        get: operations["getBotConfigDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Guardar el borrador (no cambia lo publicado)
+         * @description Guarda solo el borrador. El bot en vivo sigue usando la configuración publicada hasta `POST /bot-config/publish`.
+         *     Control de concurrencia con `version` (409 `version_conflict`). 422 con `details.fields` con las rutas que fallan.
+         */
+        patch: operations["updateBotConfigDraft"];
+        trace?: never;
+    };
+    "/bot-config/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar el borrador (el bot en vivo pasa a usarlo)
+         * @description Valida el borrador, lo promueve a configuración publicada y crea una versión inmutable. Se conservan las
+         *     últimas 10 (propuesta ajustable). 422 con `details.fields` si el borrador no es válido.
+         */
+        post: operations["publishBotConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot-config/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar las versiones publicadas del bot (más reciente primero) */
+        get: operations["listBotConfigVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot-config/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaurar una versión publicada como borrador (no publica)
+         * @description Reemplaza el borrador por el contenido de la versión indicada. No toca lo publicado: el bot en vivo no cambia
+         *     hasta publicar de nuevo. 404 si la versión ya no existe; 409 `version_conflict` si el borrador cambió.
+         */
+        post: operations["restoreBotConfigVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3221,6 +3397,85 @@ export interface components {
             /** @example Si el correo puede recibir un código, lo enviaremos. */
             message: string;
         };
+        /** @description Aserción WebAuthn serializada; los buffers binarios viajan en base64url y la firma se verifica en el servidor. */
+        PasskeyCredential: {
+            /**
+             * @description ID de credencial en base64url.
+             * @example bW9jay1wYXNza2V5LWNyZWRlbnRpYWw
+             */
+            id: string;
+            /** @example bW9jay1wYXNza2V5LWNyZWRlbnRpYWw */
+            rawId: string;
+            /**
+             * @example public-key
+             * @enum {string}
+             */
+            type: "public-key";
+            response: {
+                /** @description JSON del cliente en base64url. */
+                clientDataJSON: string;
+                /** @description Datos del autenticador en base64url. */
+                authenticatorData: string;
+                /** @description Firma de la aserción en base64url. */
+                signature: string;
+                /** @description Identificador opaco de la cuenta, si el autenticador lo devuelve. */
+                userHandle?: string | null;
+            };
+            clientExtensionResults?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            authenticatorAttachment?: "platform" | "cross-platform";
+        };
+        /** @description Atestación WebAuthn serializada; los buffers binarios viajan en base64url. */
+        PasskeyAttestationCredential: {
+            /**
+             * @description ID de credencial en base64url.
+             * @example bW9jay1uZXctcGFzc2tleQ
+             */
+            id: string;
+            /** @example bW9jay1uZXctcGFzc2tleQ */
+            rawId: string;
+            /**
+             * @example public-key
+             * @enum {string}
+             */
+            type: "public-key";
+            response: {
+                /** @description JSON del cliente en base64url. */
+                clientDataJSON: string;
+                /** @description Objeto de atestación en base64url. */
+                attestationObject: string;
+                /** @description Transportes que reporta el autenticador. */
+                transports?: ("usb" | "nfc" | "ble" | "internal" | "hybrid" | "smart-card")[];
+            };
+            clientExtensionResults?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            authenticatorAttachment?: "platform" | "cross-platform";
+        };
+        Passkey: {
+            /** @example pky_1001 */
+            id: string;
+            /** @example Portátil del trabajo */
+            name: string;
+            /**
+             * @description platform = este dispositivo; cross-platform = llave de seguridad.
+             * @enum {string|null}
+             */
+            authenticatorAttachment: "platform" | "cross-platform" | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-06T15:04:05.000Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example null
+             */
+            lastUsedAt: string | null;
+        };
         AuthSession: {
             /** @example <access-token> */
             accessToken: string;
@@ -4441,6 +4696,36 @@ export interface components {
              */
             policiesVersion?: number | null;
         };
+        BotConfigDraftState: {
+            /** @description Revisión del borrador; se envía al guardar y al restaurar. */
+            version: number;
+            draft: components["schemas"]["BotConfig"];
+            published: components["schemas"]["BotConfig"];
+            /** @description El borrador difiere de lo publicado. */
+            hasUnpublished: boolean;
+        };
+        BotConfigDraftUpdate: {
+            /** @example 3 */
+            version: number;
+            config: components["schemas"]["BotConfig"];
+        };
+        BotConfigVersion: {
+            /** @example bcv_0004 */
+            id: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @example Marvin */
+            publishedByName: string;
+            /** @description Es la versión que hoy usa el bot en vivo. */
+            isCurrent: boolean;
+        };
+        BotConfigVersionList: {
+            items: components["schemas"]["BotConfigVersion"][];
+        };
+        BotConfigRestore: {
+            /** @example 3 */
+            version: number;
+        };
         /** @description Configuración del bot que edita el panel. `version` y `etag` sostienen el control optimista al guardar. */
         BotConfig: {
             /** @example bot_cfg_01 */
@@ -5622,7 +5907,22 @@ export interface components {
                 /**
                  * @example {
                  *       "code": "AUTH_PROVIDER_ERROR",
-                 *       "message": "No fue posible completar el acceso con el proveedor. Inténtalo otra vez.",
+                 *       "message": "No fue posible completar el acceso con el proveedor. Inténtalo otra vez."
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description La passkey no pudo verificarse (desafío vencido o reutilizado, origen o RP ID incorrecto, o firma inválida). */
+        AuthPasskeyInvalidError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_PASSKEY_INVALID",
+                 *       "message": "No pudimos verificar la passkey. Inténtalo de nuevo.",
                  *       "requestId": "req_auth_provider_error"
                  *     }
                  */
@@ -5858,6 +6158,306 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            422: components["responses"]["422Error"];
+        };
+    };
+    authPasskeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @description Opcional; limita la ceremonia a las passkeys de esa cuenta.
+                     * @example invitado@ejemplo.co
+                     */
+                    email?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Opciones para `navigator.credentials.get`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Identificador opaco de esta ceremonia; se devuelve al verificar.
+                         * @example pkc_1001
+                         */
+                        challengeId: string;
+                        publicKey: {
+                            /**
+                             * @description Desafío en base64url (sin relleno).
+                             * @example bW9jay1jaGFsbGVuZ2U
+                             */
+                            challenge: string;
+                            /** @example salepilot.co */
+                            rpId: string;
+                            /** @example 60000 */
+                            timeout: number;
+                            /**
+                             * @example preferred
+                             * @enum {string}
+                             */
+                            userVerification: "required" | "preferred" | "discouraged";
+                            allowCredentials?: {
+                                /** @enum {string} */
+                                type: "public-key";
+                                /** @description ID de credencial en base64url. */
+                                id: string;
+                                transports?: ("usb" | "nfc" | "ble" | "internal" | "hybrid")[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
+    authPasskeyVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example pkc_1001 */
+                    challengeId: string;
+                    credential: components["schemas"]["PasskeyCredential"];
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly). */
+            200: {
+                headers: {
+                    /** @description Cookie __Secure-refresh (HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth, sin Domain). */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSession"];
+                };
+            };
+            401: components["responses"]["AuthPasskeyInvalidError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
+    authListPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys de la cuenta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Passkey"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    authCreatePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example pkr_1001 */
+                    challengeId: string;
+                    /** @example Portátil del trabajo */
+                    name: string;
+                    credential: components["schemas"]["PasskeyAttestationCredential"];
+                };
+            };
+        };
+        responses: {
+            /** @description Passkey registrada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkey"];
+                };
+            };
+            400: components["responses"]["AuthPasskeyInvalidError"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
+    authPasskeyRegistrationOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @example Portátil del trabajo */
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Opciones para `navigator.credentials.create`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example pkr_1001 */
+                        challengeId: string;
+                        publicKey: {
+                            /**
+                             * @description Desafío en base64url (sin relleno).
+                             * @example bW9jay1jaGFsbGVuZ2U
+                             */
+                            challenge: string;
+                            rp: {
+                                /** @example salepilot.co */
+                                id: string;
+                                /** @example SalePilot */
+                                name: string;
+                            };
+                            user: {
+                                /**
+                                 * @description Identificador opaco de la cuenta en base64url.
+                                 * @example dXNyXzEwMDE
+                                 */
+                                id: string;
+                                /** @example invitado@ejemplo.co */
+                                name: string;
+                                /** @example Invitado */
+                                displayName: string;
+                            };
+                            pubKeyCredParams: {
+                                /** @enum {string} */
+                                type: "public-key";
+                                /** @example -7 */
+                                alg: number;
+                            }[];
+                            /** @example 60000 */
+                            timeout: number;
+                            /**
+                             * @example none
+                             * @enum {string}
+                             */
+                            attestation: "none" | "indirect" | "direct" | "enterprise";
+                            authenticatorSelection: {
+                                /**
+                                 * @example required
+                                 * @enum {string}
+                                 */
+                                residentKey: "required" | "preferred" | "discouraged";
+                                /**
+                                 * @example preferred
+                                 * @enum {string}
+                                 */
+                                userVerification: "required" | "preferred" | "discouraged";
+                                /**
+                                 * @example platform
+                                 * @enum {string}
+                                 */
+                                authenticatorAttachment?: "platform" | "cross-platform";
+                            };
+                            excludeCredentials?: {
+                                /** @enum {string} */
+                                type: "public-key";
+                                /** @description ID de credencial existente en base64url. */
+                                id: string;
+                                transports?: ("usb" | "nfc" | "ble" | "internal" | "hybrid")[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
+    authDeletePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkey eliminada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["AuthLastMethodError"];
+        };
+    };
+    authRenamePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Portátil del trabajo */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Passkey renombrada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkey"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
         };
     };
@@ -7037,6 +7637,125 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    getBotConfigDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado del borrador */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotConfigDraftState"];
+                };
+            };
+        };
+    };
+    updateBotConfigDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotConfigDraftUpdate"];
+            };
+        };
+        responses: {
+            /** @description Borrador guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotConfigDraftState"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    publishBotConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuración publicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotConfigDraftState"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    listBotConfigVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versiones publicadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotConfigVersionList"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    restoreBotConfigVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotConfigRestore"];
+            };
+        };
+        responses: {
+            /** @description Borrador restaurado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotConfigDraftState"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
         };
     };

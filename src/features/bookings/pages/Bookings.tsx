@@ -72,7 +72,7 @@ export const Bookings: React.FC = () => {
       label: t('bookingsTabs.bookings'),
       icon: <Icon name="CalendarDays" size={16} />,
       content: (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <h2 className="sr-only">{t('bookingsTabs.bookings')}</h2>
           <SegmentedControl
             label={t('bookingsView.label')}

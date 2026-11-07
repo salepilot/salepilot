@@ -13,7 +13,7 @@ import type { BotConfigViewModel } from '../api/mappers';
 import { BOT_TABS } from '../api/bot.constants';
 import { BotMetricsSection } from '../components/BotMetricsSection';
 import { BotStatusCard } from '../components/BotStatusCard';
-import { BOT_CONFIG_PATH, BOT_TEST_PATH, CHANNELS_PATH, CHANNELS_VIEW_TOGGLE_MIN, botConfigTabPath } from './bots.constants';
+import { BOT_CONFIG_PATH, CHANNELS_PATH, CHANNELS_VIEW_TOGGLE_MIN, botConfigTabPath } from './bots.constants';
 
 const TONE_KEYS: Record<BotConfigViewModel['tone'], TranslationKey> = {
   formal: 'botOverview.toneFormal',
@@ -69,11 +69,6 @@ export const Bots: React.FC = () => {
       description={t('botOverview.subtitle')}
       actions={
         <>
-          {canEditBot && (
-            <Button variant="secondary" onClick={() => navigate(BOT_TEST_PATH)} className="w-full sm:w-auto">
-              <Icon name="Play" size={16} /> <span>{t('bot.testBot')}</span>
-            </Button>
-          )}
           <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
             <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
           </Button>

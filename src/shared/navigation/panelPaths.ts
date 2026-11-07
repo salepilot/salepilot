@@ -42,8 +42,8 @@ export const PANEL_ROUTE = {
   contactNew: 'contacts/new',
   contact: 'contacts/:id',
   bot: 'bots',
+  /** Configuración del bot: editor a pantalla completa con borrador y prueba en vivo (patrón P11), sin el marco del panel. */
   botConfig: 'bots/config',
-  botTest: 'bots/config/probar',
   channels: 'channels',
   channelsConnect: 'channels/connect',
   storeSettings: 'store-settings',
@@ -95,7 +95,6 @@ export const panelPath = {
   contact: (id: string): string => fillPath(PANEL_ROUTE.contact, { id }),
   bot: (): string => fillPath(PANEL_ROUTE.bot),
   botConfig: (): string => fillPath(PANEL_ROUTE.botConfig),
-  botTest: (): string => fillPath(PANEL_ROUTE.botTest),
   channels: (): string => fillPath(PANEL_ROUTE.channels),
   channelsConnect: (): string => fillPath(PANEL_ROUTE.channelsConnect),
   storeSettings: (): string => fillPath(PANEL_ROUTE.storeSettings),

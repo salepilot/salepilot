@@ -6,9 +6,6 @@ export const EMPTY_METRICS_ERROR = 'empty_bot_metrics';
 
 /** Rutas del workspace del bot (ficha de configuración y prueba). */
 export const BOT_CONFIG_PATH = panelPath.botConfig();
-export const BOT_TEST_PATH = panelPath.botTest();
-/** Error de programación: el workspace del bot se usó fuera de su proveedor. */
-export const BOT_WORKSPACE_CONTEXT_ERROR = 'bot_workspace_context';
 
 export const BOT_TONES = ['formal', 'cercano', 'neutro'] as const;
 
@@ -19,10 +16,7 @@ export const DEFAULT_TIMEZONE = 'America/Bogota';
 export const DEFAULT_MAX_UNANSWERED = 3;
 export const INITIAL_VERSION = 1;
 
-export const CONFLICT_ERROR_NAME = 'BotConfigConflictError';
 export const EMPTY_CONFIG_ERROR = 'empty_bot_config';
-export const HTTP_CONFLICT = 409;
-export const IF_MATCH_PREFIX = 'v';
 
 /** Roles que pueden modificar la configuración del bot (el servidor valida). */
 export const EDIT_ROLES = ['owner', 'admin'] as const;

@@ -1,7 +1,5 @@
 export * from './CharCounter';
 export * from './BotSimulator';
-export * from './BotTestControls';
-export * from './BotConfigForm';
 export * from './BotConfigSections/IdentitySection';
 export * from './BotConfigSections/BusinessRulesSection';
 export * from './BotConfigSections/HandoffSection';
@@ -9,3 +7,4 @@ export * from './BotConfigSections/QuickRepliesSection';
 export * from './BotConfigSections/GuardrailsSection';
 export * from './BotStatusCard';
 export * from './BotMetricsSection';
+export * from './BotTestControls';

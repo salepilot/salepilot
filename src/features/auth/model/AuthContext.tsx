@@ -6,17 +6,20 @@ import { isDevelopmentMode } from '@/shared/config/env';
 import { DEV_SESSION_CHANGED_EVENT } from '@/shared/config/devPanel';
 import { can, type PermissionAction } from '@/shared/permissions';
 import type { User } from '@/shared/entitlements';
-import { Dialog, Button } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { resetDismissedBanners } from '@/shared/hooks';
-import { ACTIVITY_EVENTS, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
+import { InactivityDialog } from '../components/InactivityDialog';
+import { ACTIVITY_MESSAGE, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, INACTIVITY_REASON, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
 import { parseMemberships, type Membership } from './membership';
+import { useInactivityGuard } from './useInactivityGuard';
 
 type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
   isLoadingSession: boolean;
   inactivityWarning: boolean;
+  /** true si la última sesión se cerró por inactividad (solo en memoria); el login lo explica. */
+  sessionEndedByInactivity?: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
   /** Adopta la sesión; con redirectTo, GuestOnly manda a esa ruta en cuanto hay sesión (sin carreras con el router). */
@@ -35,9 +38,6 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
-const WARNING_OFFSET_MS = 2 * 60 * 1000; // Warn 2 minutes before
-
 /** `restoreSession` = false en la tienda pública: no hay sesión del panel que restaurar ni pantalla de espera. */
 export const AuthProvider = ({
   children,
@@ -54,7 +54,7 @@ export const AuthProvider = ({
 }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(restoreSession);
-  const [inactivityWarning, setInactivityWarning] = useState(false);
+  const [sessionEndedByInactivity, setSessionEndedByInactivity] = useState(false);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const profileUserIdRef = useRef<string | null>(null);
   const [postAuthPath, setPostAuthPath] = useState<string | null>(null);
@@ -63,7 +63,6 @@ export const AuthProvider = ({
   const queryClient = useQueryClient();
   const { client: realtimeClient } = useRealtime();
 
-  const lastActivityRef = useRef<number>(0);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
 
   const performLogoutLocal = useCallback(async () => {
@@ -77,18 +76,29 @@ export const AuthProvider = ({
     realtimeClient.disconnect();
   }, [queryClient, realtimeClient]);
 
-  const logout = useCallback(async () => {
+  const closeSession = useCallback(async (reason?: typeof INACTIVITY_REASON) => {
     try {
       await apiClient.POST('/auth/logout');
     } catch {
       // Ignore network errors on logout
     } finally {
       await performLogoutLocal();
+      setSessionEndedByInactivity(reason === INACTIVITY_REASON);
       if (broadcastChannelRef.current) {
-        broadcastChannelRef.current.postMessage({ type: 'LOGOUT' });
+        broadcastChannelRef.current.postMessage({ type: LOGOUT_MESSAGE, reason });
       }
     }
   }, [performLogoutLocal]);
+
+  const logout = useCallback(() => closeSession(), [closeSession]);
+  const expireByInactivity = useCallback(() => void closeSession(INACTIVITY_REASON), [closeSession]);
+  const announceActivity = useCallback(() => broadcastChannelRef.current?.postMessage({ type: ACTIVITY_MESSAGE }), []);
+
+  const { secondsLeft, keepAlive, registerRemoteActivity } = useInactivityGuard({
+    enabled: !!user,
+    onExpire: expireByInactivity,
+    onActivity: announceActivity,
+  });
 
   // Session initialization / restore on startup via /auth/refresh & /auth/me
   useEffect(() => {
@@ -139,6 +149,9 @@ export const AuthProvider = ({
       channel.onmessage = (event) => {
         if (event.data && event.data.type === LOGOUT_MESSAGE) {
           void performLogoutLocal();
+          setSessionEndedByInactivity(event.data.reason === INACTIVITY_REASON);
+        } else if (event.data && event.data.type === ACTIVITY_MESSAGE) {
+          registerRemoteActivity();
         }
       };
 
@@ -146,36 +159,7 @@ export const AuthProvider = ({
         channel.close();
       };
     }
-  }, [performLogoutLocal]);
-
-  // Inactivity timeout handling
-  useEffect(() => {
-    if (!user) return;
-
-    const resetTimer = () => {
-      lastActivityRef.current = Date.now();
-      if (inactivityWarning) {
-        setInactivityWarning(false);
-      }
-    };
-
-    lastActivityRef.current = Date.now();
-    ACTIVITY_EVENTS.forEach((ev) => window.addEventListener(ev, resetTimer));
-
-    const interval = window.setInterval(() => {
-      const elapsed = Date.now() - lastActivityRef.current;
-      if (elapsed >= INACTIVITY_LIMIT_MS) {
-        void logout();
-      } else if (elapsed >= INACTIVITY_LIMIT_MS - WARNING_OFFSET_MS && !inactivityWarning) {
-        setInactivityWarning(true);
-      }
-    }, 10000);
-
-    return () => {
-      ACTIVITY_EVENTS.forEach((ev) => window.removeEventListener(ev, resetTimer));
-      window.clearInterval(interval);
-    };
-  }, [user, inactivityWarning, logout]);
+  }, [performLogoutLocal, registerRemoteActivity]);
 
   // Multi-tenant cache clearing on tenantId change
   const previousTenantIdRef = useRef<string | undefined>(user?.tenantId);
@@ -238,6 +222,7 @@ export const AuthProvider = ({
 
   const startSession = (accessToken: string, sessionUser: User, redirectTo?: string): void => {
     setPostAuthPath(redirectTo ?? null);
+    setSessionEndedByInactivity(false);
     setAccessToken(accessToken);
     setUser(sessionUser);
     realtimeClient.connect();
@@ -262,6 +247,7 @@ export const AuthProvider = ({
           role: apiUser.role,
           tenantId: apiUser.tenantId,
         };
+        setSessionEndedByInactivity(false);
         setUser(userData);
         realtimeClient.connect();
         return true;
@@ -274,10 +260,7 @@ export const AuthProvider = ({
     return can(user?.role, action);
   }, [user?.role]);
 
-  const dismissInactivityWarning = () => {
-    lastActivityRef.current = Date.now();
-    setInactivityWarning(false);
-  };
+  const inactivityWarning = secondsLeft !== null;
 
   if (isLoadingSession && restoringFallback) {
     return <>{restoringFallback}</>;
@@ -300,6 +283,7 @@ export const AuthProvider = ({
         isAuthenticated: !!user && !!getAccessToken(),
         isLoadingSession,
         inactivityWarning,
+        sessionEndedByInactivity,
         login,
         startSession,
         postAuthPath,
@@ -308,20 +292,11 @@ export const AuthProvider = ({
         switchTenant,
         logout,
         can: hasPermission,
-        dismissInactivityWarning,
+        dismissInactivityWarning: keepAlive,
       }}
     >
       {children}
-      <Dialog isOpen={inactivityWarning} onClose={dismissInactivityWarning} maxWidth="sm" title={t('session.inactivityTitle')} description={t('session.inactivityBody')} showCloseButton={false}>
-        <div className="flex justify-end gap-3 pt-2">
-          <Button variant="outline" onClick={() => void logout()}>
-            {t('session.logout')}
-          </Button>
-          <Button variant="primary" onClick={dismissInactivityWarning}>
-            {t('session.keepWorking')}
-          </Button>
-        </div>
-      </Dialog>
+      <InactivityDialog secondsLeft={secondsLeft} onKeepWorking={keepAlive} onLogout={() => void logout()} />
     </AuthContext.Provider>
   );
 };

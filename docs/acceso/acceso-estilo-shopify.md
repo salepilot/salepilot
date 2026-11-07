@@ -185,7 +185,7 @@ PANTALLAS (respeta la convención de rutas y nombres del proyecto)
 7. Registro, paso 3 "Completar": nombre, nombre del negocio, contraseña opcional (con la política del contrato).
 8. Bienvenida: las tres preguntas (qué vende, si ya vende por WhatsApp o redes, país y moneda), cada una omitible, y un botón "Ir al panel". Muestra que la prueba no pide tarjeta.
 9. Retorno de Google (pantalla de carga) y errores del proveedor.
-10. Seguridad → "Métodos de acceso": lista de Contraseña y Google, cada una con su ícono, con conectar/desconectar y poner o cambiar contraseña. Passkeys y verificación en dos pasos aparecen como "Próximamente", desactivados.
+10. Seguridad → "Métodos de acceso": lista de Contraseña, Google y Passkeys, cada una con su ícono, conectar/desconectar, poner o cambiar contraseña y crear, renombrar o eliminar passkeys. La verificación en dos pasos aparece como "Próximamente", desactivada.
 
 REQUISITOS DE INTERFAZ
 - Campo de correo: type="email", autocomplete="username", sin corrección automática. Contraseña: autocomplete="current-password" en el acceso y "new-password" en el registro. Código: inputmode="numeric", autocomplete="one-time-code", acepta pegar los 6 dígitos y se envía solo al completarlos.

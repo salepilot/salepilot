@@ -54,7 +54,6 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
             <Icon name="FlaskConical" size={16} className="text-[var(--color-primary)]" />
             {t('botTest.casesTitle')}
           </h2>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('botTest.casesDescription')}</p>
         </div>
         <div role="group" aria-label={t('botTest.casesTitle')}>
           {SIMULATOR_SCENARIOS.map((scenario) => (
@@ -73,7 +72,6 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-[var(--color-text)]">{t(scenario.label)}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-[var(--color-text-muted)]">{t(scenario.description)}</span>
                 </span>
                 <Icon name="Play" size={14} className="mt-2 shrink-0 text-[var(--color-text-muted)]" />
               </span>

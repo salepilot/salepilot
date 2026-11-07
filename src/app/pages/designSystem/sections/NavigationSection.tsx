@@ -4,6 +4,12 @@ import {
   Badge,
   Button,
   DetailHeader,
+  EditorLoadError,
+  DraftVersionsSheet,
+  EditorShell,
+  EditorTaskPanel,
+  EditorSkeleton,
+  EditorWorkspace,
   Icon,
   ListToolbar,
   PageHeader,
@@ -22,6 +28,9 @@ import { DS_LAYERS } from '../../designSystemShowcase.constants';
 import { DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
+/** Id de la tarea y de la versión de muestra del editor (no son texto de la interfaz). */
+const DS_SAMPLE_EDITOR_ID = 'sample';
+
 /** Ids de las dos filas de muestra del acordeón (no son texto de la interfaz). */
 const DS_SAMPLE_ACCORDION_IDS = { first: 'first', second: 'second' } as const;
 
@@ -33,6 +42,8 @@ export const NavigationSection: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [listMode, setListMode] = useState<ListViewMode>('cards');
   const density = useGridDensity('showcase');
+  const [editorPreviewOpen, setEditorPreviewOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -73,6 +84,95 @@ export const NavigationSection: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.molecules.backButton')}>
           <BackButton fallback={panelPath.designSystem()} label={t('designSystem.samples.molecules.backLabel')} />
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.editor')} description={t('designSystem.blocks.editorDescription')} layers={[DS_LAYERS.template]}>
+        <DsSample title={t('designSystem.blocks.editorSampleTitle')}>
+          <div className="h-[28rem] overflow-hidden rounded-xl border border-[var(--color-border)]">
+            <EditorShell
+              contained
+              title={t('designSystem.blocks.editorSampleTitle')}
+              backFallback={panelPath.designSystem()}
+              backLabel={t('designSystem.blocks.editorSampleBack')}
+            >
+              <EditorWorkspace
+                panel={() => (
+                  <div className="px-4">
+                    <EditorTaskPanel
+                      taskId={DS_SAMPLE_EDITOR_ID}
+                      title={t('designSystem.blocks.editorSamplePanel')}
+                      hint={t('designSystem.blocks.editorSampleHint')}
+                      backLabel={t('designSystem.blocks.editorSampleBack')}
+                      doneLabel={t('botEditor.done')}
+                      previewLabel={t('designSystem.blocks.editorSampleSheet')}
+                      onClose={() => showInfo(t('designSystem.molecules.detailHeaderToast'))}
+                      onPreview={() => setEditorPreviewOpen(true)}
+                    >
+                      <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.blocks.editorSampleCanvas')}</p>
+                    </EditorTaskPanel>
+                  </div>
+                )}
+                canvas={() => <div className="h-full rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]" />}
+                canvasLabel={t('designSystem.blocks.editorSampleCanvas')}
+                canvasHint={t('designSystem.blocks.editorSampleHint')}
+                isPreviewOpen={editorPreviewOpen}
+                onPreviewClose={() => setEditorPreviewOpen(false)}
+                previewSheetTitle={t('designSystem.blocks.editorSampleSheet')}
+              />
+            </EditorShell>
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.blocks.editorSampleVersions')}>
+          <Button variant="outline" size="sm" onClick={() => setVersionsOpen(true)}>
+            <Icon name="History" size={16} /> <span>{t('designSystem.blocks.editorSampleVersions')}</span>
+          </Button>
+          <DraftVersionsSheet
+            isOpen={versionsOpen}
+            onClose={() => setVersionsOpen(false)}
+            labels={{
+              title: t('botEditor.versions.title'),
+              description: t('botEditor.versions.description'),
+              offline: t('botEditor.versions.offline'),
+              loading: t('botEditor.versions.loading'),
+              errorTitle: t('botEditor.versions.errorTitle'),
+              errorMessage: t('botEditor.versions.errorMessage'),
+              emptyTitle: t('botEditor.versions.emptyTitle'),
+              emptyMessage: t('botEditor.versions.emptyMessage'),
+              current: t('botEditor.versions.current'),
+              publishedBy: (name) => t('botEditor.versions.publishedBy', { name }),
+              restoreFrom: (date) => t('botEditor.versions.restoreFrom', { date }),
+              confirmTitle: t('botEditor.versions.confirmTitle'),
+              confirmMessage: (date) => t('botEditor.versions.confirmMessage', { date }),
+              confirmAction: t('botEditor.versions.confirmAction'),
+              cancel: t('botEditor.versions.cancel'),
+              restoreError: t('botEditor.versions.restoreError'),
+              restoreConflictMessage: t('botEditor.versions.restoreConflictMessage'),
+              restoreNotFoundMessage: t('botEditor.versions.restoreNotFoundMessage'),
+              restoreErrorMessage: t('botEditor.versions.restoreErrorMessage'),
+            }}
+            versions={{
+              data: [{ id: DS_SAMPLE_EDITOR_ID, publishedAt: new Date().toISOString(), publishedByName: t('designSystem.blocks.editorSampleVersionPerson'), isCurrent: true }],
+              isLoading: false,
+              error: null,
+              refetch: () => undefined,
+            }}
+            restore={{ mutateAsync: () => Promise.resolve(), error: null, isPending: false, reset: () => undefined }}
+            onRestored={() => undefined}
+          />
+        </DsSample>
+        <DsSample title={t('common.loading')}>
+          <div className="h-56 overflow-hidden rounded-xl border border-[var(--color-border)]">
+            <EditorSkeleton />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.blocks.editorSampleLoadTitle')}>
+          <EditorLoadError
+            title={t('designSystem.blocks.editorSampleLoadTitle')}
+            message={t('designSystem.blocks.editorSampleLoadMessage')}
+            error={null}
+            onRetry={() => showInfo(t('designSystem.molecules.detailHeaderToast'))}
+          />
         </DsSample>
       </DsBlock>
 

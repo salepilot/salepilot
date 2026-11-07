@@ -1,14 +1,17 @@
 import { Badge, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { isPasskeyAuthEnabled } from '../model/passkey';
 import { MethodIcon, type AccessMethod } from './MethodIcon';
 
-/** Passkeys y verificación en dos pasos: fase 2 (necesitan dominio propio). Se muestran desactivadas. */
+/** Verificación en dos pasos y, si las passkeys no están habilitadas, también passkeys: fase 2. */
 export const UpcomingMethodsCard = () => {
   const { t } = useTranslation();
-  const items: { method: AccessMethod; title: string; description: string }[] = [
-    { method: 'passkey', title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') },
-    { method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') },
-  ];
+  const items: { method: AccessMethod; title: string; description: string }[] = isPasskeyAuthEnabled()
+    ? [{ method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') }]
+    : [
+        { method: 'passkey', title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') },
+        { method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') },
+      ];
 
   return (
     <Card className="p-5 space-y-4">

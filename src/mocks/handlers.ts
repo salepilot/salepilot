@@ -18,6 +18,7 @@ import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { botStatusHandlers } from './botStatusHandlers';
+import { botDraftHandlers } from './botDraftHandlers';
 import { authHandlers, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
@@ -61,6 +62,7 @@ export const handlers = [
   ...conversationsHandlers,
   ...botSimulatorHandlers,
   ...botStatusHandlers,
+  ...botDraftHandlers,
   ...authHandlers,
 
   // 1. POST /auth/login
@@ -136,6 +138,8 @@ export const handlers = [
       updatedAt: new Date().toISOString(),
     };
     db.botConfig = nextConfig;
+    // El guardado clásico escribe lo publicado: el borrador vuelve a coincidir con ello.
+    db.botDraft = null;
     return HttpResponse.json(db.botConfig, { headers: { ETag: `"${etag}"` } });
   }),
 

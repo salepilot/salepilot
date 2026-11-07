@@ -34,11 +34,53 @@ export const MOCK_GOOGLE_IDENTITY_ID = 'idn_1001';
 let hasPassword = true;
 let googleLinked = false;
 
+/** Passkey simulada; `credentialId` es interno y no se expone en la API. */
+interface MockPasskey {
+  id: string;
+  name: string;
+  authenticatorAttachment: 'platform' | 'cross-platform' | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  credentialId: string;
+}
+
+const createSeedPasskeys = (): MockPasskey[] => [
+  {
+    id: 'pky_mock_1',
+    name: 'Este dispositivo',
+    authenticatorAttachment: 'platform',
+    createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
+    lastUsedAt: null,
+    credentialId: 'bW9jay1wYXNza2V5LWNyZWRlbnRpYWw',
+  },
+];
+
+let mockPasskeys: MockPasskey[] = createSeedPasskeys();
+let passkeySequence = 1;
+
+/** Desafíos WebAuthn simulados: se emiten una vez y se invalidan al usarse, como el servidor real. */
+let passkeyLoginChallengeId: string | null = null;
+let passkeyRegistrationChallengeId: string | null = null;
+let passkeyChallengeSequence = 0;
+
+const toPasskeyDto = (passkey: MockPasskey) => ({
+  id: passkey.id,
+  name: passkey.name,
+  authenticatorAttachment: passkey.authenticatorAttachment,
+  createdAt: passkey.createdAt,
+  lastUsedAt: passkey.lastUsedAt,
+});
+
 export const resetAuthMock = (): void => {
   hasPassword = true;
   googleLinked = false;
   activeMockUser = null;
   signupSessionEmail = null;
+  mockPasskeys = createSeedPasskeys();
+  passkeySequence = 1;
+  passkeyLoginChallengeId = null;
+  passkeyRegistrationChallengeId = null;
+  passkeyChallengeSequence = 0;
 };
 
 export const resetSignupMock = (): void => {
@@ -111,6 +153,177 @@ export const authHandlers = [
       },
       onboarding: { status: isNewSignup ? 'not_started' : 'completed' },
     });
+  }),
+
+  // POST /auth/passkey/options: desafío de la ceremonia WebAuthn (sin correo, credenciales detectables).
+  http.post('/api/v1/auth/passkey/options', ({ request }) => {
+    passkeyChallengeSequence += 1;
+    passkeyLoginChallengeId = `pkc_mock_${passkeyChallengeSequence}`;
+    return HttpResponse.json({
+      challengeId: passkeyLoginChallengeId,
+      publicKey: {
+        challenge: 'bW9jay1jaGFsbGVuZ2U',
+        rpId: new URL(request.url).hostname,
+        timeout: 60000,
+        userVerification: 'preferred',
+      },
+    });
+  }),
+
+  // POST /auth/passkey/verify: acepta la aserción simulada una sola vez y crea la sesión.
+  http.post('/api/v1/auth/passkey/verify', async ({ request }) => {
+    const body = await readBody(request);
+    const credential =
+      typeof body.credential === 'object' && body.credential !== null
+        ? (body.credential as Record<string, unknown>)
+        : null;
+    const assertion =
+      credential && typeof credential.response === 'object' && credential.response !== null
+        ? (credential.response as Record<string, unknown>)
+        : null;
+    const isValid =
+      passkeyLoginChallengeId !== null &&
+      body.challengeId === passkeyLoginChallengeId &&
+      credential !== null &&
+      typeof credential.id === 'string' &&
+      credential.type === 'public-key' &&
+      assertion !== null &&
+      typeof assertion.signature === 'string';
+
+    if (!isValid) {
+      return authError('AUTH_PASSKEY_INVALID', 'No pudimos verificar la passkey.', 401);
+    }
+
+    passkeyLoginChallengeId = null;
+    const usedPasskey = mockPasskeys[0];
+    if (usedPasskey) usedPasskey.lastUsedAt = new Date().toISOString();
+    const user: MockAuthUser = {
+      id: 'usr_12345',
+      email: 'carlos.mendoza@ejemplo.co',
+      fullName: 'Carlos Mendoza',
+      role: resolveMockRole('owner'),
+      tenantId: MOCK_TENANT_ID,
+      companyName: MOCK_TENANT_NAME,
+    };
+    setMockAuthUser(user);
+    return HttpResponse.json({ accessToken: 'mock_jwt_token_passkey', expiresIn: 900, user });
+  }),
+
+  // GET /auth/passkeys: lista de passkeys de la cuenta.
+  http.get('/api/v1/auth/passkeys', () => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    return HttpResponse.json({ items: mockPasskeys.map(toPasskeyDto) });
+  }),
+
+  // POST /auth/passkeys/options: desafío de registro con credenciales detectables.
+  http.post('/api/v1/auth/passkeys/options', ({ request }) => {
+    const current = getMockAuthUser();
+    if (!current) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    passkeyChallengeSequence += 1;
+    passkeyRegistrationChallengeId = `pkr_mock_${passkeyChallengeSequence}`;
+    return HttpResponse.json({
+      challengeId: passkeyRegistrationChallengeId,
+      publicKey: {
+        challenge: 'bW9jay1jaGFsbGVuZ2U',
+        rp: { id: new URL(request.url).hostname, name: 'SalePilot' },
+        user: { id: btoa('usr_12345'), name: current.email, displayName: current.fullName },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        timeout: 60000,
+        attestation: 'none',
+        authenticatorSelection: {
+          residentKey: 'required',
+          userVerification: 'preferred',
+          authenticatorAttachment: 'platform',
+        },
+        excludeCredentials: mockPasskeys.map((passkey) => ({ type: 'public-key', id: passkey.credentialId })),
+      },
+    });
+  }),
+
+  // POST /auth/passkeys: registra la credencial simulada y la agrega a la lista.
+  http.post('/api/v1/auth/passkeys', async ({ request }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const body = await readBody(request);
+    const credential =
+      typeof body.credential === 'object' && body.credential !== null
+        ? (body.credential as Record<string, unknown>)
+        : null;
+    const attestation =
+      credential && typeof credential.response === 'object' && credential.response !== null
+        ? (credential.response as Record<string, unknown>)
+        : null;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const credentialId = credential && typeof credential.id === 'string' ? credential.id : null;
+    const isValid =
+      passkeyRegistrationChallengeId !== null &&
+      body.challengeId === passkeyRegistrationChallengeId &&
+      credential !== null &&
+      credentialId !== null &&
+      credential.type === 'public-key' &&
+      attestation !== null &&
+      typeof attestation.attestationObject === 'string' &&
+      name.length > 0 &&
+      name.length <= 60;
+
+    if (!isValid) {
+      return authError('AUTH_PASSKEY_INVALID', 'No pudimos registrar la passkey.', 400);
+    }
+
+    passkeyRegistrationChallengeId = null;
+    passkeySequence += 1;
+    const passkey: MockPasskey = {
+      id: `pky_mock_${passkeySequence}`,
+      name,
+      authenticatorAttachment: credential.authenticatorAttachment === 'cross-platform' ? 'cross-platform' : 'platform',
+      createdAt: new Date().toISOString(),
+      lastUsedAt: null,
+      credentialId: credentialId ?? '',
+    };
+    mockPasskeys = [passkey, ...mockPasskeys];
+    return HttpResponse.json(toPasskeyDto(passkey), { status: 201 });
+  }),
+
+  // PATCH /auth/passkeys/{id}: solo cambia el nombre visible.
+  http.patch('/api/v1/auth/passkeys/:id', async ({ request, params }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const passkey = mockPasskeys.find((item) => item.id === params.id);
+    if (!passkey) {
+      return authError('not_found', 'No existe esa passkey.', 404);
+    }
+    const body = await readBody(request);
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (name.length === 0 || name.length > 60) {
+      return authError('validation_failed', 'Datos inválidos.', 422);
+    }
+    passkey.name = name;
+    return HttpResponse.json(toPasskeyDto(passkey));
+  }),
+
+  // DELETE /auth/passkeys/{id}: no deja quitar el último método de acceso.
+  http.delete('/api/v1/auth/passkeys/:id', ({ params }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const index = mockPasskeys.findIndex((item) => item.id === params.id);
+    if (index === -1) {
+      return authError('not_found', 'No existe esa passkey.', 404);
+    }
+    if (mockPasskeys.length === 1 && !hasPassword && !googleLinked) {
+      return authError('AUTH_LAST_METHOD', 'Es tu único método de acceso.', 409);
+    }
+    mockPasskeys.splice(index, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // PUT /auth/password: cambia con la contraseña actual, o pone una con el código de reautenticación.

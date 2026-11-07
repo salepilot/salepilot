@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { TestDataRouter } from './TestDataRouter';
@@ -9,7 +9,8 @@ import { ForbiddenPage } from '@/app/pages/ForbiddenPage';
 import { NotFoundPage } from '@/app/pages/NotFoundPage';
 import { ErrorBoundary } from '@/app/errors/ErrorBoundary';
 import { TagListField } from '@/features/bot/components/TagListField';
-import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
+import { db } from '@/mocks/db';
+import { renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';
 import { SimulatorHarness } from './botSimulatorHarness';
 import { toFormValues } from '@/features/bot/model/formValues';
 import type { BotConfigViewModel } from '@/features/bot/api/mappers';
@@ -108,25 +109,31 @@ describe('Páginas de apoyo', () => {
 describe('Formulario del bot', () => {
   const wrapper = withClient(new QueryClient({ defaultOptions: { mutations: { retry: false } } }));
 
-  it('is read only when the role is unknown (least privilege)', () => {
-    render(<BotConfigForm initialConfig={config} />, { wrapper });
-    expect(screen.getByText(/modo de solo lectura/i)).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Asistente')).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /guardar cambios/i })).toBeNull();
+  beforeEach(() => {
+    db.reset();
+    seedBotConfig(config);
+    stubViewport(true);
   });
 
-  it('is editable for owner and admin only', () => {
-    const { unmount } = render(<BotConfigForm initialConfig={config} userRole="admin" />, { wrapper });
+  it('is read only for roles that cannot edit (least privilege)', async () => {
+    await renderBotEditor({ entry: '/bots/config?task=identity', role: 'viewer' });
+    expect(screen.getByText(/solo lectura/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Asistente')).toBeDisabled();
+    expect((screen.getByRole('button', { name: /guardar borrador/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('is editable for owner and admin only', async () => {
+    const { unmount } = await renderBotEditor({ entry: '/bots/config?task=identity', role: 'admin' });
     expect(screen.getByDisplayValue('Asistente')).not.toBeDisabled();
     unmount();
-    render(<BotConfigForm initialConfig={config} userRole="agent" />, { wrapper });
+    await renderBotEditor({ entry: '/bots/config?task=identity', role: 'agent' });
     expect(screen.getByDisplayValue('Asistente')).toBeDisabled();
   });
 
   it('shows Spanish validation messages from the catalog', async () => {
-    render(<BotConfigForm initialConfig={config} userRole="owner" />, { wrapper });
+    await renderBotEditor({ entry: '/bots/config?task=identity' });
     fireEvent.change(screen.getByDisplayValue('Asistente'), { target: { value: 'A' } });
-    fireEvent.click(await screen.findByRole('button', { name: /guardar cambios/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /guardar borrador/i }));
     expect(await screen.findByText(/el nombre debe tener al menos 2 caracteres/i)).toBeInTheDocument();
   });
 

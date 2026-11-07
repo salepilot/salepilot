@@ -12,7 +12,7 @@ const envSchema = z.object({
   VITE_APP_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
-  /** Muestra «Próximamente» para passkeys y verificación en dos pasos en Métodos de acceso (fase 2). */
+  /** Muestra «Próximamente» para lo que aún no está disponible (passkeys si están apagadas y verificación en dos pasos). */
   VITE_AUTH_UPCOMING_METHODS_VISIBLE: z
     .enum(['true', 'false'])
     .default('true')
@@ -27,6 +27,11 @@ const envSchema = z.object({
   VITE_LOCAL_DOMAIN: z.string().min(1).default('localhost'),
   /** Muestra «Continuar con Google». Sin valor: visible en desarrollo y oculto fuera de él (solo se enciende si el backend ya tiene el proveedor). */
   VITE_AUTH_GOOGLE_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),
+  /** Inicio de sesión y administración de passkeys. Sin valor: visible en desarrollo y oculto fuera de él (requiere WEBAUTHN_* en la API). */
+  VITE_AUTH_PASSKEY_ENABLED: z
     .enum(['true', 'false'])
     .optional()
     .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),

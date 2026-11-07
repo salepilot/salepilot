@@ -24,7 +24,7 @@ describe('Page-level Master-Detail: rutas registradas', () => {
     PANEL_PATHS.channelsConnect,
     PANEL_PATHS.conversation,
     PANEL_PATHS.conversationNew,
-    PANEL_PATHS.botTest,
+    PANEL_PATHS.botConfig,
   ])('registra la ruta %s', (path) => {
     expect(paths).toContain(path);
   });

@@ -1,0 +1,122 @@
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { db } from '@/mocks/db';
+import { BotEditorPage } from '@/features/bot';
+import { chatSlots } from './botSimulatorHarness';
+import { TestDataRouter } from './TestDataRouter';
+
+let currentRole: 'owner' | 'viewer' = 'owner';
+
+vi.mock('@/shared/session', () => ({
+  useSession: () => ({
+    user: { id: 'usr_1', email: 'a@b.co', fullName: 'Ana', role: currentRole, tenantId: 'tenant_1' },
+    isAuthenticated: true,
+  }),
+}));
+
+const stubViewport = (isDesktop: boolean) => {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: isDesktop,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(() => false),
+  }));
+};
+
+const renderPage = (entry = '/bots/config/editar') => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <TestDataRouter initialEntries={[entry]}>
+        <BotEditorPage chatSlots={chatSlots} />
+      </TestDataRouter>
+    </QueryClientProvider>,
+  );
+};
+
+const SLOW = { timeout: 12000 };
+const toolbar = () => within(screen.getByRole('toolbar'));
+const loadedToolbar = async () => within(await screen.findByRole('toolbar', undefined, SLOW));
+const nameInput = () => screen.findByLabelText(/nombre del bot/i, undefined, SLOW);
+
+describe('Editor del bot (patrón P11): borrador, publicación e historial', () => {
+  beforeEach(() => {
+    db.reset();
+    currentRole = 'owner';
+    stubViewport(true);
+  });
+  afterEach(cleanup);
+
+  it('lista las 5 tareas y abre una con el lienzo de prueba al lado', async () => {
+    renderPage();
+    expect(await screen.findByRole('button', { name: /identidad/i }, SLOW)).toBeTruthy();
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByText(/prueba en vivo/i)).toBeTruthy();
+  });
+
+  it('guardar el borrador no cambia lo publicado; publicar sí', async () => {
+    const published = db.botConfig.botName;
+    renderPage('/bots/config/editar?task=identity');
+    fireEvent.change(await nameInput(), { target: { value: 'Bot en borrador' } });
+    fireEvent.click((await loadedToolbar()).getByRole('button', { name: /guardar borrador/i }));
+
+    await waitFor(() => expect(db.botDraft?.botName).toBe('Bot en borrador'), SLOW);
+    expect(db.botConfig.botName).toBe(published);
+
+    const publish = toolbar().getByRole('button', { name: /^publicar$/i });
+    await waitFor(() => expect((publish as HTMLButtonElement).disabled).toBe(false), SLOW);
+    fireEvent.click(publish);
+    await waitFor(() => expect(db.botConfig.botName).toBe('Bot en borrador'), SLOW);
+    expect(db.botConfigVersions).toHaveLength(1);
+  });
+
+  it('restaurar una versión va al borrador y no publica', async () => {
+    // La más reciente es la vigente (sin botón de restaurar); la antigua sí se puede restaurar.
+    db.botConfigVersions = [
+      { id: 'bcv_new', publishedAt: new Date('2026-10-02T10:00:00Z').toISOString(), publishedByName: 'Marvin', config: db.botConfig },
+      {
+        id: 'bcv_old',
+        publishedAt: new Date('2026-10-01T10:00:00Z').toISOString(),
+        publishedByName: 'Marvin',
+        config: { ...db.botConfig, botName: 'Bot antiguo' },
+      },
+    ];
+    const published = db.botConfig.botName;
+    renderPage();
+    fireEvent.click(await (await loadedToolbar()).findByRole('button', { name: /historial del bot/i }, SLOW));
+    fireEvent.click(await screen.findByRole('button', { name: /restaurar la versión/i }, SLOW));
+    fireEvent.click(await screen.findByRole('button', { name: /restaurar como borrador/i }, SLOW));
+
+    await waitFor(() => expect(db.botDraft?.botName).toBe('Bot antiguo'), SLOW);
+    expect(db.botConfig.botName).toBe(published);
+  });
+
+  it('un conflicto de versión (409) se avisa con reintento', async () => {
+    renderPage('/bots/config/editar?task=identity');
+    fireEvent.change(await nameInput(), { target: { value: 'Otro nombre' } });
+    // Otra persona guardó antes: la revisión del servidor avanza.
+    db.botDraftVersion += 1;
+    fireEvent.click(toolbar().getByRole('button', { name: /guardar borrador/i }));
+    expect(await screen.findByText(/otra persona modificó el bot/i, undefined, SLOW)).toBeTruthy();
+  });
+
+  it('sin permiso de edición el editor es de solo lectura', async () => {
+    currentRole = 'viewer';
+    renderPage();
+    expect(await screen.findByText(/solo lectura/i, undefined, SLOW)).toBeTruthy();
+    expect(((await loadedToolbar()).getByRole('button', { name: /guardar borrador/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('por debajo de lg la vista previa se abre en una hoja', async () => {
+    stubViewport(false);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /vista previa/i }, SLOW));
+    expect(await screen.findByRole('dialog', { name: /prueba del bot/i }, SLOW)).toBeTruthy();
+  });
+});

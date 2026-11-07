@@ -1,30 +1,26 @@
 // @vitest-environment jsdom
 
 import React from 'react';
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BotConfigForm } from '@/features/bot/components/BotConfigForm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { db } from '@/mocks/db';
 import { botConfigViewModel } from './botTestFixtures';
-import { TestDataRouter } from './TestDataRouter';
+import { openBotTask, renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';
 
-const renderForm = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
-    <TestDataRouter initialEntries={['/bots/config']}>
-      <QueryClientProvider client={queryClient}>
-        <BotConfigForm initialConfig={botConfigViewModel} userRole="owner" />
-      </QueryClientProvider>
-    </TestDataRouter>,
-  );
-};
+const renderForm = () => renderBotEditor();
 
-const openTab = (label: RegExp) => fireEvent.click(screen.getByRole('tab', { name: label }));
+const openTab = (label: RegExp) => openBotTask(label);
+
+beforeEach(() => {
+  db.reset();
+  seedBotConfig(botConfigViewModel);
+  stubViewport(true);
+});
 
 describe('Secciones de la configuración del bot', () => {
-  it('permite abrir y cerrar días del horario y cambiar sus horas', () => {
-    renderForm();
-    openTab(/2\. Reglas del negocio/i);
+  it('permite abrir y cerrar días del horario y cambiar sus horas', async () => {
+    await renderForm();
+    await openTab(/reglas del negocio/i);
 
     const monday = screen.getByRole('checkbox', { name: 'Lunes' });
     expect(monday).toBeChecked();
@@ -40,9 +36,9 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByLabelText(/Hora de cierre del lunes/i)).toHaveValue('17:30');
   });
 
-  it('edita una respuesta rápida, la elimina y deshace la eliminación', () => {
-    renderForm();
-    openTab(/4\. Respuestas y plantillas/i);
+  it('edita una respuesta rápida, la elimina y deshace la eliminación', async () => {
+    await renderForm();
+    await openTab(/respuestas y plantillas/i);
 
     fireEvent.click(screen.getByRole('button', { name: /Editar la respuesta rápida \/edad/i }));
     fireEvent.change(screen.getByLabelText(/Texto de la respuesta/i), { target: { value: '¿Qué edad tiene quien recibe el regalo?' } });
@@ -57,9 +53,9 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('¿Qué edad tiene quien recibe el regalo?')).toBeInTheDocument();
   });
 
-  it('crea y edita una plantilla sin tocar el estado de aprobación', () => {
-    renderForm();
-    openTab(/4\. Respuestas y plantillas/i);
+  it('crea y edita una plantilla sin tocar el estado de aprobación', async () => {
+    await renderForm();
+    await openTab(/respuestas y plantillas/i);
 
     fireEvent.change(screen.getByLabelText(/Nombre de la plantilla/i), { target: { value: 'nueva_plantilla' } });
     fireEvent.change(screen.getByLabelText(/Categoría/i), { target: { value: 'UTILITY' } });
@@ -77,9 +73,9 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('plantilla_editada')).toBeInTheDocument();
   });
 
-  it('agrega una fecha especial al horario del bot', () => {
-    renderForm();
-    openTab(/2\. Reglas del negocio/i);
+  it('agrega una fecha especial al horario del bot', async () => {
+    await renderForm();
+    await openTab(/reglas del negocio/i);
 
     fireEvent.change(screen.getByLabelText(/^Fecha$/i), { target: { value: '2026-12-24' } });
     fireEvent.change(screen.getByLabelText(/^Motivo/i), { target: { value: 'Víspera de Navidad' } });
@@ -90,9 +86,9 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('Cerrado')).toBeInTheDocument();
   });
 
-  it('permite un horario propio por canal para el equipo', () => {
-    renderForm();
-    openTab(/3\. Traspaso a una persona/i);
+  it('permite un horario propio por canal para el equipo', async () => {
+    await renderForm();
+    await openTab(/traspaso a una persona/i);
 
     const whatsapp = screen.getByRole('switch', { name: /Horario propio para WhatsApp/i });
     expect(whatsapp).not.toBeChecked();
@@ -101,9 +97,9 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getAllByLabelText(/Hora de entrada del equipo el lunes/i).length).toBeGreaterThan(1);
   });
 
-  it('configura el horario del equipo humano y el mensaje fuera de ese horario', () => {
-    renderForm();
-    openTab(/3\. Traspaso a una persona/i);
+  it('configura el horario del equipo humano y el mensaje fuera de ese horario', async () => {
+    await renderForm();
+    await openTab(/traspaso a una persona/i);
 
     expect(screen.getByText(/Días y horas del equipo/i)).toBeInTheDocument();
     const saturday = screen.getByRole('checkbox', { name: 'Sábado' });
@@ -118,14 +114,14 @@ describe('Secciones de la configuración del bot', () => {
   });
 
   it('exige horario y mensaje fuera de horario cuando la función está activa', async () => {
-    renderForm();
-    openTab(/2\. Reglas del negocio/i);
+    await renderForm();
+    await openTab(/reglas del negocio/i);
 
     for (const checkbox of screen.getAllByRole('checkbox') as HTMLInputElement[]) {
       if (checkbox.checked) fireEvent.click(checkbox);
     }
     fireEvent.change(screen.getByLabelText(/Mensaje fuera de horario/i), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar borrador/i }));
 
     expect(await screen.findByText(/Agrega al menos un día de atención/i)).toBeInTheDocument();
     expect(screen.getByText(/Escribe el mensaje para fuera de horario/i)).toBeInTheDocument();

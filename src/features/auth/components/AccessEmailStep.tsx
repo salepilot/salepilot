@@ -6,18 +6,18 @@ import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { createAccessEmailSchema, type AccessEmailValues } from '../model/validation';
 import { GoogleAuthSection } from './GoogleAuthSection';
-import { DevPreviewMethods } from './DevPreviewMethods';
+import { PasskeyLoginButton } from './PasskeyLoginButton';
 
 interface AccessEmailStepProps {
   initialEmail: string;
-  /** Hay otra acción en curso (Google): se bloquea el envío del correo. */
+  /** Hay otra acción en curso (Google o passkey): se bloquea el envío del correo. */
   isBusy?: boolean;
-  onGoogleBusyChange?: (isBusy: boolean) => void;
+  onAlternativeBusyChange?: (isBusy: boolean) => void;
   onSubmit: (values: AccessEmailValues) => void;
 }
 
-/** Paso 1 del acceso: Google o correo. No consulta al servidor, por lo que no revela si la cuenta existe. */
-export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChange, onSubmit }: AccessEmailStepProps) => {
+/** Paso 1 del acceso: Google, passkey o correo. No consulta al servidor, por lo que no revela si la cuenta existe. */
+export const AccessEmailStep = ({ initialEmail, isBusy = false, onAlternativeBusyChange, onSubmit }: AccessEmailStepProps) => {
   const { t } = useTranslation();
   const schema = useMemo(() => createAccessEmailSchema(t), [t]);
   const {
@@ -38,8 +38,8 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onGoogleBusyChan
           <Icon name="ArrowRight" size={16} />
         </Button>
       </form>
-      <GoogleAuthSection intent="login" layout="provider-alternative" onBusyChange={onGoogleBusyChange} />
-      <DevPreviewMethods />
+      <GoogleAuthSection intent="login" layout="provider-alternative" disabled={isBusy} onBusyChange={onAlternativeBusyChange} />
+      <PasskeyLoginButton disabled={isBusy} onBusyChange={onAlternativeBusyChange} />
     </div>
   );
 };
