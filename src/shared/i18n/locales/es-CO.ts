@@ -2697,6 +2697,8 @@ export const esCO = {
       reload: 'Recargar',
       outsideHoursTitle: 'Hay reservas que quedarían fuera de este horario',
       outsideHoursDesc: 'Reprográmalas o cancélalas primero y vuelve a guardar:',
+      outsideHoursItem: '{{contact}} · {{service}} · {{date}}',
+      outsideHoursMore: 'y {{count}} más',
       invalid: 'Revisa los campos marcados.',
       minutes: 'minutos',
       hours: 'horas',

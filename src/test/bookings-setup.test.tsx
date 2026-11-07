@@ -91,6 +91,21 @@ describe('Agenda: ajustes', () => {
     expect(screen.getByRole('link', { name: 'bk_seed_2' })).toHaveAttribute('href', '/bookings/bk_seed_2');
   });
 
+  it('cada reserva afectada muestra cliente, servicio y fecha para decidir sin abrirla', async () => {
+    server.use(
+      http.put('/api/v1/bookings/settings', () =>
+        HttpResponse.json({ code: 'bookings_outside_new_hours', message: 'x', requestId: 'req_2', details: { bookingIds: ['bk_seed_1'] } }, { status: 409 }),
+      ),
+      http.get('/api/v1/bookings/bk_seed_1', () =>
+        HttpResponse.json({ id: 'bk_seed_1', contactName: 'Laura Gómez', serviceName: 'Corte de cabello', startsAt: '2026-11-10T15:00:00-05:00' }),
+      ),
+    );
+    renderTab('settings');
+    fireEvent.click(await screen.findByRole('button', { name: /guardar cambios/i }, SLOW));
+    const link = await screen.findByRole('link', { name: /laura gómez · corte de cabello/i }, SLOW);
+    expect(link).toHaveAttribute('href', '/bookings/bk_seed_1');
+  });
+
   it('sin permiso de edición todo queda en solo lectura', async () => {
     currentRole = 'viewer';
     renderTab('settings');
