@@ -1,7 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { TestDataRouter } from './TestDataRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { HelpPage } from '@/app/pages/Help';
@@ -60,11 +59,6 @@ const config: BotConfigViewModel = {
   updatedAt: new Date('2026-10-20T00:00:00Z'),
 };
 
-const withClient = (client: QueryClient) => ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={client}>
-    <TestDataRouter>{children}</TestDataRouter>
-  </QueryClientProvider>
-);
 
 describe('Páginas de apoyo', () => {
   it('Help renders the help center with real sections and no invented integrations', () => {
@@ -107,7 +101,6 @@ describe('Páginas de apoyo', () => {
 });
 
 describe('Formulario del bot', () => {
-  const wrapper = withClient(new QueryClient({ defaultOptions: { mutations: { retry: false } } }));
 
   beforeEach(() => {
     db.reset();
