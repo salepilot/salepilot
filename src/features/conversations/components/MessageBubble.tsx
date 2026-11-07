@@ -82,7 +82,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
   return (
     <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
-        <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+        <div className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
           {isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
           <span>{authorLabel}</span>
         </div>
@@ -98,7 +98,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         >
           {renderContent()}
 
-          <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-1.5 text-[10px] opacity-80">
+          <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-1.5 text-xs">
             <span>{formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
             {!isCustomer && <DeliveryStatus status={message.status} onRetry={onRetry} />}
           </div>

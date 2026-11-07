@@ -11,6 +11,7 @@ import { DaySeparator } from './DaySeparator';
 import { HandoffBanner } from './HandoffBanner';
 import { Composer } from './Composer';
 import { Window24hNotice } from './Window24hNotice';
+import { ResponseDueBadge } from './ResponseDueBadge';
 import { ContactOrdersPanel } from './ContactOrdersPanel';
 import { useContactOrders } from '../api/useContactOrders';
 import type { ConversationViewModel, MessageViewModel } from '../api/mappers';
@@ -167,6 +168,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
               {t(CONVERSATION_STATUS_LABEL[conversation.status])}
             </Badge>
+            <ResponseDueBadge dueAt={conversation.responseDueAt} />
           </div>
           <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
             <Icon name="Phone" size={12} />

@@ -651,6 +651,11 @@ export const esCO = {
       agent: 'Asesor',
       closed: 'Cerrada',
     },
+    responseDue: {
+      upcoming: 'Responder {{when}}',
+      now: 'Responder ahora',
+      overdue: 'Vencida {{when}}',
+    },
     handoff: {
       closed: 'Esta conversación está cerrada.',
       waiting_title: 'El bot requiere intervención',

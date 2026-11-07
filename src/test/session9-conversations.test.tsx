@@ -101,6 +101,7 @@ describe('Feature: Conversations', () => {
     callbackRequestedAt: null,
     callbackPreferredAt: null,
     whatsappWindowEndsAt: null,
+    responseDueAt: null,
     tags: [],
     ...patch,
   });

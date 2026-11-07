@@ -64,6 +64,9 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
   return Math.floor(index / 4) % 2 === 0 ? [outbound, inbound] : [inbound, outbound];
 };
 
+/** PROPUESTA (ajustable): objetivo de primera respuesta del equipo, en minutos. Ver docs/backend/decisiones.md. */
+const RESPONSE_TARGET_MINUTES = 15;
+
 const build = () => {
   const messages: Record<string, MessageFixture[]> = {};
   const conversations: ConversationFixture[] = Array.from({ length: 60 }, (_, index) => {
@@ -74,6 +77,9 @@ const build = () => {
     const list = buildMessages(id, index);
     messages[id] = list;
     const last = list[list.length - 1];
+    // Objetivo de primera respuesta (lo calcula el servidor): solo corre cuando una persona debe contestar.
+    const awaitsPerson = (status === 'waiting_agent' || status === 'agent_active') && last?.direction === 'inbound';
+    const responseDueAt = awaitsPerson && last ? new Date(new Date(last.createdAt).getTime() + RESPONSE_TARGET_MINUTES * 60_000).toISOString() : null;
     // La ventana de 24 h de WhatsApp solo sigue abierta en las conversaciones de hoy (salvo una de cada ocho).
     const windowOpen = index % 8 !== 0 && index < CONVERSATIONS_PER_DAY;
     const windowEnds = channel === 'whatsapp' ? new Date(Date.now() + (windowOpen ? 1 : -1) * 3600000 * 5).toISOString() : null;
@@ -96,6 +102,7 @@ const build = () => {
       callbackRequestedAt: null,
       callbackPreferredAt: null,
       whatsappWindowEndsAt: windowEnds,
+      responseDueAt,
       tags: contact?.tags ?? [],
     };
   });

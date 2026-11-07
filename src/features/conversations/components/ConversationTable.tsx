@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Tooltip } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
+import { ResponseDueBadge } from './ResponseDueBadge';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 
 interface ConversationTableProps {
@@ -53,6 +54,7 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
                   <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                     {t(CONVERSATION_STATUS_LABEL[conversation.status])}
                   </Badge>
+                  <ResponseDueBadge dueAt={conversation.responseDueAt} />
                   {conversation.handoffDeferred && conversation.status === 'bot_active' && (
                     <Badge variant="warning" size="sm" className="gap-1">
                       <Icon name="Clock" size={11} />

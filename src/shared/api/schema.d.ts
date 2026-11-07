@@ -3756,6 +3756,12 @@ export interface components {
             /** @example 2026-10-23T14:30:00Z */
             whatsappWindowEndsAt?: string | null;
             /**
+             * Format: date-time
+             * @description Momento límite para que el equipo responda el último mensaje del cliente (objetivo de primera respuesta). Lo calcula el servidor con el objetivo configurado del negocio; `null` si no hay respuesta pendiente de una persona (conversación con el bot, cerrada o ya respondida). El front solo lo muestra y no decide nada con él.
+             * @example 2026-10-22T14:45:00Z
+             */
+            responseDueAt?: string | null;
+            /**
              * @example [
              *       "cliente_nuevo",
              *       "interesado_chaquetas"

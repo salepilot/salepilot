@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Card, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
+import { ResponseDueBadge } from './ResponseDueBadge';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 
 interface ConversationListItemProps {
@@ -59,6 +60,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
               <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                 {t(CONVERSATION_STATUS_LABEL[conversation.status])}
               </Badge>
+              <ResponseDueBadge dueAt={conversation.responseDueAt} />
               {conversation.handoffDeferred && conversation.status === 'bot_active' && (
                 <Badge variant="warning" size="sm" className="gap-1">
                   <Icon name="Clock" size={11} />

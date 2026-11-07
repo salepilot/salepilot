@@ -46,6 +46,8 @@ export interface ConversationViewModel {
   callbackPreferredAt: Date | null;
   /** Fin de la ventana de 24 h de WhatsApp; lo calcula el servidor, no el reloj del navegador. */
   whatsappWindowEndsAt: Date | null;
+  /** Límite para que el equipo responda el último mensaje del cliente; lo calcula el servidor. `null` si no hay respuesta pendiente de una persona. */
+  responseDueAt: Date | null;
   tags: string[];
 }
 
@@ -86,5 +88,6 @@ export const mapConversationDtoToViewModel = (dto: ConversationDto): Conversatio
   callbackRequestedAt: dto.callbackRequestedAt ? new Date(dto.callbackRequestedAt) : null,
   callbackPreferredAt: dto.callbackPreferredAt ? new Date(dto.callbackPreferredAt) : null,
   whatsappWindowEndsAt: dto.whatsappWindowEndsAt ? new Date(dto.whatsappWindowEndsAt) : null,
+  responseDueAt: dto.responseDueAt ? new Date(dto.responseDueAt) : null,
   tags: dto.tags,
 });

@@ -16,3 +16,4 @@ export * from './AttentionList';
 export * from './ContactOrdersPanel';
 export * from './OrderEventNotice';
 export * from './CallbackRequestDialog';
+export * from './ResponseDueBadge';
