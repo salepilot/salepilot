@@ -119,7 +119,7 @@ export const botDraftHandlers = [
     const lower = prompt.toLowerCase();
     const matches = SUGGESTION_PRESETS.filter((preset) => preset.keywords.some((word) => lower.includes(word)));
     const chosen = matches.length > 0 ? matches : SUGGESTION_PRESETS.filter((preset) => FALLBACK_PRESET_IDS.includes(preset.id));
-    return HttpResponse.json({ items: chosen.slice(0, 3).map(({ keywords: _keywords, ...suggestion }) => suggestion) });
+    return HttpResponse.json({ items: chosen.slice(0, 3).map(({ id, title, description, values }) => ({ id, title, description, values })) });
   }),
 
   http.get('/api/v1/bot-config/draft', () => HttpResponse.json(toState())),
