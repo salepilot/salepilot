@@ -26,3 +26,4 @@ export * from './useGridDensity';
 export * from './useListViewMode';
 export * from './useFitViewportHeight';
 export * from './useDraftAutosave';
+export * from './useDraftHistory';

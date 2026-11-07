@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { useDraftAutosave } from '@/shared/hooks';
+import { useDraftAutosave, useDraftHistory } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
 import { panelPath } from '@/shared/navigation';
@@ -54,6 +54,9 @@ import { createBotConfigSchema, type BotConfigFormValues } from '../model/valida
 
 const STATUS_ID = 'bot-editor-status';
 const CONFLICT_CODE = 'version_conflict';
+/** Atajos de teclado (valores de ARIA, no texto visible). */
+const UNDO_SHORTCUT = 'Control+Z Meta+Z';
+const REDO_SHORTCUT = 'Control+Shift+Z Meta+Shift+Z';
 
 interface BotEditorContentProps {
   state: BotDraftState;
@@ -91,6 +94,8 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
 
   // Lo que se envió al guardar: si se siguió editando mientras el servidor respondía, se conserva lo escrito.
   const sentRef = useRef<BotConfigFormValues | null>(null);
+  // Cambia cuando el borrador llega del servidor por otra vía que nuestro guardado (carga, restaurar versión).
+  const [historyEpoch, setHistoryEpoch] = useState(0);
   useEffect(() => {
     const sent = sentRef.current;
     sentRef.current = null;
@@ -99,7 +104,26 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
       return;
     }
     reset(toFormValues(state.draft));
+    if (!sent) setHistoryEpoch((epoch) => epoch + 1);
   }, [state.version, state.draft, reset, getValues]);
+
+  // Deshacer y rehacer: aplican el valor sin tocar la base de comparación, así «sin guardar» sigue siendo real.
+  const applyHistoryValue = useCallback(
+    (value: BotConfigFormValues) => {
+      reset(value, { keepDefaultValues: true });
+      void trigger();
+    },
+    [reset, trigger],
+  );
+  const history = useDraftHistory({
+    current: values,
+    resetKey: historyEpoch,
+    resetValue: toFormValues(state.draft),
+    enabled: canEdit,
+    apply: applyHistoryValue,
+    announceUndo: t('botEditor.history.undoDone'),
+    announceRedo: t('botEditor.history.redoDone'),
+  });
 
   const [invalidNotice, setInvalidNotice] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -389,6 +413,26 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
               <Icon name="Eye" size={14} />
               <span>{t('botEditor.previewOpen')}</span>
             </Button>
+            <div className="flex items-center">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label={t('botEditor.history.undo')}
+                aria-keyshortcuts={UNDO_SHORTCUT}
+                disabled={!history.canUndo}
+                onClick={history.undo}
+                icon={<Icon name="Undo2" size={16} />}
+              />
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label={t('botEditor.history.redo')}
+                aria-keyshortcuts={REDO_SHORTCUT}
+                disabled={!history.canRedo}
+                onClick={history.redo}
+                icon={<Icon name="Redo2" size={16} />}
+              />
+            </div>
             {canEdit && (
               <IconButton
                 size="sm"
@@ -476,6 +520,10 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
           setRestoredNotice(true);
         }}
       />
+
+      <p role="status" className="sr-only">
+        {history.announcement}
+      </p>
 
       <UnsavedChangesGuard
         isDirty={isDirty && canEdit}

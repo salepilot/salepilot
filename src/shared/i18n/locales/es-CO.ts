@@ -3824,6 +3824,12 @@ export const esCO = {
     title: 'Configuración del bot',
     back: 'Volver al bot',
     toolbarLabel: 'Acciones del editor del bot',
+    history: {
+      undo: 'Deshacer',
+      redo: 'Rehacer',
+      undoDone: 'Cambios deshechos.',
+      redoDone: 'Cambios rehechos.',
+    },
     saveDraft: 'Guardar borrador',
     publish: 'Publicar',
     statusBadgeDirty: 'Sin guardar',

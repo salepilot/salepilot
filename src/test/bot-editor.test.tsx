@@ -145,4 +145,25 @@ describe('Editor del bot (patrón P11): borrador, publicación e historial', () 
     expect(db.botDraft).toBeNull();
     expect(db.botConfig.botName).toBe(published);
   });
+
+  it('deshacer y rehacer recorren los cambios del borrador sin guardar', async () => {
+    db.botTourCompleted = true;
+    const original = db.botConfig.botName;
+    renderPage('/bots/config/editar?task=identity');
+    const bar = await loadedToolbar();
+    const undo = bar.getByRole('button', { name: /^deshacer$/i }) as HTMLButtonElement;
+    const redo = bar.getByRole('button', { name: /^rehacer$/i }) as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+
+    fireEvent.change(await nameInput(), { target: { value: 'Bot nuevo' } });
+    await waitFor(() => expect(undo.disabled).toBe(false));
+    fireEvent.click(undo);
+    await waitFor(() => expect((screen.getByLabelText(/nombre del bot/i) as HTMLInputElement).value).toBe(original));
+    expect(redo.disabled).toBe(false);
+
+    fireEvent.click(redo);
+    await waitFor(() => expect((screen.getByLabelText(/nombre del bot/i) as HTMLInputElement).value).toBe('Bot nuevo'));
+    // Deshacer es solo del borrador en pantalla: no guarda nada.
+    expect(db.botDraft).toBeNull();
+  });
 });
