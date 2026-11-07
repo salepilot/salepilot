@@ -17,7 +17,7 @@ export const SettingsFormPanel: React.FC<SettingsFormPanelProps> = ({ state, can
   const isConflict = state.saveError instanceof ApiError && state.saveError.code === 'version_conflict';
 
   return (
-    <Card className="p-6">
+    <Card>
       <form onSubmit={state.submit} noValidate className="space-y-8">
         <fieldset disabled={!canEdit} className="min-w-0">
           {children}

@@ -38,7 +38,7 @@ export const ManualPaymentsCard: React.FC<ManualPaymentsCardProps> = ({ manual, 
   });
 
   return (
-    <Card role="group" aria-labelledby={titleId} className="p-5 space-y-5">
+    <Card role="group" aria-labelledby={titleId} className="space-y-5">
       <div className="flex items-start gap-3">
         <span className="p-2 rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] shrink-0">
           <Icon name="Landmark" size={20} />

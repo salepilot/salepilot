@@ -71,7 +71,7 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
   };
 
   return (
-    <Card className="p-6 space-y-3">
+    <Card className="space-y-3">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <p className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">

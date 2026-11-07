@@ -139,7 +139,7 @@ export const PurchaseRulesSection: React.FC<PurchaseRulesSectionProps> = ({ canE
         <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.purchaseRules.subtitle')}</p>
       </div>
       {!canEdit && <AlertBanner variant="info" title={t('storeSettings.purchaseRules.ownerOnly')} />}
-      <Card role="group" aria-labelledby={titleId} className="space-y-5 p-5">
+      <Card role="group" aria-labelledby={titleId} className="space-y-5">
         <PurchaseRulesForm rules={data} canEdit={canEdit} />
       </Card>
     </div>

@@ -45,7 +45,7 @@ export const AppearanceAccessCard: React.FC<{ settings: StoreSettings }> = ({ se
     : t(TEMPLATE_NAME_KEYS[appearance.templateId] ?? 'storeSettings.appearanceTemplate.essentialName');
 
   return (
-    <Card className="p-6">
+    <Card>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-primary)]">

@@ -142,7 +142,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     summary: (
       <div className="space-y-6">
         <RutReminder settings={settings} canEdit={canEdit} />
-        <Card className="p-6">
+        <Card>
           <ReadinessChecklist readiness={settings.readiness} />
         </Card>
         <AppearanceAccessCard settings={settings} />
@@ -173,7 +173,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
   }));
 
   return (
-    <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
+    <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
       <PageHeading />
 
       {!canEdit && <AlertBanner variant="warning" title={t('storeSettings.readOnly')} />}
@@ -242,7 +242,7 @@ export const StoreSettingsPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`} role="status" aria-busy="true">
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`} role="status" aria-busy="true">
         <PageHeading />
         <Skeleton className="h-11 w-full rounded-xl sm:w-96" />
         <Skeleton className="h-96 w-full rounded-2xl" />
@@ -252,7 +252,7 @@ export const StoreSettingsPage: React.FC = () => {
 
   if (error || !settings) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-6`}>
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
         <PageHeading />
         <ErrorState
           title={t('storeSettings.loadError')}
