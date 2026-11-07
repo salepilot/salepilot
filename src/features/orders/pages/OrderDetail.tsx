@@ -9,7 +9,7 @@ import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.cons
 import { formatDate } from '@/shared/i18n/formatters';
 import { ApiError } from '@/shared/api';
 import { useOrder } from '../api/useOrders';
-import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline } from '../components';
+import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline, OrderShipmentCard, OrderInvoiceCard } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
 import { ORDERS_PATH } from './orders.paths';
 
@@ -197,6 +197,10 @@ export const OrderDetail: React.FC = () => {
               </div>
             </div>
           </Card>
+
+          <OrderShipmentCard order={order} />
+
+          <OrderInvoiceCard order={order} />
 
           {(order.termsAcceptedAt || order.dataProcessingAcceptedAt || order.policiesVersion) && (
             <Card className="p-5 space-y-3">

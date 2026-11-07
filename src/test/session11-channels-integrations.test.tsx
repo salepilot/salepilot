@@ -243,6 +243,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
         ),
       );
       renderWithProviders(<ConnectIntegrationDialog isOpen onClose={vi.fn()} navigateTo={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /^tienda en línea/i }));
       fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
       expect(await screen.findByText(/tu plan no permite más integraciones/i)).toBeInTheDocument();
       expect(screen.getByText(/req_int_1/)).toBeInTheDocument();
@@ -380,6 +381,7 @@ describe('Sesión 11 - Canales e Integraciones', () => {
       renderChannelsRoute('/channels?tab=integrations');
       fireEvent.click(await screen.findByRole('button', { name: /conectar integración/i }));
       expect(await screen.findByRole('heading', { level: 1, name: /conectar una integración/i })).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: /^tienda en línea/i }));
       fireEvent.click(await screen.findByRole('radio', { name: /woocommerce/i }));
       fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
       await waitFor(() => expect(received).toEqual({ provider: 'woocommerce', name: 'WooCommerce' }));

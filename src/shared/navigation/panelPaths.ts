@@ -60,6 +60,8 @@ export const PANEL_ROUTE = {
   designSystem: 'ui',
   /** Solo desarrollo: los componentes sin el marco del panel, para verlos con el ancho real de pantalla (iframe). */
   designSystemPreview: 'ui/preview',
+  /** Solo desarrollo: proveedor simulado al que el mock envía a autorizar un canal. */
+  devProvider: 'dev/proveedor',
   notFound: '*',
 } as const;
 
@@ -108,6 +110,7 @@ export const panelPath = {
   health: (): string => fillPath(PANEL_ROUTE.health),
   designSystem: (): string => fillPath(PANEL_ROUTE.designSystem),
   designSystemPreview: (): string => fillPath(PANEL_ROUTE.designSystemPreview),
+  devProvider: (): string => fillPath(PANEL_ROUTE.devProvider),
 } as const;
 
 export const authPath = {

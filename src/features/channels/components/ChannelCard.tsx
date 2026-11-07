@@ -59,7 +59,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
     }
     return (
       <Badge variant="neutral" className="gap-1 text-xs">
-        <Icon name="CircleX" size={12} /> {t('settings.channelCard.disconnected')}
+        <Icon name="CirclePause" size={12} /> {t('settings.channelCard.paused')}
       </Badge>
     );
   };
@@ -116,9 +116,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
           aria-label={t('settings.connect.toggleChannel', { name: channel.name })}
           {...(offline ? { title: t('common.offline') } : {})}
         />
-        <span className="text-xs text-[var(--color-text-muted)] font-medium flex-1">
-          {channel.status === 'active' ? t('settings.channelCard.active') : t('settings.channelCard.inactive')}
-        </span>
+        <span className="text-xs text-[var(--color-text-muted)] font-medium flex-1">{t('settings.channelCard.botReplies')}</span>
         {!readOnly && needsAttention && onReconnect && (
           <IconButton
             aria-label={t('settings.channelCard.reconnect', { name: channel.name })}

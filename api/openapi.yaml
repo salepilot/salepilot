@@ -1443,6 +1443,104 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /orders/{id}/shipment:
+    post:
+      summary: Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      description: >
+        El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el
+        pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya
+        tiene guía responde 409 `shipment_exists`; un estado que no admite guía, 409 `order_not_eligible`. Sin
+        transportadora conectada, 409 `integration_not_connected`. Si hay más de una, el cuerpo debe traer
+        `integrationId` (422 si falta). Si la transportadora rechaza la solicitud (dirección no cubierta, datos
+        incompletos) responde 422 `shipment_rejected` con el motivo en `message`.
+      operationId: createOrderShipment
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                integrationId:
+                  type: string
+                  description: Transportadora que genera la guía; obligatoria si hay más de una conectada.
+                  example: int_ship01
+      responses:
+        '201':
+          description: Guía creada; pedido con `shipment`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /orders/{id}/invoice:
+    post:
+      summary: Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      description: >
+        El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve
+        el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado
+        responde 409 `invoice_exists`, salvo que su factura esté `rejected`: una factura rechazada no es una factura
+        emitida y se reenvía con este mismo endpoint, una vez corregidos los datos (el intento rechazado queda en el
+        historial del servidor); sin pago aprobado, 409 `order_not_eligible`; sin proveedor conectado, 409
+        `integration_not_connected`. Si el proveedor rechaza el documento (datos fiscales del comprador o del negocio
+        incompletos) responde 422 `invoice_rejected` con el motivo en `message`. SalePilot no certifica la validez
+        fiscal del documento: la emite y la valida el proveedor ante la autoridad tributaria.
+      operationId: createOrderInvoice
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                integrationId:
+                  type: string
+                  description: Proveedor que emite la factura; obligatoria si hay más de uno conectado.
+                  example: int_inv01
+      responses:
+        '201':
+          description: Factura emitida; pedido con `invoice`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /contacts:
     get:
       summary: Listar contactos
@@ -3611,10 +3709,13 @@ paths:
     post:
       summary: Iniciar la conexión de una integración con el proveedor
       description: >
-        Para Shopify y WooCommerce, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook);
+        Para Shopify, WooCommerce, Meta (catálogo) y Google Merchant, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización
+        (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook; transportadoras y facturación
+        tampoco: 422, se crean en POST /integrations/credentials);
         el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a
         /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo
-        connectors del plan.
+        connectors del plan. `meta_catalog` y `google_merchant` exigen las funciones `integrations.catalog.meta` e
+        `integrations.catalog.google` del plan (402 `feature_not_in_plan`).
       operationId: createIntegrationConnectSession
       x-roles: [owner, admin]
       requestBody:
@@ -3627,7 +3728,7 @@ paths:
               properties:
                 provider:
                   type: string
-                  enum: [shopify, woocommerce, custom_webhook]
+                  enum: [shopify, woocommerce, custom_webhook, meta_catalog, google_merchant]
                 name:
                   type: string
                   minLength: 2
@@ -3721,6 +3822,80 @@ paths:
       responses:
         '200':
           description: Webhook actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /integrations/credentials:
+    post:
+      summary: Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      description: |
+        Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
+        Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
+        cifra por campo y nunca las devuelve. El contrato usa tres campos genéricos (`identifier`, `secret` y,
+        opcional, `accountCode`) y el servidor los traduce a lo que pide cada proveedor; el front solo cambia las
+        etiquetas según el proveedor. Credenciales rechazadas por el proveedor: 422
+        `invalid_credentials`. Consume el cupo `connectors` y exige la función del plan según el proveedor
+        (`integrations.shipping` para transportadoras, `integrations.invoicing` para facturación): 402
+        `plan_limit_reached` o `feature_not_in_plan`.
+      operationId: createCredentialsIntegration
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationCredentialsCreate'
+      responses:
+        '201':
+          description: Integración creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '402':
+          description: El plan no permite más integraciones (plan_limit_reached) o no incluye este tipo (feature_not_in_plan)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /integrations/{id}/credentials:
+    put:
+      summary: Reemplazar las credenciales de una integración de transportadora o de facturación (PROPUESTA 0.3.0)
+      description: |
+        Las credenciales anteriores dejan de usarse al guardar. Solo aplica a transportadoras y facturación
+        (otro proveedor: 404). Mismas validaciones que al crear (422 `invalid_credentials`).
+      operationId: updateCredentialsIntegration
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationCredentialsUpdate'
+      responses:
+        '200':
+          description: Credenciales actualizadas
           content:
             application/json:
               schema:
@@ -8723,6 +8898,16 @@ components:
         carrier:
           type: [string, "null"]
           example: Servientrega
+        shipment:
+          oneOf:
+            - $ref: '#/components/schemas/OrderShipment'
+            - type: "null"
+          description: Guía creada con una transportadora conectada (PROPUESTA 0.3.0). `trackingNumber` y `carrier` siguen sirviendo para el envío registrado a mano.
+        invoice:
+          oneOf:
+            - $ref: '#/components/schemas/OrderInvoice'
+            - type: "null"
+          description: Factura electrónica emitida con el proveedor conectado (PROPUESTA 0.3.0); null si no se ha emitido.
         createdAt:
           type: string
           example: "2026-10-22T15:00:00Z"
@@ -9376,12 +9561,17 @@ components:
           example: Conector Shopify Tienda Principal
         provider:
           type: string
-          enum: [shopify, woocommerce, custom_webhook]
+          enum: [shopify, woocommerce, custom_webhook, servientrega, coordinadora, interrapidisimo, siigo, alegra, meta_catalog, google_merchant]
           example: shopify
         status:
           type: string
           enum: [connected, syncing, sync_error, disconnected]
           example: connected
+        publishedProducts:
+          type: [integer, "null"]
+          minimum: 0
+          description: Productos del catálogo publicados en el canal de catálogo (`meta_catalog`, `google_merchant`); null para el resto de proveedores.
+          example: 42
         lastErrorCode:
           oneOf:
             - $ref: '#/components/schemas/IntegrationErrorCode'
@@ -9398,6 +9588,152 @@ components:
     IntegrationErrorCode:
       type: string
       enum: [invalid_credentials, rate_limited, provider_unavailable]
+
+    IntegrationCredentials:
+      type: object
+      required: [identifier, secret]
+      description: Solo escritura. Forma genérica, hoy para las transportadoras (`servientrega`, `coordinadora`, `interrapidisimo`). PROPUESTA (ajustable), sus campos reales se validan con cada transportadora y entonces cada una tendrá su propia forma, como Alegra y Siigo. El servidor las valida con el proveedor, las cifra por campo y no las devuelve nunca.
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Usuario, correo o identificador de la cuenta del negocio en el proveedor.
+          example: ventas@mi-negocio.co
+        secret:
+          type: string
+          minLength: 8
+          maxLength: 256
+          description: Clave, token o llave de API del negocio con el proveedor.
+        accountCode:
+          type: [string, "null"]
+          maxLength: 64
+          description: Código de cliente o de contrato cuando el proveedor lo pide (por ejemplo, una transportadora).
+          example: "900123"
+
+    AlegraCredentials:
+      type: object
+      required: [email, token]
+      description: Solo escritura. Alegra usa autenticación básica con el correo del usuario y su token de API. El servidor las valida, las cifra por campo y no las devuelve nunca.
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 200
+          description: Correo con el que el negocio ingresa a Alegra.
+          example: ventas@mi-negocio.co
+        token:
+          type: string
+          minLength: 8
+          maxLength: 256
+          description: Token de API de la cuenta de Alegra.
+
+    SiigoCredentials:
+      type: object
+      required: [username, accessKey]
+      description: Solo escritura. Siigo pide el usuario de la API y su llave de acceso. El encabezado de aliado (`Partner-Id`) lo agrega el servidor; el negocio nunca lo escribe. El servidor las valida, las cifra por campo y no las devuelve nunca.
+      properties:
+        username:
+          type: string
+          format: email
+          maxLength: 200
+          description: Usuario de la API de Siigo (correo).
+          example: api@mi-negocio.co
+        accessKey:
+          type: string
+          minLength: 8
+          maxLength: 512
+          description: Llave de acceso que Siigo genera para la API de la cuenta.
+
+    IntegrationCredentialsCreate:
+      type: object
+      required: [provider, name, credentials]
+      properties:
+        provider:
+          type: string
+          enum: [servientrega, coordinadora, interrapidisimo, siigo, alegra]
+          example: alegra
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Facturación Alegra
+        credentials:
+          $ref: '#/components/schemas/ProviderCredentials'
+
+    ProviderCredentials:
+      description: La forma debe corresponder al proveedor (422 `validation_error` si no). Transportadoras, forma genérica; `alegra` y `siigo`, la suya.
+      oneOf:
+        - $ref: '#/components/schemas/IntegrationCredentials'
+        - $ref: '#/components/schemas/AlegraCredentials'
+        - $ref: '#/components/schemas/SiigoCredentials'
+
+    IntegrationCredentialsUpdate:
+      type: object
+      required: [credentials]
+      properties:
+        credentials:
+          $ref: '#/components/schemas/ProviderCredentials'
+
+    OrderShipment:
+      type: object
+      required: [integrationId, carrier, trackingNumber, status, createdAt]
+      properties:
+        integrationId:
+          type: string
+          example: int_ship01
+        carrier:
+          type: string
+          enum: [servientrega, coordinadora, interrapidisimo]
+          example: servientrega
+        trackingNumber:
+          type: string
+          example: "2201234567"
+        trackingUrl:
+          type: [string, "null"]
+          format: uri
+          description: Enlace de seguimiento de la transportadora; solo https.
+          example: https://www.servientrega.com/rastreo?guia=2201234567
+        status:
+          type: string
+          enum: [created, in_transit, delivered, incident]
+          example: created
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-22T16:00:00Z"
+
+    OrderInvoice:
+      type: object
+      required: [integrationId, provider, status, createdAt]
+      properties:
+        integrationId:
+          type: string
+          example: int_inv01
+        provider:
+          type: string
+          enum: [siigo, alegra]
+          example: alegra
+        number:
+          type: [string, "null"]
+          description: Número del documento asignado por el proveedor; null mientras está pendiente o si fue rechazado.
+          example: FE-1045
+        status:
+          type: string
+          enum: [pending, issued, rejected]
+          example: issued
+        documentUrl:
+          type: [string, "null"]
+          format: uri
+          description: Enlace de descarga del documento; solo https.
+          example: https://app.alegra.com/invoice/FE-1045.pdf
+        rejectionReason:
+          type: [string, "null"]
+          description: Motivo del rechazo del proveedor, en lenguaje claro; null si no fue rechazado.
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-22T16:10:00Z"
 
     CustomWebhookUpdate:
       type: object

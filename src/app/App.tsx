@@ -61,6 +61,7 @@ const CreateContactPage = lazy(() => import('@/features/contacts').then((m) => (
 const SubscriptionPage = lazy(() => import('@/features/billing').then((m) => ({ default: m.SubscriptionPage })));
 const Settings = lazy(() => import('@/features/channels').then((m) => ({ default: m.Settings })));
 const ChannelsConnectPage = lazy(() => import('@/features/channels').then((m) => ({ default: m.ChannelsConnectPage })));
+const DevProviderPage = lazy(() => import('@/features/channels').then((m) => ({ default: m.DevProviderPage })));
 const TeamManagement = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamManagement })));
 const TeamInvitePage = lazy(() => import('@/features/team').then((m) => ({ default: m.TeamInvitePage })));
 const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Login })));
@@ -215,6 +216,20 @@ export const panelRoutes = createRoutesFromElements(
       <Route
         path={PANEL_PATHS.designSystemPreview}
         element={<DevEnvironmentGate><DesignSystemPreview /></DevEnvironmentGate>}
+      />
+    )}
+
+    {/* Solo desarrollo: hace de página del proveedor al conectar un canal. Fuera del marco del panel, como lo sería un sitio externo. */}
+    {isDevelopmentMode && (
+      <Route
+        path={PANEL_PATHS.devProvider}
+        element={
+          <RequireAuth>
+            <DevEnvironmentGate>
+              <Suspense fallback={<AuthPageSkeleton />}><DevProviderPage /></Suspense>
+            </DevEnvironmentGate>
+          </RequireAuth>
+        }
       />
     )}
 

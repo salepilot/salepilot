@@ -1,11 +1,12 @@
 import React from 'react';
 import { ChannelTypeIcon } from './channelIcons';
 import { ConnectForm, type ConnectOption } from './ConnectForm';
-import { Dialog } from '@/shared/ui';
+import { Dialog, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 import { useEntitlements } from '@/shared/entitlements';
 import { useConnectChannel, type ChannelTypeValue } from '../api/useChannels';
-import { CHANNEL_OPTIONS, CHANNEL_TYPES, INSTAGRAM_FEATURE_KEY, redirectToProvider } from '../channels.constants';
+import { CONNECTABLE_CHANNEL_OPTIONS, CHANNEL_TYPES, INSTAGRAM_FEATURE_KEY, redirectToProvider } from '../channels.constants';
 
 interface ConnectChannelDialogProps {
   isOpen: boolean;
@@ -21,23 +22,34 @@ export const ConnectChannelBody: React.FC<Pick<ConnectChannelDialogProps, 'onClo
 
   // Solo guía: si el plan aún no se conoce no se bloquea nada y el servidor decide (402).
   const instagramLocked = features !== undefined && !features[INSTAGRAM_FEATURE_KEY];
-  const options: ConnectOption<ChannelTypeValue>[] = CHANNEL_OPTIONS.map((option) => ({
+  const options: ConnectOption<ChannelTypeValue>[] = CONNECTABLE_CHANNEL_OPTIONS.map((option) => ({
     ...option,
     icon: <ChannelTypeIcon type={option.id} size={18} />,
     locked: option.id === CHANNEL_TYPES.instagram && instagramLocked,
   }));
 
   return (
-    <ConnectForm
-      legend={t('settings.connect.chooseChannel')}
-      nameLabel={t('settings.connect.channelName')}
-      options={options}
-      planLimitTitle={t('settings.connect.planLimit')}
-      onSubmit={async (type, name) => navigateTo(await connect.mutateAsync({ type, name }))}
-      onClose={onClose}
-      isPending={connect.isPending}
-      error={connect.error}
-    />
+    <div className="space-y-5">
+      <ConnectForm
+        legend={t('settings.connect.chooseChannel')}
+        nameLabel={t('settings.connect.channelName')}
+        options={options}
+        planLimitTitle={t('settings.connect.planLimit')}
+        onSubmit={async (type, name) => navigateTo(await connect.mutateAsync({ type, name }))}
+        onClose={onClose}
+        isPending={connect.isPending}
+        error={connect.error}
+        afterOptions={
+          <p className="flex items-start gap-2 text-xs text-[var(--color-text-muted)]">
+            <Icon name="Info" size={16} className="shrink-0" />
+            <span>
+              {t('settings.connect.storeChatNotice')}{' '}
+              <TextLink to={panelPath.storeSettings()}>{t('settings.connect.storeChatLink')}</TextLink>
+            </span>
+          </p>
+        }
+      />
+    </div>
   );
 };
 

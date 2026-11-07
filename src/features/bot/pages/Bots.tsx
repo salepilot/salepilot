@@ -28,10 +28,11 @@ const CHANNEL_TYPE_KEYS: Record<BotChannel['type'], TranslationKey> = {
   webchat: 'botOverview.channelWebChat',
 };
 
-const CHANNEL_STATUS: Record<BotChannel['status'], { label: TranslationKey; variant: 'success' | 'warning' | 'danger' }> = {
+const CHANNEL_STATUS: Record<BotChannel['status'], { label: TranslationKey; variant: 'success' | 'warning' | 'neutral' }> = {
   connected: { label: 'botOverview.connected', variant: 'success' },
   needs_attention: { label: 'botOverview.needsAttention', variant: 'warning' },
-  disconnected: { label: 'botOverview.disconnected', variant: 'danger' },
+  // Mismo vocabulario que la tarjeta de Canales: un canal apagado está «En pausa».
+  disconnected: { label: 'botOverview.paused', variant: 'neutral' },
 };
 
 const DAY_LABELS: Record<number, TranslationKey> = {

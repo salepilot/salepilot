@@ -18,6 +18,7 @@ const ROLE_LABELS: Record<MockRole, string> = {
 const ACTION_LABELS: Record<PermissionAction, string> = {
   'orders:read': 'Ver pedidos',
   'orders:write': 'Gestionar pedidos',
+  'orders:invoice': 'Emitir facturas',
   'conversations:read': 'Ver conversaciones',
   'conversations:write': 'Responder conversaciones',
   'contacts:read': 'Ver contactos',

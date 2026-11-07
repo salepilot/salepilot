@@ -549,6 +549,46 @@ export interface paths {
         patch: operations["updateOrderStatus"];
         trace?: never;
     };
+    "/orders/{id}/shipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * @description El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya tiene guía responde 409 `shipment_exists`; un estado que no admite guía, 409 `order_not_eligible`. Sin transportadora conectada, 409 `integration_not_connected`. Si hay más de una, el cuerpo debe traer `integrationId` (422 si falta). Si la transportadora rechaza la solicitud (dirección no cubierta, datos incompletos) responde 422 `shipment_rejected` con el motivo en `message`.
+         */
+        post: operations["createOrderShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * @description El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado responde 409 `invoice_exists`, salvo que su factura esté `rejected`: una factura rechazada no es una factura emitida y se reenvía con este mismo endpoint, una vez corregidos los datos (el intento rechazado queda en el historial del servidor); sin pago aprobado, 409 `order_not_eligible`; sin proveedor conectado, 409 `integration_not_connected`. Si el proveedor rechaza el documento (datos fiscales del comprador o del negocio incompletos) responde 422 `invoice_rejected` con el motivo en `message`. SalePilot no certifica la validez fiscal del documento: la emite y la valida el proveedor ante la autoridad tributaria.
+         */
+        post: operations["createOrderInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contacts": {
         parameters: {
             query?: never;
@@ -1701,7 +1741,7 @@ export interface paths {
         put?: never;
         /**
          * Iniciar la conexión de una integración con el proveedor
-         * @description Para Shopify y WooCommerce, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook); el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo connectors del plan.
+         * @description Para Shopify, WooCommerce, Meta (catálogo) y Google Merchant, igual que en canales: el servidor crea la sesión y el state y devuelve la URL de autorización (`custom_webhook` no usa OAuth: 422, se crea en POST /integrations/custom-webhook; transportadoras y facturación tampoco: 422, se crean en POST /integrations/credentials); el front solo redirige y nunca recibe credenciales. Al terminar, el servidor vuelve a /channels?tab=integrations&connected={integrationId} o &error={code}. Consume el cupo connectors del plan. `meta_catalog` y `google_merchant` exigen las funciones `integrations.catalog.meta` e `integrations.catalog.google` del plan (402 `feature_not_in_plan`).
          */
         post: operations["createIntegrationConnectSession"];
         delete?: never;
@@ -1750,6 +1790,54 @@ export interface paths {
          *     dirección que al crear (422 `invalid_webhook_url`).
          */
         put: operations["updateCustomWebhookIntegration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * @description Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
+         *     Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
+         *     cifra por campo y nunca las devuelve. El contrato usa tres campos genéricos (`identifier`, `secret` y,
+         *     opcional, `accountCode`) y el servidor los traduce a lo que pide cada proveedor; el front solo cambia las
+         *     etiquetas según el proveedor. Credenciales rechazadas por el proveedor: 422
+         *     `invalid_credentials`. Consume el cupo `connectors` y exige la función del plan según el proveedor
+         *     (`integrations.shipping` para transportadoras, `integrations.invoicing` para facturación): 402
+         *     `plan_limit_reached` o `feature_not_in_plan`.
+         */
+        post: operations["createCredentialsIntegration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplazar las credenciales de una integración de transportadora o de facturación (PROPUESTA 0.3.0)
+         * @description Las credenciales anteriores dejan de usarse al guardar. Solo aplica a transportadoras y facturación
+         *     (otro proveedor: 404). Mismas validaciones que al crear (422 `invalid_credentials`).
+         */
+        put: operations["updateCredentialsIntegration"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4719,6 +4807,10 @@ export interface components {
             trackingNumber?: string | null;
             /** @example Servientrega */
             carrier?: string | null;
+            /** @description Guía creada con una transportadora conectada (PROPUESTA 0.3.0). `trackingNumber` y `carrier` siguen sirviendo para el envío registrado a mano. */
+            shipment?: components["schemas"]["OrderShipment"] | null;
+            /** @description Factura electrónica emitida con el proveedor conectado (PROPUESTA 0.3.0); null si no se ha emitido. */
+            invoice?: components["schemas"]["OrderInvoice"] | null;
             /** @example 2026-10-22T15:00:00Z */
             createdAt: string;
             /** @example 2026-10-22T15:05:00Z */
@@ -5147,12 +5239,17 @@ export interface components {
              * @example shopify
              * @enum {string}
              */
-            provider: "shopify" | "woocommerce" | "custom_webhook";
+            provider: "shopify" | "woocommerce" | "custom_webhook" | "servientrega" | "coordinadora" | "interrapidisimo" | "siigo" | "alegra" | "meta_catalog" | "google_merchant";
             /**
              * @example connected
              * @enum {string}
              */
             status: "connected" | "syncing" | "sync_error" | "disconnected";
+            /**
+             * @description Productos del catálogo publicados en el canal de catálogo (`meta_catalog`, `google_merchant`); null para el resto de proveedores.
+             * @example 42
+             */
+            publishedProducts?: number | null;
             /** @description Causa del último fallo de sincronización; null si no hay. */
             lastErrorCode?: components["schemas"]["IntegrationErrorCode"] | null;
             /** @example 2026-10-22T11:45:00Z */
@@ -5165,6 +5262,117 @@ export interface components {
         };
         /** @enum {string} */
         IntegrationErrorCode: "invalid_credentials" | "rate_limited" | "provider_unavailable";
+        /** @description Solo escritura. Forma genérica, hoy para las transportadoras (`servientrega`, `coordinadora`, `interrapidisimo`). PROPUESTA (ajustable), sus campos reales se validan con cada transportadora y entonces cada una tendrá su propia forma, como Alegra y Siigo. El servidor las valida con el proveedor, las cifra por campo y no las devuelve nunca. */
+        IntegrationCredentials: {
+            /**
+             * @description Usuario, correo o identificador de la cuenta del negocio en el proveedor.
+             * @example ventas@mi-negocio.co
+             */
+            identifier: string;
+            /** @description Clave, token o llave de API del negocio con el proveedor. */
+            secret: string;
+            /**
+             * @description Código de cliente o de contrato cuando el proveedor lo pide (por ejemplo, una transportadora).
+             * @example 900123
+             */
+            accountCode?: string | null;
+        };
+        /** @description Solo escritura. Alegra usa autenticación básica con el correo del usuario y su token de API. El servidor las valida, las cifra por campo y no las devuelve nunca. */
+        AlegraCredentials: {
+            /**
+             * Format: email
+             * @description Correo con el que el negocio ingresa a Alegra.
+             * @example ventas@mi-negocio.co
+             */
+            email: string;
+            /** @description Token de API de la cuenta de Alegra. */
+            token: string;
+        };
+        /** @description Solo escritura. Siigo pide el usuario de la API y su llave de acceso. El encabezado de aliado (`Partner-Id`) lo agrega el servidor; el negocio nunca lo escribe. El servidor las valida, las cifra por campo y no las devuelve nunca. */
+        SiigoCredentials: {
+            /**
+             * Format: email
+             * @description Usuario de la API de Siigo (correo).
+             * @example api@mi-negocio.co
+             */
+            username: string;
+            /** @description Llave de acceso que Siigo genera para la API de la cuenta. */
+            accessKey: string;
+        };
+        IntegrationCredentialsCreate: {
+            /**
+             * @example alegra
+             * @enum {string}
+             */
+            provider: "servientrega" | "coordinadora" | "interrapidisimo" | "siigo" | "alegra";
+            /** @example Facturación Alegra */
+            name: string;
+            credentials: components["schemas"]["ProviderCredentials"];
+        };
+        /** @description La forma debe corresponder al proveedor (422 `validation_error` si no). Transportadoras, forma genérica; `alegra` y `siigo`, la suya. */
+        ProviderCredentials: components["schemas"]["IntegrationCredentials"] | components["schemas"]["AlegraCredentials"] | components["schemas"]["SiigoCredentials"];
+        IntegrationCredentialsUpdate: {
+            credentials: components["schemas"]["ProviderCredentials"];
+        };
+        OrderShipment: {
+            /** @example int_ship01 */
+            integrationId: string;
+            /**
+             * @example servientrega
+             * @enum {string}
+             */
+            carrier: "servientrega" | "coordinadora" | "interrapidisimo";
+            /** @example 2201234567 */
+            trackingNumber: string;
+            /**
+             * Format: uri
+             * @description Enlace de seguimiento de la transportadora; solo https.
+             * @example https://www.servientrega.com/rastreo?guia=2201234567
+             */
+            trackingUrl?: string | null;
+            /**
+             * @example created
+             * @enum {string}
+             */
+            status: "created" | "in_transit" | "delivered" | "incident";
+            /**
+             * Format: date-time
+             * @example 2026-10-22T16:00:00Z
+             */
+            createdAt: string;
+        };
+        OrderInvoice: {
+            /** @example int_inv01 */
+            integrationId: string;
+            /**
+             * @example alegra
+             * @enum {string}
+             */
+            provider: "siigo" | "alegra";
+            /**
+             * @description Número del documento asignado por el proveedor; null mientras está pendiente o si fue rechazado.
+             * @example FE-1045
+             */
+            number?: string | null;
+            /**
+             * @example issued
+             * @enum {string}
+             */
+            status: "pending" | "issued" | "rejected";
+            /**
+             * Format: uri
+             * @description Enlace de descarga del documento; solo https.
+             * @example https://app.alegra.com/invoice/FE-1045.pdf
+             */
+            documentUrl?: string | null;
+            /** @description Motivo del rechazo del proveedor, en lenguaje claro; null si no fue rechazado. */
+            rejectionReason?: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-10-22T16:10:00Z
+             */
+            createdAt: string;
+        };
         /** @description Solo escritura. El secreto se cifra en el servidor y no se devuelve nunca. */
         CustomWebhookUpdate: {
             /**
@@ -7466,6 +7674,80 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    createOrderShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Transportadora que genera la guía; obligatoria si hay más de una conectada.
+                     * @example int_ship01
+                     */
+                    integrationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Guía creada; pedido con `shipment` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createOrderInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Proveedor que emite la factura; obligatoria si hay más de uno conectado.
+                     * @example int_inv01
+                     */
+                    integrationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Factura emitida; pedido con `invoice` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     listContacts: {
         parameters: {
             query?: {
@@ -9342,7 +9624,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    provider: "shopify" | "woocommerce" | "custom_webhook";
+                    provider: "shopify" | "woocommerce" | "custom_webhook" | "meta_catalog" | "google_merchant";
                     /** @example Tienda Shopify */
                     name: string;
                 };
@@ -9430,6 +9712,71 @@ export interface operations {
         };
         responses: {
             /** @description Webhook actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCredentialsIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationCredentialsCreate"];
+            };
+        };
+        responses: {
+            /** @description Integración creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            /** @description El plan no permite más integraciones (plan_limit_reached) o no incluye este tipo (feature_not_in_plan) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    updateCredentialsIntegration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationCredentialsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Credenciales actualizadas */
             200: {
                 headers: {
                     [name: string]: unknown;

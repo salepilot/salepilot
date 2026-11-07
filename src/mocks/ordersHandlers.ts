@@ -5,6 +5,39 @@ import { db } from './db';
 type Order = components['schemas']['Order'];
 type OrderStatus = Order['orderStatus'];
 type Message = components['schemas']['Message'];
+type Integration = components['schemas']['Integration'];
+type IntegrationProvider = Integration['provider'];
+type Shipment = components['schemas']['OrderShipment'];
+type Invoice = components['schemas']['OrderInvoice'];
+
+const SHIPPING_PROVIDERS: readonly IntegrationProvider[] = ['servientrega', 'coordinadora', 'interrapidisimo'];
+const INVOICING_PROVIDERS: readonly IntegrationProvider[] = ['siigo', 'alegra'];
+const CARRIER_NAMES: Partial<Record<IntegrationProvider, string>> = {
+  servientrega: 'Servientrega',
+  coordinadora: 'Coordinadora',
+  interrapidisimo: 'Interrapidísimo',
+};
+/** Para probar el rechazo del proveedor: una dirección que contenga este texto no tiene cobertura. */
+export const MOCK_UNCOVERED_ADDRESS = 'sin cobertura';
+/** Para probar el rechazo de la factura: una dirección que contenga este texto deja los datos fiscales incompletos. */
+export const MOCK_INCOMPLETE_TAX_DATA = 'sin datos fiscales';
+
+const apiError = (status: number, code: string, message: string) =>
+  HttpResponse.json({ code, message, requestId: `req_${status}_${code}` }, { status });
+
+/** Integraciones conectadas del tipo pedido; si hay varias, hay que indicar cuál con integrationId. */
+const pickIntegration = (providers: readonly IntegrationProvider[], integrationId: string | undefined) => {
+  const connected = db.integrations.filter((integration) => providers.includes(integration.provider) && integration.status === 'connected');
+  if (connected.length === 0) return { error: apiError(409, 'integration_not_connected', 'No hay una integración conectada para esto') };
+  if (connected.length > 1 && !integrationId) return { error: apiError(422, 'validation_error', 'Indica con qué integración hacerlo') };
+  const chosen = integrationId ? connected.find((integration) => integration.id === integrationId) : connected[0];
+  if (!chosen) return { error: apiError(422, 'validation_error', 'La integración indicada no está conectada') };
+  return { integration: chosen };
+};
+
+const saveOrder = (updated: Order) => {
+  db.orders = db.orders.map((candidate) => (candidate.id === updated.id ? updated : candidate));
+};
 
 const PAGE_SIZE_DEFAULT = 20;
 
@@ -53,6 +86,68 @@ export const ordersHandlers = [
   http.get('/api/v1/orders/:id', ({ params }) => {
     const order = db.orders.find((candidate) => candidate.id === params.id);
     return order ? HttpResponse.json(order) : notFound();
+  }),
+
+  // POST /orders/{id}/shipment (propuesta 0.3.0): guía con la transportadora conectada
+  http.post('/api/v1/orders/:id/shipment', async ({ params, request }) => {
+    const body = (await request.json().catch(() => null)) as { integrationId?: string } | null;
+    const order = db.orders.find((candidate) => candidate.id === params.id);
+    if (!order) return notFound();
+    if (order.shipment) return apiError(409, 'shipment_exists', 'El pedido ya tiene una guía');
+    if (order.orderStatus !== 'confirmed' && order.orderStatus !== 'preparing') {
+      return apiError(409, 'order_not_eligible', 'Solo se crea la guía de un pedido confirmado o en preparación');
+    }
+    const picked = pickIntegration(SHIPPING_PROVIDERS, body?.integrationId);
+    if (picked.error) return picked.error;
+    if (order.shippingAddress.addressLine.toLowerCase().includes(MOCK_UNCOVERED_ADDRESS)) {
+      return apiError(422, 'shipment_rejected', 'La transportadora no tiene cobertura en esa dirección');
+    }
+    const carrier = picked.integration.provider;
+    if (carrier !== 'servientrega' && carrier !== 'coordinadora' && carrier !== 'interrapidisimo') {
+      return apiError(422, 'validation_error', 'La integración no es una transportadora');
+    }
+    const trackingNumber = String(2200000000 + (Date.now() % 100000000));
+    const shipment: Shipment = {
+      integrationId: picked.integration.id,
+      carrier,
+      trackingNumber,
+      trackingUrl: `https://example.com/rastreo/${carrier}?guia=${trackingNumber}`,
+      status: 'created',
+      createdAt: new Date().toISOString(),
+    };
+    const updated: Order = { ...order, shipment, trackingNumber, carrier: CARRIER_NAMES[carrier] ?? carrier };
+    saveOrder(updated);
+    return HttpResponse.json(updated, { status: 201 });
+  }),
+
+  // POST /orders/{id}/invoice (propuesta 0.3.0): factura electrónica con el proveedor conectado
+  http.post('/api/v1/orders/:id/invoice', async ({ params, request }) => {
+    const body = (await request.json().catch(() => null)) as { integrationId?: string } | null;
+    const order = db.orders.find((candidate) => candidate.id === params.id);
+    if (!order) return notFound();
+    // Una factura rechazada no es una factura emitida: se puede reenviar con el mismo endpoint.
+    if (order.invoice && order.invoice.status !== 'rejected') return apiError(409, 'invoice_exists', 'El pedido ya tiene factura');
+    if (order.paymentStatus !== 'paid') return apiError(409, 'order_not_eligible', 'Solo se factura un pedido con pago aprobado');
+    const picked = pickIntegration(INVOICING_PROVIDERS, body?.integrationId);
+    if (picked.error) return picked.error;
+    if ((order.shippingAddress.notes ?? '').toLowerCase().includes(MOCK_INCOMPLETE_TAX_DATA) || order.shippingAddress.addressLine.toLowerCase().includes(MOCK_INCOMPLETE_TAX_DATA)) {
+      return apiError(422, 'invoice_rejected', 'El proveedor rechazó el documento: faltan datos fiscales del comprador');
+    }
+    const provider = picked.integration.provider;
+    if (provider !== 'siigo' && provider !== 'alegra') return apiError(422, 'validation_error', 'La integración no es de facturación');
+    const number = `FE-${1000 + db.orders.filter((candidate) => candidate.invoice).length}`;
+    const invoice: Invoice = {
+      integrationId: picked.integration.id,
+      provider,
+      number,
+      status: 'issued',
+      documentUrl: `https://example.com/facturas/${number}.pdf`,
+      rejectionReason: null,
+      createdAt: new Date().toISOString(),
+    };
+    const updated: Order = { ...order, invoice };
+    saveOrder(updated);
+    return HttpResponse.json(updated, { status: 201 });
   }),
 
   // PATCH /orders/{id}/status (propuesta 0.2.0)

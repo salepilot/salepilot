@@ -13,4 +13,6 @@ export const orderKeys = {
   list: (filters: OrderListFilters = {}) => [...orderKeys.lists(), filters] as const,
   details: () => [...orderKeys.all, 'detail'] as const,
   detail: (id: string) => [...orderKeys.details(), id] as const,
+  /** Integraciones conectadas que habilitan crear guías y emitir facturas desde el pedido. */
+  integrations: () => [...orderKeys.all, 'integrations'] as const,
 };

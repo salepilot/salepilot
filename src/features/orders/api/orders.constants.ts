@@ -67,3 +67,21 @@ export const ORDER_ERROR_CODES = {
 } as const;
 
 export const EMPTY_ORDER_ERROR = 'empty_order';
+
+/** Proveedores de transportadora y de facturación (api/openapi.yaml: Integration.provider). */
+export const SHIPPING_PROVIDERS = ['servientrega', 'coordinadora', 'interrapidisimo'] as const;
+export const INVOICING_PROVIDERS = ['siigo', 'alegra'] as const;
+
+/** Estados del pedido en los que se puede crear la guía; la factura exige pago aprobado. */
+export const SHIPMENT_ELIGIBLE_STATUSES: readonly OrderStatus[] = ['confirmed', 'preparing'];
+export const INVOICE_ELIGIBLE_PAYMENT: PaymentStatus = 'paid';
+
+/** Códigos con que el servidor rechaza crear una guía o una factura. */
+export const FULFILLMENT_ERROR_CODES = {
+  notConnected: 'integration_not_connected',
+  notEligible: 'order_not_eligible',
+  shipmentExists: 'shipment_exists',
+  invoiceExists: 'invoice_exists',
+  shipmentRejected: 'shipment_rejected',
+  invoiceRejected: 'invoice_rejected',
+} as const;

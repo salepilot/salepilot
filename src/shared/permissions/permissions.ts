@@ -3,6 +3,8 @@ export type UserRole = 'owner' | 'admin' | 'agent' | 'viewer';
 export type PermissionAction =
   | 'orders:read'
   | 'orders:write'
+  /** Emitir la factura electrónica de un pedido: solo owner y admin (el servidor decide). */
+  | 'orders:invoice'
   | 'conversations:read'
   | 'conversations:write'
   | 'contacts:read'
@@ -21,6 +23,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
   owner: [
     'orders:read',
     'orders:write',
+    'orders:invoice',
     'conversations:read',
     'conversations:write',
     'contacts:read',
@@ -38,6 +41,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
   admin: [
     'orders:read',
     'orders:write',
+    'orders:invoice',
     'conversations:read',
     'conversations:write',
     'contacts:read',

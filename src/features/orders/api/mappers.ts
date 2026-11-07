@@ -10,6 +10,27 @@ export interface OrderItemViewModel {
   subtotal: Money;
 }
 
+export interface ShipmentViewModel {
+  integrationId: string;
+  carrier: NonNullable<Order['shipment']>['carrier'];
+  trackingNumber: string;
+  /** Enlace de seguimiento de la transportadora (https); ausente si no lo informó. */
+  trackingUrl?: string | undefined;
+  status: NonNullable<Order['shipment']>['status'];
+  createdAt: Date;
+}
+
+export interface InvoiceViewModel {
+  integrationId: string;
+  provider: NonNullable<Order['invoice']>['provider'];
+  /** Número asignado por el proveedor; ausente mientras está pendiente o si fue rechazada. */
+  number?: string | undefined;
+  status: NonNullable<Order['invoice']>['status'];
+  documentUrl?: string | undefined;
+  rejectionReason?: string | undefined;
+  createdAt: Date;
+}
+
 export interface OrderViewModel {
   id: string;
   orderNumber: string;
@@ -33,6 +54,8 @@ export interface OrderViewModel {
   conversationId?: string | undefined;
   trackingNumber?: string | undefined;
   carrier?: string | undefined;
+  shipment?: ShipmentViewModel | undefined;
+  invoice?: InvoiceViewModel | undefined;
   createdAt: Date;
   paidAt?: Date | undefined;
   /** Evidencia de aceptación de políticas en el checkout; ausente en pedidos anteriores. */
@@ -70,6 +93,27 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
   conversationId: dto.conversationId ?? undefined,
   trackingNumber: dto.trackingNumber ?? undefined,
   carrier: dto.carrier ?? undefined,
+  shipment: dto.shipment
+    ? {
+        integrationId: dto.shipment.integrationId,
+        carrier: dto.shipment.carrier,
+        trackingNumber: dto.shipment.trackingNumber,
+        trackingUrl: dto.shipment.trackingUrl ?? undefined,
+        status: dto.shipment.status,
+        createdAt: new Date(dto.shipment.createdAt),
+      }
+    : undefined,
+  invoice: dto.invoice
+    ? {
+        integrationId: dto.invoice.integrationId,
+        provider: dto.invoice.provider,
+        number: dto.invoice.number ?? undefined,
+        status: dto.invoice.status,
+        documentUrl: dto.invoice.documentUrl ?? undefined,
+        rejectionReason: dto.invoice.rejectionReason ?? undefined,
+        createdAt: new Date(dto.invoice.createdAt),
+      }
+    : undefined,
   createdAt: new Date(dto.createdAt),
   paidAt: dto.paidAt ? new Date(dto.paidAt) : undefined,
   termsAcceptedAt: dto.termsAcceptedAt ? new Date(dto.termsAcceptedAt) : undefined,

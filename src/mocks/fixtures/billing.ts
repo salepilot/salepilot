@@ -12,6 +12,10 @@ const FEATURES_ON = {
   'analytics.export': true,
   'store.assistant': true,
   'connectors.custom_webhook': true,
+  'integrations.shipping': true,
+  'integrations.invoicing': true,
+  'integrations.catalog.meta': true,
+  'integrations.catalog.google': true,
   custom_rbac: true,
   odoo_sync: true,
 };

@@ -4,13 +4,20 @@ import { Card, Badge, Button, Dialog, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { IntegrationProviderIcon } from './IntegrationProviderIcon';
 import { LastSyncRow } from './LastSyncRow';
-import { INTEGRATION_OPTIONS, INTEGRATION_STATUSES } from '../channels.constants';
+import { INTEGRATION_GROUPS, INTEGRATION_OPTIONS, INTEGRATION_STATUSES, PROVIDER_GROUP, isCredentialProvider } from '../channels.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 const PROVIDER_LABELS: Record<IntegrationViewModel['provider'], TranslationKey> = {
   shopify: 'settings.integrationCard.providerShopify',
   woocommerce: 'settings.integrationCard.providerWoo',
   custom_webhook: 'settings.integrationCard.providerWebhook',
+  servientrega: 'settings.integrationCard.providerServientrega',
+  coordinadora: 'settings.integrationCard.providerCoordinadora',
+  interrapidisimo: 'settings.integrationCard.providerInterrapidisimo',
+  siigo: 'settings.integrationCard.providerSiigo',
+  alegra: 'settings.integrationCard.providerAlegra',
+  meta_catalog: 'settings.integrationCard.providerMetaCatalog',
+  google_merchant: 'settings.integrationCard.providerGoogleMerchant',
 };
 
 const ERROR_MESSAGES: Record<NonNullable<IntegrationViewModel['lastErrorCode']>, TranslationKey> = {
@@ -29,6 +36,8 @@ interface IntegrationCardProps {
   offline?: boolean;
   /** Solo webhook propio: abre el cambio de dirección y la rotación del secreto. */
   onEditWebhook?: (id: string) => void;
+  /** Solo transportadoras y facturación: abre el reemplazo de las credenciales. */
+  onEditCredentials?: (id: string) => void;
 }
 
 export const IntegrationCard: React.FC<IntegrationCardProps> = ({
@@ -39,11 +48,16 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   readOnly = false,
   offline = false,
   onEditWebhook,
+  onEditCredentials,
 }) => {
   const { t } = useTranslation();
   const [showConfirmDisconnect, setShowConfirmDisconnect] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const tone = INTEGRATION_OPTIONS.find((option) => option.id === integration.provider)?.color ?? '';
+  const group = PROVIDER_GROUP[integration.provider];
+  const usesCredentials = isCredentialProvider(integration.provider);
+  /** Envíos y facturación actúan sobre cada pedido: no hay nada que sincronizar. */
+  const canSync = group !== INTEGRATION_GROUPS.shipping && group !== INTEGRATION_GROUPS.invoicing;
 
   const handleSyncClick = async () => {
     setIsActionLoading(true);
@@ -100,7 +114,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
           <IntegrationProviderIcon provider={integration.provider} />
         </div>
         <div className="min-w-0">
-          <h2 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{integration.name}</h2>
+          <h3 className="font-bold text-sm text-[var(--color-text)] leading-tight truncate">{integration.name}</h3>
           <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">
             {t(PROVIDER_LABELS[integration.provider])}
           </p>
@@ -125,11 +139,26 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
         </div>
       )}
 
-      <LastSyncRow
-        label={t('settings.integrationCard.lastSync')}
-        emptyLabel={t('settings.integrationCard.pending')}
-        value={integration.lastSyncAt}
-      />
+      {group === INTEGRATION_GROUPS.catalog && (
+        <p className="text-xs text-[var(--color-text-muted)]">
+          <span className="font-semibold">{t('settings.integrationCard.published')}</span>{' '}
+          <span className="text-[var(--color-text)]">
+            {integration.publishedProducts === undefined
+              ? t('settings.integrationCard.pending')
+              : t(integration.publishedProducts === 1 ? 'settings.integrationCard.publishedCount_one' : 'settings.integrationCard.publishedCount_other', {
+                  count: integration.publishedProducts,
+                })}
+          </span>
+        </p>
+      )}
+
+      {canSync && (
+        <LastSyncRow
+          label={t('settings.integrationCard.lastSync')}
+          emptyLabel={t('settings.integrationCard.pending')}
+          value={integration.lastSyncAt}
+        />
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
         {integration.status === 'connected' ? (
@@ -140,6 +169,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => setShowConfirmDisconnect(true)}
+                aria-label={t('settings.integrationCard.disconnectNamed', { name: integration.name })}
                 disabled={isActionLoading || isSyncing || offline}
                 className="text-xs py-1.5 text-[var(--color-danger-text)] border-[var(--color-danger)]/30 hover:bg-[var(--color-danger-bg)]"
                 {...(offline ? { title: t('common.offline') } : {})}
@@ -147,6 +177,15 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 <Icon name="Unplug" size={13} />
                 <span>{t('settings.integrationCard.disconnect')}</span>
               </Button>
+            )}
+            {onEditCredentials && usesCredentials && !readOnly && (
+              <IconButton
+                aria-label={t('settings.credentials.edit', { name: integration.name })}
+                variant="outline"
+                onClick={() => onEditCredentials(integration.id)}
+                disabled={offline}
+                icon={<Icon name="KeyRound" size={18} />}
+              />
             )}
             {onEditWebhook && integration.provider === 'custom_webhook' && !readOnly && (
               <IconButton
@@ -157,15 +196,32 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                 icon={<Icon name="Settings2" size={18} />}
               />
             )}
-            <IconButton
-              aria-label={t('settings.integrationCard.syncNow')}
-              variant="primary"
-              onClick={handleSyncClick}
-              isLoading={isActionLoading || isSyncing}
-              disabled={readOnly || offline}
-              icon={<Icon name="RefreshCw" size={18} />}
-            />
+            {canSync && (
+              <IconButton
+                aria-label={t('settings.integrationCard.syncNow')}
+                variant="primary"
+                onClick={handleSyncClick}
+                isLoading={isActionLoading || isSyncing}
+                disabled={readOnly || offline}
+                icon={<Icon name="RefreshCw" size={18} />}
+              />
+            )}
           </>
+        ) : usesCredentials ? (
+          !readOnly && onEditCredentials && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => onEditCredentials(integration.id)}
+              disabled={offline}
+              className="text-xs py-1.5"
+              {...(offline ? { title: t('common.offline') } : {})}
+            >
+              <Icon name="KeyRound" size={13} />
+              <span>{t('settings.credentials.update')}</span>
+            </Button>
+          )
         ) : (
           <Button
             type="button"

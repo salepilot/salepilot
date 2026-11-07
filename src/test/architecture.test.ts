@@ -58,7 +58,8 @@ describe('Arquitectura: app → features → shared', () => {
         `\\b(?:to|href)=(?:"\\/[a-z]|\\{${quote}\\/[a-z])`,
         // Las constantes *_PATH de la API (p. ej. /auth/google/start) no son navegación.
         `\\b[A-Z_]*PATH\\b\\s*=\\s*${quote}\\/(?!auth\\/)[a-z]`,
-        `\\bpath:\\s*${quote}\\/[a-z]`,
+        // Solo propiedades de objeto (`{ path: '/x' }`), no anotaciones de tipo de una función.
+        `[{,]\\s*path:\\s*${quote}\\/[a-z]`,
       ].join('|'),
     );
     const offenders = roots

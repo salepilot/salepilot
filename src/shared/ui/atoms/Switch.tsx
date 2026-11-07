@@ -38,9 +38,13 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
             className="peer sr-only"
             {...props}
           />
-          <div className={`w-12 h-7 rounded-full bg-[var(--color-border-strong)] peer-checked:bg-[var(--color-primary)] peer-checked:[&>div]:translate-x-6 transition-colors duration-200 cursor-pointer peer-disabled:opacity-50 peer-disabled:cursor-not-allowed peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-[var(--color-primary)] ${className}`}>
-            <div className="w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-200 translate-x-1 translate-y-1" />
-          </div>
+          {/* Es una etiqueta del input: sin ella, el track visible no recibe clics ni toques cuando no hay `label`. */}
+          <label
+            htmlFor={switchId}
+            className={`block w-12 h-7 rounded-full bg-[var(--color-border-strong)] peer-checked:bg-[var(--color-primary)] peer-checked:[&>span]:translate-x-6 transition-colors duration-200 cursor-pointer peer-disabled:opacity-50 peer-disabled:cursor-not-allowed peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-[var(--color-primary)] ${className}`}
+          >
+            <span className="block w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform duration-200 translate-x-1 translate-y-1" />
+          </label>
         </div>
       </div>
     );

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/shared/session';
 import { t as translate, useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
-import { EmptyState, Skeleton, ErrorState, Tabs, ListToolbar, type TabItem, Icon, Button, PlanGateModal, useToast, ViewModeToggle, PageHeader } from '@/shared/ui';
+import { AlertBanner, EmptyState, LinkButton, Skeleton, ErrorState, Tabs, ListToolbar, type TabItem, Icon, Button, PlanGateModal, useToast, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { useLimit } from '@/shared/entitlements';
 import { ApiError } from '@/shared/api';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -21,6 +21,7 @@ import {
   useDeleteChannel,
 } from '../api/useChannels';
 import { ChannelCard } from '../components/ChannelCard';
+import { EditCredentialsDialog } from '../components/EditCredentialsDialog';
 import { EditWebhookDialog } from '../components/EditWebhookDialog';
 import { IntegrationCard } from '../components/IntegrationCard';
 import type { ChannelViewModel } from '../api/mappers';
@@ -31,6 +32,9 @@ import {
   CONNECTOR_LIMIT_KEY,
   CONNECT_ERROR_MESSAGES,
   CONNECT_RESULT_PARAMS,
+  INTEGRATION_GROUP_LABELS,
+  INTEGRATION_GROUP_ORDER,
+  PROVIDER_GROUP,
   connectErrorCodeSchema,
   redirectToProvider,
 } from '../channels.constants';
@@ -49,6 +53,11 @@ export const Settings: React.FC = () => {
 
   const [isPlanGateOpen, setIsPlanGateOpen] = useState(false);
   const [editingWebhookId, setEditingWebhookId] = useState<string | null>(null);
+  const [editingCredentialsId, setEditingCredentialsId] = useState<string | null>(null);
+  /** Tras volver del proveedor se indica qué sigue; se descarta con la X y no se guarda. */
+  const [showNextSteps, setShowNextSteps] = useState(
+    () => searchParams.has(CONNECT_RESULT_PARAMS.connected) && searchParams.get(CHANNEL_TAB_PARAM) !== CHANNEL_TABS.integrations,
+  );
   const returnToastShown = useRef(false);
 
   const tabParam = searchParams.get(CHANNEL_TAB_PARAM);
@@ -308,19 +317,33 @@ export const Settings: React.FC = () => {
             </ListToolbar>
           )}
           {integrations.length > 0 ? (
-            <div className={integrationsDensity.gridClass(RESPONSIVE_GRID.entity)}>
-              {integrations.map((integration) => (
-                <IntegrationCard
-                  key={integration.id}
-                  integration={integration}
-                  onSync={handleSyncIntegration}
-                  onDisconnect={handleDisconnectIntegration}
-                  isSyncing={syncMutation.isPending && syncMutation.variables === integration.id}
-                  readOnly={isReadOnly}
-                  offline={!isOnline}
-                  onEditWebhook={setEditingWebhookId}
-                />
-              ))}
+            <div className="space-y-6">
+              {INTEGRATION_GROUP_ORDER.map((group) => {
+                const items = integrations.filter((integration) => PROVIDER_GROUP[integration.provider] === group);
+                if (items.length === 0) return null;
+                return (
+                  <section key={group} aria-labelledby={`integrations-${group}`} className="space-y-3">
+                    <h2 id={`integrations-${group}`} className="text-sm font-semibold text-[var(--color-text)]">
+                      {t(INTEGRATION_GROUP_LABELS[group])}
+                    </h2>
+                    <div className={integrationsDensity.gridClass(RESPONSIVE_GRID.entity)}>
+                      {items.map((integration) => (
+                        <IntegrationCard
+                          key={integration.id}
+                          integration={integration}
+                          onSync={handleSyncIntegration}
+                          onDisconnect={handleDisconnectIntegration}
+                          isSyncing={syncMutation.isPending && syncMutation.variables === integration.id}
+                          readOnly={isReadOnly}
+                          offline={!isOnline}
+                          onEditWebhook={setEditingWebhookId}
+                          onEditCredentials={setEditingCredentialsId}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           ) : (
             <EmptyState
@@ -356,11 +379,35 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
+      {showNextSteps && (
+        <AlertBanner
+          variant="success"
+          title={t('settings.nextSteps.title')}
+          description={t('settings.nextSteps.description')}
+          onDismiss={() => setShowNextSteps(false)}
+          dismissLabel={t('settings.nextSteps.dismiss')}
+        >
+          <LinkButton to={panelPath.bot()} variant="outline" size="sm">
+            <Icon name="Bot" size={14} />
+            <span>{t('settings.nextSteps.viewBot')}</span>
+          </LinkButton>
+          <LinkButton to={panelPath.conversations()} variant="outline" size="sm">
+            <Icon name="MessageSquare" size={14} />
+            <span>{t('settings.nextSteps.viewChats')}</span>
+          </LinkButton>
+        </AlertBanner>
+      )}
+
       <Tabs items={tabsItems} activeTabId={activeTab} onChange={selectTab} />
 
       <EditWebhookDialog
         integration={integrations.find((integration) => integration.id === editingWebhookId) ?? null}
         onClose={() => setEditingWebhookId(null)}
+      />
+
+      <EditCredentialsDialog
+        integration={integrations.find((integration) => integration.id === editingCredentialsId) ?? null}
+        onClose={() => setEditingCredentialsId(null)}
       />
 
       <PlanGateModal
