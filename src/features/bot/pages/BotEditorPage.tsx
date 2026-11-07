@@ -96,10 +96,37 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
     reset(toFormValues(state.draft));
   }, [state.version, state.draft, reset, getValues]);
 
-  const saveDraft = useCallback(async () => {
+  const [invalidNotice, setInvalidNotice] = useState(false);
+  const openTask = parseBotEditorTask(searchParams.get(BOT_EDITOR_TASK_PARAM));
+  const setTask = useCallback(
+    (task: BotEditorTaskId | null) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (task) next.set(BOT_EDITOR_TASK_PARAM, task);
+        else next.delete(BOT_EDITOR_TASK_PARAM);
+        return next;
+      },
+      { replace: true },
+    ),
+    [setSearchParams],
+  );
+
+  // `explicit`: guardado pedido por la persona. El autoguardado nunca la mueve de tarea ni la interrumpe.
+  const saveDraft = useCallback(async (explicit = true) => {
     setPublishedNotice(false);
     setRestoredNotice(false);
-    if (!(await trigger())) return;
+    if (!(await trigger())) {
+      if (!explicit) return;
+      // Con errores, se lleva a la primera tarea que los tiene en lugar de fallar en silencio.
+      const parsed = schema.safeParse(getValues());
+      const firstField = parsed.success ? undefined : parsed.error.issues[0]?.path[0];
+      const firstTask = Object.entries(BOT_FORM_FIELD_TAB).find(([field]) => field === firstField)?.[1];
+      if (firstTask) setTask(firstTask);
+      setInvalidNotice(true);
+      return;
+    }
+    setInvalidNotice(false);
     const sent = getValues();
     sentRef.current = sent;
     try {
@@ -108,7 +135,8 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
       sentRef.current = null;
       // El error queda en save.error y se muestra en el panel.
     }
-  }, [trigger, getValues, save, state.version, state.draft]);
+  }, [trigger, getValues, save, state.version, state.draft, schema, setTask]);
+  const autosave = useCallback(() => saveDraft(false), [saveDraft]);
 
   const handlePublish = async () => {
     setPublishedNotice(false);
@@ -122,24 +150,13 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
   };
 
   const isConflict = save.error instanceof ApiError && save.error.code === CONFLICT_CODE;
-  useDraftAutosave({ value: values, isDirty, isSaving: save.isPending, canEdit, isBlocked: isConflict, save: saveDraft });
+  useDraftAutosave({ value: values, isDirty, isSaving: save.isPending, canEdit, isBlocked: isConflict, save: autosave });
 
   // La prueba usa el borrador del formulario: lo que se escribe se prueba al instante, sin publicar.
   const aiFeature = useFeature(AI_SIMULATOR_FEATURE);
   const aiPort = useSimulateBotReply();
   const chat = useSimulatorChat(values, aiFeature.allowed ? aiPort : undefined);
 
-  const openTask = parseBotEditorTask(searchParams.get(BOT_EDITOR_TASK_PARAM));
-  const setTask = (task: BotEditorTaskId | null) =>
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        if (task) next.set(BOT_EDITOR_TASK_PARAM, task);
-        else next.delete(BOT_EDITOR_TASK_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
   // Desde un mensaje del bot se salta a la tarea y al campo que lo decide, sin recargar la pantalla.
   const handleEditField = (field: BotFieldKey) => {
     setPreviewOpen(false);
@@ -253,6 +270,11 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
             <span>{t('botEditor.readOnly')}</span>
           </p>
         )}
+        {invalidNotice && Object.keys(errors).length > 0 && (
+          <p role="alert" className="rounded-xl border border-[var(--color-danger-text)]/20 bg-[var(--color-danger-bg)] p-3 text-xs font-medium text-[var(--color-danger-text)]">
+            {t('botEditor.invalid')}
+          </p>
+        )}
         {errorNotice}
         {openDefinition ? (
           <EditorTaskPanel
@@ -303,11 +325,11 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
   // Lienzo de prueba: el chat y, a su izquierda desde 2xl, los casos y condiciones. Por debajo de 2xl los casos van
   // dentro del propio chat.
   const canvas = () => (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-4 2xl:grid-cols-4">
-      <aside className="scroll-thin hidden min-h-0 overflow-y-auto 2xl:col-span-1 2xl:block">
+    <div className="flex h-full min-h-0 gap-4">
+      <aside className="scroll-thin hidden min-h-0 w-72 shrink-0 overflow-y-auto 2xl:block">
         <BotTestControls config={values} chat={chat} />
       </aside>
-      <div className="min-h-0 2xl:col-span-3">
+      <div className="min-h-0 min-w-0 flex-1">
         <BotSimulator variant="screen" config={values} chat={chat} slots={chatSlots} onEditField={handleEditField} />
       </div>
     </div>

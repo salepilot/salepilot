@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 expect.extend(matchers);
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
 import { renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';
 import { toFormValues } from '@/features/bot/model/formValues';
@@ -42,6 +42,9 @@ const config: BotConfigViewModel = {
   updatedAt: new Date(),
 };
 
+/** Fila de casos del propio chat (el panel lateral repite los casos y en jsdom no hay CSS que lo oculte). */
+const chatCases = () => within(screen.getByRole('group', { name: 'Probar un caso' }));
+
 /** La pantalla de configuración: tarea de identidad a la izquierda y el chat de prueba con el borrador al lado. */
 const renderWorkspace = async () => {
   db.reset();
@@ -62,8 +65,8 @@ describe('Chat de prueba en vivo del bot', () => {
 
   it('answers out of hours with the configured message, or says it is not configured', async () => {
     await renderWorkspace();
-    fireEvent.click(screen.getByRole('button', { name: /simular fuera de horario/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^descuento$/i }));
+    fireEvent.click(chatCases().getByRole('button', { name: /simular fuera de horario/i }));
+    fireEvent.click(chatCases().getByRole('button', { name: /^descuento$/i }));
     expect(await screen.findByText(/sin configurar: aún no escribiste el mensaje fuera de horario/i, {}, { timeout: 2500 })).toBeInTheDocument();
   });
 
@@ -77,7 +80,7 @@ describe('Chat de prueba en vivo del bot', () => {
 
   it('updates answers already shown when the configuration changes', async () => {
     await renderWorkspace();
-    fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
+    fireEvent.click(chatCases().getByRole('button', { name: /^envíos$/i }));
     expect(await screen.findByText(/aún no configuraste la política de envíos/i, {}, { timeout: 2500 })).toBeInTheDocument();
   });
 
@@ -124,7 +127,7 @@ describe('Saltar del chat al campo de configuración', () => {
     await renderWorkspace();
     expect(screen.getByRole('region', { name: /identidad/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^envíos$/i }));
+    fireEvent.click(chatCases().getByRole('button', { name: /^envíos$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /editar: política de envíos/i }, { timeout: 2500 }));
 
     await waitFor(() => expect(screen.getByRole('region', { name: /reglas del negocio/i })).toBeInTheDocument());
