@@ -33,6 +33,7 @@ export const TASK_GROUPS = [
     tour: TOUR_TARGETS.groupBuy,
     title: 'storeSettings.appearanceTasks.groupBuy',
     tasks: [
+      { id: 'product', icon: 'Package', title: 'storeSettings.appearanceTasks.productTitle', hint: 'storeSettings.appearanceTasks.productHint' },
       { id: 'purchase', icon: 'ShoppingBag', title: 'storeSettings.appearanceTasks.purchaseTitle', hint: 'storeSettings.appearanceTasks.purchaseHint' },
     ],
   },

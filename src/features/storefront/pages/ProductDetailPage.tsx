@@ -5,6 +5,7 @@ import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { CART_ERROR_CODES, STORE_SEARCH_PARAMS } from '../hooks/store.constants';
 import { readErrorInfo } from '../hooks/errorInfo';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
+import { useStoreProductTemplate } from '../hooks/useStoreProductTemplate';
 import { useIsInView } from '../hooks/useIsInView';
 import { ProductStickyBar } from '../components/ProductStickyBar';
 import { ExtensionSlot } from '../components/ExtensionSlot';
@@ -12,6 +13,7 @@ import { buildProductJsonLd } from '../hooks/schemaOrg.constants';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useProduct, useProducts, useCart, useStoreConfig } from '@/shared/commerce/hooks';
+import { usePreviewMode } from '@/shared/commerce/previewMode';
 import { useAssistantUi } from '@/shared/commerce/assistantUi';
 import { ProductGallery } from '@/shared/ui/commerce/organisms/ProductGallery';
 import { PriceBlock } from '@/shared/ui/commerce/molecules/PriceBlock';
@@ -40,6 +42,8 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import { ApiError } from '@/shared/api';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { POLICY_ICONS, PRODUCT_POLICY_KEYS } from './productDetail.constants';
+import { SECTION_TYPES, TemplateRenderer } from '@/shared/storefront-theme';
+import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 
 const DESCRIPTION_NAME = 'description';
 const DESCRIPTION_META = 'meta[name=description]';
@@ -47,6 +51,8 @@ const DESCRIPTION_META = 'meta[name=description]';
 export const ProductDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const appearance = useStoreAppearanceConfig();
+  const template = useStoreProductTemplate();
+  const isPreview = usePreviewMode();
   // La acción principal (agregar o reservar): cuando sale de la vista, en móvil aparece la barra fija.
   const { ref: primaryActionRef, element: primaryAction, isInView: isPrimaryActionInView } = useIsInView<HTMLDivElement>();
   const { slug } = useParams<{ slug: string }>();
@@ -286,148 +292,233 @@ export const ProductDetailPage: React.FC = () => {
 
   const totalCartItemsCount = cart?.lines?.reduce((acc, item) => acc + item.quantity, 0) || 0;
 
+  // Bloque de compra compartido por la ficha clásica y por `templates.product`.
+  const productInfo = (
+    <div className={RESPONSIVE_GRID.detail}>
+      {/* Gallery */}
+      <div className="w-full">
+        <ProductGallery images={galleryImages} />
+      </div>
+
+      {/* Info & Buy Box */}
+      <div className="flex flex-col gap-6">
+        <div>
+          {product.category && (
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+              {product.category.name}
+            </span>
+          )}
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text)] tracking-tight mt-1 focus:outline-none"
+          >
+            {product.name}
+          </h1>
+        </div>
+
+        {/* Pricing */}
+        <div className="bg-[var(--color-surface-subtle)] border rounded-2xl p-4 flex items-center justify-between">
+          <PriceBlock
+            price={currentPriceMoney}
+            originalPrice={previousPriceMoney}
+            showTaxes={true}
+          />
+
+          {/* Availability */}
+          <div className="text-right">
+            {isAvailable ? (
+              <AvailabilityBadge status="in_stock" label={t('storefront.product.available')} />
+            ) : (
+              <AvailabilityBadge status="out_of_stock" />
+            )}
+          </div>
+        </div>
+
+        {/* Variants Selector */}
+        {hasVariants && (
+          <VariantSelector
+            ref={variantSelectorRef}
+            variants={product.variants || []}
+            selectedVariantId={selectedVariantId}
+            onSelect={handleSelectVariant}
+            hasError={Boolean(variantError)}
+            errorMessage={variantError || undefined}
+          />
+        )}
+
+        {product.booking && (
+          <div ref={primaryActionRef}>
+            <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} conversationId={assistantConversationId} />
+          </div>
+        )}
+
+        {/* Quantity & Add To Cart (los servicios con cita se reservan en el panel de arriba) */}
+        <div className="space-y-4 pt-2">
+          {!product.booking && (
+          <>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-[var(--color-text)]">{t('storefront.product.quantity')}</span>
+            <QuantityStepper
+              quantity={quantity}
+              onChange={setQuantity}
+              min={1}
+              max={maxStock}
+              disabled={!isAvailable}
+            />
+          </div>
+
+          {addError && (
+            <AlertBanner variant="warning" title={t(addError)}>
+              <Button size="sm" variant="ghost" onClick={() => setAddError(null)}>
+                <Icon name="Check" size={14} />
+                <span>{t('common.gotIt')}</span>
+              </Button>
+            </AlertBanner>
+          )}
+
+          <div ref={primaryActionRef}>
+            <AddToCartButton
+              status={isPreview ? 'disabled' : isAddingToCart ? 'loading' : !isAvailable ? 'disabled' : 'idle'}
+              reason={
+                isPreview
+                  ? t('storefront.preview.purchaseDisabled')
+                  : !isAvailable
+                    ? t('storefront.product.outOfStock')
+                    : undefined
+              }
+              onClick={handleAddToCart}
+              className="w-full py-3 text-base shadow-sm"
+            />
+          </div>
+          </>
+          )}
+
+          {/* Atajo al asesor: abre el mismo panel global con este producto como contexto. */}
+          {config?.assistant.enabled !== false && (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={handleOpenAssistant}
+              aria-haspopup="dialog"
+              className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
+            >
+              <Icon name="MessageSquare" size={20} />
+              <span>{t('storefront.product.askAssistant')}</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Políticas del negocio (solo si las configuró) */}
+        {policyBadges.length > 0 && (
+          <div className={`${RESPONSIVE_GRID.entity} border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]`}>
+            {policyBadges.map(({ key, name, title, text }) => (
+              <PolicyHighlight
+                key={key}
+                variant="inline"
+                icon={<Icon name={name} size="md" />}
+                title={title}
+                text={text}
+                link={{ to: policyPath(key), label: t('storefront.ui.viewPolicy') }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Legal Notice */}
+        <LegalNotice />
+      </div>
+    </div>
+  );
+
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[
+        { label: t('storefront.product.backToHome'), href: storePath.home() },
+        ...(product.category ? [{ label: product.category.name, href: storePath.category(product.category.slug) }] : []),
+        { label: product.name },
+      ]}
+    />
+  );
+
+  const stickyBar = isAvailable && !isPrimaryActionInView ? (
+    <ProductStickyBar price={currentPriceMoney} originalPrice={previousPriceMoney}>
+      {product.booking ? (
+        <Button
+          variant="primary"
+          size="lg"
+          className="w-full"
+          onClick={() => primaryAction?.scrollIntoView({ block: 'center' })}
+        >
+          <Icon name="CalendarClock" size={16} />
+          <span>{t('storefront.product.stickyBook')}</span>
+        </Button>
+      ) : (
+        <AddToCartButton
+          status={isPreview ? 'disabled' : isAddingToCart ? 'loading' : 'idle'}
+          reason={isPreview ? t('storefront.preview.purchaseDisabled') : undefined}
+          onClick={handleAddToCart}
+          className="w-full py-3"
+        />
+      )}
+    </ProductStickyBar>
+  ) : null;
+
+  const miniCart = (
+    <MiniCartDrawer
+      isOpen={isMiniCartOpen}
+      onClose={() => setIsMiniCartOpen(false)}
+      addedItem={lastAddedItem}
+      cartTotal={cart ? mapToMoney(cart.totalCop) : undefined}
+      totalItemsCount={totalCartItemsCount}
+    />
+  );
+
+  if (template) {
+    return (
+      <div className="space-y-10 pb-24 lg:pb-0">
+        {productLd && <JsonLd data={productLd} />}
+        {breadcrumbs}
+        <TemplateRenderer
+          document={template}
+          data={{ products: relatedProducts, categories: [] }}
+          context={{
+            businessName: config?.businessName || t('storefront.header.title'),
+            contact: config?.legalData
+              ? {
+                  phone: config.legalData.phone,
+                  email: config.legalData.supportEmail,
+                  address: config.legalData.address,
+                }
+              : null,
+            policies: null,
+            onExplore: () => undefined,
+            onCategory: () => undefined,
+            titleRef: headingRef,
+            isServices: appearance.templateId === 'services',
+            hasAccent: appearance.colors.accent !== null,
+            heroVariant: appearance.heroVariant === 'template' ? HERO_VARIANT[appearance.templateId] : appearance.heroVariant,
+            categoryVariant: appearance.templateId === 'essential' ? 'tile' : 'chip',
+            featuredGrid: RESPONSIVE_GRID.storeCatalog,
+            product,
+            productPage: { info: productInfo },
+          }}
+          primarySectionType={SECTION_TYPES.productInfo}
+          fallbackHeading={product.name}
+        />
+        <ExtensionSlot slot="product_end" />
+        {stickyBar}
+        {miniCart}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-10 pb-24 lg:pb-0">
       {productLd && <JsonLd data={productLd} />}
-      {/* Breadcrumbs */}
-      <Breadcrumbs
-        items={[
-          { label: t('storefront.product.backToHome'), href: storePath.home() },
-          ...(product.category ? [{ label: product.category.name, href: storePath.category(product.category.slug) }] : []),
-          { label: product.name },
-        ]}
-      />
+      {breadcrumbs}
 
-      {/* Main Grid: Gallery (Left) & Purchase Info (Right) */}
-      <div className={RESPONSIVE_GRID.detail}>
-        {/* Gallery */}
-        <div className="w-full">
-          <ProductGallery images={galleryImages} />
-        </div>
-
-        {/* Info & Buy Box */}
-        <div className="flex flex-col gap-6">
-          <div>
-            {product.category && (
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-                {product.category.name}
-              </span>
-            )}
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-2xl sm:text-3xl font-extrabold text-[var(--color-text)] tracking-tight mt-1 focus:outline-none"
-            >
-              {product.name}
-            </h1>
-          </div>
-
-          {/* Pricing */}
-          <div className="bg-[var(--color-surface-subtle)] border rounded-2xl p-4 flex items-center justify-between">
-            <PriceBlock
-              price={currentPriceMoney}
-              originalPrice={previousPriceMoney}
-              showTaxes={true}
-            />
-
-            {/* Availability */}
-            <div className="text-right">
-              {isAvailable ? (
-                <AvailabilityBadge status="in_stock" label={t('storefront.product.available')} />
-              ) : (
-                <AvailabilityBadge status="out_of_stock" />
-              )}
-            </div>
-          </div>
-
-          {/* Variants Selector */}
-          {hasVariants && (
-            <VariantSelector
-              ref={variantSelectorRef}
-              variants={product.variants || []}
-              selectedVariantId={selectedVariantId}
-              onSelect={handleSelectVariant}
-              hasError={Boolean(variantError)}
-              errorMessage={variantError || undefined}
-            />
-          )}
-
-          {product.booking && (
-            <div ref={primaryActionRef}>
-              <BookingPanel productId={product.id} productSlug={product.slug} info={product.booking} conversationId={assistantConversationId} />
-            </div>
-          )}
-
-          {/* Quantity & Add To Cart (los servicios con cita se reservan en el panel de arriba) */}
-          <div className="space-y-4 pt-2">
-            {!product.booking && (
-            <>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[var(--color-text)]">{t('storefront.product.quantity')}</span>
-              <QuantityStepper
-                quantity={quantity}
-                onChange={setQuantity}
-                min={1}
-                max={maxStock}
-                disabled={!isAvailable}
-              />
-            </div>
-
-            {addError && (
-              <AlertBanner variant="warning" title={t(addError)}>
-                <Button size="sm" variant="ghost" onClick={() => setAddError(null)}>
-                  <Icon name="Check" size={14} />
-                  <span>{t('common.gotIt')}</span>
-                </Button>
-              </AlertBanner>
-            )}
-
-            <div ref={primaryActionRef}>
-              <AddToCartButton
-                status={isAddingToCart ? 'loading' : !isAvailable ? 'disabled' : 'idle'}
-                reason={!isAvailable ? t('storefront.product.outOfStock') : undefined}
-                onClick={handleAddToCart}
-                className="w-full py-3 text-base shadow-sm"
-              />
-            </div>
-            </>
-            )}
-
-            {/* Atajo al asesor: abre el mismo panel global con este producto como contexto. */}
-            {config?.assistant.enabled !== false && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={handleOpenAssistant}
-                aria-haspopup="dialog"
-                className="w-full flex items-center justify-center gap-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] py-3"
-              >
-                <Icon name="MessageSquare" size={20} />
-                <span>{t('storefront.product.askAssistant')}</span>
-              </Button>
-            )}
-          </div>
-
-          {/* Políticas del negocio (solo si las configuró) */}
-          {policyBadges.length > 0 && (
-            <div className={`${RESPONSIVE_GRID.entity} border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]`}>
-              {policyBadges.map(({ key, name, title, text }) => (
-                <PolicyHighlight
-                  key={key}
-                  variant="inline"
-                  icon={<Icon name={name} size="md" />}
-                  title={title}
-                  text={text}
-                  link={{ to: policyPath(key), label: t('storefront.ui.viewPolicy') }}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Legal Notice */}
-          <LegalNotice />
-        </div>
-      </div>
+      {productInfo}
 
       {/* Description & Specifications */}
       <div className="border-t pt-10 space-y-6">
@@ -466,36 +557,9 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       )}
 
-      {isAvailable && !isPrimaryActionInView && (
-        <ProductStickyBar price={currentPriceMoney} originalPrice={previousPriceMoney}>
-          {product.booking ? (
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full"
-              onClick={() => primaryAction?.scrollIntoView({ block: 'center' })}
-            >
-              <Icon name="CalendarClock" size={16} />
-              <span>{t('storefront.product.stickyBook')}</span>
-            </Button>
-          ) : (
-            <AddToCartButton
-              status={isAddingToCart ? 'loading' : 'idle'}
-              onClick={handleAddToCart}
-              className="w-full py-3"
-            />
-          )}
-        </ProductStickyBar>
-      )}
+      {stickyBar}
 
-      {/* Mini Cart Drawer */}
-      <MiniCartDrawer
-        isOpen={isMiniCartOpen}
-        onClose={() => setIsMiniCartOpen(false)}
-        addedItem={lastAddedItem}
-        cartTotal={cart ? mapToMoney(cart.totalCop) : undefined}
-        totalItemsCount={totalCartItemsCount}
-      />
+      {miniCart}
 
     </div>
   );

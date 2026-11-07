@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@/shared/api';
+import { usePreviewMode } from '@/shared/commerce/previewMode';
+import { t } from '@/shared/i18n';
 import { checkoutKeys } from './queryKeys';
 
 const INIT_CHECKOUT_ERROR = 'checkout_init_failed';
@@ -17,14 +19,17 @@ export interface CheckoutUpdate {
 }
 
 /** Crea el checkout desde el carrito (puerto de la UI: la página no llama a la API). */
-export const useStartCheckout = () =>
-  useMutation({
+export const useStartCheckout = () => {
+  const isPreview = usePreviewMode();
+  return useMutation({
     mutationFn: async (cartId: string) => {
+      if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
       const { data, error } = await api.POST('/store/checkouts', { body: { cartId } });
       if (error || !data) throw error ?? new Error(INIT_CHECKOUT_ERROR);
       return data;
     },
   });
+};
 
 export const useCheckout = (checkoutId: string) => {
   const queryClient = useQueryClient();

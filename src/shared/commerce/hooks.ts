@@ -212,6 +212,8 @@ export const useCart = () => {
   };
 
   const createCart = async () => {
+    // La vista previa del editor nunca crea un carrito real.
+    if (isPreview) return null;
     const id = await createCartId();
     if (id) saveCartIdToStorage(id);
     return id;
@@ -227,6 +229,7 @@ export const useCart = () => {
       variantId?: string;
       quantity: number;
     }) => {
+      if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
       let activeId = cartId;
       let createdId: string | null = null;
       if (!activeId) {
@@ -270,6 +273,7 @@ export const useCart = () => {
 
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: string; quantity: number }) => {
+      if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
       if (!cartId) throw new Error(t('storefront.cart.noActiveCart'));
       const { data, error: apiErr } = await apiClient.PATCH('/store/carts/{id}/items/{itemId}', {
         params: { path: { id: cartId, itemId } },
@@ -289,6 +293,7 @@ export const useCart = () => {
 
   const removeItemMutation = useMutation({
     mutationFn: async ({ itemId, productId }: { itemId: string; productId?: string }) => {
+      if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
       if (!cartId) throw new Error(t('storefront.cart.noActiveCart'));
       const { data, error: apiErr } = await apiClient.DELETE('/store/carts/{id}/items/{itemId}', {
         params: { path: { id: cartId, itemId } },

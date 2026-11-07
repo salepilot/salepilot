@@ -8,4 +8,5 @@ export * from './DashboardRoute';
 export * from './BotEditorRoute';
 export * from './StorefrontShell';
 export * from './StoreAppearancePreviewShell';
+export * from './StorePreviewRoutes';
 export * from './AppearancePreviewPage';

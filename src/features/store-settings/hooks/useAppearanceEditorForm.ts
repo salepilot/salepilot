@@ -3,6 +3,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useTranslation } from '@/shared/i18n';
+import {
+  hasTemplateErrors,
+  previewAppearanceDocumentSchema,
+  validateAppearanceDocumentTemplates,
+} from '@/shared/storefront-theme';
 import { useSaveAppearance, type StoreSettings } from '../api/useStoreSettings';
 import { createAppearanceFormSchema, isSameAppearance, type AppearanceFormValue } from '../model/appearanceForm';
 import { useAppearanceImages } from './useAppearanceImages';
@@ -53,10 +58,23 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
     const isValid = await validateAppearanceFields(form);
     if (!isValid) return;
 
+    const values = form.getValues();
+    const document = values.appearance.document;
+    if (document) {
+      const parsed = previewAppearanceDocumentSchema.safeParse(document);
+      if (!parsed.success) return;
+      const issues = validateAppearanceDocumentTemplates(parsed.data, {
+        allowLocalImages: true,
+        allowBlobImages: false,
+        requireAlt: true,
+      });
+      if (hasTemplateErrors(issues)) return;
+    }
+
     const hadPendingImages = Object.values(images.pending).some(Boolean);
     try {
-      sentRef.current = form.getValues('appearance');
-      const uploaded = await images.uploadAll(form.getValues());
+      sentRef.current = values.appearance;
+      const uploaded = await images.uploadAll(values);
       await save.mutateAsync({ version: settings.version, appearance: uploaded.appearance });
       resetImages();
       // Las URL temporales ya no existen en el servidor: deshacer no puede volver a ellas.

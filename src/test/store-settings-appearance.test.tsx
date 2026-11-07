@@ -37,9 +37,13 @@ vi.mock('@/features/store-settings/api/useAppearanceImage', () => ({
   }),
 }));
 
-vi.mock('@/shared/ui/organisms/imageEditor/ImageEditorDialog', async () => {
+// Se intercepta el barril público: ImageFields consume `ImageEditorDialog` desde `@/shared/ui`,
+// así que mockear la ruta interna no siempre alcanza al binding reexportado.
+vi.mock('@/shared/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/ui')>();
   const react = await import('react');
   return {
+    ...actual,
     ImageEditorDialog: ({
       isOpen,
       name,
@@ -164,7 +168,8 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
     expect(screen.getByRole('button', { name: /^logo.*sin logo/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^anuncio superior.*sin anuncio/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^secciones del inicio.*secciones activas/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^ficha, catálogo y carrito/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^ficha de producto/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^catálogo y carrito/i })).toBeInTheDocument();
 
     await openTask(TASK_TEMPLATE);
     expect(screen.getAllByRole('radio', { name: /^(catálogo grid|monoproducto|editorial|minimalista|promocional|visual)/i })).toHaveLength(6);

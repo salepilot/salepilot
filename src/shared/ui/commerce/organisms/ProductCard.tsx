@@ -10,6 +10,7 @@ import { Button } from '../../atoms/Button';
 import { Icon } from '../../atoms/Icon';
 import { mapToMoney } from '../../../commerce/mappers';
 import { useCart, useProduct } from '../../../commerce/hooks';
+import { usePreviewMode } from '../../../commerce/previewMode';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
 
@@ -26,6 +27,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const isPreview = usePreviewMode();
   const { prefetchProduct } = useProduct(product.slug);
   const [addStatus, setAddStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'disabled'>(
     product.isAvailable ? 'idle' : 'disabled'
@@ -126,8 +128,14 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
           </Button>
         ) : (
           <AddToCartButton
-            status={addStatus}
-            reason={!product.isAvailable ? t('storefront.product.outOfStock') : undefined}
+            status={isPreview ? 'disabled' : addStatus}
+            reason={
+              isPreview
+                ? t('storefront.preview.purchaseDisabled')
+                : !product.isAvailable
+                  ? t('storefront.product.outOfStock')
+                  : undefined
+            }
             onClick={handleQuickAdd}
             hideIcon
             compact

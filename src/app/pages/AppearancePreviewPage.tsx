@@ -1,22 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { extensionKeys, StorefrontHome, StorefrontRoot } from '@/features/storefront';
-import {
-  commerceKeys,
-  PreviewInteractionGuard,
-  PreviewModeProvider,
-  storeTenantKey,
-  usePreviewScrollbarMode,
-} from '@/shared/commerce';
+import { extensionKeys } from '@/features/storefront';
+import { commerceKeys, PreviewModeProvider, storeTenantKey, usePreviewScrollbarMode } from '@/shared/commerce';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import {
-  STORE_PREVIEW_READY,
-  isStorePreviewUpdateMessage,
-} from '@/shared/storefront-theme';
-import { DEFAULT_PREVIEW_STORE_CONFIG, PREVIEW_PRODUCT_SORT } from './appearancePreview.constants';
-import { createPreviewCategories, createPreviewProducts, toPreviewProductsData } from './appearancePreviewSamples';
+import { STORE_PREVIEW_READY, isStorePreviewUpdateMessage } from '@/shared/storefront-theme';
+import { DEFAULT_PREVIEW_STORE_CONFIG } from './appearancePreview.constants';
+import { createPreviewCategories, createPreviewProducts, seedPreviewCatalog } from './appearancePreviewSamples';
+import { StorePreviewRoutes } from './StorePreviewRoutes';
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
@@ -26,8 +17,7 @@ const createPreviewClient = (t: Translate): QueryClient => {
   const products = createPreviewProducts(t);
   const categories = createPreviewCategories(t);
 
-  client.setQueryData(commerceKeys.categories, categories);
-  client.setQueryData(commerceKeys.products({ sort: PREVIEW_PRODUCT_SORT }), toPreviewProductsData(products));
+  seedPreviewCatalog(client, products, categories);
   client.setQueryData(commerceKeys.storeConfig(storeTenantKey()), DEFAULT_PREVIEW_STORE_CONFIG);
   client.setQueryData(extensionKeys.list(storeTenantKey()), []);
   return client;
@@ -36,7 +26,7 @@ const createPreviewClient = (t: Translate): QueryClient => {
 /**
  * Documento real de la tienda para el iframe del editor de apariencia. Monta las mismas páginas y componentes
  * que la tienda pública, con datos de ejemplo, y recibe la apariencia sin guardar por `postMessage`.
- * Así las media queries, `matchMedia`, `innerWidth` y el scroll son los del navegador, no los del panel.
+ * La persona puede navegar por inicio, categoría, búsqueda, ficha, carrito y páginas legales viendo el borrador.
  */
 export const AppearancePreviewPage: React.FC = () => {
   const { t } = useTranslation();
@@ -59,18 +49,8 @@ export const AppearancePreviewPage: React.FC = () => {
   return (
     <QueryClientProvider client={client}>
       <PreviewModeProvider>
-        <div inert className="min-h-screen">
-          <MemoryRouter initialEntries={['/']}>
-            <Routes>
-              <Route path="/" element={<StorefrontRoot />}>
-                <Route index element={<StorefrontHome />} />
-              </Route>
-            </Routes>
-          </MemoryRouter>
-        </div>
+        <StorePreviewRoutes />
       </PreviewModeProvider>
-      {/* La vista previa no se navega ni se compra; el scroll sigue funcionando. */}
-      <PreviewInteractionGuard />
     </QueryClientProvider>
   );
 };

@@ -137,7 +137,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'Table', layer: 'Átomo', usedIn: 'Agenda, contactos, facturación y dashboard', status: 'En uso' },
   { name: 'SafeHtml', layer: 'Átomo', usedIn: 'Ficha de producto (descripción de terceros)', status: 'En uso' },
   { name: 'BrandLogo', layer: 'Átomo', usedIn: 'Barra lateral, layout y onboarding', status: 'En uso' },
-  { name: 'BrandIcons', layer: 'Átomo', usedIn: 'Iconos de canales (Instagram y Facebook)', status: 'En uso' },
+  { name: 'BrandIcons', layer: 'Átomo', usedIn: 'Iconos de canales y redes sociales', status: 'En uso' },
   { name: 'BackButton', layer: 'Molécula', usedIn: 'Compuesto dentro de DetailHeader y pantallas sin permiso', status: 'En uso' },
   { name: 'DetailHeader', layer: 'Molécula', usedIn: 'Fichas, altas y ediciones del panel (pedido, contacto, reserva, producto, equipo, canal y bot)', status: 'En uso' },
   { name: 'EditorShell / EditorWorkspace / EditorSkeleton / EditorLoadError / EditorTaskPanel', layer: 'Plantilla', usedIn: 'Patrón P11: editores de apariencia de la tienda y del bot (agenda en la siguiente fase)', status: 'En uso' },

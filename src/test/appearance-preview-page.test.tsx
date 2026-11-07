@@ -1,9 +1,11 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { AppearancePreviewPage } from '@/app/pages';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { AppearancePreviewPage, StorePreviewRoutes } from '@/app/pages';
 import { DEFAULT_PREVIEW_STORE_CONFIG } from '@/app/pages/appearancePreview.constants';
 import type { StoreConfig } from '@/shared/api';
+import { PreviewNavigationGuard } from '@/shared/commerce';
 import { createAppearanceForTemplate, STORE_PREVIEW_UPDATE } from '@/shared/storefront-theme';
 
 const previewAppearance = {
@@ -30,39 +32,55 @@ const previewConfig: StoreConfig = {
   },
 };
 
-describe('Vista previa real de la tienda', () => {
-  it('monta la tienda completa y aplica la apariencia que envía el editor', async () => {
-    const { container } = render(<AppearancePreviewPage />);
+const sendPreviewConfig = () => {
+  act(() => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: STORE_PREVIEW_UPDATE, config: previewConfig },
+        origin: window.location.origin,
+        source: window,
+      }),
+    );
+  });
+};
 
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          data: { type: STORE_PREVIEW_UPDATE, config: previewConfig },
-          origin: window.location.origin,
-          source: window,
-        }),
-      );
-    });
+describe('Vista previa real de la tienda', () => {
+  it('monta la tienda completa, aplica la apariencia y permite navegar a la ficha', async () => {
+    const { container } = render(<AppearancePreviewPage />);
+    sendPreviewConfig();
 
     expect((await screen.findAllByText('Mi Tienda')).length).toBeGreaterThan(0);
     expect(container.querySelector('[data-store-template="showcase"]')).not.toBeNull();
     expect(container.querySelector('footer')).not.toBeNull();
-    expect(container.querySelector('[data-preview-interaction-guard]')).not.toBeNull();
     expect(await screen.findByText('¿Hacen envíos?')).toBeInTheDocument();
-    expect(container.querySelector('[data-preview-interaction-guard]')).toHaveClass('touch-pan-y');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Producto de ejemplo 1' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Producto de ejemplo 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /agregar al carrito/i })).toBeDisabled();
   });
 
-  it('la capa que bloquea los clics reenvía la rueda al documento', () => {
-    const scrollBy = vi.fn();
-    window.scrollBy = scrollBy;
-    const { container } = render(<AppearancePreviewPage />);
-    const guard = container.querySelector('[data-preview-interaction-guard]');
-    if (!guard) throw new Error('No hay capa de protección');
+  it('no monta un router dentro de otro router', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <StorePreviewRoutes />
+      </MemoryRouter>,
+    );
 
-    const wheel = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
-    guard.dispatchEvent(wheel);
+    expect(container).toBeEmptyDOMElement();
+  });
 
-    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 120 }));
-    expect(wheel.defaultPrevented).toBe(true);
+  it('bloquea las rutas de pago, pedido y reserva', async () => {
+    render(
+      <MemoryRouter initialEntries={['/checkout/chk_1']}>
+        <PreviewNavigationGuard />
+        <Routes>
+          <Route path="/" element={<p>Inicio de la vista previa</p>} />
+          <Route path="/checkout/:id" element={<p>Checkout</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Inicio de la vista previa')).toBeInTheDocument());
+    expect(screen.queryByText('Checkout')).not.toBeInTheDocument();
   });
 });

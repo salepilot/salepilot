@@ -25,10 +25,15 @@ import {
 import { TestDataRouter } from './TestDataRouter';
 
 // jsdom no decodifica imágenes ni dibuja en canvas: el editor se sustituye por uno que aplica el archivo tal cual.
-vi.mock('@/shared/ui/organisms/imageEditor/ImageEditorDialog', () => ({
-  ImageEditorDialog: ({ isOpen, source, onApply }: { isOpen: boolean; source: File | string | null; onApply: (file: File) => void }) =>
-    isOpen && source instanceof File ? <button type="button" onClick={() => onApply(source)}>Usar imagen</button> : null,
-}));
+// El barril público es el que consume el editor, así que el sustituto se aplica sobre él.
+vi.mock('@/shared/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/ui')>();
+  return {
+    ...actual,
+    ImageEditorDialog: ({ isOpen, source, onApply }: { isOpen: boolean; source: File | string | null; onApply: (file: File) => void }) =>
+      isOpen && source instanceof File ? <button type="button" onClick={() => onApply(source)}>Usar imagen</button> : null,
+  };
+});
 
 type Role = 'owner' | 'admin';
 let currentRole: Role = 'owner';

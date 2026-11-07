@@ -1,7 +1,6 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { StoreAppearancePreviewShell } from '@/app/pages';
 import { DEFAULT_PREVIEW_STORE_CONFIG } from '@/app/pages/appearancePreview.constants';
@@ -31,13 +30,7 @@ const previewConfig: StoreConfig = {
 const renderShell = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<StoreAppearancePreviewShell panelOrigin={PANEL_ORIGIN} />}>
-            <Route index element={<div>Inicio de muestra</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <StoreAppearancePreviewShell panelOrigin={PANEL_ORIGIN} />
     </QueryClientProvider>,
   );
 
@@ -50,7 +43,7 @@ describe('Tienda real en modo vista previa', () => {
     expect(readAppearancePreviewRequest('?preview=appearance')).toBeNull();
   });
 
-  it('monta la tienda y aplica la configuración que llega del panel', async () => {
+  it('monta la tienda, aplica la configuración que llega del panel y permite navegar', async () => {
     const { container } = renderShell();
 
     act(() => {
@@ -64,9 +57,10 @@ describe('Tienda real en modo vista previa', () => {
     });
 
     expect((await screen.findAllByText('Mi Tienda')).length).toBeGreaterThan(0);
-    expect(await screen.findByText('Inicio de muestra')).toBeInTheDocument();
     expect(container.querySelector('[data-store-template="showcase"]')).not.toBeNull();
     expect(container.querySelector('footer')).not.toBeNull();
-    expect(container.querySelector('[data-preview-interaction-guard]')).not.toBeNull();
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Producto de ejemplo 1' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Producto de ejemplo 1' })).toBeInTheDocument();
   });
 });

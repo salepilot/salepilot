@@ -14,6 +14,7 @@ import { MaintenancePage } from './pages/MaintenancePage';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
+import { readTrustedPreviewRequest } from './previewRequest';
 import {
   AuthPageSkeleton,
   InternalPageSkeleton,
@@ -88,8 +89,8 @@ const StoreSettingsPage = lazy(() => import('@/features/store-settings').then((m
 const AppearanceEditorPage = lazy(() =>
   import('@/features/store-settings').then((m) => ({ default: m.AppearanceEditorPage })),
 );
-const AppearancePreviewPage = lazy(() =>
-  import('./pages').then((m) => ({ default: m.AppearancePreviewPage })),
+const StoreAppearancePreviewShell = lazy(() =>
+  import('./pages').then((m) => ({ default: m.StoreAppearancePreviewShell })),
 );
 
 const FALLBACK_HOST = 'localhost';
@@ -192,20 +193,6 @@ export const panelRoutes = createRoutesFromElements(
           <SubscriptionGate>
             <ProtectedPage allowedRoles={BOT_READ_ROLES}>
               <BotEditorPage />
-            </ProtectedPage>
-          </SubscriptionGate>
-        </RequireAuth>
-      }
-    />
-
-    {/* Documento real de la tienda dentro del iframe del editor: comparte el mismo origen y la misma sesión. */}
-    <Route
-      path={PANEL_PATHS.storeAppearancePreview}
-      element={
-        <RequireAuth>
-          <SubscriptionGate>
-            <ProtectedPage allowedRoles={STORE_VIEW_ROLES}>
-              <AppearancePreviewPage />
             </ProtectedPage>
           </SubscriptionGate>
         </RequireAuth>
@@ -365,6 +352,8 @@ export default function App() {
   const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
   const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
   const surface = resolveSurface(currentHost, config, currentPath);
+  // La vista previa se monta antes del router: su router en memoria es el único de ese árbol.
+  const previewRequest = typeof window !== 'undefined' ? readTrustedPreviewRequest() : null;
 
   const activeRouter =
     surface === 'store' ? storeRouter : surface === 'marketing' ? marketingRouter : panelRouter;
@@ -390,10 +379,10 @@ export default function App() {
 
   return (
     <AppProviders
-      restoreSession={surface === 'panel'}
+      restoreSession={surface === 'panel' && !previewRequest}
       restoringFallback={restoringFallback}
       maintenance={maintenance}
-      {...(surface === 'store' ? { forcedTheme: 'light' as const } : {})}
+      {...(surface === 'store' || previewRequest ? { forcedTheme: 'light' as const } : {})}
     >
       {maintenance?.active ? (
         <MaintenancePage maintenance={maintenance} onRetry={() => window.location.reload()} />
@@ -403,6 +392,12 @@ export default function App() {
           retryAfterSeconds={maintenanceIncident.retryAfterSeconds}
           onRetry={() => window.location.reload()}
         />
+      ) : previewRequest ? (
+        <ErrorBoundary>
+          <Suspense fallback={<StorefrontPageSkeleton />}>
+            <StoreAppearancePreviewShell panelOrigin={previewRequest.panelOrigin} />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <RouterProvider router={activeRouter} />
       )}

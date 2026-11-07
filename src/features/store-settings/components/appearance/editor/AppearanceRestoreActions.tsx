@@ -30,13 +30,15 @@ export const AppearanceRestoreActions: React.FC<AppearanceRestoreActionsProps> =
 
   const confirm = () => {
     images.reset();
-    update(
-      pending === 'published'
-        ? publishedAppearance
-        : appearance.layoutId
-          ? createAppearanceForLayout(appearance.layoutId)
-          : createAppearanceForTemplate(appearance.templateId),
-    );
+    if (pending === 'published') {
+      update(publishedAppearance);
+    } else {
+      const reset = appearance.layoutId
+        ? createAppearanceForLayout(appearance.layoutId)
+        : createAppearanceForTemplate(appearance.templateId);
+      // Restablecer la plantilla no debe borrar el documento OS 2.0 que el negocio ya editó.
+      update(appearance.document ? { ...reset, document: appearance.document } : reset);
+    }
     setPending(null);
   };
 

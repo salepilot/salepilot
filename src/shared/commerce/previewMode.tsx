@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { storePath } from '@/shared/navigation';
 import { isStorePreviewScrollbarsMessage } from '@/shared/storefront-theme';
 import { PREVIEW_HIDE_SCROLLBARS_CLASS } from './previewMode.constants';
 
@@ -31,23 +33,27 @@ export const usePreviewScrollbarMode = (trustedOrigin: string): void => {
 };
 
 /**
- * Capa que impide navegar o comprar dentro de la vista previa, pero no el scroll: la rueda se reenvía al
- * documento de forma explícita (la tienda real queda `inert`, así que ningún contenedor la recibe por sí solo).
+ * Rutas que la vista previa no debe abrir: el editor sirve para mirar el diseño, no para pagar ni reservar.
+ * El bloqueo se aplica aunque la persona llegue por un enlace o escriba la dirección.
  */
-export const PreviewInteractionGuard: React.FC = () => {
-  const ref = React.useRef<HTMLDivElement>(null);
+const BLOCKED_PREVIEW_PATHS = [storePath.checkout(''), storePath.order(''), storePath.booking(''), storePath.waitlist('')];
 
-  React.useEffect(() => {
-    const element = ref.current;
-    if (!element) return undefined;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      window.scrollBy({ top: event.deltaY, left: 0, behavior: 'instant' });
-    };
-    // No pasivo: hay que cancelar el desplazamiento nativo para no duplicarlo.
-    element.addEventListener('wheel', onWheel, { passive: false });
-    return () => element.removeEventListener('wheel', onWheel);
-  }, []);
+const isBlockedPreviewPath = (pathname: string): boolean =>
+  BLOCKED_PREVIEW_PATHS.some((prefix) => pathname.startsWith(prefix.replace(/\/$/, '')));
 
-  return <div ref={ref} aria-hidden="true" data-preview-interaction-guard="" className="fixed inset-0 z-[2147483647] touch-pan-y select-none" />;
+/**
+ * Permite navegar por la tienda dentro de la vista previa y devuelve al inicio si se intenta entrar a una
+ * página de pago, pedido o reserva. El scroll y los enlaces de la tienda siguen funcionando con normalidad.
+ */
+export const PreviewNavigationGuard: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isBlockedPreviewPath(location.pathname)) {
+      navigate(storePath.home(), { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
+  return null;
 };

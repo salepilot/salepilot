@@ -3442,6 +3442,64 @@ export interface components {
             logo: components["schemas"]["StoreAppearanceImage"] | null;
             hero: components["schemas"]["StoreAppearanceImage"] | null;
             story: components["schemas"]["StoreAppearanceImage"] | null;
+            document?: components["schemas"]["StoreAppearanceDocument"];
+        };
+        /**
+         * @description Documento de apariencia Online Store 2.0. Convive con los campos curados de `StoreAppearance` mientras las
+         *     tiendas existentes se migran: si `document` está presente, la tienda renderiza sus plantillas; si falta,
+         *     conserva el renderizador anterior. El servidor valida el documento contra el catálogo de secciones.
+         */
+        StoreAppearanceDocument: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            tokens: components["schemas"]["StoreAppearanceTokens"];
+            /** @description Plantilla por tipo de página. En esta fase se publican `home` y `product`. */
+            templates: {
+                [key: string]: components["schemas"]["StoreTemplateDocument"];
+            };
+        };
+        StoreAppearanceTokens: {
+            colors: {
+                primary: string;
+                accent: string | null;
+            };
+            /** @enum {string} */
+            fontPairId: "system" | "humanist" | "geometric" | "editorial" | "rounded" | "compact";
+            /** @enum {string} */
+            radius: "none" | "sm" | "md" | "lg";
+            /** @enum {string} */
+            density: "compact" | "comfortable";
+            logo: components["schemas"]["StoreAppearanceImage"] | null;
+        };
+        StoreTemplateDocument: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            /** @enum {string} */
+            page: "home" | "product" | "collection" | "cart" | "search" | "not_found";
+            order: string[];
+            sections: {
+                [key: string]: components["schemas"]["StoreTemplateSection"];
+            };
+        };
+        StoreTemplateSection: {
+            /** @example social_media */
+            type: string;
+            enabled: boolean;
+            settings: {
+                [key: string]: unknown;
+            };
+            blocks: {
+                [key: string]: components["schemas"]["StoreTemplateBlock"];
+            };
+            blockOrder: string[];
+        };
+        StoreTemplateBlock: {
+            /** @example social_link */
+            type: string;
+            enabled: boolean;
+            settings: {
+                [key: string]: unknown;
+            };
         };
         StoreSettingsUpdate: {
             appearance?: components["schemas"]["StoreAppearance"];

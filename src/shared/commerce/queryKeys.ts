@@ -3,6 +3,8 @@ export const commerceKeys = {
   productsAll: ['products'] as const,
   products: (params: unknown) => ['products', params] as const,
   listing: (params: unknown) => ['listing', params] as const,
+  /** Prefijo de todas las fichas de producto (para valores por defecto de la vista previa). */
+  productAll: ['product'] as const,
   product: (slug: string) => ['product', slug] as const,
   productById: (id: string) => ['product', 'id', id] as const,
   categories: ['categories'] as const,

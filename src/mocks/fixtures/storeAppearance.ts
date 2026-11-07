@@ -1,5 +1,7 @@
 import {
   createAppearanceForLayout,
+  fromLegacyAppearance,
+  type SocialLinkInput,
   type StoreAppearance,
   type StoreAppearanceImage,
   type StoreBanner,
@@ -84,6 +86,15 @@ const BANNERS: readonly StoreBanner[] = [
   },
 ];
 
+/** Redes de ejemplo para mostrar la sección social del motor OS 2.0 en la tienda de desarrollo. */
+const SOCIAL_LINKS: readonly SocialLinkInput[] = [
+  { network: 'instagram', url: 'https://www.instagram.com/lajugueteria' },
+  { network: 'facebook', url: 'https://www.facebook.com/lajugueteria' },
+  { network: 'tiktok', url: 'https://www.tiktok.com/@lajugueteria' },
+  { network: 'whatsapp', url: 'https://wa.me/573001234567' },
+  { network: 'website', url: 'https://lajugueteria.example.com' },
+];
+
 /**
  * Apariencia inicial de la tienda de ejemplo: la estructura editorial con todas sus secciones
  * activas, tipografía redondeada y fotos libres de Pexels. Deja ver de una vez la portada, los
@@ -92,7 +103,7 @@ const BANNERS: readonly StoreBanner[] = [
  */
 export const createStoreAppearanceFixture = (): StoreAppearance => {
   const base = createAppearanceForLayout('editorial_magazine');
-  return {
+  const appearance: StoreAppearance = {
     ...base,
     colors: { primary: '#be123c', accent: '#0f766e' },
     fontPairId: 'rounded',
@@ -166,5 +177,10 @@ export const createStoreAppearanceFixture = (): StoreAppearance => {
     logo: null,
     hero: HERO_IMAGE,
     story: STORY_IMAGE,
+  };
+
+  return {
+    ...appearance,
+    document: fromLegacyAppearance(appearance, { socialLinks: SOCIAL_LINKS }),
   };
 };

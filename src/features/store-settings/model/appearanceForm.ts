@@ -1,9 +1,12 @@
 import * as z from 'zod';
+import type { components } from '@/shared/api';
 import type { TranslationKey } from '@/shared/i18n/types';
 import {
   CONTENT_LIMITS,
   IMAGE_ALT_MAX_LENGTH,
   findBannerCopyIssue,
+  issueMessageKey,
+  previewAppearanceDocumentSchema,
   STORE_BANNER_STYLES,
   STORE_BANNER_TARGETS,
   STORE_DENSITIES,
@@ -15,10 +18,13 @@ import {
   STORE_TEMPLATE_IDS,
   STOREFRONT_LAYOUT_IDS,
   validateAppearance,
+  validateAppearanceDocumentTemplates,
   type AppearanceIssueCode,
 } from '@/shared/storefront-theme';
+import { DOCUMENT_ZOD_PATH } from './appearanceOs2.constants';
 
 type Translate = (key: TranslationKey) => string;
+type StoreAppearanceDocument = components['schemas']['StoreAppearanceDocument'];
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const FOCAL_MIN = 0;
@@ -68,6 +74,12 @@ export const createAppearanceFormSchema = (t: Translate) => {
       fontPairId: z.enum(STORE_FONT_PAIR_IDS),
       radius: z.enum(STORE_RADII),
       density: z.enum(STORE_DENSITIES),
+      document: z
+        .custom<StoreAppearanceDocument>(
+          (value) => previewAppearanceDocumentSchema.safeParse(value).success,
+          { message: t('storeSettings.os2.errDocument') },
+        )
+        .optional(),
       sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
       content: z.object({
         announcement: text(CONTENT_LIMITS.announcement),
@@ -149,6 +161,21 @@ export const createAppearanceFormSchema = (t: Translate) => {
     .superRefine((value, ctx) => {
       for (const issue of validateAppearance(value)) {
         ctx.addIssue({ code: 'custom', path: [...ISSUE_PATH[issue.code]], message: t(ISSUE_MESSAGE[issue.code]) });
+      }
+
+      if (!value.document) return;
+      const parsed = previewAppearanceDocumentSchema.safeParse(value.document);
+      if (!parsed.success) return;
+      for (const issue of validateAppearanceDocumentTemplates(parsed.data, {
+        allowLocalImages: true,
+        allowBlobImages: false,
+        requireAlt: true,
+      })) {
+        if (issue.severity !== 'error') continue;
+        const path = issue.path
+          .split('.')
+          .map((segment) => (/^\d+$/.test(segment) ? Number(segment) : segment));
+        ctx.addIssue({ code: 'custom', path: [...DOCUMENT_ZOD_PATH, ...path], message: t(issueMessageKey(issue.code)) });
       }
     });
 };

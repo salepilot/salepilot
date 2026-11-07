@@ -115,9 +115,17 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
     };
   }, [appearance, localFiles]);
 
-  const config = useMemo(() => toPreviewConfig(settings, resolvedAppearance), [resolvedAppearance, settings]);
+  const config = useMemo(
+    // La apariencia del formulario ya incluye el documento OS 2.0 que se está editando: no se reemplaza por el del servidor.
+    () => toPreviewConfig(settings, resolvedAppearance),
+    [resolvedAppearance, settings],
+  );
   const previewTarget = useMemo(() => {
-    const panelPreview = { url: panelPath.storeAppearancePreview(), origin: window.location.origin };
+    const panelPreviewUrl = new URL(panelPath.storeAppearancePreview(), window.location.origin).toString();
+    const panelPreview = {
+      url: buildAppearancePreviewUrl(panelPreviewUrl, window.location.origin),
+      origin: window.location.origin,
+    };
     const storeUrl = safeExternalUrl(settings.publicUrl) ?? buildStoreUrlFromSlug(settings.slug);
     if (!storeUrl) return panelPreview;
     try {

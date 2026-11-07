@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Button, Dialog, ErrorState, Icon, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import type { StoreImageKind } from '@/shared/storefront-theme';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useAppearanceMediaLibrary, type StoreMediaAsset } from '../../api/useAppearanceImage';
+import { useAppearanceMediaLibrary, type StoreMediaAsset, type StoreUploadKind } from '../../api/useAppearanceImage';
 
 interface MediaLibraryDialogProps {
   isOpen: boolean;
-  kind: StoreImageKind | null;
+  kind: StoreUploadKind | null;
+  /** Nombre visible de lo que se elige; el editor OS 2.0 lo toma del schema de la sección. */
+  label?: string;
   onClose: () => void;
   onSelect: (asset: StoreMediaAsset) => void;
   /** Cierra la biblioteca y abre el selector de archivos para subir una imagen nueva. */
@@ -18,14 +19,15 @@ interface MediaLibraryDialogProps {
  * Biblioteca de imágenes ya subidas. Deja elegir una; el recorte lo hace el editor de imagen
  * (ImageEditorDialog) y el resultado se sube como imagen nueva, sin tocar la original.
  */
-export const MediaLibraryDialog: React.FC<MediaLibraryDialogProps> = ({ isOpen, kind, onClose, onSelect, onUpload }) => {
+export const MediaLibraryDialog: React.FC<MediaLibraryDialogProps> = ({ isOpen, kind, label, onClose, onSelect, onUpload }) => {
   const { t } = useTranslation();
   const library = useAppearanceMediaLibrary(isOpen && kind !== null);
   const [selected, setSelected] = useState<StoreMediaAsset | null>(null);
 
   if (kind === null) return null;
 
-  const kindName = t(`storeSettings.appearanceImages.${kind}`);
+  const kindName =
+    label ?? (kind === 'logo' || kind === 'hero' || kind === 'story' ? t(`storeSettings.appearanceImages.${kind}`) : t('storeSettings.appearanceImages.title'));
   const items = library.data ?? [];
 
   return (

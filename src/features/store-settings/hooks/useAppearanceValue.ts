@@ -16,6 +16,7 @@ export type SettingsForm = UseFormReturn<AppearanceFormValues>;
 const APPEARANCE_ERROR_PATHS: Path<AppearanceFormValues>[] = [
   'appearance.colors.primary',
   'appearance.colors.accent',
+  'appearance.document',
   'appearance.sections',
   'appearance.content.steps',
   'appearance.content.faq',

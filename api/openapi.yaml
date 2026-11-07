@@ -7099,6 +7099,109 @@ components:
           oneOf:
             - $ref: '#/components/schemas/StoreAppearanceImage'
             - type: 'null'
+        document:
+          $ref: '#/components/schemas/StoreAppearanceDocument'
+
+    StoreAppearanceDocument:
+      type: object
+      description: |
+        Documento de apariencia Online Store 2.0. Convive con los campos curados de `StoreAppearance` mientras las
+        tiendas existentes se migran: si `document` está presente, la tienda renderiza sus plantillas; si falta,
+        conserva el renderizador anterior. El servidor valida el documento contra el catálogo de secciones.
+      required: [schemaVersion, tokens, templates]
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        tokens:
+          $ref: '#/components/schemas/StoreAppearanceTokens'
+        templates:
+          type: object
+          description: Plantilla por tipo de página. En esta fase se publican `home` y `product`.
+          additionalProperties:
+            $ref: '#/components/schemas/StoreTemplateDocument'
+
+    StoreAppearanceTokens:
+      type: object
+      required: [colors, fontPairId, radius, density, logo]
+      properties:
+        colors:
+          type: object
+          required: [primary, accent]
+          properties:
+            primary:
+              type: string
+              pattern: '^#[0-9a-fA-F]{6}$'
+            accent:
+              type: [string, "null"]
+              pattern: '^#[0-9a-fA-F]{6}$'
+        fontPairId:
+          type: string
+          enum: [system, humanist, geometric, editorial, rounded, compact]
+        radius:
+          type: string
+          enum: [none, sm, md, lg]
+        density:
+          type: string
+          enum: [compact, comfortable]
+        logo:
+          oneOf:
+            - $ref: '#/components/schemas/StoreAppearanceImage'
+            - type: 'null'
+
+    StoreTemplateDocument:
+      type: object
+      required: [schemaVersion, page, order, sections]
+      properties:
+        schemaVersion:
+          type: integer
+          enum: [1]
+        page:
+          type: string
+          enum: [home, product, collection, cart, search, not_found]
+        order:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        sections:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StoreTemplateSection'
+
+    StoreTemplateSection:
+      type: object
+      required: [type, enabled, settings, blocks, blockOrder]
+      properties:
+        type:
+          type: string
+          example: social_media
+        enabled:
+          type: boolean
+        settings:
+          type: object
+          additionalProperties: true
+        blocks:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StoreTemplateBlock'
+        blockOrder:
+          type: array
+          items:
+            type: string
+
+    StoreTemplateBlock:
+      type: object
+      required: [type, enabled, settings]
+      properties:
+        type:
+          type: string
+          example: social_link
+        enabled:
+          type: boolean
+        settings:
+          type: object
+          additionalProperties: true
 
     StoreSettingsUpdate:
       type: object

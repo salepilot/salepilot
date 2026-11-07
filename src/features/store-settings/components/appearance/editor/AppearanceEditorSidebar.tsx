@@ -2,16 +2,26 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertBanner, Button, ErrorState, Icon, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { STOREFRONT_LAYOUTS, type StoreSectionKey } from '@/shared/storefront-theme';
+import {
+  SECTION_SCHEMAS,
+  STOREFRONT_LAYOUTS,
+  hasTemplateErrors,
+  previewAppearanceDocumentSchema,
+  resolveTemplateDocument,
+  validateTemplateDocument,
+  type StoreSectionKey,
+} from '@/shared/storefront-theme';
 import type { AppearanceImagesState } from '../../../hooks/useAppearanceImages';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
 import { isSameAppearance } from '../../../model/appearanceForm';
+import { OS2_HOME_SECTION_TYPES } from '../../../model/appearanceOs2.constants';
 import { TASK_PARAM, parseTask, type TaskId } from '../../../model/appearanceTasks.constants';
 import { ColorFields } from '../ColorFields';
 import { ContentFields, type ContentSection } from '../ContentFields';
 import { GlobalFields } from '../GlobalFields';
 import { DENSITY_LABELS, FontFields, RADIUS_LABELS, ShapeFields } from '../FontAndShapeFields';
 import { ImageFields } from '../ImageFields';
+import { Os2SectionsEditor } from '../os2/Os2SectionsEditor';
 import { SectionToggles } from '../SectionToggles';
 import { TemplatePicker } from '../TemplatePicker';
 import { AppearanceStarterBand } from './AppearanceStarterBand';
@@ -61,6 +71,46 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
 }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
+  const hasOs2Document = appearance.document !== undefined;
+  const os2Template = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'home', { allowLocalImages: true })
+    : null;
+  const os2ProductTemplate = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'product', { allowLocalImages: true })
+    : null;
+  const os2DocumentValid =
+    appearance.document === undefined || previewAppearanceDocumentSchema.safeParse(appearance.document).success;
+  const os2Invalid = hasOs2Document && !os2DocumentValid;
+  const os2Issues = os2Template
+    ? validateTemplateDocument(os2Template, SECTION_SCHEMAS, {
+        allowLocalImages: true,
+        allowBlobImages: false,
+        requireAlt: true,
+      })
+    : [];
+  const os2ProductIssues = os2ProductTemplate
+    ? validateTemplateDocument(os2ProductTemplate, SECTION_SCHEMAS, {
+        allowLocalImages: true,
+        allowBlobImages: false,
+        requireAlt: true,
+      })
+    : [];
+  const os2HasErrors = os2Template ? hasTemplateErrors(os2Issues) : false;
+  const os2ProductHasErrors = os2ProductTemplate ? hasTemplateErrors(os2ProductIssues) : false;
+  const os2ErrorCount = os2Issues.filter((issue) => issue.severity === 'error').length;
+  const os2ActiveSections = os2Template
+    ? os2Template.order.filter((sectionId) => os2Template.sections[sectionId]?.enabled).length
+    : 0;
+  const os2HomeSections = os2Template
+    ? os2Template.order.filter((sectionId) => {
+        const section = os2Template.sections[sectionId];
+        const type = section?.type;
+        return section?.enabled === true && (type === 'hero' || type === 'image_banner');
+      }).length
+    : 0;
+  const os2ProductSections = os2ProductTemplate
+    ? os2ProductTemplate.order.filter((sectionId) => os2ProductTemplate.sections[sectionId]?.enabled).length
+    : 0;
   const [searchParams, setSearchParams] = useSearchParams();
   const [starterDismissed, setStarterDismissed] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<TaskId>>(() => new Set());
@@ -99,13 +149,20 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const setBannersEnabled = (enabled: boolean) =>
     update({ ...appearance, sections: appearance.sections.map((section) => (section.key === 'banners' ? { ...section, enabled } : section)) });
   const announcement = appearance.content.announcement ?? '';
-  const activeSections = appearance.sections.filter((section) => section.enabled).length;
+  const activeSections = os2Template ? os2ActiveSections : appearance.sections.filter((section) => section.enabled).length;
 
   const templateName = t(`storeSettings.appearanceTemplate.${appearance.layoutId ?? appearance.templateId}Name`);
   const fontName = t(`storeSettings.appearanceFonts.${appearance.fontPairId}Name`);
-  const hasContentErrors = Boolean(
-    errors?.sections || errors?.partners || (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) || errors?.story,
-  );
+  const hasContentErrors = os2Template
+    ? os2HasErrors
+    : os2Invalid
+      ? true
+      : Boolean(
+          errors?.sections ||
+            errors?.partners ||
+            (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) ||
+            errors?.story,
+        );
 
   const states: Record<TaskId, AppearanceTaskState> = {
     template: { summary: <span className="truncate">{templateName}</span>, hasErrors: false, visited: visited.has('template') },
@@ -133,8 +190,14 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       visited: visited.has('logo'),
     },
     home: {
-      summary: <span className="truncate">{t(banners?.enabled ? 'storeSettings.appearanceTasks.bannersOn' : 'storeSettings.appearanceTasks.bannersOff')}</span>,
-      hasErrors: Boolean(errors?.hero || errors?.banners),
+      summary: (
+        <span className="truncate">
+          {os2Template
+            ? t('storeSettings.appearanceTasks.sectionsActive', { count: os2HomeSections })
+            : t(banners?.enabled ? 'storeSettings.appearanceTasks.bannersOn' : 'storeSettings.appearanceTasks.bannersOff')}
+        </span>
+      ),
+      hasErrors: os2Invalid ? true : os2Template ? os2HasErrors : Boolean(errors?.hero || errors?.banners),
       visited: visited.has('home'),
     },
     announcement: {
@@ -151,6 +214,19 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       hasErrors: hasContentErrors,
       visited: visited.has('sections'),
     },
+    product: {
+      summary: (
+        <span className="truncate">
+          {!hasOs2Document
+            ? t('storeSettings.appearanceTasks.productLegacy')
+            : os2ProductTemplate
+              ? t('storeSettings.appearanceTasks.sectionsActive', { count: os2ProductSections })
+              : t('storeSettings.appearanceTasks.productMissing')}
+        </span>
+      ),
+      hasErrors: os2Invalid || os2ProductHasErrors,
+      visited: visited.has('product'),
+    },
     purchase: {
       summary: <span className="truncate">{t('storeSettings.appearanceTasks.purchaseSummary')}</span>,
       hasErrors: false,
@@ -165,6 +241,14 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
         <span>{t('storeSettings.appearanceTasks.aiIdeas')}</span>
       </Button>
     );
+
+  const os2InvalidNotice = os2Invalid ? (
+    <AlertBanner
+      variant="danger"
+      title={t('storeSettings.os2.errDocument')}
+      description={t('storeSettings.os2.errDocumentHint')}
+    />
+  ) : null;
 
   const taskBody = (task: TaskId): React.ReactNode => {
     switch (task) {
@@ -182,6 +266,25 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       case 'logo':
         return <ImageFields form={form} images={images} only={['logo']} />;
       case 'home':
+        if (os2Invalid) return os2InvalidNotice;
+        if (os2Template) {
+          return (
+            <>
+              {aiButton('storeSettings.appearanceTasks.aiHomePrompt')}
+              <AlertBanner
+                variant="info"
+                title={t('storeSettings.os2.homeHintTitle')}
+                description={t('storeSettings.os2.homeHint')}
+              />
+              <Os2SectionsEditor
+                form={form}
+                canEdit={canEdit}
+                focusTypes={OS2_HOME_SECTION_TYPES}
+                onShowAll={() => goToTask('sections')}
+              />
+            </>
+          );
+        }
         return (
           <>
             {aiButton('storeSettings.appearanceTasks.aiHomePrompt')}
@@ -198,9 +301,29 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
             )}
           </>
         );
+      case 'product':
+        if (!hasOs2Document) {
+          return (
+            <AlertBanner
+              variant="info"
+              title={t('storeSettings.os2.productLegacyTitle')}
+              description={t('storeSettings.os2.productLegacyBody')}
+            />
+          );
+        }
+        return <Os2SectionsEditor form={form} canEdit={canEdit} page="product" />;
       case 'announcement':
         return <GlobalFields form={form} part="announcement" />;
       case 'sections':
+        if (os2Invalid) return os2InvalidNotice;
+        if (os2Template) {
+          return (
+            <>
+              {aiButton('storeSettings.appearanceTasks.aiSectionsPrompt')}
+              <Os2SectionsEditor form={form} canEdit={canEdit} />
+            </>
+          );
+        }
         return (
           <>
             {aiButton('storeSettings.appearanceTasks.aiSectionsPrompt')}
@@ -211,6 +334,22 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
         return <GlobalFields form={form} part="purchase" />;
     }
   };
+
+  const os2ErrorNotice =
+    os2Invalid && openTask !== 'home' && openTask !== 'sections' && openTask !== 'product' ? (
+      os2InvalidNotice
+    ) : os2HasErrors && openTask !== 'sections' ? (
+      <AlertBanner
+        variant="warning"
+        title={t('storeSettings.os2.errorsTitle', { count: os2ErrorCount })}
+        description={t('storeSettings.os2.errorsHint')}
+      >
+        <Button type="button" size="sm" variant="outline" onClick={() => goToTask('sections')}>
+          <Icon name="LayoutList" size={14} />
+          <span>{t('storeSettings.os2.showAllSections')}</span>
+        </Button>
+      </AlertBanner>
+    ) : null;
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
@@ -230,6 +369,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
 
       {openTask ? (
         <AppearanceTaskPanel task={openTask} onClose={() => goToTask(null)} {...(onPreview ? { onPreview } : {})}>
+          {os2ErrorNotice}
           <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
             {taskBody(openTask)}
           </fieldset>

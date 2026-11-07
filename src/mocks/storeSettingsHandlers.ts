@@ -2,7 +2,14 @@ import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { env } from '@/shared/config/env';
 import { readImageSize } from '@/shared/media/imageSize';
-import { defaultSectionsFor, defaultSectionsForLayout, previewAppearanceSchema, validateAppearance } from '@/shared/storefront-theme';
+import {
+  defaultSectionsFor,
+  defaultSectionsForLayout,
+  previewAppearanceDocumentSchema,
+  previewAppearanceSchema,
+  validateAppearance,
+  validateAppearanceDocumentTemplates,
+} from '@/shared/storefront-theme';
 import { db } from './db';
 import { MOCK_QUERY_PARAM } from './panel/queryFlags';
 import { STORE_SNAPSHOT_PARAM, buildStoreSnapshot } from './panel/storeSnapshot';
@@ -26,6 +33,22 @@ const IMAGE_KINDS: readonly string[] = ['logo', 'hero', 'story', 'partner', 'ban
 const MOCK_IMAGE_SIZE = { width: 1600, height: 900 } as const;
 /** Tamaño de bloque al convertir el archivo a base64 sin desbordar la pila de argumentos. */
 const BINARY_CHUNK = 0x8000;
+
+/** Valida el documento OS 2.0 con el mismo registro de secciones que usa la tienda; devuelve rutas de campo. */
+const validateDocument = (raw: unknown): string[] => {
+  if (raw === undefined) return [];
+  const parsed = previewAppearanceDocumentSchema.safeParse(raw);
+  if (!parsed.success) {
+    return parsed.error.issues.map((issue) => ['appearance.document', ...issue.path].join('.'));
+  }
+  return validateAppearanceDocumentTemplates(parsed.data, {
+    allowLocalImages: true,
+    allowBlobImages: false,
+    requireAlt: true,
+  })
+    .filter((issue) => issue.severity === 'error')
+    .map((issue) => `appearance.document.${issue.path}`);
+};
 
 /**
  * El mock no tiene un CDN real: conserva la imagen subida como `data:` para que el editor, la vista previa
@@ -396,6 +419,7 @@ export const storeSettingsHandlers = [
 
     const parsed = previewAppearanceSchema.safeParse(body.appearance);
     const invalid = parsed.success ? validateAppearance(parsed.data).map((issue) => issue.field) : ['appearance'];
+    invalid.push(...validateDocument(body.appearance.document));
     if (invalid.length > 0) return validationError(invalid);
 
     db.storeSettings = { ...db.storeSettings, appearance: body.appearance, version: db.storeSettings.version + 1 };
@@ -431,6 +455,7 @@ export const storeSettingsHandlers = [
       const parsed = previewAppearanceSchema.safeParse(body.appearance);
       if (!parsed.success) invalid.push('appearance');
       else invalid.push(...validateAppearance(parsed.data).map((issue) => issue.field));
+      invalid.push(...validateDocument(body.appearance.document));
     }
     if (invalid.length > 0) return validationError(invalid);
 
@@ -517,13 +542,14 @@ export const storeSettingsHandlers = [
 
   http.post('/api/v1/store-settings/appearance/publish', () => {
     const issues = validateAppearance(db.storeSettings.appearance);
-    if (issues.length > 0) {
+    const documentIssues = validateDocument(db.storeSettings.appearance.document);
+    if (issues.length > 0 || documentIssues.length > 0) {
       return HttpResponse.json(
         {
           code: 'appearance_contrast',
           message: 'La apariencia no cumple los requisitos de contraste o de secciones',
           requestId: 'req_422',
-          details: { fields: issues.map((issue) => issue.field) },
+          details: { fields: [...issues.map((issue) => issue.field), ...documentIssues] },
         },
         { status: 422 },
       );

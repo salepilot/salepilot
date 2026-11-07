@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { components } from '@/shared/api';
-import { previewAppearanceSchema } from '@/shared/storefront-theme';
+import { previewAppearanceDocumentSchema, previewAppearanceSchema } from '@/shared/storefront-theme';
 import { db } from '../db';
 
 type StoreSettings = components['schemas']['StoreSettings'];
+type StoreAppearanceDocument = components['schemas']['StoreAppearanceDocument'];
 type PublicSettings = Pick<
   StoreSettings,
   | 'publishedAppearance'
@@ -29,10 +30,17 @@ type PublicSettings = Pick<
  */
 export const STORE_SNAPSHOT_PARAM = 'mockstore';
 
+/** La captura conserva también el documento OS 2.0 publicado: la tienda de otro host debe pintarlo. */
+const snapshotAppearanceSchema = previewAppearanceSchema.extend({
+  document: z
+    .custom<StoreAppearanceDocument>((value) => previewAppearanceDocumentSchema.safeParse(value).success)
+    .optional(),
+});
+
 const snapshotSchema = z.object({
   // El mock no tiene CDN: las imágenes subidas viajan como `data:` dentro de la captura. Fuera del mock
   // la tienda sigue validando con `storeAppearanceSchema` y solo acepta http(s).
-  publishedAppearance: previewAppearanceSchema,
+  publishedAppearance: snapshotAppearanceSchema,
   legalData: z.object({
     companyName: z.string(),
     nit: z.string(),
@@ -81,8 +89,14 @@ const fromBase64Url = (value: string): string => {
 /** Lo público de la tienda tal como está en el panel ahora mismo, listo para ir en la URL. */
 export const buildStoreSnapshot = (settings: PublicSettings): string => {
   const { companyName, nit, address, phone, supportEmail, taxRegime } = settings.legalData;
+  // Un documento inválido no debe tirar la captura completa: se omite y la tienda conserva su camino legado.
+  const document = settings.publishedAppearance.document;
+  const publishedAppearance =
+    document === undefined || previewAppearanceDocumentSchema.safeParse(document).success
+      ? settings.publishedAppearance
+      : { ...settings.publishedAppearance, document: undefined };
   const snapshot: StoreSnapshot = {
-    publishedAppearance: settings.publishedAppearance,
+    publishedAppearance,
     legalData: { companyName, nit, address, phone, supportEmail, ...(taxRegime ? { taxRegime } : {}) },
     policies: settings.policies,
     policiesVersion: settings.policiesVersion,

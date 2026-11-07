@@ -13,6 +13,8 @@ export interface StorefrontLayoutDefinition {
   legacyTemplateId: StoreTemplateId;
   /** El hero toma la imagen del producto protagonista: el editor no ofrece imagen propia de portada. */
   heroUsesProductImage?: boolean;
+  /** La estructura tiene un renderizador propio y no consume el documento OS 2.0 de secciones. */
+  dedicatedTemplate?: boolean;
   sections: readonly StorefrontLayoutSection[];
 }
 
@@ -40,12 +42,14 @@ export const STOREFRONT_LAYOUTS: Readonly<Record<StorefrontLayoutId, StorefrontL
   catalog_grid: {
     id: 'catalog_grid',
     legacyTemplateId: 'essential',
+    dedicatedTemplate: true,
     sections: [section('banners', false, false), section('categories', false), section('featured', true), section('policies', false)],
   },
   monoproduct_hero: {
     id: 'monoproduct_hero',
     legacyTemplateId: 'showcase',
     heroUsesProductImage: true,
+    dedicatedTemplate: true,
     sections: [section('hero', true), section('banners', false, false), section('featured', true), section('story', false), section('policies', false)],
   },
   editorial_magazine: {

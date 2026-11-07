@@ -3,7 +3,8 @@ import { storePath } from '@/shared/navigation';
 import { useProducts, useStoreConfig, useCategories, usePreviewMode } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-import { SECTION_GAP, StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
+import { HERO_VARIANT, SECTION_GAP, StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
+import { STORE_HOME_PRESENTATION } from '@/shared/ui/commerce/templates/storeHomePresentation.constants';
 import { ExtensionSlot } from '../components/ExtensionSlot';
 import { Skeleton, Icon, LinkButton } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -11,6 +12,8 @@ import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { HOME_LIST_NAME, HOME_SKELETON_HERO } from '../hooks/store.constants';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
+import { useStoreHomeTemplate } from '../hooks/useStoreHomeTemplate';
+import { TemplateRenderer } from '@/shared/storefront-theme';
 import { useNavigate } from 'react-router-dom';
 import type { StoreAppearance, StorefrontLayoutId } from '@/shared/storefront-theme';
 import { CatalogGridTemplate } from '../templates/CatalogGridTemplate';
@@ -40,6 +43,7 @@ const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ ap
   const { data: config } = useStoreConfig();
   const { data: categories = [] } = useCategories();
   const { data: productsData, isLoading, error, refetch } = useProducts({ sort: 'popular' });
+  const template = useStoreHomeTemplate();
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
 
@@ -50,7 +54,21 @@ const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ ap
     analytics.track(STORE_EVENTS.viewItemList, { list_name: HOME_LIST_NAME });
   }, [config, isPreview, t]);
 
-  const hasHero = appearance.sections.some((section) => section.key === 'hero' && section.enabled);
+  const presentation = appearance.layoutId ? STORE_HOME_PRESENTATION[appearance.layoutId] : undefined;
+  const heroVariant =
+    appearance.heroVariant === 'template'
+      ? (presentation?.heroVariant ?? HERO_VARIANT[appearance.templateId])
+      : appearance.heroVariant;
+  const categoryVariant = presentation?.categoryVariant ?? (appearance.templateId === 'essential' ? 'tile' : 'chip');
+  const featuredGrid =
+    presentation?.featuredGrid ?? (appearance.templateId === 'essential' ? RESPONSIVE_GRID.storeCatalog : RESPONSIVE_GRID.plans);
+  const sectionGap = presentation?.sectionGap?.[appearance.density] ?? SECTION_GAP[appearance.density];
+  const hasHero = template
+    ? template.order.some((id) => {
+        const section = template.sections[id];
+        return section?.enabled && section.type === 'hero';
+      })
+    : appearance.sections.some((section) => section.key === 'hero' && section.enabled);
 
   if (isLoading) {
     return (
@@ -80,44 +98,69 @@ const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ ap
 
   const products = productsData?.items || [];
   const legal = config?.legalData;
+  const businessName = config?.businessName || t('storefront.home.heroTitle');
+  const contact = legal ? { phone: legal.phone, email: legal.supportEmail, address: legal.address } : null;
   const policies = <StorefrontPolicyHighlights />;
+  const onExplore = () => {
+    const firstCat = categories[0]?.slug;
+    navigate(firstCat ? storePath.category(firstCat) : storePath.search());
+  };
+  const onCategory = (slug: string) => navigate(storePath.category(slug));
+  const featuredActions = (
+    <div className="flex items-center gap-3">
+      <span className="text-sm text-[var(--color-text-muted)]">{t('storefront.home.showingCount', { count: products.length })}</span>
+      <LinkButton to={storePath.search()} variant="outline" size="sm">
+        <Icon name="ArrowRight" size={14} />
+        <span>{t('storefront.home.viewAll')}</span>
+      </LinkButton>
+    </div>
+  );
 
   return (
-    <div className={`flex flex-col ${SECTION_GAP[appearance.density]}`}>
-    <StoreHomeLayout
-      appearance={appearance}
-      businessName={config?.businessName || t('storefront.home.heroTitle')}
-      categories={categories}
-      contact={legal ? { phone: legal.phone, email: legal.supportEmail, address: legal.address } : null}
-      titleRef={h1Ref}
-      policies={policies}
-      onExplore={() => {
-        const firstCat = categories[0]?.slug;
-        navigate(firstCat ? storePath.category(firstCat) : storePath.search());
-      }}
-      onCategory={(slug) => navigate(storePath.category(slug))}
-      featuredActions={
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-[var(--color-text-muted)]">{t('storefront.home.showingCount', { count: products.length })}</span>
-          <LinkButton to={storePath.search()} variant="outline" size="sm">
-            <Icon name="ArrowRight" size={14} />
-            <span>{t('storefront.home.viewAll')}</span>
-          </LinkButton>
-        </div>
-      }
-      renderFeatured={(gridClassName) =>
-        products.length === 0 ? (
-          <ResultStates
-            type="no-results"
-            title={t('storefront.home.noProducts')}
-            description={t('storefront.home.noProductsDesc')}
-          />
-        ) : (
-          <ProductGrid products={products} priorityCount={4} gridClassName={gridClassName} />
-        )
-      }
-    />
-    <ExtensionSlot slot="home_end" />
+    <div className={`flex flex-col ${sectionGap}`}>
+      {template ? (
+        <TemplateRenderer
+          document={template}
+          data={{ products, categories }}
+          context={{
+            businessName,
+            contact,
+            policies,
+            onExplore,
+            onCategory,
+            titleRef: h1Ref,
+            isServices: appearance.templateId === 'services',
+            hasAccent: appearance.colors.accent !== null,
+            heroVariant,
+            categoryVariant,
+            featuredGrid,
+          }}
+        />
+      ) : (
+        <StoreHomeLayout
+          appearance={appearance}
+          businessName={businessName}
+          categories={categories}
+          contact={contact}
+          titleRef={h1Ref}
+          policies={policies}
+          onExplore={onExplore}
+          onCategory={onCategory}
+          featuredActions={featuredActions}
+          renderFeatured={(gridClassName) =>
+            products.length === 0 ? (
+              <ResultStates
+                type="no-results"
+                title={t('storefront.home.noProducts')}
+                description={t('storefront.home.noProductsDesc')}
+              />
+            ) : (
+              <ProductGrid products={products} priorityCount={4} gridClassName={gridClassName} />
+            )
+          }
+        />
+      )}
+      <ExtensionSlot slot="home_end" />
     </div>
   );
 };

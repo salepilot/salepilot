@@ -65,3 +65,4 @@ export {
   type StorePreviewConfig,
   type StorePreviewUpdateMessage,
 } from './previewBridge';
+export * from './os2';

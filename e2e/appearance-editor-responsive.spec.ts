@@ -100,7 +100,7 @@ test.describe('Responsive del editor de apariencia', () => {
       // Cada tarea se abre en su panel: título visible, retorno y «Listo» dentro del viewport.
       for (const task of TASKS) {
         await navigateInApp(page, `${EDITOR_PATH}?task=${task}`);
-        const heading = page.locator('#appearance-task-title');
+        const heading = page.locator(`#editor-task-${task}`);
         await expect(heading).toBeVisible();
         for (const control of [page.getByRole('button', { name: /volver a las tareas/i }), page.getByRole('button', { name: 'Listo', exact: true })]) {
           const box = await control.boundingBox();
@@ -112,7 +112,7 @@ test.describe('Responsive del editor de apariencia', () => {
 
       // «Listo» regresa a la lista.
       await page.getByRole('button', { name: 'Listo', exact: true }).click();
-      await expect(page.locator('#appearance-task-title')).toBeHidden();
+      await expect(page.locator('[id^="editor-task-"]')).toBeHidden();
 
       expect(problems, `Problemas a ${width} px:\n${problems.map((item) => `- ${item}`).join('\n')}`).toEqual([]);
     });

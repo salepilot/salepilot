@@ -105,6 +105,14 @@ export default typescriptEslint.config(
     },
   },
   {
+    // Motor OS 2.0: ids de sección, claves de ajuste, tipos de bloque y códigos de validación. Los textos
+    // visibles siguen saliendo de shared/i18n mediante `t()` y `labelKey`/`nameKey`.
+    files: ['src/shared/storefront-theme/os2/**/*'],
+    rules: {
+      'i18next/no-literal-string': 'off',
+    },
+  },
+  {
     files: ['src/shared/i18n/locales/*.ts','src/shared/commerce/legal.ts', 'src/shared/realtime/mockClient.ts', 'src/shared/api/excludeMswPlugin.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
