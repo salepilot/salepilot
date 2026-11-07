@@ -119,4 +119,30 @@ describe('Editor del bot (patrón P11): borrador, publicación e historial', () 
     fireEvent.click(await screen.findByRole('button', { name: /vista previa/i }, SLOW));
     expect(await screen.findByRole('dialog', { name: /prueba del bot/i }, SLOW)).toBeTruthy();
   });
+
+  it('ofrece el recorrido de ayuda la primera vez y no lo repite una vez completado', async () => {
+    renderPage();
+    const dialog = await screen.findByRole('dialog', { name: /las tareas del bot/i }, SLOW);
+    fireEvent.click(within(dialog).getByRole('button', { name: /^omitir$/i }));
+    await waitFor(() => expect(db.botTourCompleted).toBe(true), SLOW);
+    expect(screen.queryByRole('dialog', { name: /las tareas del bot/i })).toBeNull();
+
+    fireEvent.click((await loadedToolbar()).getByRole('button', { name: /ayuda: recorrido del editor/i }));
+    expect(await screen.findByRole('dialog', { name: /las tareas del bot/i }, SLOW)).toBeTruthy();
+  });
+
+  it('las sugerencias con IA se aplican solo al borrador y por acción explícita', async () => {
+    db.botTourCompleted = true;
+    const published = db.botConfig.botName;
+    renderPage('/bots/config/editar?task=identity');
+    fireEvent.click((await loadedToolbar()).getByRole('button', { name: /sugerencias con ia/i }));
+    fireEvent.change(await screen.findByLabelText(/cómo debe sonar tu bot/i, undefined, SLOW), { target: { value: 'formal y profesional' } });
+    fireEvent.click(screen.getByRole('button', { name: /pedir ideas/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /aplicar al borrador/i }, SLOW));
+
+    await waitFor(() => expect((screen.getByRole('button', { name: /guardar borrador/i }) as HTMLButtonElement).disabled).toBe(false), SLOW);
+    // Nada llega al servidor hasta guardar y publicar.
+    expect(db.botDraft).toBeNull();
+    expect(db.botConfig.botName).toBe(published);
+  });
 });

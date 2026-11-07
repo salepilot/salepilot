@@ -741,6 +741,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bot-config/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer si la persona ya completó el recorrido de ayuda del editor del bot
+         * @description PROPUESTA 0.3.2 (patrón P11). Preferencia por persona, no por negocio; el servidor es la fuente de verdad.
+         */
+        get: operations["getBotConfigGuidance"];
+        /** Marcar el recorrido de ayuda del editor del bot como completado u omitido (o reiniciarlo) */
+        put: operations["updateBotConfigGuidance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot-config/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir sugerencias de tono y mensajes a la IA (nunca se aplican solas)
+         * @description PROPUESTA 0.3.2 (patrón P11). Recibe una descripción corta de cómo debe sonar el bot y devuelve hasta 3
+         *     propuestas SOLO con tono y mensajes del bot (bienvenida, traspaso y fuera de horario). Nunca propone ni
+         *     reescribe políticas de envío o devolución, descuentos ni límites: eso lo decide la gente. No guarda nada:
+         *     el front muestra la diferencia y la persona la aplica al borrador. 402 `feature_not_in_plan` si el plan no
+         *     incluye la IA; 422 `validation_error` si la descripción es inválida.
+         */
+        post: operations["suggestBotConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot/status": {
         parameters: {
             query?: never;
@@ -4696,6 +4741,30 @@ export interface components {
              */
             policiesVersion?: number | null;
         };
+        BotSuggestionRequest: {
+            /** @example Un bot cercano y amable para una tienda de ropa */
+            prompt: string;
+        };
+        /** @description Solo tono y mensajes del bot; cada campo es opcional. */
+        BotSuggestionValues: {
+            /** @enum {string} */
+            tone?: "formal" | "cercano" | "neutro";
+            welcomeMessage?: string;
+            handoffMessage?: string;
+            outsideHoursMessage?: string;
+            outsideHandoffMessage?: string;
+        };
+        BotSuggestion: {
+            /** @example sug_close */
+            id: string;
+            /** @example Cercano y amable */
+            title: string;
+            description: string;
+            values: components["schemas"]["BotSuggestionValues"];
+        };
+        BotSuggestionList: {
+            items: components["schemas"]["BotSuggestion"][];
+        };
         BotConfigDraftState: {
             /** @description Revisión del borrador; se envía al guardar y al restaurar. */
             version: number;
@@ -7757,6 +7826,79 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+        };
+    };
+    getBotConfigGuidance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado del recorrido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceGuidance"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateBotConfigGuidance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAppearanceGuidance"];
+            };
+        };
+        responses: {
+            /** @description Estado del recorrido guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAppearanceGuidance"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    suggestBotConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Propuestas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotSuggestionList"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getBotStatus: {

@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   DraftVersionsSheet,
+  EditorTour,
   EditorLoadError,
   EditorShell,
   EditorSkeleton,
@@ -23,7 +24,7 @@ import {
   IconButton,
   UnsavedChangesGuard,
 } from '@/shared/ui';
-import type { DraftVersionsLabels } from '@/shared/ui';
+import type { DraftVersionsLabels, EditorTourLabels } from '@/shared/ui';
 import {
   useBotConfigDraft,
   useBotConfigVersions,
@@ -32,9 +33,11 @@ import {
   useSaveBotDraft,
   type BotDraftState,
 } from '../api/useBotConfigDraft';
+import { useBotGuidance, useUpdateBotGuidance } from '../api/useBotAssist';
 import { useSimulateBotReply } from '../api/useSimulateBotReply';
 import { AI_SIMULATOR_FEATURE, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
 import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
+import { BotSuggestionsSheet } from '../components/BotSuggestionsSheet';
 import { BotTestControls } from '../components/BotTestControls';
 import { BusinessRulesSection } from '../components/BotConfigSections/BusinessRulesSection';
 import { GuardrailsSection } from '../components/BotConfigSections/GuardrailsSection';
@@ -43,6 +46,7 @@ import { IdentitySection } from '../components/BotConfigSections/IdentitySection
 import { QuickRepliesSection } from '../components/BotConfigSections/QuickRepliesSection';
 import { areBotValuesEqual } from '../model/botValues';
 import { BOT_EDITOR_TASKS, BOT_EDITOR_TASK_PARAM, parseBotEditorTask, type BotEditorTaskId } from '../model/botEditorTasks.constants';
+import { BOT_TOUR_STEPS, BOT_TOUR_TARGETS, botTourTarget } from '../model/botEditorTour.constants';
 import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, BOT_FORM_FIELD_TAB, type BotFieldKey } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
 import { useSimulatorChat } from '../model/useSimulatorChat';
@@ -76,6 +80,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
     register,
     control,
     watch,
+    setValue,
     reset,
     getValues,
     trigger,
@@ -97,6 +102,29 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
   }, [state.version, state.draft, reset, getValues]);
 
   const [invalidNotice, setInvalidNotice] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [tourRequested, setTourRequested] = useState(false);
+  const [tourDismissed, setTourDismissed] = useState(false);
+  const guidance = useBotGuidance();
+  const updateGuidance = useUpdateBotGuidance();
+  // Primera visita: el recorrido se ofrece solo una vez; después se relanza desde «Ayuda».
+  const tourOpen = tourRequested || (canEdit && guidance.data?.tourCompleted === false && !tourDismissed);
+  const closeTour = () => {
+    setTourRequested(false);
+    setTourDismissed(true);
+    if (guidance.data?.tourCompleted === false) updateGuidance.mutate({ tourCompleted: true });
+  };
+  const tourLabels = useMemo<EditorTourLabels>(
+    () => ({
+      progress: (current, total) => t('botEditor.tour.progress', { current, total }),
+      skip: t('botEditor.tour.skip'),
+      previous: t('botEditor.tour.previous'),
+      next: t('botEditor.tour.next'),
+      finish: t('botEditor.tour.finish'),
+    }),
+    [t],
+  );
+  const tourSteps = useMemo(() => BOT_TOUR_STEPS.map((step) => ({ ...step, title: t(step.title), body: t(step.body) })), [t]);
   const openTask = parseBotEditorTask(searchParams.get(BOT_EDITOR_TASK_PARAM));
   const setTask = useCallback(
     (task: BotEditorTaskId | null) =>
@@ -111,6 +139,12 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
     ),
     [setSearchParams],
   );
+
+  // El recorrido empieza en la lista: si hay una tarea abierta, se vuelve a ella para que los pasos tengan destino.
+  const startTour = () => {
+    setTask(null);
+    setTourRequested(true);
+  };
 
   // `explicit`: guardado pedido por la persona. El autoguardado nunca la mueve de tarea ni la interrumpe.
   const saveDraft = useCallback(async (explicit = true) => {
@@ -291,7 +325,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
             {renderSection(openDefinition.id)}
           </EditorTaskPanel>
         ) : (
-          <section aria-labelledby="bot-editor-tasks" className="space-y-2">
+          <section aria-labelledby="bot-editor-tasks" className="space-y-2" {...botTourTarget(BOT_TOUR_TARGETS.tasks)}>
             <h2 id="bot-editor-tasks" className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               {t('botEditor.tasksTitle')}
             </h2>
@@ -359,6 +393,23 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
               <IconButton
                 size="sm"
                 variant="ghost"
+                {...botTourTarget(BOT_TOUR_TARGETS.ai)}
+                aria-label={t('botEditor.suggestions.open')}
+                onClick={() => setSuggestionsOpen(true)}
+                icon={<Icon name="Sparkles" size={16} />}
+              />
+            )}
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label={t('botEditor.tour.open')}
+              onClick={startTour}
+              icon={<Icon name="CircleQuestionMark" size={16} />}
+            />
+            {canEdit && (
+              <IconButton
+                size="sm"
+                variant="ghost"
                 aria-label={t('botEditor.versions.open')}
                 onClick={() => setVersionsOpen(true)}
                 icon={<Icon name="History" size={16} />}
@@ -367,6 +418,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
             <Button
               type="button"
               size="sm"
+              {...botTourTarget(BOT_TOUR_TARGETS.save)}
               variant={isDirty ? 'primary' : 'outline'}
               onClick={() => void saveDraft()}
               isLoading={save.isPending}
@@ -378,6 +430,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
             <Button
               type="button"
               size="sm"
+              {...botTourTarget(BOT_TOUR_TARGETS.publish)}
               variant={!isDirty && hasUnpublished ? 'primary' : 'outline'}
               onClick={() => void handlePublish()}
               isLoading={publish.isPending}
@@ -396,11 +449,16 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
           panelWide={openTask !== null}
           canvasLabel={t('botEditor.previewLive')}
           canvasHint={t('botEditor.previewHint')}
+          canvasDataAttributes={botTourTarget(BOT_TOUR_TARGETS.preview)}
           isPreviewOpen={previewOpen}
           onPreviewClose={() => setPreviewOpen(false)}
           previewSheetTitle={t('botEditor.previewSheetTitle')}
         />
       </EditorShell>
+
+      <BotSuggestionsSheet isOpen={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} values={values} setValue={setValue} />
+
+      {tourOpen && <EditorTour steps={tourSteps} labels={tourLabels} onFinish={closeTour} onSkip={closeTour} />}
 
       <DraftVersionsSheet
         isOpen={versionsOpen}

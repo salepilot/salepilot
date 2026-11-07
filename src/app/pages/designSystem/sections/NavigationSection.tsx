@@ -7,6 +7,7 @@ import {
   EditorLoadError,
   DraftVersionsSheet,
   EditorShell,
+  EditorTour,
   EditorTaskPanel,
   EditorSkeleton,
   EditorWorkspace,
@@ -44,6 +45,7 @@ export const NavigationSection: React.FC = () => {
   const density = useGridDensity('showcase');
   const [editorPreviewOpen, setEditorPreviewOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -160,6 +162,25 @@ export const NavigationSection: React.FC = () => {
             restore={{ mutateAsync: () => Promise.resolve(), error: null, isPending: false, reset: () => undefined }}
             onRestored={() => undefined}
           />
+        </DsSample>
+        <DsSample title={t('designSystem.blocks.editorSampleTour')}>
+          <Button variant="outline" size="sm" onClick={() => setTourOpen(true)}>
+            <Icon name="CircleQuestionMark" size={16} /> <span>{t('designSystem.blocks.editorSampleTour')}</span>
+          </Button>
+          {tourOpen && (
+            <EditorTour
+              steps={[{ id: DS_SAMPLE_EDITOR_ID, target: DS_SAMPLE_EDITOR_ID, title: t('designSystem.blocks.editorSampleTourStep'), body: t('designSystem.blocks.editorSampleTourBody') }]}
+              labels={{
+                progress: (current, total) => t('botEditor.tour.progress', { current, total }),
+                skip: t('botEditor.tour.skip'),
+                previous: t('botEditor.tour.previous'),
+                next: t('botEditor.tour.next'),
+                finish: t('botEditor.tour.finish'),
+              }}
+              onFinish={() => setTourOpen(false)}
+              onSkip={() => setTourOpen(false)}
+            />
+          )}
         </DsSample>
         <DsSample title={t('common.loading')}>
           <div className="h-56 overflow-hidden rounded-xl border border-[var(--color-border)]">

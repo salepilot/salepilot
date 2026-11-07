@@ -8,3 +8,4 @@ export * from './BotConfigSections/GuardrailsSection';
 export * from './BotStatusCard';
 export * from './BotMetricsSection';
 export * from './BotTestControls';
+export * from './BotSuggestionsSheet';

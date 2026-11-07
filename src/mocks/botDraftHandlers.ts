@@ -55,8 +55,73 @@ const toState = (): components['schemas']['BotConfigDraftState'] => {
   };
 };
 
+type BotSuggestion = components['schemas']['BotSuggestion'];
+
+const SUGGESTION_PROMPT_MAX = 300;
+
+/** Propuestas de ejemplo: solo tono y mensajes. Palabras clave simples en lugar de una IA real. */
+const SUGGESTION_PRESETS: readonly (BotSuggestion & { keywords: string[] })[] = [
+  {
+    id: 'sug_close',
+    keywords: ['cercano', 'amable', 'calido', 'cálido', 'ropa'],
+    title: 'Cercano y amable',
+    description: 'Saluda con calidez y pasa a una persona sin sonar frío.',
+    values: {
+      tone: 'cercano',
+      welcomeMessage: '¡Hola! Qué gusto saludarte. Cuéntame qué buscas y te ayudo.',
+      handoffMessage: 'Te paso con alguien de nuestro equipo para ayudarte mejor.',
+    },
+  },
+  {
+    id: 'sug_formal',
+    keywords: ['formal', 'serio', 'profesional', 'empresa'],
+    title: 'Formal y profesional',
+    description: 'Trato de usted, mensajes breves y precisos.',
+    values: {
+      tone: 'formal',
+      welcomeMessage: 'Buen día. Será un gusto atenderle. ¿En qué podemos ayudarle?',
+      handoffMessage: 'Con gusto lo comunicamos con un asesor de nuestro equipo.',
+      outsideHoursMessage: 'En este momento estamos fuera de horario. Le responderemos en cuanto abramos.',
+    },
+  },
+  {
+    id: 'sug_neutral',
+    keywords: ['neutro', 'simple', 'directo', 'breve'],
+    title: 'Directo y breve',
+    description: 'Respuestas cortas, sin adornos.',
+    values: {
+      tone: 'neutro',
+      welcomeMessage: 'Hola. ¿En qué te puedo ayudar?',
+      outsideHoursMessage: 'Estamos fuera de horario. Te respondemos al abrir.',
+    },
+  },
+];
+const FALLBACK_PRESET_IDS = ['sug_close', 'sug_neutral'];
+
 /** Borrador, publicación e historial del bot (propuesta 0.3.2, patrón P11). `/bot-config` sigue siendo lo publicado. */
 export const botDraftHandlers = [
+  http.get('/api/v1/bot-config/guidance', () => HttpResponse.json({ tourCompleted: db.botTourCompleted })),
+
+  http.put('/api/v1/bot-config/guidance', async ({ request }) => {
+    if (!canEdit()) return forbidden();
+    const body = (await request.json().catch(() => null)) as { tourCompleted?: unknown } | null;
+    if (typeof body?.tourCompleted !== 'boolean') return validationError(['tourCompleted']);
+    db.botTourCompleted = body.tourCompleted;
+    return HttpResponse.json({ tourCompleted: db.botTourCompleted });
+  }),
+
+  // Sugerencias: solo proponen tono y mensajes; no guardan nada.
+  http.post('/api/v1/bot-config/suggestions', async ({ request }) => {
+    if (!canEdit()) return forbidden();
+    const body = (await request.json().catch(() => null)) as { prompt?: unknown } | null;
+    const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+    if (prompt === '' || prompt.length > SUGGESTION_PROMPT_MAX) return validationError(['prompt']);
+    const lower = prompt.toLowerCase();
+    const matches = SUGGESTION_PRESETS.filter((preset) => preset.keywords.some((word) => lower.includes(word)));
+    const chosen = matches.length > 0 ? matches : SUGGESTION_PRESETS.filter((preset) => FALLBACK_PRESET_IDS.includes(preset.id));
+    return HttpResponse.json({ items: chosen.slice(0, 3).map(({ keywords: _keywords, ...suggestion }) => suggestion) });
+  }),
+
   http.get('/api/v1/bot-config/draft', () => HttpResponse.json(toState())),
 
   http.patch('/api/v1/bot-config/draft', async ({ request }) => {

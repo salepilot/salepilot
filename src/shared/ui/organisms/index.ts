@@ -13,3 +13,4 @@ export * from './imageEditor/imageEditor.constants';
 export * from './CookieBanner';
 export * from './CookiePreferencesDialog';
 export * from './DraftVersionsSheet';
+export * from './EditorTour';

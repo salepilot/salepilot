@@ -1854,6 +1854,73 @@ paths:
         '409':
           $ref: '#/components/responses/409Error'
 
+  /bot-config/guidance:
+    get:
+      summary: Leer si la persona ya completó el recorrido de ayuda del editor del bot
+      description: |
+        PROPUESTA 0.3.2 (patrón P11). Preferencia por persona, no por negocio; el servidor es la fuente de verdad.
+      operationId: getBotConfigGuidance
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Estado del recorrido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceGuidance'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Marcar el recorrido de ayuda del editor del bot como completado u omitido (o reiniciarlo)
+      operationId: updateBotConfigGuidance
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAppearanceGuidance'
+      responses:
+        '200':
+          description: Estado del recorrido guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreAppearanceGuidance'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /bot-config/suggestions:
+    post:
+      summary: Pedir sugerencias de tono y mensajes a la IA (nunca se aplican solas)
+      description: |
+        PROPUESTA 0.3.2 (patrón P11). Recibe una descripción corta de cómo debe sonar el bot y devuelve hasta 3
+        propuestas SOLO con tono y mensajes del bot (bienvenida, traspaso y fuera de horario). Nunca propone ni
+        reescribe políticas de envío o devolución, descuentos ni límites: eso lo decide la gente. No guarda nada:
+        el front muestra la diferencia y la persona la aplica al borrador. 402 `feature_not_in_plan` si el plan no
+        incluye la IA; 422 `validation_error` si la descripción es inválida.
+      operationId: suggestBotConfig
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotSuggestionRequest'
+      responses:
+        '200':
+          description: Propuestas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotSuggestionList'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   # ---------------------------------------------------------------------------
   # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, pendiente de aprobación técnica
   # ---------------------------------------------------------------------------
@@ -8677,6 +8744,57 @@ components:
           description: Versión de las políticas aceptada en el checkout.
           example: 1
 
+    BotSuggestionRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 300
+          example: Un bot cercano y amable para una tienda de ropa
+    BotSuggestionValues:
+      type: object
+      description: Solo tono y mensajes del bot; cada campo es opcional.
+      properties:
+        tone:
+          type: string
+          enum: [formal, cercano, neutro]
+        welcomeMessage:
+          type: string
+          maxLength: 500
+        handoffMessage:
+          type: string
+          maxLength: 500
+        outsideHoursMessage:
+          type: string
+          maxLength: 500
+        outsideHandoffMessage:
+          type: string
+          maxLength: 500
+    BotSuggestion:
+      type: object
+      required: [id, title, description, values]
+      properties:
+        id:
+          type: string
+          example: sug_close
+        title:
+          type: string
+          example: Cercano y amable
+        description:
+          type: string
+        values:
+          $ref: '#/components/schemas/BotSuggestionValues'
+    BotSuggestionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/BotSuggestion'
     BotConfigDraftState:
       type: object
       required: [version, draft, published, hasUnpublished]

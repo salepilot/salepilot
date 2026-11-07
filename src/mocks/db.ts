@@ -111,6 +111,7 @@ class MockDatabase {
   storeExtensions: StoreExtensionRecord[] = createStoreExtensions();
   /** Recorrido de ayuda del editor de apariencia: preferencia de la persona (el servidor es la fuente). */
   appearanceTourCompleted = false;
+  botTourCompleted = false;
   storePurchaseRules: components['schemas']['StorePurchaseRules'] = { freeShippingFromCop: null, minimumOrderCop: null };
   /** Biblioteca de medios de la tienda (imágenes ya subidas). */
   storeMedia = [...storeMediaFixture];
@@ -159,6 +160,7 @@ class MockDatabase {
     this.storePurchaseRules = { freeShippingFromCop: null, minimumOrderCop: null };
     this.storeExtensions = createStoreExtensions();
     this.appearanceTourCompleted = false;
+    this.botTourCompleted = false;
     this.storeMedia = [...storeMediaFixture];
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);
