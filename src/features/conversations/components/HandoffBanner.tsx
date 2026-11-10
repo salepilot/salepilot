@@ -44,7 +44,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   const showAssignment = canManageAssignment && conversation.status !== 'closed';
   const assignmentId = `conversation-assignee-${conversation.id}`;
   const assignmentControl = showAssignment ? (
-    <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 sm:w-44 sm:flex-none sm:basis-auto">
+    <div className={`flex min-w-0 items-center gap-2 ${assigneesError ? 'basis-full sm:w-auto sm:basis-auto' : 'flex-1 basis-24 sm:w-44 sm:flex-none sm:basis-auto'}`}>
       <Icon name="UserRound" size={15} className="hidden shrink-0 text-[var(--color-text-muted)] sm:block" />
       <div className="min-w-0 flex-1">
         {assigneesError ? (
