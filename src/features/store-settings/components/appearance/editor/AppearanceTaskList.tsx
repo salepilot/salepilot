@@ -42,10 +42,12 @@ export const AppearanceTaskList: React.FC<AppearanceTaskListProps> = ({ states, 
 
       <div className="space-y-5">
         {TASK_GROUPS.map((group) => (
-          <section key={group.id} aria-labelledby={`appearance-group-${group.id}`} className="space-y-2" {...tourTarget(group.tour)}>
-            <h3 id={`appearance-group-${group.id}`} className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              {t(group.title)}
-            </h3>
+          <section key={group.id} aria-labelledby={`appearance-group-${group.id}`} className="space-y-2">
+            <div {...tourTarget(group.tour)} className="py-0.5">
+              <h3 id={`appearance-group-${group.id}`} className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                {t(group.title)}
+              </h3>
+            </div>
             <ul className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
               {group.tasks.map((task) => {
                 const state = states[task.id];

@@ -1,0 +1,1715 @@
+[
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 16,
+      "y": 429,
+      "w": 328,
+      "h": 218
+    },
+    "target": {
+      "x": 10,
+      "y": 179,
+      "w": 340,
+      "h": 238
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 16,
+      "y": 193,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 10,
+      "y": 425,
+      "w": 340,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 16,
+      "y": 444,
+      "w": 328,
+      "h": 218
+    },
+    "target": {
+      "x": 10,
+      "y": 676,
+      "w": 340,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 16,
+      "y": 252,
+      "w": 328,
+      "h": 178
+    },
+    "target": {
+      "x": 10,
+      "y": 484,
+      "w": 340,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 16,
+      "y": 126,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 6,
+      "y": 58,
+      "w": 123.34375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 16,
+      "y": 178,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 58,
+      "y": 110,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 360,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 16,
+      "y": 178,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 157.90625,
+      "y": 110,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 360,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 16,
+      "y": 549,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 10,
+      "y": 179,
+      "w": 340,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 360,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 16,
+      "y": 340,
+      "w": 328,
+      "h": 198
+    },
+    "target": null,
+    "targetFound": false,
+    "hasSpotlight": false,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 360,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 16,
+      "y": 126,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 221.34375,
+      "y": 58,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 360,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 16,
+      "y": 178,
+      "w": 328,
+      "h": 198
+    },
+    "target": {
+      "x": 58,
+      "y": 110,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 360,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 16,
+      "y": 178,
+      "w": 328,
+      "h": 178
+    },
+    "target": {
+      "x": 209.59375,
+      "y": 110,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 24,
+      "y": 365,
+      "w": 352,
+      "h": 218
+    },
+    "target": {
+      "x": 18,
+      "y": 155,
+      "w": 604,
+      "h": 198
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 24,
+      "y": 129,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 361,
+      "w": 604,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 24,
+      "y": 431,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 663,
+      "w": 604,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 24,
+      "y": 252,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 18,
+      "y": 484,
+      "w": 604,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 56.875,
+      "y": 108,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 50.875,
+      "y": 40,
+      "w": 123.34375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 272,
+      "y": 108,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 422.21875,
+      "y": 40,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 640,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 272,
+      "y": 108,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 522.125,
+      "y": 40,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 640,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 24,
+      "y": 561,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 191,
+      "w": 604,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 640,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 144,
+      "y": 340,
+      "w": 352,
+      "h": 198
+    },
+    "target": null,
+    "targetFound": false,
+    "hasSpotlight": false,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 640,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 235.34375,
+      "y": 130,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 229.34375,
+      "y": 62,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 640,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 272,
+      "y": 130,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 385.34375,
+      "y": 62,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 640,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 20,
+      "y": 182,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 14,
+      "y": 114,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 24,
+      "y": 281,
+      "w": 352,
+      "h": 218
+    },
+    "target": {
+      "x": 18,
+      "y": 123,
+      "w": 732,
+      "h": 146
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 24,
+      "y": 583,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 277,
+      "w": 732,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 24,
+      "y": 347,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 579,
+      "w": 732,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 24,
+      "y": 252,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 18,
+      "y": 484,
+      "w": 732,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 184.875,
+      "y": 92,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 178.875,
+      "y": 24,
+      "w": 123.34375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 400,
+      "y": 92,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 550.21875,
+      "y": 24,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 768,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 400,
+      "y": 92,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 650.125,
+      "y": 24,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 768,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 24,
+      "y": 509,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 139,
+      "w": 732,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 768,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 208,
+      "y": 340,
+      "w": 352,
+      "h": 198
+    },
+    "target": null,
+    "targetFound": false,
+    "hasSpotlight": false,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 768,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 348.53125,
+      "y": 100,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 342.53125,
+      "y": 32,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 768,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 400,
+      "y": 100,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 498.53125,
+      "y": 32,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 768,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 400,
+      "y": 100,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 650.125,
+      "y": 32,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 24,
+      "y": 461,
+      "w": 352,
+      "h": 218
+    },
+    "target": {
+      "x": 18,
+      "y": 107,
+      "w": 315,
+      "h": 342
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 24,
+      "y": 225,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 457,
+      "w": 315,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 24,
+      "y": 444,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 676,
+      "w": 315,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 24,
+      "y": 252,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 18,
+      "y": 484,
+      "w": 315,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 352,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 346,
+      "y": 83,
+      "w": 684,
+      "h": 823
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 46112,
+    "cardCoversTarget": 46112,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 656,
+      "y": 84,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 806.21875,
+      "y": 16,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1024,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 656,
+      "y": 84,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 906.125,
+      "y": 16,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1024,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 24,
+      "y": 457,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 87,
+      "w": 315,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1024,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 352,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 346,
+      "y": 63,
+      "w": 684,
+      "h": 843
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 53152,
+    "cardCoversTarget": 53152,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1024,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 604.53125,
+      "y": 74,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 598.53125,
+      "y": 6,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1024,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 656,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 754.53125,
+      "y": 6,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1024,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 656,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 906.125,
+      "y": 6,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 24,
+      "y": 339,
+      "w": 352,
+      "h": 218
+    },
+    "target": {
+      "x": 18,
+      "y": 89,
+      "w": 347,
+      "h": 238
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 24,
+      "y": 641,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 335,
+      "w": 347,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 24,
+      "y": 405,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 637,
+      "w": 347,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 24,
+      "y": 252,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 18,
+      "y": 484,
+      "w": 347,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 384,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 378,
+      "y": 65,
+      "w": 908,
+      "h": 841
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 52448,
+    "cardCoversTarget": 52448,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 912,
+      "y": 75,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 1062.21875,
+      "y": 7,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1280,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 912,
+      "y": 75,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 1162.125,
+      "y": 7,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1280,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 24,
+      "y": 457,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 87,
+      "w": 347,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1280,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 384,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 378,
+      "y": 63,
+      "w": 908,
+      "h": 843
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 53152,
+    "cardCoversTarget": 53152,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1280,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 860.53125,
+      "y": 74,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 854.53125,
+      "y": 6,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1280,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 912,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 1010.53125,
+      "y": 6,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1280,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 912,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 1162.125,
+      "y": 6,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 1,
+    "progress": "Paso 1 de 7",
+    "title": "Empieza con una idea",
+    "card": {
+      "x": 24,
+      "y": 339,
+      "w": 352,
+      "h": 218
+    },
+    "target": {
+      "x": 18,
+      "y": 89,
+      "w": 347,
+      "h": 238
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 2,
+    "progress": "Paso 2 de 7",
+    "title": "Cómo se ve",
+    "card": {
+      "x": 24,
+      "y": 641,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 335,
+      "w": 347,
+      "h": 294
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 3,
+    "progress": "Paso 3 de 7",
+    "title": "Qué dice",
+    "card": {
+      "x": 24,
+      "y": 405,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 637,
+      "w": 347,
+      "h": 230
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 4,
+    "progress": "Paso 4 de 7",
+    "title": "Cómo se compra",
+    "card": {
+      "x": 24,
+      "y": 252,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 18,
+      "y": 484,
+      "w": 347,
+      "h": 422
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 5,
+    "progress": "Paso 5 de 7",
+    "title": "Vista previa en vivo",
+    "card": {
+      "x": 384,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 378,
+      "y": 65,
+      "w": 1164,
+      "h": 841
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 52448,
+    "cardCoversTarget": 52448,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 6,
+    "progress": "Paso 6 de 7",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 1168,
+      "y": 75,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 1318.21875,
+      "y": 7,
+      "w": 103.90625,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "apariencia",
+    "width": 1536,
+    "step": 7,
+    "progress": "Paso 7 de 7",
+    "title": "Publicar",
+    "card": {
+      "x": 1168,
+      "y": 75,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 1418.125,
+      "y": 7,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1536,
+    "step": 1,
+    "progress": "Paso 1 de 5",
+    "title": "Las tareas del bot",
+    "card": {
+      "x": 24,
+      "y": 457,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 18,
+      "y": 87,
+      "w": 347,
+      "h": 358
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1536,
+    "step": 2,
+    "progress": "Paso 2 de 5",
+    "title": "Prueba en vivo",
+    "card": {
+      "x": 384,
+      "y": 16,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 378,
+      "y": 63,
+      "w": 1164,
+      "h": 843
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 53152,
+    "cardCoversTarget": 53152,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1536,
+    "step": 3,
+    "progress": "Paso 3 de 5",
+    "title": "Sugerencias con IA",
+    "card": {
+      "x": 1116.53125,
+      "y": 74,
+      "w": 352,
+      "h": 198
+    },
+    "target": {
+      "x": 1110.53125,
+      "y": 6,
+      "w": 56,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1536,
+    "step": 4,
+    "progress": "Paso 4 de 5",
+    "title": "Guardar el borrador",
+    "card": {
+      "x": 1168,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 1266.53125,
+      "y": 6,
+      "w": 155.59375,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  },
+  {
+    "surface": "bot",
+    "width": 1536,
+    "step": 5,
+    "progress": "Paso 5 de 5",
+    "title": "Publicar",
+    "card": {
+      "x": 1168,
+      "y": 74,
+      "w": 352,
+      "h": 178
+    },
+    "target": {
+      "x": 1418.125,
+      "y": 6,
+      "w": 103.875,
+      "h": 56
+    },
+    "targetFound": true,
+    "hasSpotlight": true,
+    "spotlightOverlapsCard": 0,
+    "cardCoversTarget": 0,
+    "offscreen": false
+  }
+]

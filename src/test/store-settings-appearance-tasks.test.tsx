@@ -42,7 +42,7 @@ const renderPage = (entry = '/store-settings/apariencia') => {
 };
 
 const SLOW = { timeout: 12000 };
-const TOUR_TITLES = ['Empieza con una idea', 'Cómo se ve', 'Qué dice', 'Cómo se compra', 'Vista previa en vivo', 'Guardar el borrador', 'Publicar'];
+const TOUR_TITLES = ['La banda de ideas', 'Cómo se ve', 'Qué dice', 'Cómo se compra', 'Vista previa en vivo', 'Guardar el borrador', 'Publicar'];
 
 const toolbar = () => within(screen.getByRole('toolbar'));
 const tour = () => screen.findByRole('dialog', { name: /./ }, SLOW);
@@ -127,7 +127,7 @@ describe('Editor de apariencia: recorrido de ayuda, ideas con IA y publicación'
       db.appearanceTourCompleted = true;
       renderPage();
       fireEvent.click(await help());
-      const dialog = await tourNamed(/^empieza con una idea$/i);
+      const dialog = await tourNamed(/^la banda de ideas$/i);
       fireEvent.click(within(dialog).getByRole('button', { name: /^omitir$/i }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(db.appearanceTourCompleted).toBe(true);

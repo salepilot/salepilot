@@ -25,6 +25,29 @@ interface Anchor {
   host: HTMLElement;
 }
 
+const VIEWPORT_MARGIN_PX = 8;
+
+/** Asigna una coordenada calculada por CSSOM (nunca un literal: la regla de i18n no aplica a valores dinámicos). */
+const setOffset = (node: HTMLElement, axis: 'top' | 'left', value: number): void => {
+  node.style[axis] = `${value}px`;
+};
+
+/** Coloca el tooltip en el ancla y lo recorta al viewport (una etiqueta larga no debe salirse de la pantalla). */
+const placeTooltip = (node: HTMLElement, anchor: Anchor): void => {
+  setOffset(node, 'top', anchor.top);
+  setOffset(node, 'left', anchor.left);
+  const rect = node.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return;
+  let shiftX = 0;
+  let shiftY = 0;
+  if (rect.right > window.innerWidth - VIEWPORT_MARGIN_PX) shiftX = window.innerWidth - VIEWPORT_MARGIN_PX - rect.right;
+  if (rect.left + shiftX < VIEWPORT_MARGIN_PX) shiftX = VIEWPORT_MARGIN_PX - rect.left;
+  if (rect.bottom > window.innerHeight - VIEWPORT_MARGIN_PX) shiftY = window.innerHeight - VIEWPORT_MARGIN_PX - rect.bottom;
+  if (rect.top + shiftY < VIEWPORT_MARGIN_PX) shiftY = VIEWPORT_MARGIN_PX - rect.top;
+  if (shiftX !== 0) setOffset(node, 'left', anchor.left + shiftX);
+  if (shiftY !== 0) setOffset(node, 'top', anchor.top + shiftY);
+};
+
 /** Si el tooltip no cabe en el lado pedido (barras pegadas al borde de la pantalla), usa el lado opuesto. */
 const fittingPosition = (rect: DOMRect, position: TooltipPosition): TooltipPosition => {
   if (position === 'top' && rect.top < TOOLTIP_FLIP_SPACE_PX) return 'bottom';
@@ -84,7 +107,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   }, [anchor, hide]);
 
   return (
-    <span className="contents" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+    <span className="contents" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClickCapture={hide}>
       {children}
       {anchor && !disabled
         ? createPortal(
@@ -92,9 +115,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
               role="tooltip"
               ref={(node) => {
                 // Posición calculada del disparador (valor dinámico): se asigna por CSSOM, no con atributo style.
-                if (!node) return;
-                node.style.setProperty('top', `${anchor.top}px`);
-                node.style.setProperty('left', `${anchor.left}px`);
+                if (node) placeTooltip(node, anchor);
               }}
               className={`${TOOLTIP_BASE} ${TOOLTIP_POSITION[anchor.position]} ${className}`}
             >

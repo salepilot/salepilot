@@ -409,7 +409,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
         }
         actions={
           <div role="toolbar" aria-label={t('botEditor.toolbarLabel')} className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" className="lg:hidden" onClick={() => setPreviewOpen(true)}>
+            <Button type="button" size="sm" variant="outline" className="lg:hidden" {...botTourTarget(BOT_TOUR_TARGETS.preview)} onClick={() => setPreviewOpen(true)}>
               <Icon name="Eye" size={14} />
               <span>{t('botEditor.previewOpen')}</span>
             </Button>

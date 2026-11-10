@@ -57,7 +57,7 @@ export const EditorShell: React.FC<EditorShellProps> = ({ title, backFallback, b
               {status && <div className="mt-0.5">{status}</div>}
             </div>
           </div>
-          {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
+          {actions && <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">{actions}</div>}
         </div>
       </header>
 
@@ -112,9 +112,9 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           >
             {panel(true)}
           </aside>
-          <section {...canvasDataAttributes} className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">
+          <section className="min-w-0 flex-1 overflow-hidden p-4 xl:p-6">
             <div className="mx-auto flex h-full max-w-[1400px] flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div {...canvasDataAttributes} className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{canvasLabel}</p>
                 {canvasHint && <p className="text-xs text-[var(--color-text-muted)]">{canvasHint}</p>}
               </div>

@@ -121,6 +121,9 @@
     --color-border-strong: #6b7280;
     --color-border-subtle: #e5e8ec;
 
+    /* Velo de los recorridos y capas que oscurecen el fondo. */
+    --color-scrim: rgb(0 0 0 / 0.45);
+
     --color-success: #16a34a;
     --color-success-bg: #f0fdf4;
     --color-success-text: #15803d;
@@ -219,6 +222,8 @@
     --color-border-strong: #9ca3af;
     --color-border-subtle: #1c2433;
 
+    --color-scrim: rgb(2 6 23 / 0.72);
+
     --color-success: #22c55e;
     --color-success-bg: #052e16;
     --color-success-text: #5fd991;
@@ -263,6 +268,8 @@
       --color-border: #737d8c;
       --color-border-strong: #9ca3af;
       --color-border-subtle: #1c2433;
+
+      --color-scrim: rgb(2 6 23 / 0.72);
 
       --color-success: #22c55e;
       --color-success-bg: #052e16;
