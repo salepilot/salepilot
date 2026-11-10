@@ -14,9 +14,12 @@ interface MessageBubbleProps {
 
 export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message, onRetry }) => {
   const { t } = useTranslation();
-  if (message.type === 'order_event' && message.orderEvent) return <OrderEventNotice message={message} />;
-  if (message.type === 'booking_event' && message.bookingEvent) return <BookingEventNotice message={message} />;
-  if (message.type === 'waitlist_event' && message.waitlistEvent) return <WaitlistEventNotice message={message} />;
+  const authorId = React.useId();
+  // Cada mensaje es un artículo: el lector lo agrupa, lo nombra por su autor y permite saltar de uno a otro.
+  const notice = (content: React.ReactNode) => <article aria-label={t('conversations.messages.system')}>{content}</article>;
+  if (message.type === 'order_event' && message.orderEvent) return notice(<OrderEventNotice message={message} />);
+  if (message.type === 'booking_event' && message.bookingEvent) return notice(<BookingEventNotice message={message} />);
+  if (message.type === 'waitlist_event' && message.waitlistEvent) return notice(<WaitlistEventNotice message={message} />);
 
   const isCustomer = message.author === 'customer';
   const isSystem = message.author === 'system';
@@ -31,9 +34,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         : t('conversations.messages.customer');
 
   return (
-    <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
+    <article aria-labelledby={authorId} className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
-        <div className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+        <div id={authorId} className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
           {isSystem ? <Icon name="Info" size={12} /> : isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
           <span>{authorLabel}</span>
         </div>
@@ -57,6 +60,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 });
