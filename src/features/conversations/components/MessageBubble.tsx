@@ -1,8 +1,8 @@
 import React from 'react';
-import { Icon, TextLink } from '@/shared/ui';
-import { ProductImage } from '@/shared/ui/commerce/atoms';
+import { Icon } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
+import { MessageContent } from './MessageContent';
 import { BookingEventNotice, WaitlistEventNotice } from './BookingEventNotice';
 import { OrderEventNotice } from './OrderEventNotice';
 import type { MessageViewModel } from '../api/mappers';
@@ -29,56 +29,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
       ? t('conversations.messages.agent')
       : t('conversations.messages.customer');
 
-  const caption = message.text ? <p className="whitespace-pre-wrap break-words">{message.text}</p> : null;
-
-  const renderContent = () => {
-    switch (message.type) {
-      case 'image':
-        return (
-          <div className="space-y-2">
-            {message.mediaUrl && (
-              <ProductImage
-                src={message.mediaUrl}
-                alt={t('conversations.messages.sentImage')}
-                aspectRatio="free"
-                className="rounded-lg max-w-full max-h-64 border border-[var(--color-border)]"
-              />
-            )}
-            {caption}
-          </div>
-        );
-      case 'location':
-        return (
-          <div className="space-y-2">
-            <div className="bg-[var(--color-surface-subtle)] rounded-lg p-3 flex items-center gap-3 border border-[var(--color-border)] text-[var(--color-text)]">
-              <Icon name="MapPin" size={20} className="shrink-0 text-[var(--color-primary)]" />
-              <p className="text-xs font-bold">{t('conversations.messages.locationShared')}</p>
-            </div>
-            {caption}
-          </div>
-        );
-      case 'audio':
-      case 'video':
-      case 'document':
-        return (
-          <div className="space-y-2">
-            <p className="flex items-center gap-2 font-medium">
-              <Icon name="FileText" size={16} />
-              {t(message.type === 'audio' ? 'conversations.messages.audio' : message.type === 'video' ? 'conversations.messages.video' : 'conversations.messages.document')}
-            </p>
-            {message.mediaUrl && (
-              <TextLink href={message.mediaUrl} external tone="inherit" className="text-xs">
-                {t('conversations.messages.openMedia')}
-              </TextLink>
-            )}
-            {caption}
-          </div>
-        );
-      default:
-        return <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>;
-    }
-  };
-
   return (
     <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
@@ -96,7 +46,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
                 : 'rounded-tr-md border-transparent bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
           }`}
         >
-          {renderContent()}
+          <MessageContent message={message} />
 
           <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-1.5 text-xs">
             <span>{formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}</span>

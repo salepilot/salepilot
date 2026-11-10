@@ -1,0 +1,62 @@
+import React from 'react';
+import { Icon, TextLink } from '@/shared/ui';
+import { ProductImage } from '@/shared/ui/commerce/atoms';
+import { useTranslation } from '@/shared/i18n';
+import type { MessageViewModel } from '../api/mappers';
+
+interface MessageContentProps {
+  message: MessageViewModel;
+}
+
+/** Cuerpo de un mensaje según su tipo. La burbuja (autor, color, hora y entrega) vive en `MessageBubble`. */
+export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
+  const { t } = useTranslation();
+
+  const caption = message.text ? <p className="whitespace-pre-wrap break-words">{message.text}</p> : null;
+
+  switch (message.type) {
+    case 'image':
+      return (
+        <div className="space-y-2">
+          {message.mediaUrl && (
+            <ProductImage
+              src={message.mediaUrl}
+              alt={t('conversations.messages.sentImage')}
+              aspectRatio="free"
+              className="rounded-lg max-w-full max-h-64 border border-[var(--color-border)]"
+            />
+          )}
+          {caption}
+        </div>
+      );
+    case 'location':
+      return (
+        <div className="space-y-2">
+          <div className="bg-[var(--color-surface-subtle)] rounded-lg p-3 flex items-center gap-3 border border-[var(--color-border)] text-[var(--color-text)]">
+            <Icon name="MapPin" size={20} className="shrink-0 text-[var(--color-primary)]" />
+            <p className="text-xs font-bold">{t('conversations.messages.locationShared')}</p>
+          </div>
+          {caption}
+        </div>
+      );
+    case 'audio':
+    case 'video':
+    case 'document':
+      return (
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 font-medium">
+            <Icon name="FileText" size={16} />
+            {t(message.type === 'audio' ? 'conversations.messages.audio' : message.type === 'video' ? 'conversations.messages.video' : 'conversations.messages.document')}
+          </p>
+          {message.mediaUrl && (
+            <TextLink href={message.mediaUrl} external tone="inherit" className="text-xs">
+              {t('conversations.messages.openMedia')}
+            </TextLink>
+          )}
+          {caption}
+        </div>
+      );
+    default:
+      return <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>;
+  }
+};
