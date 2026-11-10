@@ -1,4 +1,5 @@
 import { env } from '@/shared/config/env';
+import { buildSurfaceHosts } from '@/shared/config/surface.defaults';
 import { AUTH_ROUTE } from '@/shared/navigation';
 
 export interface MaintenanceWindow {
@@ -25,11 +26,7 @@ const PUBLIC = env.VITE_PUBLIC_DOMAIN;
 const PANEL = env.VITE_PANEL_SUBDOMAIN;
 const LOCAL = env.VITE_LOCAL_DOMAIN;
 
-export const DEFAULT_SURFACE_CONFIG: SurfaceConfig = {
-  panelHosts: [`${PANEL}.${PUBLIC}`, `${PANEL}.${LOCAL}`, LOCAL, '127.0.0.1'],
-  marketingHosts: [PUBLIC, `www.${PUBLIC}`, `salepilot.${LOCAL}`],
-  storeHostPatterns: [`*.${PUBLIC}`, `*.${LOCAL}`],
-};
+export const DEFAULT_SURFACE_CONFIG: SurfaceConfig = buildSurfaceHosts(PUBLIC, PANEL, LOCAL);
 
 /**
  * A host matching no rule always opens PANEL (never marketing or store).

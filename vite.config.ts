@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { buildSurfaceHosts, SURFACE_DOMAIN_DEFAULTS } from './src/shared/config/surface.defaults';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -16,6 +17,19 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       visualizer({ open: false, filename: 'dist/stats.html' }),
+      {
+        // Hosts del panel y de marketing para el script de arranque del tema (index.html): solo ahí aplica el tema
+        // guardado antes del primer pintado; la tienda es siempre clara. Mismos valores por defecto que `env.ts`.
+        name: 'theme-boot-hosts',
+        transformIndexHtml(html: string) {
+          const { panelHosts, marketingHosts } = buildSurfaceHosts(
+            env.VITE_PUBLIC_DOMAIN || SURFACE_DOMAIN_DEFAULTS.publicDomain,
+            env.VITE_PANEL_SUBDOMAIN || SURFACE_DOMAIN_DEFAULTS.panelSubdomain,
+            env.VITE_LOCAL_DOMAIN || SURFACE_DOMAIN_DEFAULTS.localDomain
+          );
+          return html.replace('__THEME_BOOT_HOSTS__', JSON.stringify([...panelHosts, ...marketingHosts]));
+        },
+      },
       {
         name: 'remove-msw-in-prod',
         transformIndexHtml(html: string) {
