@@ -25,6 +25,8 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
   const { t } = useTranslation();
   const save = useSaveAppearance();
   const [saved, setSaved] = useState(false);
+  /** El último guardado manual no llegó al servidor porque el borrador no era válido. */
+  const [saveBlocked, setSaveBlocked] = useState(false);
   const schema = useMemo(() => createAppearanceEditorSchema(t), [t]);
   const form = useForm<AppearanceFormValues>({
     resolver: zodResolver(schema),
@@ -53,22 +55,32 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
     if (!sent) setHistoryEpoch((epoch) => epoch + 1);
   }, [settings.version, settings.appearance, reset, form]);
 
-  const saveDraft = useCallback(async () => {
+  const saveDraft = useCallback(async (options?: { notify?: boolean }): Promise<'saved' | 'invalid' | 'error'> => {
     setSaved(false);
+    if (options?.notify) setSaveBlocked(false);
     const isValid = await validateAppearanceFields(form);
-    if (!isValid) return;
+    if (!isValid) {
+      if (options?.notify) setSaveBlocked(true);
+      return 'invalid';
+    }
 
     const values = form.getValues();
     const document = values.appearance.document;
     if (document) {
       const parsed = previewAppearanceDocumentSchema.safeParse(document);
-      if (!parsed.success) return;
+      if (!parsed.success) {
+        if (options?.notify) setSaveBlocked(true);
+        return 'invalid';
+      }
       const issues = validateAppearanceDocumentTemplates(parsed.data, {
         allowLocalImages: true,
         allowBlobImages: false,
         requireAlt: true,
       });
-      if (hasTemplateErrors(issues)) return;
+      if (hasTemplateErrors(issues)) {
+        if (options?.notify) setSaveBlocked(true);
+        return 'invalid';
+      }
     }
 
     const hadPendingImages = Object.values(images.pending).some(Boolean);
@@ -80,9 +92,12 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
       // Las URL temporales ya no existen en el servidor: deshacer no puede volver a ellas.
       if (hadPendingImages) setHistoryEpoch((epoch) => epoch + 1);
       setSaved(true);
+      setSaveBlocked(false);
+      return 'saved';
     } catch {
       sentRef.current = null;
       // El error queda en save.error o images.uploadError y se muestra en el editor.
+      return 'error';
     }
   }, [form, images, resetImages, save, settings]);
 
@@ -90,6 +105,7 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
     reset({ appearance: settings.appearance });
     resetImages();
     setSaved(false);
+    setSaveBlocked(false);
   }, [reset, resetImages, settings.appearance]);
 
   return {
@@ -98,6 +114,7 @@ export const useAppearanceEditorForm = (settings: StoreSettings) => {
     saveDraft,
     discard,
     isDirty: form.formState.isDirty,
+    saveBlocked,
     hasPendingImages: Object.values(images.pending).some(Boolean),
     historyEpoch,
     isSaving: save.isPending || images.isUploading,

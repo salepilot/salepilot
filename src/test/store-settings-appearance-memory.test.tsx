@@ -147,8 +147,8 @@ describe('Memoria del editor de apariencia: autoguardado, historial y versiones'
     const primary = await primaryColor();
     fireEvent.change(primary, { target: { value: otherColor(primary.value) } });
     fireEvent.click(await screen.findByRole('button', { name: /^guardar$/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /publicar apariencia/i })).toBeEnabled(), SLOW);
-    fireEvent.click(screen.getByRole('button', { name: /publicar apariencia/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^publicar$/i })).toBeEnabled(), SLOW);
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await waitFor(() => expect(db.storeAppearanceVersions).toHaveLength(1), SLOW);
 
     const sheet = await openVersions();

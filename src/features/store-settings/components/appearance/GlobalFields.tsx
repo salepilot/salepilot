@@ -25,6 +25,8 @@ export const GlobalFields: React.FC<{ form: SettingsForm; part?: GlobalPart }> =
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
   const announcement = appearance.content.announcement ?? '';
+  // Con plantilla OS 2.0, los relacionados viven en la sección `product_related` de la ficha.
+  const hasProductTemplate = Boolean(appearance.document?.templates.product);
 
   return (
     <div className="space-y-6 pt-4">
@@ -32,7 +34,7 @@ export const GlobalFields: React.FC<{ form: SettingsForm; part?: GlobalPart }> =
         <>
       <FormField
         label={t('storeSettings.appearanceGlobal.announcementLabel')}
-        hint={t('storeSettings.appearanceGlobal.announcementHint')}
+        hint={`${t('storeSettings.appearanceGlobal.announcementHint')} ${t('storeSettings.appearanceGlobal.announcementCount', { count: announcement.length, max: CONTENT_LIMITS.announcement })}`}
         error={errors?.content?.announcement?.message}
       >
         <Input
@@ -43,9 +45,6 @@ export const GlobalFields: React.FC<{ form: SettingsForm; part?: GlobalPart }> =
           }
         />
       </FormField>
-      <p className="-mt-4 text-xs text-[var(--color-text-muted)]">
-        {t('storeSettings.appearanceGlobal.announcementCount', { count: announcement.length, max: CONTENT_LIMITS.announcement })}
-      </p>
         </>
       )}
 
@@ -53,12 +52,16 @@ export const GlobalFields: React.FC<{ form: SettingsForm; part?: GlobalPart }> =
         <>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-[var(--color-text)]">{t('storeSettings.appearanceGlobal.productTitle')}</legend>
-        <Switch
-          label={t('storeSettings.appearanceGlobal.showRelated')}
-          description={t('storeSettings.appearanceGlobal.showRelatedHint')}
-          checked={appearance.product.showRelated}
-          onChange={(event) => update({ ...appearance, product: { ...appearance.product, showRelated: event.target.checked } })}
-        />
+        {hasProductTemplate ? (
+          <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceGlobal.showRelatedManaged')}</p>
+        ) : (
+          <Switch
+            label={t('storeSettings.appearanceGlobal.showRelated')}
+            description={t('storeSettings.appearanceGlobal.showRelatedHint')}
+            checked={appearance.product.showRelated}
+            onChange={(event) => update({ ...appearance, product: { ...appearance.product, showRelated: event.target.checked } })}
+          />
+        )}
       </fieldset>
 
       <fieldset className="space-y-2">

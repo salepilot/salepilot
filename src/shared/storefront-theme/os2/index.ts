@@ -2,6 +2,7 @@ export {
   isValueField,
   type CheckboxField,
   type ColorField,
+  type FieldVisibility,
   type HeaderField,
   type ImagePickerField,
   type ParagraphField,

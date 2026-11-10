@@ -71,6 +71,11 @@ const SchemaField: React.FC<SchemaFieldProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  if (field.visibleWhen) {
+    const dependency = values[field.visibleWhen.id];
+    if (typeof dependency !== 'string' || !field.visibleWhen.values.includes(dependency)) return null;
+  }
+
   if (field.type === 'header') {
     return <h4 className="pt-2 text-sm font-bold text-[var(--color-text)]">{t(field.labelKey)}</h4>;
   }

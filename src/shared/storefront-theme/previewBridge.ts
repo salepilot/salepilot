@@ -25,11 +25,13 @@ export interface StorePreviewScrollbarsMessage {
   hidden: boolean;
 }
 
-export const isStorePreviewScrollbarsMessage = (value: unknown): value is StorePreviewScrollbarsMessage => {
-  if (typeof value !== 'object' || value === null) return false;
-  const message = value as { type?: unknown; hidden?: unknown };
-  return message.type === STORE_PREVIEW_SCROLLBARS && typeof message.hidden === 'boolean';
-};
+export const isStorePreviewScrollbarsMessage = (value: unknown): value is StorePreviewScrollbarsMessage =>
+  typeof value === 'object' &&
+  value !== null &&
+  'type' in value &&
+  value.type === STORE_PREVIEW_SCROLLBARS &&
+  'hidden' in value &&
+  typeof value.hidden === 'boolean';
 
 export interface AppearancePreviewRequest {
   panelOrigin: string;
@@ -62,10 +64,13 @@ export const readAppearancePreviewRequest = (search: string): AppearancePreviewR
  * Valida lo mínimo antes de aplicar un mensaje: la apariencia debe cumplir su esquema.
  * El resto de la configuración se acepta porque el mensaje solo puede venir de una ventana del mismo origen.
  */
-export const isStorePreviewUpdateMessage = (value: unknown): value is StorePreviewUpdateMessage => {
-  if (typeof value !== 'object' || value === null) return false;
-  const message = value as { type?: unknown; config?: unknown };
-  if (message.type !== STORE_PREVIEW_UPDATE || typeof message.config !== 'object' || message.config === null) return false;
-  const config = message.config as { appearance?: unknown };
-  return previewAppearanceSchema.safeParse(config.appearance).success;
-};
+export const isStorePreviewUpdateMessage = (value: unknown): value is StorePreviewUpdateMessage =>
+  typeof value === 'object' &&
+  value !== null &&
+  'type' in value &&
+  value.type === STORE_PREVIEW_UPDATE &&
+  'config' in value &&
+  typeof value.config === 'object' &&
+  value.config !== null &&
+  'appearance' in value.config &&
+  previewAppearanceSchema.safeParse(value.config.appearance).success;

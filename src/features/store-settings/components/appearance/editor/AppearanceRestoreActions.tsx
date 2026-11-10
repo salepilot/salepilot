@@ -7,25 +7,24 @@ import type { AppearanceImagesState } from '../../../hooks/useAppearanceImages';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
 import { isSameAppearance } from '../../../model/appearanceForm';
 
-type PendingReset = 'template' | 'published' | null;
+export type PendingReset = 'template' | 'published';
 
-interface AppearanceRestoreActionsProps {
+interface AppearanceRestoreOptions {
   form: SettingsForm;
   images: AppearanceImagesState;
-  canEdit: boolean;
   /** Lo que ve hoy el público: sirve para «Volver a lo publicado». */
   publishedAppearance: StoreSettings['publishedAppearance'];
 }
 
 /**
- * «Volver a lo publicado» y «Restablecer plantilla»: acciones de historial, así que viven en la barra del editor junto a
- * deshacer y versiones. Son solo icono (44×44, con nombre accesible y tooltip); como descartan cambios, piden
- * confirmación en un diálogo con icono y texto.
+ * Lógica de «Volver a lo publicado» y «Restablecer plantilla», con su diálogo de confirmación. La comparten la fila
+ * de iconos (desde `lg`) y la hoja «Más» (por debajo de `lg`): el diálogo vive fuera de la hoja para que siga
+ * abierto cuando la hoja se cierra.
  */
-export const AppearanceRestoreActions: React.FC<AppearanceRestoreActionsProps> = ({ form, images, canEdit, publishedAppearance }) => {
+export const useAppearanceRestore = ({ form, images, publishedAppearance }: AppearanceRestoreOptions) => {
   const { t } = useTranslation();
   const { appearance, update } = useAppearanceValue(form);
-  const [pending, setPending] = useState<PendingReset>(null);
+  const [pending, setPending] = useState<PendingReset | null>(null);
   const matchesPublished = isSameAppearance(appearance, publishedAppearance);
 
   const confirm = () => {
@@ -42,14 +41,50 @@ export const AppearanceRestoreActions: React.FC<AppearanceRestoreActionsProps> =
     setPending(null);
   };
 
+  const dialog = (
+    <Dialog
+      isOpen={pending !== null}
+      onClose={() => setPending(null)}
+      title={pending === 'published' ? t('storeSettings.appearance.revertTitle') : t('storeSettings.appearance.resetTitle')}
+      description={pending === 'published' ? t('storeSettings.appearance.revertMessage') : t('storeSettings.appearance.resetMessage')}
+      maxWidth="sm"
+      dismissible={false}
+    >
+      <div className="flex gap-2 pt-2">
+        <Button type="button" variant="danger" className="flex-1" onClick={confirm}>
+          <Icon name={pending === 'published' ? 'CloudDownload' : 'RotateCcw'} size={16} />
+          <span>{pending === 'published' ? t('storeSettings.appearance.revertConfirm') : t('storeSettings.appearance.resetConfirm')}</span>
+        </Button>
+        <Button type="button" variant="secondary" className="flex-1" onClick={() => setPending(null)}>
+          <Icon name="X" size={16} />
+          <span>{t('storeSettings.appearance.cancel')}</span>
+        </Button>
+      </div>
+    </Dialog>
+  );
+
+  return { matchesPublished, request: setPending, dialog };
+};
+
+interface AppearanceRestoreActionsProps {
+  canEdit: boolean;
+  restore: ReturnType<typeof useAppearanceRestore>;
+}
+
+/**
+ * Acciones de historial en la barra del editor desde `lg`: solo icono (44×44, con nombre accesible y tooltip). Como
+ * descartan cambios, piden confirmación en un diálogo con icono y texto.
+ */
+export const AppearanceRestoreActions: React.FC<AppearanceRestoreActionsProps> = ({ canEdit, restore }) => {
+  const { t } = useTranslation();
   return (
     <>
       <IconButton
         size="sm"
         variant="ghost"
         aria-label={t('storeSettings.appearance.revertToPublished')}
-        disabled={!canEdit || matchesPublished}
-        onClick={() => setPending('published')}
+        disabled={!canEdit || restore.matchesPublished}
+        onClick={() => restore.request('published')}
         icon={<Icon name="CloudDownload" size={16} />}
       />
       <IconButton
@@ -57,29 +92,9 @@ export const AppearanceRestoreActions: React.FC<AppearanceRestoreActionsProps> =
         variant="ghost"
         aria-label={t('storeSettings.appearance.reset')}
         disabled={!canEdit}
-        onClick={() => setPending('template')}
+        onClick={() => restore.request('template')}
         icon={<Icon name="RotateCcw" size={16} />}
       />
-
-      <Dialog
-        isOpen={pending !== null}
-        onClose={() => setPending(null)}
-        title={pending === 'published' ? t('storeSettings.appearance.revertTitle') : t('storeSettings.appearance.resetTitle')}
-        description={pending === 'published' ? t('storeSettings.appearance.revertMessage') : t('storeSettings.appearance.resetMessage')}
-        maxWidth="sm"
-        dismissible={false}
-      >
-        <div className="flex gap-2 pt-2">
-          <Button type="button" variant="danger" className="flex-1" onClick={confirm}>
-            <Icon name={pending === 'published' ? 'CloudDownload' : 'RotateCcw'} size={16} />
-            <span>{pending === 'published' ? t('storeSettings.appearance.revertConfirm') : t('storeSettings.appearance.resetConfirm')}</span>
-          </Button>
-          <Button type="button" variant="secondary" className="flex-1" onClick={() => setPending(null)}>
-            <Icon name="X" size={16} />
-            <span>{t('storeSettings.appearance.cancel')}</span>
-          </Button>
-        </div>
-      </Dialog>
     </>
   );
 };

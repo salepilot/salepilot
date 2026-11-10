@@ -108,7 +108,7 @@ const renderPage = (entry = '/store-settings/apariencia') => {
 /** Guardar y publicar pasan por el servidor simulado con la pantalla completa montada: jsdom tarda más que el margen por defecto. */
 const SLOW = { timeout: 12000 };
 const save = () => screen.getByRole('button', { name: /^guardar$/i });
-const publish = () => within(screen.getByRole('toolbar')).getByRole('button', { name: /publicar apariencia/i });
+const publish = () => within(screen.getByRole('toolbar')).getByRole('button', { name: /^publicar$/i });
 
 /** «Listo» cierra la tarea abierta y vuelve a la lista. */
 const closeTask = () => {
@@ -176,7 +176,8 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
 
     const preview = container.querySelector('iframe');
     expect(preview?.getAttribute('title')).toMatch(/vista previa/i);
-    expect(preview).toHaveAttribute('aria-hidden', 'true');
+    expect(preview).not.toHaveAttribute('aria-hidden');
+    expect(preview).not.toHaveAttribute('tabindex', '-1');
     expect(screen.getByText(/los productos son de ejemplo/i)).toBeInTheDocument();
     const device = within(screen.getByRole('radiogroup', { name: /ancho de la vista previa/i }));
     expect(device.getByRole('radio', { name: /^escritorio · 1280 px$/i })).toBeChecked();
@@ -479,7 +480,9 @@ describe('Editor de apariencia (/store-settings/apariencia)', () => {
   it('la pantalla no tiene violaciones de accesibilidad detectables', async () => {
     const { container } = renderPage();
     await screen.findByRole('heading', { name: /^cómo se ve$/i });
-    const results = await axe(container);
+    // La vista previa es un iframe de la tienda (otro origen en el navegador); axe no puede auditarlo
+    // dentro de jsdom y su contenido tiene su propia cobertura de accesibilidad.
+    const results = await axe(container, { iframes: false });
     expect(results.violations).toEqual([]);
   });
 

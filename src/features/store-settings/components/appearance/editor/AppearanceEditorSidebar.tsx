@@ -11,6 +11,7 @@ import {
   validateTemplateDocument,
   type StoreSectionKey,
 } from '@/shared/storefront-theme';
+import type { StoreSettings } from '../../../api/useStoreSettings';
 import type { AppearanceImagesState } from '../../../hooks/useAppearanceImages';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
 import { isSameAppearance } from '../../../model/appearanceForm';
@@ -31,7 +32,12 @@ import { AppearanceTaskPanel } from './AppearanceTaskPanel';
 /** Separa los valores resumidos de una fila (no es texto de la interfaz). */
 const SUMMARY_SEPARATOR = ' · ';
 const SWATCH = 'h-4 w-4 shrink-0 rounded-full border border-[var(--color-border)]';
-const ANNOUNCEMENT_PREVIEW_CHARS = 40;
+const SORT_SUMMARY_KEYS = {
+  popular: 'storefront.sort.popular',
+  newest: 'storefront.sort.newest',
+  price_asc: 'storefront.sort.priceAsc',
+  price_desc: 'storefront.sort.priceDesc',
+} as const;
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
 const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'banners', 'story', 'how_it_works', 'testimonials', 'partners', 'faq'];
@@ -51,6 +57,8 @@ interface AppearanceEditorSidebarProps {
   publish: AppearancePublishControls;
   /** Solo por debajo de lg: abre la hoja con la vista previa. */
   onPreview?: () => void;
+  /** Lo que ven hoy los clientes: decide si cambiar de plantilla pisa ajustes sin publicar. */
+  publishedAppearance: StoreSettings['publishedAppearance'];
 }
 
 const isContentSection = (key: StoreSectionKey): key is ContentSection => CONTENT_SECTIONS.some((candidate) => candidate === key);
@@ -68,6 +76,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   onAiStart,
   publish,
   onPreview,
+  publishedAppearance,
 }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
@@ -203,7 +212,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
     announcement: {
       summary: (
         <span className="truncate">
-          {announcement === '' ? t('storeSettings.appearanceTasks.announcementNone') : announcement.slice(0, ANNOUNCEMENT_PREVIEW_CHARS)}
+          {announcement === '' ? t('storeSettings.appearanceTasks.announcementNone') : announcement}
         </span>
       ),
       hasErrors: Boolean(errors?.content?.announcement),
@@ -228,7 +237,18 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       visited: visited.has('product'),
     },
     purchase: {
-      summary: <span className="truncate">{t('storeSettings.appearanceTasks.purchaseSummary')}</span>,
+      summary: (
+        <span className="truncate">
+          {t('storeSettings.appearanceTasks.purchaseSummary', {
+            sort: t(SORT_SUMMARY_KEYS[appearance.listing.defaultSort]),
+            suggestions: t(
+              appearance.cart.showSuggestions
+                ? 'storeSettings.appearanceTasks.purchaseSuggestionsOn'
+                : 'storeSettings.appearanceTasks.purchaseSuggestionsOff',
+            ),
+          })}
+        </span>
+      ),
       hasErrors: false,
       visited: visited.has('purchase'),
     },
@@ -253,7 +273,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const taskBody = (task: TaskId): React.ReactNode => {
     switch (task) {
       case 'template':
-        return <div className="[&_legend]:sr-only"><TemplatePicker form={form} /></div>;
+        return <div className="[&_legend]:sr-only"><TemplatePicker form={form} publishedAppearance={publishedAppearance} /></div>;
       case 'colors':
         return <ColorFields form={form} hideHeading />;
       case 'type':

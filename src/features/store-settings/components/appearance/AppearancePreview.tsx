@@ -5,13 +5,17 @@ import { env, isMockingEnabled } from '@/shared/config/env';
 import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
 import {
+  DEFAULT_APPEARANCE,
   STORE_PREVIEW_READY,
   STORE_PREVIEW_SCROLLBARS,
   STORE_PREVIEW_UPDATE,
   buildAppearancePreviewUrl,
+  isAccessibleAccent,
+  isAccessiblePrimary,
   type StoreAppearance,
   type StorePreviewConfig,
 } from '@/shared/storefront-theme';
+import { ErrorState } from '@/shared/ui';
 import type { StoreSettings } from '../../api/useStoreSettings';
 import { useAppearanceValue, type SettingsForm } from '../../hooks/useAppearanceValue';
 import { STORE_PREVIEW_MOCK_PARAM, STORE_PREVIEW_MOCK_VISIBLE } from '../../model/appearancePreview.constants';
@@ -34,6 +38,24 @@ export type { AppearancePreviewOrientation } from './AppearanceDeviceControl';
 
 /** Alto mínimo del lienzo cuando la columna es muy baja. */
 const MIN_VIEWPORT_HEIGHT_PX = 288;
+/** Espera máxima a que la tienda embebida avise que está lista (PROPUESTA ajustable). */
+const PREVIEW_READY_TIMEOUT_MS = 10_000;
+
+/**
+ * Identidad del documento del iframe sin el fragmento. En el mock, publicar cambia `#mockstore=`, pero no
+ * recarga el documento: el aviso de "listo" sigue siendo válido y no debe disparar el timeout.
+ */
+const previewDocumentUrl = (url: string): string => {
+  const parsed = new URL(url);
+  parsed.hash = '';
+  return parsed.toString();
+};
+
+const isSamePreviewDocument = (readyUrl: string | null, targetUrl: string): boolean =>
+  readyUrl !== null && previewDocumentUrl(readyUrl) === previewDocumentUrl(targetUrl);
+
+const hasAccessibleColors = (colors: StoreAppearance['colors']): boolean =>
+  isAccessiblePrimary(colors.primary) && (colors.accent === null || isAccessibleAccent(colors.accent));
 
 /** Solo se embebe la tienda de SalePilot; una URL externa del negocio se queda en la vista previa del panel. */
 const isStoreHost = (url: URL): boolean => {
@@ -103,6 +125,13 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
   const { appearance } = useAppearanceValue(form);
   const [resolvedAppearance, setResolvedAppearance] = useState<StoreAppearance>(appearance);
   const imageCacheRef = useRef(new Map<string, string>());
+  /**
+   * Últimos colores válidos: mientras la persona corrige un color ilegible, la tienda de la vista previa
+   * conserva el último tema legible en lugar de saltar al diseño por defecto.
+   */
+  const [lastValidColors, setLastValidColors] = useState<StoreAppearance['colors']>(
+    hasAccessibleColors(appearance.colors) ? appearance.colors : DEFAULT_APPEARANCE.colors,
+  );
 
   // Un `blob:` del panel no se puede cargar en el origen de la tienda: se transforma a `data:` antes de enviarlo.
   useEffect(() => {
@@ -115,10 +144,21 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
     };
   }, [appearance, localFiles]);
 
+  // Ajuste de estado derivado durante el render (patrón admitido por React): guarda el último tema válido
+  // para no saltar al diseño por defecto mientras se corrige un color ilegible.
+  if (hasAccessibleColors(resolvedAppearance.colors) && resolvedAppearance.colors !== lastValidColors) {
+    setLastValidColors(resolvedAppearance.colors);
+  }
+
   const config = useMemo(
     // La apariencia del formulario ya incluye el documento OS 2.0 que se está editando: no se reemplaza por el del servidor.
-    () => toPreviewConfig(settings, resolvedAppearance),
-    [resolvedAppearance, settings],
+    () => {
+      const safeAppearance = hasAccessibleColors(resolvedAppearance.colors)
+        ? resolvedAppearance
+        : { ...resolvedAppearance, colors: lastValidColors };
+      return toPreviewConfig(settings, safeAppearance);
+    },
+    [lastValidColors, resolvedAppearance, settings],
   );
   const previewTarget = useMemo(() => {
     const panelPreviewUrl = new URL(panelPath.storeAppearancePreview(), window.location.origin).toString();
@@ -156,6 +196,10 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const configRef = useRef(config);
   const frameReadyRef = useRef<string | null>(null);
+  /** Intento (URL + reintento) que agotó la espera: así un cambio de URL o un reintento parten sin error. */
+  const [timedOutAttempt, setTimedOutAttempt] = useState<string | null>(null);
+  /** Cambia al reintentar: remonta el iframe para que vuelva a cargar la tienda. */
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     configRef.current = config;
@@ -197,11 +241,11 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
   }, [previewTarget.origin, previewTarget.url, sendConfig, sendScrollbarMode]);
 
   useEffect(() => {
-    if (frameReadyRef.current === previewTarget.url) sendConfig();
+    if (isSamePreviewDocument(frameReadyRef.current, previewTarget.url)) sendConfig();
   }, [config, previewTarget.url, sendConfig]);
 
   useEffect(() => {
-    if (frameReadyRef.current === previewTarget.url) sendScrollbarMode();
+    if (isSamePreviewDocument(frameReadyRef.current, previewTarget.url)) sendScrollbarMode();
   }, [device, previewTarget.url, sendScrollbarMode]);
 
   useEffect(() => {
@@ -226,7 +270,22 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
       ? Math.min(1, viewport.width / previewWidth)
       : Math.min(1, viewport.width / previewWidth, viewport.height / previewHeight)
     : 1;
-  const isFrameReady = readyUrl === previewTarget.url;
+  const isFrameReady = isSamePreviewDocument(readyUrl, previewTarget.url);
+
+  // Si la tienda no avisa que está lista (bloqueada, caída o sin red), se ofrece reintentar en lugar de esperar siempre.
+  const attempt = `${previewDocumentUrl(previewTarget.url)}#${reloadKey}`;
+  useEffect(() => {
+    if (isFrameReady) return undefined;
+    const timer = window.setTimeout(() => setTimedOutAttempt(attempt), PREVIEW_READY_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isFrameReady, attempt]);
+
+  const retry = () => {
+    frameReadyRef.current = null;
+    setReadyUrl(null);
+    setReloadKey((key) => key + 1);
+  };
+  const showError = !isFrameReady && timedOutAttempt === attempt;
 
   return (
     <section aria-label={t('storeSettings.appearance.previewTitle')} className="flex h-full min-h-0 flex-col gap-2">
@@ -286,10 +345,9 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
             : {})}
         >
           <iframe
+            key={reloadKey}
             ref={frameRef}
             title={t('storeSettings.appearance.previewTitle')}
-            aria-hidden="true"
-            tabIndex={-1}
             src={previewTarget.url}
             className={`absolute left-0 top-0 origin-top-left bg-[var(--color-surface)] ${
               viewport
@@ -311,14 +369,22 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
                 }
               : {})}
           />
-          {!isFrameReady && (
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 animate-pulse rounded-2xl bg-[var(--color-surface-subtle)]"
-              data-preview-loading=""
-            />
+          {!isFrameReady && !showError && (
+            <div role="status" aria-busy="true" className="absolute inset-0" data-preview-loading="">
+              <span className="sr-only">{t('storeSettings.appearance.previewLoading')}</span>
+              <div aria-hidden="true" className="h-full w-full animate-pulse rounded-2xl bg-[var(--color-surface-subtle)]" />
+            </div>
           )}
         </div>
+        {showError && (
+          <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-2">
+            <ErrorState
+              title={t('storeSettings.appearance.previewErrorTitle')}
+              message={t('storeSettings.appearance.previewErrorMessage')}
+              onRetry={retry}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

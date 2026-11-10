@@ -1,6 +1,7 @@
 import type { StoreAppearance, StoreTemplateId } from './appearance.constants';
 import { STORE_TEMPLATES, defaultSectionsFor, defaultSectionsForLayout, sectionsForAppearance } from './templates.constants';
 import { STOREFRONT_LAYOUTS, type StorefrontLayoutId } from './layouts.constants';
+import { applyLayoutToHomeDocument } from './os2/migration/layoutDocument';
 
 export type { StoreAppearance } from './appearance.constants';
 
@@ -76,7 +77,7 @@ export const createAppearanceForLayout = (layoutId: StorefrontLayoutId, previous
   const appearance = createAppearanceForTemplate(layout.legacyTemplateId, previous);
   const previousEnabled = new Map((previous?.sections ?? []).map(({ key, enabled }) => [key, enabled]));
 
-  return {
+  const next: StoreAppearance = {
     ...appearance,
     layoutId,
     sections: layout.sections.map(({ key, required, enabledByDefault }) => ({
@@ -84,4 +85,11 @@ export const createAppearanceForLayout = (layoutId: StorefrontLayoutId, previous
       enabled: required || (previousEnabled.get(key) ?? enabledByDefault),
     })),
   };
+
+  if (!next.document) return next;
+
+  // Una tienda con documento OS 2.0 pinta ese documento, no la lista curada. Al cambiar de estructura
+  // hay que reordenar sus secciones para que la etiqueta y la tienda digan lo mismo.
+  const synced = applyLayoutToHomeDocument(next.document, layoutId, previous?.sections ?? []);
+  return { ...next, sections: synced.sections, document: synced.document };
 };

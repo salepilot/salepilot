@@ -5,10 +5,19 @@ import type { StoreAppearanceImage } from '../../appearance.constants';
 export type SettingValue = string | number | boolean | null | StoreAppearanceImage | readonly string[];
 export type SettingRecord = Record<string, SettingValue>;
 
+export interface FieldVisibility {
+  /** Campo del que depende la visibilidad. */
+  id: string;
+  /** Valores del campo que hacen visible este control. */
+  values: readonly string[];
+}
+
 interface BaseField {
   id: string;
   labelKey: TranslationKey;
   infoKey?: TranslationKey;
+  /** Divulgación progresiva: oculta el control cuando otro campo no tiene uno de estos valores. */
+  visibleWhen?: FieldVisibility;
 }
 
 export interface TextField extends BaseField {
@@ -74,11 +83,13 @@ export interface UrlField extends BaseField {
 export interface HeaderField {
   type: 'header';
   labelKey: TranslationKey;
+  visibleWhen?: FieldVisibility;
 }
 
 export interface ParagraphField {
   type: 'paragraph';
   textKey: TranslationKey;
+  visibleWhen?: FieldVisibility;
 }
 
 /** Tipo de control que el panel de administración sabe pintar sin conocer la sección concreta. */

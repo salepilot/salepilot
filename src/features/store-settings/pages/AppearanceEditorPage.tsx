@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
+import { previewAppearanceSchema, storeAppearanceSchema } from '@/shared/storefront-theme';
+import { isMockingEnabled } from '@/shared/config/env';
 import {
+  AlertBanner,
   Badge,
   EditorLoadError,
   EditorShell,
@@ -29,9 +32,9 @@ import {
 } from '../components/appearance/AppearanceDeviceControl';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
-import { TASK_PARAM, parseTask } from '../model/appearanceTasks.constants';
+import { TASK_PARAM, parseTask, type TaskId } from '../model/appearanceTasks.constants';
 import { APPEARANCE_TOUR_STEPS, tourTarget, TOUR_TARGETS } from '../model/appearanceTour.constants';
-import { AppearanceRestoreActions } from '../components/appearance/editor/AppearanceRestoreActions';
+import { AppearanceHistoryActions } from '../components/appearance/editor/AppearanceHistoryActions';
 import { AppearanceTour } from '../components/appearance/editor/AppearanceTour';
 import { useAppearanceGuidance, useUpdateAppearanceGuidance } from '../api/useAppearanceGuidance';
 import { AppearanceSuggestionsSheet } from '../components/appearance/editor/AppearanceSuggestionsSheet';
@@ -63,6 +66,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   const history = useAppearanceHistory(state.form, appearance, state.historyEpoch, settings.appearance, canEdit);
   const publish = usePublishAppearance();
   const [publishedNotice, setPublishedNotice] = useState(false);
+  const [blockedTask, setBlockedTask] = useState<TaskId | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -97,6 +101,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
   };
   // El dispositivo y la orientación de la vista previa viajan en la URL para sobrevivir a la recarga.
   const [searchParams, setSearchParams] = useSearchParams();
+  const currentTask = parseTask(searchParams.get(TASK_PARAM));
   const deviceParam = searchParams.get(DEVICE_PARAM);
   const device: AppearancePreviewDevice = isPreviewDevice(deviceParam) ? deviceParam : DEFAULT_PREVIEW_DEVICE;
   // Cada dispositivo guarda su propia orientación: girar uno no cambia la de los demás.
@@ -125,8 +130,15 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       },
       { replace: true },
     );
+  // En móvil la vista previa se abre en la hoja; si no hay dispositivo elegido, se parte del móvil
+  // (Escritorio a 1280 px dentro de una hoja de 360 px es ilegible y no es lo que la persona va a revisar).
+  const openPreview = () => {
+    if (deviceParam === null) setDevice('mobile');
+    setPreviewOpen(true);
+  };
+
   // Con una tarea abierta el panel se ensancha para editar cómodo; la vista previa sigue visible al lado.
-  const taskOpen = parseTask(searchParams.get(TASK_PARAM)) !== null;
+  const taskOpen = currentTask !== null;
 
   const hasUnpublished = !isSameAppearance(settings.appearance, settings.publishedAppearance);
   const isPublishedStatus = !state.isDirty && !hasUnpublished;
@@ -153,10 +165,11 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       : statusText;
   const storeUrl = settings.status === 'published' ? safeExternalUrl(settings.publicUrl) : null;
 
-  const save = () => {
+  const save = async () => {
     setPublishedNotice(false);
     setRestoredNotice(false);
-    void state.saveDraft();
+    const result = await state.saveDraft({ notify: true });
+    setBlockedTask(result === 'invalid' ? currentTask : null);
   };
 
   const handlePublish = async () => {
@@ -179,7 +192,9 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     canEdit,
     hasPendingImages: state.hasPendingImages,
     isConflict,
-    save: state.saveDraft,
+    save: async () => {
+      await state.saveDraft();
+    },
   });
   const actionError = state.saveError ?? publish.error;
   const errorNotice = actionError ? (
@@ -203,14 +218,40 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
     />
   ) : null;
 
+  const saveBlockedNotice =
+    state.saveBlocked && (currentTask === null || currentTask === blockedTask) ? (
+      <AlertBanner
+        variant="danger"
+        title={t('storeSettings.appearanceEditor.saveBlockedTitle')}
+        description={t('storeSettings.appearanceEditor.saveBlockedMessage')}
+      />
+    ) : null;
+
+  // Si lo publicado no valida, la tienda pública muestra el diseño base: la persona debe enterarse.
+  const publishedInvalidNotice =
+    settings.status === 'published' && !(isMockingEnabled ? previewAppearanceSchema : storeAppearanceSchema).safeParse(settings.publishedAppearance).success ? (
+      <AlertBanner
+        variant="warning"
+        title={t('storeSettings.appearance.publishedInvalidTitle')}
+        description={t('storeSettings.appearance.publishedInvalidMessage')}
+      />
+    ) : null;
+
   const sidebar = (isDesktop: boolean) => (
     <AppearanceEditorSidebar
       form={state.form}
       images={state.images}
       canEdit={canEdit}
-      errorNotice={errorNotice}
+      errorNotice={
+        <>
+          {publishedInvalidNotice}
+          {errorNotice}
+          {saveBlockedNotice}
+        </>
+      }
+      publishedAppearance={settings.publishedAppearance}
       onAiStart={startAi}
-      {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
+      {...(!isDesktop ? { onPreview: openPreview } : {})}
       publish={{
         isDirty: state.isDirty,
         hasUnpublished,
@@ -218,7 +259,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
         isPublishing: publish.isPending,
         onSave: save,
         onPublish: () => void handlePublish(),
-        ...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {}),
+        ...(!isDesktop ? { onPreview: openPreview } : {}),
       }}
     />
   );
@@ -272,16 +313,19 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
             onRedo={history.redo}
             onSave={save}
             onPublish={() => void handlePublish()}
-            onVersions={() => setVersionsOpen(true)}
             onSuggestions={() => startAi()}
-            restoreActions={
-              canEdit ? (
-                <AppearanceRestoreActions form={state.form} images={state.images} canEdit={canEdit} publishedAppearance={settings.publishedAppearance} />
-              ) : null
+            historyActions={
+              <AppearanceHistoryActions
+                form={state.form}
+                images={state.images}
+                canEdit={canEdit}
+                publishedAppearance={settings.publishedAppearance}
+                onVersions={() => setVersionsOpen(true)}
+              />
             }
             onHelp={startTour}
             statusId={STATUS_ID}
-            onPreview={() => setPreviewOpen(true)}
+            onPreview={openPreview}
           />
         }
       >
@@ -348,11 +392,20 @@ const EditorLoading: React.FC = () => (
 
 const EditorLoadFailure: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => {
   const { t } = useTranslation();
+  const status = error instanceof ApiError ? error.status : undefined;
+  // Sin permiso, reintentar no sirve: se muestra el aviso de permiso y no el de conexión.
+  if (status === 403) {
+    return (
+      <EditorChrome>
+        <EditorLoadError title={t('storeSettings.loadForbidden')} message={t('errors.forbidden')} error={error} />
+      </EditorChrome>
+    );
+  }
   return (
     <EditorChrome>
       <EditorLoadError
         title={t('storeSettings.loadError')}
-        message={t('storeSettings.loadErrorMessage')}
+        message={status === 404 ? t('storeSettings.loadNotFoundMessage') : t('storeSettings.loadErrorMessage')}
         error={error}
         onRetry={onRetry}
       />

@@ -39,6 +39,8 @@ export const imageBannerSchema = {
       max: 15,
       step: 1,
       default: 7,
+      // Solo tiene efecto cuando los banners rotan; en columnas estáticas no se muestra.
+      visibleWhen: { id: 'layout', values: ['carousel', 'carousel_auto'] },
     },
   ],
   blocks: [

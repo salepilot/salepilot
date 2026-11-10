@@ -127,7 +127,7 @@ describe('Integración OS 2.0: ficha de producto en el editor', () => {
     expect(JSON.stringify(db.storeSettings.publishedAppearance)).toBe(publishedBefore);
     await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
 
-    fireEvent.click(screen.getByRole('button', { name: /publicar apariencia/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await waitFor(
       () =>
         expect(

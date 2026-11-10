@@ -158,12 +158,13 @@ export interface EditorLoadErrorProps {
   title: string;
   message: string;
   error: unknown;
-  onRetry: () => void;
+  /** Sin reintento cuando repetir no ayuda (por ejemplo, falta de permiso). */
+  onRetry?: () => void;
 }
 
-/** Error de carga del editor con reintento y `requestId`. */
+/** Error de carga del editor con `requestId` y, si procede, reintento. */
 export const EditorLoadError: React.FC<EditorLoadErrorProps> = ({ title, message, error, onRetry }) => (
   <div className="mx-auto w-full max-w-xl self-center p-6">
-    <ErrorState title={title} message={message} error={error} onRetry={onRetry} />
+    <ErrorState title={title} message={message} error={error} {...(onRetry ? { onRetry } : {})} />
   </div>
 );

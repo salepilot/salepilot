@@ -188,7 +188,7 @@ describe('Editor: grupo «Global»', () => {
     expect(CONTENT_LIMITS.announcement).toBe(120);
 
     fireEvent.change(field, { target: { value: ANNOUNCEMENT } });
-    expect(await screen.findByText(`${ANNOUNCEMENT.length} de 120 caracteres`)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`${ANNOUNCEMENT.length} de 120 caracteres`))).toBeInTheDocument();
   });
 
   it('se guarda como borrador y la tienda pública no cambia hasta publicar', async () => {
@@ -200,7 +200,7 @@ describe('Editor: grupo «Global»', () => {
     await waitFor(() => expect(db.storeSettings.appearance.content.announcement).toBe(ANNOUNCEMENT), SLOW);
     expect(db.storeSettings.publishedAppearance.content.announcement ?? null).toBeNull();
 
-    fireEvent.click(await screen.findByRole('button', { name: /publicar apariencia/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^publicar$/i }));
     await waitFor(() => expect(db.storeSettings.publishedAppearance.content.announcement).toBe(ANNOUNCEMENT), SLOW);
   }, 30000);
 

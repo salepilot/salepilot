@@ -182,8 +182,17 @@ export const createAppearanceFormSchema = (t: Translate) => {
 
 export type AppearanceFormValue = z.infer<ReturnType<typeof createAppearanceFormSchema>>;
 
-/** Compara dos apariencias del servidor (mismo orden de claves, ambas salen de la misma API). */
-export const isSameAppearance = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Compara por valor, sin depender del orden de las claves ni de las que valen `undefined`. */
+export const isSameAppearance = (a: unknown, b: unknown): boolean => {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => isSameAppearance(item, b[index]));
+  }
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const left = Object.entries(a).filter(([, value]) => value !== undefined);
+  const right = new Map(Object.entries(b).filter(([, value]) => value !== undefined));
+  return left.length === right.size && left.every(([key, value]) => right.has(key) && isSameAppearance(value, right.get(key)));
+};
 
 /** Texto vacío = sin texto (`null`), para que la sección no se muestre. */
 export const toNullableText = (value: string): string | null => (value.trim() === '' ? null : value);

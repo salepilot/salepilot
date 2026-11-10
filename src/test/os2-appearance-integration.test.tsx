@@ -172,7 +172,7 @@ describe('Integración OS 2.0: borrador, vista previa y publicación', () => {
     expect(JSON.stringify(db.storeSettings.publishedAppearance.document)).toBe(publishedBefore);
     await screen.findByText(/tienes cambios guardados sin publicar/i, undefined, SLOW);
 
-    fireEvent.click(screen.getByRole('button', { name: /publicar apariencia/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await waitFor(
       () => expect(homeSectionTitle(db.storeSettings.publishedAppearance, 'hero_1')).toBe('Portada editada en OS 2.0'),
       SLOW,

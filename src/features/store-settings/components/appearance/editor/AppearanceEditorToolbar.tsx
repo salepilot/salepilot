@@ -30,12 +30,10 @@ interface AppearanceEditorToolbarProps {
   onRedo: () => void;
   onSave: () => void;
   onPublish: () => void;
-  /** Abre la lista de versiones publicadas. */
-  onVersions: () => void;
   /** Abre las sugerencias de estilo con IA. */
   onSuggestions: () => void;
-  /** Acciones de restaurar (volver a lo publicado, restablecer plantilla), junto al historial. */
-  restoreActions?: React.ReactNode;
+  /** Versiones y restauraciones: iconos desde lg, hoja «Más» por debajo. */
+  historyActions?: React.ReactNode;
   /** Inicia el recorrido de ayuda. */
   onHelp: () => void;
   /** Solo en pantallas pequeñas: abre la hoja con la vista previa. */
@@ -61,9 +59,8 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
   onRedo,
   onSave,
   onPublish,
-  onVersions,
   onSuggestions,
-  restoreActions,
+  historyActions,
   onHelp,
   onPreview,
   statusId,
@@ -119,17 +116,7 @@ export const AppearanceEditorToolbar: React.FC<AppearanceEditorToolbarProps> = (
         icon={<Icon name="CircleQuestionMark" size={16} />}
       />
 
-      {canEdit && (
-        <IconButton
-          size="sm"
-          variant="ghost"
-          aria-label={t('storeSettings.appearanceVersions.open')}
-          onClick={onVersions}
-          icon={<Icon name="History" size={16} />}
-        />
-      )}
-
-      {restoreActions}
+      {historyActions}
 
       {/* Por debajo de lg la vista previa vive en una hoja, que lleva su propio selector. */}
       <div className="hidden lg:block">

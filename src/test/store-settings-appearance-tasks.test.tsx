@@ -243,7 +243,7 @@ describe('Editor de apariencia: recorrido de ayuda, ideas con IA y publicación'
       expect(publication().getByText(/2\. publicar\./i)).toBeInTheDocument();
       expect(publication().getByText(/tu tienda ya muestra esta versión/i)).toBeInTheDocument();
       expect(publication().getByRole('button', { name: /^guardar$/i })).toBeDisabled();
-      expect(publication().getByRole('button', { name: /publicar apariencia/i })).toBeDisabled();
+      expect(publication().getByRole('button', { name: /^publicar$/i })).toBeDisabled();
     });
 
     it('con cambios sin guardar solo se puede guardar; guardado, solo publicar; publicar no ocurre al guardar', async () => {
@@ -255,14 +255,14 @@ describe('Editor de apariencia: recorrido de ayuda, ideas con IA y publicación'
 
       await screen.findByText(/tienes cambios sin guardar/i);
       expect(publication().getByRole('button', { name: /^guardar$/i })).toBeEnabled();
-      expect(publication().getByRole('button', { name: /publicar apariencia/i })).toBeDisabled();
+      expect(publication().getByRole('button', { name: /^publicar$/i })).toBeDisabled();
 
       fireEvent.click(publication().getByRole('button', { name: /^guardar$/i }));
       await screen.findByText(/tu borrador está guardado, pero aún no está publicado/i, undefined, SLOW);
       expect(db.storeSettings.publishedAppearance).not.toEqual(db.storeSettings.appearance);
-      expect(publication().getByRole('button', { name: /publicar apariencia/i })).toBeEnabled();
+      expect(publication().getByRole('button', { name: /^publicar$/i })).toBeEnabled();
 
-      fireEvent.click(publication().getByRole('button', { name: /publicar apariencia/i }));
+      fireEvent.click(publication().getByRole('button', { name: /^publicar$/i }));
       await screen.findByText(/tu tienda ya muestra esta versión/i, undefined, SLOW);
       expect(db.storeSettings.publishedAppearance).toEqual(db.storeSettings.appearance);
     }, 30000);

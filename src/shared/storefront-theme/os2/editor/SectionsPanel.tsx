@@ -168,6 +168,11 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
 
           const schema = sectionSchemaFor(section.type);
           const name = schema ? t(schema.nameKey) : t('storeSettings.os2.unknownSectionName', { type: section.type });
+          // Con dos instancias del mismo tipo, "Editar Banners" no dice cuál: añade la posición al nombre accesible.
+          const instanceName =
+            sectionInstanceCount(template, section.type) > 1
+              ? t('storeSettings.os2.namedInstance', { name, position: index + 1 })
+              : name;
           const locked = isSectionLocked(schema);
           const sectionIssues = issuesForSection(issues, sectionId);
           const hasErrors = sectionIssues.some((issue) => issue.severity === 'error');
@@ -215,7 +220,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
             >
               <div className="flex flex-wrap items-center gap-1 pr-2">
                 <EditorDragHandle
-                  label={t('storeSettings.os2.dragSection', { name })}
+                  label={t('storeSettings.os2.dragSection', { name: instanceName })}
                   disabled={disabled}
                   onDragStart={(event) => {
                     setDraggingSectionId(sectionId);
@@ -230,7 +235,12 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                 <div className="min-w-0 flex-1 py-1">
                   <Switch
                     label={name}
-                    description={description}
+                    description={
+                      <span className="line-clamp-2" title={description}>
+                        {description}
+                      </span>
+                    }
+                    aria-label={instanceName}
                     checked={section.enabled}
                     disabled={disabled || locked}
                     onChange={(event) => {
@@ -239,7 +249,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                       onChange(changed);
                       setAnnouncement(
                         t(event.target.checked ? 'storeSettings.os2.sectionShown' : 'storeSettings.os2.sectionHidden', {
-                          name,
+                          name: instanceName,
                         }),
                       );
                     }}
@@ -253,7 +263,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label={t('storeSettings.os2.moveUp', { name })}
+                    aria-label={t('storeSettings.os2.moveUp', { name: instanceName })}
                     disabled={disabled || !canMoveUp}
                     onClick={() => {
                       if (canMoveUp) moveTo(sectionId, template.order.indexOf(visibleOrder[visibleIndex - 1] ?? ''));
@@ -263,7 +273,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label={t('storeSettings.os2.moveDown', { name })}
+                    aria-label={t('storeSettings.os2.moveDown', { name: instanceName })}
                     disabled={disabled || !canMoveDown}
                     onClick={() => {
                       if (canMoveDown) moveTo(sectionId, template.order.indexOf(visibleOrder[visibleIndex + 1] ?? ''));
@@ -273,20 +283,20 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label={t('storeSettings.os2.duplicate', { name })}
+                    aria-label={t('storeSettings.os2.duplicate', { name: instanceName })}
                     disabled={disabled || !canDuplicate}
                     onClick={() => {
                       const changed = duplicateSection(template, sectionId);
                       if (changed === template) return;
                       onChange(changed);
-                      setAnnouncement(t('storeSettings.os2.sectionDuplicated', { name }));
+                      setAnnouncement(t('storeSettings.os2.sectionDuplicated', { name: instanceName }));
                     }}
                     icon={<Icon name="Copy" size={16} />}
                   />
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label={t('storeSettings.os2.edit', { name })}
+                    aria-label={t('storeSettings.os2.edit', { name: instanceName })}
                     aria-expanded={expanded}
                     aria-controls={regionId}
                     disabled={disabled}

@@ -4,8 +4,9 @@ import { contrastRatio, mixColors, readableTextOn } from './color';
 const HOVER_DARKEN = 0.12;
 const LIGHT_TINT = 0.9;
 const BLACK = '#000000';
-const ADJUST_STEP = 0.02;
-const ADJUST_MAX_STEPS = 40;
+/** La búsqueda llega hasta negro: cualquier color claro tiene una variante accesible que ofrecer. */
+const ADJUST_STEP = 0.01;
+const ADJUST_MAX_STEPS = 100;
 
 export interface PrimaryPalette {
   base: string;

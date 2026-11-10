@@ -8,6 +8,7 @@ import {
   DEFAULT_APPEARANCE,
   STORE_TEMPLATES,
   STORE_TEMPLATE_IDS,
+  STOREFRONT_LAYOUTS,
   STOREFRONT_LAYOUT_IDS,
   applyAppearance,
   appearanceToCssVars,
@@ -15,6 +16,7 @@ import {
   contrastRatio,
   createAppearanceForTemplate,
   createAppearanceForLayout,
+  fromLegacyAppearance,
   derivePrimaryPalette,
   isAccessibleAccent,
   isAccessiblePrimary,
@@ -64,6 +66,42 @@ describe('Plantillas', () => {
       expect(appearance.layoutId).toBe(id);
       expect(validateAppearance(appearance)).toEqual([]);
     }
+  });
+
+  it('cambiar de estructura sincroniza el documento OS 2.0 y conserva el contenido común', () => {
+    const editorial = createAppearanceForLayout('editorial_magazine');
+    const content = { ...editorial.content, heroTitle: 'Titular de prueba' };
+    const withDocument: StoreAppearance = {
+      ...editorial,
+      content,
+      document: fromLegacyAppearance({ ...editorial, content }),
+    };
+
+    const minimal = createAppearanceForLayout('minimalist', withDocument);
+    expect(minimal.sections.map((section) => section.key)).toEqual(
+      STOREFRONT_LAYOUTS.minimalist.sections.map((section) => section.key),
+    );
+
+    const minimalHome = minimal.document?.templates.home;
+    const minimalTypes = minimalHome?.order.map((id) => minimalHome.sections[id]?.type);
+    expect(minimalTypes?.slice(0, 4)).toEqual([
+      'image_banner',
+      'featured_products',
+      'category_list',
+      'policy_highlights',
+    ]);
+    expect(
+      minimalHome?.order
+        .map((id) => minimalHome.sections[id])
+        .some((section) => section?.type === 'hero' && section.enabled),
+    ).toBe(false);
+
+    const editorialAgain = createAppearanceForLayout('editorial_magazine', minimal);
+    const editorialHome = editorialAgain.document?.templates.home;
+    const heroAgain = editorialHome?.order
+      .map((id) => editorialHome.sections[id])
+      .find((section) => section?.type === 'hero');
+    expect(heroAgain?.settings.title).toBe('Titular de prueba');
   });
 
   it('las plantillas heredadas no conservan el layout estructural anterior', () => {
