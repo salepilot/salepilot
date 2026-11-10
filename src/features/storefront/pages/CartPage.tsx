@@ -243,7 +243,7 @@ export const CartPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-24 lg:pb-0">
       {/* Header & Back Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6">
+      <div className="flex flex-col justify-between gap-4 pb-6 sm:flex-row sm:items-center">
         <div>
           <h1
             ref={headingRef}

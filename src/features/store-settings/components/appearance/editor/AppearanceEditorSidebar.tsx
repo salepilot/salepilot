@@ -310,7 +310,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
             {aiButton('storeSettings.appearanceTasks.aiHomePrompt')}
             {sectionDetails('hero')}
             {banners && (
-              <div className="space-y-3 border-t border-[var(--color-border-subtle)] pt-4">
+              <div className="space-y-3 pt-4">
                 <Switch
                   label={t('storeSettings.appearanceSections.banners')}
                   checked={banners.enabled}
