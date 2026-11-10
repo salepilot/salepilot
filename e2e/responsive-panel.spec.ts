@@ -145,7 +145,8 @@ const navigateInApp = async (page: Page, path: string): Promise<void> => {
     window.history.pushState({}, '', nextPath);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, path);
-  await expect(page.locator('#main-content h1').first()).toBeVisible({ timeout: 20_000 });
+  // El editor del bot es una pantalla completa: su h1 vive en el banner, fuera de #main-content.
+  await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
 };
 
 test.describe('Responsive del panel y las pantallas públicas', () => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AssistantBlock, components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
+import { withSystemTemplates } from './fixtures/storeSystemTemplates';
 import { bookingInfoFor, isBookableProduct } from './bookings/storeBookingHandlers';
 import { matchCategories, normalize, searchProducts, suggestQuery } from './search';
 
@@ -135,7 +136,7 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
       avatarUrl: settings.assistantAvatarUrl ?? null,
     },
     // La tienda pública usa solo la apariencia publicada, nunca el borrador.
-    appearance: settings.publishedAppearance,
+    appearance: getDevState().scenarios.storeTemplates ? withSystemTemplates(settings.publishedAppearance) : settings.publishedAppearance,
     purchaseRules: db.storePurchaseRules,
   };
 };

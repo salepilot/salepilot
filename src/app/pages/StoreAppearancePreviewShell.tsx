@@ -4,6 +4,7 @@ import { commerceKeys, PreviewModeProvider, storeTenantKey, usePreviewScrollbarM
 import { useTranslation } from '@/shared/i18n';
 import {
   STORE_PREVIEW_READY,
+  isStorePreviewNavigateMessage,
   isStorePreviewUpdateMessage,
   type StorePreviewConfig,
 } from '@/shared/storefront-theme';
@@ -20,6 +21,8 @@ export const StoreAppearancePreviewShell: React.FC<{ panelOrigin: string }> = ({
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const [config, setConfig] = useState<StorePreviewConfig | null>(null);
+  // El editor pide la página de la tarea abierta justo después de la configuración, antes de que existan las rutas.
+  const [startPath, setStartPath] = useState<string | undefined>(undefined);
   const catalog = useMemo(
     () => ({ products: createPreviewProducts(t), categories: createPreviewCategories(t) }),
     [t],
@@ -36,6 +39,10 @@ export const StoreAppearancePreviewShell: React.FC<{ panelOrigin: string }> = ({
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== panelOrigin || event.source !== window.parent) return;
       const data: unknown = event.data;
+      if (isStorePreviewNavigateMessage(data)) {
+        setStartPath(data.path);
+        return;
+      }
       if (!isStorePreviewUpdateMessage(data)) return;
       queryClient.setQueryData(commerceKeys.storeConfig(storeTenantKey()), data.config);
       setConfig(data.config);
@@ -52,7 +59,7 @@ export const StoreAppearancePreviewShell: React.FC<{ panelOrigin: string }> = ({
 
   return (
     <PreviewModeProvider>
-      <StorePreviewRoutes />
+      <StorePreviewRoutes panelOrigin={panelOrigin} {...(startPath ? { initialPath: startPath } : {})} />
     </PreviewModeProvider>
   );
 };

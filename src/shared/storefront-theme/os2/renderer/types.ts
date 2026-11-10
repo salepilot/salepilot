@@ -33,6 +33,11 @@ export interface StorefrontProductPage {
   info: React.ReactNode;
 }
 
+/** Contenido de una página de sistema ya armado por la página con sus componentes y estados. */
+export interface StorefrontSystemContent {
+  content: React.ReactNode;
+}
+
 /** Contexto de presentación y navegación que la página entrega a todas las secciones. */
 export interface StorefrontRenderContext {
   businessName: string;
@@ -50,6 +55,12 @@ export interface StorefrontRenderContext {
   product?: Product | null;
   /** Bloques de compra ya armados por la ficha. */
   productPage?: StorefrontProductPage;
+  /** Listado ya armado por la colección o la búsqueda. */
+  listingPage?: StorefrontSystemContent;
+  /** Mensaje del 404 de la tienda, armado por la página. */
+  notFoundPage?: StorefrontSystemContent;
+  /** Carrito (líneas, resumen y acciones), armado por la página. */
+  cartPage?: StorefrontSystemContent;
 }
 
 export interface SectionComponentProps {

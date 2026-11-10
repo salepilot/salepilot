@@ -80,6 +80,7 @@ export type {
   StorefrontCategory,
   StorefrontContact,
   StorefrontPageData,
+  StorefrontSystemContent,
   StorefrontProductPage,
   StorefrontRenderContext,
 } from './renderer/types';

@@ -33,6 +33,7 @@ export const persistedScenariosSchema = z.object({
     paymentPending: z.boolean(),
     timeoutCheckout: z.boolean(),
     payOnDelivery: z.boolean(),
+    storeTemplates: z.boolean().default(false),
   }),
   simulateError500: z.boolean(),
   simulateError429: z.boolean(),

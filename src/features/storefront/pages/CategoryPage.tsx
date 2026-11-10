@@ -8,8 +8,11 @@ import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import { useTranslation } from '@/shared/i18n';
+import { SECTION_TYPES, TemplateRenderer } from '@/shared/storefront-theme';
 import { useCatalogListing } from '../hooks/useCatalogListing';
 import { useListingSearchParams } from '../hooks/useListingSearchParams';
+import { useStorefrontRenderContext } from '../hooks/useStorefrontRenderContext';
+import { useStorePageTemplate } from '../hooks/useStorePageTemplate';
 
 export const CategoryPage: React.FC = () => {
   const { t } = useTranslation();
@@ -18,6 +21,8 @@ export const CategoryPage: React.FC = () => {
   const { data: categories = [], isSuccess: categoriesLoaded } = useCategories();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { sort, filters, setSort, toggleFilter, clearFilters } = useListingSearchParams();
+  const template = useStorePageTemplate('collection');
+  const renderBase = useStorefrontRenderContext();
 
   const categoryName = categories.find((category) => category.slug === slug)?.name ?? (slug || t('storefront.catalog.categoryFallback'));
   const listing = useCatalogListing({ category: slug, sort, filters }, { category: slug });
@@ -42,7 +47,7 @@ export const CategoryPage: React.FC = () => {
     );
   }
 
-  return (
+  const listingContent = (
     <CatalogListingLayout
       title={categoryName}
       breadcrumb={
@@ -88,5 +93,19 @@ export const CategoryPage: React.FC = () => {
         )
       }
     />
+  );
+
+  if (!template) return listingContent;
+
+  return (
+    <div className="space-y-10">
+      <TemplateRenderer
+        document={template}
+        data={{ products: [], categories: renderBase.categories }}
+        context={{ ...renderBase.context, titleRef: headingRef, listingPage: { content: listingContent } }}
+        primarySectionType={SECTION_TYPES.collectionListing}
+        fallbackHeading={categoryName}
+      />
+    </div>
   );
 };

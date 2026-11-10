@@ -87,6 +87,30 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const os2ProductTemplate = appearance.document
     ? resolveTemplateDocument(appearance.document, 'product', { allowLocalImages: true })
     : null;
+  const os2CollectionTemplate = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'collection', { allowLocalImages: true })
+    : null;
+  const os2CartTemplate = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'cart', { allowLocalImages: true })
+    : null;
+  const os2NotFoundTemplate = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'not_found', { allowLocalImages: true })
+    : null;
+  const os2SearchTemplate = appearance.document
+    ? resolveTemplateDocument(appearance.document, 'search', { allowLocalImages: true })
+    : null;
+  const countEnabled = (template: typeof os2ProductTemplate): number =>
+    template ? template.order.filter((sectionId) => template.sections[sectionId]?.enabled).length : 0;
+  const hasErrorsIn = (template: typeof os2ProductTemplate): boolean =>
+    template
+      ? hasTemplateErrors(
+          validateTemplateDocument(template, SECTION_SCHEMAS, {
+            allowLocalImages: true,
+            allowBlobImages: false,
+            requireAlt: true,
+          }),
+        )
+      : false;
   const os2DocumentValid =
     appearance.document === undefined || previewAppearanceDocumentSchema.safeParse(appearance.document).success;
   const os2Invalid = hasOs2Document && !os2DocumentValid;
@@ -236,6 +260,58 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
       hasErrors: os2Invalid || os2ProductHasErrors,
       visited: visited.has('product'),
     },
+    collection: {
+      summary: (
+        <span className="truncate">
+          {!hasOs2Document
+            ? t('storeSettings.appearanceTasks.productLegacy')
+            : os2CollectionTemplate
+              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2CollectionTemplate) })
+              : t('storeSettings.appearanceTasks.collectionMissing')}
+        </span>
+      ),
+      hasErrors: os2Invalid || hasErrorsIn(os2CollectionTemplate),
+      visited: visited.has('collection'),
+    },
+    search: {
+      summary: (
+        <span className="truncate">
+          {!hasOs2Document
+            ? t('storeSettings.appearanceTasks.productLegacy')
+            : os2SearchTemplate
+              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2SearchTemplate) })
+              : t('storeSettings.appearanceTasks.searchMissing')}
+        </span>
+      ),
+      hasErrors: os2Invalid || hasErrorsIn(os2SearchTemplate),
+      visited: visited.has('search'),
+    },
+    cart: {
+      summary: (
+        <span className="truncate">
+          {!hasOs2Document
+            ? t('storeSettings.appearanceTasks.productLegacy')
+            : os2CartTemplate
+              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2CartTemplate) })
+              : t('storeSettings.appearanceTasks.cartMissing')}
+        </span>
+      ),
+      hasErrors: os2Invalid || hasErrorsIn(os2CartTemplate),
+      visited: visited.has('cart'),
+    },
+    not_found: {
+      summary: (
+        <span className="truncate">
+          {!hasOs2Document
+            ? t('storeSettings.appearanceTasks.productLegacy')
+            : os2NotFoundTemplate
+              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2NotFoundTemplate) })
+              : t('storeSettings.appearanceTasks.notFoundMissing')}
+        </span>
+      ),
+      hasErrors: os2Invalid || hasErrorsIn(os2NotFoundTemplate),
+      visited: visited.has('not_found'),
+    },
     purchase: {
       summary: (
         <span className="truncate">
@@ -332,6 +408,20 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
           );
         }
         return <Os2SectionsEditor form={form} canEdit={canEdit} page="product" />;
+      case 'collection':
+      case 'search':
+      case 'not_found':
+      case 'cart':
+        if (!hasOs2Document) {
+          return (
+            <AlertBanner
+              variant="info"
+              title={t('storeSettings.os2.productLegacyTitle')}
+              description={t('storeSettings.os2.pageLegacyBody')}
+            />
+          );
+        }
+        return <Os2SectionsEditor form={form} canEdit={canEdit} page={task} />;
       case 'announcement':
         return <GlobalFields form={form} part="announcement" />;
       case 'sections':
@@ -356,7 +446,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   };
 
   const os2ErrorNotice =
-    os2Invalid && openTask !== 'home' && openTask !== 'sections' && openTask !== 'product' ? (
+    os2Invalid && openTask !== 'home' && openTask !== 'sections' && openTask !== 'product' && openTask !== 'collection' && openTask !== 'search' && openTask !== 'not_found' && openTask !== 'cart' ? (
       os2InvalidNotice
     ) : os2HasErrors && openTask !== 'sections' ? (
       <AlertBanner

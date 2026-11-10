@@ -49,7 +49,7 @@ export const AppearancePreviewPage: React.FC = () => {
   return (
     <QueryClientProvider client={client}>
       <PreviewModeProvider>
-        <StorePreviewRoutes />
+        <StorePreviewRoutes panelOrigin={window.location.origin} />
       </PreviewModeProvider>
     </QueryClientProvider>
   );

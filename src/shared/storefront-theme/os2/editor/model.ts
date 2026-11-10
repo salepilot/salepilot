@@ -94,6 +94,25 @@ export const createTemplatePreset = (page: TemplatePage, types: readonly string[
 /** Secciones de la ficha de producto, en el orden inicial recomendado. */
 export const PRODUCT_TEMPLATE_SECTION_TYPES = ['product_info', 'product_description', 'product_related'] as const;
 
+/** Colección y búsqueda parten solo de su sección del sistema; lo demás lo añade la persona. */
+export const COLLECTION_TEMPLATE_SECTION_TYPES = ['collection_listing'] as const;
+export const SEARCH_TEMPLATE_SECTION_TYPES = ['search_results'] as const;
+
+export const NOT_FOUND_TEMPLATE_SECTION_TYPES = ['not_found_message'] as const;
+
+export const createNotFoundTemplate = (): TemplateDocument =>
+  createTemplatePreset('not_found', NOT_FOUND_TEMPLATE_SECTION_TYPES);
+
+export const CART_TEMPLATE_SECTION_TYPES = ['cart_contents'] as const;
+
+export const createCartTemplate = (): TemplateDocument => createTemplatePreset('cart', CART_TEMPLATE_SECTION_TYPES);
+
+export const createCollectionTemplate = (): TemplateDocument =>
+  createTemplatePreset('collection', COLLECTION_TEMPLATE_SECTION_TYPES);
+
+export const createSearchTemplate = (): TemplateDocument =>
+  createTemplatePreset('search', SEARCH_TEMPLATE_SECTION_TYPES);
+
 export const createProductTemplate = (): TemplateDocument =>
   createTemplatePreset('product', PRODUCT_TEMPLATE_SECTION_TYPES);
 

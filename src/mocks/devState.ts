@@ -49,6 +49,8 @@ export interface DevState {
     paymentPending: boolean;
     timeoutCheckout: boolean;
     payOnDelivery: boolean;
+    /** La tienda publica plantillas de categoría, búsqueda, carrito y 404 (con una sección extra de preguntas). */
+    storeTemplates: boolean;
   };
   simulateError500: boolean;
   simulateError429: boolean;
@@ -89,6 +91,7 @@ const defaultDevState: DevState = {
     paymentPending: false,
     timeoutCheckout: false,
     payOnDelivery: false,
+    storeTemplates: false,
   },
   simulateError500: false,
   simulateError429: false,

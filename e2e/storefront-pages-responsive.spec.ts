@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Auditoría responsive de las pantallas de la tienda de O4 (inicio, categoría,
- * búsqueda, catálogo completo y políticas) a 360, 640, 768, 1024, 1280 y 1536 px.
+ * búsqueda, catálogo completo, políticas, 404, carrito y sus plantillas por documento) a 360, 640, 768, 1024, 1280 y 1536 px.
  * Falla si la página desborda en horizontal e informa ruta, ancho y culpables.
  *
  * Requiere el mock de «La Juguetería»: `npm run dev` y `?mock=storevisible`.
@@ -19,6 +19,16 @@ const SCREENS = [
   { name: 'Búsqueda con resultados', path: '/search?q=sonajero' },
   { name: 'Todos los productos', path: '/search' },
   { name: 'Política de envíos', path: '/politicas/shipping' },
+  { name: 'Página no encontrada', path: '/enlace-que-no-existe' },
+  { name: 'Carrito', path: '/cart' },
+] as const;
+
+/** Mismas pantallas con las plantillas por documento de categoría, búsqueda, carrito y 404 (`?mock=storetemplates`). */
+const TEMPLATE_SCREENS = [
+  { name: 'Categoría con plantilla', path: '/c/bebes?mock=storetemplates', extra: 'Preguntas frecuentes' },
+  { name: 'Búsqueda con plantilla', path: '/search?q=sonajero&mock=storetemplates' },
+  { name: 'Carrito con plantilla', path: '/cart?mock=storetemplates' },
+  { name: 'Página no encontrada con plantilla', path: '/enlace-que-no-existe?mock=storetemplates', extra: 'Preguntas frecuentes' },
 ] as const;
 
 type OverflowReport = {
@@ -65,7 +75,7 @@ const settle = async (page: Page): Promise<void> => {
 };
 
 test.describe('Responsive de la tienda (O4)', () => {
-  test.describe.configure({ mode: 'serial', timeout: 120_000 });
+  test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium-desktop', 'Un solo proyecto; el ancho lo fija el test.');
@@ -76,10 +86,14 @@ test.describe('Responsive de la tienda (O4)', () => {
       await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
       const violations: OverflowReport[] = [];
 
-      for (const screen of SCREENS) {
+      for (const screen of [...SCREENS, ...TEMPLATE_SCREENS]) {
         await page.goto(`${STORE_ORIGIN}${screen.path}`);
         await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
         await settle(page);
+        if ('extra' in screen) {
+          // La sección extra prueba que la plantilla del escenario se aplicó y se pinta junto a la del sistema.
+          await expect(page.getByRole('heading', { name: screen.extra })).toBeVisible();
+        }
 
         const { pageOverflow, contentOverflow, offenders } = await measureOverflow(page);
         if (pageOverflow > 1 || contentOverflow > 1) {

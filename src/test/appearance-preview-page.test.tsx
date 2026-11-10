@@ -62,7 +62,7 @@ describe('Vista previa real de la tienda', () => {
   it('no monta un router dentro de otro router', () => {
     const { container } = render(
       <MemoryRouter>
-        <StorePreviewRoutes />
+        <StorePreviewRoutes panelOrigin={window.location.origin} />
       </MemoryRouter>,
     );
 

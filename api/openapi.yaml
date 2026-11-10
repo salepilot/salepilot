@@ -7191,7 +7191,7 @@ components:
           $ref: '#/components/schemas/StoreAppearanceTokens'
         templates:
           type: object
-          description: Plantilla por tipo de página. En esta fase se publican `home` y `product`.
+          description: Plantilla por tipo de página. En esta fase se publican `home`, `product`, `collection` y `search`.
           additionalProperties:
             $ref: '#/components/schemas/StoreTemplateDocument'
 

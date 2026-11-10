@@ -19,6 +19,10 @@ export const SECTION_TYPES = {
   productInfo: 'product_info',
   productDescription: 'product_description',
   productRelated: 'product_related',
+  collectionListing: 'collection_listing',
+  searchResults: 'search_results',
+  notFoundMessage: 'not_found_message',
+  cartContents: 'cart_contents',
 } as const;
 
 export type SectionType = (typeof SECTION_TYPES)[keyof typeof SECTION_TYPES];

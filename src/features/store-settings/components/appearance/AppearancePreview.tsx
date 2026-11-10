@@ -6,6 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
 import {
   DEFAULT_APPEARANCE,
+  STORE_PREVIEW_NAVIGATE,
   STORE_PREVIEW_READY,
   STORE_PREVIEW_SCROLLBARS,
   STORE_PREVIEW_UPDATE,
@@ -99,6 +100,8 @@ interface AppearancePreviewProps {
   onOrientationChange?: (device: AppearanceRotatableDevice, orientation: AppearancePreviewOrientation) => void;
   /** Muestra el selector dentro de la vista previa (hoja móvil del editor). */
   showDeviceControl?: boolean;
+  /** Página de la tienda que se abre en la vista previa (la de la tarea abierta). Sin ruta, la vista previa no se mueve. */
+  path?: string;
 }
 
 /**
@@ -120,6 +123,7 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
   orientations: controlledOrientations,
   onOrientationChange,
   showDeviceControl = false,
+  path,
 }) => {
   const { t } = useTranslation();
   const { appearance } = useAppearanceValue(form);
@@ -211,6 +215,18 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
     frameWindow.postMessage({ type: STORE_PREVIEW_UPDATE, config: configRef.current }, previewTarget.origin);
   }, [previewTarget.origin]);
 
+  const pathRef = useRef(path);
+  useEffect(() => {
+    pathRef.current = path;
+  }, [path]);
+
+  const sendPath = useCallback(() => {
+    const frameWindow = frameRef.current?.contentWindow;
+    const target = pathRef.current;
+    if (!frameWindow || target === undefined) return;
+    frameWindow.postMessage({ type: STORE_PREVIEW_NAVIGATE, path: target }, previewTarget.origin);
+  }, [previewTarget.origin]);
+
   const sendScrollbarMode = useCallback(() => {
     const frameWindow = frameRef.current?.contentWindow;
     if (!frameWindow) return;
@@ -234,15 +250,21 @@ export const AppearancePreview: React.FC<AppearancePreviewProps> = ({
       setReadyUrl(previewTarget.url);
       sendConfig();
       sendScrollbarMode();
+      sendPath();
     };
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [previewTarget.origin, previewTarget.url, sendConfig, sendScrollbarMode]);
+  }, [previewTarget.origin, previewTarget.url, sendConfig, sendPath, sendScrollbarMode]);
 
   useEffect(() => {
     if (isSamePreviewDocument(frameReadyRef.current, previewTarget.url)) sendConfig();
   }, [config, previewTarget.url, sendConfig]);
+
+  // Al cambiar de tarea la vista previa abre la página que se edita; sin cambio de ruta no se envía nada.
+  useEffect(() => {
+    if (isSamePreviewDocument(frameReadyRef.current, previewTarget.url)) sendPath();
+  }, [path, previewTarget.url, sendPath]);
 
   useEffect(() => {
     if (isSamePreviewDocument(frameReadyRef.current, previewTarget.url)) sendScrollbarMode();

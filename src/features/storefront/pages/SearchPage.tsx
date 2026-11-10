@@ -4,17 +4,22 @@ import { useNavigate } from 'react-router-dom';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { useTranslation } from '@/shared/i18n';
+import { SECTION_TYPES, TemplateRenderer } from '@/shared/storefront-theme';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
 import { SearchEmptyState } from '@/shared/ui/commerce/molecules/SearchEmptyState';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import { useCatalogListing } from '../hooks/useCatalogListing';
 import { useListingSearchParams } from '../hooks/useListingSearchParams';
+import { useStorefrontRenderContext } from '../hooks/useStorefrontRenderContext';
+import { useStorePageTemplate } from '../hooks/useStorePageTemplate';
 
 export const SearchPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { q, sort, filters, setSort, toggleFilter, clearFilters } = useListingSearchParams();
+  const template = useStorePageTemplate('search');
+  const renderBase = useStorefrontRenderContext();
   const listing = useCatalogListing({ q, sort, filters }, { search_term: q });
   const hasQuery = q.trim().length > 0;
   const title = hasQuery ? t('storefront.search.title', { q }) : t('storefront.search.allTitle');
@@ -29,7 +34,7 @@ export const SearchPage: React.FC = () => {
     if (next) navigate(storePath.search(next));
   };
 
-  return (
+  const searchContent = (
     <div className="flex flex-col gap-6">
       <SearchBox key={q} initialValue={q} onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
       <CatalogListingLayout
@@ -67,6 +72,20 @@ export const SearchPage: React.FC = () => {
             />
           )
         }
+      />
+    </div>
+  );
+
+  if (!template) return searchContent;
+
+  return (
+    <div className="space-y-10">
+      <TemplateRenderer
+        document={template}
+        data={{ products: [], categories: renderBase.categories }}
+        context={{ ...renderBase.context, listingPage: { content: searchContent } }}
+        primarySectionType={SECTION_TYPES.searchResults}
+        fallbackHeading={title}
       />
     </div>
   );

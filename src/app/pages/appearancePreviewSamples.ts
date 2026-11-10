@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { commerceKeys, mapToMoney, type Product, type ProductSummary } from '@/shared/commerce';
 import type { TranslationKey } from '@/shared/i18n/types';
+import { PREVIEW_CATEGORY_SLUG_PREFIX, PREVIEW_PRODUCT_SLUG_PREFIX } from '@/shared/storefront-theme';
 import {
   PREVIEW_SAMPLE_BASE_PRICE_COP,
   PREVIEW_SAMPLE_CATEGORY_COUNT,
@@ -15,9 +16,9 @@ type Translate = (key: TranslationKey, params?: Record<string, string | number>)
 const sampleProduct = (number: number, name: string): ProductSummary => {
   const priceCop = PREVIEW_SAMPLE_BASE_PRICE_COP + number * PREVIEW_SAMPLE_PRICE_STEP_COP;
   return {
-    id: `preview-${number}`,
+    id: `${PREVIEW_PRODUCT_SLUG_PREFIX}${number}`,
     name,
-    slug: `preview-${number}`,
+    slug: `${PREVIEW_PRODUCT_SLUG_PREFIX}${number}`,
     priceCop,
     price: mapToMoney(priceCop),
     previousPriceCop: null,
@@ -34,9 +35,9 @@ export const createPreviewProducts = (t: Translate): ProductSummary[] =>
 
 export const createPreviewCategories = (t: Translate) =>
   Array.from({ length: PREVIEW_SAMPLE_CATEGORY_COUNT }, (_, index) => ({
-    id: `preview-cat-${index + 1}`,
+    id: `${PREVIEW_CATEGORY_SLUG_PREFIX}${index + 1}`,
     name: t('storeSettings.appearance.sampleCategory', { number: index + 1 }),
-    slug: `preview-cat-${index + 1}`,
+    slug: `${PREVIEW_CATEGORY_SLUG_PREFIX}${index + 1}`,
     count: PREVIEW_SAMPLE_COUNT,
   }));
 

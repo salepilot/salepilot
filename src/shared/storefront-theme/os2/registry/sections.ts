@@ -14,6 +14,10 @@ import { ProductInfoSection } from '../themes/default/sections/product-info/Prod
 import { ProductRelatedSection } from '../themes/default/sections/product-related/ProductRelatedSection';
 import { SocialMediaSection } from '../themes/default/sections/social-media/SocialMediaSection';
 import { TestimonialsSection } from '../themes/default/sections/testimonials/TestimonialsSection';
+import { CollectionListingSection } from '../themes/default/sections/collection-listing/CollectionListingSection';
+import { SearchResultsSection } from '../themes/default/sections/search-results/SearchResultsSection';
+import { NotFoundMessageSection } from '../themes/default/sections/not-found-message/NotFoundMessageSection';
+import { CartContentsSection } from '../themes/default/sections/cart-contents/CartContentsSection';
 import { SECTION_SCHEMAS } from './schemas';
 
 export { SECTION_SCHEMAS, sectionSchemaFor } from './schemas';
@@ -34,6 +38,10 @@ const SECTION_COMPONENTS: Readonly<Record<string, SectionEntry['Component']>> = 
   product_info: ProductInfoSection,
   product_description: ProductDescriptionSection,
   product_related: ProductRelatedSection,
+  collection_listing: CollectionListingSection,
+  search_results: SearchResultsSection,
+  not_found_message: NotFoundMessageSection,
+  cart_contents: CartContentsSection,
 };
 
 const registryEntries: [string, SectionEntry][] = [];

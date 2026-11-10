@@ -20,7 +20,7 @@ export interface StoreHomePresentation {
 export const STORE_HOME_PRESENTATION: Readonly<Partial<Record<StorefrontLayoutId, StoreHomePresentation>>> = {
   // En la estructura editorial las categorías se ven como tarjetas con imagen: las píldoras de texto
   // se perdían entre tanta fotografía y no daban ninguna pista visual del catálogo.
-  editorial_magazine: { heroVariant: 'image', featuredGrid: RESPONSIVE_GRID.plans, categoryVariant: 'tile', sectionGap: AIRY_GAP },
+  editorial_magazine: { heroVariant: 'image', featuredGrid: RESPONSIVE_GRID.catalog, categoryVariant: 'tile', sectionGap: AIRY_GAP },
   minimalist: { heroVariant: 'compact', featuredGrid: RESPONSIVE_GRID.storeMinimal, categoryVariant: 'chip', sectionGap: AIRY_GAP },
   promotional_retail: { heroVariant: 'banner', featuredGrid: RESPONSIVE_GRID.storeCatalog, categoryVariant: 'tile' },
   visual_shopping: { heroVariant: 'image', featuredGrid: RESPONSIVE_GRID.storeVisual, categoryVariant: 'tile' },

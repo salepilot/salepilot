@@ -15,6 +15,7 @@ const CHECKOUT_SCENARIOS: readonly {
   { key: 'paymentPending', label: 'Pago pendiente', description: 'El pedido queda esperando confirmación.' },
   { key: 'timeoutCheckout', label: 'Tiempo agotado', description: 'La pasarela no responde a tiempo.' },
   { key: 'payOnDelivery', label: 'Pago contra entrega', description: 'Flujo alterno sin cobro en línea.' },
+  { key: 'storeTemplates', label: 'Plantillas de página', description: 'Categoría, búsqueda, carrito y 404 de la tienda con plantilla por documento.' },
 ];
 
 /** Clave raíz de las consultas del onboarding (la feature no se importa desde `mocks/`). */

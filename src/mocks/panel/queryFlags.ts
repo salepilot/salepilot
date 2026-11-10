@@ -34,6 +34,7 @@ export const QUERY_FLAGS: readonly QueryFlag[] = [
   scenarioFlag('paymentpending', 'paymentPending'),
   scenarioFlag('timeout', 'timeoutCheckout'),
   scenarioFlag('payondelivery', 'payOnDelivery'),
+  scenarioFlag('storetemplates', 'storeTemplates'),
 ];
 
 /** Cambios de estado que piden los atajos de la URL (cada uno parte del estado ya acumulado). */

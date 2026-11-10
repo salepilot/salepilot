@@ -15,7 +15,7 @@ const ctaTargets = [
 export const imageBannerSchema = {
   type: 'image_banner',
   nameKey: 'theme.sections.imageBanner.name',
-  enabledOn: ['home'],
+  enabledOn: ['home', 'collection', 'not_found'],
   limit: 2,
   maxBlocks: 6,
   settings: [

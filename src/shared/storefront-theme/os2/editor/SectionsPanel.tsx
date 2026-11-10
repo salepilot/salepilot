@@ -108,6 +108,10 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
     );
   };
 
+  // Una página que solo admite su sección del sistema (búsqueda, carrito) no tiene nada que agregar: el botón se apaga y se explica.
+  // En las demás, el diálogo se conserva porque explica con "1 de 1" por qué una sección ya no se puede agregar.
+  const systemOnly = pageSchemas.length > 0 && pageSchemas.every((schema) => schema.locked === true);
+
   return (
     <section aria-label={panelLabel} className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -120,11 +124,13 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
             <span>{t('storeSettings.os2.showAllSections')}</span>
           </Button>
         )}
-        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setAddOpen(true)}>
+        <Button type="button" size="sm" variant="outline" disabled={disabled || systemOnly} onClick={() => setAddOpen(true)}>
           <Icon name="Plus" size={14} />
           <span>{t('storeSettings.os2.addSection')}</span>
         </Button>
       </div>
+
+      {systemOnly && <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.os2.addSectionNone')}</p>}
 
       {errorCount > 0 && (
         <AlertBanner
@@ -232,7 +238,8 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                     setDragOverSectionId(null);
                   }}
                 />
-                <div className="min-w-0 flex-1 py-1">
+                {/* Base mínima: a 360 px los botones pasan a una segunda línea en lugar de montarse sobre el interruptor. */}
+                <div className="min-w-0 flex-[1_1_8rem] py-1">
                   <Switch
                     label={name}
                     description={
@@ -259,7 +266,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
                     {hasErrors && <Badge variant="danger">{t('storeSettings.os2.sectionNeedsReview')}</Badge>}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center">
+                <div className="ml-auto flex shrink-0 items-center">
                   <IconButton
                     size="sm"
                     variant="ghost"

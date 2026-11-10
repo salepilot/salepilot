@@ -1,4 +1,8 @@
 import type { SectionSchema } from '../schema/section';
+import { collectionListingSchema } from '../themes/default/sections/collection-listing/schema';
+import { searchResultsSchema } from '../themes/default/sections/search-results/schema';
+import { notFoundMessageSchema } from '../themes/default/sections/not-found-message/schema';
+import { cartContentsSchema } from '../themes/default/sections/cart-contents/schema';
 import { categoryListSchema } from '../themes/default/sections/category-list/schema';
 import { contactSchema } from '../themes/default/sections/contact/schema';
 import { faqSchema } from '../themes/default/sections/faq/schema';
@@ -35,6 +39,10 @@ export const SECTION_SCHEMAS: Readonly<Record<string, SectionSchema>> = {
   [productInfoSchema.type]: productInfoSchema,
   [productDescriptionSchema.type]: productDescriptionSchema,
   [productRelatedSchema.type]: productRelatedSchema,
+  [collectionListingSchema.type]: collectionListingSchema,
+  [searchResultsSchema.type]: searchResultsSchema,
+  [notFoundMessageSchema.type]: notFoundMessageSchema,
+  [cartContentsSchema.type]: cartContentsSchema,
 };
 
 export const sectionSchemaFor = (type: string): SectionSchema | undefined => SECTION_SCHEMAS[type];

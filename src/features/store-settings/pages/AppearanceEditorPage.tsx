@@ -32,7 +32,7 @@ import {
 } from '../components/appearance/AppearanceDeviceControl';
 import { AppearanceEditorSidebar } from '../components/appearance/editor/AppearanceEditorSidebar';
 import { AppearanceEditorToolbar } from '../components/appearance/editor/AppearanceEditorToolbar';
-import { TASK_PARAM, parseTask, type TaskId } from '../model/appearanceTasks.constants';
+import { TASK_PARAM, TASK_PREVIEW_PATH, parseTask, type TaskId } from '../model/appearanceTasks.constants';
 import { APPEARANCE_TOUR_STEPS, tourTarget, TOUR_TARGETS } from '../model/appearanceTour.constants';
 import { AppearanceHistoryActions } from '../components/appearance/editor/AppearanceHistoryActions';
 import { AppearanceTour } from '../components/appearance/editor/AppearanceTour';
@@ -274,6 +274,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
       orientations={orientations}
       onOrientationChange={setOrientation}
       showDeviceControl={inSheet}
+      {...(currentTask && TASK_PREVIEW_PATH[currentTask] ? { path: TASK_PREVIEW_PATH[currentTask] } : {})}
     />
   );
 

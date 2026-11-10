@@ -12,6 +12,8 @@ export const APPEARANCE_PREVIEW_ORIGIN_PARAM = 'previewOrigin';
 export const STORE_PREVIEW_READY = 'salepilot:store-preview:ready' as const;
 /** El editor envía la apariencia y los datos del negocio sin guardar. */
 export const STORE_PREVIEW_UPDATE = 'salepilot:store-preview:update' as const;
+/** El editor pide a la vista previa que abra una página de la tienda (la de la tarea que se está editando). */
+export const STORE_PREVIEW_NAVIGATE = 'salepilot:store-preview:navigate' as const;
 /** El editor oculta las barras de desplazamiento de la vista previa en móvil y tablet. */
 export const STORE_PREVIEW_SCROLLBARS = 'salepilot:store-preview:scrollbars' as const;
 
@@ -19,6 +21,29 @@ export interface StorePreviewUpdateMessage {
   type: typeof STORE_PREVIEW_UPDATE;
   config: StorePreviewConfig;
 }
+
+/** Prefijos de los slugs del catálogo de ejemplo: el editor y la vista previa deben coincidir para abrir una categoría o ficha. */
+export const PREVIEW_CATEGORY_SLUG_PREFIX = 'preview-cat-';
+export const PREVIEW_PRODUCT_SLUG_PREFIX = 'preview-';
+/** Ruta que no existe en la tienda: abre el 404 dentro de la vista previa. */
+export const PREVIEW_NOT_FOUND_PATH = '/pagina-inexistente';
+
+export interface StorePreviewNavigateMessage {
+  type: typeof STORE_PREVIEW_NAVIGATE;
+  path: string;
+}
+
+/** Solo rutas internas y cortas de la tienda: empiezan con una sola «/» y no llevan esquema ni caracteres raros. */
+const PREVIEW_PATH_PATTERN = /^\/(?!\/)[A-Za-z0-9\-_./?=&%]{0,200}$/;
+
+export const isStorePreviewNavigateMessage = (value: unknown): value is StorePreviewNavigateMessage =>
+  typeof value === 'object' &&
+  value !== null &&
+  'type' in value &&
+  value.type === STORE_PREVIEW_NAVIGATE &&
+  'path' in value &&
+  typeof value.path === 'string' &&
+  PREVIEW_PATH_PATTERN.test(value.path);
 
 export interface StorePreviewScrollbarsMessage {
   type: typeof STORE_PREVIEW_SCROLLBARS;

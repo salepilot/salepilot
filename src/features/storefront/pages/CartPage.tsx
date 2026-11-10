@@ -20,12 +20,15 @@ import { EmptyState } from '@/shared/ui/molecules/EmptyState';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { SECTION_TYPES, TemplateRenderer } from '@/shared/storefront-theme';
+import { useStorefrontRenderContext } from '../hooks/useStorefrontRenderContext';
+import { useStorePageTemplate } from '../hooks/useStorePageTemplate';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
-export const CartPage: React.FC = () => {
+const CartBody: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { goBack } = useBackNavigation();
@@ -356,6 +359,28 @@ export const CartPage: React.FC = () => {
           <Icon name="ArrowRight" size={20} />
         </Button>
       </div>
+    </div>
+  );
+};
+
+/**
+ * Con `templates.cart` el documento coloca el carrito (sección del sistema, sin secciones extra); sin plantilla
+ * o con documento inválido se pinta exactamente el carrito de siempre.
+ */
+export const CartPage: React.FC = () => {
+  const template = useStorePageTemplate('cart');
+  const renderBase = useStorefrontRenderContext();
+  const { t } = useTranslation();
+  if (!template) return <CartBody />;
+  return (
+    <div className="space-y-10">
+      <TemplateRenderer
+        document={template}
+        data={{ products: [], categories: renderBase.categories }}
+        context={{ ...renderBase.context, cartPage: { content: <CartBody /> } }}
+        primarySectionType={SECTION_TYPES.cartContents}
+        fallbackHeading={t('storefront.cart.title')}
+      />
     </div>
   );
 };
