@@ -19,21 +19,22 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
   if (message.type === 'waitlist_event' && message.waitlistEvent) return <WaitlistEventNotice message={message} />;
 
   const isCustomer = message.author === 'customer';
-  const isBot = message.author === 'bot' || message.author === 'system';
+  const isSystem = message.author === 'system';
+  const isBot = message.author === 'bot';
 
-  const authorLabel = isBot
-    ? message.author === 'system'
-      ? t('conversations.messages.system')
-      : t('conversations.messages.botName')
-    : message.author === 'agent'
-      ? t('conversations.messages.agent')
-      : t('conversations.messages.customer');
+  const authorLabel = isSystem
+    ? t('conversations.messages.system')
+    : isBot
+      ? t('conversations.messages.botName')
+      : message.author === 'agent'
+        ? t('conversations.messages.agent')
+        : t('conversations.messages.customer');
 
   return (
     <div className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
       <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
         <div className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-          {isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
+          {isSystem ? <Icon name="Info" size={12} /> : isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
           <span>{authorLabel}</span>
         </div>
 
@@ -41,9 +42,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
           className={`rounded-2xl border px-4 py-3 text-sm shadow-sm ${
             isCustomer
               ? 'rounded-tl-md border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
-              : isBot
-                ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]'
-                : 'rounded-tr-md border-transparent bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
+              : isSystem
+                ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
+                : isBot
+                  ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]'
+                  : 'rounded-tr-md border-transparent bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
           }`}
         >
           <MessageContent message={message} />

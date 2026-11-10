@@ -4,6 +4,8 @@ import { ProductImage } from '@/shared/ui/commerce/atoms';
 import { useTranslation } from '@/shared/i18n';
 import type { MessageViewModel } from '../api/mappers';
 
+const FILE_ICON = { audio: 'Mic', video: 'Video', document: 'FileText' } as const;
+
 interface MessageContentProps {
   message: MessageViewModel;
 }
@@ -41,13 +43,21 @@ export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
       );
     case 'audio':
     case 'video':
-    case 'document':
+    case 'document': {
+      const label = t(`conversations.messages.${message.type}`);
       return (
         <div className="space-y-2">
           <p className="flex items-center gap-2 font-medium">
-            <Icon name="FileText" size={16} />
-            {t(message.type === 'audio' ? 'conversations.messages.audio' : message.type === 'video' ? 'conversations.messages.video' : 'conversations.messages.document')}
+            <Icon name={FILE_ICON[message.type]} size={16} />
+            {label}
           </p>
+          {/* Los archivos del cliente llegan sin subtítulos ni transcripción: se ofrece el archivo como alternativa. */}
+          {message.mediaUrl && message.type === 'audio' && (
+            <audio controls preload="none" src={message.mediaUrl} aria-label={label} className="w-full max-w-full" />
+          )}
+          {message.mediaUrl && message.type === 'video' && (
+            <video controls preload="metadata" src={message.mediaUrl} aria-label={label} className="max-h-64 w-full max-w-full rounded-lg border border-[var(--color-border)]" />
+          )}
           {message.mediaUrl && (
             <TextLink href={message.mediaUrl} external tone="inherit" className="text-xs">
               {t('conversations.messages.openMedia')}
@@ -56,6 +66,7 @@ export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
           {caption}
         </div>
       );
+    }
     default:
       return <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>;
   }
