@@ -1,10 +1,6 @@
 import React from 'react';
-import { useInRouterContext } from 'react-router-dom';
-import { Button, Icon, Input, TextLink } from '@/shared/ui';
-import { storePath } from '@/shared/navigation';
+import { Button, ChatComposer, Icon, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-
-const PRIVACY_POLICY_KEY = 'privacy';
 
 interface AssistantComposerProps {
   input: string;
@@ -13,10 +9,12 @@ interface AssistantComposerProps {
   onHandoff: (text: string) => void;
   isStreaming: boolean;
   handoffRequested: boolean;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
+  /** `modern`: compositor en píldora con botón redondo, como las apps de mensajería. */
+  chatStyle?: 'classic' | 'modern';
 }
 
-/** Acciones de la conversación: traspaso, envío y aviso de IA/privacidad. Queda fuera del scroll. */
+/** Acciones de la conversación: traspaso y envío. Queda fuera del scroll. */
 export const AssistantComposer: React.FC<AssistantComposerProps> = ({
   input,
   onInputChange,
@@ -25,14 +23,20 @@ export const AssistantComposer: React.FC<AssistantComposerProps> = ({
   isStreaming,
   handoffRequested,
   inputRef,
+  chatStyle = 'classic',
 }) => {
   const { t } = useTranslation();
-  const inRouter = useInRouterContext();
-  const privacyHref = storePath.policy(PRIVACY_POLICY_KEY);
+  const setInputRef = React.useCallback(
+    (node: HTMLInputElement | HTMLTextAreaElement | null) => {
+      inputRef.current = node;
+    },
+    [inputRef],
+  );
+  const isModern = chatStyle === 'modern';
 
   return (
     <div className="shrink-0">
-      <div className="px-4 pt-2">
+      <div className={isModern ? 'px-3 pt-2' : 'px-4 pt-2'}>
         <Button
           variant="ghost"
           size="sm"
@@ -46,9 +50,22 @@ export const AssistantComposer: React.FC<AssistantComposerProps> = ({
         </Button>
       </div>
 
+      {isModern ? (
+        <ChatComposer
+          value={input}
+          onValueChange={onInputChange}
+          onSubmit={onSubmit}
+          sendDisabled={isStreaming}
+          label={t('storefront.assistant.inputLabel')}
+          sendLabel={t('storefront.assistant.send')}
+          placeholder={t('storefront.assistant.inputPlaceholder')}
+          inputRef={setInputRef}
+          className="px-3 pb-2 pt-2"
+        />
+      ) : (
       <form onSubmit={onSubmit} className="p-4 pt-2 border-t border-[var(--color-border)] flex gap-2 items-end">
         <Input
-          ref={inputRef}
+          ref={setInputRef}
           aria-label={t('storefront.assistant.inputLabel')}
           value={input}
           onChange={(event) => onInputChange(event.target.value)}
@@ -60,19 +77,7 @@ export const AssistantComposer: React.FC<AssistantComposerProps> = ({
           <span>{t('storefront.assistant.send')}</span>
         </Button>
       </form>
-
-      <p className="px-4 pb-3 text-[11px] leading-snug text-[var(--color-text-muted)]">
-        {t('storefront.assistant.aiDisclosure')}{' '}
-        {inRouter ? (
-          <TextLink to={privacyHref} standalone className="text-[11px]">
-            {t('storefront.assistant.privacy')}
-          </TextLink>
-        ) : (
-          <TextLink href={privacyHref} standalone className="text-[11px]">
-            {t('storefront.assistant.privacy')}
-          </TextLink>
-        )}
-      </p>
+      )}
     </div>
   );
 };

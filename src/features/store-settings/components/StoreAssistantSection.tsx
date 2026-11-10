@@ -1,7 +1,8 @@
 import React from 'react';
-import { FormField, Input, Switch, Textarea } from '@/shared/ui';
+import { ChatBubble, ChatSurface, FormField, Input, SegmentedControl, Switch, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { StoreSettingsFormState } from '../hooks/useStoreSettingsForm';
+import { AssistantAvatarField } from './AssistantAvatarField';
 
 /**
  * Activación y voz del asesor. El nombre y el saludo los escribe el negocio; si quedan vacíos,
@@ -12,6 +13,7 @@ export const StoreAssistantSection: React.FC<{ form: StoreSettingsFormState['for
   const assistantEnabled = form.watch('assistantEnabled');
   const displayName = form.watch('assistantDisplayName') ?? '';
   const welcomeMessage = form.watch('assistantWelcomeMessage') ?? '';
+  const chatStyle = form.watch('assistantChatStyle');
   const { errors } = form.formState;
 
   return (
@@ -31,6 +33,36 @@ export const StoreAssistantSection: React.FC<{ form: StoreSettingsFormState['for
       />
 
       <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-4">
+        <div className="space-y-2">
+          <SegmentedControl
+            label={t('storeSettings.form.assistantChatStyle')}
+            semantics="radio"
+            value={chatStyle}
+            onChange={(value) => form.setValue('assistantChatStyle', value, { shouldDirty: true })}
+            options={[
+              { value: 'classic', label: t('storeSettings.form.chatStyleClassic') },
+              { value: 'modern', label: t('storeSettings.form.chatStyleModern') },
+            ]}
+          />
+          <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.assistantChatStyleHint')}</p>
+          {chatStyle === 'modern' && (
+            <ChatSurface
+              role="group"
+              aria-label={t('storeSettings.form.chatStylePreviewLabel')}
+              className="rounded-xl border border-[var(--color-border)] p-3"
+            >
+              <ChatBubble side="incoming" size="compact" label={displayName || t('storefront.assistant.title')}>
+                {t('storeSettings.form.chatStylePreviewAssistant')}
+              </ChatBubble>
+              <ChatBubble side="outgoing" tone="brand" size="compact" label={t('conversations.messages.customer')}>
+                {t('storeSettings.form.chatStylePreviewCustomer')}
+              </ChatBubble>
+            </ChatSurface>
+          )}
+        </div>
+
+        <AssistantAvatarField form={form} disabled={!assistantEnabled} />
+
         <FormField
           label={
             <span className="flex w-full items-center justify-between gap-2">

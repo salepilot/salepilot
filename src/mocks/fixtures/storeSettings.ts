@@ -89,6 +89,8 @@ export const createStoreSettingsFixture = ({ published = true }: StoreSettingsFi
   assistantEnabled: true,
   assistantDisplayName: 'Sofía',
   assistantWelcomeMessage: 'Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.',
+  assistantChatStyle: 'modern',
+  assistantAvatarUrl: null,
   legalReviewedDate: published ? INITIAL_REVIEW_DATE : null,
   appearance: createStoreAppearanceFixture(),
   publishedAppearance: createStoreAppearanceFixture(),

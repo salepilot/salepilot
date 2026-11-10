@@ -8,6 +8,7 @@ import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { StoreUnavailableState } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
 import { StoreLogo } from '@/shared/ui/commerce/atoms';
 import { SearchBox } from '@/shared/ui/commerce/molecules/SearchBox';
+import { AssistantAvatar } from '@/shared/ui/commerce/molecules/AssistantAvatar';
 import { CookieBanner } from '@/shared/ui/organisms/CookieBanner';
 import { CookiePreferencesDialog } from '@/shared/ui/organisms/CookiePreferencesDialog';
 import { NO_CONSENT } from '@/shared/consent';
@@ -141,6 +142,12 @@ export const StoreShellGroup: React.FC = () => {
         description={t('designSystem.storeSamples.assistantDescription')}
         layers={[DS_LAYERS.organism]}
       >
+        <DsSample title={t('designSystem.storeSamples.assistantAvatarTitle')} description={t('designSystem.storeSamples.assistantAvatarDescription')}>
+          <div className="flex flex-wrap items-center gap-4">
+            <AssistantAvatar />
+            <AssistantAvatar size="sm" presence={false} />
+          </div>
+        </DsSample>
         <AssistantLauncher isOpen={assistantOpen} onClick={() => setAssistantOpen((open) => !open)} />
         <AssistantPanel
           isOpen={assistantOpen}

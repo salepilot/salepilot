@@ -40,6 +40,8 @@ export const createStoreSettingsSchema = (t: Translate) => {
     assistantEnabled: z.boolean(),
     assistantDisplayName: z.string().trim().max(40, t('storeSettings.form.errAssistantName')),
     assistantWelcomeMessage: z.string().trim().max(160, t('storeSettings.form.errAssistantWelcome')),
+    assistantChatStyle: z.enum(['classic', 'modern']),
+    assistantAvatarUrl: z.string(),
     appearance: createAppearanceFormSchema(t),
     legalReviewedDate: z
       .string()
@@ -64,6 +66,8 @@ export const FIELD_TAB: Record<string, StoreTab> = {
   assistantEnabled: STORE_TABS.purchase,
   assistantDisplayName: STORE_TABS.purchase,
   assistantWelcomeMessage: STORE_TABS.purchase,
+  assistantChatStyle: STORE_TABS.purchase,
+  assistantAvatarUrl: STORE_TABS.purchase,
   appearance: STORE_TABS.appearance,
   pqrChannelUrl: STORE_TABS.policies,
   termsUrl: STORE_TABS.policies,
@@ -90,6 +94,8 @@ export const toFormValues = (settings: StoreSettings): StoreSettingsFormValues =
   assistantEnabled: settings.assistantEnabled,
   assistantDisplayName: settings.assistantDisplayName ?? '',
   assistantWelcomeMessage: settings.assistantWelcomeMessage ?? '',
+  assistantChatStyle: settings.assistantChatStyle ?? 'classic',
+  assistantAvatarUrl: settings.assistantAvatarUrl ?? '',
   appearance: settings.appearance,
   legalReviewedDate: settings.legalReviewedDate ?? '',
 });
@@ -124,6 +130,8 @@ export const toUpdate = (values: StoreSettingsFormValues, version: number): Stor
     assistantEnabled: values.assistantEnabled,
     assistantDisplayName: values.assistantDisplayName.trim() ? values.assistantDisplayName.trim() : null,
     assistantWelcomeMessage: values.assistantWelcomeMessage.trim() ? values.assistantWelcomeMessage.trim() : null,
+    assistantChatStyle: values.assistantChatStyle,
+    assistantAvatarUrl: values.assistantAvatarUrl.trim() ? values.assistantAvatarUrl.trim() : null,
     appearance: values.appearance,
     legalReviewedDate: values.legalReviewedDate === '' ? null : values.legalReviewedDate,
   };

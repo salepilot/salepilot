@@ -21,7 +21,7 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
           onRetry?.();
         }}
         aria-label={t('conversations.messages.retryAria')}
-        className="inline-flex items-center gap-1 min-h-6 text-[var(--color-danger-text)] underline"
+        className="inline-flex items-center gap-1 min-h-6 text-inherit underline"
       >
         <Icon name="CircleAlert" size={12} />
         <span className="text-[11px] font-bold">{t('conversations.messages.failed')}. {t('conversations.messages.retry')}</span>
@@ -37,7 +37,7 @@ export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry 
 
   return (
     <span className="inline-flex items-center">
-      <Icon name={status === 'sent' ? 'Check' : 'CheckCheck'} size={12} className={status === 'read' ? 'text-[var(--color-info)]' : ''} />
+      <Icon name={status === 'sent' ? 'Check' : 'CheckCheck'} size={12} className={status === 'read' ? 'stroke-[3]' : ''} />
       <span className="sr-only">{label}</span>
     </span>
   );

@@ -40,6 +40,7 @@ export const AssistantChatView: React.FC<AssistantChatViewProps> = ({ chat, prof
         isStreaming={chat.isStreaming}
         handoffRequested={chat.handoffRequested}
         inputRef={chat.inputRef}
+        chatStyle={profile.chatStyle}
       />
     </div>
   );

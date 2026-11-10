@@ -10,6 +10,10 @@ export interface ImageEdit {
   flipX: boolean;
   brightness: number;
   contrast: number;
+  /** Quitar fondo liso: 0 = apagado. */
+  bgTolerance: number;
+  /** Color del fondo (0xRRGGBB) que se quita; `null` hasta que se elige o se toma de las esquinas. */
+  bgColor: number | null;
 }
 
 export interface Size {
@@ -25,6 +29,8 @@ export const INITIAL_IMAGE_EDIT: ImageEdit = {
   flipX: false,
   brightness: IMAGE_EDIT_LIMITS.toneDefault,
   contrast: IMAGE_EDIT_LIMITS.toneDefault,
+  bgTolerance: 0,
+  bgColor: null,
 };
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));

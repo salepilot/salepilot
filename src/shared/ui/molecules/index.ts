@@ -21,3 +21,8 @@ export * from './ViewModeToggle';
 export * from './DetailHeader';
 export * from './ListToolbar';
 export * from './PageHeader';
+export * from './ChatBubble';
+export * from './ChatDaySeparator';
+export * from './ChatTypingIndicator';
+export * from './ChatSurface';
+export * from './ChatComposer';

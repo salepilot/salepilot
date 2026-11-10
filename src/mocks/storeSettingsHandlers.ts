@@ -445,6 +445,7 @@ export const storeSettingsHandlers = [
     if (body.legalReviewedDate !== null && !ISO_DATE.test(body.legalReviewedDate)) invalid.push('legalReviewedDate');
     if (body.assistantDisplayName && body.assistantDisplayName.length > 40) invalid.push('assistantDisplayName');
     if (body.assistantWelcomeMessage && body.assistantWelcomeMessage.length > 160) invalid.push('assistantWelcomeMessage');
+    if (body.assistantChatStyle !== undefined && body.assistantChatStyle !== 'classic' && body.assistantChatStyle !== 'modern') invalid.push('assistantChatStyle');
     if (Object.values(body.policies).some((text) => text.length > 8000)) invalid.push('policies');
     const policiesChanged =
       Object.keys(body.policies).length !== Object.keys(db.storeSettings.policies).length ||
@@ -475,6 +476,8 @@ export const storeSettingsHandlers = [
       assistantEnabled: body.assistantEnabled,
       assistantDisplayName: body.assistantDisplayName ?? null,
       assistantWelcomeMessage: body.assistantWelcomeMessage ?? null,
+      assistantChatStyle: body.assistantChatStyle ?? 'classic',
+      assistantAvatarUrl: body.assistantAvatarUrl ?? null,
       legalReviewedDate: body.legalReviewedDate,
       version: db.storeSettings.version + 1,
     };

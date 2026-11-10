@@ -18,12 +18,11 @@ import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 interface StorefrontRootProps {
   children?: React.ReactNode;
   /** Entrada del asistente en la cabecera: la aporta la capa de aplicación. */
-  assistantHeaderSlot?: React.ReactNode;
   /** Panel del asistente: la aporta la capa de aplicación. */
   assistantSlot?: React.ReactNode;
 }
 
-export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantHeaderSlot, assistantSlot }) => {
+export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
   const { t } = useTranslation();
   const { data: config, error: configError } = useStoreConfig();
   const { data: categories = [] } = useCategories();
@@ -77,7 +76,6 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
             {...(config?.policies?.shipping ? { shippingNotice: firstParagraph(config.policies.shipping) } : {})}
             shippingPolicyHref={policyPath('shipping')}
             shippingRegionLabel={t('storefront.header.shippingRegion')}
-            {...(assistantHeaderSlot ? { assistantSlot: assistantHeaderSlot } : {})}
             onHome={() => navigate(storePath.home())}
             onOpenSearch={() => navigate(storePath.search())}
             onSearch={(q) => navigate(storePath.search(q))}

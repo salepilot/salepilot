@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Badge, Button, Chip, Icon, IconButton } from '@/shared/ui';
+import { Badge, Button, ChatSurface, Chip, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useDragScroll } from '@/shared/hooks';
 import type { BotConfigFormValues } from '../model/validation';
@@ -115,12 +115,12 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
         <span className={variant === 'screen' ? 'hidden sm:inline' : ''}>{t('botForm.simulator.notice')}</span>
       </p>
 
-      <div
+      <ChatSurface
         ref={logRef}
         role="log"
         aria-live="polite"
         aria-label={t('botForm.simulator.logLabel')}
-        className="scroll-thin flex flex-1 flex-col overflow-y-auto bg-[var(--color-surface-subtle)] p-4"
+        className="scroll-thin flex flex-1 flex-col overflow-y-auto p-4"
       >
         <div className="mt-auto flex flex-col">
           {variant === 'screen' && (
@@ -150,7 +150,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
             </p>
           )}
         </div>
-      </div>
+      </ChatSurface>
 
       {chat.error && (
         <div className="flex shrink-0 items-start gap-2 bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)]">

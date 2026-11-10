@@ -9,6 +9,7 @@ import { IconButton } from '../../molecules/IconButton';
 import { SegmentedControl } from '../../molecules/SegmentedControl';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
 import { Dialog } from '../Dialog';
+import { colorToCss, sampleCanvasColor, sampleCornerColor } from './imageEditor.background';
 import { drawEdit, renderEditedFile } from './imageEditor.canvas';
 import {
   IMAGE_EDIT_LIMITS,
@@ -34,6 +35,10 @@ const FALLBACK_NAME = 'imagen';
 const PERCENT = 100;
 const CORS_MODE = 'anonymous';
 const MAX_PREVIEW_HEIGHT_CLASS = 'max-h-[45dvh]';
+/** Si no se pudo leer el fondo de la foto, se parte del blanco, que es el fondo más común de un logo. */
+const DEFAULT_BACKGROUND_COLOR = 0xffffff;
+/** Cuadrícula que deja ver la transparencia. */
+const CHECKERBOARD_CLASS = 'bg-[repeating-conic-gradient(var(--color-border)_0%_25%,var(--color-surface)_0%_50%)] bg-[length:16px_16px]';
 
 export interface ImageEditorDialogProps {
   isOpen: boolean;
@@ -70,7 +75,7 @@ interface ImageEditorBodyProps extends Omit<ImageEditorDialogProps, 'isOpen' | '
 const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name, maxBytes, onCancel, onApply }) => {
   const { t } = useTranslation();
   const hintId = useId();
-  const { ratios, maxWidth } = IMAGE_EDIT_PRESETS[preset];
+  const { ratios, maxWidth, transparentBackground } = IMAGE_EDIT_PRESETS[preset];
   const [ratioId, setRatioId] = useState(ratios[0]?.id ?? '');
   const [edit, setEdit] = useState<ImageEdit>(INITIAL_IMAGE_EDIT);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -78,6 +83,9 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
   const [attempt, setAttempt] = useState(0);
   const [isApplying, setIsApplying] = useState(false);
   const [applyFailed, setApplyFailed] = useState(false);
+  /** Color del fondo según las esquinas de la foto; `null` si ya es transparente o no se puede leer. */
+  const [cornerColor, setCornerColor] = useState<number | null>(null);
+  const [isPicking, setIsPicking] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const isLogo = preset === 'logo';
@@ -105,6 +113,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     if (typeof source === 'string') element.crossOrigin = CORS_MODE;
     element.onload = () => {
       setImage(element);
+      setCornerColor(sampleCornerColor(element));
       setLoadState('ready');
       // Un logo no es una foto: se abre con la proporción más cercana y con la imagen completa, sin recortarla.
       if (isLogo) {
@@ -172,7 +181,28 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     }
   };
 
+  /** Toma el color del punto tocado, tal como está en la foto (sin brillo, contraste ni fondo quitado). */
+  const pickBackgroundColor = (event: React.PointerEvent<HTMLDivElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !image) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return;
+    const probe = document.createElement('canvas');
+    const neutral = { ...edit, bgTolerance: 0, brightness: IMAGE_EDIT_LIMITS.toneDefault, contrast: IMAGE_EDIT_LIMITS.toneDefault };
+    drawEdit(probe, image, neutral, previewFrame);
+    const color = sampleCanvasColor(probe, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
+    setIsPicking(false);
+    if (color !== null) change({ bgColor: color, bgTolerance: edit.bgTolerance || IMAGE_EDIT_LIMITS.bgToleranceDefault });
+  };
+
+  const setTolerance = (value: number) =>
+    change({ bgTolerance: value, bgColor: edit.bgColor ?? cornerColor ?? DEFAULT_BACKGROUND_COLOR });
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (isPicking) {
+      pickBackgroundColor(event);
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY };
   };
@@ -205,6 +235,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
     else setApplyFailed(true);
   };
 
+  const isKeyed = edit.bgTolerance > 0 && edit.bgColor !== null;
   const dirty = isEditDirty(edit, baseline);
   const ready = loadState === 'ready' && sourceSize !== null;
 
@@ -253,7 +284,7 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
                 onPointerCancel={() => {
                   drag.current = null;
                 }}
-                className="touch-none cursor-grab overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] active:cursor-grabbing"
+                className={`touch-none overflow-hidden rounded-xl border border-[var(--color-border-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${isPicking ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'} ${isKeyed ? CHECKERBOARD_CLASS : 'bg-[var(--color-surface-subtle)]'}`}
               >
                 <canvas ref={canvasRef} aria-hidden="true" className={`mx-auto block h-auto w-auto max-w-full ${MAX_PREVIEW_HEIGHT_CLASS}`} />
               </div>
@@ -332,6 +363,53 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
                   onChange={(event) => change({ contrast: Number(event.target.value) })}
                 />
               </FormField>
+
+              {transparentBackground && (
+                <div className="space-y-2" role="group" aria-label={t('ui.imageEditor.backgroundGroup')}>
+                  <FormField label={t('ui.imageEditor.removeBackground')} hint={t('ui.imageEditor.removeBackgroundHint')}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={IMAGE_EDIT_LIMITS.bgToleranceMax}
+                      step={IMAGE_EDIT_LIMITS.bgToleranceStep}
+                      value={edit.bgTolerance}
+                      aria-valuetext={edit.bgTolerance === 0 ? t('ui.imageEditor.backgroundOff') : `${edit.bgTolerance} %`}
+                      className="min-h-11 w-full accent-[var(--color-primary)]"
+                      onChange={(event) => setTolerance(Number(event.target.value))}
+                    />
+                  </FormField>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <IconButton
+                      aria-label={t('ui.imageEditor.pickColor')}
+                      aria-pressed={isPicking}
+                      variant={isPicking ? 'secondary' : 'outline'}
+                      icon={<Icon name="Pipette" size={16} />}
+                      onClick={() => setIsPicking((current) => !current)}
+                    />
+                    {cornerColor !== null && (
+                      <IconButton
+                        aria-label={t('ui.imageEditor.useCornerColor')}
+                        variant="outline"
+                        icon={<Icon name="SquareDashed" size={16} />}
+                        onClick={() => change({ bgColor: cornerColor, bgTolerance: edit.bgTolerance || IMAGE_EDIT_LIMITS.bgToleranceDefault })}
+                      />
+                    )}
+                    {edit.bgColor !== null && (
+                      <span
+                        role="img"
+                        aria-label={t('ui.imageEditor.backgroundColor')}
+                        className="size-8 shrink-0 rounded-full border border-[var(--color-border)]"
+                        ref={(node) => node?.style.setProperty('background-color', colorToCss(edit.bgColor ?? DEFAULT_BACKGROUND_COLOR))}
+                      />
+                    )}
+                  </div>
+                  {isPicking && (
+                    <p role="status" className="text-xs text-[var(--color-text-muted)]">
+                      {t('ui.imageEditor.pickColorHint')}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

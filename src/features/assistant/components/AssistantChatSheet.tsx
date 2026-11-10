@@ -1,5 +1,6 @@
 import React from 'react';
-import { Avatar, Icon } from '@/shared/ui';
+import { ChatSurface } from '@/shared/ui';
+import { AssistantAvatar } from '@/shared/ui/commerce/molecules/AssistantAvatar';
 import { Sheet } from '@/shared/ui/organisms/Sheet';
 import { useTranslation } from '@/shared/i18n';
 import type { AssistantChatController } from '../hooks/useAssistantChatController';
@@ -30,16 +31,7 @@ export const AssistantChatSheet: React.FC<AssistantChatSheetProps> = ({
 
   const title = (
     <div className="flex items-center gap-3">
-      {profile.avatarUrl ? (
-        <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="sm" imageFit="contain" />
-      ) : (
-        <div
-          className="w-8 h-8 shrink-0 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center"
-          aria-hidden="true"
-        >
-          <Icon name="Bot" size={18} />
-        </div>
-      )}
+      <AssistantAvatar src={profile.avatarUrl} alt={profile.avatarAlt} size="sm" />
       <div className="min-w-0">
         <p className="text-sm font-semibold text-[var(--color-text)] truncate">
           {profile.name ?? t('storefront.assistant.title')}
@@ -64,10 +56,11 @@ export const AssistantChatSheet: React.FC<AssistantChatSheetProps> = ({
           isStreaming={chat.isStreaming}
           handoffRequested={chat.handoffRequested}
           inputRef={chat.inputRef}
+          chatStyle={profile.chatStyle}
         />
       }
     >
-      <div className="-m-5 min-h-full bg-[var(--color-surface-subtle)] p-5">
+      <ChatSurface pattern={profile.chatStyle === 'modern'} className="-m-5 min-h-full p-5">
         <AssistantLog
           messages={chat.messages}
           isStreaming={chat.isStreaming}
@@ -81,7 +74,7 @@ export const AssistantChatSheet: React.FC<AssistantChatSheetProps> = ({
           onStarter={chat.sendStarter}
           scrollable={false}
         />
-      </div>
+      </ChatSurface>
     </Sheet>
   );
 };

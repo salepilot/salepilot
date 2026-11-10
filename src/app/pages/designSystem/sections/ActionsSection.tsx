@@ -32,6 +32,7 @@ export const ActionsSection: React.FC = () => {
   const [color, setColor] = useState(DS_SAMPLE_COLOR);
   const [chipPressed, setChipPressed] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [logoEditorOpen, setLogoEditorOpen] = useState(false);
   const [editedUrl, setEditedUrl] = useState<string | null>(null);
   const [segment, setSegment] = useState<string>(DS_SEGMENT.month);
 
@@ -85,8 +86,27 @@ export const ActionsSection: React.FC = () => {
               <Icon name="Crop" size={16} />
               <span>{t('designSystem.imageEditor.open')}</span>
             </Button>
+            <Button type="button" variant="outline" onClick={() => setLogoEditorOpen(true)}>
+              <Icon name="Pipette" size={16} />
+              <span>{t('designSystem.imageEditor.openLogo')}</span>
+            </Button>
             {editedUrl && <img src={editedUrl} alt={t('designSystem.imageEditor.resultAlt')} className="h-20 w-32 rounded-lg border border-[var(--color-border-subtle)] object-cover" />}
           </div>
+          <ImageEditorDialog
+            isOpen={logoEditorOpen}
+            preset="logo"
+            source={DS_IMAGE_SAMPLE_URL}
+            name={t('designSystem.imageEditor.logoName')}
+            maxBytes={DS_IMAGE_SAMPLE_MAX_BYTES}
+            onCancel={() => setLogoEditorOpen(false)}
+            onApply={(file) => {
+              setEditedUrl((previous) => {
+                if (previous) URL.revokeObjectURL(previous);
+                return URL.createObjectURL(file);
+              });
+              setLogoEditorOpen(false);
+            }}
+          />
           <ImageEditorDialog
             isOpen={editorOpen}
             preset="hero"

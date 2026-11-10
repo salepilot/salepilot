@@ -23,7 +23,7 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
         switch (block.type) {
           case 'AssistantTextBlock':
             return (
-              <p key={index} className="text-sm text-[var(--color-text)] whitespace-pre-line">
+              <p key={index} className="text-sm whitespace-pre-line">
                 {block.text}
               </p>
             );

@@ -3160,6 +3160,17 @@ export interface components {
              */
             assistantWelcomeMessage?: string | null;
             /**
+             * @description Estilo visual del chat del asesor en la tienda. `modern` usa el patrón de burbujas con cola de las apps de mensajería; `classic` es el estilo actual y el valor por defecto.
+             * @example modern
+             * @enum {string}
+             */
+            assistantChatStyle?: "classic" | "modern";
+            /**
+             * @description Imagen del asesor que eligió el negocio. Si falta, el front usa el logo cuadrado publicado o un icono de mensaje.
+             * @example https://cdn.ejemplo.co/tienda/asesor.webp
+             */
+            assistantAvatarUrl?: string | null;
+            /**
              * Format: date
              * @description Fecha en que un asesor legal validó los textos (YYYY-MM-DD). Sin fecha no se puede publicar.
              * @example 2026-10-20
@@ -3513,6 +3524,17 @@ export interface components {
             assistantEnabled: boolean;
             assistantDisplayName?: string | null;
             assistantWelcomeMessage?: string | null;
+            /**
+             * @description Estilo visual del chat del asesor en la tienda. `modern` usa el patrón de burbujas con cola de las apps de mensajería; `classic` es el estilo actual y el valor por defecto.
+             * @example modern
+             * @enum {string}
+             */
+            assistantChatStyle?: "classic" | "modern";
+            /**
+             * @description Imagen del asesor que eligió el negocio. Si falta, el front usa el logo cuadrado publicado o un icono de mensaje.
+             * @example https://cdn.ejemplo.co/tienda/asesor.webp
+             */
+            assistantAvatarUrl?: string | null;
             /** Format: date */
             legalReviewedDate: string | null;
         };
@@ -5904,6 +5926,12 @@ export interface components {
                  * @example https://cdn.ejemplo.co/tienda/logo.webp
                  */
                 avatarUrl?: string | null;
+                /**
+                 * @description Estilo visual del chat del asesor. Si falta, el front usa `classic`.
+                 * @example modern
+                 * @enum {string}
+                 */
+                chatStyle?: "classic" | "modern";
             };
         };
         StoreCategory: {

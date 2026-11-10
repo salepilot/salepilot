@@ -1,7 +1,10 @@
-import { IMAGE_EDIT_OUTPUT } from './imageEditor.constants';
+import { removeBackground } from './imageEditor.background';
+import { IMAGE_EDIT_LIMITS, IMAGE_EDIT_OUTPUT } from './imageEditor.constants';
 import { coverScale, toneFilter, type ImageEdit, type Size } from './imageEditor.model';
 
 const HALF = 2;
+/** Valor de `context.filter` que no aplica ningún filtro. */
+const NO_FILTER = 'none';
 const DEGREES_TO_RADIANS = Math.PI / 180;
 
 /** Dibuja la foto editada en un lienzo del tamaño del marco; lo usan la vista previa y el archivo final. */
@@ -13,13 +16,38 @@ export const drawEdit = (canvas: HTMLCanvasElement, image: HTMLImageElement, edi
   context.clearRect(0, 0, frame.width, frame.height);
   const source: Size = { width: image.naturalWidth, height: image.naturalHeight };
   const scale = coverScale(source, edit.rotation, frame) * edit.zoom;
+  const keyed = edit.bgTolerance > 0 && edit.bgColor !== null;
   context.save();
-  context.filter = toneFilter(edit);
+  // Con fondo transparente el tono se aplica después: el color del fondo se compara tal como está en la foto.
+  context.filter = keyed ? NO_FILTER : toneFilter(edit);
   context.translate(frame.width / HALF + edit.panX * frame.width, frame.height / HALF + edit.panY * frame.height);
   context.rotate(edit.rotation * DEGREES_TO_RADIANS);
   context.scale(edit.flipX ? -scale : scale, scale);
   context.drawImage(image, -source.width / HALF, -source.height / HALF);
   context.restore();
+  if (keyed && edit.bgColor !== null) applyTransparentBackground(canvas, context, edit);
+};
+
+/** Quita el fondo liso y, si hace falta, aplica brillo y contraste sobre el resultado. Un lienzo ilegible se deja como está. */
+const applyTransparentBackground = (canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, edit: ImageEdit): void => {
+  if (edit.bgColor === null) return;
+  try {
+    const data = context.getImageData(0, 0, canvas.width, canvas.height);
+    removeBackground(data, edit.bgColor, edit.bgTolerance);
+    context.putImageData(data, 0, 0);
+    const isNeutralTone = edit.brightness === IMAGE_EDIT_LIMITS.toneDefault && edit.contrast === IMAGE_EDIT_LIMITS.toneDefault;
+    if (isNeutralTone) return;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d')?.drawImage(canvas, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.filter = toneFilter(edit);
+    context.drawImage(copy, 0, 0);
+    context.filter = NO_FILTER;
+  } catch {
+    // Lienzo contaminado por una foto de otro origen: se muestra sin quitar el fondo.
+  }
 };
 
 /**

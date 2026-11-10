@@ -130,8 +130,9 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
       enabled: settings.assistantEnabled,
       displayName: settings.assistantDisplayName ?? null,
       welcomeMessage: settings.assistantWelcomeMessage ?? null,
-      // Sin avatar propio: el front usa el logo publicado si es cuadrado.
-      avatarUrl: null,
+      chatStyle: settings.assistantChatStyle ?? 'classic',
+      // Sin imagen propia: el front usa el logo publicado si es cuadrado.
+      avatarUrl: settings.assistantAvatarUrl ?? null,
     },
     // La tienda pública usa solo la apariencia publicada, nunca el borrador.
     appearance: settings.publishedAppearance,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/shared/ui';
+import { ChatBubble, Icon } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import { MessageContent } from './MessageContent';
@@ -33,33 +33,31 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
         ? t('conversations.messages.agent')
         : t('conversations.messages.customer');
 
-  return (
-    <article aria-labelledby={authorId} className={`mb-4 flex w-full ${isCustomer ? 'justify-start' : 'justify-end'}`}>
-      <div className={`flex flex-col max-w-[85%] lg:max-w-[70%] ${isCustomer ? 'items-start' : 'items-end'}`}>
-        <div id={authorId} className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-          {isSystem ? <Icon name="Info" size={12} /> : isBot ? <Icon name="Bot" size={12} /> : <Icon name="User" size={12} />}
-          <span>{authorLabel}</span>
-        </div>
-
-        <div
-          className={`rounded-2xl border px-4 py-3 text-sm shadow-sm ${
-            isCustomer
-              ? 'rounded-tl-md border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
-              : isSystem
-                ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
-                : isBot
-                  ? 'rounded-tr-md border-[var(--color-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]'
-                  : 'rounded-tr-md border-transparent bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
-          }`}
-        >
+  // Aviso de sistema: píldora centrada, distinta de la burbuja del bot (patrón de WhatsApp).
+  if (isSystem) {
+    return (
+      <article aria-labelledby={authorId} className="mb-3 flex w-full justify-center">
+        <div className="flex max-w-[90%] flex-col items-center gap-1 rounded-lg bg-[var(--color-surface)] px-3 py-1.5 text-center text-xs text-[var(--color-text-muted)] shadow-sm">
+          <span id={authorId} className="flex items-center gap-1 font-semibold">
+            <Icon name="Info" size={12} />
+            {authorLabel}
+          </span>
           <MessageContent message={message} />
-
-          <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-1.5 text-xs">
-            <span>{formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
-            {!isCustomer && <DeliveryStatus status={message.status} onRetry={onRetry} />}
-          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    );
+  }
+
+  return (
+    <ChatBubble
+      side={isCustomer ? 'incoming' : 'outgoing'}
+      tone={isCustomer ? 'surface' : isBot ? 'info' : 'brand'}
+      author={authorLabel}
+      authorIcon={<Icon name={isBot ? 'Bot' : 'User'} size={12} />}
+      time={formatDateTime(message.createdAt, { dateStyle: undefined, timeStyle: 'short' })}
+      status={!isCustomer ? <DeliveryStatus status={message.status} onRetry={onRetry} /> : null}
+    >
+      <MessageContent message={message} />
+    </ChatBubble>
   );
 });

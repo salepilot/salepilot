@@ -1,4 +1,7 @@
 import React from 'react';
+import { analytics } from '@/shared/analytics';
+import { ASSISTANT_ANALYTICS_SOURCE, STORE_EVENTS } from '@/shared/analytics/events.constants';
+import { AssistantLauncher as LauncherUI } from '@/shared/ui/commerce/organisms/AssistantLauncher';
 import { useAssistantContext } from '../model/AssistantContext';
 import { AssistantPanel as PanelUI } from '@/shared/ui/commerce/organisms/AssistantPanel';
 import { useStoreConfig } from '@/shared/commerce';
@@ -11,10 +14,10 @@ import { AssistantChatSheet } from './AssistantChatSheet';
 
 const DESKTOP_PANEL_QUERY = '(min-width: 768px)';
 
-/** Panel del asesor sin lanzador flotante: la entrada vive en la cabecera. */
+/** Botón flotante y panel del asesor (hoja en móvil, panel en escritorio). La cabecera es un acceso secundario. */
 export const AssistantPanelConnector: React.FC = () => {
   const { t } = useTranslation();
-  const { isOpen, close } = useAssistantContext();
+  const { isOpen, close, toggle } = useAssistantContext();
   const { data: config } = useStoreConfig();
   const isDesktop = useMediaQuery(DESKTOP_PANEL_QUERY);
   const chat = useAssistantChatController();
@@ -36,30 +39,40 @@ export const AssistantPanelConnector: React.FC = () => {
     welcomeMessage: config.assistant.welcomeMessage?.trim() || null,
     avatarUrl: config.assistant.avatarUrl?.trim() || (logoFitsAvatar && logo ? logo.url : null),
     avatarAlt: displayName ?? (logoFitsAvatar && logo ? logo.alt : null) ?? config.businessName,
+    chatStyle: config.assistant.chatStyle ?? 'classic',
   };
+
+  const handleToggle = () => {
+    if (!isOpen)
+      analytics.track(STORE_EVENTS.assistantOpen, {
+        source: ASSISTANT_ANALYTICS_SOURCE.launcher,
+      });
+    toggle();
+  };
+  const launcher = <LauncherUI isOpen={isOpen} onClick={handleToggle} avatarUrl={profile.avatarUrl} />;
 
   if (!isDesktop) {
     return (
-      <AssistantChatSheet
-        subtitle={subtitle}
-        profile={profile}
-        chat={chat}
-        isOpen={isOpen}
-        onClose={close}
-      />
+      <>
+        {launcher}
+        <AssistantChatSheet subtitle={subtitle} profile={profile} chat={chat} isOpen={isOpen} onClose={close} />
+      </>
     );
   }
 
   return (
-    <PanelUI
-      isOpen={isOpen}
-      onClose={close}
-      title={profile.name ?? undefined}
-      subtitle={subtitle}
-      avatarUrl={profile.avatarUrl}
-      avatarAlt={profile.avatarAlt}
-    >
-      <AssistantChatView chat={chat} profile={profile} />
-    </PanelUI>
+    <>
+      {launcher}
+      <PanelUI
+        isOpen={isOpen}
+        onClose={close}
+        title={profile.name ?? undefined}
+        subtitle={subtitle}
+        avatarUrl={profile.avatarUrl}
+        avatarAlt={profile.avatarAlt}
+      >
+        <AssistantChatView chat={chat} profile={profile} />
+      </PanelUI>
+    </>
   );
 };

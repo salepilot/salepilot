@@ -18,6 +18,7 @@ export const STORE_EVENTS = {
 /** Origen de la apertura del asesor; identificador de analítica, no texto visible. */
 export const ASSISTANT_ANALYTICS_SOURCE = {
   header: 'header',
+  launcher: 'launcher',
   product: 'product',
   assistant: 'assistant',
 } as const;

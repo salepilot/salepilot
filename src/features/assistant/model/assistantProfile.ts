@@ -4,6 +4,8 @@ export interface AssistantProfile {
   welcomeMessage: string | null;
   avatarUrl: string | null;
   avatarAlt: string;
+  /** Estilo visual del chat que eligió el negocio; `classic` si no eligió. */
+  chatStyle: 'classic' | 'modern';
 }
 
 export const EMPTY_ASSISTANT_PROFILE: AssistantProfile = {
@@ -11,4 +13,5 @@ export const EMPTY_ASSISTANT_PROFILE: AssistantProfile = {
   welcomeMessage: null,
   avatarUrl: null,
   avatarAlt: '',
+  chatStyle: 'classic',
 };

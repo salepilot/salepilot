@@ -1,5 +1,5 @@
 /** Usos de una foto en la tienda; cada uno fija las proporciones permitidas y el tamaño de salida. */
-export const IMAGE_EDIT_PRESET_KEYS = ['logo', 'hero', 'story', 'partner', 'banner'] as const;
+export const IMAGE_EDIT_PRESET_KEYS = ['logo', 'hero', 'story', 'partner', 'banner', 'avatar'] as const;
 export type ImageEditPresetKey = (typeof IMAGE_EDIT_PRESET_KEYS)[number];
 
 export interface ImageEditRatio {
@@ -14,15 +14,18 @@ export interface ImageEditPreset {
   ratios: readonly ImageEditRatio[];
   /** Ancho máximo del archivo resultante en píxeles (nunca se amplía más que la foto original). */
   maxWidth: number;
+  /** Ofrece «Quitar fondo liso»: tiene sentido en logos y marcas, no en portadas ni fotos de historia. */
+  transparentBackground: boolean;
 }
 
 /** PROPUESTA (ajustable): proporciones y tamaños de salida por uso. Cambiarlos no toca la lógica. */
 export const IMAGE_EDIT_PRESETS: Readonly<Record<ImageEditPresetKey, ImageEditPreset>> = {
-  logo: { ratios: [{ id: 'square', width: 1, height: 1 }, { id: 'wide', width: 3, height: 1 }], maxWidth: 512 },
-  hero: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1920 },
-  story: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 1200 },
-  banner: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1600 },
-  partner: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 400 },
+  logo: { ratios: [{ id: 'square', width: 1, height: 1 }, { id: 'wide', width: 3, height: 1 }], maxWidth: 512, transparentBackground: true },
+  hero: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1920, transparentBackground: false },
+  story: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 1200, transparentBackground: false },
+  banner: { ratios: [{ id: 'landscape', width: 16, height: 9 }, { id: 'panorama', width: 21, height: 9 }], maxWidth: 1600, transparentBackground: false },
+  partner: { ratios: [{ id: 'standard', width: 4, height: 3 }, { id: 'square', width: 1, height: 1 }], maxWidth: 400, transparentBackground: true },
+  avatar: { ratios: [{ id: 'square', width: 1, height: 1 }], maxWidth: 512, transparentBackground: true },
 };
 
 /** Valores de los controles. */
@@ -36,6 +39,14 @@ export const IMAGE_EDIT_LIMITS = {
   toneMax: 150,
   toneStep: 1,
   toneDefault: 100,
+  /** Quitar fondo liso: 0 lo apaga; 100 admite colores bastante distintos del fondo. */
+  bgToleranceMax: 100,
+  bgToleranceStep: 1,
+  bgToleranceDefault: 30,
+  /** Distancia de color (0–441) que equivale a la tolerancia máxima. PROPUESTA (ajustable). */
+  bgMaxDistance: 120,
+  /** Ancho del contorno suave, como fracción de la distancia admitida. */
+  bgFeather: 0.5,
   /** Desplazamiento con teclado, como fracción del marco. */
   panKeyStep: 0.02,
   /** Zoom con teclado (+ y −). */

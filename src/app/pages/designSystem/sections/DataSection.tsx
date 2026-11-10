@@ -4,6 +4,11 @@ import {
   Badge,
   Card,
   CardButton,
+  ChatBubble,
+  ChatComposer,
+  ChatDaySeparator,
+  ChatSurface,
+  ChatTypingIndicator,
   Icon,
   IconTile,
   ListRowButton,
@@ -32,6 +37,7 @@ export const DataSection: React.FC = () => {
   const { t } = useTranslation();
   const [cardPressed, setCardPressed] = useState(false);
   const [rowActive, setRowActive] = useState(false);
+  const [chatDraft, setChatDraft] = useState('');
 
   return (
     <div className="space-y-6">
@@ -166,6 +172,37 @@ export const DataSection: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.atoms.safeHtml')} description={t('designSystem.samples.atoms.safeHtmlDescription')}>
           <SafeHtml html={t('designSystem.samples.atoms.safeHtmlSample')} className="text-sm text-[var(--color-text)]" />
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.chat')} description={t('designSystem.blocks.chatDescription')} layers={[DS_LAYERS.molecule]}>
+        <DsSample title={t('designSystem.molecules.chatThread')} description={t('designSystem.molecules.chatThreadDescription')}>
+          <ChatSurface className="rounded-xl border border-[var(--color-border)] p-3">
+            <ChatDaySeparator label={t('designSystem.molecules.chatDay')} />
+            <ChatBubble side="incoming" author={t('designSystem.molecules.chatCustomer')} time="10:42">
+              {t('designSystem.molecules.chatCustomerText')}
+            </ChatBubble>
+            <ChatBubble side="outgoing" tone="info" author={t('designSystem.molecules.chatBot')} time="10:42" status={<Icon name="CheckCheck" size={12} />}>
+              {t('designSystem.molecules.chatBotText')}
+            </ChatBubble>
+            <ChatBubble side="outgoing" tone="brand" author={t('designSystem.molecules.chatAgent')} time="10:44" status={<Icon name="Check" size={12} />}>
+              {t('designSystem.molecules.chatAgentText')}
+            </ChatBubble>
+            <ChatTypingIndicator label={t('designSystem.molecules.chatTyping')} />
+          </ChatSurface>
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.chatComposer')} description={t('designSystem.molecules.chatComposerDescription')}>
+          <ChatComposer
+            value={chatDraft}
+            onValueChange={setChatDraft}
+            onSubmit={(event) => {
+              event.preventDefault();
+              setChatDraft('');
+            }}
+            label={t('designSystem.molecules.chatComposerLabel')}
+            sendLabel={t('common.send')}
+            placeholder={t('designSystem.molecules.chatComposerPlaceholder')}
+          />
         </DsSample>
       </DsBlock>
     </div>

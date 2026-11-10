@@ -1,4 +1,5 @@
 export * from './QuantityStepper';
+export * from './AssistantAvatar';
 export * from './AddToCartButton';
 export * from './SearchBox';
 export * from './Breadcrumbs';

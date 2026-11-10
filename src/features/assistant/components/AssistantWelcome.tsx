@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Cart, Product } from '@/shared/commerce';
-import { Avatar, Badge, Chip, Icon, MoneyText, type IconName } from '@/shared/ui';
+import { Badge, Chip, Icon, MoneyText, type IconName } from '@/shared/ui';
+import { AssistantAvatar } from '@/shared/ui/commerce/molecules/AssistantAvatar';
 import { AvailabilityBadge, ProductImage } from '@/shared/ui/commerce/atoms';
 import { useTranslation } from '@/shared/i18n';
 import { availabilityStatusForProduct } from '../model/assistantProduct';
@@ -114,16 +115,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
   return (
     <section className="space-y-4 py-1">
       <div className="flex items-start gap-3">
-        {profile.avatarUrl ? (
-          <Avatar src={profile.avatarUrl} alt={profile.avatarAlt} name={profile.name ?? ''} size="md" imageFit="contain" />
-        ) : (
-          <div
-            className="w-9 h-9 shrink-0 rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <Icon name="Bot" size={18} />
-          </div>
-        )}
+        <AssistantAvatar src={profile.avatarUrl} alt={profile.avatarAlt} presence={false} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-[var(--color-text)]">

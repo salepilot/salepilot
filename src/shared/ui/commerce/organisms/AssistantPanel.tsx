@@ -1,7 +1,7 @@
 import React from 'react';
-import { Avatar } from '../../atoms/Avatar';
 import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../molecules/IconButton';
+import { AssistantAvatar } from '../molecules/AssistantAvatar';
 import { useTranslation } from '@/shared/i18n';
 
 interface AssistantPanelProps {
@@ -90,16 +90,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({
     >
       <div className="p-4 border-b flex items-center justify-between gap-2 bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-t-2xl">
         <div className="flex min-w-0 items-center gap-3">
-          {avatarUrl ? (
-            <Avatar src={avatarUrl} alt={avatarAlt ?? title ?? t('storefront.assistant.title')} size="sm" imageFit="contain" />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="w-8 h-8 shrink-0 bg-[var(--color-surface)]/20 rounded-full flex items-center justify-center"
-            >
-              <Icon name="Bot" size={20} />
-            </div>
-          )}
+          <AssistantAvatar src={avatarUrl} alt={avatarAlt ?? title ?? t('storefront.assistant.title')} size="sm" on="primary" />
           <div className="min-w-0">
             <h2 id={PANEL_TITLE_ID} className="font-bold text-sm truncate">
               {title ?? t('storefront.assistant.title')}

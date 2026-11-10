@@ -18,6 +18,8 @@ type PublicSettings = Pick<
   | 'assistantEnabled'
   | 'assistantDisplayName'
   | 'assistantWelcomeMessage'
+  | 'assistantChatStyle'
+  | 'assistantAvatarUrl'
 >;
 
 /**
@@ -67,6 +69,8 @@ const snapshotSchema = z.object({
   assistantEnabled: z.boolean(),
   assistantDisplayName: z.string().nullable().optional(),
   assistantWelcomeMessage: z.string().nullable().optional(),
+  assistantChatStyle: z.enum(['classic', 'modern']).optional(),
+  assistantAvatarUrl: z.string().nullable().optional(),
 });
 
 type StoreSnapshot = z.infer<typeof snapshotSchema>;
@@ -107,6 +111,8 @@ export const buildStoreSnapshot = (settings: PublicSettings): string => {
     assistantEnabled: settings.assistantEnabled,
     assistantDisplayName: settings.assistantDisplayName ?? null,
     assistantWelcomeMessage: settings.assistantWelcomeMessage ?? null,
+    assistantChatStyle: settings.assistantChatStyle ?? 'classic',
+    assistantAvatarUrl: settings.assistantAvatarUrl ?? null,
   };
   return toBase64Url(JSON.stringify(snapshot));
 };
@@ -140,5 +146,7 @@ export const applyStoreSnapshot = (hash: string): void => {
     assistantEnabled: snapshot.assistantEnabled,
     assistantDisplayName: snapshot.assistantDisplayName ?? null,
     assistantWelcomeMessage: snapshot.assistantWelcomeMessage ?? null,
+    assistantChatStyle: snapshot.assistantChatStyle ?? 'classic',
+    assistantAvatarUrl: snapshot.assistantAvatarUrl ?? null,
   };
 };

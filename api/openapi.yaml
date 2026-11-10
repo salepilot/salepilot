@@ -6608,6 +6608,16 @@ components:
           maxLength: 160
           description: Saludo breve del asesor; si falta, se usa el saludo por defecto. Lo escribe el negocio.
           example: Hola, soy Sofía. Te ayudo a elegir el regalo perfecto.
+        assistantChatStyle:
+          type: string
+          enum: [classic, modern]
+          description: Estilo visual del chat del asesor en la tienda. `modern` usa el patrón de burbujas con cola de las apps de mensajería; `classic` es el estilo actual y el valor por defecto.
+          example: modern
+        assistantAvatarUrl:
+          type: [string, "null"]
+          maxLength: 2048
+          description: Imagen del asesor que eligió el negocio. Si falta, el front usa el logo cuadrado publicado o un icono de mensaje.
+          example: https://cdn.ejemplo.co/tienda/asesor.webp
         legalReviewedDate:
           type: [string, "null"]
           format: date
@@ -7230,6 +7240,16 @@ components:
         assistantWelcomeMessage:
           type: [string, "null"]
           maxLength: 160
+        assistantChatStyle:
+          type: string
+          enum: [classic, modern]
+          description: Estilo visual del chat del asesor en la tienda. `modern` usa el patrón de burbujas con cola de las apps de mensajería; `classic` es el estilo actual y el valor por defecto.
+          example: modern
+        assistantAvatarUrl:
+          type: [string, "null"]
+          maxLength: 2048
+          description: Imagen del asesor que eligió el negocio. Si falta, el front usa el logo cuadrado publicado o un icono de mensaje.
+          example: https://cdn.ejemplo.co/tienda/asesor.webp
         legalReviewedDate:
           type: [string, "null"]
           format: date
@@ -10495,6 +10515,11 @@ components:
               type: [string, "null"]
               description: Avatar del asesor. Si falta, el front usa el logo publicado de la tienda o el icono del asistente.
               example: https://cdn.ejemplo.co/tienda/logo.webp
+            chatStyle:
+              type: string
+              enum: [classic, modern]
+              description: Estilo visual del chat del asesor. Si falta, el front usa `classic`.
+              example: modern
 
     StoreCategory:
       type: object

@@ -12,7 +12,7 @@ export const useAssistantChatController = (context?: { productId?: string | null
   const { context: uiContext } = useAssistantUi();
   const { cart } = useCart();
   const [input, setInput] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const product = uiContext.product;
 
   const requestContext = useMemo(

@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Button, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Badge, Button, ChatSurface, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
@@ -191,10 +191,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
         onRequestCallback={onRequestCallback}
       />
 
-      <div
+      <ChatSurface
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto scroll-thin bg-[var(--color-surface-subtle)] p-4 lg:p-6 flex flex-col"
+        className="flex-1 overflow-y-auto scroll-thin p-4 lg:p-6 flex flex-col"
         role="log"
         aria-live={announceMessages ? 'polite' : 'off'}
         aria-relevant="additions"
@@ -245,7 +245,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             )}
           </div>
         )}
-      </div>
+      </ChatSurface>
 
       {conversation.status !== 'closed' ? (
         isWindowExpired ? (
