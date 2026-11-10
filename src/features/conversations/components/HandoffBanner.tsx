@@ -149,7 +149,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
             : 'bg-[var(--color-surface-subtle)] text-[var(--color-text)]'
       }`}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
         <Icon name={isWaiting ? 'CircleAlert' : isDeferred ? 'Clock' : 'Bot'} size={20} className="shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-bold">
