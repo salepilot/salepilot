@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
 import { botConfigViewModel } from './botTestFixtures';
 import { openBotTask, renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';
@@ -46,9 +46,11 @@ describe('Secciones de la configuración del bot', () => {
     expect(screen.getByText('¿Qué edad tiene quien recibe el regalo?')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Eliminar la respuesta rápida \/edad/i }));
-    expect(screen.getByText(/Eliminaste la respuesta \/edad/i)).toBeInTheDocument();
+    const deletedNotice = screen.getByText(/Eliminaste la respuesta \/edad/i);
+    expect(deletedNotice).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Deshacer/i }));
+    // El editor tiene otro «Deshacer» (historial global): se acota al aviso de la respuesta eliminada.
+    fireEvent.click(within(deletedNotice.parentElement ?? document.body).getByRole('button', { name: /Deshacer/i }));
     expect(screen.getByText('¿Qué edad tiene quien recibe el regalo?')).toBeInTheDocument();
   });
 
