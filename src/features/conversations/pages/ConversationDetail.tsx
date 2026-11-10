@@ -106,7 +106,14 @@ export const ConversationDetail: React.FC = () => {
   const confirmClose = () => {
     if (!id) return;
     setShowCloseConfirm(false);
-    closeMutation.mutate(id, { onError: reportError });
+    closeMutation.mutate(id, {
+      // El botón «Cerrar» desaparece al cerrarse: se avisa y el foco vuelve al título para no caer en <body>.
+      onSuccess: () => {
+        showSuccess(t('conversations.actions.closed'));
+        headingRef.current?.focus({ preventScroll: true });
+      },
+      onError: reportError,
+    });
   };
   const hrefFor = (target: { id: string } | undefined) => (target ? `${conversationPath(target.id)}${search}` : null);
 

@@ -140,7 +140,6 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
 
   return (
     <div
-      role={isWaiting ? 'alert' : isDeferred ? 'status' : undefined}
       className={`${bannerClass} ${
         isWaiting
           ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]'
@@ -151,7 +150,8 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
     >
       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
         <Icon name={isWaiting ? 'CircleAlert' : isDeferred ? 'Clock' : 'Bot'} size={20} className="shrink-0" />
-        <div className="min-w-0">
+        {/* Solo el texto es la región en vivo: con los controles dentro, cada cambio (carga, error, lista) releía todo el banner. */}
+        <div role={isWaiting ? 'alert' : isDeferred ? 'status' : undefined} className="min-w-0">
           <p className="text-sm font-bold">
             {isWaiting
               ? t('conversations.handoff.waiting_title')

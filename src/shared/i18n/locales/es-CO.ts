@@ -821,6 +821,7 @@ export const esCO = {
       closeTitle: 'Cerrar conversación',
       closeConfirm: 'Cerrar',
       closeCancel: 'Cancelar',
+      closed: 'Conversación cerrada.',
       takenByOther: 'Otra persona ya tomó esta conversación.',
     },
     handoffExtra: {
