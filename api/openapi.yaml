@@ -2415,6 +2415,70 @@ paths:
         '409':
           $ref: '#/components/responses/409Error'
 
+  /store-settings/policies/{key}:
+    patch:
+      summary: Guardar un documento de políticas de la tienda
+      description: |
+        Guarda el contenido de un solo documento y publica una versión nueva de las políticas. Es el guardado
+        del editor por documento: no exige que los demás documentos ni los datos legales sean válidos.
+        Control de concurrencia con `policiesVersion` (409).
+      operationId: updateStorePolicy
+      x-roles: [owner, admin]
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/StorePolicyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePolicyUpdate'
+      responses:
+        '200':
+          description: Política guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /store-settings/policy-links:
+    patch:
+      summary: Guardar los enlaces externos de las políticas
+      description: |
+        Guarda los tres enlaces opcionales que complementan los documentos (PQR, términos y privacidad).
+        No crea una versión nueva de las políticas ni cambia el contenido de los documentos.
+        Control de concurrencia con `policiesVersion` (409).
+      operationId: updateStorePolicyLinks
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePolicyLinksUpdate'
+      responses:
+        '200':
+          description: Enlaces guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /store-settings/policies/versions:
     get:
       summary: Listar las versiones publicadas de las políticas (más reciente primero)
@@ -7317,6 +7381,43 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StorePolicyVersion'
+    StorePolicyKey:
+      type: string
+      enum: [terms, privacy, shipping, returns, warranty, rightOfWithdrawal, paymentReversal, pqr]
+      description: Documento de políticas que se guarda desde el editor por documento.
+      example: shipping
+
+    StorePolicyUpdate:
+      type: object
+      required: [policiesVersion, content]
+      properties:
+        policiesVersion:
+          type: integer
+          description: Versión publicada de las políticas para control de concurrencia; se envía de vuelta al guardar.
+          example: 3
+        content:
+          type: string
+          maxLength: 8000
+          description: Texto completo del documento. Los párrafos se separan con una línea en blanco.
+
+    StorePolicyLinksUpdate:
+      type: object
+      required: [policiesVersion, pqrChannelUrl, termsUrl, privacyUrl]
+      properties:
+        policiesVersion:
+          type: integer
+          description: Versión publicada de las políticas para control de concurrencia; se envía de vuelta al guardar.
+          example: 3
+        pqrChannelUrl:
+          type: string
+          example: https://modaestilo.co/pqr
+        termsUrl:
+          type: string
+          example: https://modaestilo.co/terminos
+        privacyUrl:
+          type: string
+          example: https://modaestilo.co/privacidad
+
     StorePolicyRestore:
       type: object
       required: [version]

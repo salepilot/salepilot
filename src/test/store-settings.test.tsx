@@ -121,7 +121,25 @@ describe('Feature: Mi tienda (datos legales y publicación)', () => {
     expect(db.storeSettings.assistantWelcomeMessage).toBe('Hola, soy Laura. Te ayudo a elegir.');
   });
 
-it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    expect(await screen.findByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(screen.queryByRole('link', { name: /datos legales completos/i })).toBeNull();    expect(screen.queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    expect(await screen.findByLabelText(/política de envíos/i)).toBeInTheDocument();    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('jumps to the tab of the first invalid field when saving', async () => {    renderPage();    fireEvent.change(await screen.findByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));    fireEvent.change(await screen.findByLabelText(/enlace externo de términos/i), { target: { value: 'no-es-url' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();  });
+it('links each pending requirement to the tab that resolves it', async () => {    renderPage('/');    expect(await screen.findByRole('link', { name: /revisión legal registrada/i })).toHaveAttribute('href', '/store-settings?tab=legal');    expect(screen.queryByRole('link', { name: /datos legales completos/i })).toBeNull();    expect(screen.queryByRole('link', { name: /políticas de envío/i })).toBeNull();    expect(screen.getByRole('progressbar', { name: /avance de los requisitos/i })).toHaveAttribute('aria-valuemax', '6');  });  it('keeps the active tab in the URL and keeps what was typed when switching tabs', async () => {    renderPage();    const company = await screen.findByLabelText(/razón social/i);    fireEvent.change(company, { target: { value: 'Demo S.A.S.' } });    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));
+    const shippingCard = await screen.findByRole('button', { name: /^política de envíos/i });
+    fireEvent.click(shippingCard);
+    const shippingPolicy = await screen.findByLabelText(/^política de envíos/i);
+    fireEvent.change(shippingPolicy, { target: { value: 'Envíos en 3 días hábiles.' } });
+    expect(screen.queryByLabelText(/razón social/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /datos legales/i }));
+    expect(await screen.findByLabelText(/razón social/i)).toHaveValue('Demo S.A.S.');
+    fireEvent.click(screen.getByRole('tab', { name: /políticas/i }));
+    expect(await screen.findByLabelText(/^política de envíos/i)).toHaveValue('Envíos en 3 días hábiles.');  });  it('blocks publishing while there are unsaved changes and offers to save or discard them', async () => {    renderPage();    const date = await screen.findByLabelText(/fecha de revisión legal/i);    await attachRut();    fireEvent.change(date, { target: { value: '2026-10-20' } });    fireEvent.click(screen.getByRole('button', { name: /^guardar cambios$/i }));    await screen.findByText(/cambios guardados/i);    await waitFor(() => expect(publishButton()).toBeEnabled());    fireEvent.change(screen.getByLabelText(/razón social/i), { target: { value: 'Demo S.A.S.' } });    expect(await screen.findByRole('region', { name: /aviso de cambios sin guardar/i })).toBeInTheDocument();    expect(publishButton()).toBeDisabled();    fireEvent.click(screen.getByRole('button', { name: /descartar/i }));    await waitFor(() => expect(publishButton()).toBeEnabled());  });  it('validates the legal links before saving them from the policies tab', async () => {
+    renderPage('/?tab=policies');
+    const termsBefore = db.storeSettings.termsUrl;
+    fireEvent.click(await screen.findByRole('button', { name: /^enlaces externos/i }));
+    fireEvent.change(await screen.findByLabelText(/enlace externo de términos/i), { target: { value: 'no-es-url' } });
+    fireEvent.click(screen.getByRole('button', { name: /guardar enlaces/i }));
+
+    expect(await screen.findByText(/empiece por http/i)).toBeInTheDocument();
+    expect(db.storeSettings.termsUrl).toBe(termsBefore);
+  });
 
   it('saves the legal review date, unlocks publishing and publishes after confirming', async () => {
     renderPage();
@@ -305,9 +323,8 @@ it('links each pending requirement to the tab that resolves it', async () => {  
       expect(row(/^datos del vendedor/i)).toHaveTextContent(/hay errores por corregir/i);
     });
 
-    it('Políticas has one row per policy plus the legal links, each with its state', async () => {
+    it('Políticas lists one row per document plus the legal links, each with its state', async () => {
       renderPage('/?tab=policies');
-      await screen.findByLabelText(/política de envíos/i);
       for (const name of [
         /^términos y condiciones de compra/i,
         /^aviso de privacidad y tratamiento de datos/i,
@@ -318,12 +335,22 @@ it('links each pending requirement to the tab that resolves it', async () => {  
         /^reversión del pago/i,
         /^peticiones, quejas y reclamos/i,
       ]) {
-        expect(row(name)).toHaveTextContent(/completa$/i);
+        const entry = await screen.findByRole('button', { name });
+        expect(entry.closest('li')).toHaveTextContent(/completa/i);
       }
-      expect(row(/^enlaces externos \(opcionales\)/i)).toHaveTextContent(/3 de 3/);
+      expect(screen.getByText(/3 de 3 configurados/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^enlaces externos/i }).closest('li')).toHaveTextContent(/opcional/i);
 
-      fireEvent.change(screen.getByLabelText(/política de envíos/i), { target: { value: '' } });
-      expect(row(/^política de envíos/i)).toHaveTextContent(/sin completar/i);
+      fireEvent.click(screen.getByRole('button', { name: /^política de envíos/i }));
+      fireEvent.change(await screen.findByLabelText(/^política de envíos/i), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /guardar política/i }));
+
+      expect(await screen.findByText(/política guardada\./i)).toBeInTheDocument();
+      expect(db.storeSettings.policies.shipping).toBe('');
+      expect(db.storeSettings.policiesVersion).toBe(2);
+
+      fireEvent.click(screen.getByRole('button', { name: /todas las políticas/i }));
+      expect(screen.getByRole('button', { name: /^política de envíos/i }).closest('li')).toHaveTextContent(/por completar/i);
     });
 
     it('Políticas shows the published version history', async () => {

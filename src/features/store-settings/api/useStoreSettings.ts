@@ -87,6 +87,45 @@ export const useRestoreAppearanceVersion = () =>
   );
 
 export type StorePolicyVersion = components['schemas']['StorePolicyVersion'];
+export type StorePolicyKey = components['schemas']['StorePolicyKey'];
+export type StorePolicyLinksUpdate = components['schemas']['StorePolicyLinksUpdate'];
+
+interface SavePolicyInput {
+  key: StorePolicyKey;
+  content: string;
+  policiesVersion: number;
+}
+
+/**
+ * Guarda un solo documento de políticas y publica una versión nueva. No toca los datos legales ni la
+ * versión general de la tienda, así que el borrador del resto del formulario se conserva.
+ */
+export const useSavePolicy = () => {
+  const queryClient = useQueryClient();
+  const mutation = useSettingsMutation<SavePolicyInput>(
+    async ({ key, content, policiesVersion }) =>
+      (
+        await apiClient.PATCH('/store-settings/policies/{key}', {
+          params: { path: { key } },
+          body: { policiesVersion, content },
+        })
+      ).data,
+  );
+  return {
+    ...mutation,
+    mutateAsync: async (input: SavePolicyInput): Promise<StoreSettings> => {
+      const data = await mutation.mutateAsync(input);
+      await queryClient.invalidateQueries({ queryKey: storeSettingsKeys.policyVersions });
+      return data;
+    },
+  };
+};
+
+/** Guarda los enlaces externos de las políticas sin crear una versión nueva de los documentos. */
+export const useSavePolicyLinks = () =>
+  useSettingsMutation<StorePolicyLinksUpdate>(
+    async (body) => (await apiClient.PATCH('/store-settings/policy-links', { body })).data,
+  );
 
 /** Historial de políticas publicadas; se pide al abrir la sección, no en cada carga del panel. */
 export const usePolicyVersions = (enabled: boolean) =>

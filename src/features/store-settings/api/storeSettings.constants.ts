@@ -32,6 +32,8 @@ export const TAX_REGIME_OPTIONS = [
 export const STORE_TABS = { summary: 'summary', legal: 'legal', policies: 'policies', payments: 'payments', purchase: 'purchase', extensions: 'extensions', appearance: 'appearance' } as const;
 export type StoreTab = (typeof STORE_TABS)[keyof typeof STORE_TABS];
 export const STORE_TAB_PARAM = 'tab';
+/** Documento abierto en el editor de políticas (`?policy=`); se puede recargar y compartir. */
+export const STORE_POLICY_PARAM = 'policy';
 /** La apariencia tiene su propio editor a pantalla completa; no es una pestaña de este formulario. */
 export type VisibleStoreTab = Exclude<StoreTab, 'appearance'>;
 export const STORE_TAB_ORDER: readonly VisibleStoreTab[] = [

@@ -10,13 +10,14 @@ const HTTP_URL = /^https?:\/\/\S+$/i;
 const NIT = /^[\d.\-\s]{7,16}$/;
 const PHONE = /^\+?[\d\s()-]{7,20}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const POLICY_MAX = 8000;
+/** Límite del contrato para cada documento de políticas. */
+export const POLICY_MAX_LENGTH = 8000;
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export const createStoreSettingsSchema = (t: Translate) => {
   const optionalUrl = z.string().trim().refine((value) => value === '' || HTTP_URL.test(value), t('storeSettings.form.errUrl'));
-  const policy = z.string().max(POLICY_MAX, t('storeSettings.form.errPolicyLength'));
+  const policy = z.string().max(POLICY_MAX_LENGTH, t('storeSettings.form.errPolicyLength'));
   return z.object({
     companyName: z.string().trim().min(2, t('storeSettings.form.errCompanyName')),
     nit: z.string().trim().regex(NIT, t('storeSettings.form.errNit')),

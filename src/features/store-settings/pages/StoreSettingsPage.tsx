@@ -24,7 +24,6 @@ import { AppearanceAccessCard } from '../components/appearance/AppearanceAccessC
 import { LegalSection } from '../components/LegalSection';
 import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
-import { PolicyHistorySection } from '../components/PolicyHistorySection';
 import { ExtensionsSection } from '../components/ExtensionsSection';
 import { PurchaseRulesSection } from '../components/PurchaseRulesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
@@ -32,7 +31,14 @@ import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
 import { StoreStatusCard } from '../components/StoreStatusCard';
 import { StoreAssistantSection } from '../components/StoreAssistantSection';
-import { STORE_TABS, STORE_TAB_ORDER, STORE_TAB_PARAM, type StoreTab, type VisibleStoreTab } from '../api/storeSettings.constants';
+import {
+  STORE_POLICY_PARAM,
+  STORE_TABS,
+  STORE_TAB_ORDER,
+  STORE_TAB_PARAM,
+  type StoreTab,
+  type VisibleStoreTab,
+} from '../api/storeSettings.constants';
 import { usePublishStore, useStoreSettings, useUnpublishStore, type StoreSettings } from '../api/useStoreSettings';
 import { useStoreSettingsForm } from '../hooks/useStoreSettingsForm';
 
@@ -90,7 +96,9 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
   const [notice, setNotice] = useState<Notice>(null);
 
   const canEdit = useCanEditStore();
-  const activeTab = STORE_TAB_ORDER.find((tab) => tab === searchParams.get(STORE_TAB_PARAM)) ?? STORE_TABS.summary;
+  const activeTab =
+    STORE_TAB_ORDER.find((tab) => tab === searchParams.get(STORE_TAB_PARAM)) ??
+    (searchParams.get(STORE_POLICY_PARAM) ? STORE_TABS.policies : STORE_TABS.summary);
 
   const goToTab = useCallback(
     (tab: StoreTab) => {
@@ -149,12 +157,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
       </div>
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
-    policies: formPanel(
-      <div className="space-y-2">
-        <PoliciesSection form={state.form} />
-        <PolicyHistorySection currentVersion={settings.version} canEdit={canEdit} />
-      </div>,
-    ),
+    policies: <PoliciesSection state={state} settings={settings} canEdit={canEdit} onReload={onReload} />,
     payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
     purchase: (
       <div className="space-y-6">

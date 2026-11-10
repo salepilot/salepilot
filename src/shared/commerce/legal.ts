@@ -91,7 +91,11 @@ export function buildWithdrawalNotice(seller: SellerLegalData): string {
 }
 
 export function buildLegalDocuments(seller: SellerLegalData): LegalDocument[] {
-  const who = `${seller.legalName} (NIT ${seller.nit}), con domicilio legal en ${seller.address}, ${seller.city}, ${seller.department}, Colombia`;
+  const location = [seller.address, seller.city, seller.department, 'Colombia']
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .join(', ');
+  const who = `${seller.legalName} (NIT ${seller.nit}), con domicilio legal en ${location}`;
   const contact = `Correo electrónico de atención: ${seller.supportEmail}. Teléfono: ${seller.phone}. Horario de atención: ${seller.supportHours}.`;
 
   const taxParagraph =

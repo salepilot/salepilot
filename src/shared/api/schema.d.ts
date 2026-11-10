@@ -1099,6 +1099,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/policies/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Guardar un documento de políticas de la tienda
+         * @description Guarda el contenido de un solo documento y publica una versión nueva de las políticas. Es el guardado
+         *     del editor por documento: no exige que los demás documentos ni los datos legales sean válidos.
+         *     Control de concurrencia con `policiesVersion` (409).
+         */
+        patch: operations["updateStorePolicy"];
+        trace?: never;
+    };
+    "/store-settings/policy-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Guardar los enlaces externos de las políticas
+         * @description Guarda los tres enlaces opcionales que complementan los documentos (PQR, términos y privacidad).
+         *     No crea una versión nueva de las políticas ni cambia el contenido de los documentos.
+         *     Control de concurrencia con `policiesVersion` (409).
+         */
+        patch: operations["updateStorePolicyLinks"];
+        trace?: never;
+    };
     "/store-settings/policies/versions": {
         parameters: {
             query?: never;
@@ -3570,6 +3614,34 @@ export interface components {
         };
         StorePolicyVersionList: {
             items: components["schemas"]["StorePolicyVersion"][];
+        };
+        /**
+         * @description Documento de políticas que se guarda desde el editor por documento.
+         * @example shipping
+         * @enum {string}
+         */
+        StorePolicyKey: "terms" | "privacy" | "shipping" | "returns" | "warranty" | "rightOfWithdrawal" | "paymentReversal" | "pqr";
+        StorePolicyUpdate: {
+            /**
+             * @description Versión publicada de las políticas para control de concurrencia; se envía de vuelta al guardar.
+             * @example 3
+             */
+            policiesVersion: number;
+            /** @description Texto completo del documento. Los párrafos se separan con una línea en blanco. */
+            content: string;
+        };
+        StorePolicyLinksUpdate: {
+            /**
+             * @description Versión publicada de las políticas para control de concurrencia; se envía de vuelta al guardar.
+             * @example 3
+             */
+            policiesVersion: number;
+            /** @example https://modaestilo.co/pqr */
+            pqrChannelUrl: string;
+            /** @example https://modaestilo.co/terminos */
+            termsUrl: string;
+            /** @example https://modaestilo.co/privacidad */
+            privacyUrl: string;
         };
         StorePolicyRestore: {
             /**
@@ -8683,6 +8755,62 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+        };
+    };
+    updateStorePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["StorePolicyKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Política guardada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    updateStorePolicyLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePolicyLinksUpdate"];
+            };
+        };
+        responses: {
+            /** @description Enlaces guardados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettings"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
     listStorePolicyVersions: {

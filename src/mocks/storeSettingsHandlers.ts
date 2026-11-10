@@ -22,6 +22,11 @@ type ReadinessKey = Schemas['StoreReadiness']['items'][number]['key'];
 
 const isFilled = (value: string): boolean => value.trim() !== '';
 const isHttpUrl = (value: string): boolean => value === '' || /^https?:\/\//i.test(value);
+const POLICY_MAX_LENGTH = 8000;
+/** Documentos que se guardan desde el editor por documento; el orden es el del contrato. */
+const POLICY_KEYS = ['terms', 'privacy', 'shipping', 'returns', 'warranty', 'rightOfWithdrawal', 'paymentReversal', 'pqr'] as const;
+type PolicyKey = (typeof POLICY_KEYS)[number];
+const isPolicyKey = (value: unknown): value is PolicyKey => POLICY_KEYS.some((key) => key === value);
 const RUT_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/png'];
 const RUT_MAX_BYTES = 512 * 1024;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -362,6 +367,74 @@ export const storeSettingsHandlers = [
     if (invalid.length > 0) return validationError(invalid);
     db.storePurchaseRules = { freeShippingFromCop: body.freeShippingFromCop, minimumOrderCop: body.minimumOrderCop };
     return HttpResponse.json(db.storePurchaseRules);
+  }),
+
+  http.patch('/api/v1/store-settings/policies/:key', async ({ params, request }) => {
+    const key = params.key;
+    if (!isPolicyKey(key)) {
+      return HttpResponse.json({ code: 'not_found', message: 'Documento no encontrado', requestId: 'req_404' }, { status: 404 });
+    }
+    const body = (await request.json().catch(() => null)) as Schemas['StorePolicyUpdate'] | null;
+    if (!body || !Number.isInteger(body.policiesVersion) || typeof body.content !== 'string') return validationError(['body']);
+    if (body.content.length > POLICY_MAX_LENGTH) return validationError(['content']);
+    if (body.policiesVersion !== db.storeSettings.policiesVersion) {
+      return HttpResponse.json(
+        { code: 'version_conflict', message: 'Otra persona modificó las políticas. Recarga para ver los cambios.', requestId: 'req_409' },
+        { status: 409 },
+      );
+    }
+
+    // Guardar el mismo texto no crea una versión nueva: el editor puede reenviar sin cambios.
+    if (body.content === db.storeSettings.policies[key]) return HttpResponse.json(toStoreSettings());
+
+    const policies = { ...db.storeSettings.policies, [key]: body.content };
+    const nextVersion = db.storeSettings.policiesVersion + 1;
+    const publishedAt = new Date().toISOString();
+    db.storeSettings = {
+      ...db.storeSettings,
+      policies,
+      policiesVersion: nextVersion,
+      policiesUpdatedAt: publishedAt,
+    };
+    db.storePolicyVersions = db.storePolicyVersions.map((version) => ({ ...version, isCurrent: false }));
+    db.storePolicyVersions.unshift({
+      id: `polv_${Date.now()}`,
+      version: nextVersion,
+      publishedAt,
+      publishedByName: MOCK_PUBLISHER_NAME,
+      isCurrent: true,
+      policies,
+    });
+    // Vaciar un documento de una tienda publicada la devuelve a borrador (el servidor repite la regla).
+    // No se toca `version`: el guardado de una política no debe borrar el resto del formulario abierto.
+    if (db.storeSettings.status === 'published' && !computeReadiness().isReady) {
+      db.storeSettings = { ...db.storeSettings, status: 'draft' };
+    }
+    return HttpResponse.json(toStoreSettings());
+  }),
+
+  http.patch('/api/v1/store-settings/policy-links', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as Schemas['StorePolicyLinksUpdate'] | null;
+    if (!body || !Number.isInteger(body.policiesVersion)) return validationError(['body']);
+    if (body.policiesVersion !== db.storeSettings.policiesVersion) {
+      return HttpResponse.json(
+        { code: 'version_conflict', message: 'Otra persona modificó las políticas. Recarga para ver los cambios.', requestId: 'req_409' },
+        { status: 409 },
+      );
+    }
+    const invalid: string[] = [];
+    for (const key of ['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const) {
+      if (typeof body[key] !== 'string' || !isHttpUrl(body[key])) invalid.push(key);
+    }
+    if (invalid.length > 0) return validationError(invalid);
+
+    db.storeSettings = {
+      ...db.storeSettings,
+      pqrChannelUrl: body.pqrChannelUrl,
+      termsUrl: body.termsUrl,
+      privacyUrl: body.privacyUrl,
+    };
+    return HttpResponse.json(toStoreSettings());
   }),
 
   http.get('/api/v1/store-settings/policies/versions', () =>
