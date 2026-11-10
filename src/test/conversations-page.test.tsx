@@ -246,6 +246,8 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
     it('lets an owner assign and unassign a conversation', async () => {
       renderAt(`/conversations/${MINE}`);
       const assignment = await screen.findByRole('combobox', { name: 'Asignar a' });
+      // Los asesores se piden al cargar el detalle: el selector sigue deshabilitado hasta que llegan.
+      await waitFor(() => expect(assignment).toBeEnabled());
 
       fireEvent.change(assignment, { target: { value: 'usr_12348' } });
       await waitFor(() => {

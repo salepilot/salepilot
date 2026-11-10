@@ -45,7 +45,10 @@ export const ConversationDetail: React.FC = () => {
 
   const detailQuery = useConversation(id);
   const messagesQuery = useConversationMessages(id);
-  const assigneesQuery = useConversationAssignees(canManageAssignment);
+  // El selector de asignación no existe en una conversación cerrada: se espera al detalle y no se piden asesores en vano.
+  const assigneesQuery = useConversationAssignees(
+    canManageAssignment && detailQuery.data !== undefined && detailQuery.data.status !== 'closed',
+  );
 
   const sendMessageMutation = useSendMessage(id ?? '');
   const takeMutation = useTakeConversation();
