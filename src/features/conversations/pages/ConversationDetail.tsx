@@ -90,11 +90,35 @@ export const ConversationDetail: React.FC = () => {
     showError(withRequestId(t('conversations.actions.error'), error, t('errors.requestId')));
   };
 
+  // Tomar, devolver y cerrar cambian los botones del chat: el que tenía el foco desaparece, así que el foco vuelve al título.
+  const focusTitle = () => headingRef.current?.focus({ preventScroll: true });
   const handleTake = () => {
-    if (id) takeMutation.mutate(id, { onError: reportError });
+    if (!id) return;
+    takeMutation.mutate(id, {
+      onSuccess: () => {
+        showSuccess(t('conversations.actions.taken'));
+        focusTitle();
+      },
+      // El contrato fija el 409 de «tomar» como «ya la tomó otra persona»: reintentar no sirve, se dice tal cual.
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          showError(withRequestId(t('conversations.actions.takenByOther'), error, t('errors.requestId')));
+          focusTitle();
+          return;
+        }
+        reportError(error);
+      },
+    });
   };
   const handleRelease = () => {
-    if (id) releaseMutation.mutate(id, { onError: reportError });
+    if (!id) return;
+    releaseMutation.mutate(id, {
+      onSuccess: () => {
+        showSuccess(t('conversations.actions.released'));
+        focusTitle();
+      },
+      onError: reportError,
+    });
   };
   const handleAssign = (assigneeId: string | null) => {
     if (!id) return;
@@ -107,10 +131,9 @@ export const ConversationDetail: React.FC = () => {
     if (!id) return;
     setShowCloseConfirm(false);
     closeMutation.mutate(id, {
-      // El botón «Cerrar» desaparece al cerrarse: se avisa y el foco vuelve al título para no caer en <body>.
       onSuccess: () => {
         showSuccess(t('conversations.actions.closed'));
-        headingRef.current?.focus({ preventScroll: true });
+        focusTitle();
       },
       onError: reportError,
     });

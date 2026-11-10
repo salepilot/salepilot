@@ -148,7 +148,7 @@ export const conversationsHandlers = [
     const conversation = db.conversations.find((c) => c.id === params.id);
     if (!conversation) return notFound();
     if (conversation.assigneeId && conversation.assigneeId !== MOCK_CURRENT_USER_ID) {
-      return error(409, 'already_taken', 'La conversación ya está tomada por otro asesor', 'req_409');
+      return error(409, 'conversation_already_taken', 'La conversación ya está tomada por otro asesor', 'req_409');
     }
     return HttpResponse.json(
       replaceConversation({
