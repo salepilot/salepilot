@@ -14,7 +14,7 @@ interface MessageContentProps {
 export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
   const { t } = useTranslation();
 
-  const caption = message.text ? <p className="whitespace-pre-wrap break-words">{message.text}</p> : null;
+  const caption = message.text ? <p className="whitespace-pre-wrap wrap-anywhere">{message.text}</p> : null;
 
   switch (message.type) {
     case 'image':
@@ -68,6 +68,6 @@ export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
       );
     }
     default:
-      return <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>;
+      return <p className="whitespace-pre-wrap wrap-anywhere leading-relaxed">{message.text}</p>;
   }
 };
