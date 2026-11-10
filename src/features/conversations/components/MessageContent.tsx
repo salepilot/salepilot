@@ -53,7 +53,7 @@ export const MessageContent: React.FC<MessageContentProps> = ({ message }) => {
           </p>
           {/* Los archivos del cliente llegan sin subtítulos ni transcripción: se ofrece el archivo como alternativa. */}
           {message.mediaUrl && message.type === 'audio' && (
-            <audio controls preload="none" src={message.mediaUrl} aria-label={label} className="w-full max-w-full" />
+            <audio controls preload="none" src={message.mediaUrl} aria-label={label} className="w-56 max-w-full" />
           )}
           {message.mediaUrl && message.type === 'video' && (
             <video controls preload="metadata" src={message.mediaUrl} aria-label={label} className="max-h-64 w-full max-w-full rounded-lg border border-[var(--color-border)]" />
