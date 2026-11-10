@@ -88,7 +88,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({
       aria-labelledby={PANEL_TITLE_ID}
       className="fixed inset-x-2 top-16 bottom-2 md:inset-auto md:bottom-24 md:right-6 md:w-96 md:h-[600px] md:max-h-[70vh] overflow-hidden bg-[var(--color-surface)] rounded-2xl shadow-2xl border z-50 flex flex-col focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] animate-slide-up-fade"
     >
-      <div className="p-4 border-b flex items-center justify-between gap-2 bg-[var(--color-primary)] text-[var(--color-primary-contrast)] rounded-t-2xl">
+      <div className="flex items-center justify-between gap-2 rounded-t-2xl bg-[var(--color-primary)] p-4 text-[var(--color-primary-contrast)]">
         <div className="flex min-w-0 items-center gap-3">
           <AssistantAvatar src={avatarUrl} alt={avatarAlt ?? title ?? t('storefront.assistant.title')} size="sm" on="primary" />
           <div className="min-w-0">

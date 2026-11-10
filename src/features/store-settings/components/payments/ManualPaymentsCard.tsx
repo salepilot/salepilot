@@ -105,7 +105,7 @@ export const ManualPaymentsCard: React.FC<ManualPaymentsCardProps> = ({ manual, 
         )}
 
         {canEdit && (
-          <div className="flex justify-end pt-2 border-t border-[var(--color-border)]">
+          <div className="flex justify-end pt-2">
             <Button type="submit" variant="primary" isLoading={save.isPending} disabled={!isDirty}>
               <Icon name="Save" size={14} />
               <span>{t('storeSettings.payments.manual.save')}</span>

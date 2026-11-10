@@ -91,7 +91,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
         </ul>
       )}
 
-      <div className="border-t border-[var(--color-border)] pt-3 space-y-2">
+      <div className="space-y-2 pt-3">
         <div className="min-w-0">
           <span className="block text-[11px] text-[var(--color-text-muted)]">{t('contacts.card.spent')}</span>
           <span className="block font-bold text-sm text-[var(--color-text)]">{contact.totalSpent.formatted}</span>

@@ -43,7 +43,7 @@ export const BookingCard: React.FC<BookingCardProps> = ({ booking, onSelect }) =
         <span>{formatWhen(booking.startsAt)}</span>
       </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <div className="min-w-0">
           <span className="block text-xs text-[var(--color-text-subtle)]">{t('bookings.columns.total')}</span>
           <MoneyText amount={booking.totalCop} size="md" className="font-bold" />

@@ -155,7 +155,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-subtle)]">
-      <div className="z-20 flex min-w-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 sm:px-4">
+      <div className="z-20 flex min-w-0 items-center gap-3 bg-[var(--color-surface)] px-3 py-2 sm:px-4">
         <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]">
           {conversation.contactName.charAt(0)}
         </div>
@@ -258,7 +258,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           />
         )
       ) : (
-        <p className="p-6 text-center text-[var(--color-text-muted)] text-xs font-medium border-t border-[var(--color-border)]">
+        <p className="p-6 text-center text-[var(--color-text-muted)] text-xs font-medium">
           {t('conversations.chat_closed_footer')}
         </p>
       )}

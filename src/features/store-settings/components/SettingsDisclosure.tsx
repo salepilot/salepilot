@@ -37,7 +37,7 @@ export const SettingsDisclosure: React.FC<SettingsDisclosureProps> = ({
   const Heading = HEADING_TAGS[headingLevel];
 
   return (
-    <div className="border-b border-[var(--color-border-subtle)] last:border-b-0">
+    <div>
       <Heading className="m-0">
         <button
           type="button"

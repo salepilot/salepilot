@@ -87,7 +87,7 @@ const PurchaseRulesForm: React.FC<PurchaseRulesFormProps> = ({ rules, canEdit })
       )}
 
       {canEdit && (
-        <div className="flex justify-end border-t border-[var(--color-border)] pt-2">
+        <div className="flex justify-end pt-2">
           <Button type="submit" variant="primary" isLoading={save.isPending} disabled={!isDirty}>
             <Icon name="Save" size={14} />
             <span>{t('storeSettings.purchaseRules.save')}</span>

@@ -14,14 +14,13 @@ export interface ListToolbarProps {
 /**
  * Barra bajo los filtros de un listado: contador a la izquierda y controles de vista a la derecha.
  * Una sola estructura para pedidos, contactos, catálogo, conversaciones y los canales del bot.
+ * No es una tarjeta: se apoya en la página y se separa de la lista solo con espacio.
  */
 export const ListToolbar: React.FC<ListToolbarProps> = ({ summary, children, isLoading = false, className = '' }) => {
   const { t } = useTranslation();
   return (
-    <div
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 ${className}`}
-    >
-      <span className="px-2 text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
+      <span className="text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
         {isLoading ? t('common.loading') : summary}
       </span>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

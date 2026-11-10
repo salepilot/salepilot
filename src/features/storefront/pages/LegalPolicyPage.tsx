@@ -116,7 +116,7 @@ export const LegalPolicyPage: React.FC = () => {
         </div>
       )}
 
-      <div className="border-t border-[var(--color-border)] pt-4 text-xs text-[var(--color-text-muted)]">
+      <div className="pt-4 text-xs text-[var(--color-text-muted)]">
         {t('storefront.legal.sicBefore')}{' '}
         <TextLink href={CONSUMER_AUTHORITY_URL} external underline="always">
           {t('storefront.legal.sicLink')}
@@ -125,7 +125,7 @@ export const LegalPolicyPage: React.FC = () => {
       </div>
 
       {otherPolicies.length > 0 && (
-        <nav aria-label={t('storefront.legal.otherPolicies')} className="border-t border-[var(--color-border)] pt-4 space-y-2 print:hidden">
+        <nav aria-label={t('storefront.legal.otherPolicies')} className="space-y-2 pt-4 print:hidden">
           <h2 className="text-sm font-bold text-[var(--color-text)]">{t('storefront.legal.otherPolicies')}</h2>
           <ul className="flex flex-wrap gap-x-4 gap-y-2">
             {otherPolicies.map((policy) => (

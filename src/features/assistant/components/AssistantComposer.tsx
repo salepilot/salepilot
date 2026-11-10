@@ -63,7 +63,7 @@ export const AssistantComposer: React.FC<AssistantComposerProps> = ({
           className="px-3 pb-2 pt-2"
         />
       ) : (
-      <form onSubmit={onSubmit} className="p-4 pt-2 border-t border-[var(--color-border)] flex gap-2 items-end">
+      <form onSubmit={onSubmit} className="flex items-end gap-2 p-4 pt-2">
         <Input
           ref={setInputRef}
           aria-label={t('storefront.assistant.inputLabel')}

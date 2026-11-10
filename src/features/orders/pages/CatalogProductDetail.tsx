@@ -195,7 +195,7 @@ export const CatalogProductDetail = () => {
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="FileText" size={18} className="text-[var(--color-primary)]" />
               <span>{t('catalog.description')}</span>
             </h2>
@@ -207,11 +207,11 @@ export const CatalogProductDetail = () => {
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="Boxes" size={18} className="text-[var(--color-primary)]" />
               <span>{t('catalog.variants')}</span>
             </h2>
-            <ul className="divide-y divide-[var(--color-border)]">
+            <ul>
               {product.variants.map((variant) => (
                 <li key={variant.id} className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
@@ -233,7 +233,7 @@ export const CatalogProductDetail = () => {
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="Tags" size={18} className="text-[var(--color-primary)]" />
               <span>{t('catalog.organizeProduct')}</span>
             </h2>
@@ -259,7 +259,7 @@ export const CatalogProductDetail = () => {
 
           {(product.seoTitle || product.seoDescription) && (
             <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+              <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
                 <Icon name="Search" size={18} className="text-[var(--color-primary)]" />
                 <span>{t('catalog.searchPreview')}</span>
               </h2>
@@ -271,7 +271,7 @@ export const CatalogProductDetail = () => {
 
         <div className="space-y-6">
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="ChartNoAxesColumn" size={18} className="text-[var(--color-primary)]" />
               <span>{t('catalog.summary')}</span>
             </h2>

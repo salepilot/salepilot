@@ -46,7 +46,7 @@ export const AppearanceTaskList: React.FC<AppearanceTaskListProps> = ({ states, 
             <h3 id={`appearance-group-${group.id}`} className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               {t(group.title)}
             </h3>
-            <ul className="divide-y divide-[var(--color-border-subtle)] overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <ul className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
               {group.tasks.map((task) => {
                 const state = states[task.id];
                 return (

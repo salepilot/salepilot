@@ -51,6 +51,7 @@ export const PAGE_WIDTH_CLASSES = {
  * - `plans`: planes y comparativas de 2 a 3 columnas.
  * - `form`: campos y requisitos, 1→2.
  * - `split`: contenido principal (2/3) y columna lateral (1/3) desde lg; el principal lleva `lg:col-span-2`.
+ * - `splitAside`: documento principal y columna lateral fija de 20rem desde lg (editores de políticas).
  * - `filters`: barra de filtros de un listado, 1→2→4.
  * - `detail`: ficha con dos mitades (galería e información), 1→2 desde lg.
  * - `options`: opciones compactas (variantes), 2→3.
@@ -78,6 +79,8 @@ export const RESPONSIVE_GRID = {
   plans: 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',
   form: 'grid grid-cols-1 gap-4 sm:grid-cols-2',
   split: 'grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8',
+  /** Documento principal y una columna lateral fija de 20rem desde lg (editores de políticas). */
+  splitAside: 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]',
   filters: 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4',
   detail: 'grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-12',
   options: 'grid grid-cols-2 gap-2 sm:grid-cols-3',

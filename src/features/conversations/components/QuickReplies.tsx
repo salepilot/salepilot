@@ -24,14 +24,14 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({ replies: customRepli
 
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden flex flex-col">
-      <div className="p-3 bg-[var(--color-surface-subtle)] border-b border-[var(--color-border)] flex items-center justify-between">
+      <div className="flex items-center justify-between bg-[var(--color-surface-subtle)] p-3">
         <h3 className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-muted)]">
           <Icon name="MessageSquare" size={14} />
           {t('conversations.quick_replies_title')}
         </h3>
         <IconButton icon={<Icon name="X" size={14} />} variant="ghost" onClick={onClose} aria-label={t('common.close')} />
       </div>
-      <ul className="max-h-60 overflow-y-auto scroll-thin divide-y divide-[var(--color-border)]">
+      <ul className="max-h-60 overflow-y-auto scroll-thin">
         {replies.map((reply) => (
           <li key={reply}>
             <ListRowButton onClick={() => onSelect(reply)} className="p-3 text-sm text-[var(--color-text)]">

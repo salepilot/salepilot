@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { ToastProvider } from '@/shared/ui';
 import { Orders } from '@/features/orders/pages/Orders';
 import { OrderDetail } from '@/features/orders/pages/OrderDetail';
 
@@ -30,11 +31,13 @@ const renderAt = (path: string) => {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <Routes>
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/:id" element={<OrderDetail />} />
-        </Routes>
+        <ToastProvider>
+          <LocationProbe />
+          <Routes>
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/orders/:id" element={<OrderDetail />} />
+          </Routes>
+        </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );

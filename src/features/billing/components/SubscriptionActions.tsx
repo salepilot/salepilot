@@ -25,7 +25,7 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
   if (!canCancel && !canReactivate) return null;
 
   return (
-    <div className="flex flex-wrap gap-2 pt-3 border-t border-[var(--color-border)]">
+    <div className="flex flex-wrap gap-2 pt-3">
       {canReactivate && (
         <Button
           variant="outline"

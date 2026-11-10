@@ -51,7 +51,7 @@ const PolicyRow: React.FC<PolicyRowProps> = ({ document, status, publicHref, onO
   const badge = STATUS_BADGE[status];
 
   return (
-    <li className="flex flex-col gap-3 border-b border-[var(--color-border-subtle)] py-3 last:border-b-0 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-subtle)] text-[var(--color-primary)]">
           <Icon name={document.icon} size={18} />

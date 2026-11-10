@@ -52,7 +52,7 @@ export const MetricsGrid = () => {
     <section
       id={LANDING_SECTION_IDS.metrics}
       aria-labelledby="metrics-title"
-      className="scroll-mt-12 border-y border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-14 sm:py-16"
+      className="scroll-mt-12 bg-[var(--color-surface-subtle)] py-14 sm:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <LandingSectionIntro

@@ -114,7 +114,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
             </div>
 
             {/* Stepper + Subtotal + Delete */}
-            <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0">
+            <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
               <QuantityStepper
                 quantity={line.quantity}
                 min={1}

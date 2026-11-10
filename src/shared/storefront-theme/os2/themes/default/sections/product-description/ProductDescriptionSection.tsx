@@ -17,7 +17,7 @@ export const ProductDescriptionSection: React.FC<SectionComponentProps> = ({ set
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
 
   return (
-    <section className="space-y-6 border-t pt-10">
+    <section className="space-y-6 pt-10">
       <Heading className="text-xl font-bold text-[var(--color-text)]">{heading}</Heading>
       {product.descriptionHtml ? (
         <div className="prose prose-blue max-w-none rounded-2xl border bg-[var(--color-surface)] p-6 text-[var(--color-text)]">

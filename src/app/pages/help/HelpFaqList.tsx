@@ -21,7 +21,7 @@ export const HelpFaqList = ({ items }: HelpFaqListProps) => {
             <Icon name="ChevronDown"
               className="h-5 w-5 shrink-0 text-[var(--color-text-muted)] transition-transform group-open:rotate-180" />
           </summary>
-          <p className="border-t border-[var(--color-border)] px-4 py-4 text-sm leading-relaxed text-[var(--color-text-muted)]">
+          <p className="px-4 py-4 text-sm leading-relaxed text-[var(--color-text-muted)]">
             {t(faq.answerKey)}
           </p>
         </details>

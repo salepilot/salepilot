@@ -146,7 +146,7 @@ export const MarketingLandingSkeleton = () => {
                 <Skeleton className="h-12 w-full rounded-xl sm:w-44" />
                 <Skeleton className="h-12 w-full rounded-xl sm:w-40" />
               </div>
-              <div className="flex flex-wrap gap-4 border-t border-[var(--color-border)]/60 pt-5">
+              <div className="flex flex-wrap gap-4 pt-5">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-4 w-28" />
                 <Skeleton className="h-4 w-36" />
@@ -196,7 +196,7 @@ export const MarketingLandingSkeleton = () => {
         </section>
 
         {/* Métricas: cuatro tarjetas en la receta `form` (1→2), como la sección real */}
-        <section className="border-y border-[var(--color-border)] bg-[var(--color-surface-subtle)] py-14 sm:py-16">
+        <section className="bg-[var(--color-surface-subtle)] py-14 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <LandingSectionIntroSkeleton />
             <div className={RESPONSIVE_GRID.form}>

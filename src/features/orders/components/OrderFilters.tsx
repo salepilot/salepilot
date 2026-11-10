@@ -137,7 +137,7 @@ export const OrderFilters: React.FC = () => {
   }
 
   return (
-    <div className="bg-[var(--color-surface)] p-4 rounded-2xl border border-[var(--color-border)] space-y-3">
+    <div className="space-y-3">
       <div className={RESPONSIVE_GRID.filters}>
         <div className="sm:col-span-2 lg:col-span-2">{searchInput}</div>
         {statusSelect}
@@ -145,7 +145,7 @@ export const OrderFilters: React.FC = () => {
       </div>
 
       {hasActiveFilters && (
-        <div className="flex justify-end pt-2 border-t border-[var(--color-border)]">
+        <div className="flex justify-end">
           <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs flex items-center gap-1">
             <Icon name="FunnelX" size={14} />
             <span>{t('ordersUi.filters.clear')}</span>

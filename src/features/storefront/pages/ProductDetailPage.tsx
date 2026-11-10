@@ -411,7 +411,7 @@ export const ProductDetailPage: React.FC = () => {
 
         {/* Políticas del negocio (solo si las configuró) */}
         {policyBadges.length > 0 && (
-          <div className={`${RESPONSIVE_GRID.entity} border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-text-muted)]`}>
+          <div className={`${RESPONSIVE_GRID.entity} pt-6 text-xs text-[var(--color-text-muted)]`}>
             {policyBadges.map(({ key, name, title, text }) => (
               <PolicyHighlight
                 key={key}
@@ -521,7 +521,7 @@ export const ProductDetailPage: React.FC = () => {
       {productInfo}
 
       {/* Description & Specifications */}
-      <div className="border-t pt-10 space-y-6">
+      <div className="space-y-6 pt-10">
         <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.description')}</h2>
         {product.descriptionHtml ? (
           <div className="prose prose-blue max-w-none text-[var(--color-text)] bg-[var(--color-surface)] p-6 rounded-2xl border">
@@ -547,7 +547,7 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Related Products Section */}
       {appearance.product.showRelated && relatedProducts.length > 0 && (
-        <div className="border-t pt-10 space-y-6">
+        <div className="space-y-6 pt-10">
           <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
           <div className={RESPONSIVE_GRID.storeCatalog}>
             {relatedProducts.map((relProd) => (

@@ -12,7 +12,7 @@ export const ConversationDetailSkeleton = () => {
       aria-label={t('common.loading')}
     >
       <div className="flex min-w-0 flex-1 flex-col bg-[var(--color-surface-subtle)]">
-        <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
+        <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 bg-[var(--color-surface)] p-3 shadow-sm sm:p-4">
           <div className="flex min-w-0 items-center gap-3">
             <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
             <div className="min-w-0 space-y-2">
@@ -27,7 +27,7 @@ export const ConversationDetailSkeleton = () => {
           <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
         </header>
 
-        <div className="flex min-h-[68px] shrink-0 items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+        <div className="flex min-h-[68px] shrink-0 items-center gap-3 bg-[var(--color-surface)] p-3">
           <Skeleton className="h-5 w-5 shrink-0 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-52 max-w-full" />
@@ -42,7 +42,7 @@ export const ConversationDetailSkeleton = () => {
           <Skeleton className="h-12 w-1/2 max-w-sm rounded-2xl" />
         </div>
 
-        <footer className="shrink-0 space-y-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:p-4">
+        <footer className="shrink-0 space-y-2 bg-[var(--color-surface)] p-3 sm:p-4">
           <div className="flex items-end gap-2">
             <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
             <Skeleton className="h-11 flex-1 rounded-2xl" />

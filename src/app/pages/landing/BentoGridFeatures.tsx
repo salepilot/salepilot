@@ -86,7 +86,7 @@ export const BentoGridFeatures = () => {
           >
             {/* Interactive Sub-Preview Widget: Multichannel Selector */}
             <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 sm:p-4 overflow-hidden w-full">
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--color-border)] pb-3">
+              <div className="flex flex-col gap-2.5 pb-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs font-bold text-[var(--color-text)] flex items-center gap-2 shrink-0">
                   <Icon size={14} name="MessageSquare" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   {t('marketing.previewInboxTitle')}
@@ -178,7 +178,7 @@ export const BentoGridFeatures = () => {
           >
             {/* Order Timeline Preview */}
             <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 sm:p-4 overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--color-text)] pb-3 border-b border-[var(--color-border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 text-xs font-bold text-[var(--color-text)]">
                 <span>{t('marketing.previewOrderTitle')}</span>
                 <span className="text-[var(--color-success-text)] bg-[var(--color-success-bg)] border border-[var(--color-success)]/30 px-2 py-0.5 rounded-md text-[10px] shrink-0">
                   {t('marketing.previewOrderStatus')}

@@ -107,7 +107,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
         <Sheet isOpen={isOpen} onClose={onClose} title={t('storefront.filters.title')}>
           <div className="flex flex-col h-full">
             <div className="flex-1 overflow-y-auto scroll-thin">{content}</div>
-            <div className="pt-4 mt-auto border-t">
+            <div className="mt-auto pt-4">
               <Button className="w-full" onClick={onClose}>
                 {t('storefront.filters.showResults', { count: resultsCount })}
               </Button>

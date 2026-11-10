@@ -31,7 +31,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onSelect }) => {
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[var(--color-border)]">
+      <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
         <div className="min-w-0">
           <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.table.total')}</span>
           <MoneyText amount={order.total.amount} size="md" className="font-bold" />

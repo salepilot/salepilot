@@ -57,7 +57,7 @@ export const ContactFilters: React.FC = () => {
   };
 
   return (
-    <div className="bg-[var(--color-surface)] p-4 rounded-2xl border border-[var(--color-border)] flex flex-col sm:flex-row gap-3 sm:items-center">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <div className="flex-1">
         <Input
           type="search"

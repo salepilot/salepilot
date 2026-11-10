@@ -46,7 +46,7 @@ export const SectionJsonEditor: React.FC<SectionJsonEditorProps> = ({ instance, 
   };
 
   return (
-    <div className="space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
+    <div className="space-y-2 pt-3">
       <Button
         type="button"
         size="sm"

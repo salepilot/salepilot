@@ -21,7 +21,7 @@ export const WeeklyHoursEditor: React.FC<WeeklyHoursEditorProps> = ({ value, onC
     onChange(value.map((day) => (day.weekday === weekday ? mutate(day) : day)));
 
   return (
-    <ul className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)]">
+    <ul className="rounded-xl border border-[var(--color-border)]">
       {value.map((day) => {
         const dayName = isoWeekdayName(day.weekday);
         const atLimit = day.intervals.length >= MAX_INTERVALS_PER_DAY;

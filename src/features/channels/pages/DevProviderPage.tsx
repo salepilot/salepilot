@@ -150,7 +150,7 @@ export const DevProviderPage: React.FC = () => {
           </Button>
         </div>
 
-        <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+        <div className="space-y-3 pt-4">
           <FormField label={t('settings.devProvider.simulateError')} hint={t('settings.devProvider.simulateErrorHint')}>
             <Select
               value={errorCode}

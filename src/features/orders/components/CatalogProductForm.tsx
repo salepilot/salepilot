@@ -209,7 +209,7 @@ export const CatalogProductForm = ({
         </div>
       </details>
 
-      <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
+      <div className="space-y-3 pt-4">
         {saveError && (
           <p role="alert" className="flex items-start gap-2 text-sm text-[var(--color-danger)]">
             <Icon name="TriangleAlert" size={16} className="mt-0.5 shrink-0" />

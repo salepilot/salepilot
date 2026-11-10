@@ -70,7 +70,7 @@ export const InviteMemberForm = ({ onInvite, onCancel, isLoading, disabled = fal
         </Select>
       </FormField>
 
-      <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
+      <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 sm:flex-row sm:items-center">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
           <Icon name="X" size={14} />
           <span>{t('teamDialogs.cancel')}</span>

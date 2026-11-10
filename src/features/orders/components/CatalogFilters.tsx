@@ -128,7 +128,7 @@ export const CatalogFilters: React.FC<CatalogFiltersProps> = ({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4" aria-label={t('catalog.filters')}>
+    <section className="space-y-3" aria-label={t('catalog.filters')}>
       <div className={RESPONSIVE_GRID.filters}>
         {searchInput}
         {statusSelect}

@@ -272,7 +272,7 @@ export const CheckoutPage: React.FC = () => {
               )}
             </summary>
             {cart && (
-              <div className="border-t border-[var(--color-border)]">
+              <div>
                 <CheckoutSummary
                   idPrefix={MOBILE_SUMMARY_PREFIX}
                   flat

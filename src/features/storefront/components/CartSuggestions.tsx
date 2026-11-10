@@ -22,7 +22,7 @@ export const CartSuggestions: React.FC = () => {
   if (!enabled || products.length === 0) return null;
 
   return (
-    <section aria-labelledby="cart-suggestions-title" className="space-y-4 border-t pt-8">
+    <section aria-labelledby="cart-suggestions-title" className="space-y-4 pt-8">
       <h2 id="cart-suggestions-title" className="text-xl font-bold text-[var(--color-text)]">
         {t('storefront.cart.suggestionsTitle')}
       </h2>

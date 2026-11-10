@@ -38,7 +38,7 @@ export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ cl
 );
 
 export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => (
-  <div className={`mt-6 pt-4 border-t border-[var(--color-border)] flex items-center justify-end gap-3 ${className}`} {...props}>
+  <div className={`mt-6 flex items-center justify-end gap-3 pt-4 ${className}`} {...props}>
     {children}
   </div>
 );

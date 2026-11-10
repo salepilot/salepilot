@@ -42,8 +42,65 @@ export const OrderDetail: React.FC = () => {
         <span className="sr-only">{t('common.loading')}</span>
         <DetailHeader isLoading title="" backFallback={ORDERS_PATH} backLabel={backLabel} />
         <div className={RESPONSIVE_GRID.split}>
-          <Skeleton className="h-64 w-full rounded-2xl lg:col-span-2" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+          <div className="space-y-6 lg:col-span-2">
+            <Card className="space-y-4 p-5">
+              <Skeleton className="h-5 w-40" />
+              <div className={RESPONSIVE_GRID.form}>
+                <div className="space-y-2">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-4 w-28" />
+                </div>
+                <Skeleton className="h-20 w-full rounded-xl sm:col-span-2" />
+              </div>
+            </Card>
+
+            <Card className="space-y-4 p-5">
+              <Skeleton className="h-5 w-44" />
+              <div className="space-y-4">
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Skeleton className="h-4 w-2/3 max-w-xs" />
+                      <Skeleton className="h-3 w-1/2 max-w-40" />
+                    </div>
+                    <Skeleton className="h-4 w-16 shrink-0" />
+                  </div>
+                ))}
+              </div>
+              <Skeleton className="h-28 w-full rounded-xl" />
+            </Card>
+
+            <Card className="space-y-3 p-5">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            <Card className="space-y-3 p-5">
+              <Skeleton className="h-5 w-36" />
+              <div className="space-y-3">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+            </Card>
+
+            <Card className="space-y-3 p-5">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+            </Card>
+
+            <Card className="space-y-3 p-5">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </Card>
+          </div>
         </div>
       </div>
     );
@@ -96,7 +153,7 @@ export const OrderDetail: React.FC = () => {
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="MapPin" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.customerSection')}</span>
             </h2>
@@ -127,12 +184,12 @@ export const OrderDetail: React.FC = () => {
           </Card>
 
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="ShoppingBag" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.itemsSection')}</span>
             </h2>
 
-            <ul className="divide-y divide-[var(--color-border)]">
+            <ul>
               {order.items.length === 0 ? (
                 <li className="text-sm text-[var(--color-text-subtle)] italic py-2">{t('ordersUi.detail.noItems')}</li>
               ) : (
@@ -163,7 +220,7 @@ export const OrderDetail: React.FC = () => {
                 <dt>{t('ordersUi.detail.shipping')}</dt>
                 <dd><MoneyText amount={order.shipping.amount} size="sm" /></dd>
               </div>
-              <div className="flex justify-between gap-3 text-base font-bold text-[var(--color-text)] pt-2 border-t border-[var(--color-border)]">
+              <div className="flex justify-between gap-3 pt-2 text-base font-bold text-[var(--color-text)]">
                 <dt>{t('ordersUi.detail.total')}</dt>
                 <dd className="text-[var(--color-primary)]">
                   <MoneyText amount={order.total.amount} size="lg" className="font-bold" />
@@ -173,7 +230,7 @@ export const OrderDetail: React.FC = () => {
           </Card>
 
           <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-base text-[var(--color-text)] border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] pb-2">
               {t('ordersUi.detail.statusSection')}
             </h2>
             <OrderStatusAction order={order} onRefreshNeeded={() => void refetch()} />
@@ -182,7 +239,7 @@ export const OrderDetail: React.FC = () => {
 
         <div className="space-y-6">
           <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="CreditCard" size={18} className="text-[var(--color-primary)]" />
               <span>{t('ordersUi.detail.paymentSection')}</span>
             </h2>
@@ -204,7 +261,7 @@ export const OrderDetail: React.FC = () => {
 
           {(order.termsAcceptedAt || order.dataProcessingAcceptedAt || order.policiesVersion) && (
             <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+              <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
                 <Icon name="ShieldCheck" size={18} className="text-[var(--color-primary)]" />
                 <span>{t('ordersUi.detail.policiesSection')}</span>
               </h2>

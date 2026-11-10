@@ -52,7 +52,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
         <h2 id={itemsTitleId} className="font-bold text-[var(--color-text)]">
           {t('storefront.checkout.confirmationItems')}
         </h2>
-        <ul className="divide-y divide-[var(--color-border)] text-sm">
+        <ul className="text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex justify-between gap-3 py-2">
               <span className="min-w-0 truncate">
@@ -65,7 +65,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
             </li>
           ))}
         </ul>
-        <dl className="space-y-1 text-sm border-t border-[var(--color-border)] pt-3">
+        <dl className="space-y-1 text-sm">
           <div className="flex justify-between">
             <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTaxes')}</dt>
             <dd><MoneyText amount={taxAmountCop} size="sm" /></dd>

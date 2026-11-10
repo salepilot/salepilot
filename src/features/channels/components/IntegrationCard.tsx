@@ -160,7 +160,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
         />
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
+      <div className="flex items-center justify-end gap-2 pt-2">
         {integration.status === 'connected' ? (
           <>
             {!readOnly && (

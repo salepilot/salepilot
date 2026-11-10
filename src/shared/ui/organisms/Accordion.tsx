@@ -62,7 +62,7 @@ export const Accordion: React.FC<AccordionProps> = ({ items, defaultOpenId = nul
               role="region"
               aria-labelledby={buttonId}
               hidden={!isOpen}
-              className="border-t border-[var(--color-border)]/50 px-4 pb-4 pt-3 text-sm leading-relaxed text-[var(--color-text-muted)] sm:px-5 sm:pb-5"
+              className="px-4 pb-4 pt-3 text-sm leading-relaxed text-[var(--color-text-muted)] sm:px-5 sm:pb-5"
             >
               {item.content}
             </div>

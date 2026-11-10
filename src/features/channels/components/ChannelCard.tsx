@@ -108,7 +108,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
 
       <LastSyncRow label={t('settings.channelCard.lastSync')} emptyLabel={t('settings.channelCard.neverSynced')} value={channel.lastSyncAt} />
 
-      <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-border)]">
+      <div className="flex items-center gap-2 pt-2">
         <Switch
           checked={channel.status === 'active'}
           onChange={(event) => handleSwitch(event.target.checked)}

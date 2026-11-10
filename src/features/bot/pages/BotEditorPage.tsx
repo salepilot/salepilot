@@ -353,7 +353,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
             <h2 id="bot-editor-tasks" className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               {t('botEditor.tasksTitle')}
             </h2>
-            <ul className="divide-y divide-[var(--color-border-subtle)] overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <ul className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
               {BOT_EDITOR_TASKS.map((task) => (
                 <li key={task.id}>
                   <button

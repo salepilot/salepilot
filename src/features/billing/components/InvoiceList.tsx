@@ -25,7 +25,7 @@ export const InvoiceList: React.FC = () => {
       ) : !data || data.length === 0 ? (
         <p className="mt-2 text-sm text-[var(--color-text-muted)]">{t('billing.invoices.empty')}</p>
       ) : (
-        <ul className="mt-4 divide-y divide-[var(--color-border)]">
+        <ul className="mt-4">
           {data.map((invoice) => (
             <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span className="text-[var(--color-text)]">{formatDate(invoice.issuedAt)}</span>

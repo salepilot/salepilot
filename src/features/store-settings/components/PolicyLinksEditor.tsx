@@ -64,7 +64,7 @@ export const PolicyLinksEditor: React.FC<PolicyLinksEditorProps> = ({ state, set
         subtitle={t('storeSettings.policies.linksDescription')}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={RESPONSIVE_GRID.splitAside}>
         <Card>
           <form
             onSubmit={(event) => {
@@ -95,7 +95,7 @@ export const PolicyLinksEditor: React.FC<PolicyLinksEditorProps> = ({ state, set
               </p>
             )}
 
-            <div className="flex flex-col gap-2 border-t border-[var(--color-border-subtle)] pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:flex-wrap sm:items-center">
               {canEdit && (
                 <Button type="submit" variant="primary" isLoading={isSaving} disabled={!isDirty || state.policy.isSaving}>
                   <Icon name="Save" size={16} />

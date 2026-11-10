@@ -201,16 +201,16 @@ export const MemberList: React.FC<MemberListProps> = ({
                   {renderIdentity(member)}
                   {renderStatus(member)}
                 </div>
-                <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 pt-2">
                   <span className="text-xs text-[var(--color-text-muted)]">{t('team.members.colRole')}</span>
                   {renderRole(member)}
                 </div>
-                <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 pt-2">
                   <span className="text-xs text-[var(--color-text-muted)]">{t('team.members.colAvailability')}</span>
                   {renderAvailability(member)}
                 </div>
                 {canManage && (
-                  <div className="pt-2 border-t border-[var(--color-border)] flex justify-end">
+                  <div className="flex justify-end pt-2">
                     <Button
                       variant="ghost"
                       size="sm"

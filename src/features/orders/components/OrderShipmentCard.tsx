@@ -144,7 +144,7 @@ export const OrderShipmentCard: React.FC<{ order: OrderViewModel }> = ({ order }
 
   return (
     <Card className="p-5 space-y-3">
-      <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+      <h2 className="flex items-center gap-2 pb-2 text-base font-semibold text-[var(--color-text)]">
         <Icon name="Truck" size={18} className="text-[var(--color-primary)]" />
         <span>{t('ordersUi.shipment.title')}</span>
       </h2>

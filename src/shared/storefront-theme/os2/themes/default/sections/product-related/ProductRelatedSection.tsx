@@ -16,7 +16,7 @@ export const ProductRelatedSection: React.FC<SectionComponentProps> = ({ setting
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
 
   return (
-    <section className="space-y-6 border-t pt-10" aria-label={heading}>
+    <section className="space-y-6 pt-10" aria-label={heading}>
       <Heading className="text-xl font-bold text-[var(--color-text)]">{heading}</Heading>
       <ProductGrid products={products} gridClassName={RESPONSIVE_GRID.storeCatalog} />
     </section>

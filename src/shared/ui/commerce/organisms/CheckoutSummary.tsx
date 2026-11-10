@@ -44,7 +44,7 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
         {t('storefront.checkout.summaryTitle')}
       </h2>
 
-      <ul className="divide-y divide-[var(--color-border)]" aria-label={t('storefront.checkout.summaryItems')}>
+      <ul className="text-sm" aria-label={t('storefront.checkout.summaryItems')}>
         {cart.lines.map((line) => (
           <li key={line.id} className="flex justify-between gap-3 py-2 text-sm">
             <span className="min-w-0">
@@ -83,7 +83,7 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
         </div>
       </dl>
 
-      <div className="border-t border-[var(--color-border)] pt-3 flex justify-between items-baseline" aria-live="polite">
+      <div className="flex items-baseline justify-between pt-3" aria-live="polite">
         <div>
           <p className="text-base font-bold text-[var(--color-text)]">{t('storefront.checkout.summaryTotal')}</p>
           <p className="text-xs text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTotalNote')}</p>

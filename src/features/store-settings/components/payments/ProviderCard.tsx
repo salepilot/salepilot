@@ -84,7 +84,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
       )}
 
       {canManage ? (
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--color-border)]">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           {primaryAction}
           {isConnected && (
             <>
@@ -105,7 +105,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
           )}
         </div>
       ) : (
-        <p className="text-xs text-[var(--color-text-muted)] pt-1 border-t border-[var(--color-border)]">
+        <p className="pt-1 text-xs text-[var(--color-text-muted)]">
           {t('storeSettings.payments.ownerOnly')}
         </p>
       )}

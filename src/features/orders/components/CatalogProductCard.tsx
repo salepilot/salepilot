@@ -85,7 +85,7 @@ export const CatalogProductCard: React.FC<CatalogProductCardProps> = ({
         </div>
       </div>
       {canEdit && (
-        <div className="border-t border-[var(--color-border)] px-4 py-2">
+        <div className="px-4 py-2">
           <CatalogProductActions
             product={product}
             canDelete={canDelete}

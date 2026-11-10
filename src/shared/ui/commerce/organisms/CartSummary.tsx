@@ -29,7 +29,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   const blockedId = React.useId();
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-xs flex flex-col gap-6 sticky top-24">
-      <h2 className="font-extrabold text-xl text-[var(--color-text)] border-b pb-4 flex items-center gap-2">
+      <h2 className="flex items-center gap-2 pb-4 text-xl font-extrabold text-[var(--color-text)]">
         <Icon size={20} name="ShoppingCart" className="w-5 h-5 text-[var(--color-primary)]" />
         <span>{t('storefront.cart.summaryTitle')}</span>
       </h2>
@@ -55,7 +55,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
         )}
       </div>
 
-      <div className="border-t pt-4 flex justify-between items-baseline">
+      <div className="flex justify-between items-baseline pt-4">
         <div className="flex flex-col">
           <span className="text-base font-bold text-[var(--color-text)]">{t('storefront.cart.totalToPay')}</span>
           <span className="text-xs text-[var(--color-text-muted)]">{t('storefront.cart.taxesIncludedNote')}</span>

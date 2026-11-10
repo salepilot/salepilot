@@ -75,7 +75,7 @@ export const CredentialsForm: React.FC<CredentialsFormProps> = ({ provider, subm
 
       {error && <ErrorState title={t('settings.credentials.error')} message={t(errorMessageKey(error))} error={error} />}
 
-      <div className="flex flex-col-reverse gap-2 pt-2 border-t border-[var(--color-border)] sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onBack}>
           <Icon name="ArrowLeft" size={14} />
           <span>{backLabel}</span>

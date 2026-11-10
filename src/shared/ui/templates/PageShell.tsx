@@ -37,7 +37,7 @@ export const PageShell: React.FC<PageShellProps> = ({
         title={title}
         description={description}
         actions={actions}
-        className="border-b border-[var(--color-border)] pb-4"
+        className="pb-4"
       />
 
       {error ? (

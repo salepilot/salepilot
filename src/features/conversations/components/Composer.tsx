@@ -37,7 +37,7 @@ export const Composer: React.FC<ComposerProps> = ({ onSend, disabled, placeholde
   };
 
   return (
-    <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3 py-2 sm:px-4">
+    <div className="bg-[var(--color-surface-subtle)] px-3 py-2 sm:px-4">
       <div className="relative">
         <ChatComposer
           value={text}

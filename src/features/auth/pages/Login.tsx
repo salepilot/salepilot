@@ -172,7 +172,7 @@ export const Login = () => {
           />
         )}
 
-        <div className="text-center pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+        <div className="pt-3 text-center text-xs text-[var(--color-text-muted)]">
           <span>{t('auth.noAccountLong')}</span>
           <TextLink to={authPath.register()} trailingIcon="ArrowRight">
             {t('auth.registerButton')}

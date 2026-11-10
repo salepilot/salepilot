@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui';
 import { formatDate, useTranslation } from '@/shared/i18n';
 import { panelPath } from '@/shared/navigation';
+import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import type { StoreSettings } from '../api/useStoreSettings';
 import { STORE_TABS } from '../api/storeSettings.constants';
 import type { StoreSettingsFormState } from '../hooks/useStoreSettingsForm';
@@ -125,7 +126,7 @@ export const PolicyDocumentEditor: React.FC<PolicyDocumentEditorProps> = ({
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={RESPONSIVE_GRID.splitAside}>
         <Card>
           <form
             onSubmit={(event) => {
@@ -174,7 +175,7 @@ export const PolicyDocumentEditor: React.FC<PolicyDocumentEditorProps> = ({
               </p>
             )}
 
-            <div className="flex flex-col gap-2 border-t border-[var(--color-border-subtle)] pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:flex-wrap sm:items-center">
               {canEdit && (
                 <Button type="submit" variant="primary" isLoading={isSaving} disabled={!isDirty || state.policy.isSaving}>
                   <Icon name="Save" size={16} />

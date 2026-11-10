@@ -49,7 +49,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="border-b border-[var(--color-border)] p-4">
+        <div className="p-4">
           <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
             <Icon name="FlaskConical" size={16} className="text-[var(--color-primary)]" />
             {t('botTest.casesTitle')}
@@ -61,7 +61,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
               key={scenario.kind}
               disabled={chat.isTyping}
               onClick={() => chat.send(scenario.phrase(config, t), scenario.kind)}
-              className="border-b border-[var(--color-border-subtle)] px-3 py-2.5 last:border-b-0"
+              className="px-3 py-2.5"
             >
               <span className="flex items-start gap-3">
                 <span
@@ -85,7 +85,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
           <Icon name="SlidersHorizontal" size={16} className="text-[var(--color-primary)]" />
           {t('botTest.conditionsTitle')}
         </h2>
-        <div className="mt-2 divide-y divide-[var(--color-border-subtle)]">
+        <div className="mt-2 space-y-3">
           <Switch
             checked={chat.outsideHours}
             onChange={(event) => chat.setOutsideHours(event.target.checked)}

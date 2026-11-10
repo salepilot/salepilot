@@ -130,7 +130,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       )}
 
       {schema && (schema.blocks?.length ?? 0) > 0 && (
-        <section aria-label={t('storeSettings.os2.blocksTitle')} className="space-y-3 border-t border-[var(--color-border-subtle)] pt-4">
+        <section aria-label={t('storeSettings.os2.blocksTitle')} className="space-y-3 pt-4">
           <div>
             <h4 className="text-sm font-bold text-[var(--color-text)]">{t('storeSettings.os2.blocksTitle')}</h4>
             <p className="text-xs text-[var(--color-text-muted)]">
@@ -316,7 +316,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       />
 
       {!locked && (
-        <div className="border-t border-[var(--color-border-subtle)] pt-3">
+        <div className="pt-3">
           <Button type="button" size="sm" variant="danger" disabled={disabled} onClick={() => onRequestRemove(sectionId)}>
             <Icon name="Trash2" size={14} />
             <span>{t('storeSettings.os2.deleteSection')}</span>

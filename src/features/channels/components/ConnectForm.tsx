@@ -165,7 +165,7 @@ export const ConnectForm = <Id extends string>({
 
       {error && <ErrorState title={errorTitle} message={translate('settings.connect.errorMessage')} error={error} />}
 
-      <div className="flex flex-col-reverse gap-2 pt-2 border-t border-[var(--color-border)] sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
           <Icon name="X" size={14} />
           <span>{translate('settings.connect.cancel')}</span>

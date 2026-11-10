@@ -24,7 +24,7 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 );
 
 const SectionTitle: React.FC<{ icon: React.ComponentProps<typeof Icon>['name']; children: React.ReactNode }> = ({ icon, children }) => (
-  <h2 className="flex items-center gap-2 border-b border-[var(--color-border)] pb-2 text-base font-semibold text-[var(--color-text)]">
+  <h2 className="flex items-center gap-2 pb-2 text-base font-semibold text-[var(--color-text)]">
     <Icon name={icon} size={18} className="text-[var(--color-primary)]" />
     <span>{children}</span>
   </h2>

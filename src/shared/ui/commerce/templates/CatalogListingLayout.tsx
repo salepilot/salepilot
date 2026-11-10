@@ -117,7 +117,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
 
   return (
     <div className="flex flex-col gap-8 xl:gap-10">
-      <div className="flex flex-col gap-2 border-b border-[var(--color-border)] pb-6">
+      <div className="flex flex-col gap-2 pb-6">
         {breadcrumb}
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <Heading

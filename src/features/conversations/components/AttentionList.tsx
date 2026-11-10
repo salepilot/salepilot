@@ -42,7 +42,7 @@ export const AttentionList = () => {
 
   return (
     <Card className="p-0 flex flex-col h-full overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-[var(--color-border-subtle)]">
+      <div className="p-4 sm:p-6">
         <div className="flex justify-between items-center">
           <h2 className="font-bold text-[var(--color-text)] text-base">{t('dashboard.attention.title')}</h2>
           <Badge variant="danger">{items.length}</Badge>
@@ -56,7 +56,7 @@ export const AttentionList = () => {
             <p className="text-sm text-[var(--color-text-muted)] px-4">{t('dashboard.attention.empty')}</p>
           </div>
         ) : (
-          <ul className="divide-y divide-[var(--color-border-subtle)]">
+          <ul>
             {items.map((conv) => (
               <li key={conv.id}>
                 <Link
@@ -83,7 +83,7 @@ export const AttentionList = () => {
       </div>
 
       {items.length > 0 && (
-        <div className="p-3 bg-[var(--color-surface-subtle)] border-t border-[var(--color-border-subtle)]">
+        <div className="bg-[var(--color-surface-subtle)] p-3">
           <TextLink to={WAITING_QUERY} standalone className="text-xs">
             {t('dashboard.attention.viewAll')}
           </TextLink>

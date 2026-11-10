@@ -119,7 +119,7 @@ export const ContactDetail: React.FC = () => {
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="User" size={18} className="text-[var(--color-primary)]" />
               <span>{t('contacts.detail.personalInfo')}</span>
             </h2>
@@ -165,7 +165,7 @@ export const ContactDetail: React.FC = () => {
 
           <Card className="p-5 space-y-6">
             <TagEditor contact={contact} canEdit={canEditContact} />
-            <div className="border-t border-[var(--color-border)] pt-4">
+            <div>
               <NotesEditor contact={contact} canEdit={canEditContact} />
             </div>
           </Card>
@@ -175,7 +175,7 @@ export const ContactDetail: React.FC = () => {
 
         <div className="space-y-6">
           <Card className="p-5 space-y-4">
-            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
+            <h2 className="font-semibold text-base text-[var(--color-text)] flex items-center gap-2 pb-2">
               <Icon name="ShoppingBag" size={18} className="text-[var(--color-primary)]" />
               <span>{t('contacts.detail.purchaseHistory')}</span>
             </h2>

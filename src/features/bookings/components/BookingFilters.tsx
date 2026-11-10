@@ -183,7 +183,7 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+    <div className="space-y-3">
       <div className={RESPONSIVE_GRID.filters}>
         <div className="sm:col-span-2">{searchInput}</div>
         <div>{statusSelect}</div>
@@ -193,7 +193,7 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
       </div>
 
       {hasActiveFilters && (
-        <div className="flex justify-end border-t border-[var(--color-border)] pt-2">
+        <div className="flex justify-end">
           <Button variant="ghost" size="sm" onClick={clearFilters} className="flex items-center gap-1 text-xs">
             <Icon name="FunnelX" size={14} />
             <span>{t('bookings.filters.clear')}</span>

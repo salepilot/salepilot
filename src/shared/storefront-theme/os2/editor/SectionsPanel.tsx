@@ -307,7 +307,7 @@ export const SectionsPanel: React.FC<SectionsPanelProps> = ({
               </div>
 
               {expanded && (
-                <div id={regionId} className="border-t border-[var(--color-border-subtle)] px-3 pb-3 pt-3">
+                <div id={regionId} className="px-3 pb-3 pt-3">
                   <SectionEditor
                     template={template}
                     sectionId={sectionId}

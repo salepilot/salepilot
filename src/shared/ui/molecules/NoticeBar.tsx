@@ -44,7 +44,7 @@ export const NoticeBar: React.FC<NoticeBarProps> = ({
   className = '',
 }) => (
   <div
-    className={`flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)]/40 px-3 py-1.5 text-xs font-medium sm:px-6 sm:text-sm ${TONE_CLASS[tone]} ${className}`}
+    className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs font-medium sm:px-6 sm:text-sm ${TONE_CLASS[tone]} ${className}`}
   >
     <div className="flex min-w-0 items-center gap-2">
       {icon && (

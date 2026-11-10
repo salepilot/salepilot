@@ -192,7 +192,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
         name="whatsappTemplates"
         control={control}
         render={({ field: { value = [], onChange } }) => (
-          <div className="space-y-3 pt-4 border-t border-[var(--color-border)]">
+          <div className="space-y-3 pt-4">
             <div>
               <h3 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
                 <Icon name="FileText" size={16} className="text-[var(--color-success-text)]" />

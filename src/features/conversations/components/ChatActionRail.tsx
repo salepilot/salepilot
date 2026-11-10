@@ -76,7 +76,7 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
   return (
     <nav
       aria-label={t('conversations.rail.label')}
-      className="flex shrink-0 items-center gap-px border-b border-[var(--color-border)] bg-[var(--color-surface)] p-1 sm:gap-1 sm:p-1.5 md:w-14 md:flex-col md:border-b-0 md:border-r md:py-3"
+      className="flex shrink-0 items-center gap-px bg-[var(--color-surface)] p-1 sm:gap-1 sm:p-1.5 md:w-14 md:flex-col md:py-3"
     >
       {origin === 'conversations' ? (
         <Tooltip content={backLabel} position="right">

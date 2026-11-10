@@ -53,7 +53,7 @@ export const HeroSection = () => {
           </div>
 
           {/* Proof Trust Bullet Row */}
-          <div className="mt-8 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--color-text-muted)] border-t border-[var(--color-border)]/60 pt-5">
+          <div className="mt-8 flex flex-wrap items-center gap-4 pt-5 text-xs font-semibold text-[var(--color-text-muted)]">
             <span className="flex items-center gap-1.5">
               <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
               {t('marketing.heroTrustMultichannel')}

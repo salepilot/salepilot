@@ -55,7 +55,7 @@ export const SectionToggles: React.FC<{
         </h3>
         <p className="text-sm text-[var(--color-text-muted)]">{t('storeSettings.appearanceSections.hint')}</p>
       </div>
-      <ul className="divide-y divide-[var(--color-border-subtle)]">
+      <ul>
         {appearance.sections.map((section, index) => {
           const definition = templateSections.find((candidate) => candidate.key === section.key);
           const name = t(`storeSettings.appearanceSections.${section.key}`);

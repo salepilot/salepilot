@@ -76,7 +76,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
       aria-label={t('botForm.simulator.title')}
       className={`flex max-w-full flex-col overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] ${CONTAINER_CLASSES[variant]}`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <div className="flex shrink-0 items-center justify-between gap-2 bg-[var(--color-surface)] p-4">
         <div className="flex min-w-0 items-center gap-3">
           <div
             aria-hidden="true"
@@ -170,7 +170,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
         </p>
       )}
 
-      <div className={`shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-3 pb-1 pt-2 ${variant === 'screen' ? '2xl:hidden' : ''}`}>
+      <div className={`shrink-0 bg-[var(--color-surface)] px-3 pb-1 pt-2 ${variant === 'screen' ? '2xl:hidden' : ''}`}>
         <p className="hidden px-1 pb-1 text-xs font-bold text-[var(--color-text-muted)] sm:block">{t('botForm.simulator.scenariosLabel')}</p>
         <div
           role="group"

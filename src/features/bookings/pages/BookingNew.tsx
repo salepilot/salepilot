@@ -243,7 +243,7 @@ export const BookingNew: React.FC = () => {
               <span className="text-[var(--color-text-muted)]">{t('bookingsNew.paymentMode')}</span>
               <span className="font-medium text-[var(--color-text)]">{t(BOOKING_PAYMENT_MODE_LABEL[service.paymentMode])}</span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="font-medium text-[var(--color-text)]">{t('bookingsNew.estimatedTotal')}</span>
               <MoneyText amount={service.priceCop * participants} mode="exact" size="md" className="font-bold" />
             </div>
@@ -290,7 +290,7 @@ export const BookingNew: React.FC = () => {
           </p>
         )}
         {service?.allowsRecurrence && (
-          <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
+          <div className="space-y-3 pt-3">
             <SegmentedControl label={t('bookingsNew.repeat')} options={repeatOptions} value={repeat} onChange={setRepeat} />
             {repeat !== 'none' && (
               <div className="flex items-center justify-between gap-3">

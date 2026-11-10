@@ -146,7 +146,7 @@ export const CreateContactPage = () => {
             </Select>
           </FormField>
 
-          <div className="flex flex-col-reverse gap-2 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => navigate(CONTACTS_PATH)} disabled={isSubmitting}>
               <Icon name="X" size={16} />
               <span>{t('contacts.create.cancel')}</span>

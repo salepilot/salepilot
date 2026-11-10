@@ -115,7 +115,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
               {t('onboarding.updateError')}
             </p>
           )}
-          <ol className="divide-y divide-[var(--color-border)]">
+          <ol>
             {steps.map((step, index) => (
               <li key={step.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
