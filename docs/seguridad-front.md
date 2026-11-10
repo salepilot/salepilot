@@ -64,6 +64,7 @@ default-src 'self';
 script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
 style-src 'self';
 img-src 'self' data: https://images.unsplash.com https://cdn.shopify.com https://res.cloudinary.com;
+media-src 'self' https://api.salepilot.ai;
 font-src 'self';
 connect-src 'self' https://api.salepilot.ai wss://ws.salepilot.ai https://region1.google-analytics.com;
 frame-src https://www.google.com/recaptcha/;
@@ -90,6 +91,13 @@ require-trusted-types-for 'script';
 - Riesgo acotado: una URL `blob:` solo la crea la propia página para un archivo que la persona eligió (JPG, PNG o WebP de hasta 2 MB, validado antes de crearla) y solo vale en ese origen. No abre ningún origen externo ni permite cargar contenido ajeno. Es una imagen, nunca un script (`script-src` no cambia).
 - La tienda pública conserva su `img-src` sin `blob:`. Su esquema de apariencia (`storeAppearanceSchema`) sigue aceptando solo `http(s)`; el esquema que admite `blob:` (`previewAppearanceSchema`) se usa únicamente en la vista previa del editor, y una URL `blob:` nunca se guarda en el servidor: se reemplaza por la URL definitiva al subir.
 - Se revisa si la persona o el equipo de seguridad pide restringirlo: la alternativa es subir la imagen al elegirla (en vez de al guardar) y mostrar solo la URL del servidor.
+
+### Audio y video del chat: `media-src` (2026-11-09)
+
+- Sin `media-src`, el navegador cae en `default-src 'self'` y bloquea el audio y el video de un origen externo (error de CSP y `MediaError` 4): el reproductor del chat no cargaba nada que no fuera del mismo origen.
+- Se añade `media-src 'self' https://api.salepilot.ai` (el «API Backend» de la sección 1), por decisión de la persona. Nunca un `https:` genérico.
+- **Pendiente de confirmar con backend:** los archivos se guardan en R2 con URLs prefirmadas (`docs/backend/decisiones.md`, fila 12). Si el `mediaUrl` apunta al dominio de R2 o al CDN y no a `api.salepilot.ai`, ese origen debe añadirse aquí; con este valor solo se reproduce la media que sirva la propia API.
+- La CSP de `index.html` es común al panel, a marketing y a la tienda: la tienda también podría cargar media de ese origen, pero no tiene ningún reproductor ni lo necesita.
 
 ---
 
