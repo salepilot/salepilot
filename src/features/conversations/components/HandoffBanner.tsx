@@ -44,7 +44,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   const showAssignment = canManageAssignment && conversation.status !== 'closed';
   const assignmentId = `conversation-assignee-${conversation.id}`;
   const assignmentControl = showAssignment ? (
-    <div className="flex w-full min-w-0 items-center gap-2 sm:w-44">
+    <div className="flex min-w-0 flex-1 basis-24 items-center gap-2 sm:w-44 sm:flex-none sm:basis-auto">
       <Icon name="UserRound" size={15} className="hidden shrink-0 text-[var(--color-text-muted)] sm:block" />
       <div className="min-w-0 flex-1">
         {assigneesError ? (
@@ -186,7 +186,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
         )}
         {assignmentControl}
         {canTake && (
-          <Button onClick={onTake} isLoading={isTaking} size="sm" variant={isWaiting ? 'primary' : 'outline'} className="w-full sm:w-auto">
+          <Button onClick={onTake} isLoading={isTaking} size="sm" variant={isWaiting ? 'primary' : 'outline'} className="shrink-0">
             <Icon name="UserPlus" size={16} className="mr-2" />
             {t('conversations.handoff.take')}
           </Button>
