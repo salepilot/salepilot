@@ -98,7 +98,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                 <h4 className="text-xs font-semibold text-[var(--color-text)]">
                   {editingReplyId ? t('botForm.replies.editTitle') : t('botForm.replies.addTitle')}
                 </h4>
-                <div className={RESPONSIVE_GRID.entity}>
+                <div className={RESPONSIVE_GRID.form}>
                   <FormField label={t('botForm.replies.shortcut')}>
                     <Input
                       value={replyDraft.shortcut}
@@ -107,16 +107,14 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                       className="text-xs font-mono"
                     />
                   </FormField>
-                  <div className="sm:col-span-2">
-                    <FormField label={t('botForm.replies.text')}>
-                      <Input
-                        value={replyDraft.text}
-                        onChange={(event) => setReplyDraft((previous) => ({ ...previous, text: event.target.value }))}
-                        placeholder={t('botForm.replies.textPlaceholder')}
-                        className="text-xs"
-                      />
-                    </FormField>
-                  </div>
+                  <FormField label={t('botForm.replies.text')}>
+                    <Input
+                      value={replyDraft.text}
+                      onChange={(event) => setReplyDraft((previous) => ({ ...previous, text: event.target.value }))}
+                      placeholder={t('botForm.replies.textPlaceholder')}
+                      className="text-xs"
+                    />
+                  </FormField>
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
                   {editingReplyId && (
