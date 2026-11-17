@@ -679,6 +679,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generar un enlace de pago para un pedido (cobro en conversación)
+         * @description Crea un enlace de pago alojado en la pasarela del negocio y lo devuelve para ofrecerlo dentro del chat. El front nunca captura datos de tarjeta ni decide el resultado. Solo admite pedidos con `paymentStatus` en `pending`, `authorized`, `failed` o `expired`; un pedido ya pagado responde 409 `already_paid`; cualquier otro estado (contra entrega, reembolsado, cancelado o entregado) responde 409 `order_not_eligible`. Cuando la pasarela confirma el pago, el servidor actualiza el pedido y emite el aviso `Message.orderEvent` con `kind: payment_changed` en la conversación de origen; el bot no confirma ventas.
+         */
+        post: operations["createOrderPaymentLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot-config": {
         parameters: {
             query?: never;
@@ -5003,6 +5023,22 @@ export interface components {
              */
             policiesVersion?: number | null;
         };
+        /**
+         * @description Enlace de pago alojado de un pedido, para ofrecerlo dentro del chat sin capturar datos de tarjeta.
+         *     El servidor genera la URL en la pasarela conectada del negocio; el estado del pago se refleja por
+         *     separado en el pedido y en `Message.orderEvent` (`payment_changed`), nunca lo confirma el bot.
+         */
+        OrderPaymentLink: {
+            /** @example https://pasarela.ejemplo.co/pay/ord_9001 */
+            url: string;
+            /**
+             * Format: date-time
+             * @description Momento en que el enlace deja de aceptar pago; el servidor es la fuente de verdad del vencimiento.
+             * @example 2026-10-22T15:30:00Z
+             */
+            expiresAt: string;
+            order: components["schemas"]["Order"];
+        };
         BotSuggestionRequest: {
             /** @example Un bot cercano y amable para una tienda de ropa */
             prompt: string;
@@ -8130,6 +8166,33 @@ export interface operations {
                 };
             };
             404: components["responses"]["404Error"];
+        };
+    };
+    createOrderPaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Enlace de pago creado; incluye el pedido actualizado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPaymentLink"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getBotConfig: {

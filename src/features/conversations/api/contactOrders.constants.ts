@@ -41,3 +41,15 @@ export const CONTACT_ORDER_STATUS_VARIANT: Record<ContactOrder['orderStatus'], S
 };
 
 export const EMPTY_CONTACT_ORDERS_ERROR = 'empty_contact_orders';
+
+/** Entitlement que habilita cobrar un pedido con enlace de pago dentro del chat. */
+export const PAYMENTS_IN_CHAT_FEATURE = 'payments.in_chat' as const;
+
+/** Apertura del enlace de pago en una pestaña nueva, sin ceder el contexto de la conversación. */
+export const EXTERNAL_LINK_TARGET = '_blank' as const;
+export const EXTERNAL_LINK_REL = 'noopener noreferrer' as const;
+
+/** Estados de pago que admiten generar un enlace de pago (`POST /orders/{id}/payment-link`). */
+const CHARGEABLE_PAYMENT_STATUSES: readonly ContactOrder['paymentStatus'][] = ['pending', 'authorized', 'failed', 'expired'];
+
+export const isChargeableOrder = (order: ContactOrder): boolean => CHARGEABLE_PAYMENT_STATUSES.includes(order.paymentStatus);

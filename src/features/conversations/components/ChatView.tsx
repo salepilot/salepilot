@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { Badge, Button, ChatSurface, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
-import { useRBAC } from '@/shared/entitlements';
+import { useFeature, useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import type { components } from '@/shared/api';
 import { ChatActionRail } from './ChatActionRail';
@@ -16,6 +16,7 @@ import { ContactOrdersPanel } from './ContactOrdersPanel';
 import { useContactOrders } from '../api/useContactOrders';
 import type { ConversationViewModel, MessageViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
+import { PAYMENTS_IN_CHAT_FEATURE } from '../api/contactOrders.constants';
 import { isSameDay } from 'date-fns';
 
 const CLOCK_TICK_MS = 60_000;
@@ -89,6 +90,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const { user, checkPermission } = useRBAC();
   const canSeeFullPii = checkPermission('see_full_pii').allowed;
   const canViewOrders = user?.role ? can(user.role, 'orders:read') : false;
+  const canCharge = useFeature(PAYMENTS_IN_CHAT_FEATURE).allowed && Boolean(user?.role && can(user.role, 'orders:write'));
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const contactOrders = useContactOrders(conversation.contactId, canViewOrders);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -270,6 +272,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
           onClose={() => setIsOrdersOpen(false)}
           contactId={conversation.contactId}
           contactName={conversation.contactName}
+          conversationId={conversation.id}
+          canCharge={canCharge}
           query={contactOrders}
         />
       )}

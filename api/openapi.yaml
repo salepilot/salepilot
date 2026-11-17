@@ -1785,6 +1785,44 @@ paths:
         '404':
           $ref: '#/components/responses/404Error'
 
+  /orders/{id}/payment-link:
+    post:
+      summary: Generar un enlace de pago para un pedido (cobro en conversación)
+      description: >
+        Crea un enlace de pago alojado en la pasarela del negocio y lo devuelve para ofrecerlo dentro del
+        chat. El front nunca captura datos de tarjeta ni decide el resultado. Solo admite pedidos con
+        `paymentStatus` en `pending`, `authorized`, `failed` o `expired`; un pedido ya pagado responde 409
+        `already_paid`; cualquier otro estado (contra entrega, reembolsado, cancelado o entregado) responde
+        409 `order_not_eligible`. Cuando la pasarela confirma el pago, el servidor actualiza el pedido y
+        emite el aviso `Message.orderEvent` con `kind: payment_changed` en la conversación de origen; el bot
+        no confirma ventas.
+      operationId: createOrderPaymentLink
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '201':
+          description: Enlace de pago creado; incluye el pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaymentLink'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   # ---------------------------------------------------------------------------
   # CONFIGURACIÓN DEL BOT
   # ---------------------------------------------------------------------------
@@ -9176,6 +9214,25 @@ components:
           type: [integer, "null"]
           description: Versión de las políticas aceptada en el checkout.
           example: 1
+
+    OrderPaymentLink:
+      type: object
+      description: |
+        Enlace de pago alojado de un pedido, para ofrecerlo dentro del chat sin capturar datos de tarjeta.
+        El servidor genera la URL en la pasarela conectada del negocio; el estado del pago se refleja por
+        separado en el pedido y en `Message.orderEvent` (`payment_changed`), nunca lo confirma el bot.
+      required: [url, expiresAt, order]
+      properties:
+        url:
+          type: string
+          example: https://pasarela.ejemplo.co/pay/ord_9001
+        expiresAt:
+          type: string
+          format: date-time
+          description: Momento en que el enlace deja de aceptar pago; el servidor es la fuente de verdad del vencimiento.
+          example: "2026-10-22T15:30:00Z"
+        order:
+          $ref: '#/components/schemas/Order'
 
     BotSuggestionRequest:
       type: object
