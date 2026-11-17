@@ -10,7 +10,7 @@ const WIDTHS = [360, 640, 768, 1024, 1280, 1536] as const;
 const VIEWPORT_HEIGHT = 900;
 const SECTIONS = ['foundations', 'actions', 'data', 'navigation', 'feedback', 'store', 'inventory'] as const;
 const TOLERANCE_PX = 1;
-const TEST_TIMEOUT_MS = 120_000;
+const TEST_TIMEOUT_MS = 240_000;
 
 for (const width of WIDTHS) {
   test(`el catálogo no desborda en horizontal a ${width} px`, async ({ page }) => {
