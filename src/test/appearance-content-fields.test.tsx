@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { DEFAULT_APPEARANCE, CONTENT_LIMITS, STORE_TEMPLATES, STORE_TEMPLATE_IDS } from '@/shared/storefront-theme';
 import { ContentFields, type ContentSection } from '@/features/store-settings/components/appearance/ContentFields';
 import type { AppearanceFormValues } from '@/features/store-settings/hooks/useAppearanceValue';
@@ -18,7 +18,7 @@ const appearanceWith = (section: ContentSection) => {
 /** Monta los textos de una sección y expone el contenido que queda en el borrador del formulario. */
 const Harness = ({ section }: { section: ContentSection }) => {
   const form = useForm<AppearanceFormValues>({ defaultValues: { appearance: appearanceWith(section) } });
-  const appearance = form.watch('appearance');
+  const appearance = useWatch({ control: form.control, name: 'appearance' });
   return (
     <>
       <ContentFields form={form} section={section} />

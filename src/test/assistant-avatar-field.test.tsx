@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { db } from '@/mocks/db';
 import { createStoreSettingsFixture } from '@/mocks/fixtures/storeSettings';
 import { apiClient } from '@/shared/api';
@@ -20,10 +20,11 @@ const Harness = ({ avatar, disabled = false, withError = false }: { avatar: stri
   React.useEffect(() => {
     if (withError) form.setError('assistantAvatarUrl', { message: 'La dirección de la imagen no es válida.' });
   }, [form, withError]);
+  const avatarUrl = useWatch({ control: form.control, name: 'assistantAvatarUrl' });
   return (
     <>
       <AssistantAvatarField form={form} disabled={disabled} />
-      <output data-testid="url">{form.watch('assistantAvatarUrl')}</output>
+      <output data-testid="url">{avatarUrl}</output>
       <output data-testid="dirty">{String(form.formState.isDirty)}</output>
     </>
   );

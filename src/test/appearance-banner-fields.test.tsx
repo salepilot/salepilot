@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { DEFAULT_APPEARANCE, CONTENT_LIMITS } from '@/shared/storefront-theme';
 import { BannerFields } from '@/features/store-settings/components/appearance/BannerFields';
 import type { AppearanceFormValues } from '@/features/store-settings/hooks/useAppearanceValue';
@@ -10,7 +10,7 @@ import type { AppearanceFormValues } from '@/features/store-settings/hooks/useAp
 /** Muestra el borrador de banners para comprobar lo que el editor deja en el formulario. */
 const Harness = () => {
   const form = useForm<AppearanceFormValues>({ defaultValues: { appearance: DEFAULT_APPEARANCE } });
-  const banners = form.watch('appearance.banners');
+  const banners = useWatch({ control: form.control, name: 'appearance.banners' });
   return (
     <>
       <BannerFields form={form} />
