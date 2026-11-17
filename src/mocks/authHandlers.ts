@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { SECTOR_IDS } from '@/shared/sectors';
 import { getDevState, type MockRole } from './devState';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 
@@ -62,6 +63,8 @@ let passkeySequence = 1;
 let passkeyLoginChallengeId: string | null = null;
 let passkeyRegistrationChallengeId: string | null = null;
 let passkeyChallengeSequence = 0;
+/** Lo respondido en el onboarding (PUT/GET /onboarding/profile); empieza vacío. */
+const mockOnboardingProfile: Record<string, unknown> = {};
 
 const toPasskeyDto = (passkey: MockPasskey) => ({
   id: passkey.id,
@@ -386,19 +389,33 @@ export const authHandlers = [
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
     }
     const body = await readBody(request);
-    const known = ['sells', 'alreadySelling', 'country', 'currency'];
+    const known = ['sells', 'alreadySelling', 'sector', 'country', 'currency'];
     const keys = Object.keys(body);
     const valid =
       keys.length > 0 &&
       keys.every((key) => known.includes(key)) &&
       (body.sells === undefined || (typeof body.sells === 'string' && body.sells.length <= 120)) &&
       (body.alreadySelling === undefined || typeof body.alreadySelling === 'boolean') &&
+      (body.sector === undefined || (typeof body.sector === 'string' && SECTOR_IDS.some((id) => id === body.sector))) &&
       (body.country === undefined || body.country === 'CO') &&
       (body.currency === undefined || body.currency === 'COP');
     if (!valid) {
       return authError('validation_failed', 'Datos inválidos.', 422);
     }
+    for (const key of ['sells', 'alreadySelling', 'sector']) {
+      if (body[key] !== undefined) mockOnboardingProfile[key] = body[key];
+    }
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  // GET /onboarding/profile: devuelve lo respondido en el onboarding (los campos sin responder no vienen).
+  http.get('/api/v1/onboarding/profile', () => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    // Con el escenario del panel, el negocio responde un sector aunque no lo haya guardado.
+    const sector = mockOnboardingProfile.sector ?? (getDevState().sectorChosen ? 'apparel' : undefined);
+    return HttpResponse.json(sector ? { ...mockOnboardingProfile, sector } : mockOnboardingProfile);
   }),
 
   // POST /auth/switch-tenant: exige membresía; si no, 403.

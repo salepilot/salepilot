@@ -139,6 +139,8 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'CardButton', layer: 'Átomo', usedIn: 'Centro de ayuda (temas) y CategoryCard', status: 'En uso' },
   { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },
   { name: 'SectionHeader', layer: 'Molécula', usedIn: 'Centro de ayuda (encabezados de sección)', status: 'En uso' },
+  { name: 'SectorPicker', layer: 'Molécula', usedIn: 'Bienvenida (sector del negocio)', status: 'En uso' },
+  { name: 'SectorSuggestion', layer: 'Organismo', usedIn: 'Configuración del bot (identidad) y apariencia de la tienda', status: 'En uso' },
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
   { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
   { name: 'ViewModeToggle', layer: 'Molécula', usedIn: 'Catálogo, pedidos, contactos y conversaciones (tabla o tarjetas y columnas)', status: 'En uso' },

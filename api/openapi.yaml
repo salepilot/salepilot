@@ -4764,11 +4764,38 @@ paths:
   # ONBOARDING / ACTIVACIÓN
   # ---------------------------------------------------------------------------
   /onboarding/profile:
+    get:
+      summary: Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, pendiente de aprobación de negocio y técnica)
+      operationId: getOnboardingProfile
+      x-roles: [owner, admin]
+      x-consumer: "Front: bot y Mi tienda, para sugerir valores iniciales según el sector; API: devuelve lo que el negocio respondió en el onboarding."
+      responses:
+        '200':
+          description: Perfil guardado; los campos que la persona no respondió no vienen.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sells:
+                    type: string
+                    maxLength: 120
+                  alreadySelling:
+                    type: boolean
+                  sector:
+                    type: string
+                    enum: [apparel, food, beauty_health, services, tech_home, other]
+              example:
+                sector: apparel
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
     put:
       summary: Guardar el perfil inicial del negocio
       operationId: updateOnboardingProfile
       x-roles: [owner, admin]
-      x-consumer: "Front: onboarding, paso Perfil del negocio; API: persiste perfil de venta y preferencias iniciales."
+      x-consumer: "Front: onboarding, paso Perfil del negocio (incluye el sector, PROPUESTA 0.4.1); API: persiste perfil de venta y preferencias iniciales."
       requestBody:
         required: true
         content:
@@ -4785,6 +4812,14 @@ paths:
                 alreadySelling:
                   type: boolean
                   example: true
+                sector:
+                  type: string
+                  description: |
+                    PROPUESTA 0.4.1 (ajustable). Sector del negocio (lista cerrada, opcional). Sirve para sugerir valores
+                    iniciales al bot y a la tienda; no cambia permisos, planes ni acceso, y el servidor no lo usa para decidir
+                    nada. No sustituye a `sells`, que sigue siendo texto libre. Un valor fuera de la lista responde 422.
+                  enum: [apparel, food, beauty_health, services, tech_home, other]
+                  example: apparel
                 country:
                   type: string
                   description: País disponible en v1. Código ISO 3166-1 alpha-2.
@@ -6403,6 +6438,139 @@ paths:
           $ref: '#/components/responses/StoreUnavailableError'
 
   # ---------------------------------------------------------------------------
+  # PIPELINE (CRM)
+  # ---------------------------------------------------------------------------
+  /crm/opportunities:
+    get:
+      summary: Listar oportunidades con filtros y paginación por cursor
+      operationId: listOpportunities
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [new, active, won, lost]
+        - name: intent
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [catalog, shipping, payment, complaint, other]
+        - name: conversationId
+          in: query
+          required: false
+          description: Filtra por la conversación de origen (el índice único de la oportunidad); lo usa la ficha del chat.
+          schema:
+            type: string
+            example: conv_1001
+        - name: q
+          in: query
+          required: false
+          description: Busca por nombre o teléfono del contacto.
+          schema:
+            type: string
+            example: María
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de oportunidades, ordenada por `updatedAt` descendente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Opportunity'
+                  nextCursor:
+                    type: [string, "null"]
+                    example: cur_opp_20
+        '402':
+          $ref: '#/components/responses/402Error'
+
+  /crm/opportunities/{id}:
+    get:
+      summary: Obtener una oportunidad
+      operationId: getOpportunity
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: opp_8001
+      responses:
+        '200':
+          description: Oportunidad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /crm/opportunities/{id}/status:
+    put:
+      summary: Marcar una oportunidad como perdida
+      operationId: updateOpportunityStatus
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: opp_8001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [lost]
+                  example: lost
+      responses:
+        '200':
+          description: Oportunidad actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Transición de estado no permitida (por ejemplo, una oportunidad `won` no se edita).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # ---------------------------------------------------------------------------
   # TIEMPO REAL (PANEL DE ADMINISTRACIÓN)
   # ---------------------------------------------------------------------------
   /events:
@@ -7820,6 +7988,56 @@ components:
           items:
             type: string
           example: ["cliente_nuevo", "interesado_chaquetas"]
+
+    Opportunity:
+      type: object
+      description: >
+        Oportunidad derivada de una conversación (pipeline mínimo). El servidor la crea al nacer la
+        conversación y clasifica `intent`, deriva `signal` y calcula `nextAction`; `status` lo
+        transiciona el servidor (`won` cuando hay un pedido ligado con `paymentStatus: paid`; `lost`
+        solo por `PUT /crm/opportunities/{id}/status`). El front solo la refleja y nunca la calcula;
+        el estado no se duplica en `Conversation`.
+      required: [id, conversationId, contactId, contactName, contactPhone, intent, signal, nextAction, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          example: opp_8001
+        conversationId:
+          type: string
+          example: conv_1001
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          description: >
+            Mismo trato de privacidad que `Order.contactPhone`: el panel lo enmascara según `see_full_pii`.
+          example: "+573001234567"
+        intent:
+          type: string
+          enum: [catalog, shipping, payment, complaint, other]
+          example: catalog
+        signal:
+          type: string
+          enum: [handoff_reason, tag, unreplied, none]
+          example: tag
+        nextAction:
+          type: string
+          enum: [reply, charge, await_payment, none]
+          example: reply
+        status:
+          type: string
+          enum: [new, active, won, lost]
+          example: active
+        createdAt:
+          type: string
+          example: "2026-10-22T14:30:00Z"
+        updatedAt:
+          type: string
+          example: "2026-10-23T09:00:00Z"
 
     Message:
       type: object

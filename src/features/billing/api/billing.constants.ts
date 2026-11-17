@@ -47,6 +47,10 @@ export const FEATURE_LABEL: Record<string, TranslationKey> = {
   'bot.simulator.ai': 'billing.featureLabel.bot_simulator_ai',
   'analytics.export': 'billing.featureLabel.analytics_export',
   'store.assistant': 'billing.featureLabel.store_assistant',
+  'assistant.citations': 'billing.featureLabel.assistant_citations',
+  'crm.pipeline': 'billing.featureLabel.crm_pipeline',
+  'payments.in_chat': 'billing.featureLabel.payments_in_chat',
+  bookings: 'billing.featureLabel.bookings',
 };
 
 export const LIMIT_LABEL: Record<string, TranslationKey> = {

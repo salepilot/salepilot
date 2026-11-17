@@ -20,6 +20,7 @@ import { formatDateTime } from '@/shared/i18n/formatters';
 import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { DesktopSidebar } from './DesktopSidebar';
+import { NavSearch } from './NavSearch';
 import { isNavItemActive } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
@@ -225,6 +226,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <BusinessSwitcher />
 
             {/* Header Right Actions: menú de cuenta (incluye el tema) */}
+            <NavSearch items={filteredNavItems} className="order-3 w-full sm:order-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:max-w-md" />
+
             <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:gap-3">
               <div className="relative" ref={userMenuRef}>
                 <button

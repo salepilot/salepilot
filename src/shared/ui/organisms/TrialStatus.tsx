@@ -147,7 +147,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false, det
   } else {
     title = isTrialing ? t('trialStatus.label') : t('trialStatus.expiredLabel');
     detail = isTrialing
-      ? `${remaining}${endDate ? ` ${t('trialStatus.endsOn', { date: endDate })}` : ''}`
+      ? `${remaining}${endDate ? ` ${t('trialStatus.endsOn', { date: endDate })}` : ''} ${t('trialStatus.afterTrial')}`
       : t('trialStatus.expiredDesc');
     compactDetail = isTrialing
       ? isLastDay

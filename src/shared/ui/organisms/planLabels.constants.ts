@@ -15,4 +15,7 @@ export const PLAN_FEATURE_KEYS: readonly { feature: string; label: TranslationKe
   { feature: 'analytics.export', label: 'billing.featureLabel.analytics_export' },
   { feature: 'store.assistant', label: 'billing.featureLabel.store_assistant' },
   { feature: 'assistant.citations', label: 'billing.featureLabel.assistant_citations' },
+  { feature: 'crm.pipeline', label: 'billing.featureLabel.crm_pipeline' },
+  { feature: 'payments.in_chat', label: 'billing.featureLabel.payments_in_chat' },
+  { feature: 'bookings', label: 'billing.featureLabel.bookings' },
 ];

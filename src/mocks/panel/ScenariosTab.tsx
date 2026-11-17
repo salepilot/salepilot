@@ -19,6 +19,8 @@ const CHECKOUT_SCENARIOS: readonly {
 
 /** Clave raíz de las consultas del onboarding (la feature no se importa desde `mocks/`). */
 const ONBOARDING_QUERY_KEY = ['onboarding'] as const;
+/** Clave de la consulta del sector del negocio (`shared/sectors`). */
+const SECTOR_QUERY_KEY = ['business-sector'] as const;
 
 export const ScenariosTab = ({ state }: { state: DevState }) => {
   const activeCheckout = CHECKOUT_SCENARIOS.filter((scenario) => state.scenarios[scenario.key]).length;
@@ -53,6 +55,22 @@ export const ScenariosTab = ({ state }: { state: DevState }) => {
           onChange={(value) => {
             updateDevState({ setupGuideCompleted: value });
             void queryClient.invalidateQueries({ queryKey: ONBOARDING_QUERY_KEY });
+          }}
+        />
+      </Section>
+
+      <Section
+        title="Sector del negocio"
+        description="El servidor simulado responde que el negocio eligió un sector: sirve para ver la sugerencia en «Bot → Identidad» y en «Mi tienda → Apariencia»."
+        action={<Badge tone={state.sectorChosen ? "success" : "neutral"}>{state.sectorChosen ? "elegido" : "sin elegir"}</Badge>}
+      >
+        <Toggle
+          label="Negocio con sector elegido"
+          description="Responde un sector con valores sugeridos. Al apagarlo vuelve lo que se haya guardado en la bienvenida."
+          checked={state.sectorChosen}
+          onChange={(value) => {
+            updateDevState({ sectorChosen: value });
+            void queryClient.invalidateQueries({ queryKey: SECTOR_QUERY_KEY });
           }}
         />
       </Section>
