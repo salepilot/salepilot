@@ -18,6 +18,10 @@ export interface MessageViewModel {
   bookingEvent?: components['schemas']['MessageBookingEvent'] | null | undefined;
   /** Datos del aviso de sistema de la lista de espera; solo en mensajes `waitlist_event`. */
   waitlistEvent?: components['schemas']['MessageWaitlistEvent'] | null | undefined;
+  /** Fuentes reales de la tienda usadas por el bot; solo en mensajes `author: bot`. */
+  sources: components['schemas']['BotSource'][];
+  /** Confianza 0–100 de la respuesta del bot; `null` si el servidor no la envía. */
+  confidence: number | null;
   /** Solo mensajes salientes traen estado; `sending` es local (aún sin respuesta del servidor). */
   status: MessageDeliveryStatus | null;
   createdAt: Date;
@@ -66,6 +70,8 @@ export const mapMessageDtoToViewModel = (dto: MessageDto): MessageViewModel => (
   orderEvent: dto.orderEvent ?? null,
   bookingEvent: dto.bookingEvent ?? null,
   waitlistEvent: dto.waitlistEvent ?? null,
+  sources: dto.sources ?? [],
+  confidence: dto.confidence ?? null,
   status: mapDeliveryStatus(dto.deliveryStatus),
   createdAt: new Date(dto.createdAt),
 });

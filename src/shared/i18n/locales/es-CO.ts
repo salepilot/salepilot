@@ -51,6 +51,11 @@ export const esCO = {
     yesterday: 'Ayer',
     send: 'Enviar',
     undo: 'Deshacer',
+    sources: {
+      verified: 'Respuesta verificada',
+      sourceLabel: 'Fuente',
+      confidence: 'confianza {{value}}%',
+    },
   },
   maintenance: {
     title: 'Estamos en mantenimiento',
@@ -2755,6 +2760,7 @@ export const esCO = {
       bot_simulator_ai: 'Simulador del bot con IA',
       analytics_export: 'Exportar analítica',
       store_assistant: 'Asistente de la tienda',
+      assistant_citations: 'Fuentes y confianza del asistente',
     },
     limitLabel: {
       messages_month: 'Mensajes al mes',
@@ -5379,6 +5385,8 @@ export const esCO = {
       listingDescription: 'El contador es honesto y los controles de vista viven en la barra.',
       chat: 'Chat con patrón de mensajería',
       chatDescription: 'Burbujas con cola, hora y estado, separador de día, indicador de escritura y compositor. Las usan el chat del panel, el simulador del bot y el asesor de la tienda.',
+      sources: 'Fuentes y confianza',
+      sourcesDescription: 'El pie de la respuesta muestra la fuente consultada y la confianza; sin fuentes no se pinta nada y el valor lo decide el servidor.',
       loading: 'Carga',
       loadingDescription: 'Spinner solo en esperas sin forma conocida; el esqueleto imita lo que va a aparecer.',
       emptyError: 'Vacío y error',
@@ -5564,6 +5572,11 @@ export const esCO = {
         chipTrialing: 'Prueba',
         chipActive: 'Activo',
         chipPastDue: 'Pago pendiente',
+        sourceChip: 'Cita de fuente y confianza',
+        sourceChipDescription: 'SourceChip (producto o política) y ConfidenceBadge con el porcentaje, como átomos del pie de la respuesta.',
+        sourcesFooter: 'Pie de la respuesta',
+        sourcesFooterDescription: 'SourcesFooter compone el rótulo «Fuente», las citas y la confianza; sin datos no pinta nada.',
+        sourcesAnswer: 'Claro, el envío tarda de 3 a 5 días hábiles.',
       },
       organisms: {
         guardTitle: 'Aviso de cambios sin guardar',

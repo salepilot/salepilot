@@ -12,6 +12,8 @@ const eventMessage = (overrides: Partial<MessageViewModel> = {}): MessageViewMod
   type: 'order_event',
   text: 'respaldo para exportaciones',
   mediaUrl: null,
+  sources: [],
+  confidence: null,
   status: null,
   createdAt: new Date('2026-10-30T15:00:00Z'),
   orderEvent: {

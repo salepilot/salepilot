@@ -8,7 +8,7 @@ import { Composer, MessageBubble } from '@/features/conversations';
 export const chatSlots: SimulatorChatSlots = {
   renderMessage: (message) => (
     <MessageBubble
-      message={{ id: message.id, conversationId: 'bot-simulator', author: message.author, type: 'text', text: message.text, mediaUrl: null, status: null, createdAt: message.createdAt }}
+      message={{ id: message.id, conversationId: 'bot-simulator', author: message.author, type: 'text', text: message.text, mediaUrl: null, sources: [], confidence: null, status: null, createdAt: message.createdAt }}
     />
   ),
   renderComposer: ({ onSend, disabled, quickReplies }) => <Composer onSend={onSend} disabled={disabled} quickReplies={quickReplies} />,

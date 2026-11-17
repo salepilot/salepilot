@@ -113,6 +113,8 @@ describe('Feature: Conversations', () => {
     type: 'text',
     text: '',
     mediaUrl: null,
+    sources: [],
+    confidence: null,
     status: null,
     createdAt: new Date('2026-10-26T14:30:00Z'),
     ...patch,

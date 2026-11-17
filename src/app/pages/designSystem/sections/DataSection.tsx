@@ -10,11 +10,14 @@ import {
   ChatSurface,
   ChatTypingIndicator,
   Icon,
+  ConfidenceBadge,
   IconTile,
   ListRowButton,
   MaskedValue,
   MoneyText,
   SafeHtml,
+  SourceChip,
+  SourcesFooter,
   StatCard,
   Table,
   TableBody,
@@ -26,7 +29,7 @@ import {
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { DS_AVATAR_NAMES, DS_LAYERS } from '../../designSystemShowcase.constants';
+import { DS_AVATAR_NAMES, DS_LAYERS, DS_SAMPLE_SOURCES } from '../../designSystemShowcase.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
 const SAMPLE_PHONE = '+573001234567';
@@ -172,6 +175,22 @@ export const DataSection: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.samples.atoms.safeHtml')} description={t('designSystem.samples.atoms.safeHtmlDescription')}>
           <SafeHtml html={t('designSystem.samples.atoms.safeHtmlSample')} className="text-sm text-[var(--color-text)]" />
+        </DsSample>
+      </DsBlock>
+
+      <DsBlock title={t('designSystem.blocks.sources')} description={t('designSystem.blocks.sourcesDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
+        <DsSample title={t('designSystem.samples.molecules.sourceChip')} description={t('designSystem.samples.molecules.sourceChipDescription')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <SourceChip source={DS_SAMPLE_SOURCES[0]} />
+            <SourceChip source={DS_SAMPLE_SOURCES[1]} />
+            <ConfidenceBadge value={94} />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.samples.molecules.sourcesFooter')} description={t('designSystem.samples.molecules.sourcesFooterDescription')}>
+          <div className="max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+            <p className="text-sm text-[var(--color-text)]">{t('designSystem.samples.molecules.sourcesAnswer')}</p>
+            <SourcesFooter sources={DS_SAMPLE_SOURCES} confidence={94} />
+          </div>
         </DsSample>
       </DsBlock>
 
