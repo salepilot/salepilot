@@ -243,6 +243,19 @@ describe('Agenda: crear una reserva a mano', { timeout: 40_000 }, () => {
       expect(await screen.findByText(/alguna de las citas ya no tiene cupo/i, undefined, SLOW)).toBeInTheDocument();
     });
 
+    it('ignores the unavailable entries that are not valid dates instead of breaking the screen', async () => {
+      rejectWith(409, 'series_slot_unavailable', { unavailable: ['no-es-fecha', '2026-12-01T15:00:00.000Z'] });
+      renderNew();
+      await choose(serviceWhere((service) => service.paymentMode === 'none'));
+      await pickFirstSlot();
+      fillCustomer();
+
+      submit();
+
+      expect(await screen.findByText(/alguna de las citas ya no tiene cupo/i, undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByText(/no-es-fecha/)).not.toBeInTheDocument();
+    });
+
     it('shows the generic error with the request id for any other failure', async () => {
       rejectWith(500, 'internal');
       renderNew();
