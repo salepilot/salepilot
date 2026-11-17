@@ -30,8 +30,11 @@ jobs:
       - name: Unit & Component Tests with Coverage Thresholds
         run: npx vitest run --coverage
 
+      # Los E2E (3 navegadores, 2 tamaños) son lentos: solo corren al fusionar a main, no en cada push de una PR.
       - name: Install Playwright Browsers
+        if: github.event_name == 'push'
         run: npx playwright install --with-deps
 
       - name: E2E Tests (Playwright)
+        if: github.event_name == 'push'
         run: npm run test:e2e

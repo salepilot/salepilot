@@ -27,6 +27,7 @@ export interface PlanFeatures {
   'bot.simulator.ai'?: boolean;
   'analytics.export'?: boolean;
   'store.assistant'?: boolean;
+  'assistant.citations'?: boolean;
   [key: string]: boolean | undefined;
 }
 

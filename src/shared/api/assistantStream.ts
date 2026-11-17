@@ -6,6 +6,12 @@ import { ASSISTANT_STREAM } from './assistantStream.constants';
  * Bloques tipados que el asistente transmite por SSE (api/openapi.yaml: AssistantStreamBlock).
  * Todo lo que llega por la red se valida: un bloque desconocido o mal formado se ignora.
  */
+const botSourceSchema = z.object({
+  type: z.enum(['product', 'policy']),
+  id: z.string(),
+  label: z.string(),
+});
+
 export const assistantBlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('AssistantTextBlock'), text: z.string() }),
   z.object({ type: z.literal('AssistantProductRefsBlock'), productIds: z.array(z.string()) }),
@@ -18,6 +24,11 @@ export const assistantBlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('AssistantQuickRepliesBlock'), options: z.array(z.string()) }),
   z.object({ type: z.literal('AssistantCartSummaryRequestBlock'), cartId: z.string() }),
   z.object({ type: z.literal('AssistantHandoffNoticeBlock'), reason: z.string() }),
+  z.object({
+    type: z.literal('AssistantSourcesBlock'),
+    sources: z.array(botSourceSchema),
+    confidence: z.number().int().min(0).max(100).optional(),
+  }),
 ]);
 
 export type AssistantBlock = z.infer<typeof assistantBlockSchema>;

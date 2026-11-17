@@ -7823,6 +7823,22 @@ components:
           example: read
         failureCode:
           type: [string, "null"]
+        sources:
+          type: array
+          description: |
+            Datos reales de la tienda que el bot usó para responder. Solo viene en mensajes con `author: bot`;
+            ausente o vacío en mensajes de cliente, agente o sistema. El panel y la tienda lo pintan como pie
+            de la respuesta (patrón de citas); sin fuentes no se pinta nada.
+          items:
+            $ref: '#/components/schemas/BotSource'
+        confidence:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+          description: |
+            Confianza de la respuesta del bot, de 0 a 100. Solo en mensajes con `author: bot`; `null` o ausente
+            en el resto. El servidor es la fuente de verdad; el front la muestra tal cual, nunca la calcula.
+          example: 94
         orderEvent:
           description: Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene.
           oneOf:
@@ -9656,6 +9672,19 @@ components:
           type: boolean
           description: Simula que el cliente pide una persona fuera del horario del equipo humano.
 
+    BotSource:
+      type: object
+      description: Dato real de la tienda usado para responder (catálogo o política).
+      required: [type, id, label]
+      properties:
+        type:
+          type: string
+          enum: [product, policy]
+        id:
+          type: string
+        label:
+          type: string
+
     BotSimulationReply:
       type: object
       required: [text, handoff, sources]
@@ -9675,16 +9704,7 @@ components:
           type: array
           description: Datos reales de la tienda que se usaron para responder
           items:
-            type: object
-            required: [type, id, label]
-            properties:
-              type:
-                type: string
-                enum: [product, policy]
-              id:
-                type: string
-              label:
-                type: string
+            $ref: '#/components/schemas/BotSource'
         requestId:
           type: string
 
@@ -10900,6 +10920,7 @@ components:
         - $ref: '#/components/schemas/AssistantQuickRepliesBlock'
         - $ref: '#/components/schemas/AssistantCartSummaryRequestBlock'
         - $ref: '#/components/schemas/AssistantHandoffNoticeBlock'
+        - $ref: '#/components/schemas/AssistantSourcesBlock'
 
     AssistantTextBlock:
       type: object
@@ -10992,6 +11013,26 @@ components:
         reason:
           type: string
           example: Te estamos comunicando con un asesor humano.
+
+    AssistantSourcesBlock:
+      type: object
+      required: [type, sources]
+      description: |
+        Fuentes y confianza de la respuesta del asistente. Se emite como bloque final de una respuesta y el
+        front lo dibuja como pie de la burbuja (patrón de citas); sin este bloque no se pinta nada.
+      properties:
+        type:
+          type: string
+          const: sources
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotSource'
+        confidence:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad.
 
   responses:
     StoreUnavailableError:

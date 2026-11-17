@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChatBubble, Icon } from '@/shared/ui';
+import { ChatBubble, Icon, SourcesFooter } from '@/shared/ui';
 import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { DeliveryStatus } from './DeliveryStatus';
 import { MessageContent } from './MessageContent';
@@ -58,6 +58,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(({ message
       status={!isCustomer ? <DeliveryStatus status={message.status} onRetry={onRetry} /> : null}
     >
       <MessageContent message={message} />
+      {isBot && <SourcesFooter sources={message.sources} confidence={message.confidence} />}
     </ChatBubble>
   );
 });

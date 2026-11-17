@@ -33,6 +33,11 @@ export const enUS: TranslationDictionary = {
     yesterday: 'Yesterday',
     send: 'Send',
     undo: 'Undo',
+    sources: {
+      verified: 'Verified answer',
+      sourceLabel: 'Source',
+      confidence: 'confidence {{value}}%',
+    },
   },
   marketing: {
     pageTitle: 'SalePilot | Conversations, catalog, and orders in one flow',
@@ -584,6 +589,9 @@ export const enUS: TranslationDictionary = {
     starter: 'Starter',
     pro: 'Pro',
     enterprise: 'Enterprise',
+    featureLabel: {
+      assistant_citations: 'Assistant sources and confidence',
+    },
   },
   contacts: {
     detail: {

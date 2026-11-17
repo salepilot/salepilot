@@ -487,6 +487,7 @@ Entra al catálogo cuando lo necesitan 2 o más pantallas o secciones (en la lan
 | `bot.simulator.ai` | función | Sí | No | Sí | Sí |
 | `analytics.export` | función | Sí | No | Sí | Sí |
 | `store.assistant` | función | Sí | No | Sí | Sí |
+| `assistant.citations` | función | Sí | No | Sí | Sí |
 | `bookings` | función | Sí | No | Sí | Sí |
 | `bookings_month` | límite | 50 (propuesta) | 50 (propuesta) | 500 (propuesta) | 3.000 (propuesta) |
 | `booking.professionals` | límite | 2 (propuesta) | 2 (propuesta) | 5 (propuesta) | 25 (propuesta) |

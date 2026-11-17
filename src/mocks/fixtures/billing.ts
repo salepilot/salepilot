@@ -11,6 +11,7 @@ const FEATURES_ON = {
   'bot.simulator.ai': true,
   'analytics.export': true,
   'store.assistant': true,
+  'assistant.citations': true,
   'connectors.custom_webhook': true,
   'integrations.shipping': true,
   'integrations.invoicing': true,

@@ -3956,6 +3956,18 @@ export interface components {
              */
             deliveryStatus?: "pending" | "sent" | "delivered" | "read" | "failed" | null;
             failureCode?: string | null;
+            /**
+             * @description Datos reales de la tienda que el bot usó para responder. Solo viene en mensajes con `author: bot`;
+             *     ausente o vacío en mensajes de cliente, agente o sistema. El panel y la tienda lo pintan como pie
+             *     de la respuesta (patrón de citas); sin fuentes no se pinta nada.
+             */
+            sources?: components["schemas"]["BotSource"][];
+            /**
+             * @description Confianza de la respuesta del bot, de 0 a 100. Solo en mensajes con `author: bot`; `null` o ausente
+             *     en el resto. El servidor es la fuente de verdad; el front la muestra tal cual, nunca la calcula.
+             * @example 94
+             */
+            confidence?: number | null;
             /** @description Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene. */
             orderEvent?: components["schemas"]["MessageOrderEvent"] | null;
             /** @description Datos estructurados del aviso. Solo viene cuando `type` es `booking_event`; en los demás mensajes es `null` o no viene. */
@@ -5296,6 +5308,13 @@ export interface components {
             /** @description Simula que el cliente pide una persona fuera del horario del equipo humano. */
             outsideHandoffHours: boolean;
         };
+        /** @description Dato real de la tienda usado para responder (catálogo o política). */
+        BotSource: {
+            /** @enum {string} */
+            type: "product" | "policy";
+            id: string;
+            label: string;
+        };
         BotSimulationReply: {
             /** @example Claro, la chaqueta de cuero en talla M cuesta $289.900 con IVA incluido. */
             text: string;
@@ -5304,12 +5323,7 @@ export interface components {
             /** @description Se pidió una persona fuera del horario del equipo; no se transfiere y la conversación queda pendiente para que el equipo la retome al abrir. */
             deferredHandoff?: boolean;
             /** @description Datos reales de la tienda que se usaron para responder */
-            sources: {
-                /** @enum {string} */
-                type: "product" | "policy";
-                id: string;
-                label: string;
-            }[];
+            sources: components["schemas"]["BotSource"][];
             requestId?: string;
         };
         CallbackRequestInput: {
@@ -6164,7 +6178,7 @@ export interface components {
             /** @description Versión de las políticas que el comprador tenía delante al aceptar. */
             policiesVersion?: number;
         };
-        AssistantStreamBlock: components["schemas"]["AssistantTextBlock"] | components["schemas"]["AssistantProductRefsBlock"] | components["schemas"]["AssistantComparisonBlock"] | components["schemas"]["AssistantVariantPromptBlock"] | components["schemas"]["AssistantQuickRepliesBlock"] | components["schemas"]["AssistantCartSummaryRequestBlock"] | components["schemas"]["AssistantHandoffNoticeBlock"];
+        AssistantStreamBlock: components["schemas"]["AssistantTextBlock"] | components["schemas"]["AssistantProductRefsBlock"] | components["schemas"]["AssistantComparisonBlock"] | components["schemas"]["AssistantVariantPromptBlock"] | components["schemas"]["AssistantQuickRepliesBlock"] | components["schemas"]["AssistantCartSummaryRequestBlock"] | components["schemas"]["AssistantHandoffNoticeBlock"] | components["schemas"]["AssistantSourcesBlock"];
         AssistantTextBlock: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6254,6 +6268,20 @@ export interface components {
             type: "AssistantHandoffNoticeBlock";
             /** @example Te estamos comunicando con un asesor humano. */
             reason: string;
+        };
+        /**
+         * @description Fuentes y confianza de la respuesta del asistente. Se emite como bloque final de una respuesta y el
+         *     front lo dibuja como pie de la burbuja (patrón de citas); sin este bloque no se pinta nada.
+         */
+        AssistantSourcesBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "AssistantSourcesBlock";
+            sources: components["schemas"]["BotSource"][];
+            /** @description Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad. */
+            confidence?: number;
         };
     };
     responses: {

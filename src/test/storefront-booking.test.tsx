@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '@/shared/api';
 import { db } from '@/mocks/db';
 import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage';
@@ -91,6 +91,11 @@ const fillCustomer = (phone = '+573001234567') => {
   fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'María Torres' } });
   fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: phone } });
 };
+
+// Restaura el reloj real si una prueba lo fijó.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('Tienda: reservar un servicio', () => {
   it('la ficha de un servicio ofrece el panel de reserva en lugar de «Agregar», y la tarjeta dice «Reservar»', async () => {
@@ -235,6 +240,10 @@ describe('Tienda: página de la reserva', () => {
   });
 
   it('reprogramar muestra los horarios y cambia la fecha de la reserva', async () => {
+    // Los horarios libres dependen de la hora: por la tarde casi no quedan «hoy». Se fija un martes a las 9:00 (Bogotá);
+    // solo se simula Date, así MSW y los temporizadores de la prueba siguen siendo reales.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T14:00:00Z'));
     const { booking, token } = await seedBooking('club-juego-semanal');
     await open(booking.id, token);
     renderAt(`/reservas/${booking.id}`);

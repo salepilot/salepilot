@@ -43,6 +43,8 @@ export const useSendMessage = (conversationId: string) => {
         type: 'text',
         text,
         mediaUrl: null,
+        sources: [],
+        confidence: null,
         status: 'sending',
         createdAt: new Date(),
       };
