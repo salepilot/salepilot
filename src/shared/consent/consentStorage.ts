@@ -18,7 +18,10 @@ export const localConsentStorage: ConsentStoragePort = {
       // Sin almacenamiento: la decisión queda en memoria hasta cerrar la pestaña.
     }
   },
-  subscribe(listener) {
+  subscribe(listener: () => void) {
+    if (typeof window === 'undefined') {
+      return () => { };
+    }
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === CONSENT_STORAGE_KEY) listener();
     };
