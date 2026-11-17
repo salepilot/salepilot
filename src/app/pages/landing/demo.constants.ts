@@ -1,3 +1,4 @@
+import type { components } from '@/shared/api';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 /**
@@ -8,6 +9,17 @@ export const DEMO_PRODUCT = {
   priceCop: 180_000,
   stock: 24,
 } as const;
+
+/**
+ * Fuente y confianza del bot en la demo: el mismo dato que el panel pinta como cita. Es estático y
+ * coherente con el producto recomendado (fuente `product`), nunca lo calcula el front.
+ */
+export const DEMO_BOT_SOURCE: components['schemas']['BotSource'] = {
+  id: 'demo_catalog_source',
+  type: 'product',
+  label: 'Set Facial Botánico Pro',
+};
+export const DEMO_BOT_CONFIDENCE = 94;
 
 export type PreviewChannelValue = 'wa' | 'ig' | 'ms';
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP, formatDateTime } from '@/shared/i18n/formatters';
-import { BrandLogo, Icon, IconButton, Tooltip } from '@/shared/ui';
-import { DEMO_PRODUCT } from './demo.constants';
+import { BrandLogo, Icon, IconButton, SourcesFooter, Tooltip } from '@/shared/ui';
+import { DEMO_BOT_CONFIDENCE, DEMO_BOT_SOURCE, DEMO_PRODUCT } from './demo.constants';
 
 const PREFERS_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -420,6 +420,9 @@ export const PlatformPreview = () => {
                             <span>{msg.message}</span>
                             {msg.id === 'catalog' && <ProductAttachment />}
                             {msg.id === 'success' && <OrderAttachment />}
+                            {msg.sender === 'bot' && (
+                              <SourcesFooter sources={[DEMO_BOT_SOURCE]} confidence={DEMO_BOT_CONFIDENCE} />
+                            )}
                             <span className="mt-1 flex items-center justify-end gap-1 text-[10px] font-normal leading-none text-[var(--color-text-muted)] select-none">
                               <span>{stepTime}</span>
                               {canShowTicks && checkStatus === 'sending' && (
