@@ -381,6 +381,13 @@ export const handleWompiEvent = async (
   const decision = decideEvent(kind, attempt, tx.id, now);
   if (!decision) return 'ignored';
 
+  // S1: con un reembolso parcial en curso o confirmado, un VOIDED no se sabe si anula todo o es el aviso del parcial (Wompi aún sin
+  // validar): no se mueve el estado ni se marca todo como devuelto; queda para revisión.
+  if (decision.order?.kind === 'refunded' && (await deps.refunds.hasPartialByTransaction(tenantId, tx.id))) {
+    await incident('unconfirmed');
+    return 'ignored';
+  }
+
   // Mueven dinero: aprobar y anular. Se confirman con la pasarela; un fallo de red se reintenta (503), una discrepancia se descarta.
   const movesMoney = decision.order?.kind === 'paid' || decision.order?.kind === 'refunded' || decision.attemptStatus === 'voided';
   if (deps.confirmTransactions && movesMoney && !(await confirmedByGateway(deps, record, attempt, tx.id, kind))) {
@@ -405,8 +412,9 @@ export const handleWompiEvent = async (
     if (applied && (order.orderStatus === 'cancelled' || order.orderStatus === 'returned')) {
       // El dinero llegó por un enlace que seguía vigente en la pasarela: queda pagado y alguien debe reembolsarlo.
       await incident('paid_on_cancelled');
-    } else if (!applied && attempt.status !== 'approved' && order.paymentStatus !== 'pending') {
-      // Otro cobro ya había pagado el pedido: este es un segundo pago.
+    } else if (!applied && attempt.status !== 'approved' && order.paymentStatus !== 'pending' && (await deps.orders.referenceOf(tenantId, attempt.orderId)) !== attempt.reference) {
+      // Otro cobro (otra referencia) ya había pagado el pedido: este es un segundo pago. Un evento repetido o simultáneo del mismo
+      // pago llega con la misma referencia y no es un duplicado.
       await incident('duplicate_payment');
     }
   }

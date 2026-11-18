@@ -258,5 +258,8 @@ export const createMongoRefundStore = (db: Db): RefundStore => {
     confirmRequestedByTransaction: async (tenantId, transactionId, now) => {
       await refunds.updateMany({ tenantId, transactionId, status: 'requested' }, { $set: { status: 'confirmed', resolvedAt: now, resolvedBy: null } });
     },
+
+    hasPartialByTransaction: async (tenantId, transactionId) =>
+      (await refunds.countDocuments({ tenantId, transactionId, isTotal: false, status: { $in: ['requested', 'confirmed'] } }, { limit: 1 })) > 0,
   };
 };

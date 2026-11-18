@@ -62,6 +62,8 @@ export interface RefundStore {
   setStatus(tenantId: string, id: string, from: readonly RefundStatus[], to: RefundStatus, by: string | null, now: Date): Promise<boolean>;
   /** La pasarela confirmó la anulación total: los reembolsos en curso de esa transacción quedan confirmados. */
   confirmRequestedByTransaction(tenantId: string, transactionId: string, now: Date): Promise<void>;
+  /** Hay un reembolso parcial (no total) en curso o confirmado sobre esa transacción. */
+  hasPartialByTransaction(tenantId: string, transactionId: string): Promise<boolean>;
 }
 
 /** Tope de frecuencia de reembolsos por negocio (lo implementa `shared/rateLimit` vía `compose.ts`). Lanza 429 si se agotó. */

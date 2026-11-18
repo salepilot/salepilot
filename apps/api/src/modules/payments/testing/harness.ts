@@ -1,0 +1,396 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { FastifyInstance } from 'fastify';
+import type { Collection, Db } from 'mongodb';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { composeApp } from '../../../compose.js';
+import { loadConfig } from '../../../config/env.js';
+import { connectMongo, type MongoConnection } from '../../../infrastructure/mongo/client.js';
+import { newId } from '../../../shared/ids.js';
+import { createAccessTokenService } from '../../auth/infrastructure/crypto.js';
+import { createMongoSubscriptionStore } from '../../plans/infrastructure/mongoSubscriptionStore.js';
+import { signEvent } from '../domain/rules.js';
+
+/** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
+
+export type Role = 'owner' | 'admin' | 'agent' | 'viewer';
+const ROLE_LIST: readonly Role[] = ['owner', 'admin', 'agent', 'viewer'];
+
+export interface SimTransaction {
+  status: string;
+  reference: string;
+  amountCents: number;
+  currency: string;
+}
+
+export interface SimCall {
+  method: string;
+  path: string;
+  authorization: string | null;
+  body: string;
+}
+
+/** Wompi simulado: se configura desde la prueba y registra cada llamada que recibe. */
+export interface WompiSim {
+  url: string;
+  calls: SimCall[];
+  transactions: Map<string, SimTransaction>;
+  rejectedPublicKeys: Set<string>;
+  /** `true`: toda llamada responde 503. */
+  down: boolean;
+  /** Qué responde `POST /transactions/{id}/void`: aceptar, rechazar (422) o caer (503). */
+  voidMode: 'accept' | 'reject' | 'fail';
+  reset(): void;
+  callsTo(pathPart: string): SimCall[];
+}
+
+const startWompiSim = async (): Promise<{ sim: WompiSim; server: Server }> => {
+  const sim: WompiSim = {
+    url: '',
+    calls: [],
+    transactions: new Map(),
+    rejectedPublicKeys: new Set(),
+    down: false,
+    voidMode: 'accept',
+    reset: () => {
+      sim.calls.length = 0;
+      sim.transactions.clear();
+      sim.rejectedPublicKeys.clear();
+      sim.down = false;
+      sim.voidMode = 'accept';
+    },
+    callsTo: (part) => sim.calls.filter((call) => call.path.includes(part)),
+  };
+
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => chunks.push(chunk));
+    request.on('end', () => {
+      const path = request.url ?? '';
+      const auth = request.headers.authorization;
+      sim.calls.push({ method: request.method ?? 'GET', path, authorization: typeof auth === 'string' ? auth : null, body: Buffer.concat(chunks).toString('utf8') });
+      const send = (status: number, body: unknown): void => {
+        response.writeHead(status, { 'content-type': 'application/json' });
+        response.end(JSON.stringify(body));
+      };
+      if (sim.down) return send(503, {});
+      const merchant = /^\/v1\/merchants\/([^/]+)$/.exec(path);
+      if (request.method === 'GET' && merchant?.[1] !== undefined) {
+        return sim.rejectedPublicKeys.has(decodeURIComponent(merchant[1])) ? send(404, {}) : send(200, { data: { name: 'Comercio' } });
+      }
+      const voided = /^\/v1\/transactions\/([^/]+)\/void$/.exec(path);
+      if (request.method === 'POST' && voided) {
+        if (sim.voidMode === 'fail') return send(503, {});
+        return sim.voidMode === 'reject' ? send(422, { error: {} }) : send(200, { data: {} });
+      }
+      const transaction = /^\/v1\/transactions\/([^/]+)$/.exec(path);
+      if (request.method === 'GET' && transaction?.[1] !== undefined) {
+        const found = sim.transactions.get(decodeURIComponent(transaction[1]));
+        return found
+          ? send(200, { data: { status: found.status, reference: found.reference, amount_in_cents: found.amountCents, currency: found.currency } })
+          : send(404, {});
+      }
+      return send(404, {});
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('El servidor simulado no abrió un puerto.');
+  sim.url = `http://127.0.0.1:${address.port}/v1`;
+  return { sim, server };
+};
+
+/** Reloj controlado: las pruebas lo avanzan a mano. */
+export interface TestClock {
+  now(): Date;
+  advanceMinutes(minutes: number): void;
+}
+
+export interface TestTenant {
+  tenantId: string;
+  tokens: Record<Role, string>;
+  userIds: Record<Role, string>;
+}
+
+export interface SeedOrderInput {
+  totalCop?: number;
+  paymentStatus?: string;
+  orderStatus?: string;
+  paymentMethodKind?: string;
+  contactId?: string;
+  paymentReference?: string | null;
+}
+
+export interface SeededOrder {
+  id: string;
+  orderNumber: string;
+  contactId: string;
+}
+
+export interface Harness {
+  app: FastifyInstance;
+  mongo: MongoConnection;
+  sim: WompiSim;
+  clock: TestClock;
+  newTenant(): Promise<TestTenant>;
+  /** Documento por `_id` (los ids de SalePilot son texto). */
+  docById(collection: string, id: string): Promise<Record<string, unknown> | null>;
+  seedOrder(tenantId: string, input?: SeedOrderInput): Promise<SeededOrder>;
+  /** Llamada autenticada al API (`/api/v1`). */
+  api(tenant: TestTenant, role: Role, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>): Promise<ApiResult>;
+  /** Evento de Wompi firmado con el secreto de eventos. */
+  webhook(tenantId: string, event: SignedEventInput, options?: WebhookOptions): Promise<ApiResult>;
+  /** Dispara un trabajo programado como lo haría el cron de Railway. */
+  runJob(name: string): Promise<ApiResult>;
+  stop(): Promise<void>;
+}
+
+export interface ApiResult {
+  status: number;
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
+  raw: string;
+}
+
+export interface SignedEventInput {
+  transactionId: string;
+  status: string;
+  reference: string;
+  amountCents: number;
+  currency?: string;
+  eventsSecret?: string;
+  timestamp?: number;
+}
+
+export interface WebhookOptions {
+  /** Cuerpo exacto a enviar (para firmas inválidas o cuerpos grandes). */
+  rawBody?: string;
+  checksumHeader?: string;
+  remoteAddress?: string;
+}
+
+export const WOMPI_KEYS = {
+  publicKey: 'pub_test_abcdefgh1234',
+  privateKey: 'prv_test_abcdefgh1234',
+  eventsSecret: 'test_events_secreto123',
+  integritySecret: 'test_integrity_secreto456',
+} as const;
+
+/** Colección sin esquema con `_id` de texto, como las de SalePilot. */
+const rawCollection = (db: Db, name: string): Collection<{ _id: string; [field: string]: unknown }> => db.collection(name);
+
+const toResult = (status: number, raw: string, headers: Record<string, unknown> = {}): ApiResult => {
+  const flat: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) if (typeof value === 'string') flat[key] = value;
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) body = Object.fromEntries(Object.entries(parsed));
+  } catch {
+    body = {};
+  }
+  return { status, headers: flat, body, raw };
+};
+
+export const startHarness = async (): Promise<Harness> => {
+  const mongod = await MongoMemoryServer.create();
+  const { sim, server } = await startWompiSim();
+  const pair = generateKeyPairSync('ed25519', {
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  });
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    MONGODB_URI: mongod.getUri(),
+    MONGODB_DB_NAME: `pagos_${randomBytes(4).toString('hex')}`,
+    MONGODB_TIMEOUT_MS: '5000',
+    JWT_PRIVATE_KEY: pair.privateKey,
+    JWT_PUBLIC_KEY: pair.publicKey,
+    CODE_HASH_SECRET: 'x'.repeat(32),
+    COOKIE_SECURE: 'false',
+    ENCRYPTION_MASTER_KEY: randomBytes(32).toString('base64'),
+    WOMPI_SANDBOX_API_URL: sim.url,
+    WOMPI_LIVE_API_URL: sim.url,
+    JOBS_SECRET: 'j'.repeat(32),
+    UPSTREAM_RETRIES: '0',
+    UPSTREAM_TIMEOUT_MS: '3000',
+  });
+  const mongo = await connectMongo(config);
+
+  let current = Date.now();
+  const clock: TestClock = {
+    now: () => new Date(current),
+    advanceMinutes: (minutes) => {
+      current += minutes * 60_000;
+    },
+  };
+
+  const app = await composeApp(config, mongo, { clock, silent: true, background: () => undefined });
+  await app.ready();
+
+  const tokens = await createAccessTokenService({
+    privateKeyPem: pair.privateKey,
+    publicKeyPem: pair.publicKey,
+    issuer: config.JWT_ISSUER,
+    ttlSeconds: 3600,
+  });
+  const subscriptions = createMongoSubscriptionStore(mongo.db);
+  let orderSeq = 0;
+
+  const harness: Harness = {
+    app,
+    mongo,
+    sim,
+    clock,
+
+    docById: (collection, id) => rawCollection(mongo.db, collection).findOne({ _id: id }),
+
+    newTenant: async () => {
+      const tenantId = newId('ten');
+      await subscriptions.ensureTrial(tenantId, clock.now());
+      const issued: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
+      const userIds: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
+      for (const role of ROLE_LIST) {
+        const userId = newId('usr');
+        userIds[role] = userId;
+        await rawCollection(mongo.db, 'memberships').insertOne({ _id: newId('mem'), tenantId, userId, role, createdAt: clock.now() });
+        issued[role] = (await tokens.issue({ userId, tenantId, role })).token;
+      }
+      const tenant: TestTenant = { tenantId, tokens: issued, userIds };
+      // Crea la configuración de la tienda (la dirección de retorno del cobro sale de su slug).
+      await harness.api(tenant, 'owner', 'GET', '/store-settings/payments');
+      return tenant;
+    },
+
+    seedOrder: async (tenantId, input = {}) => {
+      orderSeq += 1;
+      const now = clock.now();
+      const contactId = input.contactId ?? newId('con');
+      if (input.contactId === undefined) {
+        await rawCollection(mongo.db, 'contacts').insertOne({
+          _id: contactId,
+          tenantId,
+          fullName: 'Persona de Prueba',
+          phone: `+5730000${String(orderSeq).padStart(5, '0')}`,
+          phoneKey: `+5730000${String(orderSeq).padStart(5, '0')}`,
+          email: null,
+          channel: 'webchat',
+          tags: [],
+          notes: null,
+          totalOrdersCount: 0,
+          totalSpentCop: 0,
+          searchText: 'persona de prueba',
+          createdAt: now,
+          erasedAt: null,
+        });
+      }
+      const id = newId('ord');
+      const orderNumber = `PED-${String(100000 + orderSeq)}`;
+      const totalCop = input.totalCop ?? 199_000;
+      await rawCollection(mongo.db, 'orders').insertOne({
+        _id: id,
+        id,
+        tenantId,
+        orderNumber,
+        checkoutId: newId('chk'),
+        contactId,
+        conversationId: null,
+        contactName: 'Persona de Prueba',
+        contactPhone: '+573000000000',
+        orderStatus: input.orderStatus ?? 'pending_confirmation',
+        paymentStatus: input.paymentStatus ?? 'pending',
+        items: [{ id: newId('prd'), name: 'Producto de prueba', quantity: 1, unitPriceCop: totalCop, totalPriceCop: totalCop }],
+        subtotalCop: totalCop,
+        taxAmountCop: 0,
+        shippingCostCop: 0,
+        totalCop,
+        shippingAddress: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá', department: 'Cundinamarca', notes: null },
+        paymentMethodKind: input.paymentMethodKind ?? 'bank_transfer',
+        trackingNumber: null,
+        carrier: null,
+        cancelReason: null,
+        stockLines: [],
+        stockReleased: false,
+        termsAcceptedAt: now,
+        dataProcessingAcceptedAt: now,
+        policiesVersion: 1,
+        createdAt: now,
+        paidAt: null,
+        paymentReference: input.paymentReference ?? null,
+        refundedCop: 0,
+        searchText: 'persona de prueba',
+      });
+      return { id, orderNumber, contactId };
+    },
+
+    api: async (tenant, role, method, path, body, headers = {}) => {
+      const response = await app.inject({
+        method,
+        url: `/api/v1${path}`,
+        headers: { authorization: `Bearer ${tenant.tokens[role]}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    webhook: async (tenantId, event, options = {}) => {
+      const timestamp = event.timestamp ?? Math.floor(clock.now().getTime() / 1000);
+      const data = { transaction: { id: event.transactionId, status: event.status, amount_in_cents: event.amountCents, reference: event.reference, currency: event.currency ?? 'COP' } };
+      const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'];
+      const checksum = signEvent(data, properties, timestamp, event.eventsSecret ?? WOMPI_KEYS.eventsSecret);
+      const payload = options.rawBody ?? JSON.stringify({ event: 'transaction.updated', data, signature: { properties, checksum }, timestamp });
+      const response = await app.inject({
+        method: 'POST',
+        url: `/webhooks/pagos/${tenantId}`,
+        headers: { 'content-type': 'application/json', ...(options.checksumHeader === undefined ? {} : { 'x-event-checksum': options.checksumHeader }) },
+        payload,
+        ...(options.remoteAddress === undefined ? {} : { remoteAddress: options.remoteAddress }),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    runJob: async (name) => {
+      const response = await app.inject({ method: 'POST', url: `/internal/jobs/${name}`, headers: { authorization: `Bearer ${'j'.repeat(32)}` } });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    stop: async () => {
+      await app.close();
+      await mongo.close();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await mongod.stop();
+    },
+  };
+  return harness;
+};
+
+/** Conecta las llaves de prueba del negocio contra el Wompi simulado. */
+export const connectWompi = (harness: Harness, tenant: TestTenant): Promise<ApiResult> =>
+  harness.api(tenant, 'owner', 'PUT', '/store-settings/payments/wompi', { ...WOMPI_KEYS });
+
+/** Pedido pagado en línea de punta a punta: conecta, pide el enlace y confirma el pago por el webhook. Devuelve ids para reembolsar. */
+export const payOrderOnline = async (
+  harness: Harness,
+  tenant: TestTenant,
+  input: { totalCop?: number; transactionId?: string } = {},
+): Promise<{ order: SeededOrder; reference: string; transactionId: string; amountCents: number }> => {
+  const order = await harness.seedOrder(tenant.tenantId, { totalCop: input.totalCop ?? 199_000 });
+  const link = await harness.api(tenant, 'owner', 'POST', `/orders/${order.id}/payment-link`);
+  const url = new URL(String(link.body['url']));
+  const reference = url.searchParams.get('reference') ?? '';
+  const amountCents = Number(url.searchParams.get('amount-in-cents'));
+  const transactionId = input.transactionId ?? newId('trx');
+  harness.sim.transactions.set(transactionId, { status: 'APPROVED', reference, amountCents, currency: 'COP' });
+  await harness.webhook(tenant.tenantId, { transactionId, status: 'APPROVED', reference, amountCents });
+  return { order, reference, transactionId, amountCents };
+};
+
+/** Campos cifrados de un documento de `payment_providers`, comprobados en ejecución. */
+export const sealedFieldsOf = (doc: unknown): Record<string, string> => {
+  const result: Record<string, string> = {};
+  if (typeof doc === 'object' && doc !== null && 'sealed' in doc && typeof doc.sealed === 'object' && doc.sealed !== null) {
+    for (const [key, value] of Object.entries(doc.sealed)) if (typeof value === 'string') result[key] = value;
+  }
+  return result;
+};
