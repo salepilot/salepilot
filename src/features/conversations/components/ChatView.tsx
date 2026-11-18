@@ -13,7 +13,9 @@ import { Composer } from './Composer';
 import { Window24hNotice } from './Window24hNotice';
 import { ResponseDueBadge } from './ResponseDueBadge';
 import { ContactOrdersPanel } from './ContactOrdersPanel';
+import { ConversationOpportunityPanel } from './ConversationOpportunityPanel';
 import { useContactOrders } from '../api/useContactOrders';
+import type { OpportunityDto } from '../api/opportunity.constants';
 import type { ConversationViewModel, MessageViewModel } from '../api/mappers';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 import { PAYMENTS_IN_CHAT_FEATURE } from '../api/contactOrders.constants';
@@ -56,6 +58,13 @@ interface ChatViewProps {
   isAssigning?: boolean;
   /** Abre el diálogo de devolución de llamada en un traspaso diferido. */
   onRequestCallback?: () => void;
+  /** Oportunidad del pipeline de esta conversación (solo con la función `crm.pipeline`); `null` si no la hay. */
+  opportunity?: OpportunityDto | null;
+  /** Hay función `crm.pipeline` en el plan: la entrada del rail y la hoja se muestran. */
+  showOpportunity?: boolean;
+  isLoadingOpportunity?: boolean;
+  opportunityError?: Error | null;
+  onRetryOpportunity?: () => void;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
@@ -85,6 +94,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
   canManageAssignment,
   isAssigning,
   onRequestCallback,
+  opportunity,
+  showOpportunity = false,
+  isLoadingOpportunity = false,
+  opportunityError = null,
+  onRetryOpportunity,
 }) => {
   const { t } = useTranslation();
   const { user, checkPermission } = useRBAC();
@@ -92,6 +106,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const canViewOrders = user?.role ? can(user.role, 'orders:read') : false;
   const canCharge = useFeature(PAYMENTS_IN_CHAT_FEATURE).allowed && Boolean(user?.role && can(user.role, 'orders:write'));
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [isOpportunityOpen, setIsOpportunityOpen] = useState(false);
   const contactOrders = useContactOrders(conversation.contactId, canViewOrders);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true);
@@ -148,6 +163,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         showNeighbors={neighbors !== undefined}
         contactHref={contactHref}
         {...(canViewOrders ? { onOpenOrders: () => setIsOrdersOpen(true), ordersCount: contactOrders.data ? contactOrders.data.items.length : null } : {})}
+        {...(showOpportunity ? { onOpenOpportunity: () => setIsOpportunityOpen(true) } : {})}
         canRelease={isAssignedToMe}
         canClose={isAssignedToMe}
         onRelease={onRelease}
@@ -275,6 +291,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
           conversationId={conversation.id}
           canCharge={canCharge}
           query={contactOrders}
+        />
+      )}
+
+      {showOpportunity && (
+        <ConversationOpportunityPanel
+          isOpen={isOpportunityOpen}
+          onClose={() => setIsOpportunityOpen(false)}
+          contactName={conversation.contactName}
+          opportunity={opportunity}
+          isLoading={isLoadingOpportunity}
+          error={opportunityError}
+          onRetry={onRetryOpportunity ?? (() => undefined)}
         />
       )}
     </div>

@@ -16,6 +16,7 @@ import { ordersHandlers } from './ordersHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
 import { conversationsHandlers } from './conversationsHandlers';
+import { opportunitiesHandlers } from './opportunitiesHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { botStatusHandlers } from './botStatusHandlers';
 import { botDraftHandlers } from './botDraftHandlers';
@@ -60,6 +61,7 @@ export const handlers = [
   ...channelsHandlers,
   ...contactsTeamHandlers,
   ...conversationsHandlers,
+  ...opportunitiesHandlers,
   ...botSimulatorHandlers,
   ...botStatusHandlers,
   ...botDraftHandlers,

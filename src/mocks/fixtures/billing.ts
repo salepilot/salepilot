@@ -18,6 +18,7 @@ const FEATURES_ON = {
   'integrations.invoicing': true,
   'integrations.catalog.meta': true,
   'integrations.catalog.google': true,
+  'crm.pipeline': true,
   custom_rbac: true,
   odoo_sync: true,
 };

@@ -28,6 +28,8 @@ interface ChatActionRailProps {
   onOpenOrders?: () => void;
   /** Cantidad de pedidos del cliente; `null` mientras carga o si no se pudo leer. */
   ordersCount?: number | null;
+  /** Abre la oportunidad del pipeline; ausente si la función no está en el plan (el botón no se muestra). */
+  onOpenOpportunity?: () => void;
   canRelease: boolean;
   canClose: boolean;
   onRelease: () => void;
@@ -48,6 +50,7 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
   contactHref,
   onOpenOrders,
   ordersCount = null,
+  onOpenOpportunity,
   canRelease,
   canClose,
   onRelease,
@@ -123,6 +126,18 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
             </span>
           ) : null}
         </div>
+      )}
+      {onOpenOpportunity && (
+        <Tooltip content={t('opportunity.title')} position="right">
+          <IconButton
+            icon={<Icon name="Target" size={20} />}
+            variant="ghost"
+            onClick={onOpenOpportunity}
+            aria-haspopup="dialog"
+            aria-label={t('opportunity.title')}
+            tooltipPosition="right"
+          />
+        </Tooltip>
       )}
 
       <div className="ml-auto flex items-center gap-px sm:gap-1 md:ml-0 md:mt-auto md:flex-col">

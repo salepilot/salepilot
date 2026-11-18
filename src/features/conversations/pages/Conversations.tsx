@@ -10,6 +10,7 @@ import { useGridDensity, useMediaQuery } from '@/shared/hooks';
 import { Icon, LinkButton, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
 import { ConversationFilters, ConversationList } from '../components';
 import { useConversationFilters } from '../hooks';
+import { useOpportunitiesByConversation } from '../api/useConversationOpportunity';
 import {
   ACTIVE_PARAM,
   LAYOUT_PARAM,
@@ -32,6 +33,7 @@ export const Conversations: React.FC = () => {
 
   const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser } =
     useConversationFilters();
+  const opportunities = useOpportunitiesByConversation();
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
   const hasFilters = Boolean(query) || statusFilter !== 'all' || unreplied || view !== 'all';
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
@@ -103,6 +105,7 @@ export const Conversations: React.FC = () => {
 
       <ConversationList
         conversations={conversations}
+        opportunities={opportunities.data}
         viewMode={listLayout}
         density={density}
         isLoading={listQuery.isLoading || isWaitingForUser}

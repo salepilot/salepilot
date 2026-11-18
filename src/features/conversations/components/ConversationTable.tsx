@@ -3,11 +3,15 @@ import { Link } from 'react-router-dom';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Tooltip } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
+import type { OpportunityDto } from '../api/opportunity.constants';
+import { OPPORTUNITY_NEXT_ACTION_LABEL, OPPORTUNITY_STATUS_LABEL, OPPORTUNITY_STATUS_VARIANT } from '../api/opportunity.constants';
 import { ResponseDueBadge } from './ResponseDueBadge';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 
 interface ConversationTableProps {
   conversations: ConversationViewModel[];
+  /** Oportunidad por conversación (solo con la función `crm.pipeline`). */
+  opportunities?: ReadonlyMap<string, OpportunityDto>;
   /** Dirección de la ficha de cada conversación, con los filtros de la lista. */
   getHref: (id: string) => string;
 }
@@ -19,7 +23,7 @@ const NAME_LINK_CLASSES =
  * Tabla de la lista (desde `xl`). El orden lo decide el servidor con `?sort=`, por eso las cabeceras
  * no son ordenables aquí: reordenar solo lo cargado contradiría la paginación por cursor.
  */
-export const ConversationTable: React.FC<ConversationTableProps> = ({ conversations, getHref }) => {
+export const ConversationTable: React.FC<ConversationTableProps> = ({ conversations, opportunities, getHref }) => {
   const { t } = useTranslation();
 
   return (
@@ -29,6 +33,7 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
           <TableHead>{t('conversations.table.contact')}</TableHead>
           <TableHead>{t('conversations.table.channel')}</TableHead>
           <TableHead>{t('conversations.table.status')}</TableHead>
+          {opportunities && <TableHead>{t('opportunity.column')}</TableHead>}
           <TableHead>{t('conversations.table.lastMessage')}</TableHead>
           <TableHead>{t('conversations.table.time')}</TableHead>
           <TableHead>{t('conversations.table.unread')}</TableHead>
@@ -39,6 +44,7 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
         {conversations.map((conversation) => {
           const hasUnread = conversation.unreadCount > 0;
           const openLabel = t('conversations.list.openAria', { name: conversation.contactName });
+          const opportunity = opportunities?.get(conversation.id);
           return (
             <TableRow key={conversation.id}>
               <TableCell className="min-w-40">
@@ -63,6 +69,24 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
                   )}
                 </div>
               </TableCell>
+              {opportunities && (
+                <TableCell>
+                  {opportunity ? (
+                    <div className="flex flex-col items-start gap-1">
+                      <Badge variant={OPPORTUNITY_STATUS_VARIANT[opportunity.status]} size="sm">
+                        {t(OPPORTUNITY_STATUS_LABEL[opportunity.status])}
+                      </Badge>
+                      <span className="text-[11px] text-[var(--color-text-muted)]">
+                        {t(OPPORTUNITY_NEXT_ACTION_LABEL[opportunity.nextAction])}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-[var(--color-text-subtle)]">
+                      <Icon name="Minus" size={14} />
+                    </span>
+                  )}
+                </TableCell>
+              )}
               <TableCell className="max-w-xs">
                 <p className={`truncate text-xs ${hasUnread ? 'font-bold text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>
                   <span className="sr-only">
