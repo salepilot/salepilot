@@ -10,10 +10,12 @@ import {
   listStoreProducts,
 } from '../application/publicUseCases.js';
 import {
+  getDeliveryOptions,
   getPurchaseRules,
   getSettings,
   publishStore,
   unpublishStore,
+  updateDeliveryOptions,
   updateManualPayments,
   updatePurchaseRules,
   updateSettings,
@@ -87,6 +89,18 @@ export const createStoreRoutes =
     kit.define(app, 'updateStorePurchaseRules', async (request) => {
       if (!request.auth) throw unauthenticated();
       const body: JsonResponse<'updateStorePurchaseRules', 200> = await updatePurchaseRules(deps, request.auth.tenantId, request.body);
+      return body;
+    });
+
+    kit.define(app, 'getStoreDeliveryOptions', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const body: JsonResponse<'getStoreDeliveryOptions', 200> = await getDeliveryOptions(deps, request.auth.tenantId);
+      return body;
+    });
+
+    kit.define(app, 'updateStoreDeliveryOptions', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const body: JsonResponse<'updateStoreDeliveryOptions', 200> = await updateDeliveryOptions(deps, request.auth.tenantId, request.body);
       return body;
     });
 

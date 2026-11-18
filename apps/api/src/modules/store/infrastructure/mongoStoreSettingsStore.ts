@@ -3,6 +3,7 @@ import type { StoreSettingsStore } from '../application/ports.js';
 import type {
   StoreAppearance,
   StoreAssistantSettings,
+  StoreDeliveryOption,
   StoreLegalData,
   StoreManualPayments,
   StorePolicies,
@@ -32,6 +33,8 @@ interface StoreSettingsDoc {
   publishedAppearance: StoreAppearance;
   purchaseRules: StorePurchaseRules;
   manualPayments: StoreManualPayments;
+  /** Ausente en las tiendas creadas antes de B12b. */
+  deliveryOptions?: StoreDeliveryOption[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,6 +67,7 @@ const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
   publishedAppearance: doc.publishedAppearance,
   purchaseRules: doc.purchaseRules,
   manualPayments: doc.manualPayments,
+  deliveryOptions: doc.deliveryOptions ?? [],
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -138,6 +142,15 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
       const updated = await settings.findOneAndUpdate(
         { tenantId },
         { $set: { manualPayments: payments, updatedAt: now }, $inc: { version: 1 } },
+        { returnDocument: 'after' },
+      );
+      return updated ? toRecord(updated) : 'missing';
+    },
+
+    setDeliveryOptions: async (tenantId, options, now) => {
+      const updated = await settings.findOneAndUpdate(
+        { tenantId },
+        { $set: { deliveryOptions: options, updatedAt: now }, $inc: { version: 1 } },
         { returnDocument: 'after' },
       );
       return updated ? toRecord(updated) : 'missing';

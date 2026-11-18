@@ -1,3 +1,5 @@
+import { formatCop } from './money.js';
+
 /**
  * Catálogo único de errores. Los códigos y estados salen de `api/openapi.yaml` (components.responses):
  * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached / feature_not_in_plan / trial_expired, 403 forbidden, 404 not_found,
@@ -22,6 +24,10 @@ export const ERROR_CODES = {
   storeUnavailable: 'store_unavailable',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
+  variantRequired: 'variant_required',
+  outOfStock: 'out_of_stock',
+  insufficientStock: 'insufficient_stock',
+  minimumOrderNotMet: 'minimum_order_not_met',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
   featureNotInPlan: 'feature_not_in_plan',
@@ -155,6 +161,27 @@ export const storeNotReady = (missing: readonly string[]): AppError =>
 /** 409: la configuración cambió desde que se leyó (otra persona la guardó); hay que volver a cargarla. */
 export const versionConflict = (): AppError =>
   new AppError(409, ERROR_CODES.versionConflict, 'La configuración cambió mientras la editabas. Vuelve a cargarla e inténtalo de nuevo.');
+
+/** 422 del carrito: el producto tiene varias variantes y no se eligió una. */
+export const variantRequired = (): AppError =>
+  new AppError(422, ERROR_CODES.variantRequired, 'Elige una variante de este producto antes de agregarlo al carrito.');
+
+/** 409 del carrito: la variante no tiene existencias. */
+export const outOfStock = (): AppError =>
+  new AppError(409, ERROR_CODES.outOfStock, 'Este producto no tiene existencias disponibles.', { available: 0 });
+
+/** 409 del carrito: hay menos unidades que las pedidas; `details.available` dice cuántas se pueden comprar. */
+export const insufficientStock = (available: number): AppError =>
+  new AppError(409, ERROR_CODES.insufficientStock, `Solo quedan ${available} unidades disponibles de este producto.`, { available });
+
+/** 422 del checkout: el subtotal con impuestos no alcanza la compra mínima que definió el negocio. */
+export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number): AppError =>
+  new AppError(
+    422,
+    ERROR_CODES.minimumOrderNotMet,
+    `La compra mínima de esta tienda es de ${formatCop(minimumOrderCop)}. Agrega más productos para continuar.`,
+    { minimumOrderCop, subtotalCop },
+  );
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

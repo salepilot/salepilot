@@ -1,5 +1,6 @@
 import type { components } from '@salepilot/contract';
 import { notFound, storeUnavailable } from '../../../shared/errors.js';
+import { includedTaxCop } from '../../../shared/tax.js';
 import { DEFAULT_ESTIMATED_DELIVERY, STORE_LIMITS, normalizeSearch, slugFromHost, slugifyStoreName } from '../domain/rules.js';
 import type { StoreSettingsRecord } from '../domain/types.js';
 import type { PublicCategory, PublicProduct, StoreSort } from './ports.js';
@@ -127,16 +128,10 @@ export const listStoreProducts = async (deps: StoreDeps, host: string, query: St
   return { items: page.items.map(toSummary), nextCursor: page.next, facets, priceRange, didYouMean: null };
 };
 
-/**
- * IVA incluido en el precio, con la tarifa que la persona definió en el producto (la norma tributaria decide si lleva
- * IVA y a qué tarifa). El precio del catálogo ya es el total.
- */
+/** IVA incluido en el precio, con la tarifa que la persona definió en el producto (`shared/tax`). */
 const taxBreakdownOf = (product: PublicProduct, priceCop: number) => {
   const rate = product.tax.applies ? product.tax.ratePercentage : 0;
-  return {
-    includedTaxCop: rate === 0 ? 0 : Math.round(priceCop - priceCop / (1 + rate / 100)),
-    taxRatePercentage: rate,
-  };
+  return { includedTaxCop: includedTaxCop(priceCop, rate), taxRatePercentage: rate };
 };
 
 const availabilityOf = (product: PublicProduct): StoreProductDetailView['availabilityStatus'] => {

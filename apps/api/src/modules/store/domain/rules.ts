@@ -1,6 +1,8 @@
 import type { FieldError } from '../../../shared/errors.js';
 import type {
   ReadinessKey,
+  StoreDeliveryOption,
+  StoreDeliveryOptionInput,
   StoreLegalData,
   StoreManualPayments,
   StorePolicies,
@@ -27,6 +29,8 @@ export const STORE_LIMITS = {
   lowStockThreshold: 5,
   /** Búsqueda: largo máximo del texto. */
   maxQueryLength: 100,
+  /** Opciones de entrega que puede definir un negocio (contrato 0.4.6). */
+  maxDeliveryOptions: 5,
 } as const;
 
 /** Subdominios que no pueden ser una tienda: los usa el producto. */
@@ -84,23 +88,27 @@ export const arePoliciesComplete = (policies: StorePolicies): boolean => Object.
 export const hasPaymentMethod = (manual: StoreManualPayments): boolean =>
   manual.bankTransfer.isEnabled || manual.cashOnDelivery.isEnabled;
 
+export const hasEnabledDeliveryOption = (options: readonly StoreDeliveryOption[]): boolean =>
+  options.some((option) => option.isEnabled);
+
 export interface ReadinessFacts {
   legalData: StoreLegalData;
   legalReviewedDate: string | null;
   policies: StorePolicies;
   manualPayments: StoreManualPayments;
+  deliveryOptions: readonly StoreDeliveryOption[];
   hasVisibleProduct: boolean;
 }
 
 /**
  * Requisitos para publicar. El RUT no cuenta (es opcional). Con pasarelas (B13) bastará una conectada; hasta entonces
- * solo cuentan los métodos manuales. La entrega siempre está disponible hasta que B12b defina sus opciones.
+ * solo cuentan los métodos manuales. La entrega exige al menos una opción activa (contrato 0.4.6).
  */
 export const evaluateReadiness = (facts: ReadinessFacts): Array<{ key: ReadinessKey; isMet: boolean }> => [
   { key: 'legal_data', isMet: isLegalDataComplete(facts.legalData) },
   { key: 'legal_review', isMet: facts.legalReviewedDate !== null },
   { key: 'policies', isMet: arePoliciesComplete(facts.policies) },
-  { key: 'delivery_method', isMet: true },
+  { key: 'delivery_method', isMet: hasEnabledDeliveryOption(facts.deliveryOptions) },
   { key: 'payment_method', isMet: hasPaymentMethod(facts.manualPayments) },
   { key: 'visible_product', isMet: facts.hasVisibleProduct },
 ];
@@ -162,6 +170,30 @@ export const validateManualPayments = (payments: StoreManualPayments): FieldErro
     if (!isFilled(transfer.accountNumber)) problems.push({ field: 'bankTransfer.accountNumber', error: FIELD_REQUIRED });
     if (!isFilled(transfer.holderName)) problems.push({ field: 'bankTransfer.holderName', error: FIELD_REQUIRED });
   }
+  return problems;
+};
+
+/**
+ * Opciones de entrega: nombre con texto, montos en pesos enteros y ids que no se repiten. El contrato ya valida largos y
+ * límites; aquí se cubre lo que el esquema no puede (espacios en blanco y duplicados).
+ */
+export const validateDeliveryOptions = (items: readonly StoreDeliveryOptionInput[]): FieldError[] => {
+  const problems: FieldError[] = [];
+  if (items.length > STORE_LIMITS.maxDeliveryOptions) {
+    problems.push({ field: 'items', error: `Puedes definir hasta ${STORE_LIMITS.maxDeliveryOptions} opciones de entrega.` });
+  }
+  const seen = new Set<string>();
+  items.forEach((item, index) => {
+    if (!isFilled(item.name)) problems.push({ field: `items.${index}.name`, error: FIELD_REQUIRED });
+    if (!isFilled(item.estimatedDays)) problems.push({ field: `items.${index}.estimatedDays`, error: FIELD_REQUIRED });
+    if (!Number.isInteger(item.costCop) || item.costCop < 0 || item.costCop > STORE_LIMITS.maxMoneyCop) {
+      problems.push({ field: `items.${index}.costCop`, error: 'Escribe un monto entero en pesos, entre 0 y 100.000.000.' });
+    }
+    if (item.id !== undefined) {
+      if (seen.has(item.id)) problems.push({ field: `items.${index}.id`, error: 'Esta opción está repetida.' });
+      seen.add(item.id);
+    }
+  });
   return problems;
 };
 

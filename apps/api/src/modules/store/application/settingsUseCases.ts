@@ -19,11 +19,14 @@ import {
   evaluateReadiness,
   isReservedSlug,
   slugifyStoreName,
+  validateDeliveryOptions,
   validateManualPayments,
   validatePurchaseRules,
   validateSettingsChange,
 } from '../domain/rules.js';
 import type {
+  StoreDeliveryOption,
+  StoreDeliveryOptionInput,
   StoreManualPayments,
   StorePurchaseRules,
   StoreSettingsChange,
@@ -67,6 +70,7 @@ const initialRecord = (tenantId: string, slug: string, now: Date): StoreSettings
   publishedAppearance: DEFAULT_APPEARANCE,
   purchaseRules: DEFAULT_PURCHASE_RULES,
   manualPayments: DEFAULT_MANUAL_PAYMENTS,
+  deliveryOptions: [],
   createdAt: now,
   updatedAt: now,
 });
@@ -103,6 +107,7 @@ const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<Sto
     legalReviewedDate: record.legalReviewedDate,
     policies: record.policies,
     manualPayments: record.manualPayments,
+    deliveryOptions: record.deliveryOptions,
     hasVisibleProduct: await deps.catalog.hasVisibleProduct(record.tenantId),
   });
   return {
@@ -192,6 +197,37 @@ export const updatePurchaseRules = async (
   );
   if (saved === 'missing') throw notFound();
   return saved.purchaseRules;
+};
+
+export const getDeliveryOptions = async (deps: StoreDeps, tenantId: string): Promise<{ items: StoreDeliveryOption[] }> => ({
+  items: (await ensureSettings(deps, tenantId)).deliveryOptions,
+});
+
+/**
+ * Reemplaza la lista. Un `id` solo se conserva si ya era de esta tienda: un id desconocido se trata como una opción nueva
+ * (el cliente no elige ids). Conservar el id mantiene vigentes los borradores de checkout que ya eligieron esa opción.
+ */
+export const updateDeliveryOptions = async (
+  deps: StoreDeps,
+  tenantId: string,
+  input: { items: StoreDeliveryOptionInput[] },
+): Promise<{ items: StoreDeliveryOption[] }> => {
+  await deps.gate.requireWritable(tenantId);
+  const problems = validateDeliveryOptions(input.items);
+  if (problems.length > 0) throw validationFailed(problems);
+
+  const current = await ensureSettings(deps, tenantId);
+  const known = new Set(current.deliveryOptions.map((option) => option.id));
+  const items: StoreDeliveryOption[] = input.items.map((option) => ({
+    id: option.id !== undefined && known.has(option.id) ? option.id : newId('del'),
+    name: option.name.trim(),
+    costCop: option.costCop,
+    estimatedDays: option.estimatedDays.trim(),
+    isEnabled: option.isEnabled,
+  }));
+  const saved = await deps.settings.setDeliveryOptions(tenantId, items, deps.clock.now());
+  if (saved === 'missing') throw notFound();
+  return { items: saved.deliveryOptions };
 };
 
 /** Hasta B13 ninguna pasarela está conectada: aparecen como `not_connected` y sin llaves. */

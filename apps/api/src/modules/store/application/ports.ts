@@ -1,4 +1,10 @@
-import type { StoreManualPayments, StorePurchaseRules, StoreSettingsChange, StoreSettingsRecord } from '../domain/types.js';
+import type {
+  StoreDeliveryOption,
+  StoreManualPayments,
+  StorePurchaseRules,
+  StoreSettingsChange,
+  StoreSettingsRecord,
+} from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -21,6 +27,8 @@ export interface StoreSettingsStore {
   applyChange(tenantId: string, change: StoreSettingsChange, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
   setPurchaseRules(tenantId: string, rules: StorePurchaseRules, now: Date): Promise<StoreSettingsRecord | 'missing'>;
   setManualPayments(tenantId: string, payments: StoreManualPayments, now: Date): Promise<StoreSettingsRecord | 'missing'>;
+  /** Reemplaza la lista de opciones de entrega. Sube la versión, como las reglas de compra y los pagos. */
+  setDeliveryOptions(tenantId: string, options: StoreDeliveryOption[], now: Date): Promise<StoreSettingsRecord | 'missing'>;
   /** Publica (la apariencia vigente pasa a ser la publicada) o vuelve a borrador. Sube la versión. */
   setStatus(tenantId: string, status: 'published' | 'draft', now: Date): Promise<StoreSettingsRecord | 'missing'>;
 }

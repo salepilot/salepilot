@@ -2886,6 +2886,52 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /store-settings/delivery-options:
+    get:
+      summary: Obtener las opciones de entrega de la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Las define el negocio; ningún costo ni plazo se inventa (sin opciones, la
+        lista va vacía). El servidor aplica el envío gratis de `/store-settings/purchase-rules` sobre estos costos.
+      operationId: getStoreDeliveryOptions
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Opciones vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreDeliveryOptions'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Guardar las opciones de entrega de la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Reemplaza la lista completa: hasta 5 opciones. Las que llegan sin `id` reciben
+        uno nuevo; conservar el `id` mantiene vigentes los borradores de checkout que ya la eligieron. Montos en pesos
+        enteros, de 0 a 100.000.000. Como el resto de `/store-settings`, escribir exige un plan vigente (402) y cada guardado
+        sube la versión de la configuración. La publicación exige al menos una opción activa (`delivery_method`).
+      operationId: updateStoreDeliveryOptions
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreDeliveryOptionsInput'
+      responses:
+        '200':
+          description: Opciones guardadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreDeliveryOptions'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /store-settings/payments/manual:
     put:
       summary: Guardar los métodos de pago manuales (transferencia y contra entrega)
@@ -5717,6 +5763,10 @@ paths:
   /store/carts:
     post:
       summary: Crear un carrito de compras anónimo
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). El id del carrito es opaco y no adivinable (128 bits aleatorios) y queda
+        ligado a la tienda del host: con otro host responde 404 `not_found`. El carrito vence a los 30 días sin uso
+        (ajustable en el servidor). El servidor decide precios, impuestos y disponibilidad.
       operationId: createCart
       x-roles: [public]
       security: []
@@ -5729,10 +5779,15 @@ paths:
                 $ref: '#/components/schemas/Cart'
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
+        '429':
+          $ref: '#/components/responses/StoreRateLimitedError'
 
   /store/carts/{id}:
     get:
       summary: Obtener estado actual del carrito
+      description: |
+        Usa el precio actual del catálogo y lo avisa en `warnings` (`price_changed`, `unavailable`, `insufficient_stock`);
+        el stock no bloquea la lectura. Las líneas no disponibles se muestran, pero no suman en los totales.
       operationId: getCart
       x-roles: [public]
       security: []
@@ -5794,14 +5849,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '409':
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que lo pedido (code
+            `insufficient_stock`, con `details.available` = unidades que se pueden comprar de esa variante).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '422':
-          description: El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla.
+          description: |
+            El producto tiene más de una variante y no se indicó variantId (code variant_required; el listado lleva a la
+            ficha para elegirla), o la cantidad está fuera de 1 a 99 (code validation_failed), o el carrito ya tiene el
+            máximo de líneas (code validation_failed en `quantity`/`productId`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito no
+            existe (code `not_found`), o el producto no existe, está en borrador, archivado o sin impuesto definido
+            (code `not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/carts/{id}/items/{itemId}:
     patch:
@@ -5840,8 +5913,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '409':
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que la cantidad pedida
+            (code `insufficient_stock`, con `details.available`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: La cantidad está fuera de 1 a 99 (code validation_failed). Para quitar la línea se usa DELETE.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito, la
+            línea o el producto no existen, venció o no se puede vender (code `not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
     delete:
       summary: Eliminar item del carrito
@@ -5869,7 +5962,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   # CHECKOUT
   /store/extensions:
@@ -5890,12 +5983,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StoreExtensionPublicList'
+          # Hasta que se puedan activar extensiones la lista va vacía (B12b).
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts:
     post:
       summary: Iniciar borrador de checkout desde un carrito
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). El carrito debe tener al menos una línea disponible y su subtotal con
+        impuestos debe alcanzar la compra mínima de la tienda (422 `minimum_order_not_met`, con `details.minimumOrderCop`
+        y `details.subtotalCop`). Si el carrito ya tiene un borrador abierto, se devuelve ese. El borrador vence a las
+        2 horas del último cambio (ajustable en el servidor). Nunca se reciben datos de tarjeta.
       operationId: createCheckoutDraft
       x-roles: [public]
       security: []
@@ -5918,11 +6017,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
+        '422':
+          description: |
+            El carrito está vacío o no tiene líneas disponibles (code `validation_failed`), o el subtotal no alcanza la
+            compra mínima (code `minimum_order_not_met`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          $ref: '#/components/responses/StoreRateLimitedError'
 
   /store/checkouts/{id}:
     patch:
       summary: Actualizar borrador de checkout (contacto, dirección, método de entrega, pago)
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Cambios parciales: solo se actualiza lo que llega. Valida el correo, el
+        teléfono en formato internacional E.164 (`+573001234567`), el largo de la dirección, que la opción de entrega
+        esté activa y que el método de pago esté activo en la tienda (`bank_transfer` y `cash_on_delivery`;
+        `hosted_redirect` llega con la pasarela). Cada cambio vuelve a comprobar la compra mínima (422
+        `minimum_order_not_met`) y renueva las 2 horas de vigencia. `policiesVersion` se registra tal como llega; se valida
+        al completar el checkout. El costo de envío de una opción es 0 si el subtotal alcanza el envío gratis de la
+        tienda. Un borrador vencido responde 404 `not_found`.
       operationId: updateCheckoutDraft
       x-roles: [public]
       security: []
@@ -5992,11 +6109,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
+        '422':
+          description: |
+            Algún dato no es válido (code `validation_failed`, con `details.fields`) o el subtotal no alcanza la compra
+            mínima (code `minimum_order_not_met`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/checkouts/{id}/delivery-options:
     get:
       summary: Obtener opciones de envío con costo y plazo
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Solo las opciones activas que definió el negocio (`/store-settings/delivery-options`);
+        ningún costo se inventa. Si el subtotal con impuestos del carrito alcanza el envío gratis de la tienda, `costCop`
+        es 0 en todas.
       operationId: getCheckoutDeliveryOptions
       x-roles: [public]
       security: []
@@ -6037,11 +6166,15 @@ paths:
                   nextCursor:
                     type: [string, "null"]
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   /store/checkouts/{id}/payment-methods:
     get:
       summary: Listar métodos de pago disponibles para la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Hasta la pasarela (B13) solo `bank_transfer` y `cash_on_delivery`, y solo si
+        están activos en `/store-settings/payments/manual`. En la transferencia, `instructions` incluye banco, cuenta, titular
+        y el texto del negocio.
       operationId: getCheckoutPaymentMethods
       x-roles: [public]
       security: []
@@ -6082,7 +6215,7 @@ paths:
                   nextCursor:
                     type: [string, "null"]
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   /store/checkouts/{id}/complete:
     post:
@@ -7400,6 +7533,8 @@ components:
                 description: |
                   `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
                   no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
+                  `delivery_method` (PROPUESTA 0.4.6, aprobada 2026-11-18) se cumple con al menos una opción de entrega
+                  activa en `/store-settings/delivery-options`.
               isMet:
                 type: boolean
 
@@ -11236,6 +11371,76 @@ components:
           items:
             $ref: '#/components/schemas/StoreExtensionPublic'
 
+    StoreDeliveryOption:
+      type: object
+      required: [id, name, costCop, estimatedDays, isEnabled]
+      properties:
+        id:
+          type: string
+          example: del_01J9ZK3Q8M
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Envío nacional
+        costCop:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Pesos enteros. El envío gratis de las reglas de compra lo deja en 0 para el comprador.
+          example: 12000
+        estimatedDays:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Plazo en texto, tal como lo ve el comprador.
+          example: 2 a 4 días hábiles
+        isEnabled:
+          type: boolean
+
+    StoreDeliveryOptions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/StoreDeliveryOption'
+
+    StoreDeliveryOptionsInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [name, costCop, estimatedDays, isEnabled]
+            properties:
+              id:
+                type: string
+                description: Sin `id` se crea una opción nueva; con `id` se conserva la existente.
+                example: del_01J9ZK3Q8M
+              name:
+                type: string
+                minLength: 1
+                maxLength: 80
+                example: Envío nacional
+              costCop:
+                type: integer
+                minimum: 0
+                maximum: 100000000
+                example: 12000
+              estimatedDays:
+                type: string
+                minLength: 1
+                maxLength: 60
+                example: 2 a 4 días hábiles
+              isEnabled:
+                type: boolean
+
     StorePurchaseRules:
       type: object
       required: [freeShippingFromCop, minimumOrderCop]
@@ -11743,6 +11948,39 @@ components:
             code: store_unavailable
             message: Esta tienda aún no está disponible.
             requestId: req_store_unavailable
+
+    StoreNotFoundError:
+      description: |
+        La tienda no está publicada (code `store_unavailable`) o el recurso no existe, venció o es de otra tienda
+        (code `not_found`). El mismo `not_found` se usa para un id que no es de esta tienda: nunca se revela si existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: not_found
+            message: No encontramos lo que buscas.
+            requestId: req_store_not_found
+
+    StoreRateLimitedError:
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Crear carritos y borradores de checkout se limita por IP (60 por hora, ajustable
+        en el servidor). Retry-After indica los segundos hasta poder reintentar.
+      headers:
+        Retry-After:
+          description: Segundos antes de que se permita un nuevo intento.
+          schema:
+            type: integer
+            minimum: 1
+            example: 1800
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: rate_limit_exceeded
+            message: Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.
+            requestId: req_store_rate_limited
 
     AuthCodeInvalidError:
       description: Código incorrecto o vencido. El mensaje es idéntico en ambos casos.

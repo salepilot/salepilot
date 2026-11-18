@@ -7,6 +7,9 @@ export type StorePolicies = components['schemas']['StorePolicies'];
 export type StoreAppearance = components['schemas']['StoreAppearance'];
 export type StorePurchaseRules = components['schemas']['StorePurchaseRules'];
 export type StoreManualPayments = components['schemas']['StoreManualPayments'];
+export type StoreDeliveryOption = components['schemas']['StoreDeliveryOption'];
+/** Una opción tal como llega del panel: sin `id` es nueva. */
+export type StoreDeliveryOptionInput = components['schemas']['StoreDeliveryOptionsInput']['items'][number];
 
 export type ReadinessKey = components['schemas']['StoreReadiness']['items'][number]['key'];
 
@@ -40,6 +43,8 @@ export interface StoreSettingsRecord {
   publishedAppearance: StoreAppearance;
   purchaseRules: StorePurchaseRules;
   manualPayments: StoreManualPayments;
+  /** Opciones de entrega que define el negocio (hasta 5). Ningún costo se inventa: nace vacía. */
+  deliveryOptions: StoreDeliveryOption[];
   createdAt: Date;
   updatedAt: Date;
 }

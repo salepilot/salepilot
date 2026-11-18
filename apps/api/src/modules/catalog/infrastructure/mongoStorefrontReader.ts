@@ -221,6 +221,12 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
       return doc ? toProduct(doc) : null;
     },
 
+    findByIds: async (tenantId, ids) => {
+      if (ids.length === 0) return [];
+      const docs = await products.find({ tenantId, status: 'active', tax: HAS_TAX, _id: { $in: [...ids] } }).toArray();
+      return docs.map(toProduct);
+    },
+
     related: async (tenantId, product, limit) => {
       const filter: Filter<ProductDoc> = {
         tenantId,

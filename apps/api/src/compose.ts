@@ -38,6 +38,12 @@ import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/a
 import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
 import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
 import { createStoreRoutes } from './modules/store/http/routes.js';
+import { resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import type { CartDeps } from './modules/cart/application/cartUseCases.js';
+import { createCartRoutes } from './modules/cart/http/routes.js';
+import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastructure/mongoCartStore.js';
+import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
+import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
 import type { StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
 import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
@@ -154,6 +160,9 @@ export const composeApp = async (
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
+  await ensureCartIndexes(mongo.db);
+  await ensureCheckoutIndexes(mongo.db);
+  await ensureRateLimitIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
@@ -277,9 +286,10 @@ export const composeApp = async (
   // el nombre del negocio sale del módulo de acceso.
   const storePort = new URL(config.APP_BASE_URL).port;
   const storeDomains = [...(config.STORE_PUBLIC_DOMAIN ? [config.STORE_PUBLIC_DOMAIN] : []), config.STORE_LOCAL_DOMAIN];
+  const storefront = createMongoStorefrontReader(mongo.db);
   const storeDeps: StoreDeps = {
     settings: createMongoStoreSettingsStore(mongo.db),
-    catalog: createMongoStorefrontReader(mongo.db),
+    catalog: storefront,
     tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
     gate: guards,
     clock,
@@ -292,11 +302,34 @@ export const composeApp = async (
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
+  // Carritos y borradores de checkout (tienda pública). Resuelven la tienda por el host con el caso de uso del módulo
+  // `store` y leen el catálogo por el mismo puerto de lectura pública; ninguno importa los internos del otro.
+  const cartDeps: CartDeps = {
+    shops: {
+      resolve: async (host) => {
+        const store = await resolvePublishedStore(storeDeps, host);
+        return {
+          tenantId: store.tenantId,
+          purchaseRules: store.purchaseRules,
+          deliveryOptions: store.deliveryOptions,
+          manualPayments: store.manualPayments,
+        };
+      },
+    },
+    catalog: storefront,
+    carts: createMongoCartStore(mongo.db),
+    checkouts: createMongoCheckoutStore(mongo.db),
+    // Solo el HMAC de la IP llega a la base; el secreto es el mismo que protege los códigos de acceso.
+    limiter: createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET }),
+    clock,
+  };
+  const cartRoutes = createCartRoutes(cartDeps);
+
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

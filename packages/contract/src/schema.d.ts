@@ -1422,6 +1422,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/delivery-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener las opciones de entrega de la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Las define el negocio; ningún costo ni plazo se inventa (sin opciones, la
+         *     lista va vacía). El servidor aplica el envío gratis de `/store-settings/purchase-rules` sobre estos costos.
+         */
+        get: operations["getStoreDeliveryOptions"];
+        /**
+         * Guardar las opciones de entrega de la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Reemplaza la lista completa: hasta 5 opciones. Las que llegan sin `id` reciben
+         *     uno nuevo; conservar el `id` mantiene vigentes los borradores de checkout que ya la eligieron. Montos en pesos
+         *     enteros, de 0 a 100.000.000. Como el resto de `/store-settings`, escribir exige un plan vigente (402) y cada guardado
+         *     sube la versión de la configuración. La publicación exige al menos una opción activa (`delivery_method`).
+         */
+        put: operations["updateStoreDeliveryOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/payments/manual": {
         parameters: {
             query?: never;
@@ -2715,7 +2743,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crear un carrito de compras anónimo */
+        /**
+         * Crear un carrito de compras anónimo
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). El id del carrito es opaco y no adivinable (128 bits aleatorios) y queda
+         *     ligado a la tienda del host: con otro host responde 404 `not_found`. El carrito vence a los 30 días sin uso
+         *     (ajustable en el servidor). El servidor decide precios, impuestos y disponibilidad.
+         */
         post: operations["createCart"];
         delete?: never;
         options?: never;
@@ -2730,7 +2763,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener estado actual del carrito */
+        /**
+         * Obtener estado actual del carrito
+         * @description Usa el precio actual del catálogo y lo avisa en `warnings` (`price_changed`, `unavailable`, `insufficient_stock`);
+         *     el stock no bloquea la lectura. Las líneas no disponibles se muestran, pero no suman en los totales.
+         */
         get: operations["getCart"];
         put?: never;
         post?: never;
@@ -2807,7 +2844,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar borrador de checkout desde un carrito */
+        /**
+         * Iniciar borrador de checkout desde un carrito
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). El carrito debe tener al menos una línea disponible y su subtotal con
+         *     impuestos debe alcanzar la compra mínima de la tienda (422 `minimum_order_not_met`, con `details.minimumOrderCop`
+         *     y `details.subtotalCop`). Si el carrito ya tiene un borrador abierto, se devuelve ese. El borrador vence a las
+         *     2 horas del último cambio (ajustable en el servidor). Nunca se reciben datos de tarjeta.
+         */
         post: operations["createCheckoutDraft"];
         delete?: never;
         options?: never;
@@ -2828,7 +2871,16 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Actualizar borrador de checkout (contacto, dirección, método de entrega, pago) */
+        /**
+         * Actualizar borrador de checkout (contacto, dirección, método de entrega, pago)
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Cambios parciales: solo se actualiza lo que llega. Valida el correo, el
+         *     teléfono en formato internacional E.164 (`+573001234567`), el largo de la dirección, que la opción de entrega
+         *     esté activa y que el método de pago esté activo en la tienda (`bank_transfer` y `cash_on_delivery`;
+         *     `hosted_redirect` llega con la pasarela). Cada cambio vuelve a comprobar la compra mínima (422
+         *     `minimum_order_not_met`) y renueva las 2 horas de vigencia. `policiesVersion` se registra tal como llega; se valida
+         *     al completar el checkout. El costo de envío de una opción es 0 si el subtotal alcanza el envío gratis de la
+         *     tienda. Un borrador vencido responde 404 `not_found`.
+         */
         patch: operations["updateCheckoutDraft"];
         trace?: never;
     };
@@ -2839,7 +2891,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener opciones de envío con costo y plazo */
+        /**
+         * Obtener opciones de envío con costo y plazo
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Solo las opciones activas que definió el negocio (`/store-settings/delivery-options`);
+         *     ningún costo se inventa. Si el subtotal con impuestos del carrito alcanza el envío gratis de la tienda, `costCop`
+         *     es 0 en todas.
+         */
         get: operations["getCheckoutDeliveryOptions"];
         put?: never;
         post?: never;
@@ -2856,7 +2913,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar métodos de pago disponibles para la tienda */
+        /**
+         * Listar métodos de pago disponibles para la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Hasta la pasarela (B13) solo `bank_transfer` y `cash_on_delivery`, y solo si
+         *     están activos en `/store-settings/payments/manual`. En la transferencia, `instructions` incluye banco, cuenta, titular
+         *     y el texto del negocio.
+         */
         get: operations["getCheckoutPaymentMethods"];
         put?: never;
         post?: never;
@@ -3514,6 +3576,8 @@ export interface components {
                 /**
                  * @description `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
                  *     no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
+                 *     `delivery_method` (PROPUESTA 0.4.6, aprobada 2026-11-18) se cumple con al menos una opción de entrega
+                 *     activa en `/store-settings/delivery-options`.
                  * @enum {string}
                  */
                 key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
@@ -6242,6 +6306,42 @@ export interface components {
         StoreExtensionPublicList: {
             items: components["schemas"]["StoreExtensionPublic"][];
         };
+        StoreDeliveryOption: {
+            /** @example del_01J9ZK3Q8M */
+            id: string;
+            /** @example Envío nacional */
+            name: string;
+            /**
+             * @description Pesos enteros. El envío gratis de las reglas de compra lo deja en 0 para el comprador.
+             * @example 12000
+             */
+            costCop: number;
+            /**
+             * @description Plazo en texto, tal como lo ve el comprador.
+             * @example 2 a 4 días hábiles
+             */
+            estimatedDays: string;
+            isEnabled: boolean;
+        };
+        StoreDeliveryOptions: {
+            items: components["schemas"]["StoreDeliveryOption"][];
+        };
+        StoreDeliveryOptionsInput: {
+            items: {
+                /**
+                 * @description Sin `id` se crea una opción nueva; con `id` se conserva la existente.
+                 * @example del_01J9ZK3Q8M
+                 */
+                id?: string;
+                /** @example Envío nacional */
+                name: string;
+                /** @example 12000 */
+                costCop: number;
+                /** @example 2 a 4 días hábiles */
+                estimatedDays: string;
+                isEnabled: boolean;
+            }[];
+        };
         StorePurchaseRules: {
             /**
              * @description Desde este subtotal (productos con impuestos, sin envío) el envío es gratis en todas las opciones de entrega.
@@ -6597,6 +6697,46 @@ export interface components {
                  *       "code": "store_unavailable",
                  *       "message": "Esta tienda aún no está disponible.",
                  *       "requestId": "req_store_unavailable"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description La tienda no está publicada (code `store_unavailable`) o el recurso no existe, venció o es de otra tienda
+         *     (code `not_found`). El mismo `not_found` se usa para un id que no es de esta tienda: nunca se revela si existe.
+         */
+        StoreNotFoundError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "not_found",
+                 *       "message": "No encontramos lo que buscas.",
+                 *       "requestId": "req_store_not_found"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Crear carritos y borradores de checkout se limita por IP (60 por hora, ajustable
+         *     en el servidor). Retry-After indica los segundos hasta poder reintentar.
+         */
+        StoreRateLimitedError: {
+            headers: {
+                /** @description Segundos antes de que se permita un nuevo intento. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "rate_limit_exceeded",
+                 *       "message": "Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.",
+                 *       "requestId": "req_store_rate_limited"
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];
@@ -9524,6 +9664,54 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    getStoreDeliveryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opciones vigentes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOptions"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateStoreDeliveryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeliveryOptionsInput"];
+            };
+        };
+        responses: {
+            /** @description Opciones guardadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOptions"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     updateManualPayments: {
         parameters: {
             query?: never;
@@ -12019,6 +12207,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["StoreUnavailableError"];
+            429: components["responses"]["StoreRateLimitedError"];
         };
     };
     getCart: {
@@ -12083,8 +12272,36 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
-            /** @description El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla. */
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito no
+             *     existe (code `not_found`), o el producto no existe, está en borrador, archivado o sin impuesto definido
+             *     (code `not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que lo pedido (code
+             *     `insufficient_stock`, con `details.available` = unidades que se pueden comprar de esa variante).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description El producto tiene más de una variante y no se indicó variantId (code variant_required; el listado lleva a la
+             *     ficha para elegirla), o la cantidad está fuera de 1 a 99 (code validation_failed), o el carrito ya tiene el
+             *     máximo de líneas (code validation_failed en `quantity`/`productId`).
+             */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -12116,7 +12333,7 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     updateCartItem: {
@@ -12147,7 +12364,39 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito, la
+             *     línea o el producto no existen, venció o no se puede vender (code `not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que la cantidad pedida
+             *     (code `insufficient_stock`, con `details.available`).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description La cantidad está fuera de 1 a 99 (code validation_failed). Para quitar la línea se usa DELETE. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     listPublicStoreExtensions: {
@@ -12196,7 +12445,20 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
+            /**
+             * @description El carrito está vacío o no tiene líneas disponibles (code `validation_failed`), o el subtotal no alcanza la
+             *     compra mínima (code `minimum_order_not_met`).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: components["responses"]["StoreRateLimitedError"];
         };
     };
     updateCheckoutDraft: {
@@ -12258,7 +12520,19 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
+            /**
+             * @description Algún dato no es válido (code `validation_failed`, con `details.fields`) o el subtotal no alcanza la compra
+             *     mínima (code `minimum_order_not_met`).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getCheckoutDeliveryOptions: {
@@ -12293,7 +12567,7 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     getCheckoutPaymentMethods: {
@@ -12330,7 +12604,7 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     completeCheckout: {

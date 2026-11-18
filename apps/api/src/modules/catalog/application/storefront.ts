@@ -59,6 +59,8 @@ export interface StorefrontReader {
   facets(tenantId: string, query: Pick<StorefrontQuery, 'text' | 'categoryId'>): Promise<StorefrontFacet[]>;
   findBySlug(tenantId: string, slug: string): Promise<StorefrontProduct | null>;
   findById(tenantId: string, id: string): Promise<StorefrontProduct | null>;
+  /** Varios productos visibles por id en una consulta (el carrito). Los que no se pueden vender no vienen. */
+  findByIds(tenantId: string, ids: readonly string[]): Promise<StorefrontProduct[]>;
   related(tenantId: string, product: StorefrontProduct, limit: number): Promise<StorefrontProduct[]>;
   categories(tenantId: string): Promise<StorefrontCategory[]>;
   suggest(tenantId: string, text: string, limit: number): Promise<{ products: StorefrontProduct[]; categories: StorefrontCategory[] }>;
