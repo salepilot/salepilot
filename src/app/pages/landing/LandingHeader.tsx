@@ -26,7 +26,7 @@ export const LandingHeader = () => {
 
       {/* Header following Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-8 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 xl:gap-8 lg:px-8">
           {/* Zone 1: Single element Brand Wordmark */}
           <a
             href="/"
@@ -39,7 +39,7 @@ export const LandingHeader = () => {
           {/* Zone 2: concise single-line navigation, in the same order as the sections */}
           <nav
             aria-label={t('marketing.navLabel')}
-            className="hidden items-center gap-5 text-sm font-medium text-[var(--color-text-muted)] lg:flex xl:gap-6"
+            className="hidden items-center gap-4 text-sm font-medium text-[var(--color-text-muted)] lg:flex xl:gap-6"
           >
             {LANDING_NAV_ITEMS.map((item) => (
               <a
@@ -102,7 +102,7 @@ export const LandingHeader = () => {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 shadow-xl lg:hidden animate-fadeIn">
+          <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 shadow-xl lg:hidden animate-fade-in">
             <nav className="flex flex-col gap-3 font-medium text-[var(--color-text)]">
               {LANDING_NAV_ITEMS.map((item) => (
                 <a
