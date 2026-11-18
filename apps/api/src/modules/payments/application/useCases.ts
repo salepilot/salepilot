@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES, alreadyPaid, invalidCredentials, notFound, notRefundable, orderNotEligible, paymentNotConfigured, paymentProviderError, refundRejected, unauthenticated } from '../../../shared/errors.js';
 import type { FieldCipher } from '../../../shared/crypto/fieldCipher.js';
 import { newId } from '../../../shared/ids.js';
+import { copToCents } from '../../../shared/money.js';
 import { UpstreamError } from '../../../shared/http/httpClient.js';
 import {
   PAYMENT_POLICY,
@@ -196,8 +197,10 @@ const newSuffix = (): string => randomBytes(4).toString('hex');
  */
 const ensureAttempt = async (deps: PaymentDeps, tenantId: string, order: OrderView, record: ProviderRecord): Promise<PaymentAttempt> => {
   const now = deps.clock.now();
+  // `Order.totalCop` está en pesos; la pasarela cobra en centavos.
+  const amountCents = copToCents(order.totalCop);
   const active = await deps.attempts.findPendingByOrder(tenantId, order.id);
-  if (active && active.expiresAt.getTime() > now.getTime() && active.amountCents === order.totalCop) return active;
+  if (active && active.expiresAt.getTime() > now.getTime() && active.amountCents === amountCents) return active;
   if (active) await deps.attempts.expire(tenantId, active.id, now);
 
   const integritySecret = unseal(deps, tenantId, 'integritySecret', record.sealed.integritySecret);
@@ -211,14 +214,14 @@ const ensureAttempt = async (deps: PaymentDeps, tenantId: string, order: OrderVi
     orderId: order.id,
     provider: 'wompi',
     reference,
-    amountCents: order.totalCop,
+    amountCents,
     currency: 'COP',
     url: buildCheckoutUrl({
       checkoutBaseUrl: deps.checkoutBaseUrl,
       publicKey: record.publicKey,
       integritySecret,
       reference,
-      amountCents: order.totalCop,
+      amountCents,
       currency: 'COP',
       expiresAt,
       redirectUrl: await deps.store.returnUrl(tenantId, order.id),

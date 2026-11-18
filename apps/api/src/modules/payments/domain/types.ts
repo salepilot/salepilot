@@ -45,7 +45,7 @@ export interface PaymentAttempt {
   orderId: string;
   provider: 'wompi';
   reference: string;
-  /** Centavos de COP, igual que `Order.totalCop` y `amount_in_cents` de Wompi. */
+  /** Centavos de COP, como `amount_in_cents` de Wompi. `Order.totalCop` está en pesos: se convierte con `copToCents`. */
   amountCents: number;
   currency: 'COP';
   url: string;
