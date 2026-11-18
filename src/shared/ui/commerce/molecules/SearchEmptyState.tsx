@@ -47,10 +47,10 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
         )}
       </div>
       <div className="flex flex-wrap gap-4 justify-center">
-        <Button variant="primary" onClick={onClearFilters}>
+        <Button variant="primary" onClick={onClearFilters}><Icon name="X" size="sm" />
           {t('storefront.catalog.clearFilters')}
         </Button>
-        <Button variant="outline" onClick={onGoHome}>
+        <Button variant="outline" onClick={onGoHome}><Icon name="House" size="sm" />
           {t('storefront.catalog.goHome')}
         </Button>
       </div>

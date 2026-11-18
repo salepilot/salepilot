@@ -55,7 +55,7 @@ export const UpgradePrompt: React.FC = () => {
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={close}>
+          <Button variant="outline" size="sm" onClick={close}><Icon name="X" size="sm" />
             {t('entitlements.upgrade.close')}
           </Button>
           <Button variant="primary" size="sm" onClick={goToPlans} className="flex items-center gap-1.5">

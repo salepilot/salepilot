@@ -101,11 +101,11 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
           )}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
+            <Button variant="outline" onClick={() => setIsOpen(false)}><Icon name="X" size="sm" />
               {t('dataTransfer.close')}
             </Button>
             {!isWorking && !trialExpired && (error || job?.status === 'failed' || job?.status === 'expired') && (
-              <Button onClick={open}>{t('dataTransfer.retry')}</Button>
+              <Button onClick={open}><Icon name="RefreshCw" size="sm" />{t('dataTransfer.retry')}</Button>
             )}
           </div>
         </div>

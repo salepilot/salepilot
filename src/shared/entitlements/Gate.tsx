@@ -41,7 +41,7 @@ export const Gate: React.FC<GateProps> = ({ feature, requiredPlan = REQUIRED_PLA
         {gateInfo.reasonKey && <p className="text-xs text-[var(--color-text-muted)]">{t(gateInfo.reasonKey)}</p>}
       </div>
       <Link to={PLANS_PATH}>
-        <Button variant="primary" size="sm">
+        <Button variant="primary" size="sm"><Icon name="Sparkles" size="sm" />
           {t('entitlements.gate.cta')}
         </Button>
       </Link>

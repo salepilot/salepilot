@@ -120,7 +120,7 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit,
         )}
       </div>
 
-      <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit">
+      <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit"><Icon name="UserPlus" size="sm" />
         {t('auth.signup.submit')}
       </Button>
     </form>

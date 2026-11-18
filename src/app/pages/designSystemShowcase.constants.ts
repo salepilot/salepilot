@@ -308,11 +308,14 @@ export const DS_SAMPLE = {
 } as const;
 
 export const DS_ICON_SIZES_LIST = [
+  { size: '2xs', label: '2xs (12px)' },
   { size: 'xs', label: 'xs (14px)' },
   { size: 'sm', label: 'sm (16px)' },
   { size: 'md', label: 'md (20px)' },
   { size: 'lg', label: 'lg (24px)' },
   { size: 'xl', label: 'xl (32px)' },
+  { size: '2xl', label: '2xl (40px)' },
+  { size: '3xl', label: '3xl (48px)' },
 ] as const;
 
 export const DS_ICON_VARIANTS_LIST = [

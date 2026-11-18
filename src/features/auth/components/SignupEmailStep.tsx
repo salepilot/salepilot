@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, FormField, Input } from '@/shared/ui';
+import { Button, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { AUTOCORRECT_OFF } from '../model/auth.constants';
 import { GoogleAuthSection } from './GoogleAuthSection';
@@ -34,7 +34,7 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, isBusy = fals
         <FormField label={t('auth.email')} error={errors.email?.message} required>
           <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} disabled={isBusy} />
         </FormField>
-        <Button variant="primary" fullWidth isLoading={isSubmitting} disabled={isBusy} type="submit">
+        <Button variant="primary" fullWidth isLoading={isSubmitting} disabled={isBusy} type="submit"><Icon name="Mail" size="sm" />
           {t('auth.signup.sendCode')}
         </Button>
       </form>

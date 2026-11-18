@@ -1,3 +1,4 @@
+import { Icon } from '../atoms/Icon';
 import React, { useState } from 'react';
 import { Check, CreditCard } from 'lucide-react';
 import { Button, Badge, Skeleton } from '../atoms';
@@ -89,13 +90,13 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({ isOpen, onClose, r
               <Button variant="primary" fullWidth onClick={() => setShowCheckout(true)}>
                 <CreditCard size={16} aria-hidden="true" className="mr-1.5" /> {t('billing.gate.upgrade', { plan: target.name })}
               </Button>
-              <Button variant="ghost" fullWidth onClick={onClose}>
+              <Button variant="ghost" fullWidth onClick={onClose}><Icon name="X" size="sm" />
                 {t('billing.gate.keep')}
               </Button>
             </div>
           </div>
         ) : (
-          <Button variant="ghost" fullWidth onClick={onClose}>
+          <Button variant="ghost" fullWidth onClick={onClose}><Icon name="X" size="sm" />
             {t('billing.gate.close')}
           </Button>
         )}

@@ -133,7 +133,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               <Icon name="ArrowRight" size={20} />
             </Button>
 
-            <Button variant="outline" size="lg" onClick={onClose} className="w-full">
+            <Button variant="outline" size="lg" onClick={onClose} className="w-full"><Icon name="ShoppingBag" size="sm" />
               {t('auth.keepShopping')}
             </Button>
           </div>

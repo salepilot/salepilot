@@ -38,15 +38,15 @@ describe('Parte 7: guardas de iconografía', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('el tamaño de <Icon> sale del prop size, no de clases h-N w-N (fuera del catálogo y de casos responsivos)', () => {
+  it('el tamaño de <Icon> sale del prop size, no de clases h-N w-N (salvo variantes responsivas sm:)', () => {
     const tag = /<Icon\b[^<]*?\/>/g;
     const offenders = listSources(SRC)
       .filter((f) => !isInside(f, 'test') && !isInside(f, 'app/pages/designSystem'))
       .flatMap((f) => (readFileSync(f, 'utf8').match(tag) ?? []).map((m) => ({ f, m })))
       .filter(({ m }) => /className="[^"]*\b(?:h|w)-\d/.test(m) && /\bname=|\bicon=/.test(m))
       .map(({ f, m }) => `${f}: ${m.replace(/\s+/g, ' ')}`);
-    // Desviaciones aceptadas: tamaños no tokenizados (7, 10, 12) o responsivos.
-    const unexpected = offenders.filter((o) => !/(?:h|w)-(?:7|10|12)\b|sm:(?:h|w)-/.test(o));
+    // Desviación aceptada: ajuste responsivo con prefijo sm: sobre el tamaño base del prop.
+    const unexpected = offenders.filter((o) => !/sm:(?:h|w)-/.test(o));
     expect(unexpected).toEqual([]);
   });
 });

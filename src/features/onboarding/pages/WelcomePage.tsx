@@ -106,10 +106,10 @@ export const WelcomePage = () => {
           <p className="text-xs text-[var(--color-text-muted)]">{t('onboarding.welcome.region')}</p>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="ghost" onClick={goToGuide} disabled={saveProfile.isPending}>
+            <Button type="button" variant="ghost" onClick={goToGuide} disabled={saveProfile.isPending}><Icon name="SkipForward" size="sm" />
               {t('onboarding.welcome.skip')}
             </Button>
-            <Button type="submit" variant="primary" isLoading={saveProfile.isPending}>
+            <Button type="submit" variant="primary" isLoading={saveProfile.isPending}><Icon name="ArrowRight" size="sm" />
               {t('onboarding.welcome.continue')}
             </Button>
           </div>

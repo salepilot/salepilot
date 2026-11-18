@@ -68,19 +68,25 @@ export const ICON_BASE = 'shrink-0 select-none transition-colors duration-150';
 export const ICON_DISPLAY_NAME = 'Icon';
 
 export const ICON_SIZES = {
+  '2xs': 'w-3 h-3',
   xs: 'w-3.5 h-3.5',
   sm: 'w-4 h-4',
   md: 'w-5 h-5',
   lg: 'w-6 h-6',
   xl: 'w-8 h-8',
+  '2xl': 'w-10 h-10',
+  '3xl': 'w-12 h-12',
 } as const;
 
 export const ICON_NUMERIC_SIZES = {
+  '2xs': 12,
   xs: 14,
   sm: 16,
   md: 20,
   lg: 24,
   xl: 32,
+  '2xl': 40,
+  '3xl': 48,
 } as const;
 
 export const ICON_VARIANTS = {

@@ -119,7 +119,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
               <Icon name="Upload" size={16} className="mr-1.5" /> {t('dataTransfer.import.chooseFile')}
             </Button>
             {template && (
-              <Button variant="outline" onClick={() => downloadCsv(template.filename, template.build())}>
+              <Button variant="outline" onClick={() => downloadCsv(template.filename, template.build())}><Icon name="Download" size="sm" />
                 {t('dataTransfer.import.template')}
               </Button>
             )}
@@ -202,10 +202,10 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
 
               {job.status === 'ready' && (
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <Button onClick={() => confirmImport.mutate({ id: job.id, idempotencyKey: idempotencyKey.current })} isLoading={confirmImport.isPending}>
+                  <Button onClick={() => confirmImport.mutate({ id: job.id, idempotencyKey: idempotencyKey.current })} isLoading={confirmImport.isPending}><Icon name="Check" size="sm" />
                     {t('dataTransfer.import.confirm', { count: formatNumber(job.validRows) })}
                   </Button>
-                  <Button variant="outline" onClick={reset} disabled={confirmImport.isPending}>
+                  <Button variant="outline" onClick={reset} disabled={confirmImport.isPending}><Icon name="Trash2" size="sm" />
                     {t('dataTransfer.import.discard')}
                   </Button>
                 </div>
@@ -220,7 +220,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
           )}
 
           <div className="flex justify-end">
-            <Button variant="outline" onClick={close}>
+            <Button variant="outline" onClick={close}><Icon name="X" size="sm" />
               {t('dataTransfer.close')}
             </Button>
           </div>

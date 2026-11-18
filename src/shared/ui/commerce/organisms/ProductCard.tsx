@@ -123,7 +123,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
             variant="outline"
             onClick={() => navigate(productHref)}
             className="w-full bg-[var(--primary-color-light)] text-[var(--primary-color)] border-[var(--primary-color)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-color-contrast)]"
-          >
+          ><Icon name="Eye" size="sm" />
             {t('storefront.product.viewOptions')}
           </Button>
         ) : (
