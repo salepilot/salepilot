@@ -1,6 +1,6 @@
 /* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 import createClient, { type Middleware } from 'openapi-fetch';
-import type { paths } from './schema';
+import type { paths } from '@salepilot/contract';
 import { apiEvents } from './events';
 
 /** Cabecera anti-CSRF que exige el contrato 0.2 en toda mutación basada en cookie. */

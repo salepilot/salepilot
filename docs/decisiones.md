@@ -12,7 +12,7 @@ Este archivo lo completa la **gente** en la Sesión 0 y lo leen todas las sesion
 
 | Decisión | Recomendación | Su decisión |
 |---|---|---|
-| Una app o dos | Monorepo: `apps/admin` + `apps/store` + `packages/*` (ui, commerce, api, i18n, analytics) | |
+| Una app o dos | Monorepo: `apps/admin` + `apps/store` + `packages/*` (ui, commerce, api, i18n, analytics) | Pendiente la división del front. Ya adoptado (2026-11-18): el repo es un monorepo con workspaces de npm; el backend vive en `apps/api` y el contrato generado en `packages/contract` (`@salepilot/contract`; el front lo importa de ahí, ya no de `src/shared/api/schema`). Ver `docs/backend/decisiones.md`, fila 2. |
 | Tienda SPA o SSR | SSR si las fichas deben posicionar en buscadores; SPA si casi todo el tráfico llega por WhatsApp o QR | |
 | Dominios de la tienda | Subdominio por negocio al inicio; dominio propio después, con certificados automáticos | |
 | Mapa de superficies | Landing pública en `salepilot.co` ("/" = marketing); panel en `app.salepilot.co` ("/" = dashboard o login); tienda en `<slug>.salepilot.co` ("/" = inicio de la tienda). En local: `salepilot.localhost` = landing y `localhost/landing` = alternativa si no resuelven subdominios; `app.localhost` = panel, `<slug>.localhost` = tienda | |

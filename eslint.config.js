@@ -139,6 +139,10 @@ export default typescriptEslint.config(
               group: ['lucide-react/*'],
               message: 'Usa <Icon name="..." /> o <IconButton> de @/shared/ui.',
             },
+            {
+              group: ['@salepilot/api', '@salepilot/api/*', '**/apps/api/**'],
+              message: 'El front no importa de apps/api. Lo compartido vive en packages/*.',
+            },
           ],
         },
       ],

@@ -2,7 +2,7 @@ apis:
   main:
     root: ./api/openapi.yaml
     x-openapi-ts:
-      output: ./src/shared/api/schema.d.ts
+      output: ./packages/contract/src/schema.d.ts
 rules:
   struct: error
   operation-operationId: off

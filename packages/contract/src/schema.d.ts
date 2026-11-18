@@ -543,7 +543,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, aprobada 2026-11-18)
          * @description Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled; preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
          */
         patch: operations["updateOrderStatus"];
@@ -559,7 +559,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya tiene guía responde 409 `shipment_exists`; un estado que no admite guía, 409 `order_not_eligible`. Sin transportadora conectada, 409 `integration_not_connected`. Si hay más de una, el cuerpo debe traer `integrationId` (422 si falta). Si la transportadora rechaza la solicitud (dirección no cubierta, datos incompletos) responde 422 `shipment_rejected` con el motivo en `message`.
          */
         post: operations["createOrderShipment"];
@@ -579,7 +579,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado responde 409 `invoice_exists`, salvo que su factura esté `rejected`: una factura rechazada no es una factura emitida y se reenvía con este mismo endpoint, una vez corregidos los datos (el intento rechazado queda en el historial del servidor); sin pago aprobado, 409 `order_not_eligible`; sin proveedor conectado, 409 `integration_not_connected`. Si el proveedor rechaza el documento (datos fiscales del comprador o del negocio incompletos) responde 422 `invoice_rejected` con el motivo en `message`. SalePilot no certifica la validez fiscal del documento: la emite y la valida el proveedor ante la autoridad tributaria.
          */
         post: operations["createOrderInvoice"];
@@ -599,7 +599,7 @@ export interface paths {
         /** Listar contactos */
         get: operations["listContacts"];
         put?: never;
-        /** Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Crear un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         post: operations["createContact"];
         delete?: never;
         options?: never;
@@ -621,7 +621,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         patch: operations["updateContact"];
         trace?: never;
     };
@@ -1871,7 +1871,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
          *     Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
          *     cifra por campo y nunca las devuelve. El contrato usa tres campos genéricos (`identifier`, `secret` y,
@@ -1950,7 +1950,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         get: operations["listTeamInvitations"];
         put?: never;
         /** Invitar a un nuevo colaborador */
@@ -2339,7 +2339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, pendiente de aprobación de negocio y técnica) */
+        /** Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, aprobada 2026-11-18) */
         get: operations["getOnboardingProfile"];
         /** Guardar el perfil inicial del negocio */
         put: operations["updateOnboardingProfile"];

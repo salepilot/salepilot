@@ -1,4 +1,4 @@
-import { components } from '../api/schema';
+import type { components } from '@salepilot/contract';
 import { Money, Product, ProductSummary, StoreProductDetail, StoreProductSummary, Variant, Cart } from './types';
 
 import { formatCurrencyCOP } from '@/shared/i18n';

@@ -1,4 +1,4 @@
-import type { paths } from '@/shared/api/schema';
+import type { paths } from '@salepilot/contract';
 import { STEP_GUIDES, FALLBACK_STEP_GUIDE } from './onboarding.constants';
 import type { TranslationKey } from '@/shared/i18n/types';
 
