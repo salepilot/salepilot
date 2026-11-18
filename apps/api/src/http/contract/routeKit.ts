@@ -1,5 +1,5 @@
 import type { operations } from '@salepilot/contract';
-import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler, preValidationAsyncHookHandler } from 'fastify';
 import { forbidden, unauthenticated } from '../../shared/errors.js';
 import type { AccessTokenService, MembershipCheck } from '../../modules/auth/application/ports.js';
 import type { AuthContext } from '../../modules/auth/domain/types.js';
@@ -86,6 +86,12 @@ const createGuard =
     request.auth = { ...verified, role: currentRole };
   };
 
+const emptyBodyAsObject: preValidationAsyncHookHandler = async (request) => {
+  if (request.body === undefined || request.body === null) {
+    request.body = {};
+  }
+};
+
 export const createRouteKit = (
   doc: ContractDocument,
   accessTokens: AccessTokenService,
@@ -111,6 +117,8 @@ export const createRouteKit = (
           querystring: operation.querySchema,
           params: operation.paramsSchema,
         },
+        // Un cuerpo opcional ausente se valida como objeto vacío: el esquema decide qué campos son obligatorios.
+        preValidation: operation.bodySchema !== undefined && !operation.bodyRequired ? [emptyBodyAsObject] : [],
         onRequest: operation.roles ? [createGuard(accessTokens, operation.roles, memberships)] : [],
         handler,
       });

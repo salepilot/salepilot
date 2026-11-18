@@ -10,7 +10,17 @@ const isExactOrigin = (value: string): boolean => {
   }
 };
 
-const isKeyOf32Bytes = (value: string): boolean => Buffer.from(value, 'base64').length === 32;
+/** El origen debe ser el dominio del RP ID o un subdominio suyo (regla de WebAuthn). */
+const originMatchesRpId = (origin: string, rpId: string): boolean => {
+  try {
+    const host = new URL(origin).hostname;
+    return host === rpId || host.endsWith(`.${rpId}`);
+  } catch {
+    return false;
+  }
+};
+
+const isKeyOf32Bytes =(value: string): boolean => Buffer.from(value, 'base64').length === 32;
 
 /** `id:base64,id2:base64` → pares; `null` si alguno no es válido o repite el id de la llave vigente. */
 export const parsePreviousKeys = (raw: string, currentId: string): Array<[string, string]> | null => {
@@ -109,6 +119,34 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  // Google OAuth 2.0 / OpenID Connect. Las tres primeras son obligatorias en producción; sin ellas, en desarrollo,
+  // las rutas de Google responden 502 `AUTH_PROVIDER_ERROR`. Las direcciones permiten apuntar a un servidor simulado.
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // Dirección del callback del API, registrada en Google: `https://<api>/api/v1/auth/google/callback`.
+  GOOGLE_REDIRECT_URI: z.string().url().optional(),
+  GOOGLE_AUTH_URL: z.string().url().default('https://accounts.google.com/o/oauth2/v2/auth'),
+  GOOGLE_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+  GOOGLE_JWKS_URL: z.string().url().default('https://www.googleapis.com/oauth2/v3/certs'),
+  GOOGLE_ISSUER: z.string().url().default('https://accounts.google.com'),
+  // PROPUESTA (ajustable): tope de la caché de las llaves públicas de Google (también respeta su Cache-Control).
+  GOOGLE_JWKS_CACHE_SECONDS: z.coerce.number().int().min(60).max(86_400).default(3600),
+  // Passkeys (WebAuthn). `WEBAUTHN_RP_ID` es el dominio (sin esquema ni puerto) y cada origen debe ser ese dominio o
+  // un subdominio. Sin valores, en desarrollo: `localhost` y el origen de `APP_BASE_URL`. Producción los exige.
+  WEBAUTHN_RP_ID: z.string().min(1).optional(),
+  WEBAUTHN_RP_NAME: z.string().min(1).max(100).default('SalePilot'),
+  WEBAUTHN_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+    )
+    .refine((origins) => origins.every(isExactOrigin), 'Cada origen debe ser http(s)://host[:puerto], sin ruta ni comodines.'),
+  // PROPUESTA (ajustable): `preferred` acepta autenticadores sin PIN o biometría; `required` los rechaza.
+  WEBAUTHN_USER_VERIFICATION: z.enum(['required', 'preferred', 'discouraged']).default('preferred'),
   // PROPUESTA (ajustable): tope diario de invitaciones (envíos y reenvíos) por negocio. Además cuentan,
   // junto con los códigos, en el tope global OTP_DAILY_BUDGET (el plan gratuito de Resend admite 100 al día).
   TEAM_INVITATIONS_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
@@ -139,7 +177,16 @@ const envSchema = z.object({
     need('ENCRYPTION_MASTER_KEY', isKeyOf32Bytes(config.ENCRYPTION_MASTER_KEY));
   }
   need('ENCRYPTION_PREVIOUS_KEYS', parsePreviousKeys(config.ENCRYPTION_PREVIOUS_KEYS, config.ENCRYPTION_KEY_ID) !== null);
+  if (config.WEBAUTHN_RP_ID !== undefined) {
+    need('WEBAUTHN_RP_ID', /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(config.WEBAUTHN_RP_ID));
+    need('WEBAUTHN_ORIGINS', config.WEBAUTHN_ORIGINS.every((origin) => originMatchesRpId(origin, config.WEBAUTHN_RP_ID ?? '')));
+  }
   if (config.NODE_ENV === 'production') {
+    need('GOOGLE_CLIENT_ID', config.GOOGLE_CLIENT_ID !== undefined);
+    need('GOOGLE_CLIENT_SECRET', config.GOOGLE_CLIENT_SECRET !== undefined);
+    need('GOOGLE_REDIRECT_URI', config.GOOGLE_REDIRECT_URI?.startsWith('https://') === true);
+    need('WEBAUTHN_RP_ID', config.WEBAUTHN_RP_ID !== undefined);
+    need('WEBAUTHN_ORIGINS', config.WEBAUTHN_ORIGINS.length > 0 && config.WEBAUTHN_ORIGINS.every((origin) => origin.startsWith('https://')));
     // En producción un origen con credenciales debe viajar cifrado.
     need('CORS_ALLOWED_ORIGINS', config.CORS_ALLOWED_ORIGINS.every((origin) => origin.startsWith('https://')));
     // El disco de la instancia es efímero y no se comparte: producción exige almacenamiento de objetos (R2).

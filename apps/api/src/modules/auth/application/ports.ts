@@ -25,6 +25,15 @@ export interface AuthStore {
   /** Revoca todas las sesiones de la persona salvo la indicada (la actual, si se conoce). */
   revokeUserFamiliesExcept(userId: string, keepFamilyId: string | null, now: Date): Promise<void>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
+  /** La persona que tiene vinculada esa identidad del proveedor, si la hay. */
+  findUserByIdentity(provider: 'google', subject: string): Promise<UserRecord | null>;
+  /**
+   * Vincula la identidad. `exists`: la persona ya tiene una del proveedor. `taken`: la tiene otra persona
+   * (lo garantiza un índice único, no una lectura previa).
+   */
+  addIdentity(userId: string, identity: { id: string; provider: 'google'; subject: string }, now: Date): Promise<'added' | 'exists' | 'taken'>;
+  /** Quita la identidad de la persona; `false` si no la tenía. */
+  removeIdentity(userId: string, identityId: string): Promise<boolean>;
 }
 
 /**

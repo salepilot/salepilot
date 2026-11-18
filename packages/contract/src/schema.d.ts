@@ -223,7 +223,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Iniciar autenticación con Google */
+        /** Iniciar autenticación con Google (cookie de enlace del state, PROPUESTA 0.4.4, aprobada 2026-11-18) */
         get: operations["authGoogleStart"];
         put?: never;
         post?: never;
@@ -7495,6 +7495,8 @@ export interface operations {
             302: {
                 headers: {
                     Location?: string;
+                    /** @description PROPUESTA 0.4.4. Cookie `__Host-oauth_state` (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain, 10 minutos) que liga el `state` a este navegador; el callback la exige y la borra. Evita que otra persona inicie el flujo y haga que la víctima lo termine. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7838,6 +7840,8 @@ export interface operations {
             /** @description URL de autorización para navegar al proveedor; no es un token de SalePilot. */
             200: {
                 headers: {
+                    /** @description PROPUESTA 0.4.4. Misma cookie `__Host-oauth_state` que `/auth/google/start`. El navegador debe recibirla (fetch con credenciales) antes de navegar a `authorizationUrl`. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {

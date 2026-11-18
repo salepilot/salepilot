@@ -14,6 +14,8 @@ export interface Operation {
   /** `null` si la operación es pública (no exige sesión). */
   roles: readonly Role[] | null;
   bodySchema: unknown;
+  /** Falso si el contrato declara el cuerpo como opcional: sin cuerpo, la petición es válida. */
+  bodyRequired: boolean;
   querySchema: unknown;
   paramsSchema: unknown;
 }
@@ -78,6 +80,7 @@ export const listOperations = (doc: ContractDocument): Operation[] => {
         path: toFastifyPath(path),
         roles,
         bodySchema: jsonBodySchema(operation.requestBody),
+        bodyRequired: isRecord(operation.requestBody) && operation.requestBody.required === true,
         querySchema: parameters.querySchema,
         paramsSchema: parameters.paramsSchema,
       });

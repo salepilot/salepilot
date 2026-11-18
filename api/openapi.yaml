@@ -703,7 +703,7 @@ paths:
 
   /auth/google/start:
     get:
-      summary: Iniciar autenticación con Google
+      summary: Iniciar autenticación con Google (cookie de enlace del state, PROPUESTA 0.4.4, aprobada 2026-11-18)
       operationId: authGoogleStart
       x-roles: [public]
       x-consumer: "Front: pantalla Acceso o Registro, acción Continuar con Google; API: inicia OAuth con intent."
@@ -725,6 +725,14 @@ paths:
                 type: string
                 format: uri
                 example: https://accounts.google.com/o/oauth2/v2/auth?client_id=example
+            Set-Cookie:
+              description: >
+                PROPUESTA 0.4.4. Cookie `__Host-oauth_state` (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain,
+                10 minutos) que liga el `state` a este navegador; el callback la exige y la borra. Evita que otra
+                persona inicie el flujo y haga que la víctima lo termine.
+              schema:
+                type: string
+                example: __Host-oauth_state=<opaque>; Max-Age=600; Path=/; Secure; HttpOnly; SameSite=Lax
         '502':
           $ref: '#/components/responses/AuthProviderError'
 
@@ -1092,6 +1100,14 @@ paths:
       responses:
         '200':
           description: URL de autorización para navegar al proveedor; no es un token de SalePilot.
+          headers:
+            Set-Cookie:
+              description: >
+                PROPUESTA 0.4.4. Misma cookie `__Host-oauth_state` que `/auth/google/start`. El navegador debe
+                recibirla (fetch con credenciales) antes de navegar a `authorizationUrl`.
+              schema:
+                type: string
+                example: __Host-oauth_state=<opaque>; Max-Age=600; Path=/; Secure; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:

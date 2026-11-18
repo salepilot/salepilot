@@ -1,4 +1,4 @@
-import type { Collection, Db } from 'mongodb';
+import { MongoServerError, type Collection, type Db } from 'mongodb';
 import type { AuthStore, MembershipCheck } from '../application/ports.js';
 import type { MembershipRecord, OnboardingStatus, RefreshTokenRecord, Role, UserRecord } from '../domain/types.js';
 
@@ -8,7 +8,7 @@ interface UserDoc {
   fullName: string;
   passwordHash: string | null;
   avatarUrl: string | null;
-  identities: Array<{ id: string; provider: 'google' }>;
+  identities: Array<{ id: string; provider: 'google'; subject: string; linkedAt?: Date }>;
   createdAt: Date;
 }
 
@@ -39,6 +39,8 @@ interface RefreshTokenDoc {
   revokedAt: Date | null;
 }
 
+const DUPLICATE_KEY = 11000;
+
 const COLLECTIONS = {
   users: 'users',
   tenants: 'tenants',
@@ -52,6 +54,13 @@ const COLLECTIONS = {
  */
 export const ensureAuthIndexes = async (db: Db): Promise<void> => {
   await db.collection(COLLECTIONS.users).createIndex({ email: 1 }, { unique: true });
+  // Una identidad del proveedor pertenece a una sola persona. Parcial: las cuentas sin identidades no entran.
+  await db
+    .collection(COLLECTIONS.users)
+    .createIndex(
+      { 'identities.provider': 1, 'identities.subject': 1 },
+      { unique: true, partialFilterExpression: { 'identities.subject': { $exists: true } } },
+    );
   await db.collection(COLLECTIONS.memberships).createIndex({ tenantId: 1, userId: 1 }, { unique: true });
   await db.collection(COLLECTIONS.memberships).createIndex({ userId: 1, createdAt: 1 });
   await db.collection(COLLECTIONS.refreshTokens).createIndex({ familyId: 1 });
@@ -65,7 +74,7 @@ const toUser = (doc: UserDoc): UserRecord => ({
   fullName: doc.fullName,
   passwordHash: doc.passwordHash,
   avatarUrl: doc.avatarUrl,
-  identities: doc.identities,
+  identities: doc.identities.map((identity) => ({ id: identity.id, provider: identity.provider, subject: identity.subject })),
 });
 
 /** Una lectura por petición autenticada, por el índice único `{ tenantId, userId }`. */
@@ -159,6 +168,32 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
 
     updatePasswordHash: async (userId, passwordHash) => {
       await users.updateOne({ _id: userId }, { $set: { passwordHash } });
+    },
+
+    findUserByIdentity: async (provider, subject) => {
+      const doc = await users.findOne({ identities: { $elemMatch: { provider, subject } } });
+      return doc ? toUser(doc) : null;
+    },
+
+    addIdentity: async (userId, identity, now) => {
+      try {
+        // Solo si la persona aún no tiene una identidad del proveedor: una por proveedor.
+        const result = await users.updateOne(
+          { _id: userId, 'identities.provider': { $ne: identity.provider } },
+          { $push: { identities: { ...identity, linkedAt: now } } },
+        );
+        return result.matchedCount === 1 ? 'added' : 'exists';
+      } catch (error) {
+        if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
+          return 'taken';
+        }
+        throw error;
+      }
+    },
+
+    removeIdentity: async (userId, identityId) => {
+      const result = await users.updateOne({ _id: userId, 'identities.id': identityId }, { $pull: { identities: { id: identityId } } });
+      return result.modifiedCount === 1;
     },
   };
 };

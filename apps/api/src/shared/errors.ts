@@ -13,6 +13,11 @@ export const ERROR_CODES = {
   authRateLimited: 'AUTH_RATE_LIMITED',
   authSignupSessionExpired: 'AUTH_SIGNUP_SESSION_EXPIRED',
   authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
+  authProviderError: 'AUTH_PROVIDER_ERROR',
+  authPasskeyInvalid: 'AUTH_PASSKEY_INVALID',
+  authLastMethod: 'AUTH_LAST_METHOD',
+  passkeyExists: 'passkey_exists',
+  passkeyLimitReached: 'passkey_limit_reached',
   captchaFailed: 'CAPTCHA_FAILED',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
@@ -112,6 +117,29 @@ export const authSignupSessionExpired = (): AppError =>
     ERROR_CODES.authSignupSessionExpired,
     'La sesión de registro venció. Vuelve a verificar tu correo.',
   );
+
+/** 502 del contrato: Google no está configurado o no respondió. Nunca lleva el motivo ni datos del proveedor. */
+export const authProviderError = (): AppError =>
+  new AppError(
+    502,
+    ERROR_CODES.authProviderError,
+    'No fue posible completar el acceso con el proveedor. Inténtalo otra vez.',
+  );
+
+/** El contrato usa 401 al iniciar sesión con passkey y 400 al registrarla. El mensaje es el mismo. */
+export const authPasskeyInvalid = (statusCode: 400 | 401): AppError =>
+  new AppError(statusCode, ERROR_CODES.authPasskeyInvalid, 'No pudimos verificar la passkey. Inténtalo de nuevo.');
+
+export const authLastMethod = (): AppError =>
+  new AppError(409, ERROR_CODES.authLastMethod, 'Agrega otro método de acceso antes de quitar este.');
+
+/** 409: esa credencial ya está registrada. */
+export const passkeyExists = (): AppError =>
+  new AppError(409, ERROR_CODES.passkeyExists, 'Esa passkey ya está registrada.');
+
+/** 409: la cuenta alcanzó el máximo de passkeys. */
+export const passkeyLimitReached = (limit: number): AppError =>
+  new AppError(409, ERROR_CODES.passkeyLimitReached, 'Alcanzaste el máximo de passkeys. Elimina una para agregar otra.', { limit });
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

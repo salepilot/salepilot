@@ -6,6 +6,8 @@ export interface SignupSessionRecord {
   userId: string;
   tenantId: string;
   membershipId: string;
+  /** Identidad del proveedor validada (alta con Google); `null` en el alta por código de correo. */
+  identity: { id: string; provider: 'google'; subject: string } | null;
   expiresAt: Date;
 }
 
@@ -42,6 +44,8 @@ export interface AccountDraft {
   /** Rol de la pertenencia: `owner` en el alta normal, el invitado en el alta por invitación. */
   role: 'owner' | 'admin' | 'agent' | 'viewer';
   passwordHash: string | null;
+  /** Identidad que nace vinculada a la cuenta (alta con Google). */
+  identity: { id: string; provider: 'google'; subject: string } | null;
   termsVersion: string;
   now: Date;
 }

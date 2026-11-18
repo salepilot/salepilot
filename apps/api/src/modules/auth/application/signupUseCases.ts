@@ -36,6 +36,7 @@ export const verifySignupCode = async (deps: SignupDeps, input: { email: string;
       userId: newId('usr'),
       tenantId: newId('ten'),
       membershipId: newId('mem'),
+      identity: null,
       expiresAt: new Date(now.getTime() + SIGNUP_SESSION_SECONDS * 1000),
     },
     now,
@@ -121,6 +122,7 @@ export const completeSignup = async (
       businessName: newBusinessName,
       role,
       passwordHash,
+      identity: claimed.identity,
       termsVersion: deps.termsVersion,
       now,
     });
@@ -136,7 +138,7 @@ export const completeSignup = async (
       fullName,
       passwordHash,
       avatarUrl: null,
-      identities: [],
+      identities: claimed.identity ? [claimed.identity] : [],
     };
     if (invitation) {
       await deps.invitations.markAccepted(invitation.invitationId, claimed.userId, now);

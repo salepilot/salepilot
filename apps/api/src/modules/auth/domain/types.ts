@@ -10,7 +10,8 @@ export interface UserRecord {
   fullName: string;
   passwordHash: string | null;
   avatarUrl: string | null;
-  identities: ReadonlyArray<{ id: string; provider: 'google' }>;
+  /** `subject` es el identificador estable del proveedor: nunca sale por la API. */
+  identities: ReadonlyArray<{ id: string; provider: 'google'; subject: string }>;
 }
 
 export interface TenantRecord {

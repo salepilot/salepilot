@@ -7,6 +7,7 @@ interface SignupSessionDoc {
   userId: string;
   tenantId: string;
   membershipId: string;
+  identity?: { id: string; provider: 'google'; subject: string } | null;
   expiresAt: Date;
   createdAt: Date;
   claimedAt: Date | null;
@@ -37,6 +38,7 @@ const toRecord = (doc: SignupSessionDoc): SignupSessionRecord => ({
   userId: doc.userId,
   tenantId: doc.tenantId,
   membershipId: doc.membershipId,
+  identity: doc.identity ?? null,
   expiresAt: doc.expiresAt,
 });
 
@@ -55,6 +57,7 @@ export const createMongoSignupStore = (db: Db): SignupStore => {
         userId: record.userId,
         tenantId: record.tenantId,
         membershipId: record.membershipId,
+        identity: record.identity,
         expiresAt: record.expiresAt,
         createdAt: now,
         claimedAt: null,
@@ -96,7 +99,7 @@ export const createMongoSignupStore = (db: Db): SignupStore => {
               fullName: draft.fullName,
               passwordHash: draft.passwordHash,
               avatarUrl: null,
-              identities: [],
+              identities: draft.identity ? [{ ...draft.identity, linkedAt: draft.now }] : [],
               createdAt: draft.now,
             },
           },

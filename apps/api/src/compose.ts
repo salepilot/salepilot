@@ -30,6 +30,13 @@ import {
 import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
 import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infrastructure/mongoSignupStore.js';
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
+import type { GoogleIdentityPort } from './modules/auth/application/identityPorts.js';
+import { PASSKEY_POLICY } from './modules/auth/domain/identityPolicy.js';
+import { createGoogleIdentity, createUnconfiguredGoogle } from './modules/auth/infrastructure/googleIdentity.js';
+import { createIdentityCrypto } from './modules/auth/infrastructure/identityCrypto.js';
+import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/auth/infrastructure/mongoOAuthStateStore.js';
+import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
+import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
 import { createFetchHttpClient } from './infrastructure/http/fetchHttpClient.js';
@@ -92,6 +99,23 @@ const selectCaptcha = (config: AppConfig, httpFor: HttpFor): CaptchaPort =>
       })
     : createOffCaptchaAdapter();
 
+/** Sin las tres credenciales (solo desarrollo y pruebas), Google responde 502 en lugar de simularse. */
+const selectGoogle = (config: AppConfig, httpFor: HttpFor, clock: Clock): GoogleIdentityPort =>
+  config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET && config.GOOGLE_REDIRECT_URI
+    ? createGoogleIdentity({
+        clientId: config.GOOGLE_CLIENT_ID,
+        clientSecret: config.GOOGLE_CLIENT_SECRET,
+        redirectUri: config.GOOGLE_REDIRECT_URI,
+        authUrl: config.GOOGLE_AUTH_URL,
+        tokenUrl: config.GOOGLE_TOKEN_URL,
+        jwksUrl: config.GOOGLE_JWKS_URL,
+        issuer: config.GOOGLE_ISSUER,
+        jwksCacheSeconds: config.GOOGLE_JWKS_CACHE_SECONDS,
+        http: httpFor('Google'),
+        clock,
+      })
+    : createUnconfiguredGoogle();
+
 /** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
 const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
   config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
@@ -119,6 +143,8 @@ export const composeApp = async (
   await ensureCodeIndexes(mongo.db);
   await ensureLoginAttemptIndexes(mongo.db);
   await ensureSignupIndexes(mongo.db);
+  await ensureOAuthStateIndexes(mongo.db);
+  await ensurePasskeyIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
   await ensurePlansIndexes(mongo.db);
   await ensureCatalogProductIndexes(mongo.db);
@@ -209,8 +235,20 @@ export const composeApp = async (
       resetBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
       dailyBudget: config.OTP_DAILY_BUDGET,
       background,
+      google: selectGoogle(config, httpFor, clock),
+      oauthStates: createMongoOAuthStateStore(mongo.db),
+      identityCrypto: createIdentityCrypto(),
+      passkeys: createMongoPasskeyStore(mongo.db),
+      challenges: createMongoChallengeStore(mongo.db),
+      webauthn: createSimpleWebAuthn({
+        rpId: config.WEBAUTHN_RP_ID ?? 'localhost',
+        rpName: config.WEBAUTHN_RP_NAME,
+        origins: config.WEBAUTHN_ORIGINS.length > 0 ? config.WEBAUTHN_ORIGINS : [new URL(config.APP_BASE_URL).origin],
+        userVerification: config.WEBAUTHN_USER_VERIFICATION,
+        timeoutMs: PASSKEY_POLICY.timeoutMs,
+      }),
     },
-    { cookieSecure: config.COOKIE_SECURE },
+    { cookieSecure: config.COOKIE_SECURE, appBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') },
   );
 
   // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.

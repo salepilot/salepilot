@@ -467,3 +467,17 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **PROPUESTA (ajustable):** `FILE_ORPHAN_GRACE_HOURS=24`; la limpieza compara por **clave del archivo**, no por URL, para sobrevivir a un cambio de CDN o dominio.
 - **Resend:** `Idempotency-Key` en cada envío. **Turnstile:** falla cerrado y sin reintentos.
 - Detalle, verificación y pendientes en `docs/backend/sesiones/B10.md`.
+
+## Sesión B11: Google OAuth y passkeys (2026-11-18)
+
+- **Contrato 0.4.4 (aprobado 2026-11-18, aditivo, solo documental):** `Set-Cookie` de la cookie de enlace `__Host-oauth_state` en `/auth/google/start` y `/auth/google/link`.
+- **Google: flujo con PKCE S256, `state` opaco y un solo uso** (guardado hasheado en Mongo, TTL 10 min) **más cookie de enlace al navegador** (evita el login CSRF). `id_token` validado con las llaves públicas de Google (JWKS por el cliente HTTP común, con caché): firma, `iss`, `aud`, `exp`, `nonce` y `email_verified`. El intercambio del código no se reintenta. Sin credenciales, 502 `AUTH_PROVIDER_ERROR`: el proveedor nunca se simula. Marcada «implementada, sin validar contra el proveedor».
+- **Una identidad de Google nueva con el correo de una cuenta existente no se vincula sola** (un correo de Workspace no prueba ser el dueño de la cuenta): se entra con otro método y se vincula desde Métodos de acceso. Identidad nueva con correo libre abre la sesión de alta; la cuenta nace ya vinculada, sin contraseña, tras aceptar términos.
+- **Métodos de acceso = contraseña, identidades de Google y passkeys.** El código por correo es recuperación y no cuenta. Ninguna operación deja a la cuenta sin método (409 `AUTH_LAST_METHOD`). Una identidad de Google por persona.
+- **Passkeys (WebAuthn):** credenciales detectables (`residentKey: required`), atestación `none`, ES256 y RS256. Globales por persona (sin `tenantId`). Desafío de un solo uso con TTL; contador con compare-and-set; contador que no avanza = 401 (se acepta 0 constante para passkeys sincronizadas). Un correo desconocido recibe una credencial señuelo estable, no un error.
+- **PROPUESTA (ajustable), `PASSKEY_POLICY`:** desafío de 5 min, máximo 10 passkeys por cuenta, `timeout` de 60 s.
+- **PROPUESTA (ajustable), `OAUTH_POLICY`:** `state` y cookie de enlace de 10 min.
+- **PROPUESTA (ajustable), `FEDERATED_ACCESS_POLICY`:** 10 fallos por IP en 15 min (Google y passkeys; la ventana no puede superar el TTL de `login_attempts`). Solo se guarda el hash de la IP. Una caída de Google no cuenta.
+- **PROPUESTA (ajustable), `WEBAUTHN_USER_VERIFICATION=preferred`** y `GOOGLE_JWKS_CACHE_SECONDS=3600`.
+- **RouteKit:** un cuerpo opcional ausente se valida como objeto vacío.
+- Detalle, verificación, límites conocidos y pendientes en `docs/backend/sesiones/B11.md`.
