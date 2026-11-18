@@ -1,0 +1,206 @@
+import type { Collection, Db, Filter } from 'mongodb';
+import { MongoServerError } from 'mongodb';
+import type { ConversationStore, ListQuery, Page } from '../application/ports.js';
+import type { ConversationRecord, MessageRecord } from '../domain/types.js';
+
+const CONVERSATIONS = 'conversations';
+const MESSAGES = 'messages';
+const DUPLICATE_KEY = 11000;
+/** Decisión 18: los mensajes se conservan 90 días. */
+const MESSAGE_RETENTION_SECONDS = 90 * 24 * 60 * 60;
+
+interface ConversationDoc extends ConversationRecord {
+  _id: string;
+}
+
+interface MessageDoc extends MessageRecord {
+  _id: string;
+}
+
+export const ensureConversationIndexes = async (db: Db): Promise<void> => {
+  const conversations = db.collection(CONVERSATIONS);
+  await conversations.createIndex({ tenantId: 1, status: 1, lastMessageAt: -1 });
+  await conversations.createIndex({ tenantId: 1, assigneeId: 1, lastMessageAt: -1 });
+  await conversations.createIndex({ tenantId: 1, contactId: 1, channel: 1, status: 1 });
+  const messages = db.collection(MESSAGES);
+  await messages.createIndex({ tenantId: 1, conversationId: 1, createdAt: -1, _id: -1 });
+  // Un reintento del proveedor (mismo id de mensaje) no duplica nada.
+  await messages.createIndex(
+    { tenantId: 1, providerMessageId: 1 },
+    { unique: true, partialFilterExpression: { providerMessageId: { $type: 'string' } } },
+  );
+  // Excepción documentada: el índice TTL no empieza por `tenantId` (MongoDB exige un solo campo de fecha).
+  await messages.createIndex({ createdAt: 1 }, { expireAfterSeconds: MESSAGE_RETENTION_SECONDS });
+};
+
+interface Cursor {
+  t: number;
+  id: string;
+}
+
+const encodeCursor = (cursor: Cursor): string => Buffer.from(JSON.stringify(cursor)).toString('base64url');
+
+const decodeCursor = (value: string | undefined): Cursor | null => {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (typeof parsed === 'object' && parsed !== null && 't' in parsed && 'id' in parsed && typeof parsed.t === 'number' && typeof parsed.id === 'string') {
+      return { t: parsed.t, id: parsed.id };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
+const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const toConversation = (doc: ConversationDoc): ConversationRecord => ({
+  id: doc.id,
+  tenantId: doc.tenantId,
+  contactId: doc.contactId,
+  contactName: doc.contactName,
+  contactPhone: doc.contactPhone,
+  searchText: doc.searchText,
+  channel: doc.channel,
+  status: doc.status,
+  assigneeId: doc.assigneeId,
+  unreadCount: doc.unreadCount,
+  lastMessageAt: doc.lastMessageAt,
+  lastMessagePreview: doc.lastMessagePreview,
+  lastMessageDirection: doc.lastMessageDirection,
+  awaitingReplySince: doc.awaitingReplySince,
+  whatsappWindowEndsAt: doc.whatsappWindowEndsAt,
+  tags: doc.tags,
+  createdAt: doc.createdAt,
+  updatedAt: doc.updatedAt,
+});
+
+const toMessage = (doc: MessageDoc): MessageRecord => ({
+  id: doc.id,
+  tenantId: doc.tenantId,
+  conversationId: doc.conversationId,
+  direction: doc.direction,
+  author: doc.author,
+  type: doc.type,
+  content: doc.content,
+  mediaUrl: doc.mediaUrl,
+  deliveryStatus: doc.deliveryStatus,
+  failureCode: doc.failureCode,
+  providerMessageId: doc.providerMessageId,
+  createdAt: doc.createdAt,
+});
+
+export const createMongoConversationStore = (db: Db): ConversationStore => {
+  const conversations: Collection<ConversationDoc> = db.collection(CONVERSATIONS);
+  const messages: Collection<MessageDoc> = db.collection(MESSAGES);
+
+  return {
+    insert: async (conversation) => {
+      await conversations.insertOne({ _id: conversation.id, ...conversation });
+    },
+
+    find: async (tenantId, id) => {
+      const doc = await conversations.findOne({ _id: id, tenantId });
+      return doc ? toConversation(doc) : null;
+    },
+
+    findOpen: async (tenantId, contactId, channel) => {
+      const doc = await conversations.findOne({ tenantId, contactId, channel, status: { $ne: 'closed' } }, { sort: { createdAt: -1 } });
+      return doc ? toConversation(doc) : null;
+    },
+
+    list: async (tenantId, query: ListQuery): Promise<Page<ConversationRecord>> => {
+      const filter: Filter<ConversationDoc> = { tenantId };
+      if (query.status) filter.status = query.status;
+      if (query.assigneeId !== undefined) filter.assigneeId = query.assigneeId;
+      if (query.unreplied === true) {
+        filter.lastMessageDirection = 'inbound';
+        filter.status = query.status ?? { $in: ['waiting_agent', 'agent_active'] };
+      }
+      if (query.text) filter.searchText = { $regex: escapeRegex(query.text) };
+      const cursor = decodeCursor(query.cursor);
+      const direction = query.sort === 'newest' ? -1 : 1;
+      if (cursor) {
+        const compare = direction === -1 ? '$lt' : '$gt';
+        const at = new Date(cursor.t);
+        filter.$or = [{ lastMessageAt: { [compare]: at } }, { lastMessageAt: at, _id: { [compare]: cursor.id } }];
+      }
+      const docs = await conversations
+        .find(filter)
+        .sort({ lastMessageAt: direction, _id: direction })
+        .limit(query.limit + 1)
+        .toArray();
+      const items = docs.slice(0, query.limit);
+      const last = items.at(-1);
+      return { items: items.map(toConversation), next: docs.length > query.limit && last ? encodeCursor({ t: last.lastMessageAt.getTime(), id: last.id }) : null };
+    },
+
+    change: async (tenantId, id, guard, change, now) => {
+      const filter: Filter<ConversationDoc> = { _id: id, tenantId, status: { $in: [...guard.statuses] } };
+      if (guard.assigneeId !== 'any') filter.assigneeId = guard.assigneeId;
+      const updated = await conversations.findOneAndUpdate(
+        filter,
+        { $set: { ...change, updatedAt: now } },
+        { returnDocument: 'after' },
+      );
+      if (updated) return toConversation(updated);
+      return (await conversations.countDocuments({ _id: id, tenantId })) === 0 ? 'missing' : 'conflict';
+    },
+
+    touch: async (tenantId, id, update) => {
+      const set: Record<string, unknown> = {
+        lastMessageAt: update.message.createdAt,
+        lastMessagePreview: update.preview,
+        lastMessageDirection: update.message.direction,
+        updatedAt: update.message.createdAt,
+      };
+      if (update.awaitingReplySince !== 'keep') set['awaitingReplySince'] = update.awaitingReplySince;
+      if (update.windowEndsAt !== 'keep') set['whatsappWindowEndsAt'] = update.windowEndsAt;
+      if (update.unread === 'reset') set['unreadCount'] = 0;
+      const updated = await conversations.findOneAndUpdate(
+        { _id: id, tenantId },
+        { $set: set, ...(typeof update.unread === 'number' ? { $inc: { unreadCount: update.unread } } : {}) },
+        { returnDocument: 'after' },
+      );
+      return updated ? toConversation(updated) : 'missing';
+    },
+
+    hasProviderMessage: async (tenantId, providerMessageId) =>
+      (await messages.countDocuments({ tenantId, providerMessageId }, { limit: 1 })) > 0,
+
+    insertMessage: async (message) => {
+      try {
+        await messages.insertOne({ _id: message.id, ...message });
+        return 'created';
+      } catch (error) {
+        if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return 'duplicate';
+        throw error;
+      }
+    },
+
+    listMessages: async (tenantId, conversationId, query) => {
+      const filter: Filter<MessageDoc> = { tenantId, conversationId };
+      const cursor = decodeCursor(query.cursor);
+      if (cursor) {
+        const at = new Date(cursor.t);
+        filter.$or = [{ createdAt: { $lt: at } }, { createdAt: at, _id: { $lt: cursor.id } }];
+      }
+      const docs = await messages
+        .find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(query.limit + 1)
+        .toArray();
+      const items = docs.slice(0, query.limit);
+      const oldest = items.at(-1);
+      return {
+        items: items.reverse().map(toMessage),
+        next: docs.length > query.limit && oldest ? encodeCursor({ t: oldest.createdAt.getTime(), id: oldest.id }) : null,
+      };
+    },
+
+    setDelivery: async (tenantId, messageId, status, failureCode) => {
+      await messages.updateOne({ _id: messageId, tenantId }, { $set: { deliveryStatus: status, failureCode } });
+    },
+  };
+};

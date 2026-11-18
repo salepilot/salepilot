@@ -46,6 +46,11 @@ import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastr
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
 import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
+import type { ConversationDeps } from './modules/conversations/application/useCases.js';
+import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
+import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
+import { createConversationRoutes } from './modules/conversations/http/routes.js';
+import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
 import { applyOrderRefund, applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
@@ -180,6 +185,7 @@ export const composeApp = async (
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
   await ensureAppearanceIndexes(mongo.db);
+  await ensureConversationIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
   await ensureCartIndexes(mongo.db);
@@ -433,11 +439,45 @@ export const composeApp = async (
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
   const paymentRoutes = createPaymentRoutes(paymentDeps);
 
+  // Conversaciones y avisos en tiempo real. Hasta B15 no hay bot (toda conversación espera a una persona) y el envío por
+  // Meta llega con el resto de B14: los mensajes de WhatsApp, Instagram y Messenger quedan `pending`.
+  const eventBus = createEventBus();
+  const conversationDeps: ConversationDeps = {
+    store: createMongoConversationStore(mongo.db),
+    team: {
+      canHandle: async (tenantId, userId) => {
+        const member = await members.find(tenantId, userId);
+        return member !== null && member.status === 'active' && member.role !== 'viewer';
+      },
+    },
+    contacts: {
+      findOrCreate: (tenantId, input) =>
+        findOrCreateContact(contactDeps, tenantId, {
+          fullName: input.fullName,
+          phone: input.phone,
+          email: null,
+          channel: input.channel === 'store_assistant' ? 'webchat' : input.channel,
+        }),
+    },
+    bot: { isActive: async () => false },
+    sender: {
+      send: async (conversation) => ({
+        status: conversation.channel === 'webchat' || conversation.channel === 'store_assistant' ? 'sent' : 'pending',
+        providerMessageId: null,
+      }),
+    },
+    events: eventBus,
+    gate: guards,
+    clock,
+  };
+  const conversationRoutes = createConversationRoutes(conversationDeps);
+  const panelEventsRoutes = createPanelEventsRoutes(eventBus);
+
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

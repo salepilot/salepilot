@@ -34,6 +34,7 @@ export const ERROR_CODES = {
   policiesChanged: 'policies_changed',
   invalidTransition: 'invalid_transition',
   orderConflict: 'order_conflict',
+  conversationConflict: 'conversation_conflict',
   contactExists: 'contact_exists',
   alreadyPaid: 'already_paid',
   notRefundable: 'not_refundable',
@@ -215,6 +216,18 @@ export const policiesChanged = (currentVersion: number): AppError =>
 /** 409: el pedido no admite ese cambio de estado. */
 export const invalidTransition = (from: string, to: string): AppError =>
   new AppError(409, ERROR_CODES.invalidTransition, 'El pedido no puede pasar a ese estado desde el actual.', { from, to });
+
+/** 409: la conversación ya cambió (otra persona la tomó, la cerró o la liberó) desde que se abrió. */
+export const conversationConflict = (currentStatus: string, assigneeId: string | null): AppError =>
+  new AppError(409, ERROR_CODES.conversationConflict, 'La conversación cambió mientras la atendías. Ábrela de nuevo para ver su estado.', { currentStatus, assigneeId });
+
+/** 422: WhatsApp solo permite texto libre dentro de las 24 horas siguientes al último mensaje del cliente. */
+export const outsideWindow = (): AppError =>
+  new AppError(422, ERROR_CODES.validationFailed, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder con una plantilla aprobada.', {
+    field: 'conversation',
+    error: 'Fuera de la ventana de 24 horas de WhatsApp.',
+    code: 'outside_window',
+  });
 
 /** 409: el pedido ya cambió de estado desde que la persona lo abrió. */
 export const orderConflict = (currentStatus: string): AppError =>
