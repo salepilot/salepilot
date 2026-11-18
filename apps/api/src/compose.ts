@@ -1,0 +1,92 @@
+import type { FastifyInstance } from 'fastify';
+import type { AppConfig } from './config/env.js';
+import { loadContract } from './http/contract/loader.js';
+import { createRouteKit } from './http/contract/routeKit.js';
+import { buildServer } from './http/server.js';
+import type { MongoConnection } from './infrastructure/mongo/client.js';
+import type { CaptchaPort, MailPort } from './modules/auth/application/otpPorts.js';
+import type { Clock } from './modules/auth/application/ports.js';
+import { createAuthRoutes } from './modules/auth/http/routes.js';
+import {
+  createLogMailAdapter,
+  createOffCaptchaAdapter,
+  createResendMailAdapter,
+  createTurnstileAdapter,
+} from './modules/auth/infrastructure/adapters.js';
+import {
+  createAccessTokenService,
+  createPasswordHasher,
+  createRefreshTokenFactory,
+} from './modules/auth/infrastructure/crypto.js';
+import { createMongoAuthStore, ensureAuthIndexes } from './modules/auth/infrastructure/mongoAuthStore.js';
+import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
+import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
+
+/** Piezas sustituibles: las pruebas inyectan un reloj fijo y adaptadores que no salen a la red. */
+export interface ComposeOverrides {
+  mail?: MailPort;
+  captcha?: CaptchaPort;
+  clock?: Clock;
+  silent?: boolean;
+  /** Pruebas: espera a que terminen los envíos en segundo plano. */
+  background?: (task: Promise<void>) => void;
+}
+
+const selectMail = (config: AppConfig): MailPort =>
+  config.MAIL_PROVIDER === 'resend' && config.RESEND_API_KEY
+    ? createResendMailAdapter({ apiKey: config.RESEND_API_KEY, from: config.MAIL_FROM })
+    : createLogMailAdapter();
+
+const selectCaptcha = (config: AppConfig): CaptchaPort =>
+  config.CAPTCHA_PROVIDER === 'turnstile' && config.TURNSTILE_SECRET_KEY
+    ? createTurnstileAdapter(config.TURNSTILE_SECRET_KEY)
+    : createOffCaptchaAdapter();
+
+/** Raíz de composición: único lugar que conoce las implementaciones concretas de cada puerto. */
+export const composeApp = async (
+  config: AppConfig,
+  mongo: MongoConnection,
+  overrides: ComposeOverrides = {},
+): Promise<FastifyInstance> => {
+  await ensureAuthIndexes(mongo.db);
+  await ensureCodeIndexes(mongo.db);
+
+  const accessTokens = await createAccessTokenService({
+    privateKeyPem: config.JWT_PRIVATE_KEY,
+    publicKeyPem: config.JWT_PUBLIC_KEY,
+    issuer: config.JWT_ISSUER,
+    ttlSeconds: config.ACCESS_TOKEN_TTL_SECONDS,
+  });
+
+  const authRoutes = createAuthRoutes(
+    {
+      store: createMongoAuthStore(mongo.db),
+      accessTokens,
+      refreshTokens: createRefreshTokenFactory(),
+      hasher: await createPasswordHasher(),
+      clock: overrides.clock ?? { now: () => new Date() },
+      policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
+      codes: createMongoCodeStore(mongo.db),
+      codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
+      mail: overrides.mail ?? selectMail(config),
+      captcha: overrides.captcha ?? selectCaptcha(config),
+      resetBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
+      dailyBudget: config.OTP_DAILY_BUDGET,
+      // Un envío fallido no lleva el cuerpo del correo; la persona ya recibió la respuesta neutral.
+      background:
+        overrides.background ??
+        ((task) => {
+          task.catch(() => process.stderr.write('No se pudo enviar un correo de código.\n'));
+        }),
+    },
+    { cookieSecure: config.COOKIE_SECURE },
+  );
+
+  const kit = createRouteKit(loadContract(), accessTokens);
+  return buildServer({
+    config,
+    silent: overrides.silent,
+    isReady: mongo.ping,
+    contract: { kit, modules: [authRoutes] },
+  });
+};

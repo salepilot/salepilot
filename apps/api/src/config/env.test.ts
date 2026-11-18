@@ -6,6 +6,7 @@ const VALID = {
   MONGODB_DB_NAME: 'salepilot_test',
   JWT_PRIVATE_KEY: 'llave-privada-de-prueba',
   JWT_PUBLIC_KEY: 'llave-publica-de-prueba',
+  CODE_HASH_SECRET: 'secreto-de-prueba-de-al-menos-32-caracteres',
 };
 
 describe('loadConfig', () => {

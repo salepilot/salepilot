@@ -37,7 +37,7 @@ const LOGIN_FAILED_MESSAGE = 'No fue posible iniciar sesión con esos datos.';
 /** El mismo error para correo inexistente, contraseña incorrecta y cuenta sin negocio. */
 const loginFailed = (): AppError => new AppError(401, ERROR_CODES.unauthenticated, LOGIN_FAILED_MESSAGE);
 
-const toSessionUser = (user: UserRecord, role: Role, tenantId: string, companyName: string): SessionUser => ({
+export const toSessionUser = (user: UserRecord, role: Role, tenantId: string, companyName: string): SessionUser => ({
   id: user.id,
   email: user.email,
   fullName: user.fullName,
@@ -60,6 +60,11 @@ export const login = async (
     throw loginFailed();
   }
 
+  return openSession(deps, user);
+};
+
+/** Abre la sesión de una persona ya autenticada, en su primer negocio. Sin negocio, el mismo 401 genérico. */
+export const openSession = async (deps: AuthDeps, user: UserRecord): Promise<IssuedSession & { user: SessionUser }> => {
   const [membership] = await deps.store.listMemberships(user.id);
   if (!membership) {
     throw loginFailed();

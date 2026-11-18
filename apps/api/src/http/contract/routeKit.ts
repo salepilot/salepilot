@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHan
 import { forbidden, unauthenticated } from '../../shared/errors.js';
 import type { AccessTokenService } from '../../modules/auth/application/ports.js';
 import type { AuthContext } from '../../modules/auth/domain/types.js';
-import type { ContractDocument, HttpMethod } from './loader.js';
+import { apiPrefix, type ContractDocument, type HttpMethod } from './loader.js';
 import { listOperations, type Operation } from './operations.js';
 import { createContractValidators, type ContractValidators } from './validators.js';
 
@@ -36,6 +36,8 @@ export type OperationHandler<Id extends OperationId> = (
 ) => Promise<unknown>;
 
 export interface RouteKit {
+  /** Prefijo común de las rutas del contrato (`/api/v1`). */
+  prefix: string;
   validators: ContractValidators;
   /** Registra una operación del contrato: ruta, validación, sesión y roles salen de `api/openapi.yaml`. */
   define: <Id extends OperationId>(app: FastifyInstance, id: Id, handler: OperationHandler<Id>) => void;
@@ -76,9 +78,11 @@ const createGuard =
 
 export const createRouteKit = (doc: ContractDocument, accessTokens: AccessTokenService): RouteKit => {
   const validators = createContractValidators(doc);
+  const prefix = apiPrefix(doc);
   const byId = new Map(listOperations(doc).map((operation) => [operation.operationId, operation]));
 
   return {
+    prefix,
     validators,
     define: (app, id, handler) => {
       const operation = byId.get(id);
@@ -87,7 +91,7 @@ export const createRouteKit = (doc: ContractDocument, accessTokens: AccessTokenS
       }
       app.route({
         method: METHODS[operation.method],
-        url: operation.path,
+        url: `${prefix}${operation.path}`,
         schema: {
           body: operation.bodySchema,
           querystring: operation.querySchema,

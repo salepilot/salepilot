@@ -2,27 +2,35 @@ import type { FastifyReply } from 'fastify';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { unauthenticated } from '../../../shared/errors.js';
 import {
+  requestCode,
+  resetPassword,
+  verifyLoginCode,
+  type OtpDeps,
+  type ResetPasswordInput,
+} from '../application/otpUseCases.js';
+import {
   getProfile,
   login,
   logout,
   refresh,
   setPassword,
   switchTenant,
-  type AuthDeps,
   type SetPasswordInput,
 } from '../application/useCases.js';
 
-export const REFRESH_COOKIE = 'refresh_token';
-/** La cookie solo viaja a las rutas de autenticación, nunca al resto del API. */
-const REFRESH_COOKIE_PATH = '/auth';
+/** Con HTTPS la cookie lleva el prefijo `__Secure-` que exige el contrato; en desarrollo local sobre http no puede. */
+const cookieNameFor = (secure: boolean): string => (secure ? '__Secure-refresh' : 'refresh');
 
 export interface AuthHttpOptions {
   cookieSecure: boolean;
 }
 
 export const createAuthRoutes =
-  (deps: AuthDeps, options: AuthHttpOptions): RouteModule =>
+  (deps: OtpDeps, options: AuthHttpOptions): RouteModule =>
   (app, kit) => {
+    const REFRESH_COOKIE = cookieNameFor(options.cookieSecure);
+    /** La cookie solo viaja a las rutas de autenticación, nunca al resto del API. */
+    const REFRESH_COOKIE_PATH = `${kit.prefix}/auth`;
     const setRefreshCookie = (reply: FastifyReply, token: string, expires: Date): void => {
       reply.setCookie(REFRESH_COOKIE, token, {
         httpOnly: true,
@@ -92,5 +100,44 @@ export const createAuthRoutes =
           : { newPassword: body.newPassword, reauthCode: body.reauthCode };
       await setPassword(deps, request.auth, request.cookies[REFRESH_COOKIE], input);
       return reply.code(204).send();
+    });
+
+    kit.define(app, 'authRequestOtp', async (request, reply) => {
+      const { email, captchaToken } = request.body;
+      await requestCode(deps, 'login', { email, captchaToken, remoteIp: request.ip });
+      const body: JsonResponse<'authRequestOtp', 202> = { message: 'Si el correo puede recibir un código, lo enviaremos.' };
+      return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'authVerifyOtp', async (request, reply) => {
+      const { email, code } = request.body;
+      const session = await verifyLoginCode(deps, { email, code });
+      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      const body: JsonResponse<'authVerifyOtp', 200> = {
+        accessToken: session.accessToken,
+        expiresIn: session.expiresIn,
+        user: session.user,
+      };
+      return body;
+    });
+
+    kit.define(app, 'authForgotPassword', async (request, reply) => {
+      const { email, captchaToken } = request.body;
+      await requestCode(deps, 'password_reset', { email, captchaToken, remoteIp: request.ip });
+      const body: JsonResponse<'authForgotPassword', 202> = {
+        message: 'Si el correo puede recibir instrucciones, las enviaremos.',
+      };
+      return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'authResetPassword', async (request) => {
+      const { body } = request;
+      const input: ResetPasswordInput =
+        'token' in body
+          ? { token: body.token, newPassword: body.newPassword }
+          : { email: body.email, code: body.code, newPassword: body.newPassword };
+      await resetPassword(deps, input);
+      const response: JsonResponse<'authResetPassword', 200> = { message: 'Contraseña actualizada correctamente.' };
+      return response;
     });
   };

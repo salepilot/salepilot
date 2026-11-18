@@ -36,7 +36,10 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
   });
 
   app.setErrorHandler((error: unknown, request, reply) => {
-    const { statusCode, body } = toApiError(error, request.id);
+    const { statusCode, body, retryAfterSeconds } = toApiError(error, request.id);
+    if (retryAfterSeconds !== undefined) {
+      void reply.header('retry-after', String(retryAfterSeconds));
+    }
     if (statusCode >= 500) {
       request.log.error({ err: error }, 'unhandled_error');
     }

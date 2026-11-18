@@ -20,6 +20,7 @@ describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
       MONGODB_TIMEOUT_MS: '1000',
       JWT_PRIVATE_KEY: 'x',
       JWT_PUBLIC_KEY: 'x',
+      CODE_HASH_SECRET: 'x'.repeat(32),
     });
 
   it('conecta y responde al ping', async () => {
@@ -42,6 +43,7 @@ describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
       MONGODB_TIMEOUT_MS: '500',
       JWT_PRIVATE_KEY: 'x',
       JWT_PUBLIC_KEY: 'x',
+      CODE_HASH_SECRET: 'x'.repeat(32),
     });
     await expect(connectMongo(config)).rejects.toThrow();
   });

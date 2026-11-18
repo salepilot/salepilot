@@ -9,6 +9,9 @@ export const ERROR_CODES = {
   unauthenticated: 'unauthenticated',
   forbidden: 'forbidden',
   authCodeInvalid: 'AUTH_CODE_INVALID',
+  authRateLimited: 'AUTH_RATE_LIMITED',
+  authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
+  captchaFailed: 'CAPTCHA_FAILED',
   notFound: 'not_found',
   validationFailed: 'validation_failed',
   rateLimited: 'rate_limit_exceeded',
@@ -28,13 +31,22 @@ export class AppError extends Error {
   readonly statusCode: number;
   readonly code: string;
   readonly details?: Record<string, unknown>;
+  /** Segundos para la cabecera `Retry-After` (429 y 503). */
+  readonly retryAfterSeconds?: number;
 
-  constructor(statusCode: number, code: string, message: string, details?: Record<string, unknown>) {
+  constructor(
+    statusCode: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -59,6 +71,27 @@ export const authCodeInvalid = (): AppError =>
     ERROR_CODES.authCodeInvalid,
     'El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.',
   );
+
+export const authRateLimited = (retryAfterSeconds: number): AppError =>
+  new AppError(
+    429,
+    ERROR_CODES.authRateLimited,
+    'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.',
+    undefined,
+    Math.max(1, Math.ceil(retryAfterSeconds)),
+  );
+
+export const authCodeUnavailable = (retryAfterSeconds: number): AppError =>
+  new AppError(
+    503,
+    ERROR_CODES.authCodeUnavailable,
+    'Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.',
+    undefined,
+    Math.max(1, Math.ceil(retryAfterSeconds)),
+  );
+
+export const captchaFailed = (): AppError =>
+  new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');
 
 export const forbidden = (): AppError => new AppError(403, ERROR_CODES.forbidden, MESSAGES.forbidden);
 
@@ -94,11 +127,18 @@ const clientStatus = (error: unknown): number | null => {
  * Convierte cualquier excepción en el cuerpo `ApiError` del contrato.
  * Nunca devuelve el mensaje crudo de una excepción que no sea `AppError`.
  */
-export const toApiError = (error: unknown, requestId: string): { statusCode: number; body: ApiErrorBody } => {
+export interface ApiErrorResult {
+  statusCode: number;
+  body: ApiErrorBody;
+  retryAfterSeconds?: number;
+}
+
+export const toApiError = (error: unknown, requestId: string): ApiErrorResult => {
   if (error instanceof AppError) {
     return {
       statusCode: error.statusCode,
       body: { code: error.code, message: error.message, details: error.details, requestId },
+      retryAfterSeconds: error.retryAfterSeconds,
     };
   }
 

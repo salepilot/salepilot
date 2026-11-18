@@ -403,3 +403,8 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 
 - **PROPUESTA (ajustable):** política de contraseña nueva de 8 a 128 caracteres con una letra y un número; cambiar la contraseña revoca las demás sesiones. Cambiar de negocio revoca la sesión anterior. Detalle en `docs/backend/sesiones/B3.md`.
 - `PUT /auth/password` con `reauthCode` responde 400 `AUTH_CODE_INVALID` hasta que exista el envío de códigos (B4).
+
+## Sesión B4: códigos por correo y restablecer contraseña (2026-11-18)
+
+- Todas las rutas del contrato cuelgan de `servers[0].url` (`/api/v1`) y la cookie de refresh es `__Secure-refresh` con `Path=/api/v1/auth` (corrección de B2; en desarrollo sobre http se llama `refresh`).
+- **PROPUESTA (ajustable):** tope diario de 100 correos con código (`OTP_DAILY_BUDGET`, por el plan gratuito de Resend); cuota de 5 por hora y espera de 30 s por correo, compartidas entre acceso con código y recuperación de contraseña; un código nuevo invalida el anterior. Producción exige Resend y Turnstile (la configuración falla al arrancar si no). Detalle en `docs/backend/sesiones/B4.md`.

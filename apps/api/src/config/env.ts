@@ -21,6 +21,34 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  // Enlaces de los correos (restablecer contraseña) apuntan al panel.
+  APP_BASE_URL: z.string().url().default('http://localhost:3000'),
+  // Secreto para guardar los códigos de 6 dígitos con HMAC: un volcado de la base no los revela.
+  CODE_HASH_SECRET: z.string().min(32),
+  // `log` y `off` son solo de desarrollo y pruebas: producción exige Resend y Turnstile.
+  MAIL_PROVIDER: z.enum(['log', 'resend']).default('log'),
+  MAIL_FROM: z.string().min(3).default('SalePilot <no-reply@localhost>'),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  CAPTCHA_PROVIDER: z.enum(['off', 'turnstile']).default('off'),
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+  // PROPUESTA (ajustable): tope diario de correos con código; el plan gratuito de Resend admite 100 al día.
+  OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
+}).superRefine((config, context) => {
+  const need = (key: string, present: boolean): void => {
+    if (!present) {
+      context.addIssue({ code: 'custom', path: [key], message: 'Falta esta variable.' });
+    }
+  };
+  if (config.MAIL_PROVIDER === 'resend') {
+    need('RESEND_API_KEY', config.RESEND_API_KEY !== undefined);
+  }
+  if (config.CAPTCHA_PROVIDER === 'turnstile') {
+    need('TURNSTILE_SECRET_KEY', config.TURNSTILE_SECRET_KEY !== undefined);
+  }
+  if (config.NODE_ENV === 'production') {
+    need('MAIL_PROVIDER', config.MAIL_PROVIDER === 'resend');
+    need('CAPTCHA_PROVIDER', config.CAPTCHA_PROVIDER === 'turnstile');
+  }
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

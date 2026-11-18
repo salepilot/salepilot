@@ -1,0 +1,74 @@
+import { z } from 'zod';
+import type { CaptchaPort, MailPort } from '../application/otpPorts.js';
+
+/** Solo para desarrollo: imprime el contenido del correo en la salida de error. La configuración lo prohíbe en producción. */
+export const createLogMailAdapter = (): MailPort => {
+  const write = (line: string): void => {
+    process.stderr.write(`[correo de desarrollo] ${line}\n`);
+  };
+  return {
+    sendLoginCode: async ({ to, code, expiresInMinutes }) => {
+      write(`Para ${to}: código de acceso ${code} (vence en ${expiresInMinutes} min)`);
+    },
+    sendPasswordReset: async ({ to, code, resetUrl, expiresInMinutes }) => {
+      write(`Para ${to}: restablecer contraseña. Enlace ${resetUrl} o código ${code} (vence en ${expiresInMinutes} min)`);
+    },
+  };
+};
+
+export interface ResendOptions {
+  apiKey: string;
+  from: string;
+}
+
+/** Envío por la API de Resend. Los errores solo conservan el estado HTTP: la respuesta puede traer datos personales. */
+export const createResendMailAdapter = (options: ResendOptions): MailPort => {
+  const send = async (to: string, subject: string, text: string): Promise<void> => {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${options.apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: options.from, to: [to], subject, text }),
+    });
+    if (!response.ok) {
+      throw new Error(`Resend respondió ${response.status}`);
+    }
+  };
+  return {
+    sendLoginCode: ({ to, code, expiresInMinutes }) =>
+      send(
+        to,
+        'Tu código de acceso a SalePilot',
+        `Tu código es ${code}. Vence en ${expiresInMinutes} minutos. Si no lo pediste, ignora este correo.`,
+      ),
+    sendPasswordReset: ({ to, code, resetUrl, expiresInMinutes }) =>
+      send(
+        to,
+        'Restablece tu contraseña de SalePilot',
+        `Abre este enlace para elegir una contraseña nueva: ${resetUrl}\n\nO usa el código ${code}. Vence en ${expiresInMinutes} minutos. Si no lo pediste, ignora este correo.`,
+      ),
+  };
+};
+
+/** Solo para desarrollo y pruebas: acepta cualquier token. La configuración lo prohíbe en producción. */
+export const createOffCaptchaAdapter = (): CaptchaPort => ({ verify: async () => true });
+
+const turnstileResponse = z.object({ success: z.boolean() });
+
+/** Cloudflare Turnstile. Falla cerrado: un error de red cuenta como captcha no válido. */
+export const createTurnstileAdapter = (secret: string): CaptchaPort => ({
+  verify: async (token, remoteIp) => {
+    try {
+      const body = new URLSearchParams({ secret, response: token });
+      if (remoteIp) {
+        body.set('remoteip', remoteIp);
+      }
+      const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        body,
+      });
+      return response.ok && turnstileResponse.parse(await response.json()).success;
+    } catch {
+      return false;
+    }
+  },
+});
