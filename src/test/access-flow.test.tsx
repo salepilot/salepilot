@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { panelPath } from '@/shared/navigation';
 import { StrictMode } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
@@ -42,6 +43,7 @@ const wrap = (ui: React.ReactNode, path = '/login') => (
           <Route path="/signup" element={<><h1>Pantalla de registro</h1><LocationProbe /></>} />
           <Route path="/bienvenida" element={<h1>Pantalla de bienvenida</h1>} />
           <Route path="/" element={<h1>Inicio del panel</h1>} />
+          <Route path={panelPath.dashboard()} element={<h1>Inicio del panel</h1>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
