@@ -53,10 +53,12 @@ import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.j
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
 import { createMongoStockLedger } from './modules/catalog/infrastructure/mongoStockLedger.js';
 import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
+import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
-import { expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
+import { WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
+import { closeOrderAttempts, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
-import { createMongoAttemptStore, createMongoProviderStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
+import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
 import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
 import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
 import { notFound } from './shared/errors.js';
@@ -328,8 +330,12 @@ export const composeApp = async (
   const contactStore = createMongoContactStore(mongo.db);
   const orderStore = createMongoOrderStore(mongo.db);
   const contactDeps: ContactDeps = { contacts: contactStore, orders: orderStore, gate: guards, clock };
+  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP) para el carrito y el webhook de pagos.
+  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
   const orderDeps: OrderDeps = {
     orders: orderStore,
+    // `paymentDeps` se declara más abajo: el cierre solo se ejecuta al cancelar un pedido, ya con todo armado.
+    payments: { onCancelled: (tenantId, orderId) => closeOrderAttempts(paymentDeps, tenantId, orderId) },
     stock: createMongoStockLedger(mongo.db),
     contacts: {
       findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
@@ -346,6 +352,8 @@ export const composeApp = async (
   const paymentDeps: PaymentDeps = {
     providers: providerStore,
     attempts: createMongoAttemptStore(mongo.db),
+    incidents: createMongoIncidentStore(mongo.db),
+    webhookLimiter: { hit: (ip) => enforceRateLimit(limiter, WEBHOOK_RATE_LIMIT, ip) },
     wompi: createWompiGateway({ sandboxApiUrl: config.WOMPI_SANDBOX_API_URL, liveApiUrl: config.WOMPI_LIVE_API_URL, http: httpFor('Wompi') }),
     orders: {
       find: (tenantId, orderId) => getOrder(orderDeps, tenantId, orderId),
@@ -365,6 +373,7 @@ export const composeApp = async (
     gate: guards,
     clock,
     checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,
+    confirmTransactions: config.WOMPI_CONFIRM_TRANSACTIONS,
   };
 
   // Carritos y borradores de checkout (tienda pública). Resuelven la tienda por el host con el caso de uso del módulo
@@ -387,7 +396,7 @@ export const composeApp = async (
     carts: createMongoCartStore(mongo.db),
     checkouts: createMongoCheckoutStore(mongo.db),
     // Solo el HMAC de la IP llega a la base; el secreto es el mismo que protege los códigos de acceso.
-    limiter: createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET }),
+    limiter,
     orders: {
       place: (order) => placeOrder(orderDeps, order),
       findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),

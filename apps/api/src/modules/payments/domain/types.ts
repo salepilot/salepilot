@@ -56,6 +56,38 @@ export interface PaymentAttempt {
   resolvedAt: Date | null;
 }
 
+/**
+ * Algo que una persona debe revisar y que el servidor no puede resolver solo: dinero recibido que no encaja con un pedido.
+ * No contiene llaves, cuerpos de eventos ni datos personales: solo ids y la clase de problema.
+ */
+export type IncidentKind =
+  /** Se pagó un pedido ya cancelado o devuelto (el enlace seguía vigente en la pasarela): reembolso manual. */
+  | 'paid_on_cancelled'
+  /** Se aprobó un segundo cobro de un pedido que ya estaba pagado con otra referencia: reembolso manual. */
+  | 'duplicate_payment'
+  /** Un evento firmado cuyo monto o moneda no coincide con el intento. */
+  | 'amount_mismatch'
+  /** La pasarela no confirmó la transacción que decía el evento (estado, referencia o monto distintos). */
+  | 'unconfirmed';
+
+export interface PaymentIncident {
+  id: string;
+  tenantId: string;
+  orderId: string | null;
+  kind: IncidentKind;
+  reference: string;
+  transactionId: string;
+  createdAt: Date;
+}
+
+/** Transacción tal como la informa la pasarela al consultarla directamente. */
+export interface RemoteTransaction {
+  status: string;
+  reference: string;
+  amountCents: number;
+  currency: string;
+}
+
 /** Lo que el servidor aplica al pedido cuando la pasarela informa un resultado. */
 export type PaymentOutcome =
   | { kind: 'paid'; reference: string; at: Date }

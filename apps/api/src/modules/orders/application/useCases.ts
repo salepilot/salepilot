@@ -11,12 +11,13 @@ import {
 import { newId } from '../../../shared/ids.js';
 import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind } from '../domain/types.js';
-import type { Clock, ContactGateway, OrderAccess, OrderStore, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
+import type { Clock, ContactGateway, OrderAccess, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
 
 export interface OrderDeps {
   orders: OrderStore;
   stock: StockLedger;
   contacts: ContactGateway;
+  payments: PaymentGateway;
   access: OrderAccess;
   shops: ShopTenant;
   gate: WriteGate;
@@ -234,6 +235,7 @@ export const updateOrderStatus = async (
   if (input.orderStatus === 'cancelled' && updated.stockLines.length > 0 && (await deps.orders.markStockReleased(actor.tenantId, id))) {
     await deps.stock.release(actor.tenantId, updated.stockLines);
   }
+  if (input.orderStatus === 'cancelled') await deps.payments.onCancelled(actor.tenantId, id);
   await refreshContactTotals(deps, actor.tenantId, updated.contactId);
   return toOrderView(updated);
 };

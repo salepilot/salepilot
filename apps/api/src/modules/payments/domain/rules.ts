@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FieldError } from '../../../shared/errors.js';
+import type { RateLimitRule } from '../../../shared/rateLimit/rateLimiter.js';
 import type { AttemptStatus, OrderView, PaymentMode, PaymentOutcome, PaymentStatus, WompiSecrets } from './types.js';
 
 /** PROPUESTA (ajustable): política de cobros en línea. Se cambia aquí y en ninguna otra parte. */
@@ -12,7 +13,12 @@ export const PAYMENT_POLICY = {
   verifyBatch: 100,
   /** Tamaño máximo del cuerpo de un evento de Wompi. */
   webhookBodyLimitBytes: 64 * 1024,
+  /** Pendientes que se cierran por corrida al desconectar o cambiar las llaves de un negocio. */
+  closeBatch: 500,
 } as const;
+
+/** PROPUESTA (ajustable): eventos por minuto y por IP al webhook. Wompi envía pocos por cobro; el tope solo frena abusos. */
+export const WEBHOOK_RATE_LIMIT: RateLimitRule = { scope: 'payments-webhook', limit: 300, windowSeconds: 60 };
 
 /** Estados de pago desde los que se puede ofrecer un enlace de cobro (contrato de `POST /orders/{id}/payment-link`). */
 export const PAYABLE_PAYMENT_STATUSES: readonly PaymentStatus[] = ['pending', 'authorized', 'failed', 'expired'];

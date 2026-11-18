@@ -107,6 +107,12 @@ const envSchema = z.object({
   WOMPI_SANDBOX_API_URL: z.string().url().default('https://sandbox.wompi.co/v1'),
   WOMPI_LIVE_API_URL: z.string().url().default('https://production.wompi.co/v1'),
   WOMPI_CHECKOUT_URL: z.string().url().default('https://checkout.wompi.co/p/'),
+  // Antes de marcar un pedido pagado o reembolsado se consulta la transacción en Wompi y debe coincidir con el evento. Apagarlo
+  // solo si esa consulta resultara incompatible al validar con una cuenta real: es una defensa, no un requisito de Wompi.
+  WOMPI_CONFIRM_TRANSACTIONS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z

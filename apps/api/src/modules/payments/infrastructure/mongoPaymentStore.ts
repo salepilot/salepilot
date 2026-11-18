@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db } from 'mongodb';
-import type { AttemptStore, ProviderStore } from '../application/ports.js';
-import type { PaymentAttempt, ProviderRecord } from '../domain/types.js';
+import type { AttemptStore, IncidentStore, ProviderStore } from '../application/ports.js';
+import type { PaymentAttempt, PaymentIncident, ProviderRecord } from '../domain/types.js';
 
 /** Un documento por negocio y pasarela (`_id` = `negocio:pasarela`). Los secretos van cifrados por campo. */
 interface ProviderDoc extends ProviderRecord {
@@ -13,6 +13,7 @@ interface AttemptDoc extends PaymentAttempt {
 
 const PROVIDERS = 'payment_providers';
 const ATTEMPTS = 'payment_attempts';
+const INCIDENTS = 'payment_incidents';
 const DUPLICATE_KEY = 11000;
 
 export const ensurePaymentIndexes = async (db: Db): Promise<void> => {
@@ -27,6 +28,10 @@ export const ensurePaymentIndexes = async (db: Db): Promise<void> => {
   await attempts.createIndex({ tenantId: 1, orderId: 1, createdAt: -1 });
   // Excepción documentada: el trabajo de expiración recorre todos los negocios.
   await attempts.createIndex({ status: 1, expiresAt: 1 });
+
+  // Un mismo problema de una misma transacción se registra una sola vez.
+  await db.collection(INCIDENTS).createIndex({ tenantId: 1, transactionId: 1, kind: 1 }, { unique: true });
+  await db.collection(INCIDENTS).createIndex({ tenantId: 1, createdAt: -1 });
 };
 
 const toProvider = (doc: ProviderDoc): ProviderRecord => {
@@ -99,10 +104,29 @@ export const createMongoAttemptStore = (db: Db): AttemptStore => {
     },
 
     expirePendingForOrder: async (tenantId, orderId, now, exceptId) => {
-      await attempts.updateMany({ tenantId, orderId, status: 'pending', _id: { $ne: exceptId } }, { $set: { status: 'expired', resolvedAt: now } });
+      await attempts.updateMany(
+        { tenantId, orderId, status: 'pending', ...(exceptId === null ? {} : { _id: { $ne: exceptId } }) },
+        { $set: { status: 'expired', resolvedAt: now } },
+      );
     },
+
+    listPendingByTenant: async (tenantId, limit) => (await attempts.find({ tenantId, status: 'pending' }).limit(limit).toArray()).map(toAttempt),
 
     listExpired: async (now, limit) =>
       (await attempts.find({ status: 'pending', expiresAt: { $lte: now } }).sort({ expiresAt: 1 }).limit(limit).toArray()).map(toAttempt),
+  };
+};
+
+export const createMongoIncidentStore = (db: Db): IncidentStore => {
+  const incidents: Collection<PaymentIncident & { _id: string }> = db.collection(INCIDENTS);
+  return {
+    record: async (incident) => {
+      try {
+        await incidents.insertOne({ ...incident, _id: incident.id });
+      } catch (error) {
+        // Ya estaba registrado: un evento repetido no genera otro incidente.
+        if (!(error instanceof MongoServerError && error.code === DUPLICATE_KEY)) throw error;
+      }
+    },
   };
 };

@@ -72,6 +72,12 @@ export interface StockLedger {
   release(tenantId: string, lines: readonly StockLine[]): Promise<void>;
 }
 
+/** Cobros en línea (los implementa el módulo `payments` vía `compose.ts`). */
+export interface PaymentGateway {
+  /** El pedido se canceló: se cierran sus cobros pendientes para no ofrecer ni reutilizar un enlace de pago. */
+  onCancelled(tenantId: string, orderId: string): Promise<void>;
+}
+
 /** Contactos (los implementa el módulo `contacts` vía `compose.ts`). */
 export interface ContactGateway {
   findOrCreate(

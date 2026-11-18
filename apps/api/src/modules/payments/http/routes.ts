@@ -66,7 +66,7 @@ export const createPaymentRoutes =
         const raw: unknown = request.body;
         if (!Buffer.isBuffer(raw)) throw new AppError(400, ERROR_CODES.badRequest, 'El evento no se pudo procesar.');
         const header = request.headers['x-event-checksum'];
-        const result = await handleWompiEvent(deps, tenantId, raw, typeof header === 'string' ? header : undefined);
+        const result = await handleWompiEvent(deps, tenantId, raw, typeof header === 'string' ? header : undefined, request.ip);
         return reply.code(200).send({ received: true, result });
       });
     });

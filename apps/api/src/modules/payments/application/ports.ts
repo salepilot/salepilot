@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import type { AttemptStatus, OrderView, PaymentAttempt, PaymentMode, PaymentOutcome, ProviderRecord } from '../domain/types.js';
+import type { AttemptStatus, OrderView, PaymentAttempt, PaymentIncident, PaymentMode, PaymentOutcome, ProviderRecord, RemoteTransaction } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -31,15 +31,29 @@ export interface AttemptStore {
   expire(tenantId: string, id: string, now: Date): Promise<boolean>;
   /** Registra el resultado que informó la pasarela. */
   record(tenantId: string, id: string, status: AttemptStatus, transactionId: string, now: Date): Promise<void>;
-  /** Cierra los demás intentos pendientes del pedido (ya se pagó). */
-  expirePendingForOrder(tenantId: string, orderId: string, now: Date, exceptId: string): Promise<void>;
+  /** Cierra los intentos pendientes del pedido, salvo `exceptId` si se indica (ya se pagó con ese, o se canceló el pedido). */
+  expirePendingForOrder(tenantId: string, orderId: string, now: Date, exceptId: string | null): Promise<void>;
+  /** Intentos pendientes de un negocio (al desconectar la pasarela o cambiar sus llaves). */
+  listPendingByTenant(tenantId: string, limit: number): Promise<PaymentAttempt[]>;
   /** Pendientes cuyo vencimiento ya pasó, de todos los negocios. Recorrido global (trabajo programado). */
   listExpired(now: Date, limit: number): Promise<PaymentAttempt[]>;
+}
+
+/** Incidentes de dinero que no encajan con un pedido. Registrar el mismo (negocio, transacción, clase) dos veces es inocuo. */
+export interface IncidentStore {
+  record(incident: PaymentIncident): Promise<void>;
+}
+
+/** Limitador de frecuencia del webhook (lo implementa `shared/rateLimit` vía `compose.ts`). Lanza 429 si se agotó. */
+export interface WebhookLimiter {
+  hit(ip: string): Promise<void>;
 }
 
 /** Wompi. `valid` si reconoce la llave pública; `rejected` si no. Lanza `UpstreamError` por red, tiempo o 5xx. */
 export interface WompiGateway {
   checkMerchant(mode: PaymentMode, publicKey: string): Promise<'valid' | 'rejected'>;
+  /** Consulta una transacción directamente en la pasarela; `null` si no la conoce. Lanza `UpstreamError` por red, tiempo o 5xx. */
+  fetchTransaction(mode: PaymentMode, transactionId: string): Promise<RemoteTransaction | null>;
 }
 
 /**
