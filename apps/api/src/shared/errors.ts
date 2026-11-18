@@ -35,6 +35,8 @@ export const ERROR_CODES = {
   orderConflict: 'order_conflict',
   contactExists: 'contact_exists',
   alreadyPaid: 'already_paid',
+  notRefundable: 'not_refundable',
+  refundRejected: 'refund_rejected',
   orderNotEligible: 'order_not_eligible',
   invalidCredentials: 'invalid_credentials',
   paymentNotConfigured: 'payment_not_configured',
@@ -225,6 +227,14 @@ export const alreadyPaid = (): AppError =>
 /** 409: el estado del pedido o de su pago no admite un enlace de pago (contra entrega, reembolsado, cancelado, entregado…). */
 export const orderNotEligible = (): AppError =>
   new AppError(409, ERROR_CODES.orderNotEligible, 'Este pedido no admite un enlace de pago en su estado actual.');
+
+/** 409: el pedido o el incidente no admite un reembolso desde SalePilot (no se pagó en línea, ya se reembolsó o no es de dinero). */
+export const notRefundable = (): AppError =>
+  new AppError(409, ERROR_CODES.notRefundable, 'Esto no se puede reembolsar desde SalePilot en su estado actual.');
+
+/** 422: la pasarela no aceptó anular la transacción (depende del medio de pago). Nunca lleva el motivo del proveedor. */
+export const refundRejected = (): AppError =>
+  new AppError(422, ERROR_CODES.refundRejected, 'La pasarela no aceptó el reembolso de esta transacción. Hazlo desde el panel de la pasarela.');
 
 /** 422: la pasarela rechazó las llaves o no tienen el formato esperado. `details.fields` dice cuáles; nunca el valor. */
 export const invalidCredentials = (fields: readonly FieldError[]): AppError =>

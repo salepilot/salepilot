@@ -1855,6 +1855,166 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /orders/{id}/refund:
+    post:
+      summary: Pedir a la pasarela el reembolso total de un pedido pagado en línea (PROPUESTA 0.4.8)
+      description: |
+        Solo owner y admin. El pedido debe estar `paid` y haberse pagado por la pasarela del negocio. El servidor pide a la
+        pasarela anular la transacción y responde 202: **el estado del pedido no cambia aquí**. Pasa a `refunded` solo cuando la
+        pasarela confirma la anulación por su webhook (el servidor la confirma consultándola). Es idempotente: pedirlo otra vez
+        mientras está en curso devuelve el mismo resultado sin volver a llamar a la pasarela. Solo reembolso total; la anulación
+        depende del medio de pago (una pasarela puede rechazarla: 422 `refund_rejected`). 409 `not_refundable` si el pedido no
+        está pagado en línea; 422 `payment_not_configured` si ya no hay pasarela conectada; 502 `payment_provider_error` si la
+        pasarela no responde.
+      operationId: requestOrderRefund
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '202':
+          description: Reembolso pedido a la pasarela; el resultado llega por su webhook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRefundRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '502':
+          description: La pasarela no respondió (code payment_provider_error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /payments/incidents:
+    get:
+      summary: Listar incidentes de pago que requieren revisión (PROPUESTA 0.4.8)
+      description: |
+        Dinero que llegó y no encaja con un pedido: un pedido cancelado que se pagó con un enlace que seguía vigente
+        (`paid_on_cancelled`), un segundo cobro de un pedido ya pagado (`duplicate_payment`), un evento con monto o moneda
+        distintos (`amount_mismatch`) o una transacción que la pasarela no confirmó (`unconfirmed`). Solo owner y admin.
+        No trae datos personales: solo ids, número de pedido, referencia e identificador de la transacción en la pasarela.
+      operationId: listPaymentIncidents
+      x-roles: [owner, admin]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PaymentIncidentStatus'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de incidentes, los más recientes primero
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentIncident'
+                  nextCursor:
+                    type: [string, "null"]
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /payments/incidents/{id}/refund:
+    post:
+      summary: Pedir a la pasarela el reembolso de la transacción de un incidente (PROPUESTA 0.4.8)
+      description: |
+        Solo owner y admin, y solo para `paid_on_cancelled` y `duplicate_payment` (409 `not_refundable` en otro caso o si ya
+        está resuelto). Pide a la pasarela anular esa transacción y marca el incidente `refund_requested`; responde 202 y es
+        idempotente. Resolver el incidente de otra forma (por ejemplo, un reembolso hecho fuera de SalePilot) es
+        `/payments/incidents/{id}/resolve`.
+      operationId: requestPaymentIncidentRefund
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: pin_01J9ZK3Q8M
+      responses:
+        '202':
+          description: Reembolso pedido a la pasarela
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRefundRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '502':
+          description: La pasarela no respondió (code payment_provider_error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /payments/incidents/{id}/resolve:
+    post:
+      summary: Marcar un incidente de pago como resuelto (PROPUESTA 0.4.8)
+      description: |
+        Solo owner y admin. Idempotente, un incidente ya resuelto se devuelve tal cual.
+      operationId: resolvePaymentIncident
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: pin_01J9ZK3Q8M
+      responses:
+        '200':
+          description: Incidente resuelto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIncident'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
   # ---------------------------------------------------------------------------
   # CONFIGURACIÓN DEL BOT
   # ---------------------------------------------------------------------------
@@ -9997,6 +10157,12 @@ components:
         paidAt:
           type: [string, "null"]
           example: "2026-10-22T15:05:00Z"
+        paymentAlert:
+          type: [string, "null"]
+          enum: [paid_on_cancelled, duplicate_payment, null]
+          description: |
+            PROPUESTA 0.4.8. Solo en el detalle del panel (`GET /orders/{id}`): hay un incidente de pago sin resolver en este
+            pedido (se pagó estando cancelado, o se cobró dos veces) y alguien debe reembolsarlo. `null` u omitido si no hay.
         termsAcceptedAt:
           type: [string, "null"]
           format: date-time
@@ -10011,6 +10177,65 @@ components:
           type: [integer, "null"]
           description: Versión de las políticas aceptada en el checkout.
           example: 1
+
+    PaymentIncidentKind:
+      type: string
+      enum: [paid_on_cancelled, duplicate_payment, amount_mismatch, unconfirmed]
+      description: |
+        `paid_on_cancelled`: se pagó un pedido cancelado o devuelto (reembolso). `duplicate_payment`: segundo cobro aprobado de un
+        pedido ya pagado (reembolso). `amount_mismatch`: un evento firmado con monto o moneda distintos al cobro. `unconfirmed`: la
+        pasarela no confirmó la transacción que decía el evento. Los dos últimos no mueven dinero en SalePilot: se revisan en la pasarela.
+
+    PaymentIncidentStatus:
+      type: string
+      enum: [open, refund_requested, resolved]
+
+    PaymentIncident:
+      type: object
+      description: Dinero que no encaja con un pedido y necesita revisión. Sin datos personales.
+      required: [id, orderId, orderNumber, kind, status, reference, transactionId, createdAt, resolvedAt]
+      properties:
+        id:
+          type: string
+          example: pin_01J9ZK3Q8M
+        orderId:
+          type: [string, "null"]
+          example: ord_9001
+        orderNumber:
+          type: [string, "null"]
+          example: PED-000123
+        kind:
+          $ref: '#/components/schemas/PaymentIncidentKind'
+        status:
+          $ref: '#/components/schemas/PaymentIncidentStatus'
+        reference:
+          type: string
+          description: Referencia del cobro en la pasarela.
+          example: PED-000123-3fa9c01b
+        transactionId:
+          type: string
+          description: Identificador de la transacción en la pasarela, para buscarla en su panel.
+          example: 11004-1700000000-12345
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+
+    PaymentRefundRequest:
+      type: object
+      description: |
+        El reembolso se pidió a la pasarela. El estado del pedido cambia a `refunded` solo cuando la pasarela lo confirma por su
+        webhook; hasta entonces el pedido sigue `paid`.
+      required: [status, requestedAt]
+      properties:
+        status:
+          type: string
+          enum: [requested]
+        requestedAt:
+          type: string
+          format: date-time
 
     OrderPaymentLink:
       type: object

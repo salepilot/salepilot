@@ -179,11 +179,16 @@ export const listOrders = async (
   return { items: page.items.map(toOrderView), nextCursor: page.next };
 };
 
+/** Detalle del panel: además lleva `paymentAlert` si hay dinero por reembolsar. La tienda pública nunca lo recibe. */
 export const getOrder = async (deps: OrderDeps, tenantId: string, id: string): Promise<OrderView> => {
   const order = await deps.orders.findById(tenantId, id);
   if (!order) throw notFound();
-  return toOrderView(order);
+  return { ...toOrderView(order), paymentAlert: await deps.payments.alertFor(tenantId, id) };
 };
+
+/** Referencia del cobro en la pasarela que pagó el pedido; `null` si no se pagó en línea. */
+export const getPaymentReference = async (deps: OrderDeps, tenantId: string, id: string): Promise<string | null> =>
+  (await deps.orders.findById(tenantId, id))?.paymentReference ?? null;
 
 /** Los totales del contacto se recalculan completos (no se incrementan): repetirlo da el mismo resultado (5C). */
 const refreshContactTotals = async (deps: OrderDeps, tenantId: string, contactId: string): Promise<void> => {

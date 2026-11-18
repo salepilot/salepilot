@@ -1,6 +1,6 @@
-import { MongoServerError, type Collection, type Db } from 'mongodb';
+import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
 import type { AttemptStore, IncidentStore, ProviderStore } from '../application/ports.js';
-import type { PaymentAttempt, PaymentIncident, ProviderRecord } from '../domain/types.js';
+import type { IncidentStatus, PaymentAttempt, PaymentIncident, ProviderRecord } from '../domain/types.js';
 
 /** Un documento por negocio y pasarela (`_id` = `negocio:pasarela`). Los secretos van cifrados por campo. */
 interface ProviderDoc extends ProviderRecord {
@@ -43,7 +43,7 @@ const toProvider = (doc: ProviderDoc): ProviderRecord => {
 const toAttempt = (doc: AttemptDoc): PaymentAttempt => {
   const { _id: _unusedId, ...attempt } = doc;
   void _unusedId;
-  return attempt;
+  return { ...attempt, refundRequestedAt: attempt.refundRequestedAt ?? null };
 };
 
 export const createMongoProviderStore = (db: Db): ProviderStore => {
@@ -110,6 +110,9 @@ export const createMongoAttemptStore = (db: Db): AttemptStore => {
       );
     },
 
+    markRefundRequested: async (tenantId, id, now) =>
+      (await attempts.updateOne({ _id: id, tenantId, refundRequestedAt: null }, { $set: { refundRequestedAt: now } })).modifiedCount === 1,
+
     listPendingByTenant: async (tenantId, limit) => (await attempts.find({ tenantId, status: 'pending' }).limit(limit).toArray()).map(toAttempt),
 
     listExpired: async (now, limit) =>
@@ -117,8 +120,29 @@ export const createMongoAttemptStore = (db: Db): AttemptStore => {
   };
 };
 
+const encodeCursor = (at: Date, id: string): string => Buffer.from(JSON.stringify({ at: at.toISOString(), id })).toString('base64url');
+const decodeCursor = (raw: string | undefined): { at: Date; id: string } | null => {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+    if (typeof parsed === 'object' && parsed !== null && 'at' in parsed && 'id' in parsed && typeof parsed.at === 'string' && typeof parsed.id === 'string') {
+      const at = new Date(parsed.at);
+      return Number.isNaN(at.getTime()) ? null : { at, id: parsed.id };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
 export const createMongoIncidentStore = (db: Db): IncidentStore => {
   const incidents: Collection<PaymentIncident & { _id: string }> = db.collection(INCIDENTS);
+  const toIncident = (doc: PaymentIncident & { _id: string }): PaymentIncident => {
+    const { _id: _unusedId, ...incident } = doc;
+    void _unusedId;
+    return incident;
+  };
+
   return {
     record: async (incident) => {
       try {
@@ -127,6 +151,43 @@ export const createMongoIncidentStore = (db: Db): IncidentStore => {
         // Ya estaba registrado: un evento repetido no genera otro incidente.
         if (!(error instanceof MongoServerError && error.code === DUPLICATE_KEY)) throw error;
       }
+    },
+
+    find: async (tenantId, id) => {
+      const doc = await incidents.findOne({ _id: id, tenantId });
+      return doc ? toIncident(doc) : null;
+    },
+
+    list: async (tenantId, query) => {
+      const filter: Filter<PaymentIncident & { _id: string }> = { tenantId };
+      if (query.status) filter.status = query.status;
+      const cursor = decodeCursor(query.cursor);
+      if (cursor) filter.$or = [{ createdAt: { $lt: cursor.at } }, { createdAt: cursor.at, _id: { $lt: cursor.id } }];
+      const docs = await incidents.find(filter).sort({ createdAt: -1, _id: -1 }).limit(query.limit + 1).toArray();
+      const page = docs.slice(0, query.limit);
+      const last = page.at(-1);
+      return { items: page.map(toIncident), next: docs.length > query.limit && last ? encodeCursor(last.createdAt, last._id) : null };
+    },
+
+    setStatus: async (tenantId, id, from: readonly IncidentStatus[], to, now) => {
+      const set = to === 'resolved' ? { status: to, resolvedAt: now } : { status: to, refundRequestedAt: now };
+      return (await incidents.updateOne({ _id: id, tenantId, status: { $in: [...from] } }, { $set: set })).modifiedCount === 1;
+    },
+
+    markRefundRequestedByTransaction: async (tenantId, transactionId, now) => {
+      await incidents.updateMany({ tenantId, transactionId, status: 'open' }, { $set: { status: 'refund_requested', refundRequestedAt: now } });
+    },
+
+    resolveRefundedByTransaction: async (tenantId, transactionId, now) => {
+      await incidents.updateMany({ tenantId, transactionId, status: 'refund_requested' }, { $set: { status: 'resolved', resolvedAt: now } });
+    },
+
+    unresolvedAlert: async (tenantId, orderId) => {
+      const doc = await incidents.findOne(
+        { tenantId, orderId, status: { $in: ['open', 'refund_requested'] }, kind: { $in: ['paid_on_cancelled', 'duplicate_payment'] } },
+        { sort: { createdAt: -1 } },
+      );
+      return doc && (doc.kind === 'paid_on_cancelled' || doc.kind === 'duplicate_payment') ? doc.kind : null;
     },
   };
 };

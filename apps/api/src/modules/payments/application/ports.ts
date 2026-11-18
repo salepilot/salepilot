@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import type { AttemptStatus, OrderView, PaymentAttempt, PaymentIncident, PaymentMode, PaymentOutcome, ProviderRecord, RemoteTransaction } from '../domain/types.js';
+import type { AttemptStatus, IncidentStatus, OrderView, PaymentAttempt, PaymentIncident, PaymentMode, PaymentOutcome, ProviderRecord, RemoteTransaction } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -33,6 +33,8 @@ export interface AttemptStore {
   record(tenantId: string, id: string, status: AttemptStatus, transactionId: string, now: Date): Promise<void>;
   /** Cierra los intentos pendientes del pedido, salvo `exceptId` si se indica (ya se pagó con ese, o se canceló el pedido). */
   expirePendingForOrder(tenantId: string, orderId: string, now: Date, exceptId: string | null): Promise<void>;
+  /** Marca el reembolso pedido (solo una vez). `false` si ya estaba pedido. */
+  markRefundRequested(tenantId: string, id: string, now: Date): Promise<boolean>;
   /** Intentos pendientes de un negocio (al desconectar la pasarela o cambiar sus llaves). */
   listPendingByTenant(tenantId: string, limit: number): Promise<PaymentAttempt[]>;
   /** Pendientes cuyo vencimiento ya pasó, de todos los negocios. Recorrido global (trabajo programado). */
@@ -42,6 +44,17 @@ export interface AttemptStore {
 /** Incidentes de dinero que no encajan con un pedido. Registrar el mismo (negocio, transacción, clase) dos veces es inocuo. */
 export interface IncidentStore {
   record(incident: PaymentIncident): Promise<void>;
+  find(tenantId: string, id: string): Promise<PaymentIncident | null>;
+  /** Más recientes primero, por cursor. */
+  list(tenantId: string, query: { status?: IncidentStatus; limit: number; cursor?: string }): Promise<{ items: PaymentIncident[]; next: string | null }>;
+  /** Cambia el estado solo si sigue en alguno de `from` (compare-and-set); `false` si ya cambió. */
+  setStatus(tenantId: string, id: string, from: readonly IncidentStatus[], to: IncidentStatus, now: Date): Promise<boolean>;
+  /** Los incidentes abiertos de esa transacción pasan a `refund_requested` (se pidió el reembolso por otra vía). */
+  markRefundRequestedByTransaction(tenantId: string, transactionId: string, now: Date): Promise<void>;
+  /** La pasarela confirmó la anulación: los incidentes con reembolso pedido de esa transacción quedan resueltos. */
+  resolveRefundedByTransaction(tenantId: string, transactionId: string, now: Date): Promise<void>;
+  /** Incidente de dinero sin resolver del pedido, si lo hay. */
+  unresolvedAlert(tenantId: string, orderId: string): Promise<'paid_on_cancelled' | 'duplicate_payment' | null>;
 }
 
 /** Limitador de frecuencia del webhook (lo implementa `shared/rateLimit` vía `compose.ts`). Lanza 429 si se agotó. */
@@ -54,6 +67,11 @@ export interface WompiGateway {
   checkMerchant(mode: PaymentMode, publicKey: string): Promise<'valid' | 'rejected'>;
   /** Consulta una transacción directamente en la pasarela; `null` si no la conoce. Lanza `UpstreamError` por red, tiempo o 5xx. */
   fetchTransaction(mode: PaymentMode, transactionId: string): Promise<RemoteTransaction | null>;
+  /**
+   * Pide anular una transacción aprobada (reembolso total) con la llave privada del negocio. `accepted` no significa anulada: la
+   * pasarela lo confirma después por su webhook. Lanza `UpstreamError` por red, tiempo o 5xx.
+   */
+  voidTransaction(mode: PaymentMode, privateKey: string, transactionId: string, amountCents: number): Promise<'accepted' | 'rejected'>;
 }
 
 /**
@@ -62,6 +80,8 @@ export interface WompiGateway {
  */
 export interface PayableOrders {
   find(tenantId: string, orderId: string): Promise<OrderView>;
+  /** Referencia del cobro en la pasarela que pagó el pedido; `null` si no se pagó en línea. */
+  referenceOf(tenantId: string, orderId: string): Promise<string | null>;
   apply(tenantId: string, orderId: string, outcome: PaymentOutcome): Promise<boolean>;
 }
 

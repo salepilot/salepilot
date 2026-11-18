@@ -43,5 +43,17 @@ export const createWompiGateway = (options: WompiGatewayOptions): WompiGateway =
     const { status, reference, amount_in_cents, currency } = parsed.data.data;
     return { status, reference, amountCents: amount_in_cents, currency };
   },
+
+  // `POST /transactions/{id}/void` con la llave privada del negocio. Un POST no se reintenta: repetirlo podría anular dos veces.
+  voidTransaction: async (mode, privateKey, transactionId, amountCents) => {
+    const response = await options.http.request({
+      method: 'POST',
+      url: `${baseOf(mode)}/transactions/${encodeURIComponent(transactionId)}/void`,
+      headers: { authorization: `Bearer ${privateKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ amount_in_cents: amountCents }),
+    });
+    if (response.status === 429 || response.status >= 500) throw new UpstreamError('Wompi', 'status', response.status);
+    return response.ok ? 'accepted' : 'rejected';
+  },
   };
 };

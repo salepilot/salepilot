@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { AppError, ERROR_CODES, alreadyPaid, invalidCredentials, notFound, orderNotEligible, paymentNotConfigured, paymentProviderError, unauthenticated } from '../../../shared/errors.js';
+import { AppError, ERROR_CODES, alreadyPaid, invalidCredentials, notFound, notRefundable, orderNotEligible, paymentNotConfigured, paymentProviderError, refundRejected, unauthenticated } from '../../../shared/errors.js';
 import type { FieldCipher } from '../../../shared/crypto/fieldCipher.js';
 import { newId } from '../../../shared/ids.js';
 import { UpstreamError } from '../../../shared/http/httpClient.js';
@@ -15,7 +15,7 @@ import {
   referenceFor,
   verifyEventSignature,
 } from '../domain/rules.js';
-import type { IncidentKind, OrderView, PaymentAttempt, PaymentProviderView, ProviderRecord, WompiSecrets } from '../domain/types.js';
+import { REFUNDABLE_INCIDENTS, type IncidentKind, type IncidentStatus, type PaymentIncident, type OrderView, PaymentAttempt, PaymentProviderView, ProviderRecord, WompiSecrets } from '../domain/types.js';
 import type { AttemptStore, Clock, IncidentStore, PayableOrders, ProviderStore, StoreBridge, WebhookLimiter, WompiGateway, WriteGate } from './ports.js';
 
 export interface PaymentDeps {
@@ -228,6 +228,7 @@ const ensureAttempt = async (deps: PaymentDeps, tenantId: string, order: OrderVi
     expiresAt,
     createdAt: now,
     resolvedAt: null,
+    refundRequestedAt: null,
   };
   if ((await deps.attempts.insert(attempt)) === 'created') return attempt;
   const winner = await deps.attempts.findPendingByOrder(tenantId, order.id);
@@ -294,7 +295,7 @@ const recordIncident = async (
   deps: PaymentDeps,
   incident: { tenantId: string; orderId: string | null; kind: IncidentKind; reference: string; transactionId: string },
 ): Promise<void> => {
-  await deps.incidents.record({ id: newId('pin'), ...incident, createdAt: deps.clock.now() });
+  await deps.incidents.record({ id: newId('pin'), ...incident, status: 'open', createdAt: deps.clock.now(), refundRequestedAt: null, resolvedAt: null });
 };
 
 /**
@@ -374,13 +375,15 @@ export const handleWompiEvent = async (
   if (!decision) return 'ignored';
 
   // Mueven dinero: aprobar y anular. Se confirman con la pasarela; un fallo de red se reintenta (503), una discrepancia se descarta.
-  const movesMoney = decision.order?.kind === 'paid' || decision.order?.kind === 'refunded';
+  const movesMoney = decision.order?.kind === 'paid' || decision.order?.kind === 'refunded' || decision.attemptStatus === 'voided';
   if (deps.confirmTransactions && movesMoney && !(await confirmedByGateway(deps, record, attempt, tx.id, kind))) {
     await incident('unconfirmed');
     return 'ignored';
   }
 
   await deps.attempts.record(tenantId, attempt.id, decision.attemptStatus, tx.id, now);
+  // La anulación confirmada cierra el incidente cuyo reembolso se había pedido.
+  if (decision.attemptStatus === 'voided') await deps.incidents.resolveRefundedByTransaction(tenantId, tx.id, now);
   let applied = false;
   if (decision.order) applied = await deps.orders.apply(tenantId, attempt.orderId, decision.order);
 
@@ -416,6 +419,116 @@ const closeTenantAttempts = async (deps: PaymentDeps, tenantId: string): Promise
     }
   }
 };
+
+// ---------------------------------------------------------------------------
+// Reembolsos e incidentes (panel, owner y admin)
+// ---------------------------------------------------------------------------
+
+export interface RefundRequested {
+  status: 'requested';
+  requestedAt: string;
+}
+
+/**
+ * Pide a Wompi anular una transacción aprobada con la llave privada del negocio (reembolso total). No cambia ningún estado:
+ * el pedido pasa a `refunded` cuando Wompi lo confirma por su webhook (y el servidor lo confirma consultándola).
+ */
+const requestVoid = async (deps: PaymentDeps, tenantId: string, transactionId: string, amountCents: number): Promise<void> => {
+  const record = await deps.providers.find(tenantId, 'wompi');
+  if (!record) throw paymentNotConfigured();
+  const privateKey = unseal(deps, tenantId, 'privateKey', record.sealed.privateKey);
+  if (privateKey === null) throw paymentNotConfigured();
+  try {
+    if ((await deps.wompi.voidTransaction(record.mode, privateKey, transactionId, amountCents)) === 'rejected') throw refundRejected();
+  } catch (error) {
+    if (error instanceof UpstreamError) throw paymentProviderError();
+    throw error;
+  }
+};
+
+/** `POST /orders/{id}/refund`: reembolso total de un pedido pagado en línea. Idempotente. */
+export const requestOrderRefund = async (deps: PaymentDeps, tenantId: string, orderId: string): Promise<RefundRequested> => {
+  await deps.gate.requireWritable(tenantId);
+  const order = await deps.orders.find(tenantId, orderId);
+  const reference = await deps.orders.referenceOf(tenantId, orderId);
+  if (order.paymentStatus !== 'paid' || reference === null) throw notRefundable();
+  const attempt = await deps.attempts.findByReference(tenantId, reference);
+  if (!attempt || attempt.status !== 'approved' || attempt.transactionId === null) throw notRefundable();
+  if (attempt.refundRequestedAt) return { status: 'requested', requestedAt: attempt.refundRequestedAt.toISOString() };
+
+  const now = deps.clock.now();
+  await requestVoid(deps, tenantId, attempt.transactionId, attempt.amountCents);
+  await deps.attempts.markRefundRequested(tenantId, attempt.id, now);
+  // Si este mismo dinero tenía un incidente abierto (pedido cancelado y pagado), ya va en camino.
+  await deps.incidents.markRefundRequestedByTransaction(tenantId, attempt.transactionId, now);
+  return { status: 'requested', requestedAt: now.toISOString() };
+};
+
+const toIncidentView = async (deps: PaymentDeps, incident: PaymentIncident) => {
+  let orderNumber: string | null = null;
+  if (incident.orderId !== null) {
+    try {
+      orderNumber = (await deps.orders.find(incident.tenantId, incident.orderId)).orderNumber;
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+    }
+  }
+  return {
+    id: incident.id,
+    orderId: incident.orderId,
+    orderNumber,
+    kind: incident.kind,
+    status: incident.status,
+    reference: incident.reference,
+    transactionId: incident.transactionId,
+    createdAt: incident.createdAt.toISOString(),
+    resolvedAt: incident.resolvedAt ? incident.resolvedAt.toISOString() : null,
+  };
+};
+
+const PAGE_SIZE = { default: 20, max: 100 } as const;
+
+export const listPaymentIncidents = async (
+  deps: PaymentDeps,
+  tenantId: string,
+  query: { status?: IncidentStatus | undefined; cursor?: string | undefined; limit?: number | undefined },
+) => {
+  const limit = Math.min(Math.max(query.limit ?? PAGE_SIZE.default, 1), PAGE_SIZE.max);
+  const page = await deps.incidents.list(tenantId, { limit, ...(query.status ? { status: query.status } : {}), ...(query.cursor ? { cursor: query.cursor } : {}) });
+  return { items: await Promise.all(page.items.map((incident) => toIncidentView(deps, incident))), nextCursor: page.next };
+};
+
+/** `POST /payments/incidents/{id}/refund`: anula en la pasarela la transacción del incidente. Idempotente. */
+export const requestIncidentRefund = async (deps: PaymentDeps, tenantId: string, incidentId: string): Promise<RefundRequested> => {
+  await deps.gate.requireWritable(tenantId);
+  const incident = await deps.incidents.find(tenantId, incidentId);
+  if (!incident) throw notFound();
+  if (!REFUNDABLE_INCIDENTS.includes(incident.kind) || incident.status === 'resolved') throw notRefundable();
+  if (incident.status === 'refund_requested' && incident.refundRequestedAt) {
+    return { status: 'requested', requestedAt: incident.refundRequestedAt.toISOString() };
+  }
+  const attempt = await deps.attempts.findByReference(tenantId, incident.reference);
+  if (!attempt) throw notRefundable();
+
+  const now = deps.clock.now();
+  await requestVoid(deps, tenantId, incident.transactionId, attempt.amountCents);
+  await deps.incidents.setStatus(tenantId, incidentId, ['open'], 'refund_requested', now);
+  return { status: 'requested', requestedAt: now.toISOString() };
+};
+
+/** `POST /payments/incidents/{id}/resolve`: la persona ya lo resolvió (por ejemplo, reembolsó desde el panel de la pasarela). */
+export const resolvePaymentIncident = async (deps: PaymentDeps, tenantId: string, incidentId: string) => {
+  await deps.gate.requireWritable(tenantId);
+  if (!(await deps.incidents.find(tenantId, incidentId))) throw notFound();
+  await deps.incidents.setStatus(tenantId, incidentId, ['open', 'refund_requested'], 'resolved', deps.clock.now());
+  const current = await deps.incidents.find(tenantId, incidentId);
+  if (!current) throw notFound();
+  return toIncidentView(deps, current);
+};
+
+/** Incidente de dinero sin resolver del pedido: el detalle del panel lo muestra para que alguien reembolse. */
+export const unresolvedPaymentAlert = (deps: PaymentDeps, tenantId: string, orderId: string): Promise<'paid_on_cancelled' | 'duplicate_payment' | null> =>
+  deps.incidents.unresolvedAlert(tenantId, orderId);
 
 // ---------------------------------------------------------------------------
 // Trabajos programados

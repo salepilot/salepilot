@@ -5,6 +5,10 @@ import {
   createOrderPaymentLink,
   disconnectPaymentProvider,
   handleWompiEvent,
+  listPaymentIncidents,
+  requestIncidentRefund,
+  requestOrderRefund,
+  resolvePaymentIncident,
   saveWompiCredentials,
   verifyPaymentProvider,
   type PaymentDeps,
@@ -14,6 +18,11 @@ import { PAYMENT_POLICY } from '../domain/rules.js';
 const idParams = z.object({ id: z.string().min(1).max(200) });
 const providerParams = z.object({ provider: z.enum(['wompi', 'mercadopago']) });
 const tenantParams = z.object({ tenantId: z.string().min(1).max(200) });
+const incidentsQuery = z.object({
+  status: z.enum(['open', 'refund_requested', 'resolved']).optional(),
+  cursor: z.string().max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
 
 /**
  * Pagos de la tienda: llaves y enlaces de cobro (panel, negocio del token) y el webhook de la pasarela. El webhook vive fuera
@@ -54,6 +63,33 @@ export const createPaymentRoutes =
       const { id } = idParams.parse(request.params);
       const body: JsonResponse<'createOrderPaymentLink', 201> = await createOrderPaymentLink(deps, request.auth.tenantId, id);
       return reply.code(201).send(body);
+    });
+
+    kit.define(app, 'requestOrderRefund', async (request, reply) => {
+      if (!request.auth) throw unauthenticated();
+      const { id } = idParams.parse(request.params);
+      const body: JsonResponse<'requestOrderRefund', 202> = await requestOrderRefund(deps, request.auth.tenantId, id);
+      return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'listPaymentIncidents', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const body: JsonResponse<'listPaymentIncidents', 200> = await listPaymentIncidents(deps, request.auth.tenantId, incidentsQuery.parse(request.query));
+      return body;
+    });
+
+    kit.define(app, 'requestPaymentIncidentRefund', async (request, reply) => {
+      if (!request.auth) throw unauthenticated();
+      const { id } = idParams.parse(request.params);
+      const body: JsonResponse<'requestPaymentIncidentRefund', 202> = await requestIncidentRefund(deps, request.auth.tenantId, id);
+      return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'resolvePaymentIncident', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const { id } = idParams.parse(request.params);
+      const body: JsonResponse<'resolvePaymentIncident', 200> = await resolvePaymentIncident(deps, request.auth.tenantId, id);
+      return body;
     });
 
     // Webhook: contexto aparte para conservar el cuerpo crudo. La firma se verifica sobre lo que llegó, no sobre un objeto reescrito.

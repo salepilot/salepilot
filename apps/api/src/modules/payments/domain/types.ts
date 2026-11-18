@@ -54,6 +54,8 @@ export interface PaymentAttempt {
   expiresAt: Date;
   createdAt: Date;
   resolvedAt: Date | null;
+  /** Cuándo se pidió a la pasarela anular la transacción aprobada (reembolso total); `null` si no se ha pedido. */
+  refundRequestedAt: Date | null;
 }
 
 /**
@@ -70,15 +72,23 @@ export type IncidentKind =
   /** La pasarela no confirmó la transacción que decía el evento (estado, referencia o monto distintos). */
   | 'unconfirmed';
 
+export type IncidentStatus = 'open' | 'refund_requested' | 'resolved';
+
 export interface PaymentIncident {
   id: string;
   tenantId: string;
   orderId: string | null;
   kind: IncidentKind;
+  status: IncidentStatus;
   reference: string;
   transactionId: string;
   createdAt: Date;
+  refundRequestedAt: Date | null;
+  resolvedAt: Date | null;
 }
+
+/** Incidentes en los que hay dinero de un cliente que se puede devolver desde SalePilot. */
+export const REFUNDABLE_INCIDENTS: readonly IncidentKind[] = ['paid_on_cancelled', 'duplicate_payment'];
 
 /** Transacción tal como la informa la pasarela al consultarla directamente. */
 export interface RemoteTransaction {

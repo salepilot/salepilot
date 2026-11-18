@@ -76,6 +76,8 @@ export interface StockLedger {
 export interface PaymentGateway {
   /** El pedido se canceló: se cierran sus cobros pendientes para no ofrecer ni reutilizar un enlace de pago. */
   onCancelled(tenantId: string, orderId: string): Promise<void>;
+  /** Incidente de dinero sin resolver de este pedido (se pagó cancelado o se cobró dos veces), si lo hay. */
+  alertFor(tenantId: string, orderId: string): Promise<'paid_on_cancelled' | 'duplicate_payment' | null>;
 }
 
 /** Contactos (los implementa el módulo `contacts` vía `compose.ts`). */

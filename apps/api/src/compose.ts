@@ -47,7 +47,7 @@ import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { applyPaymentOutcome, findOrderByCheckout, getOrder, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
@@ -56,7 +56,7 @@ import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure
 import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
-import { closeOrderAttempts, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
+import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
 import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
 import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
@@ -335,7 +335,10 @@ export const composeApp = async (
   const orderDeps: OrderDeps = {
     orders: orderStore,
     // `paymentDeps` se declara más abajo: el cierre solo se ejecuta al cancelar un pedido, ya con todo armado.
-    payments: { onCancelled: (tenantId, orderId) => closeOrderAttempts(paymentDeps, tenantId, orderId) },
+    payments: {
+      onCancelled: (tenantId, orderId) => closeOrderAttempts(paymentDeps, tenantId, orderId),
+      alertFor: (tenantId, orderId) => unresolvedPaymentAlert(paymentDeps, tenantId, orderId),
+    },
     stock: createMongoStockLedger(mongo.db),
     contacts: {
       findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
@@ -357,6 +360,7 @@ export const composeApp = async (
     wompi: createWompiGateway({ sandboxApiUrl: config.WOMPI_SANDBOX_API_URL, liveApiUrl: config.WOMPI_LIVE_API_URL, http: httpFor('Wompi') }),
     orders: {
       find: (tenantId, orderId) => getOrder(orderDeps, tenantId, orderId),
+      referenceOf: (tenantId, orderId) => getPaymentReference(orderDeps, tenantId, orderId),
       apply: (tenantId, orderId, outcome) => applyPaymentOutcome(orderDeps, tenantId, orderId, outcome),
     },
     store: {
