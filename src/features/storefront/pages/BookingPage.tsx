@@ -144,14 +144,14 @@ const CancelDialog: React.FC<{ booking: StoreBooking; onClose: () => void }> = (
           </fieldset>
         )}
         {cancel.error && <ErrorState title={t('storefront.bookingPage.actionError')} message={t('storefront.bookingPage.actionErrorDesc')} error={cancel.error} />}
-        <div className="flex gap-2">
-          <Button variant="danger" className="flex-1" onClick={() => void confirm()} isLoading={cancel.isPending}>
-            <Icon name="CalendarX" size={16} />
-            <span>{t('storefront.bookingPage.cancel')}</span>
-          </Button>
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button variant="secondary" onClick={onClose}>
             <Icon name="X" size={16} />
             <span>{t('storefront.bookingPage.keep')}</span>
+          </Button>
+          <Button variant="danger" onClick={() => void confirm()} isLoading={cancel.isPending}>
+            <Icon name="CalendarX" size={16} />
+            <span>{t('storefront.bookingPage.cancel')}</span>
           </Button>
         </div>
       </div>

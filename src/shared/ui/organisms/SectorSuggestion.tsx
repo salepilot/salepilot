@@ -56,10 +56,13 @@ export const SectorSuggestion: React.FC<SectorSuggestionProps> = ({ sector, surf
 
       {confirm && (
         <Dialog isOpen={isConfirming} onClose={() => setIsConfirming(false)} title={confirm.title} description={confirm.message} maxWidth="sm" dismissible={false}>
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setIsConfirming(false)}>
+              <Icon name="X" size={16} />
+              <span>{t('sectors.suggestion.cancel')}</span>
+            </Button>
             <Button
               type="button"
-              className="flex-1"
               onClick={() => {
                 setIsConfirming(false);
                 apply();
@@ -67,10 +70,6 @@ export const SectorSuggestion: React.FC<SectorSuggestionProps> = ({ sector, surf
             >
               <Icon name="Check" size={16} />
               <span>{t('sectors.suggestion.confirmAction')}</span>
-            </Button>
-            <Button type="button" variant="secondary" className="flex-1" onClick={() => setIsConfirming(false)}>
-              <Icon name="X" size={16} />
-              <span>{t('sectors.suggestion.cancel')}</span>
             </Button>
           </div>
         </Dialog>

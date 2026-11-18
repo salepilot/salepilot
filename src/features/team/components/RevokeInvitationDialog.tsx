@@ -42,12 +42,12 @@ export const RevokeInvitationDialog: React.FC<RevokeInvitationDialogProps> = ({
           {t('teamDialogs.revokeQuestion', { email: invitation.email })}
         </p>
 
-        <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
-          <Button variant="outline" onClick={onClose} disabled={isRevoking} className="text-xs">
+        <div className="flex flex-col gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center sm:justify-end">
+          <Button variant="outline" onClick={onClose} disabled={isRevoking}>
             <Icon name="X" size={14} />
             <span>{t('teamDialogs.cancel')}</span>
           </Button>
-          <Button variant="danger" onClick={onConfirm} isLoading={isRevoking} disabled={isRevoking} className="text-xs">
+          <Button variant="danger" onClick={onConfirm} isLoading={isRevoking} disabled={isRevoking}>
             <Icon name="Trash" size={14} />
             <span>{isRevoking ? t('teamDialogs.revoking') : t('teamDialogs.revokeConfirm')}</span>
           </Button>

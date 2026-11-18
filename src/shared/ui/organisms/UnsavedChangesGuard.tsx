@@ -78,14 +78,14 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
         dismissible={false}
         showCloseButton={false}
       >
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => blocker.proceed?.()}>
-            <Icon name="LogOut" size={16} />
-            <span>{t('ui.unsaved.leave.confirm')}</span>
-          </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <Button type="button" variant="primary" onClick={() => blocker.reset?.()}>
             <Icon name="Pencil" size={16} />
             <span>{t('ui.unsaved.leave.stay')}</span>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => blocker.proceed?.()}>
+            <Icon name="LogOut" size={16} />
+            <span>{t('ui.unsaved.leave.confirm')}</span>
           </Button>
         </div>
       </Dialog>

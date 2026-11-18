@@ -98,7 +98,7 @@ export const Dialog: React.FC<DialogProps> = ({
                 </h2>
               )}
               {description && (
-                <p id={descriptionId} className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                <p id={descriptionId} className="text-sm text-[var(--color-text-muted)] mt-0.5">
                   {description}
                 </p>
               )}

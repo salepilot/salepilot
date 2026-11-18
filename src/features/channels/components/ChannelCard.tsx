@@ -141,8 +141,9 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
         isOpen={confirm !== null}
         onClose={closeConfirm}
         title={confirm === 'delete' ? t('settings.channelCard.deleteTitle') : t('settings.channelCard.deactivateTitle')}
+        dismissible={false}
       >
-        <div className="space-y-4 text-xs">
+        <div className="space-y-4 text-sm">
           <p className="text-[var(--color-text-muted)]">
             {confirm === 'delete'
               ? t('settings.channelCard.deleteMessage', { name: channel.name })
@@ -151,12 +152,12 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
           <p className="text-[var(--color-text-muted)]">
             {confirm === 'delete' ? t('settings.channelCard.deleteImpact') : t('settings.channelCard.deactivateImpact')}
           </p>
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" size="sm" onClick={closeConfirm}>
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+            <Button type="button" variant="outline" onClick={closeConfirm}>
               <Icon name="X" size={13} />
               <span>{t('common.cancel')}</span>
             </Button>
-            <Button type="button" variant="danger" size="sm" onClick={handleConfirm}>
+            <Button type="button" variant="danger" onClick={handleConfirm}>
               <Icon name={confirm === 'delete' ? 'Trash2' : 'Power'} size={13} />
               <span>{confirm === 'delete' ? t('settings.channelCard.deleteConfirm') : t('settings.channelCard.deactivateConfirm')}</span>
             </Button>

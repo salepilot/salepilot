@@ -122,7 +122,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
         </div>
       )}
 
-      <Dialog isOpen={selected !== null} onClose={() => setSelected(null)} title={t('ordersUi.action.confirmTitle')} maxWidth="sm">
+      <Dialog isOpen={selected !== null} onClose={() => setSelected(null)} title={t('ordersUi.action.confirmTitle')} maxWidth="sm" dismissible={false}>
         <div className="space-y-4 text-sm text-[var(--color-text)]">
           <p>
             {t('ordersUi.action.confirmQuestion', {
@@ -130,12 +130,12 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
               status: selected ? t(ORDER_STATUS_LABEL[selected]) : '',
             })}
           </p>
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" size="sm" onClick={() => setSelected(null)}>
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+            <Button variant="outline" onClick={() => setSelected(null)}>
               <Icon name="X" size={14} />
               <span>{t('ordersUi.action.cancel')}</span>
             </Button>
-            <Button variant={selected === 'cancelled' ? 'danger' : 'primary'} size="sm" isLoading={updateStatus.isPending} onClick={() => void confirmChange()}>
+            <Button variant={selected === 'cancelled' ? 'danger' : 'primary'} isLoading={updateStatus.isPending} onClick={() => void confirmChange()}>
               <Icon name={selected ? ACTION_ICON[selected] : 'CircleCheck'} size={14} />
               <span>{t('ordersUi.action.confirm')}</span>
             </Button>

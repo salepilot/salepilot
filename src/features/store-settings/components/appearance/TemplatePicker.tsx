@@ -75,10 +75,13 @@ export const TemplatePicker: React.FC<{ form: SettingsForm; publishedAppearance:
         maxWidth="sm"
         dismissible={false}
       >
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button type="button" variant="secondary" onClick={() => setPendingId(null)}>
+            <Icon name="X" size={16} />
+            <span>{t('storeSettings.appearance.cancel')}</span>
+          </Button>
           <Button
             type="button"
-            className="flex-1"
             onClick={() => {
               if (pendingId) update(createAppearanceForLayout(pendingId, appearance));
               setPendingId(null);
@@ -86,10 +89,6 @@ export const TemplatePicker: React.FC<{ form: SettingsForm; publishedAppearance:
           >
             <Icon name="LayoutTemplate" size={16} />
             <span>{t('storeSettings.appearance.templateChangeConfirm')}</span>
-          </Button>
-          <Button type="button" variant="secondary" className="flex-1" onClick={() => setPendingId(null)}>
-            <Icon name="X" size={16} />
-            <span>{t('storeSettings.appearance.cancel')}</span>
           </Button>
         </div>
       </Dialog>

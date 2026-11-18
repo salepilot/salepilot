@@ -57,7 +57,7 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
                 : t('teamDialogs.removeOwnerBlocked')}
           </p>
           <div className="flex justify-end pt-2">
-            <Button variant="primary" onClick={onClose} className="text-xs">
+            <Button variant="primary" onClick={onClose}>
               <Icon name="Check" size={14} />
               <span>{t('teamDialogs.understood')}</span>
             </Button>
@@ -78,12 +78,12 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
             />
           </FormField>
 
-          <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
-            <Button variant="outline" onClick={onClose} className="text-xs">
+          <div className="flex flex-col gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center sm:justify-end">
+            <Button variant="outline" onClick={onClose}>
               <Icon name="X" size={14} />
               <span>{t('teamDialogs.cancel')}</span>
             </Button>
-            <Button variant="danger" onClick={onConfirm} disabled={confirmText !== keyword} className="text-xs">
+            <Button variant="danger" onClick={onConfirm} disabled={confirmText !== keyword}>
               <Icon name="Trash" size={14} />
               <span>{t('teamDialogs.removeConfirm')}</span>
             </Button>

@@ -52,7 +52,7 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
         title={t('billing.actions.cancelTitle')}
         description={subscription.currentPeriodEnd ? t('billing.actions.cancelBodyDate', { date: formatDate(subscription.currentPeriodEnd) }) : t('billing.actions.cancelBody')}
       >
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
           <Button variant="outline" onClick={() => setConfirmCancel(false)} disabled={cancel.isPending}>
             <Icon name="ArrowLeft" size={16} />
             {t('billing.actions.cancelKeep')}

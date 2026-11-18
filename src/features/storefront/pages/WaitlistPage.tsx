@@ -164,19 +164,18 @@ export const WaitlistPage: React.FC = () => {
       </Link>
 
       <Dialog isOpen={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('storefront.waitlistPage.leaveTitle')} description={t('storefront.waitlistPage.leaveMessage')} maxWidth="sm" dismissible={false}>
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button variant="secondary" onClick={() => setConfirmLeave(false)}>
+            <Icon name="X" size={16} />
+            <span>{t('storefront.waitlistPage.stay')}</span>
+          </Button>
           <Button
             variant="danger"
-            className="flex-1"
             isLoading={leave.isPending}
             onClick={() => leave.mutate(undefined, { onSuccess: () => setConfirmLeave(false) })}
           >
             <Icon name="LogOut" size={16} />
             <span>{t('storefront.waitlistPage.leave')}</span>
-          </Button>
-          <Button variant="secondary" className="flex-1" onClick={() => setConfirmLeave(false)}>
-            <Icon name="X" size={16} />
-            <span>{t('storefront.waitlistPage.stay')}</span>
           </Button>
         </div>
       </Dialog>

@@ -66,12 +66,12 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
         <p className="text-xs text-[var(--color-text-muted)]">{t('teamDialogs.changeRoleNote')}</p>
       </div>
 
-      <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-4 mt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center">
-        <Button variant="outline" onClick={onClose} className="text-xs">
+      <div className="flex flex-col gap-2 pt-4 mt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center sm:justify-end">
+        <Button variant="outline" onClick={onClose}>
           <Icon name="X" size={14} />
           <span>{t('teamDialogs.cancel')}</span>
         </Button>
-        <Button variant="primary" onClick={onConfirm} className="text-xs">
+        <Button variant="primary" onClick={onConfirm}>
           <Icon name="ShieldCheck" size={14} />
           <span>{t('teamDialogs.changeRoleTitle')}</span>
         </Button>
