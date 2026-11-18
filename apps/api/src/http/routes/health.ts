@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { unavailableBody } from '../errors.js';
+import { unavailableBody } from '../../shared/errors.js';
 
 export interface HealthDeps {
   /** Puerto de disponibilidad: el http no conoce Mongo, solo pregunta si las dependencias responden. */

@@ -1,0 +1,123 @@
+/**
+ * Catálogo único de errores. Los códigos y estados salen de `api/openapi.yaml` (components.responses):
+ * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached, 403 forbidden, 404 not_found,
+ * 422 validation_failed, 429 rate_limit_exceeded, 500 internal_server_error.
+ * `service_unavailable` es solo de `/ready` (operación de infraestructura, fuera del contrato).
+ */
+export const ERROR_CODES = {
+  badRequest: 'bad_request',
+  unauthenticated: 'unauthenticated',
+  forbidden: 'forbidden',
+  notFound: 'not_found',
+  validationFailed: 'validation_failed',
+  rateLimited: 'rate_limit_exceeded',
+  internal: 'internal_server_error',
+  unavailable: 'service_unavailable',
+} as const;
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+  requestId: string;
+}
+
+/** Error esperado de la aplicación: su mensaje ya es apto para la persona usuaria. */
+export class AppError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(statusCode: number, code: string, message: string, details?: Record<string, unknown>) {
+    super(message);
+    this.name = 'AppError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+/** Mensajes genéricos en español (es-CO). Nunca el mensaje crudo de una excepción. */
+const MESSAGES = {
+  badRequest: 'La solicitud no se pudo procesar.',
+  unauthenticated: 'Sesión no válida o token expirado. Por favor inicia sesión nuevamente.',
+  forbidden: 'No tienes permisos suficientes para realizar esta acción.',
+  notFound: 'No encontramos lo que buscas.',
+  validationFailed: 'Verifica los campos ingresados en el formulario.',
+  rateLimited: 'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.',
+  unavailable: 'El servicio no está disponible por ahora.',
+  internal: 'Ocurrió un error inesperado. Inténtalo de nuevo.',
+} as const;
+
+export const unauthenticated = (): AppError =>
+  new AppError(401, ERROR_CODES.unauthenticated, MESSAGES.unauthenticated);
+
+export const forbidden = (): AppError => new AppError(403, ERROR_CODES.forbidden, MESSAGES.forbidden);
+
+export interface FieldError {
+  field: string;
+  error: string;
+}
+
+export const validationFailed = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.validationFailed, MESSAGES.validationFailed, {
+    // `field` y `error` (primer problema) son la forma del contrato; `fields` lista todos.
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
+const CLIENT_ERROR_CODES: Readonly<Record<number, { code: string; message: string }>> = {
+  401: { code: ERROR_CODES.unauthenticated, message: MESSAGES.unauthenticated },
+  403: { code: ERROR_CODES.forbidden, message: MESSAGES.forbidden },
+  404: { code: ERROR_CODES.notFound, message: MESSAGES.notFound },
+  429: { code: ERROR_CODES.rateLimited, message: MESSAGES.rateLimited },
+};
+
+const clientStatus = (error: unknown): number | null => {
+  if (typeof error !== 'object' || error === null) {
+    return null;
+  }
+  const status: unknown = Reflect.get(error, 'statusCode');
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+};
+
+/**
+ * Convierte cualquier excepción en el cuerpo `ApiError` del contrato.
+ * Nunca devuelve el mensaje crudo de una excepción que no sea `AppError`.
+ */
+export const toApiError = (error: unknown, requestId: string): { statusCode: number; body: ApiErrorBody } => {
+  if (error instanceof AppError) {
+    return {
+      statusCode: error.statusCode,
+      body: { code: error.code, message: error.message, details: error.details, requestId },
+    };
+  }
+
+  // 4xx propios de Fastify: JSON mal formado, cuerpo demasiado grande, tipo de contenido no admitido.
+  const status = clientStatus(error);
+  if (status !== null) {
+    const known = CLIENT_ERROR_CODES[status];
+    return {
+      statusCode: status,
+      body: { code: known?.code ?? ERROR_CODES.badRequest, message: known?.message ?? MESSAGES.badRequest, requestId },
+    };
+  }
+
+  return {
+    statusCode: 500,
+    body: { code: ERROR_CODES.internal, message: MESSAGES.internal, requestId },
+  };
+};
+
+export const notFoundBody = (requestId: string): ApiErrorBody => ({
+  code: ERROR_CODES.notFound,
+  message: MESSAGES.notFound,
+  requestId,
+});
+
+export const unavailableBody = (requestId: string): ApiErrorBody => ({
+  code: ERROR_CODES.unavailable,
+  message: MESSAGES.unavailable,
+  requestId,
+});

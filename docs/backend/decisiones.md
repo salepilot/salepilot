@@ -392,3 +392,9 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 
 - **Decidido:** Fastify como framework HTTP y driver oficial `mongodb` con Zod en el borde, sin ORM. Detalle, alcance y criterios en `docs/backend/sesiones/B1.md`.
 - Motivo: validación por JSON Schema nativa (encaja con `api/openapi.yaml`), control de índices por `tenantId` y un solo `MongoClient` por proceso.
+
+## Sesión B2: errores, contrato y autenticación (2026-11-18)
+
+- **PROPUESTA (ajustable):** acceso de 15 minutos y refresh de 30 días con rotación y revocación por familia; claves EdDSA; argon2id con 19 MiB, 2 pasadas y 1 hilo. Detalle en `docs/backend/sesiones/B2.md`.
+- Los códigos de error del API son los del contrato (`validation_failed`, `unauthenticated`, `internal_server_error`, etc.). El catálogo vive en `apps/api/src/shared/errors.ts`.
+- `users` es identidad global; la pertenencia a negocios vive en `memberships`. Pendiente de acordar: límite de intentos y 429 en `POST /auth/login` (hoy el contrato solo declara 401 y 422).

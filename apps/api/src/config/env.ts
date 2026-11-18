@@ -10,6 +10,17 @@ const envSchema = z.object({
   // Pool limitado: el plan M0 admite 500 conexiones en total (docs/backend/decisiones.md, fila 5).
   MONGODB_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
   MONGODB_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5000),
+  // Claves EdDSA (Ed25519) en PEM; en variables de entorno los saltos de línea pueden venir como \n.
+  JWT_PRIVATE_KEY: z.string().min(1),
+  JWT_PUBLIC_KEY: z.string().min(1),
+  JWT_ISSUER: z.string().min(1).default('salepilot'),
+  // PROPUESTA (ajustable): acceso de 15 minutos y refresh de 30 días con rotación.
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

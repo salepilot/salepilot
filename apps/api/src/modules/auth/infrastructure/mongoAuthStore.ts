@@ -1,0 +1,136 @@
+import type { Collection, Db } from 'mongodb';
+import type { AuthStore } from '../application/ports.js';
+import type { MembershipRecord, OnboardingStatus, RefreshTokenRecord, Role, UserRecord } from '../domain/types.js';
+
+interface UserDoc {
+  _id: string;
+  email: string;
+  fullName: string;
+  passwordHash: string | null;
+  avatarUrl: string | null;
+  identities: Array<{ id: string; provider: 'google' }>;
+  createdAt: Date;
+}
+
+interface TenantDoc {
+  _id: string;
+  name: string;
+  onboardingStatus: OnboardingStatus;
+}
+
+interface MembershipDoc {
+  _id: string;
+  tenantId: string;
+  userId: string;
+  role: Role;
+  createdAt: Date;
+}
+
+interface RefreshTokenDoc {
+  _id: string; // SHA-256 del token
+  familyId: string;
+  userId: string;
+  tenantId: string;
+  expiresAt: Date;
+  createdAt: Date;
+  usedAt: Date | null;
+  revokedAt: Date | null;
+}
+
+const COLLECTIONS = {
+  users: 'users',
+  tenants: 'tenants',
+  memberships: 'memberships',
+  refreshTokens: 'refresh_tokens',
+} as const;
+
+/**
+ * Índices de la autenticación. `memberships` y `refresh_tokens` empiezan por `tenantId` o por la clave
+ * de búsqueda real; `users` es identidad global (no pertenece a un negocio) y se busca por correo.
+ */
+export const ensureAuthIndexes = async (db: Db): Promise<void> => {
+  await db.collection(COLLECTIONS.users).createIndex({ email: 1 }, { unique: true });
+  await db.collection(COLLECTIONS.memberships).createIndex({ tenantId: 1, userId: 1 }, { unique: true });
+  await db.collection(COLLECTIONS.memberships).createIndex({ userId: 1, createdAt: 1 });
+  await db.collection(COLLECTIONS.refreshTokens).createIndex({ familyId: 1 });
+  // Mongo borra el documento cuando vence; la retención del refresh token no depende de ningún trabajo.
+  await db.collection(COLLECTIONS.refreshTokens).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+};
+
+const toUser = (doc: UserDoc): UserRecord => ({
+  id: doc._id,
+  email: doc.email,
+  fullName: doc.fullName,
+  passwordHash: doc.passwordHash,
+  avatarUrl: doc.avatarUrl,
+  identities: doc.identities,
+});
+
+export const createMongoAuthStore = (db: Db): AuthStore => {
+  const users: Collection<UserDoc> = db.collection(COLLECTIONS.users);
+  const tenants: Collection<TenantDoc> = db.collection(COLLECTIONS.tenants);
+  const memberships: Collection<MembershipDoc> = db.collection(COLLECTIONS.memberships);
+  const refreshTokens: Collection<RefreshTokenDoc> = db.collection(COLLECTIONS.refreshTokens);
+
+  return {
+    findUserByEmail: async (email) => {
+      const doc = await users.findOne({ email });
+      return doc ? toUser(doc) : null;
+    },
+
+    findUserById: async (id) => {
+      const doc = await users.findOne({ _id: id });
+      return doc ? toUser(doc) : null;
+    },
+
+    listMemberships: async (userId): Promise<MembershipRecord[]> => {
+      const docs = await memberships.find({ userId }).sort({ createdAt: 1 }).toArray();
+      return docs.map((doc) => ({ tenantId: doc.tenantId, userId: doc.userId, role: doc.role }));
+    },
+
+    findTenants: async (ids) => {
+      const docs = await tenants.find({ _id: { $in: [...ids] } }).toArray();
+      return docs.map((doc) => ({ id: doc._id, name: doc.name, onboardingStatus: doc.onboardingStatus }));
+    },
+
+    saveRefreshToken: async (record: RefreshTokenRecord) => {
+      await refreshTokens.insertOne({
+        _id: record.tokenHash,
+        familyId: record.familyId,
+        userId: record.userId,
+        tenantId: record.tenantId,
+        expiresAt: record.expiresAt,
+        createdAt: new Date(),
+        usedAt: null,
+        revokedAt: null,
+      });
+    },
+
+    consumeRefreshToken: async (tokenHash, now) => {
+      // Atómico: dos peticiones con el mismo token no pueden consumirlo ambas.
+      const doc = await refreshTokens.findOneAndUpdate(
+        { _id: tokenHash, usedAt: null, revokedAt: null, expiresAt: { $gt: now } },
+        { $set: { usedAt: now } },
+        { returnDocument: 'before' },
+      );
+      return doc
+        ? {
+            tokenHash: doc._id,
+            familyId: doc.familyId,
+            userId: doc.userId,
+            tenantId: doc.tenantId,
+            expiresAt: doc.expiresAt,
+          }
+        : null;
+    },
+
+    findRefreshTokenFamily: async (tokenHash) => {
+      const doc = await refreshTokens.findOne({ _id: tokenHash }, { projection: { familyId: 1 } });
+      return doc ? doc.familyId : null;
+    },
+
+    revokeFamily: async (familyId, now) => {
+      await refreshTokens.updateMany({ familyId, revokedAt: null }, { $set: { revokedAt: now } });
+    },
+  };
+};

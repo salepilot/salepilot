@@ -1,0 +1,101 @@
+import type { operations } from '@salepilot/contract';
+import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler } from 'fastify';
+import { forbidden, unauthenticated } from '../../shared/errors.js';
+import type { AccessTokenService } from '../../modules/auth/application/ports.js';
+import type { AuthContext } from '../../modules/auth/domain/types.js';
+import type { ContractDocument, HttpMethod } from './loader.js';
+import { listOperations, type Operation } from './operations.js';
+import { createContractValidators, type ContractValidators } from './validators.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Quién hace la petición; `null` en rutas públicas. Sale del token, nunca del cuerpo. */
+    auth: AuthContext | null;
+  }
+}
+
+export type OperationId = keyof operations;
+
+/** Cuerpo JSON de la petición, tal como lo declara el contrato (`unknown` si la operación no tiene cuerpo). */
+export type RequestBody<Id extends OperationId> = operations[Id] extends {
+  requestBody: { content: { 'application/json': infer Body } };
+}
+  ? Body
+  : unknown;
+
+/** Cuerpo JSON de la respuesta con el estado indicado, tal como lo declara el contrato. */
+export type JsonResponse<Id extends OperationId, Status extends number> = operations[Id]['responses'] extends {
+  [Key in Status]: { content: { 'application/json': infer Body } };
+}
+  ? Body
+  : never;
+
+export type OperationHandler<Id extends OperationId> = (
+  request: FastifyRequest<{ Body: RequestBody<Id> }>,
+  reply: FastifyReply,
+) => Promise<unknown>;
+
+export interface RouteKit {
+  validators: ContractValidators;
+  /** Registra una operación del contrato: ruta, validación, sesión y roles salen de `api/openapi.yaml`. */
+  define: <Id extends OperationId>(app: FastifyInstance, id: Id, handler: OperationHandler<Id>) => void;
+}
+
+export type RouteModule = (app: FastifyInstance, kit: RouteKit) => void;
+
+const METHODS: Readonly<Record<HttpMethod, HTTPMethods>> = {
+  get: 'GET',
+  post: 'POST',
+  put: 'PUT',
+  patch: 'PATCH',
+  delete: 'DELETE',
+};
+
+const bearerToken = (header: string | undefined): string | null => {
+  const match = header?.match(/^Bearer\s+(\S+)$/i);
+  return match?.[1] ?? null;
+};
+
+/**
+ * Único punto donde se aplica `x-roles`: verifica el token y que el rol de la sesión esté permitido.
+ * Se ejecuta antes de leer el cuerpo, así una petición sin sesión no gasta validación.
+ */
+const createGuard =
+  (accessTokens: AccessTokenService, allowedRoles: Operation['roles']): preHandlerAsyncHookHandler =>
+  async (request) => {
+    const token = bearerToken(request.headers.authorization);
+    const auth = token ? await accessTokens.verify(token) : null;
+    if (!auth) {
+      throw unauthenticated();
+    }
+    if (allowedRoles && !allowedRoles.includes(auth.role)) {
+      throw forbidden();
+    }
+    request.auth = auth;
+  };
+
+export const createRouteKit = (doc: ContractDocument, accessTokens: AccessTokenService): RouteKit => {
+  const validators = createContractValidators(doc);
+  const byId = new Map(listOperations(doc).map((operation) => [operation.operationId, operation]));
+
+  return {
+    validators,
+    define: (app, id, handler) => {
+      const operation = byId.get(id);
+      if (!operation) {
+        throw new Error(`La operación ${id} no existe en el contrato.`);
+      }
+      app.route({
+        method: METHODS[operation.method],
+        url: operation.path,
+        schema: {
+          body: operation.bodySchema,
+          querystring: operation.querySchema,
+          params: operation.paramsSchema,
+        },
+        onRequest: operation.roles ? [createGuard(accessTokens, operation.roles)] : [],
+        handler,
+      });
+    },
+  };
+};
