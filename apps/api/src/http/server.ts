@@ -1,7 +1,9 @@
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { AppConfig } from '../config/env.js';
+import { IMAGE_MAX_BYTES } from '../infrastructure/files/imageProcessor.js';
 import { newId } from '../shared/ids.js';
 import { notFoundBody, toApiError } from '../shared/errors.js';
 import type { RouteKit, RouteModule } from './contract/routeKit.js';
@@ -44,6 +46,8 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
     });
   }
   void app.register(cookie);
+  // Subida de archivos: un solo archivo por petición y tope de tamaño antes de leerlo completo.
+  void app.register(multipart, { limits: { fileSize: IMAGE_MAX_BYTES, files: 1, fields: 4, parts: 6 } });
   app.decorateRequest('auth', null);
 
   app.addHook('onSend', async (request, reply) => {

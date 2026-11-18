@@ -2538,6 +2538,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/products/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir una imagen de producto o categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description Se llama al guardar el producto o la categoría, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG
+         *     ni GIF), máximo 2 MB. El servidor valida el formato real del archivo, corrige la orientación, elimina los
+         *     metadatos (EXIF) y guarda la imagen en el almacenamiento de archivos del negocio. Devuelve la URL y las
+         *     dimensiones; el cliente las envía en `images` del producto o en `image` de la categoría, con su texto
+         *     alternativo. Archivo inválido: 422 con code `invalid_file`.
+         */
+        post: operations["uploadCatalogImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear categoría (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        post: operations["createCatalogCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description 409 `category_in_use` si todavía hay productos en la categoría; `details.productCount` dice cuántos.
+         */
+        delete: operations["deleteCatalogCategory"];
+        options?: never;
+        head?: never;
+        /** Actualizar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        patch: operations["updateCatalogCategory"];
+        trace?: never;
+    };
+    "/catalog/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear colección (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        post: operations["createCatalogCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description Los productos solo pierden la pertenencia a la colección; no se borran.
+         */
+        delete: operations["deleteCatalogCollection"];
+        options?: never;
+        head?: never;
+        /** Actualizar colección (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        patch: operations["updateCatalogCollection"];
+        trace?: never;
+    };
     "/store/products": {
         parameters: {
             query?: never;
@@ -3201,6 +3301,19 @@ export interface components {
             name: string;
             productCount: number;
         };
+        CatalogImageUpload: {
+            /** @example https://cdn.ejemplo.co/ten_01/catalog/img_01.webp */
+            url: string;
+            width: number;
+            height: number;
+        };
+        CatalogCategoryInput: {
+            name: string;
+            image?: components["schemas"]["StoreCategoryImage"] | null;
+        };
+        CatalogCollectionInput: {
+            name: string;
+        };
         CatalogProductImage: {
             /** Format: uri */
             url: string;
@@ -3216,6 +3329,12 @@ export interface components {
             options: string[];
         };
         CatalogProductVariantInput: {
+            /**
+             * @description PROPUESTA 0.4.3, aprobada 2026-11-18. Al actualizar un producto, el `id` de una variante existente la
+             *     conserva (su identificador no cambia, así que el carrito y los ajustes de inventario siguen valiendo);
+             *     una variante sin `id` es nueva y las que no se envían se eliminan. Un `id` que no es del producto: 422.
+             */
+            id?: string;
             title: string;
             sku: string;
             priceCop: number;
@@ -11525,6 +11644,188 @@ export interface operations {
                 };
             };
             404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    uploadCatalogImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imagen recibida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImageUpload"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Categoría creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCategory"];
+                };
+            };
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    deleteCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categoría eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    updateCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Categoría actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCategory"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description Colección creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCollection"];
+                };
+            };
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    deleteCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Colección eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description Colección actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCollection"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

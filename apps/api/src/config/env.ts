@@ -45,6 +45,12 @@ const envSchema = z.object({
   TERMS_VERSION: z.string().min(1).default('1'),
   // PROPUESTA (ajustable): tope diario de correos con código; el plan gratuito de Resend admite 100 al día.
   OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
+  // Almacenamiento de archivos (imágenes). `local` guarda en disco y es solo de desarrollo y pruebas; en
+  // producción irá un adaptador de S3 o R2 (aún no existe: la configuración rechaza `local` en producción).
+  FILE_STORAGE_PROVIDER: z.enum(['local']).default('local'),
+  FILE_LOCAL_DIR: z.string().min(1).default('.data/uploads'),
+  // Dirección pública base de los archivos (el CDN, cuando lo haya). Sin valor y con `local`: este mismo API en `/media`.
+  FILE_PUBLIC_BASE_URL: z.string().url().optional(),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z
@@ -83,6 +89,8 @@ const envSchema = z.object({
   if (config.NODE_ENV === 'production') {
     // En producción un origen con credenciales debe viajar cifrado.
     need('CORS_ALLOWED_ORIGINS', config.CORS_ALLOWED_ORIGINS.every((origin) => origin.startsWith('https://')));
+    // El disco de la instancia es efímero y no se comparte: sin adaptador de S3 o R2 no hay archivos duraderos.
+    need('FILE_STORAGE_PROVIDER', config.FILE_STORAGE_PROVIDER !== 'local');
     need('MAIL_PROVIDER', config.MAIL_PROVIDER === 'resend');
     need('CAPTCHA_PROVIDER', config.CAPTCHA_PROVIDER === 'turnstile');
   }

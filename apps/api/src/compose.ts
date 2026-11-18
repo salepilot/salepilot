@@ -32,6 +32,14 @@ import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infr
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
+import { createLocalFileStorage } from './infrastructure/files/localFileStorage.js';
+import { createImageUploader } from './infrastructure/files/imageUploader.js';
+import { registerLocalMediaRoute } from './infrastructure/files/mediaRoute.js';
+import type { FileStorage } from './shared/files/storage.js';
+import { createCatalogRoutes } from './modules/catalog/http/routes.js';
+import { createHtmlSanitizer } from './modules/catalog/infrastructure/htmlSanitizer.js';
+import { createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
+import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
 import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
 import { createPlansRoutes } from './modules/plans/http/routes.js';
@@ -48,6 +56,8 @@ export interface ComposeOverrides {
   mail?: MailPort;
   captcha?: CaptchaPort;
   clock?: Clock;
+  /** Pruebas: almacenamiento en memoria en lugar del disco. */
+  files?: FileStorage;
   silent?: boolean;
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
@@ -75,6 +85,8 @@ export const composeApp = async (
   await ensureSignupIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
   await ensurePlansIndexes(mongo.db);
+  await ensureCatalogProductIndexes(mongo.db);
+  await ensureCatalogTaxonomyIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -162,10 +174,32 @@ export const composeApp = async (
 
   // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.
   const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db));
-  return buildServer({
+
+  // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
+  // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
+  const storage =
+    overrides.files ??
+    createLocalFileStorage({
+      dir: config.FILE_LOCAL_DIR,
+      publicBaseUrl: config.FILE_PUBLIC_BASE_URL ?? `http://localhost:${config.PORT}/media`,
+    });
+  const catalogRoutes = createCatalogRoutes({
+    products: createMongoProductStore(mongo.db),
+    taxonomy: createMongoTaxonomyStore(mongo.db),
+    images: createImageUploader(storage),
+    sanitizer: createHtmlSanitizer(),
+    gate: guards,
+    clock,
+  });
+
+  const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes] },
   });
+  if (!overrides.files) {
+    registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
+  }
+  return app;
 };

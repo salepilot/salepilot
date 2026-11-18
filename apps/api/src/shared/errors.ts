@@ -19,6 +19,11 @@ export const ERROR_CODES = {
   featureNotInPlan: 'feature_not_in_plan',
   trialExpired: 'trial_expired',
   noPaidSubscription: 'no_paid_subscription',
+  invalidFile: 'invalid_file',
+  slugTaken: 'slug_taken',
+  skuTaken: 'sku_taken',
+  nameTaken: 'name_taken',
+  categoryInUse: 'category_in_use',
   alreadyMember: 'already_member',
   invitationPending: 'invitation_pending',
   invitationNotPending: 'invitation_not_pending',
@@ -178,6 +183,28 @@ export const lastOwner = (): AppError =>
 
 export const selfModification = (): AppError =>
   new AppError(409, ERROR_CODES.selfModification, 'No puedes cambiar ni quitar tu propio acceso.');
+
+/** 422 `invalid_file` del contrato (subida de imágenes): el mensaje siempre es apto para la persona. */
+export const invalidFile = (message: string): AppError =>
+  new AppError(422, ERROR_CODES.invalidFile, message, { field: 'file', error: message });
+
+/** 409: el slug del producto ya lo usa otro producto del negocio. */
+export const slugTaken = (): AppError =>
+  new AppError(409, ERROR_CODES.slugTaken, 'Ya existe un producto con esa dirección (slug).');
+
+/** 409: el SKU ya lo usa otro producto del negocio. */
+export const skuTaken = (sku: string | null): AppError =>
+  new AppError(409, ERROR_CODES.skuTaken, 'Ya existe una variante con ese SKU.', sku ? { sku } : undefined);
+
+/** 409: ya hay una categoría o colección con ese nombre en el negocio. */
+export const nameTaken = (): AppError =>
+  new AppError(409, ERROR_CODES.nameTaken, 'Ya existe un elemento con ese nombre.');
+
+/** 409: no se borra una categoría que todavía tiene productos. */
+export const categoryInUse = (productCount: number): AppError =>
+  new AppError(409, ERROR_CODES.categoryInUse, 'La categoría todavía tiene productos. Muévelos antes de eliminarla.', {
+    productCount,
+  });
 
 export interface FieldError {
   field: string;

@@ -444,3 +444,15 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **El rol vigente manda:** la guarda común relee la pertenencia en cada petición con `x-roles` (una lectura por el índice `{ tenantId, userId }`). Cambios de rol y bajas rigen de inmediato.
 - **PROPUESTA (ajustable), `TEAM_INVITATIONS_DAILY_LIMIT=20`:** tope diario de invitaciones (envíos y reenvíos) por negocio. `OTP_DAILY_BUDGET` pasa a contar códigos más invitaciones. Al agotarse, 429 en invitaciones y 503 en códigos.
 - Detalle, verificación y pendientes en `docs/backend/sesiones/B8.md`.
+
+## Sesión B9: catálogo e imágenes (2026-11-18)
+
+- **Contrato 0.4.3 (aprobado 2026-11-18, aditivo):** `POST /catalog/products/images` (multipart); CRUD de `/catalog/categories` y `/catalog/collections`; `id` opcional en `CatalogProductVariantInput` para conservar variantes al actualizar.
+- **Unidad del dinero:** todos los campos `*Cop` van en **pesos enteros**, sin centavos (como `Plan` y el formato del front con `maximumFractionDigits: 0`). La regla de «centavos» de `docs/contrato-insumos.md` aplica solo a objetos `{ amount, currency }`.
+- **Archivos detrás de un puerto:** `FileStorage` con adaptadores intercambiables por configuración (`local` en desarrollo, `memory` en pruebas, S3 o R2 después). Claves `{tenantId}/{carpeta}/{id}.{ext}`; la configuración rechaza `local` en producción. Cambiar de proveedor no toca ningún módulo.
+- **Imágenes (decisión de la apariencia de la tienda, ahora general):** JPG, PNG o WebP, máximo 2 MB, formato real validado, EXIF eliminado, lado mayor 2400 px. Se aceptan URL `https` externas o archivos propios; nunca `http` ajeno.
+- **PROPUESTA (ajustable), `CATALOG_LIMITS`:** 100 variantes por producto, precio máximo 1.000.000.000 COP, 1.000.000 unidades por variante, 200 productos por acción masiva, búsqueda de hasta 100 caracteres. Rastro de ajustes de inventario: 400 días.
+- **Escala:** listados por cursor (nunca `skip`) con índices `(tenantId, …, createdAt, _id)`; ajuste de inventario atómico; SKU y slug únicos por índice. `q` usa regex acotada por negocio; si un negocio supera varios miles de productos se migra a Atlas Search detrás del mismo puerto.
+- **El HTML de la descripción se limpia en el servidor** con la lista blanca de `SafeHtml` (el front vuelve a limpiar al pintar).
+- **Prueba vencida = solo lectura** también en el catálogo (`requireWritable`).
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B9.md`.

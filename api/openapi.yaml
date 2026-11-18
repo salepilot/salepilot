@@ -5332,6 +5332,182 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /catalog/products/images:
+    post:
+      summary: Subir una imagen de producto o categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: |
+        Se llama al guardar el producto o la categoría, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG
+        ni GIF), máximo 2 MB. El servidor valida el formato real del archivo, corrige la orientación, elimina los
+        metadatos (EXIF) y guarda la imagen en el almacenamiento de archivos del negocio. Devuelve la URL y las
+        dimensiones; el cliente las envía en `images` del producto o en `image` de la categoría, con su texto
+        alternativo. Archivo inválido: 422 con code `invalid_file`.
+      operationId: uploadCatalogImage
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Imagen recibida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogImageUpload'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/categories:
+    post:
+      summary: Crear categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: createCatalogCategory
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCategoryInput'
+      responses:
+        '201':
+          description: Categoría creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCategory'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/categories/{id}:
+    patch:
+      summary: Actualizar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: updateCatalogCategory
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCategoryInput'
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCategory'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: 409 `category_in_use` si todavía hay productos en la categoría; `details.productCount` dice cuántos.
+      operationId: deleteCatalogCategory
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Categoría eliminada
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /catalog/collections:
+    post:
+      summary: Crear colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: createCatalogCollection
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCollectionInput'
+      responses:
+        '201':
+          description: Colección creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCollection'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/collections/{id}:
+    patch:
+      summary: Actualizar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: updateCatalogCollection
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCollectionInput'
+      responses:
+        '200':
+          description: Colección actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCollection'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: Los productos solo pierden la pertenencia a la colección; no se borran.
+      operationId: deleteCatalogCollection
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Colección eliminada
+        '404':
+          $ref: '#/components/responses/404Error'
+
   /store/products:
     get:
       summary: Buscar y filtrar catálogo de productos con facets
@@ -6804,6 +6980,40 @@ components:
           type: integer
           minimum: 0
 
+    CatalogImageUpload:
+      type: object
+      required: [url, width, height]
+      properties:
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/ten_01/catalog/img_01.webp
+        width:
+          type: integer
+        height:
+          type: integer
+
+    CatalogCategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/StoreCategoryImage'
+            - type: 'null'
+
+    CatalogCollectionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+
     CatalogProductImage:
       type: object
       required: [url, altText]
@@ -6848,6 +7058,12 @@ components:
       type: object
       required: [title, sku, priceCop, compareAtPriceCop, quantity, options]
       properties:
+        id:
+          type: string
+          description: |
+            PROPUESTA 0.4.3, aprobada 2026-11-18. Al actualizar un producto, el `id` de una variante existente la
+            conserva (su identificador no cambia, así que el carrito y los ajustes de inventario siguen valiendo);
+            una variante sin `id` es nueva y las que no se envían se eliminan. Un `id` que no es del producto: 422.
         title:
           type: string
           minLength: 1
