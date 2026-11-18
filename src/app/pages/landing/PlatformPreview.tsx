@@ -59,7 +59,7 @@ const StepAvatar = ({ sender }: { sender: Sender }) => {
 const TypingBubble = ({ sender }: { sender: 'customer' | 'bot' }) => {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-2.5 py-1 transition-all duration-300 animate-fadeIn">
+    <div className="flex items-center gap-2.5 py-1 transition-all duration-300 animate-fade-in">
       <StepAvatar sender={sender} />
       <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-3.5 py-2 shadow-2xs">
         <span className="truncate text-xs font-semibold text-[var(--color-text)]">
@@ -406,7 +406,7 @@ export const PlatformPreview = () => {
                     }
 
                     return (
-                      <div key={msg.id} className="flex gap-2.5 items-start transition-all duration-500 animate-fadeIn">
+                      <div key={msg.id} className="flex gap-2.5 items-start transition-all duration-500 animate-fade-in">
                         <StepAvatar sender={msg.sender} />
                         <div className="flex-1 space-y-1 min-w-0">
                           <span className="text-xs font-bold text-[var(--color-text)] truncate block">{msg.senderName}</span>
