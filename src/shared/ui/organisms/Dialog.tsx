@@ -34,6 +34,16 @@ export const Dialog: React.FC<DialogProps> = ({
   const titleId = useId();
   const descriptionId = useId();
 
+  // Devuelve el foco a quien abrió el diálogo. El `<dialog>` se desmonta al cerrar, así que el navegador no puede restaurarlo solo.
+  // Se declara antes del efecto que abre el diálogo: `showModal` mueve el foco adentro y aquí se guarda el elemento previo.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;

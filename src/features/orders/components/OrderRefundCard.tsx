@@ -156,7 +156,7 @@ export const OrderRefundCard: React.FC<{ order: OrderViewModel }> = ({ order }) 
       >
         {pending && (
           <div className="space-y-4 text-sm text-[var(--color-text)]">
-            <p>{t(pending.outcome === 'confirmed' ? 'ordersUi.refund.confirmAria' : 'ordersUi.refund.discardAria', { amount: formatCurrencyCOP(pending.refund.amountCop) })}</p>
+            <p>{t(pending.outcome === 'confirmed' ? 'ordersUi.refund.confirmBody' : 'ordersUi.refund.discardBody', { amount: formatCurrencyCOP(pending.refund.amountCop) })}</p>
             <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
               <Button variant="outline" onClick={() => setPending(null)} disabled={resolveRefund.isPending}>
                 <Icon name="X" size={14} />

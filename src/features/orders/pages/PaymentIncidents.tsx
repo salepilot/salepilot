@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, Icon, LinkButton, ListToolbar, PageHeader, SegmentedControl, Skeleton } from '@/shared/ui';
-import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { RESPONSIVE_GRID, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { usePaymentIncidentsList } from '../api/usePaymentIncidents';
@@ -25,7 +25,8 @@ const filterFrom = (value: string | null): IncidentFilter => INCIDENT_FILTERS.fi
 export const PaymentIncidents: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isTableAvailable = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
+  // Seis columnas: la tabla solo cabe desde xl (a 1024 px el menú lateral ya ocupa 260 px y «Acciones» se cortaba).
+  const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
   const filter = filterFrom(searchParams.get(INCIDENT_PARAMS.status));
   const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = usePaymentIncidentsList(
     filter === 'all' ? undefined : filter,
@@ -68,7 +69,10 @@ export const PaymentIncidents: React.FC = () => {
         options={INCIDENT_FILTERS.map((value) => ({ value, label: t(`paymentIncidents.filter.${value}`) }))}
       />
 
-      <ListToolbar isLoading={isLoading} summary={t(incidents.length === 1 ? 'paymentIncidents.showing_one' : 'paymentIncidents.showing_other', { count: incidents.length })} />
+      {/* Con error no hay cifra honesta que mostrar: un contador viejo junto al aviso de fallo confunde. */}
+      {!isError && (
+        <ListToolbar isLoading={isLoading} summary={t(incidents.length === 1 ? 'paymentIncidents.showing_one' : 'paymentIncidents.showing_other', { count: incidents.length })} />
+      )}
 
       {isLoading ? (
         <div role="status" aria-busy="true">
@@ -88,7 +92,8 @@ export const PaymentIncidents: React.FC = () => {
           )}
         </div>
       ) : isError ? (
-        <ErrorState error={error} title={t('paymentIncidents.loadError')} message={t('paymentIncidents.loadErrorDesc')} onRetry={() => void refetch()} />
+        // Sin `message`: el texto lo elige ErrorState según la causa (sin conexión, servidor, permiso, límite o red).
+        <ErrorState error={error} title={t('paymentIncidents.loadError')} onRetry={() => void refetch()} />
       ) : incidents.length === 0 ? (
         filter === 'open' ? (
           <EmptyState headingLevel="h2" title={t('paymentIncidents.emptyOpenTitle')} description={t('paymentIncidents.emptyOpenDesc')} />

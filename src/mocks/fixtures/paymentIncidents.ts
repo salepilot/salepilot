@@ -6,7 +6,7 @@ type PaymentIncident = components['schemas']['PaymentIncident'];
 const HOUR_MS = 3_600_000;
 
 /** Pedidos pagados en línea para colgarles los incidentes de ejemplo (si faltan, se reutilizan los primeros). */
-const hostedPaid = ordersFixture.filter((order) => order.paymentMethodKind === 'hosted_redirect' && order.paymentStatus === 'paid');
+const hostedPaid = ordersFixture.filter((order) => order.paymentMethodKind === 'hosted_redirect' && order.paymentStatus === 'paid' && order.orderStatus !== 'cancelled');
 const pick = (index: number) => hostedPaid[index % Math.max(hostedPaid.length, 1)] ?? ordersFixture[index % ordersFixture.length] ?? ordersFixture[0];
 const cancelledHosted = ordersFixture.find((order) => order.orderStatus === 'cancelled' && order.paymentMethodKind === 'hosted_redirect') ?? pick(0);
 
