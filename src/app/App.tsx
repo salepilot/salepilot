@@ -55,6 +55,7 @@ const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => 
 const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
 const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
 const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));
+const PaymentIncidents = lazy(() => import('@/features/orders').then((m) => ({ default: m.PaymentIncidents })));
 const Bookings = lazy(() => import('@/features/bookings').then((m) => ({ default: m.Bookings })));
 const BookingDetail = lazy(() => import('@/features/bookings').then((m) => ({ default: m.BookingDetail })));
 const BookingNew = lazy(() => import('@/features/bookings').then((m) => ({ default: m.BookingNew })));
@@ -101,6 +102,8 @@ const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 /** Crear y cambiar reservas a mano: quienes atienden al público (el servidor vuelve a validar el rol). */
 const BOOKING_WRITE_ROLES = ['owner', 'admin', 'agent'] as const;
+/** Incidentes de pago y reembolsos: solo owner y admin (el servidor decide). */
+const PAYMENT_ADMIN_ROLES = ['owner', 'admin'] as const;
 const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
 /** `bot:read`: todos los roles que pueden consultar la configuración; editar sigue limitado a owner/admin. */
 const BOT_READ_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
@@ -243,6 +246,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><NewLeadPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.paymentIncidents} element={<ProtectedPage allowedRoles={PAYMENT_ADMIN_ROLES}><PaymentIncidents /></ProtectedPage>} />
       <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bookings} element={<ProtectedPage allowedRoles={ALL_ROLES}><Bookings /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bookingNew} element={<ProtectedPage allowedRoles={BOOKING_WRITE_ROLES}><BookingNew /></ProtectedPage>} />

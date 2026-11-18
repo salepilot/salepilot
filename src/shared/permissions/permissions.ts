@@ -5,6 +5,10 @@ export type PermissionAction =
   | 'orders:write'
   /** Emitir la factura electrónica de un pedido: solo owner y admin (el servidor decide). */
   | 'orders:invoice'
+  /** Pedir un reembolso y gestionar los incidentes de pago: owner y admin (el servidor decide). */
+  | 'payments:refund'
+  /** Confirmar o descartar un reembolso en curso: solo owner (separación de funciones; el servidor decide). */
+  | 'payments:resolve'
   | 'conversations:read'
   | 'conversations:write'
   | 'contacts:read'
@@ -24,6 +28,8 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
     'orders:read',
     'orders:write',
     'orders:invoice',
+    'payments:refund',
+    'payments:resolve',
     'conversations:read',
     'conversations:write',
     'contacts:read',
@@ -42,6 +48,7 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
     'orders:read',
     'orders:write',
     'orders:invoice',
+    'payments:refund',
     'conversations:read',
     'conversations:write',
     'contacts:read',

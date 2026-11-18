@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { db } from './db';
 import { getDevState } from './devState';
+import { paymentAlertOf } from './paymentRefundsHandlers';
 
 type Order = components['schemas']['Order'];
 type OrderStatus = Order['orderStatus'];
@@ -86,7 +87,8 @@ export const ordersHandlers = [
   // GET /orders/{id}
   http.get('/api/v1/orders/:id', ({ params }) => {
     const order = db.orders.find((candidate) => candidate.id === params.id);
-    return order ? HttpResponse.json(order) : notFound();
+    // La alerta de pago solo viaja en el detalle del panel.
+    return order ? HttpResponse.json({ ...order, paymentAlert: paymentAlertOf(order.id) }) : notFound();
   }),
 
   // POST /orders/{id}/payment-link (WS4 · cobro en conversación): enlace de pago para ofrecerlo en el chat.

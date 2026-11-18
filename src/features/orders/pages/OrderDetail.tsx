@@ -9,7 +9,7 @@ import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.cons
 import { formatDate } from '@/shared/i18n/formatters';
 import { ApiError } from '@/shared/api';
 import { useOrder } from '../api/useOrders';
-import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline, OrderShipmentCard, OrderInvoiceCard } from '../components';
+import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline, OrderShipmentCard, OrderInvoiceCard, OrderRefundCard, PaymentAlertBanner } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
 import { ORDERS_PATH } from './orders.paths';
 
@@ -150,6 +150,8 @@ export const OrderDetail: React.FC = () => {
         }
       />
 
+      <PaymentAlertBanner order={order} />
+
       <div className={RESPONSIVE_GRID.split}>
         <div className="lg:col-span-2 space-y-6">
           <Card className="p-5 space-y-4">
@@ -252,8 +254,16 @@ export const OrderDetail: React.FC = () => {
                 <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.detail.paymentState')}</span>
                 <PaymentStatusBadge status={order.paymentStatus} />
               </div>
+              {(order.refundedCop ?? 0) > 0 && (
+                <div>
+                  <span className="text-xs text-[var(--color-text-subtle)] block">{t('ordersUi.refund.refundedLabel')}</span>
+                  <MoneyText amount={order.refundedCop ?? 0} mode="exact" size="sm" className="font-semibold" />
+                </div>
+              )}
             </div>
           </Card>
+
+          <OrderRefundCard order={order} />
 
           <OrderShipmentCard order={order} />
 
