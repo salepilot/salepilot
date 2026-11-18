@@ -201,7 +201,7 @@ Toda propuesta de pantalla dice **qué patrón de carga usa y por qué**. Se eli
 
 | Situación | Patrón | Cómo |
 |---|---|---|
-| Carga de ruta (Suspense) | Esqueleto de página | `InternalPageSkeleton` o `AuthPageSkeleton` (`app/components/PageSkeletons`) |
+| Carga de ruta (Suspense) | Esqueleto de página | `InternalPageSkeleton` o `AuthPageSkeleton` (`app/components/PageSkeletons`). **Un `Suspense` por layout (2026-11-17):** `AppLayout` y `OnboardingLayout` envuelven su `Outlet` en su propio `Suspense`, para que el marco (cabecera, navegación) se pinte al instante y solo el contenido espere; con un único `Suspense` por encima del layout, una ruta `lazy` dejaba la pantalla en blanco tras iniciar sesión. Las rutas `lazy` importan su archivo directo, no el barrel `./pages`, y la ruta a la que se llega justo después de iniciar sesión (inicio del panel) se precarga desde el acceso (`PreloadPanelHome` en `App.tsx`) |
 | Primera carga de una pantalla o sección con forma conocida | **Esqueleto con la estructura y el tamaño finales** | Mismas rejillas (`RESPONSIVE_GRID`) y alturas que el contenido real, para que nada salte al llegar los datos. Un solo contenedor con `role="status"`, `aria-busy` y un texto `sr-only` «Cargando». `Skeleton` es decorativo (`aria-hidden`): nunca lleva `role` propio, para que el lector anuncie la carga una sola vez |
 | Ficha, alta o edición | Esqueleto con encabezado vivo | `DetailHeader isLoading`: el retorno ya funciona y el título es un esqueleto; debajo, la rejilla de la ficha (`split` o `form`) |
 | Contador de un listado | Texto, nunca una cifra falsa | `ListToolbar isLoading` dice «Cargando…», no «Mostrando 0» |

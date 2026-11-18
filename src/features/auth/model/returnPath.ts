@@ -1,3 +1,5 @@
+import { panelPath } from '@/shared/navigation';
+
 /** Origen ficticio para validar que la ruta de retorno es interna. */
 const ORIGIN_BASE = 'https://salepilot.local';
 
@@ -22,10 +24,14 @@ const isReturnLocation = (value: unknown): value is ReturnLocation => {
   );
 };
 
-/** Devuelve una ruta interna segura para volver tras iniciar sesión; si no hay, '/'. */
+/**
+ * Devuelve una ruta interna segura para volver tras iniciar sesión; si no hay, el inicio del panel.
+ * No es «/»: esa ruta solo redirige y dejaba un salto en blanco entre el acceso y el panel.
+ */
 export const getInternalReturnPath = (state: unknown, currentPath: string): string => {
+  const fallback = panelPath.dashboard();
   if (typeof state !== 'object' || state === null || !('from' in state)) {
-    return '/';
+    return fallback;
   }
 
   const from = state.from;
@@ -35,7 +41,7 @@ export const getInternalReturnPath = (state: unknown, currentPath: string): stri
     from.pathname.startsWith('//') ||
     from.pathname.includes('\\')
   ) {
-    return '/';
+    return fallback;
   }
 
   const destination = new URL(
@@ -45,5 +51,5 @@ export const getInternalReturnPath = (state: unknown, currentPath: string): stri
   const path = `${destination.pathname}${destination.search}${destination.hash}`;
   return destination.origin === ORIGIN_BASE && path !== currentPath
     ? path
-    : '/';
+    : fallback;
 };

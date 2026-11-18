@@ -2,11 +2,15 @@ import { useTranslation } from '@/shared/i18n';
 import { Skeleton } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES, PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
-export const InternalPageSkeleton = () => {
+/**
+ * `embedded`: dentro de un layout que ya aporta el contenedor y el relleno (`AppLayout`), el esqueleto
+ * no los repite, para que no cambie de posición al llegar el contenido.
+ */
+export const InternalPageSkeleton = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const { t } = useTranslation();
 
   return (
-    <div className={`${APP_CONTAINER_CLASSES} space-y-6 py-4 sm:py-6 lg:py-8`} role="status" aria-busy="true" aria-label={t('common.loading')}>
+    <div className={`${embedded ? '' : `${APP_CONTAINER_CLASSES} py-4 sm:py-6 lg:py-8`} space-y-6`} role="status" aria-busy="true" aria-label={t('common.loading')}>
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-8 w-48 rounded-xl" />
         <Skeleton className="h-8 w-24 rounded-xl" />
