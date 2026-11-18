@@ -481,3 +481,20 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **PROPUESTA (ajustable), `WEBAUTHN_USER_VERIFICATION=preferred`** y `GOOGLE_JWKS_CACHE_SECONDS=3600`.
 - **RouteKit:** un cuerpo opcional ausente se valida como objeto vacío.
 - Detalle, verificación, límites conocidos y pendientes en `docs/backend/sesiones/B11.md`.
+
+## Sesión B12: tienda pública y configuración (2026-11-18)
+
+- **División de B12 (aprobada):** B12 = configuración de la tienda (`/store-settings` base, reglas de compra, pagos manuales, publicar) y lecturas públicas (`/store/config`, categorías, productos, ficha, sugerencias). B12b = carritos y checkout. B12c = pedidos del panel y de la tienda. Los cobros en línea siguen en B13.
+- **El host decide el negocio:** `<slug>.<STORE_PUBLIC_DOMAIN>` (producción) o `<slug>.<STORE_LOCAL_DOMAIN>` (local, `localhost` por defecto); el puerto se ignora. Un host desconocido, anidado o ajeno es 404 `store_unavailable`. El `tenantId` nunca viene del cuerpo ni de la consulta. Con `TRUST_PROXY=true` el host real es el de `X-Forwarded-Host`. **Dominios propios del cliente: pendientes** (no hay operación en el contrato ni quién los registre).
+- **Tienda no publicada (borrador, suspendida o inexistente):** el mismo 404 `store_unavailable`, sin revelar cuál es. El público ve lo **publicado** (`publishedAppearance`), no el borrador.
+- **Slug:** sale del nombre del negocio (sin tildes), único entre todas las tiendas por índice; si está ocupado o es reservado (`app`, `api`, `www`, `admin`…) se le agrega un sufijo corto. Un negocio nuevo recibe su configuración (borrador, sin textos legales) la primera vez que se pide.
+- **Control de concurrencia:** `PUT /store-settings` exige la `version` leída; si cambió, 409 `version_conflict`. Cada cambio sube la versión; la versión de las políticas y su fecha solo suben si el texto cambió.
+- **Publicar** exige los 6 requisitos (datos legales, revisión legal con fecha, 8 políticas con texto, método de pago, producto visible; la entrega cuenta como cumplida hasta B12b). Si falta alguno, 422 `store_not_ready` con `details.missing`. Los textos legales los aporta la gente: nacen vacíos.
+- **PROPUESTA (ajustable), `STORE_LIMITS`:** 24 productos por página (máximo 60), 6 sugerencias, 4 relacionados, «pocas unidades» con 5 o menos en total, IVA general 19 %.
+- **PROPUESTA (ajustable):** el IVA se muestra incluido en el precio **solo si el negocio es responsable de IVA** (`taxRegime`); en los demás regímenes 0 %. El precio del catálogo es el precio final.
+- **PROPUESTA (ajustable), `DEFAULT_ESTIMATED_DELIVERY`:** «El plazo de entrega se confirma antes de pagar.» hasta que B12b defina opciones de entrega.
+- **«Popular» = lo más reciente** hasta que haya ventas (B12c). El orden por precio usa `minPriceCop` (derivado, con índice `{ tenantId, status, minPriceCop, _id }`); el cursor es opaco y por clave (nunca `skip`).
+- **Facetas:** por nombre de opción (talla, color…) con el número de productos; se calculan por agregación con tope de 200 valores. `didYouMean` queda en `null`.
+- **Categorías públicas:** planas; el `slug` se deriva del nombre y las vacías no se ofrecen.
+- **Módulos sin importar internos:** el catálogo entrega su lectura pública por un puerto (`StorefrontReader`) que `compose.ts` conecta con el de la tienda. Variables nuevas: `STORE_PUBLIC_DOMAIN` (obligatoria en producción), `STORE_LOCAL_DOMAIN`, `API_PUBLIC_URL` (obligatoria en producción, https; la ven las pasarelas en el webhook).
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B12.md`.

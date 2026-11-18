@@ -1,0 +1,57 @@
+import type { components } from '@salepilot/contract';
+
+export type StoreStatus = 'draft' | 'published' | 'suspended';
+
+export type StoreLegalData = components['schemas']['StoreLegalData'];
+export type StorePolicies = components['schemas']['StorePolicies'];
+export type StoreAppearance = components['schemas']['StoreAppearance'];
+export type StorePurchaseRules = components['schemas']['StorePurchaseRules'];
+export type StoreManualPayments = components['schemas']['StoreManualPayments'];
+
+export type ReadinessKey = components['schemas']['StoreReadiness']['items'][number]['key'];
+
+export interface StoreAssistantSettings {
+  enabled: boolean;
+  displayName: string | null;
+  welcomeMessage: string | null;
+  chatStyle: 'classic' | 'modern';
+  avatarUrl: string | null;
+}
+
+/** Configuración de la tienda de un negocio. Un documento por negocio; `slug` es único entre todos. */
+export interface StoreSettingsRecord {
+  tenantId: string;
+  slug: string;
+  status: StoreStatus;
+  suspendedReason: string | null;
+  /** Control de concurrencia: se envía de vuelta al guardar y sube con cada cambio. */
+  version: number;
+  legalData: StoreLegalData;
+  policies: StorePolicies;
+  policiesVersion: number;
+  policiesUpdatedAt: Date | null;
+  pqrChannelUrl: string;
+  termsUrl: string;
+  privacyUrl: string;
+  assistant: StoreAssistantSettings;
+  /** Fecha (YYYY-MM-DD) en que una persona validó los textos legales; sin ella no se publica. */
+  legalReviewedDate: string | null;
+  appearance: StoreAppearance;
+  publishedAppearance: StoreAppearance;
+  purchaseRules: StorePurchaseRules;
+  manualPayments: StoreManualPayments;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Lo que el panel puede cambiar con `PUT /store-settings`. */
+export interface StoreSettingsChange {
+  version: number;
+  legalData: StoreLegalData;
+  policies: StorePolicies;
+  pqrChannelUrl: string;
+  termsUrl: string;
+  privacyUrl: string;
+  assistant: StoreAssistantSettings;
+  legalReviewedDate: string | null;
+}

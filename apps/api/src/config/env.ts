@@ -119,6 +119,12 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  // Dirección pública de este API (sin barra final): la ven las pasarelas en los webhooks por negocio.
+  API_PUBLIC_URL: z.string().url().optional(),
+  // Tiendas públicas: cada negocio vive en `<slug>.<STORE_PUBLIC_DOMAIN>`. En local, `<slug>.<STORE_LOCAL_DOMAIN>`
+  // (por ejemplo `modas.localhost`). El host de la petición decide el negocio, nunca el cuerpo.
+  STORE_PUBLIC_DOMAIN: z.string().regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i).optional(),
+  STORE_LOCAL_DOMAIN: z.string().regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i).default('localhost'),
   // Google OAuth 2.0 / OpenID Connect. Las tres primeras son obligatorias en producción; sin ellas, en desarrollo,
   // las rutas de Google responden 502 `AUTH_PROVIDER_ERROR`. Las direcciones permiten apuntar a un servidor simulado.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
@@ -182,6 +188,8 @@ const envSchema = z.object({
     need('WEBAUTHN_ORIGINS', config.WEBAUTHN_ORIGINS.every((origin) => originMatchesRpId(origin, config.WEBAUTHN_RP_ID ?? '')));
   }
   if (config.NODE_ENV === 'production') {
+    need('API_PUBLIC_URL', config.API_PUBLIC_URL?.startsWith('https://') === true);
+    need('STORE_PUBLIC_DOMAIN', config.STORE_PUBLIC_DOMAIN !== undefined);
     need('GOOGLE_CLIENT_ID', config.GOOGLE_CLIENT_ID !== undefined);
     need('GOOGLE_CLIENT_SECRET', config.GOOGLE_CLIENT_SECRET !== undefined);
     need('GOOGLE_REDIRECT_URI', config.GOOGLE_REDIRECT_URI?.startsWith('https://') === true);

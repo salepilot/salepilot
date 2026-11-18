@@ -37,6 +37,10 @@ import { createIdentityCrypto } from './modules/auth/infrastructure/identityCryp
 import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/auth/infrastructure/mongoOAuthStateStore.js';
 import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
 import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
+import { createStoreRoutes } from './modules/store/http/routes.js';
+import type { StoreDeps } from './modules/store/application/settingsUseCases.js';
+import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
+import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
 import { createFetchHttpClient } from './infrastructure/http/fetchHttpClient.js';
@@ -149,6 +153,7 @@ export const composeApp = async (
   await ensurePlansIndexes(mongo.db);
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
+  await ensureStoreSettingsIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
@@ -214,9 +219,11 @@ export const composeApp = async (
     background,
   });
 
+  const authStore = createMongoAuthStore(mongo.db);
+
   const authRoutes = createAuthRoutes(
     {
-      store: createMongoAuthStore(mongo.db),
+      store: authStore,
       accessTokens,
       refreshTokens: createRefreshTokenFactory(),
       hasher: await createPasswordHasher(),
@@ -266,11 +273,30 @@ export const composeApp = async (
     clock,
   });
 
+  // Tienda: configuración del panel y lecturas públicas. El catálogo le entrega su lectura pública por un puerto;
+  // el nombre del negocio sale del módulo de acceso.
+  const storePort = new URL(config.APP_BASE_URL).port;
+  const storeDomains = [...(config.STORE_PUBLIC_DOMAIN ? [config.STORE_PUBLIC_DOMAIN] : []), config.STORE_LOCAL_DOMAIN];
+  const storeDeps: StoreDeps = {
+    settings: createMongoStoreSettingsStore(mongo.db),
+    catalog: createMongoStorefrontReader(mongo.db),
+    tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    gate: guards,
+    clock,
+    publicUrlOf: (slug) =>
+      config.STORE_PUBLIC_DOMAIN
+        ? `https://${slug}.${config.STORE_PUBLIC_DOMAIN}`
+        : `http://${slug}.${config.STORE_LOCAL_DOMAIN}${storePort ? `:${storePort}` : ""}`,
+    apiPublicUrl: config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`,
+    storeDomains,
+  };
+  const storeRoutes = createStoreRoutes(storeDeps);
+
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

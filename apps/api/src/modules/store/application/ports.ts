@@ -1,0 +1,109 @@
+import type { StoreManualPayments, StorePurchaseRules, StoreSettingsChange, StoreSettingsRecord } from '../domain/types.js';
+
+export interface Clock {
+  now(): Date;
+}
+
+/** Configuración de la tienda de cada negocio. Toda consulta por negocio lleva `tenantId`; `slug` es único entre todos. */
+export interface StoreSettingsStore {
+  findByTenant(tenantId: string): Promise<StoreSettingsRecord | null>;
+  /** Lectura pública por subdominio. */
+  findBySlug(slug: string): Promise<StoreSettingsRecord | null>;
+  /**
+   * Crea la configuración inicial si el negocio no tiene. `slug_taken` si otro negocio ya usa ese slug (se reintenta con
+   * otro); `exists` si el negocio ya la tenía (otra petición la creó antes).
+   */
+  insert(record: StoreSettingsRecord): Promise<'created' | 'slug_taken' | 'exists'>;
+  /**
+   * Guarda los cambios solo si la versión guardada es `change.version` (control de concurrencia); `conflict` si cambió.
+   * Sube la versión y, si las políticas cambiaron, su versión y fecha.
+   */
+  applyChange(tenantId: string, change: StoreSettingsChange, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  setPurchaseRules(tenantId: string, rules: StorePurchaseRules, now: Date): Promise<StoreSettingsRecord | 'missing'>;
+  setManualPayments(tenantId: string, payments: StoreManualPayments, now: Date): Promise<StoreSettingsRecord | 'missing'>;
+  /** Publica (la apariencia vigente pasa a ser la publicada) o vuelve a borrador. Sube la versión. */
+  setStatus(tenantId: string, status: 'published' | 'draft', now: Date): Promise<StoreSettingsRecord | 'missing'>;
+}
+
+/** Nombre del negocio, para el slug inicial. Lo implementa el módulo de acceso vía `compose.ts`. */
+export interface TenantDirectory {
+  nameOf(tenantId: string): Promise<string | null>;
+}
+
+/** Exige que el negocio pueda escribir (plan vigente). Lo implementa el módulo de planes vía `compose.ts`. */
+export interface WriteGate {
+  requireWritable(tenantId: string): Promise<void>;
+}
+
+export type StoreSort = 'price_asc' | 'price_desc' | 'newest' | 'popular';
+
+export interface PublicVariant {
+  id: string;
+  sku: string;
+  title: string;
+  priceCop: number;
+  compareAtPriceCop: number | null;
+  quantity: number;
+  options: string[];
+}
+
+/** Producto tal como lo ve la tienda pública: solo los `active`. */
+export interface PublicProduct {
+  id: string;
+  slug: string;
+  title: string;
+  descriptionHtml: string;
+  seoTitle: string;
+  seoDescription: string;
+  categoryId: string | null;
+  images: Array<{ url: string; altText: string }>;
+  optionNames: string[];
+  variants: PublicVariant[];
+  trackInventory: boolean;
+  createdAt: Date;
+}
+
+export interface PublicCategory {
+  id: string;
+  name: string;
+  image: { url: string; altText: string } | null;
+  /** Productos activos de la categoría. */
+  count: number;
+}
+
+export interface ProductQuery {
+  /** Búsqueda ya normalizada. */
+  text?: string;
+  categoryId?: string;
+  sort: StoreSort;
+  limit: number;
+  /** Cursor opaco que devolvió la página anterior. */
+  cursor?: string;
+}
+
+export interface ProductPage {
+  items: PublicProduct[];
+  next: string | null;
+}
+
+export interface Facet {
+  name: string;
+  key: string;
+  options: Array<{ value: string; label: string; count: number }>;
+}
+
+/**
+ * Lectura pública del catálogo. La implementa el módulo de catálogo (que es el dueño de los datos) y `compose.ts` la
+ * conecta aquí: este módulo nunca importa sus internos. Todas las consultas se acotan por negocio y por `active`.
+ */
+export interface StorefrontCatalog {
+  listProducts(tenantId: string, query: ProductQuery): Promise<ProductPage>;
+  priceRange(tenantId: string, query: Pick<ProductQuery, 'text' | 'categoryId'>): Promise<{ minCop: number; maxCop: number }>;
+  facets(tenantId: string, query: Pick<ProductQuery, 'text' | 'categoryId'>): Promise<Facet[]>;
+  findBySlug(tenantId: string, slug: string): Promise<PublicProduct | null>;
+  findById(tenantId: string, id: string): Promise<PublicProduct | null>;
+  related(tenantId: string, product: PublicProduct, limit: number): Promise<PublicProduct[]>;
+  categories(tenantId: string): Promise<PublicCategory[]>;
+  suggest(tenantId: string, text: string, limit: number): Promise<{ products: PublicProduct[]; categories: PublicCategory[] }>;
+  hasVisibleProduct(tenantId: string): Promise<boolean>;
+}

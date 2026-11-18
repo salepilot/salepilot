@@ -19,6 +19,9 @@ export const ERROR_CODES = {
   passkeyExists: 'passkey_exists',
   passkeyLimitReached: 'passkey_limit_reached',
   captchaFailed: 'CAPTCHA_FAILED',
+  storeUnavailable: 'store_unavailable',
+  storeNotReady: 'store_not_ready',
+  versionConflict: 'version_conflict',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
   featureNotInPlan: 'feature_not_in_plan',
@@ -140,6 +143,18 @@ export const passkeyExists = (): AppError =>
 /** 409: la cuenta alcanzó el máximo de passkeys. */
 export const passkeyLimitReached = (limit: number): AppError =>
   new AppError(409, ERROR_CODES.passkeyLimitReached, 'Alcanzaste el máximo de passkeys. Elimina una para agregar otra.', { limit });
+
+/** 404 de la tienda pública: no existe, está en borrador o suspendida. Nunca dice cuál de los casos es. */
+export const storeUnavailable = (): AppError =>
+  new AppError(404, ERROR_CODES.storeUnavailable, 'Esta tienda aún no está disponible.');
+
+/** 422 al publicar: `details.missing` lista las claves de los requisitos pendientes. */
+export const storeNotReady = (missing: readonly string[]): AppError =>
+  new AppError(422, ERROR_CODES.storeNotReady, 'La tienda aún no cumple los requisitos para publicarse.', { missing });
+
+/** 409: la configuración cambió desde que se leyó (otra persona la guardó); hay que volver a cargarla. */
+export const versionConflict = (): AppError =>
+  new AppError(409, ERROR_CODES.versionConflict, 'La configuración cambió mientras la editabas. Vuelve a cargarla e inténtalo de nuevo.');
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

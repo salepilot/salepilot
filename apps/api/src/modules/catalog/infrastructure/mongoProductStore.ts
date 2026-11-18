@@ -26,6 +26,8 @@ interface ProductDoc {
   searchText: string;
   /** Claves de los archivos subidos que usa (galería y descripción); derivado. Evita borrar archivos en uso. */
   imageKeys: string[];
+  /** Precio más bajo entre las variantes (derivado): la tienda ordena por precio con índice. */
+  minPriceCop?: number;
   /** SKU normalizados; solo existe si el producto tiene alguno (índice único parcial por negocio). */
   skuKeys?: string[];
 }
@@ -58,6 +60,8 @@ export const ensureCatalogProductIndexes = async (db: Db): Promise<void> => {
   await products.createIndex({ tenantId: 1, createdAt: -1, _id: -1 });
   await products.createIndex({ tenantId: 1, status: 1, createdAt: -1, _id: -1 });
   await products.createIndex({ tenantId: 1, categoryId: 1, createdAt: -1, _id: -1 });
+  // Tienda pública: orden por precio dentro de los productos activos.
+  await products.createIndex({ tenantId: 1, status: 1, minPriceCop: 1, _id: 1 });
   await products.createIndex({ tenantId: 1, collectionIds: 1, createdAt: -1, _id: -1 });
   await products.createIndex({ tenantId: 1, imageKeys: 1 });
 
@@ -103,6 +107,7 @@ const contentOf = (record: ProductRecord) => ({
   trackInventory: record.trackInventory,
   updatedAt: record.updatedAt,
   searchText: buildSearchText(record),
+  minPriceCop: Math.min(...record.variants.map((variant) => variant.priceCop)),
   imageKeys: collectImageKeys(record),
 });
 

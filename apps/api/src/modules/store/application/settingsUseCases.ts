@@ -1,0 +1,230 @@
+import type { components } from '@salepilot/contract';
+import { newId } from '../../../shared/ids.js';
+import {
+  forbidden,
+  storeNotReady,
+  validationFailed,
+  versionConflict,
+  notFound,
+} from '../../../shared/errors.js';
+import {
+  DEFAULT_APPEARANCE,
+  DEFAULT_MANUAL_PAYMENTS,
+  DEFAULT_PURCHASE_RULES,
+  EMPTY_LEGAL_DATA,
+  EMPTY_POLICIES,
+} from '../domain/defaults.js';
+import {
+  STORE_LIMITS,
+  evaluateReadiness,
+  isReservedSlug,
+  slugifyStoreName,
+  validateManualPayments,
+  validatePurchaseRules,
+  validateSettingsChange,
+} from '../domain/rules.js';
+import type {
+  StoreManualPayments,
+  StorePurchaseRules,
+  StoreSettingsChange,
+  StoreSettingsRecord,
+} from '../domain/types.js';
+import type { Clock, StorefrontCatalog, StoreSettingsStore, TenantDirectory, WriteGate } from './ports.js';
+
+export interface StoreDeps {
+  settings: StoreSettingsStore;
+  catalog: StorefrontCatalog;
+  tenants: TenantDirectory;
+  gate: WriteGate;
+  clock: Clock;
+  /** Dirección pública de la tienda de un slug (por ejemplo, `https://{slug}.salepilot.co`). */
+  publicUrlOf(slug: string): string;
+  /** Dirección pública de este API: la usan los webhooks de las pasarelas. */
+  apiPublicUrl: string;
+  /** Dominios bajo los que viven las tiendas (`salepilot.co`, `localhost`): el subdominio es el slug. */
+  storeDomains: readonly string[];
+}
+
+export type StoreSettingsView = components['schemas']['StoreSettings'];
+export type StorePaymentSettingsView = components['schemas']['StorePaymentSettings'];
+
+const initialRecord = (tenantId: string, slug: string, now: Date): StoreSettingsRecord => ({
+  tenantId,
+  slug,
+  status: 'draft',
+  suspendedReason: null,
+  version: 1,
+  legalData: EMPTY_LEGAL_DATA,
+  policies: EMPTY_POLICIES,
+  policiesVersion: 1,
+  policiesUpdatedAt: null,
+  pqrChannelUrl: '',
+  termsUrl: '',
+  privacyUrl: '',
+  assistant: { enabled: false, displayName: null, welcomeMessage: null, chatStyle: 'classic', avatarUrl: null },
+  legalReviewedDate: null,
+  appearance: DEFAULT_APPEARANCE,
+  publishedAppearance: DEFAULT_APPEARANCE,
+  purchaseRules: DEFAULT_PURCHASE_RULES,
+  manualPayments: DEFAULT_MANUAL_PAYMENTS,
+  createdAt: now,
+  updatedAt: now,
+});
+
+/** El slug inicial sale del nombre del negocio; si está ocupado o reservado se le agrega un sufijo corto. */
+const candidateSlug = (base: string, attempt: number): string => {
+  const root = isReservedSlug(base) ? `${base}-tienda` : base;
+  return attempt === 0 ? root : `${root.slice(0, 33)}-${newId('s').slice(-4).toLowerCase()}`;
+};
+
+/**
+ * Configuración de la tienda del negocio; la crea la primera vez (borrador, sin textos legales). Crear dos a la vez
+ * es seguro: el índice único por negocio deja una sola y la otra petición la lee.
+ */
+export const ensureSettings = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsRecord> => {
+  const existing = await deps.settings.findByTenant(tenantId);
+  if (existing) return existing;
+
+  const base = slugifyStoreName((await deps.tenants.nameOf(tenantId)) ?? '');
+  for (let attempt = 0; attempt < STORE_LIMITS.slugAttempts; attempt += 1) {
+    const record = initialRecord(tenantId, candidateSlug(base, attempt), deps.clock.now());
+    const result = await deps.settings.insert(record);
+    if (result === 'created') return record;
+    if (result === 'exists') break;
+  }
+  const created = await deps.settings.findByTenant(tenantId);
+  if (!created) throw new Error('No se pudo crear la configuración de la tienda.');
+  return created;
+};
+
+const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<StoreSettingsView> => {
+  const items = evaluateReadiness({
+    legalData: record.legalData,
+    legalReviewedDate: record.legalReviewedDate,
+    policies: record.policies,
+    manualPayments: record.manualPayments,
+    hasVisibleProduct: await deps.catalog.hasVisibleProduct(record.tenantId),
+  });
+  return {
+    appearance: record.appearance,
+    publishedAppearance: record.publishedAppearance,
+    status: record.status,
+    suspendedReason: record.suspendedReason,
+    slug: record.slug,
+    publicUrl: deps.publicUrlOf(record.slug),
+    version: record.version,
+    legalData: record.legalData,
+    policies: record.policies,
+    policiesVersion: record.policiesVersion,
+    policiesUpdatedAt: record.policiesUpdatedAt ? record.policiesUpdatedAt.toISOString() : null,
+    pqrChannelUrl: record.pqrChannelUrl,
+    termsUrl: record.termsUrl,
+    privacyUrl: record.privacyUrl,
+    assistantEnabled: record.assistant.enabled,
+    assistantDisplayName: record.assistant.displayName,
+    assistantWelcomeMessage: record.assistant.welcomeMessage,
+    assistantChatStyle: record.assistant.chatStyle,
+    assistantAvatarUrl: record.assistant.avatarUrl,
+    legalReviewedDate: record.legalReviewedDate,
+    readiness: { isReady: items.every((item) => item.isMet), items },
+  };
+};
+
+export const getSettings = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsView> =>
+  toView(deps, await ensureSettings(deps, tenantId));
+
+export const updateSettings = async (
+  deps: StoreDeps,
+  tenantId: string,
+  change: StoreSettingsChange,
+): Promise<StoreSettingsView> => {
+  await deps.gate.requireWritable(tenantId);
+  const problems = validateSettingsChange(change);
+  if (problems.length > 0) throw validationFailed(problems);
+
+  await ensureSettings(deps, tenantId);
+  const result = await deps.settings.applyChange(tenantId, change, deps.clock.now());
+  if (result === 'conflict') throw versionConflict();
+  if (result === 'missing') throw notFound();
+  return toView(deps, result);
+};
+
+/** Publica solo si cumple todos los requisitos (422 `store_not_ready` con `details.missing`). */
+export const publishStore = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsView> => {
+  await deps.gate.requireWritable(tenantId);
+  const record = await ensureSettings(deps, tenantId);
+  const view = await toView(deps, record);
+  const missing = view.readiness.items.filter((item) => !item.isMet).map((item) => item.key);
+  if (missing.length > 0) throw storeNotReady(missing);
+  // Una tienda suspendida no se reactiva sola: la decide quien la suspendió.
+  if (record.status === 'suspended') throw forbidden();
+
+  const published = await deps.settings.setStatus(tenantId, 'published', deps.clock.now());
+  if (published === 'missing') throw notFound();
+  return toView(deps, published);
+};
+
+export const unpublishStore = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsView> => {
+  await deps.gate.requireWritable(tenantId);
+  await ensureSettings(deps, tenantId);
+  const draft = await deps.settings.setStatus(tenantId, 'draft', deps.clock.now());
+  if (draft === 'missing') throw notFound();
+  return toView(deps, draft);
+};
+
+export const getPurchaseRules = async (deps: StoreDeps, tenantId: string): Promise<StorePurchaseRules> =>
+  (await ensureSettings(deps, tenantId)).purchaseRules;
+
+export const updatePurchaseRules = async (
+  deps: StoreDeps,
+  tenantId: string,
+  rules: StorePurchaseRules,
+): Promise<StorePurchaseRules> => {
+  await deps.gate.requireWritable(tenantId);
+  const problems = validatePurchaseRules(rules);
+  if (problems.length > 0) throw validationFailed(problems);
+
+  await ensureSettings(deps, tenantId);
+  const saved = await deps.settings.setPurchaseRules(
+    tenantId,
+    { freeShippingFromCop: rules.freeShippingFromCop, minimumOrderCop: rules.minimumOrderCop },
+    deps.clock.now(),
+  );
+  if (saved === 'missing') throw notFound();
+  return saved.purchaseRules;
+};
+
+/** Hasta B13 ninguna pasarela está conectada: aparecen como `not_connected` y sin llaves. */
+const toPaymentSettings = (deps: StoreDeps, record: StoreSettingsRecord): StorePaymentSettingsView => ({
+  providers: (['wompi', 'mercadopago'] as const).map((provider) => ({
+    provider,
+    status: 'not_connected' as const,
+    mode: null,
+    keyHint: null,
+    lastVerifiedAt: null,
+  })),
+  manualMethods: record.manualPayments,
+  webhookUrl: `${deps.apiPublicUrl.replace(/\/+$/, '')}/webhooks/pagos/${record.tenantId}`,
+});
+
+export const updateManualPayments = async (
+  deps: StoreDeps,
+  tenantId: string,
+  payments: StoreManualPayments,
+): Promise<StorePaymentSettingsView> => {
+  await deps.gate.requireWritable(tenantId);
+  const problems = validateManualPayments(payments);
+  if (problems.length > 0) throw validationFailed(problems);
+
+  await ensureSettings(deps, tenantId);
+  const saved = await deps.settings.setManualPayments(
+    tenantId,
+    {
+      bankTransfer: { ...payments.bankTransfer },
+      cashOnDelivery: { ...payments.cashOnDelivery },
+    },
+    deps.clock.now(),
+  );
+  if (saved === 'missing') throw notFound();
+  return toPaymentSettings(deps, saved);
+};
