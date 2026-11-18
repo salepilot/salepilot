@@ -1,4 +1,11 @@
-import type { AuthContext, MembershipRecord, RefreshTokenRecord, TenantRecord, UserRecord } from '../domain/types.js';
+import type {
+  AuthContext,
+  MembershipRecord,
+  RefreshTokenRecord,
+  Role,
+  TenantRecord,
+  UserRecord,
+} from '../domain/types.js';
 
 export interface AuthStore {
   findUserByEmail(email: string): Promise<UserRecord | null>;
@@ -18,6 +25,24 @@ export interface AuthStore {
   /** Revoca todas las sesiones de la persona salvo la indicada (la actual, si se conoce). */
   revokeUserFamiliesExcept(userId: string, keepFamilyId: string | null, now: Date): Promise<void>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
+}
+
+/**
+ * Pertenencia vigente de la persona en el negocio del token. La guarda común la usa para que un cambio de rol,
+ * una desactivación o una eliminación rijan de inmediato y no cuando venza el token de acceso (hasta 15 minutos).
+ */
+export interface MembershipCheck {
+  /** Rol actual, o `null` si ya no pertenece al negocio o está deshabilitada. */
+  currentRole(tenantId: string, userId: string): Promise<Role | null>;
+}
+
+/** Contraseñas incorrectas recientes por correo; cuenta igual para correos con y sin cuenta. */
+export interface LoginAttemptStore {
+  /** Momentos de los fallos desde `since`, del más antiguo al más reciente. */
+  failuresSince(email: string, since: Date): Promise<Date[]>;
+  recordFailure(email: string, at: Date): Promise<void>;
+  /** Un acceso correcto borra los fallos del correo. */
+  clear(email: string): Promise<void>;
 }
 
 export interface PasswordHasher {

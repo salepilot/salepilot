@@ -23,13 +23,27 @@ import type {
   MemberStatus,
   TeamRole,
 } from '../domain/types.js';
-import type { Clock, InvitationStore, InviteTokens, MemberPatch, MemberStore, SeatPolicy, TeamMailPort } from './ports.js';
+import type {
+  Clock,
+  InvitationStore,
+  InviteTokens,
+  MailBudget,
+  MemberPatch,
+  MemberStore,
+  SeatPolicy,
+  TeamMailPort,
+} from './ports.js';
 
 const DAY_MS = 86_400_000;
 const MAX_EMAIL_LENGTH = 254;
 
+/** Espera sugerida cuando se agota un tope diario de correos de invitación. */
+const MAIL_BUDGET_RETRY_SECONDS = 3600;
+
 export interface TeamPolicy {
   invitationTtlDays: number;
+  /** Tope diario de invitaciones (envíos y reenvíos) por negocio. */
+  dailyInvitationLimit: number;
   /** Espera mínima entre dos envíos de la misma invitación. */
   resendCooldownSeconds: number;
 }
@@ -39,6 +53,7 @@ export interface TeamDeps {
   invitations: InvitationStore;
   mail: TeamMailPort;
   seats: SeatPolicy;
+  mailBudget: MailBudget;
   tokens: InviteTokens;
   clock: Clock;
   policy: TeamPolicy;
@@ -117,6 +132,20 @@ const requireSeat = async (deps: TeamDeps, tenantId: string, now: Date): Promise
   }
 };
 
+/**
+ * Antes de enviar un correo de invitación: tope diario del negocio y tope global de correos (los códigos
+ * también cuentan). Así un negocio no agota el envío de códigos de acceso de los demás.
+ */
+const requireMailRoom = async (deps: TeamDeps, tenantId: string, now: Date): Promise<void> => {
+  const since = new Date(now.getTime() - DAY_MS);
+  if ((await deps.invitations.countSentSince(tenantId, since)) >= deps.policy.dailyInvitationLimit) {
+    throw rateLimited(MAIL_BUDGET_RETRY_SECONDS);
+  }
+  if ((await deps.mailBudget.sentSince(since)) >= deps.mailBudget.limit) {
+    throw rateLimited(MAIL_BUDGET_RETRY_SECONDS);
+  }
+};
+
 const sendInvitation = async (
   deps: TeamDeps,
   record: InvitationRecord,
@@ -167,6 +196,7 @@ export const createInvitation = async (
   const now = deps.clock.now();
   await deps.invitations.revokeExpiredFor(actor.tenantId, email, now);
   await requireSeat(deps, actor.tenantId, now);
+  await requireMailRoom(deps, actor.tenantId, now);
 
   const { token, tokenHash } = deps.tokens.create();
   const record: InvitationRecord = {
@@ -221,6 +251,7 @@ export const resendInvitation = async (deps: TeamDeps, actor: Actor, id: string)
   if (invitationStatusAt(record, now) === 'expired') {
     await requireSeat(deps, actor.tenantId, now);
   }
+  await requireMailRoom(deps, actor.tenantId, now);
 
   const { token, tokenHash } = deps.tokens.create();
   const renewed = await deps.invitations.renew(actor.tenantId, id, {

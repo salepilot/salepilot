@@ -13,7 +13,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar sesión con correo y contraseña */
+        /**
+         * Iniciar sesión con correo y contraseña
+         * @description PROPUESTA 0.4.2 (ajustable, aprobada 2026-11-18): tras 5 contraseñas incorrectas para un mismo correo en 15 minutos responde 429 `AUTH_RATE_LIMITED` con `Retry-After`. Se cuenta igual para correos con y sin cuenta, así que no revela si el correo existe. Entrar con código sigue disponible.
+         */
         post: operations["authLogin"];
         delete?: never;
         options?: never;
@@ -6785,6 +6788,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
         };
     };
     authPasskeyOptions: {

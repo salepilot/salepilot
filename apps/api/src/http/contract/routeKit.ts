@@ -1,7 +1,7 @@
 import type { operations } from '@salepilot/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler } from 'fastify';
 import { forbidden, unauthenticated } from '../../shared/errors.js';
-import type { AccessTokenService } from '../../modules/auth/application/ports.js';
+import type { AccessTokenService, MembershipCheck } from '../../modules/auth/application/ports.js';
 import type { AuthContext } from '../../modules/auth/domain/types.js';
 import { apiPrefix, type ContractDocument, type HttpMethod } from './loader.js';
 import { listOperations, type Operation } from './operations.js';
@@ -63,20 +63,34 @@ const bearerToken = (header: string | undefined): string | null => {
  * Se ejecuta antes de leer el cuerpo, así una petición sin sesión no gasta validación.
  */
 const createGuard =
-  (accessTokens: AccessTokenService, allowedRoles: Operation['roles']): preHandlerAsyncHookHandler =>
+  (
+    accessTokens: AccessTokenService,
+    allowedRoles: Operation['roles'],
+    memberships: MembershipCheck | undefined,
+  ): preHandlerAsyncHookHandler =>
   async (request) => {
     const token = bearerToken(request.headers.authorization);
-    const auth = token ? await accessTokens.verify(token) : null;
-    if (!auth) {
+    const verified = token ? await accessTokens.verify(token) : null;
+    if (!verified) {
       throw unauthenticated();
     }
-    if (allowedRoles && !allowedRoles.includes(auth.role)) {
+    // El rol del token puede tener hasta 15 minutos de retraso: se vuelve a leer la pertenencia. Quien ya no
+    // pertenece al negocio o está deshabilitada recibe 401; el rol vigente es el que se compara con `x-roles`.
+    const currentRole = memberships ? await memberships.currentRole(verified.tenantId, verified.userId) : verified.role;
+    if (currentRole === null) {
+      throw unauthenticated();
+    }
+    if (allowedRoles && !allowedRoles.includes(currentRole)) {
       throw forbidden();
     }
-    request.auth = auth;
+    request.auth = { ...verified, role: currentRole };
   };
 
-export const createRouteKit = (doc: ContractDocument, accessTokens: AccessTokenService): RouteKit => {
+export const createRouteKit = (
+  doc: ContractDocument,
+  accessTokens: AccessTokenService,
+  memberships?: MembershipCheck,
+): RouteKit => {
   const validators = createContractValidators(doc);
   const prefix = apiPrefix(doc);
   const byId = new Map(listOperations(doc).map((operation) => [operation.operationId, operation]));
@@ -97,7 +111,7 @@ export const createRouteKit = (doc: ContractDocument, accessTokens: AccessTokenS
           querystring: operation.querySchema,
           params: operation.paramsSchema,
         },
-        onRequest: operation.roles ? [createGuard(accessTokens, operation.roles)] : [],
+        onRequest: operation.roles ? [createGuard(accessTokens, operation.roles, memberships)] : [],
         handler,
       });
     },

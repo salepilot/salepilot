@@ -56,6 +56,18 @@ export interface InvitationStore {
   claim(id: string, userId: string, now: Date): Promise<boolean>;
   /** Devuelve a pendiente una invitación que se reservó y no se pudo completar. */
   release(id: string, userId: string): Promise<void>;
+  /**
+   * Invitaciones cuyo último envío fue desde `since`. Sin `tenantId` cuenta las de todos los negocios (tope
+   * global de correos). Una invitación se cuenta una vez aunque se reenvíe varias veces el mismo día.
+   */
+  countSentSince(tenantId: string | null, since: Date): Promise<number>;
+}
+
+/** Tope global de correos al día (códigos más invitaciones): lo comparte con el módulo de acceso `compose.ts`. */
+export interface MailBudget {
+  limit: number;
+  /** Correos con código e invitaciones enviados desde `since`. */
+  sentSince(since: Date): Promise<number>;
 }
 
 export interface TeamMailPort {

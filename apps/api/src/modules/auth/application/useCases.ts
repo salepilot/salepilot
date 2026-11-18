@@ -1,18 +1,20 @@
 import {
   AppError,
-  authCodeInvalid,
+  authRateLimited,
   ERROR_CODES,
   forbidden,
   unauthenticated,
   validationFailed,
 } from '../../../shared/errors.js';
 import type { AuthContext, OnboardingStatus, Role, UserRecord } from '../domain/types.js';
+import { LOGIN_POLICY } from '../domain/loginPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
-import type { PasswordHasher } from './ports.js';
+import type { LoginAttemptStore, PasswordHasher } from './ports.js';
 import { issueSession, requireMembership, type IssuedSession, type SessionDeps } from './sessions.js';
 
 export interface AuthDeps extends SessionDeps {
   hasher: PasswordHasher;
+  loginAttempts: LoginAttemptStore;
 }
 
 export interface SessionUser {
@@ -51,16 +53,31 @@ export const login = async (
   deps: AuthDeps,
   input: { email: string; password: string },
 ): Promise<IssuedSession & { user: SessionUser }> => {
-  const user = await deps.store.findUserByEmail(input.email.trim().toLowerCase());
+  const email = input.email.trim().toLowerCase();
+  const now = deps.clock.now();
+  const windowMs = LOGIN_POLICY.windowMinutes * 60_000;
+
+  // Se consulta antes de verificar la contraseña: un correo bloqueado no gasta cómputo de argon2.
+  const failures = await deps.loginAttempts.failuresSince(email, new Date(now.getTime() - windowMs));
+  const oldest = failures[0];
+  if (oldest && failures.length >= LOGIN_POLICY.maxFailures) {
+    throw authRateLimited((oldest.getTime() + windowMs - now.getTime()) / 1000);
+  }
+
+  const user = await deps.store.findUserByEmail(email);
   if (!user?.passwordHash) {
     await deps.hasher.verifyAgainstDummy(input.password);
+    await deps.loginAttempts.recordFailure(email, now);
     throw loginFailed();
   }
   if (!(await deps.hasher.verify(user.passwordHash, input.password))) {
+    await deps.loginAttempts.recordFailure(email, now);
     throw loginFailed();
   }
 
-  return openSession(deps, user);
+  const session = await openSession(deps, user);
+  await deps.loginAttempts.clear(email);
+  return session;
 };
 
 /** Abre la sesión de una persona ya autenticada, en su primer negocio. Sin negocio, el mismo 401 genérico. */
@@ -181,41 +198,49 @@ export const switchTenant = async (
   return { ...session, activeTenantId: target.tenantId };
 };
 
+/** Una de dos variantes del contrato: contraseña actual, o código de reautenticación (cuenta sin contraseña). */
 export type SetPasswordInput =
   | { newPassword: string; currentPassword: string }
   | { newPassword: string; reauthCode: string };
 
+export const requireValidNewPassword = (newPassword: string): void => {
+  const problem = checkNewPassword(newPassword);
+  if (problem) {
+    throw validationFailed([{ field: 'newPassword', error: problem }]);
+  }
+};
+
+/** Guarda la contraseña nueva y cierra las demás sesiones; la actual (si se conoce) se conserva. */
+export const applyNewPassword = async (
+  deps: AuthDeps,
+  userId: string,
+  newPassword: string,
+  presentedToken: string | undefined,
+): Promise<void> => {
+  await deps.store.updatePasswordHash(userId, await deps.hasher.hash(newPassword));
+  const currentFamily = presentedToken
+    ? await deps.store.findRefreshTokenFamily(deps.refreshTokens.hash(presentedToken))
+    : null;
+  await deps.store.revokeUserFamiliesExcept(userId, currentFamily, deps.clock.now());
+};
+
 /**
- * Cambia la contraseña con la actual. El código de reautenticación (cuenta sin contraseña) depende del
- * envío de códigos por correo, que aún no existe: hasta entonces ningún código puede ser válido.
- * Al cambiar, se revocan las demás sesiones y se conserva la actual.
+ * Cambia la contraseña con la actual. La variante con código (cuenta sin contraseña) está en
+ * `setPasswordWithCode`, porque necesita el envío de códigos por correo.
  */
 export const setPassword = async (
   deps: AuthDeps,
   auth: AuthContext,
   presentedToken: string | undefined,
-  input: SetPasswordInput,
+  input: { newPassword: string; currentPassword: string },
 ): Promise<void> => {
   const user = await deps.store.findUserById(auth.userId);
   if (!user) {
     throw unauthenticated();
   }
-
-  const problem = checkNewPassword(input.newPassword);
-  if (problem) {
-    throw validationFailed([{ field: 'newPassword', error: problem }]);
-  }
-
-  if ('reauthCode' in input) {
-    throw authCodeInvalid();
-  }
+  requireValidNewPassword(input.newPassword);
   if (!user.passwordHash || !(await deps.hasher.verify(user.passwordHash, input.currentPassword))) {
     throw new AppError(401, ERROR_CODES.unauthenticated, 'La contraseña actual no es correcta.');
   }
-
-  await deps.store.updatePasswordHash(user.id, await deps.hasher.hash(input.newPassword));
-  const currentFamily = presentedToken
-    ? await deps.store.findRefreshTokenFamily(deps.refreshTokens.hash(presentedToken))
-    : null;
-  await deps.store.revokeUserFamiliesExcept(user.id, currentFamily, deps.clock.now());
+  await applyNewPassword(deps, user.id, input.newPassword, presentedToken);
 };

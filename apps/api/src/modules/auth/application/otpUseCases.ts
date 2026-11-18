@@ -4,13 +4,14 @@ import {
   authCodeUnavailable,
   authRateLimited,
   captchaFailed,
+  unauthenticated,
   validationFailed,
 } from '../../../shared/errors.js';
 import { OTP_POLICY, type CodePurpose } from '../domain/otpPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
-import type { UserRecord } from '../domain/types.js';
-import { openSession, type AuthDeps, type SessionUser } from './useCases.js';
+import type { AuthContext, UserRecord } from '../domain/types.js';
+import { applyNewPassword, openSession, requireValidNewPassword, type AuthDeps, type SessionUser } from './useCases.js';
 import type { IssuedSession } from './sessions.js';
 
 const HOUR_MS = 3_600_000;
@@ -26,6 +27,8 @@ export interface OtpDeps extends AuthDeps {
   /** Dirección base del panel; los enlaces de los correos salen de aquí. */
   resetBaseUrl: string;
   dailyBudget: number;
+  /** Otros correos del día que comparten el tope (invitaciones del equipo); los conecta `compose.ts`. */
+  otherMailsSince: (since: Date) => Promise<number>;
   /** Envía sin hacer esperar la respuesta: así el tiempo no revela si el correo tiene cuenta. */
   background: (task: Promise<void>) => void;
 }
@@ -49,7 +52,8 @@ const enforceThrottle = async (deps: OtpDeps, email: string, now: Date): Promise
 };
 
 const enforceBudget = async (deps: OtpDeps, now: Date): Promise<void> => {
-  const sent = await deps.codes.sentSince(new Date(now.getTime() - DAY_MS));
+  const since = new Date(now.getTime() - DAY_MS);
+  const sent = (await deps.codes.sentSince(since)) + (await deps.otherMailsSince(since));
   if (sent >= deps.dailyBudget) {
     throw authCodeUnavailable(BUDGET_RETRY_SECONDS);
   }
@@ -147,6 +151,29 @@ export const verifyLoginCode = async (
     throw authCodeInvalid();
   }
   return openSession(deps, user);
+};
+
+/**
+ * Establece la contraseña de una cuenta autenticada que no tiene una (por ejemplo, creada con Google). El código
+ * es el de `/auth/forgot-password` para el correo de la sesión. Quien ya tiene contraseña debe usar la actual:
+ * el código no sirve para saltársela, y el error es el mismo para no revelar el motivo.
+ */
+export const setPasswordWithCode = async (
+  deps: OtpDeps,
+  auth: AuthContext,
+  presentedToken: string | undefined,
+  input: { newPassword: string; reauthCode: string },
+): Promise<void> => {
+  const user = await deps.store.findUserById(auth.userId);
+  if (!user) {
+    throw unauthenticated();
+  }
+  requireValidNewPassword(input.newPassword);
+  if (user.passwordHash !== null) {
+    throw authCodeInvalid();
+  }
+  await consumeCode(deps, 'password_reset', normalizeEmail(user.email), input.reauthCode);
+  await applyNewPassword(deps, user.id, input.newPassword, presentedToken);
 };
 
 export type ResetPasswordInput =

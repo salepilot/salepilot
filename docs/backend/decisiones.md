@@ -434,3 +434,13 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **`trial_expired` = solo lectura:** el servidor lo aplica con la guarda `requireWritable` en los módulos que la usen. Hoy no se aplica a `/team/*` (decisión de esta sesión); se revisa cuando haya módulos de escritura. Sin exportación tras vencer se aplica en el módulo de exportaciones.
 - **Cobros fuera de B7:** checkout, portal y cambio de plan responden 503 hasta conectar Wompi; el webhook será quien escriba `active`, `past_due` y `canceled`. Cancelar y reactivar solo cambian `cancelAtPeriodEnd` y devuelven 409 `no_paid_subscription` sin plan de pago.
 - Detalle, verificación y pendientes en `docs/backend/sesiones/B7.md`.
+
+## Sesión B8: endurecimiento de acceso y correo (2026-11-18)
+
+- **Contrato 0.4.2 (aprobado 2026-11-18, aditivo):** `POST /auth/login` declara 429 `AUTH_RATE_LIMITED` con `Retry-After`.
+- **PROPUESTA (ajustable), `LOGIN_POLICY`:** 5 contraseñas incorrectas por correo en 15 minutos; igual para correos con y sin cuenta; un acceso correcto reinicia la cuenta. Entrar con código sigue disponible. Costo asumido: se puede bloquear el acceso con contraseña de un correo ajeno por 15 minutos.
+- **`reauthCode`:** solo para cuentas sin contraseña, con el código de `password_reset`. Con contraseña, 400 `AUTH_CODE_INVALID`.
+- **CORS con credenciales:** lista exacta en `CORS_ALLOWED_ORIGINS`, sin `*`; sin lista no hay CORS; en producción solo `https`. `TRUST_PROXY=true` solo detrás de Railway.
+- **El rol vigente manda:** la guarda común relee la pertenencia en cada petición con `x-roles` (una lectura por el índice `{ tenantId, userId }`). Cambios de rol y bajas rigen de inmediato.
+- **PROPUESTA (ajustable), `TEAM_INVITATIONS_DAILY_LIMIT=20`:** tope diario de invitaciones (envíos y reenvíos) por negocio. `OTP_DAILY_BUDGET` pasa a contar códigos más invitaciones. Al agotarse, 429 en invitaciones y 503 en códigos.
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B8.md`.

@@ -18,7 +18,15 @@ import {
   createPasswordHasher,
   createRefreshTokenFactory,
 } from './modules/auth/infrastructure/crypto.js';
-import { createMongoAuthStore, ensureAuthIndexes } from './modules/auth/infrastructure/mongoAuthStore.js';
+import {
+  createMongoAuthStore,
+  createMongoMembershipCheck,
+  ensureAuthIndexes,
+} from './modules/auth/infrastructure/mongoAuthStore.js';
+import {
+  createMongoLoginAttemptStore,
+  ensureLoginAttemptIndexes,
+} from './modules/auth/infrastructure/mongoLoginAttemptStore.js';
 import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
 import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infrastructure/mongoSignupStore.js';
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
@@ -63,6 +71,7 @@ export const composeApp = async (
 ): Promise<FastifyInstance> => {
   await ensureAuthIndexes(mongo.db);
   await ensureCodeIndexes(mongo.db);
+  await ensureLoginAttemptIndexes(mongo.db);
   await ensureSignupIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
   await ensurePlansIndexes(mongo.db);
@@ -102,15 +111,24 @@ export const composeApp = async (
   const guards = createEntitlementGuards(plansDeps);
   const plansRoutes = createPlansRoutes(plansDeps);
 
+  const codes = createMongoCodeStore(mongo.db);
+  // Tope diario de correos compartido: los códigos de acceso y las invitaciones salen por el mismo Resend.
+  const invitationMailsSince = (since: Date): Promise<number> => invitations.countSentSince(null, since);
+
   const teamRoutes = createTeamRoutes({
     members,
     invitations,
     mail,
+    mailBudget: {
+      limit: config.OTP_DAILY_BUDGET,
+      sentSince: async (since) => (await codes.sentSince(since)) + (await invitationMailsSince(since)),
+    },
     seats: { limitFor: (tenantId) => guards.limitOf(tenantId, 'seats') },
     tokens: inviteTokens,
     clock,
     policy: {
       invitationTtlDays: config.TEAM_INVITATION_TTL_DAYS,
+      dailyInvitationLimit: config.TEAM_INVITATIONS_DAILY_LIMIT,
       resendCooldownSeconds: config.TEAM_INVITATION_RESEND_COOLDOWN_SECONDS,
     },
     acceptBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
@@ -125,7 +143,9 @@ export const composeApp = async (
       hasher: await createPasswordHasher(),
       clock,
       policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
-      codes: createMongoCodeStore(mongo.db),
+      codes,
+      loginAttempts: createMongoLoginAttemptStore(mongo.db),
+      otherMailsSince: invitationMailsSince,
       signups: createMongoSignupStore(mongo.db),
       invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
       subscriptions: createSubscriptionGateway({ store: subscriptions }),
@@ -140,7 +160,8 @@ export const composeApp = async (
     { cookieSecure: config.COOKIE_SECURE },
   );
 
-  const kit = createRouteKit(loadContract(), accessTokens);
+  // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.
+  const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db));
   return buildServer({
     config,
     silent: overrides.silent,

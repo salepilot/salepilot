@@ -83,6 +83,9 @@ export const ensureTeamIndexes = async (db: Db): Promise<void> => {
     { unique: true, partialFilterExpression: { status: 'pending' } },
   );
   await invitations.createIndex({ tenantId: 1, createdAt: -1 });
+  await invitations.createIndex({ tenantId: 1, lastSentAt: -1 });
+  // Excepción documentada: el tope global de correos al día cuenta los envíos de todos los negocios.
+  await invitations.createIndex({ lastSentAt: -1 });
   // Excepciones a «todo índice empieza por tenantId», como `refresh_tokens`: el enlace es la credencial
   // y se busca sin conocer el negocio; el TTL exige un índice de un solo campo.
   await invitations.createIndex({ tokenHash: 1 }, { unique: true });
@@ -307,5 +310,8 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
         { $set: { status: 'pending', acceptedByUserId: null, acceptedAt: null } },
       );
     },
+
+    countSentSince: (tenantId, since) =>
+      invitations.countDocuments(tenantId === null ? { lastSentAt: { $gte: since } } : { tenantId, lastSentAt: { $gte: since } }),
   };
 };

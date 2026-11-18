@@ -1,5 +1,5 @@
 import type { Collection, Db } from 'mongodb';
-import type { AuthStore } from '../application/ports.js';
+import type { AuthStore, MembershipCheck } from '../application/ports.js';
 import type { MembershipRecord, OnboardingStatus, RefreshTokenRecord, Role, UserRecord } from '../domain/types.js';
 
 interface UserDoc {
@@ -67,6 +67,17 @@ const toUser = (doc: UserDoc): UserRecord => ({
   avatarUrl: doc.avatarUrl,
   identities: doc.identities,
 });
+
+/** Una lectura por petición autenticada, por el índice único `{ tenantId, userId }`. */
+export const createMongoMembershipCheck = (db: Db): MembershipCheck => {
+  const memberships: Collection<MembershipDoc> = db.collection(COLLECTIONS.memberships);
+  return {
+    currentRole: async (tenantId, userId) => {
+      const doc = await memberships.findOne({ tenantId, userId }, { projection: { role: 1, status: 1 } });
+      return doc && doc.status !== 'disabled' ? doc.role : null;
+    },
+  };
+};
 
 export const createMongoAuthStore = (db: Db): AuthStore => {
   const users: Collection<UserDoc> = db.collection(COLLECTIONS.users);

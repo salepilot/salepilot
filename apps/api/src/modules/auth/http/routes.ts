@@ -5,18 +5,11 @@ import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode, type SignupDe
 import {
   requestCode,
   resetPassword,
+  setPasswordWithCode,
   verifyLoginCode,
   type ResetPasswordInput,
 } from '../application/otpUseCases.js';
-import {
-  getProfile,
-  login,
-  logout,
-  refresh,
-  setPassword,
-  switchTenant,
-  type SetPasswordInput,
-} from '../application/useCases.js';
+import { getProfile, login, logout, refresh, setPassword, switchTenant } from '../application/useCases.js';
 
 /** Con HTTPS la cookie lleva el prefijo `__Secure-` que exige el contrato; en desarrollo local sobre http no puede. */
 const cookieNameFor = (secure: boolean): string => (secure ? '__Secure-refresh' : 'refresh');
@@ -97,11 +90,17 @@ export const createAuthRoutes =
       }
       const { body } = request;
       // El contrato admite una de dos variantes; el esquema ya garantizó que viene exactamente una.
-      const input: SetPasswordInput =
-        'currentPassword' in body
-          ? { newPassword: body.newPassword, currentPassword: body.currentPassword }
-          : { newPassword: body.newPassword, reauthCode: body.reauthCode };
-      await setPassword(deps, request.auth, request.cookies[REFRESH_COOKIE], input);
+      if ('currentPassword' in body) {
+        await setPassword(deps, request.auth, request.cookies[REFRESH_COOKIE], {
+          newPassword: body.newPassword,
+          currentPassword: body.currentPassword,
+        });
+      } else {
+        await setPasswordWithCode(deps, request.auth, request.cookies[REFRESH_COOKIE], {
+          newPassword: body.newPassword,
+          reauthCode: body.reauthCode,
+        });
+      }
       return reply.code(204).send();
     });
 

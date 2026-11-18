@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+/** `http(s)://host[:puerto]` y nada más: sin ruta, consulta, credenciales ni comodín. */
+const isExactOrigin = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === value && value !== 'null';
+  } catch {
+    return false;
+  }
+};
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().min(1).default('0.0.0.0'),
@@ -35,6 +45,26 @@ const envSchema = z.object({
   TERMS_VERSION: z.string().min(1).default('1'),
   // PROPUESTA (ajustable): tope diario de correos con código; el plan gratuito de Resend admite 100 al día.
   OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
+  // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
+  // Vacío = no se emite ninguna cabecera CORS (mismo origen).
+  CORS_ALLOWED_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+    )
+    .refine((origins) => origins.every(isExactOrigin), 'Cada origen debe ser http(s)://host[:puerto], sin ruta ni comodines.'),
+  // `true` solo detrás de un proxy de confianza (Railway): la IP real sale de `X-Forwarded-For`.
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  // PROPUESTA (ajustable): tope diario de invitaciones (envíos y reenvíos) por negocio. Además cuentan,
+  // junto con los códigos, en el tope global OTP_DAILY_BUDGET (el plan gratuito de Resend admite 100 al día).
+  TEAM_INVITATIONS_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
   // PROPUESTA (ajustable): vigencia de una invitación y espera mínima entre dos reenvíos.
   TEAM_INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   TEAM_INVITATION_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(86_400).default(60),
@@ -51,6 +81,8 @@ const envSchema = z.object({
     need('TURNSTILE_SECRET_KEY', config.TURNSTILE_SECRET_KEY !== undefined);
   }
   if (config.NODE_ENV === 'production') {
+    // En producción un origen con credenciales debe viajar cifrado.
+    need('CORS_ALLOWED_ORIGINS', config.CORS_ALLOWED_ORIGINS.every((origin) => origin.startsWith('https://')));
     need('MAIL_PROVIDER', config.MAIL_PROVIDER === 'resend');
     need('CAPTCHA_PROVIDER', config.CAPTCHA_PROVIDER === 'turnstile');
   }

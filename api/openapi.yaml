@@ -20,6 +20,10 @@ paths:
       operationId: authLogin
       x-roles: [public]
       x-consumer: "Front: pantalla Acceso, paso contraseña; API: autentica correo y contraseña."
+      description: >
+        PROPUESTA 0.4.2 (ajustable, aprobada 2026-11-18): tras 5 contraseñas incorrectas para un mismo correo en
+        15 minutos responde 429 `AUTH_RATE_LIMITED` con `Retry-After`. Se cuenta igual para correos con y sin
+        cuenta, así que no revela si el correo existe. Entrar con código sigue disponible.
       security: []
       requestBody:
         required: true
@@ -63,6 +67,8 @@ paths:
                 requestId: req_auth_401_example
         '422':
           $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
 
   # ---------------------------------------------------------------------------
   # PASSKEYS (FASE 2) — PROPUESTA 0.3, requiere WEBAUTHN_RP_ID/RP_NAME/ORIGINS
