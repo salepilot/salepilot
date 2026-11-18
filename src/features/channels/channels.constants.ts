@@ -180,8 +180,8 @@ export const CONNECT_ERROR_MESSAGES: Record<z.infer<typeof connectErrorCodeSchem
 };
 
 export const CHANNEL_OPTIONS = [
-  { id: CHANNEL_TYPES.whatsapp, label: 'settings.connect.options.whatsapp', hint: 'settings.connect.requirements.whatsapp', steps: ['settings.connect.steps.whatsapp1', 'settings.connect.steps.whatsapp2', 'settings.connect.steps.whatsapp3', 'settings.connect.steps.whatsapp4'], color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
-  { id: CHANNEL_TYPES.instagram, label: 'settings.connect.options.instagram', hint: 'settings.connect.requirements.instagram', steps: ['settings.connect.steps.instagram1', 'settings.connect.steps.instagram2', 'settings.connect.steps.instagram3'], color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
+  { id: CHANNEL_TYPES.whatsapp, label: 'settings.connect.options.whatsapp', hint: 'settings.connect.requirements.whatsapp', steps: ['settings.connect.steps.whatsapp1', 'settings.connect.steps.whatsapp2', 'settings.connect.steps.whatsapp3', 'settings.connect.steps.whatsapp4'], notice: 'settings.connect.notices.whatsappCost', color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
+  { id: CHANNEL_TYPES.instagram, label: 'settings.connect.options.instagram', hint: 'settings.connect.requirements.instagram', steps: ['settings.connect.steps.instagram1', 'settings.connect.steps.instagram2', 'settings.connect.steps.instagram3', 'settings.connect.steps.instagram4'], color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
   { id: CHANNEL_TYPES.messenger, label: 'settings.connect.options.messenger', hint: 'settings.connect.requirements.messenger', steps: ['settings.connect.steps.messenger1', 'settings.connect.steps.messenger2', 'settings.connect.steps.messenger3'], color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
   { id: CHANNEL_TYPES.webchat, label: 'settings.connect.options.webchat', hint: 'settings.connect.requirements.webchat', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
 ] as const;

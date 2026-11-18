@@ -7,6 +7,7 @@ import type { TranslationKey } from '@/shared/i18n/types';
 export const LANDING_SECTION_IDS = {
   metrics: 'metrics',
   platform: 'platform',
+  trust: 'trust',
   howItWorks: 'how-it-works',
   calculator: 'calculator',
   faq: 'faq',

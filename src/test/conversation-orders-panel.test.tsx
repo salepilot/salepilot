@@ -15,6 +15,7 @@ vi.mock('@/shared/entitlements', () => ({
     user: { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'ten_1' },
     checkPermission: () => ({ allowed: true }),
   }),
+  useFeature: () => ({ allowed: true }),
 }));
 
 vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }));

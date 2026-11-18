@@ -27,3 +27,4 @@ export * from './ChatDaySeparator';
 export * from './ChatTypingIndicator';
 export * from './ChatSurface';
 export * from './ChatComposer';
+export * from './SectorPicker';

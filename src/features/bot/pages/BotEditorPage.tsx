@@ -306,7 +306,10 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
   const renderSection = (task: BotEditorTaskId): React.ReactNode => {
     switch (task) {
       case 'identity':
-        return <IdentitySection {...common} />;
+        return <IdentitySection {...common} onApplySector={({ tone, welcomeMessage }) => {
+          setValue('tone', tone, { shouldDirty: true, shouldValidate: true });
+          if (welcomeMessage) setValue('welcomeMessage', welcomeMessage, { shouldDirty: true, shouldValidate: true });
+        }} />;
       case 'rules':
         return <BusinessRulesSection {...common} control={control} />;
       case 'handoff':

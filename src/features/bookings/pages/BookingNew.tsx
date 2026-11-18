@@ -35,7 +35,10 @@ const DEFAULTS: FormValues = { fullName: '', phone: '', email: '', notes: '' };
 
 const unavailableDates = (error: ApiError): string => {
   const raw = error.details?.['unavailable'];
-  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string').map(formatWhen).join('; ') : '';
+  if (!Array.isArray(raw)) return '';
+  // El servidor es input externo: un texto que no es fecha no debe romper la pantalla.
+  const isValidDate = (item: unknown): item is string => typeof item === 'string' && !Number.isNaN(Date.parse(item));
+  return raw.filter(isValidDate).map(formatWhen).join('; ');
 };
 
 /** Crear una reserva a mano (por teléfono o en el local). El servidor decide si el horario existe. */

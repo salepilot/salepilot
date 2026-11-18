@@ -20,6 +20,7 @@ vi.mock('@/shared/entitlements', () => ({
     user: { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: rbac.role, tenantId: 'ten_1' },
     checkPermission: (permission: string) => ({ allowed: permission === 'see_full_pii' ? rbac.seeFullPii : true }),
   }),
+  useFeature: () => ({ allowed: true }),
 }));
 
 vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }));

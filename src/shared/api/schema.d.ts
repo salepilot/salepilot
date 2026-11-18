@@ -679,6 +679,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generar un enlace de pago para un pedido (cobro en conversación)
+         * @description Crea un enlace de pago alojado en la pasarela del negocio y lo devuelve para ofrecerlo dentro del chat. El front nunca captura datos de tarjeta ni decide el resultado. Solo admite pedidos con `paymentStatus` en `pending`, `authorized`, `failed` o `expired`; un pedido ya pagado responde 409 `already_paid`; cualquier otro estado (contra entrega, reembolsado, cancelado o entregado) responde 409 `order_not_eligible`. Cuando la pasarela confirma el pago, el servidor actualiza el pedido y emite el aviso `Message.orderEvent` con `kind: payment_changed` en la conversación de origen; el bot no confirma ventas.
+         */
+        post: operations["createOrderPaymentLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot-config": {
         parameters: {
             query?: never;
@@ -2319,7 +2339,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, pendiente de aprobación de negocio y técnica) */
+        get: operations["getOnboardingProfile"];
         /** Guardar el perfil inicial del negocio */
         put: operations["updateOnboardingProfile"];
         post?: never;
@@ -3057,6 +3078,57 @@ export interface paths {
         /** Suscripción SSE en tiempo real a la conversación del asistente */
         get: operations["listenAssistantEvents"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crm/opportunities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar oportunidades con filtros y paginación por cursor */
+        get: operations["listOpportunities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crm/opportunities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener una oportunidad */
+        get: operations["getOpportunity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crm/opportunities/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marcar una oportunidad como perdida */
+        put: operations["updateOpportunityStatus"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3920,6 +3992,46 @@ export interface components {
              *     ]
              */
             tags: string[];
+        };
+        /** @description Oportunidad derivada de una conversación (pipeline mínimo). El servidor la crea al nacer la conversación y clasifica `intent`, deriva `signal` y calcula `nextAction`; `status` lo transiciona el servidor (`won` cuando hay un pedido ligado con `paymentStatus: paid`; `lost` solo por `PUT /crm/opportunities/{id}/status`). El front solo la refleja y nunca la calcula; el estado no se duplica en `Conversation`. */
+        Opportunity: {
+            /** @example opp_8001 */
+            id: string;
+            /** @example conv_1001 */
+            conversationId: string;
+            /** @example con_5001 */
+            contactId: string;
+            /** @example María Paula Torres */
+            contactName: string;
+            /**
+             * @description Mismo trato de privacidad que `Order.contactPhone`: el panel lo enmascara según `see_full_pii`.
+             * @example +573001234567
+             */
+            contactPhone: string;
+            /**
+             * @example catalog
+             * @enum {string}
+             */
+            intent: "catalog" | "shipping" | "payment" | "complaint" | "other";
+            /**
+             * @example tag
+             * @enum {string}
+             */
+            signal: "handoff_reason" | "tag" | "unreplied" | "none";
+            /**
+             * @example reply
+             * @enum {string}
+             */
+            nextAction: "reply" | "charge" | "await_payment" | "none";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status: "new" | "active" | "won" | "lost";
+            /** @example 2026-10-22T14:30:00Z */
+            createdAt: string;
+            /** @example 2026-10-23T09:00:00Z */
+            updatedAt: string;
         };
         Message: {
             /** @example msg_7001 */
@@ -5002,6 +5114,22 @@ export interface components {
              * @example 1
              */
             policiesVersion?: number | null;
+        };
+        /**
+         * @description Enlace de pago alojado de un pedido, para ofrecerlo dentro del chat sin capturar datos de tarjeta.
+         *     El servidor genera la URL en la pasarela conectada del negocio; el estado del pago se refleja por
+         *     separado en el pedido y en `Message.orderEvent` (`payment_changed`), nunca lo confirma el bot.
+         */
+        OrderPaymentLink: {
+            /** @example https://pasarela.ejemplo.co/pay/ord_9001 */
+            url: string;
+            /**
+             * Format: date-time
+             * @description Momento en que el enlace deja de aceptar pago; el servidor es la fuente de verdad del vencimiento.
+             * @example 2026-10-22T15:30:00Z
+             */
+            expiresAt: string;
+            order: components["schemas"]["Order"];
         };
         BotSuggestionRequest: {
             /** @example Un bot cercano y amable para una tienda de ropa */
@@ -8132,6 +8260,33 @@ export interface operations {
             404: components["responses"]["404Error"];
         };
     };
+    createOrderPaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Enlace de pago creado; incluye el pedido actualizado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPaymentLink"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     getBotConfig: {
         parameters: {
             query?: never;
@@ -10783,6 +10938,38 @@ export interface operations {
             };
         };
     };
+    getOnboardingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil guardado; los campos que la persona no respondió no vienen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "sector": "apparel"
+                     *     }
+                     */
+                    "application/json": {
+                        sells?: string;
+                        alreadySelling?: boolean;
+                        /** @enum {string} */
+                        sector?: "apparel" | "food" | "beauty_health" | "services" | "tech_home" | "other";
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
     updateOnboardingProfile: {
         parameters: {
             query?: never;
@@ -10808,6 +10995,14 @@ export interface operations {
                     sells?: string;
                     /** @example true */
                     alreadySelling?: boolean;
+                    /**
+                     * @description PROPUESTA 0.4.1 (ajustable). Sector del negocio (lista cerrada, opcional). Sirve para sugerir valores
+                     *     iniciales al bot y a la tienda; no cambia permisos, planes ni acceso, y el servidor no lo usa para decidir
+                     *     nada. No sustituye a `sells`, que sigue siendo texto libre. Un valor fuera de la lista responde 422.
+                     * @example apparel
+                     * @enum {string}
+                     */
+                    sector?: "apparel" | "food" | "beauty_health" | "services" | "tech_home" | "other";
                     /**
                      * @description País disponible en v1. Código ISO 3166-1 alpha-2.
                      * @default CO
@@ -12198,6 +12393,108 @@ export interface operations {
                 };
             };
             404: components["responses"]["StoreUnavailableError"];
+        };
+    };
+    listOpportunities: {
+        parameters: {
+            query?: {
+                status?: "new" | "active" | "won" | "lost";
+                intent?: "catalog" | "shipping" | "payment" | "complaint" | "other";
+                /** @description Filtra por la conversación de origen (el índice único de la oportunidad); lo usa la ficha del chat. */
+                conversationId?: string;
+                /** @description Busca por nombre o teléfono del contacto. */
+                q?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de oportunidades, ordenada por `updatedAt` descendente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Opportunity"][];
+                        /** @example cur_opp_20 */
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            402: components["responses"]["402Error"];
+        };
+    };
+    getOpportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oportunidad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Opportunity"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateOpportunityStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @example lost
+                     * @enum {string}
+                     */
+                    status: "lost";
+                };
+            };
+        };
+        responses: {
+            /** @description Oportunidad actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Opportunity"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            /** @description Transición de estado no permitida (por ejemplo, una oportunidad `won` no se edita). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     listenPanelEvents: {

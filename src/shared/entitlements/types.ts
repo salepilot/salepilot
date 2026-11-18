@@ -28,6 +28,8 @@ export interface PlanFeatures {
   'analytics.export'?: boolean;
   'store.assistant'?: boolean;
   'assistant.citations'?: boolean;
+  'payments.in_chat'?: boolean;
+  'crm.pipeline'?: boolean;
   [key: string]: boolean | undefined;
 }
 

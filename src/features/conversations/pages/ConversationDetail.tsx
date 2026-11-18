@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
-import { useRBAC } from '@/shared/entitlements';
+import { useFeature, useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
 import { Dialog, Button, ErrorState, LinkButton, useToast, Icon } from '@/shared/ui';
 import { can } from '@/shared/permissions';
@@ -11,6 +11,8 @@ import { CallbackRequestDialog, ConversationDetailSkeleton, ChatView } from '../
 import { useConversationFilters } from '../hooks';
 import { useFitViewportHeight } from '@/shared/hooks';
 import { useConversation, useConversationMessages } from '../api/useConversations';
+import { useConversationOpportunity } from '../api/useConversationOpportunity';
+import { PIPELINE_FEATURE } from '../api/opportunity.constants';
 import {
   useAssignConversation,
   useCloseConversation,
@@ -45,6 +47,8 @@ export const ConversationDetail: React.FC = () => {
 
   const detailQuery = useConversation(id);
   const messagesQuery = useConversationMessages(id);
+  const opportunityQuery = useConversationOpportunity(id);
+  const opportunityEnabled = useFeature(PIPELINE_FEATURE).allowed;
   // El selector de asignación no existe en una conversación cerrada: se espera al detalle y no se piden asesores en vano.
   const assigneesQuery = useConversationAssignees(
     canManageAssignment && detailQuery.data !== undefined && detailQuery.data.status !== 'closed',
@@ -216,6 +220,11 @@ export const ConversationDetail: React.FC = () => {
           listHref={backHref}
           headingRef={headingRef}
           contactHref={contactPath(conversation.contactId)}
+          showOpportunity={opportunityEnabled}
+          opportunity={opportunityQuery.data ?? null}
+          isLoadingOpportunity={opportunityQuery.isLoading}
+          opportunityError={opportunityQuery.error}
+          onRetryOpportunity={() => void opportunityQuery.refetch()}
           {...(position >= 0 ? { neighbors: { previousHref: hrefFor(previous), nextHref: hrefFor(next) } } : {})}
         />
       </div>

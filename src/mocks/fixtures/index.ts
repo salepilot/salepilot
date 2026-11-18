@@ -2,6 +2,7 @@ export * from './tenants';
 export * from './products';
 export * from './contacts';
 export * from './conversations';
+export * from './opportunities';
 export * from './orders';
 export * from './team';
 export * from './channels';

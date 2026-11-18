@@ -64,6 +64,8 @@ export interface DevState {
   latencyMs: number;
   /** El servidor simulado da todos los pasos de la guía de activación por completos (para ver cómo queda la app). */
   setupGuideCompleted: boolean;
+  /** El negocio ya eligió un sector en la bienvenida (para ver las sugerencias del bot y de la tienda). */
+  sectorChosen: boolean;
 }
 
 const defaultDevState: DevState = {
@@ -100,6 +102,7 @@ const defaultDevState: DevState = {
   // 0 en pruebas; el navegador sube la latencia al arrancar para que se vean los skeletons.
   latencyMs: 0,
   setupGuideCompleted: false,
+  sectorChosen: false,
 };
 
 let currentDevState: DevState = { ...defaultDevState };

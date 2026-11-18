@@ -6,11 +6,14 @@ import { Button, Card, EmptyState, Skeleton, ErrorState, Icon } from '@/shared/u
 import { ConversationListItem } from './ConversationListItem';
 import { ConversationTable } from './ConversationTable';
 import type { ConversationViewModel } from '../api/mappers';
+import type { OpportunityDto } from '../api/opportunity.constants';
 
 const SKELETON_ROWS = 6;
 
 interface ConversationListProps {
   conversations: ConversationViewModel[];
+  /** Oportunidad por conversación (solo con la función `crm.pipeline`); enriquece cada fila sin duplicar en `Conversation`. */
+  opportunities?: ReadonlyMap<string, OpportunityDto>;
   /** La tabla solo se pide cuando la pantalla la admite; si no, se usan tarjetas. */
   viewMode: 'table' | 'cards';
   density: GridDensity;
@@ -33,6 +36,7 @@ interface ConversationListProps {
  */
 export const ConversationList: React.FC<ConversationListProps> = ({
   conversations,
+  opportunities,
   viewMode,
   density,
   isLoading,
@@ -80,12 +84,16 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   return (
     <section aria-label={t('conversations.list.label')} className="space-y-4">
       {viewMode === 'table' ? (
-        <ConversationTable conversations={conversations} getHref={getHref} />
+        <ConversationTable conversations={conversations} opportunities={opportunities} getHref={getHref} />
       ) : (
         <ul className={density.gridClass(RESPONSIVE_GRID.entity)}>
           {conversations.map((conversation) => (
             <li key={conversation.id}>
-              <ConversationListItem conversation={conversation} to={getHref(conversation.id)} />
+              <ConversationListItem
+                conversation={conversation}
+                opportunity={opportunities?.get(conversation.id)}
+                to={getHref(conversation.id)}
+              />
             </li>
           ))}
         </ul>

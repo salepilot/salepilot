@@ -1,6 +1,6 @@
 # Decisiones del backend (Sesión B0)
 
-Fecha: 2026-10-26 · Actualizado: 2026-11-05 (modelo de datos de la apariencia; antes 2026-10-27: revisión de costos y escalabilidad; sin Docker, desarrollo desde la nube; suscripciones con Wompi en vez de Stripe) · Ubicación sugerida en el repo: `docs/backend/decisiones.md`
+Fecha: 2026-10-26 · Actualizado: 2026-11-17 (pipeline de ventas; antes 2026-11-05: modelo de datos de la apariencia; antes 2026-10-27: revisión de costos y escalabilidad; sin Docker, desarrollo desde la nube; suscripciones con Wompi en vez de Stripe) · Ubicación sugerida en el repo: `docs/backend/decisiones.md`
 
 Esta es la **única fuente de verdad de decisiones de APIs y backend**. Las del front y el producto viven solo en `docs/decisiones.md`; no se repiten en otros documentos.
 
@@ -347,3 +347,27 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 - Es `null` cuando no hay respuesta pendiente de una persona: conversación con el bot, cerrada o ya respondida. Cuando el equipo responde, vuelve a `null`.
 - El front solo lo muestra (insignia «Responder dentro de…» / «Vencida hace…» en lista, tabla y cabecera del chat). No decide acceso ni asignación con él. Pendiente de backend: cálculo, objetivo configurable por negocio y, más adelante, horario laboral del equipo para no contar horas fuera de servicio.
 - **Pruebas pendientes (front), a escribir tras acordar criterios:** `mappers.test.ts` (`responseDueAt` se convierte a `Date` y `null` si falta); `ResponseDueBadge` (no se pinta con `null`; «Responder dentro de…» antes del límite, «Responder ahora» dentro del último minuto, «Vencida hace…» después; texto además del color); lista, tabla y cabecera del chat muestran la insignia solo si hay respuesta pendiente; contraste AA de la insignia en claro y oscuro; recorrido a 360, 640, 768, 1024, 1280 y 1536 px. Cambio de `MessageBubble`: autor y hora en `text-xs` sin `opacity-80`; medir contraste.
+
+## Pipeline de ventas (2026-11-17)
+
+- PROPUESTA 0.4.0 (ajustable), pendiente de aprobación de negocio y técnica. Cierra WS2 del benchmark FullChat: convierte cada conversación en una oportunidad mínima para que el equipo sepa qué hacer sin releer el hilo. Contrato en `api/openapi.yaml` (sección «Pipeline») y patrón «Pipeline» registrado en `docs/decisiones.md` §1F.
+- **Entidad `Opportunity`** (nueva, derivada de la conversación, con `tenantId` e índice único `conversationId`): `id`, `conversationId`, `contactId`, `contactName`, `contactPhone` (mismo trato de privacidad que `Order.contactPhone`), `intent`, `signal`, `nextAction`, `status`, `createdAt`, `updatedAt`. El servidor la crea al nacer la conversación; el estado de la oportunidad no se duplica en `Conversation`.
+- **Endpoints (panel):** `GET /crm/opportunities` (listado paginado con `cursor`/`limit`, búsqueda por nombre o teléfono del contacto, filtro por `status` e `intent`, orden por `updatedAt` desc) y `GET /crm/opportunities/{id}`. `PUT /crm/opportunities/{id}/status` solo para marcar `lost` (`owner`, `admin`, `agent`); `won` no se escribe desde el panel. 402 `feature_not_in_plan` sin la función.
+- **El servidor decide.** Clasifica la `intent`, deriva la `signal`, calcula `nextAction` y transiciona el estado. El front solo refleja; nunca calcula intención, señal, próxima acción ni «ganada/perdida».
+- **Intención (`intent`, enum propuesta):** `catalog`, `shipping`, `payment`, `complaint`, `other`. La clasifica el servidor a partir del contenido de la conversación (y del bot cuando exista); no depende del reloj del cliente.
+- **Señal (`signal`, enum propuesta):** evidencia que sustenta la intención, derivada por el servidor: `handoff_reason` (de `Conversation.handoffReason`), `tag` (etiquetas del contacto), `unreplied` (respuesta pendiente del equipo) o `none`.
+- **Estado (`status`, enum):** `new` → `active` → `won` | `lost`. `won` lo infiere el servidor cuando hay un pedido ligado a la conversación con `paymentStatus: paid`; `lost` se marca manualmente con `PUT /crm/opportunities/{id}/status`. Las transiciones las valida el servidor; una oportunidad `won` no vuelve a `active`.
+- **Próxima acción (`nextAction`, enum propuesta):** derivada del estado y del pedido ligado: `reply` (respuesta pendiente), `charge` (pedido con pago pendiente), `await_payment` (enlace de pago emitido) o `none`.
+- **Plan (PROPUESTA ajustable):** entitlement `crm.pipeline` (función, Pro+). Sin la función, el panel no expone la superficie de pipeline (402 `feature_not_in_plan`); las conversaciones siguen intactas.
+- **Permisos:** leer `owner`, `admin`, `agent`, `viewer`; marcar `lost`, `owner`, `admin`, `agent`.
+- **Privacidad:** `contactPhone` enmascarado según `see_full_pii`; el listado no trae texto de mensajes, solo la señal estructurada.
+- **Fuera de esta versión (decidido, no pendiente):** puntuación de oportunidad, motivos de pérdida con texto libre, embudo con etapas configurables por negocio, sincronización con un CRM externo y automatizaciones (mover, asignar, avisar). Cada uno necesita su propio contrato.
+- Pendiente de backend: implementar los endpoints, la clasificación de intención (proveedor/modelo por configuración), las reglas de estado y la función del plan; confirmar con negocio los valores de la enumeración y el tier.
+
+## Sector del negocio en el perfil inicial (2026-11-17)
+
+- PROPUESTA 0.4.1 (ajustable), pendiente de aprobación de negocio y técnica. Sirve al patrón «Arranque por sector» (P17, `docs/decisiones.md` §1F): sugerir valores iniciales al bot y a la tienda según el tipo de negocio. No cambia permisos, planes ni acceso.
+- **Contrato (aditivo):** `PUT /onboarding/profile` acepta el campo opcional `sector`; nuevo `GET /onboarding/profile` (`owner`, `admin`) devuelve lo respondido (`sells`, `alreadySelling`, `sector`; los campos sin responder no vienen). `sells` sigue siendo texto libre y no se reemplaza.
+- **Enumeración propuesta de `sector`:** `apparel`, `food`, `beauty_health`, `services`, `tech_home`, `other`. Un valor desconocido se rechaza con 422 al guardar; el front trata un valor desconocido al leer como «sin sector».
+- **Dónde se guarda:** en el negocio (tenant), como preferencia del negocio; nunca en el navegador. El servidor no usa `sector` para decidir nada: solo lo devuelve.
+- **Pendiente de backend:** persistir el campo, implementar el `GET` y confirmar con negocio la lista de sectores y los valores sugeridos (tono y estructura), que hoy viven en el front como configuración (`SECTOR_PRESETS`).

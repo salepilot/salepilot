@@ -3,17 +3,21 @@ import { Link } from 'react-router-dom';
 import { Badge, Card, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
+import type { OpportunityDto } from '../api/opportunity.constants';
+import { OPPORTUNITY_STATUS_LABEL, OPPORTUNITY_STATUS_VARIANT } from '../api/opportunity.constants';
 import { ResponseDueBadge } from './ResponseDueBadge';
 import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT } from '../api/conversations.constants';
 
 interface ConversationListItemProps {
   conversation: ConversationViewModel;
+  /** Oportunidad de esta conversación (solo con la función `crm.pipeline`). */
+  opportunity?: OpportunityDto | undefined;
   /** Dirección de la ficha, con los filtros de la lista para poder volver a ellos. */
   to: string;
 }
 
 /** Tarjeta de la lista (hasta `xl`): toda la tarjeta es un enlace real a la ficha de la conversación. */
-export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, to }) => {
+export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conversation, opportunity, to }) => {
   const { t } = useTranslation();
   const isInbound = conversation.lastMessageDirection === 'inbound';
   const hasUnread = conversation.unreadCount > 0;
@@ -60,6 +64,11 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
               <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                 {t(CONVERSATION_STATUS_LABEL[conversation.status])}
               </Badge>
+              {opportunity && (
+                <Badge variant={OPPORTUNITY_STATUS_VARIANT[opportunity.status]} size="sm">
+                  {t(OPPORTUNITY_STATUS_LABEL[opportunity.status])}
+                </Badge>
+              )}
               <ResponseDueBadge dueAt={conversation.responseDueAt} />
               {conversation.handoffDeferred && conversation.status === 'bot_active' && (
                 <Badge variant="warning" size="sm" className="gap-1">

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
+import { BUSINESS_SECTOR_QUERY_KEY, SECTOR_EVENTS } from '@/shared/sectors';
 import { onboardingKeys } from './queryKeys';
 import { mapOnboardingProgressDtoToViewModel, type OnboardingProgressViewModel } from './mappers';
 import { EMPTY_ONBOARDING_ERROR, ONBOARDING_EVENTS } from './onboarding.constants';
@@ -43,13 +44,20 @@ export const useUpdateOnboardingStep = () => {
 };
 
 /** Guarda las respuestas de bienvenida (204 sin cuerpo). */
-export const useSaveOnboardingProfile = () =>
-  useMutation({
+export const useSaveOnboardingProfile = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: async (body: OnboardingProfileBody) => {
       await apiClient.PUT('/onboarding/profile', { body });
       return true;
     },
+    // El sector guardado alimenta las sugerencias del bot y de la tienda.
+    onSuccess: (_saved, body) => {
+      if (body.sector) analytics.track(SECTOR_EVENTS.selected, { sector: body.sector });
+      return queryClient.invalidateQueries({ queryKey: BUSINESS_SECTOR_QUERY_KEY });
+    },
   });
+};
 
 /** Estado del onboarding de la sesión (GET /auth/me → onboarding.status). null si el servidor no lo entrega. */
 export const useOnboardingStatus = () =>

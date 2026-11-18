@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Card, FormField, Input, Select, Skeleton, Icon } from '@/shared/ui';
+import { Button, Card, FormField, Input, Select, SectorPicker, Skeleton, Icon } from '@/shared/ui';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -26,7 +26,7 @@ export const WelcomePage = () => {
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { sells: '', alreadySelling: ALREADY_SELLING.unanswered },
+    defaultValues: { sells: '', alreadySelling: ALREADY_SELLING.unanswered, sector: '' },
   });
 
   // El <h1> existe cuando termina la consulta del estado (antes solo hay un esqueleto): ahí recibe el foco.
@@ -100,6 +100,8 @@ export const WelcomePage = () => {
               ]}
             />
           </FormField>
+
+          <SectorPicker register={register('sector')} error={errors.sector?.message} />
 
           <p className="text-xs text-[var(--color-text-muted)]">{t('onboarding.welcome.region')}</p>
 
