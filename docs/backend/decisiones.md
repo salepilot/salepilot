@@ -422,3 +422,15 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **PROPUESTA (ajustable), `TEAM_SEATS_LIMIT=5`:** cupo de integrantes por negocio hasta que exista el módulo de planes; cuentan los integrantes no deshabilitados y las invitaciones pendientes vigentes. El mapa de entitlements de `docs/decisiones.md` propone 5 (Gratuito), 10 (Pro) y 20 (Business). El módulo de planes reemplaza el adaptador de `SeatPolicy`.
 - **PROPUESTA (ajustable):** invitación vigente 7 días (`TEAM_INVITATION_TTL_DAYS`), espera de 60 s entre reenvíos (`TEAM_INVITATION_RESEND_COOLDOWN_SECONDS`), rastro de invitaciones vencidas, revocadas o aceptadas de 90 días (TTL en `team_invitations`). El enlace es un valor opaco de 32 bytes del que solo se guarda el SHA-256; reenviar lo reemplaza.
 - Detalle, verificación y pendientes en `docs/backend/sesiones/B6.md`.
+
+## Sesión B7: planes, suscripción y entitlements (2026-11-18)
+
+- **El servidor es la fuente de verdad del plan y la prueba.** Los planes, precios, límites y funciones viven solo en `apps/api/src/modules/plans/domain/catalog.ts` (mapa de `docs/decisiones.md` §7). El cupo `seats` de B6 sale ahora del plan; `TEAM_SEATS_LIMIT` se retiró.
+- **Prueba:** 3 días, solo al crear un negocio nuevo (no por invitación), con límites del Gratuito y funciones de Pro. Vence por el reloj del servidor al leer, sin job. Negocios anteriores a B7: la prueba cuenta desde la fecha de alta del negocio.
+- **PROPUESTA (ajustable), `TRIAL_DATA_RETENTION_DAYS=90`:** los datos se conservan 90 días tras vencer la prueba (rango 60 a 90 de §7). `dataRetentionEndsAt` = vencimiento + 90 días.
+- **PROPUESTA (ajustable), `import_rows_per_job`:** 1.000 (Gratuito), 50.000 (Pro), 200.000 (Business). Lo exige el contrato y §7 no lo define.
+- **`bookings_month` y `booking.professionals`:** viajan en `Entitlements.limits` (mapa abierto); `Plan.limits` del contrato no los declara y no se cambió el contrato.
+- **PROPUESTA (pendiente de aprobación de negocio):** los precios de §7 (Pro 91.000/136.500; Business 260.000/390.000) se implementan como configuración; los totales anuales se calculan con la regla del contrato.
+- **`trial_expired` = solo lectura:** el servidor lo aplica con la guarda `requireWritable` en los módulos que la usen. Hoy no se aplica a `/team/*` (decisión de esta sesión); se revisa cuando haya módulos de escritura. Sin exportación tras vencer se aplica en el módulo de exportaciones.
+- **Cobros fuera de B7:** checkout, portal y cambio de plan responden 503 hasta conectar Wompi; el webhook será quien escriba `active`, `past_due` y `canceled`. Cancelar y reactivar solo cambian `cancelAtPeriodEnd` y devuelven 409 `no_paid_subscription` sin plan de pago.
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B7.md`.

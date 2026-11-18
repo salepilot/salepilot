@@ -4,7 +4,7 @@ import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { UserRecord } from '../domain/types.js';
 import { consumeCode, type OtpDeps } from './otpUseCases.js';
 import { issueSession, type IssuedSession } from './sessions.js';
-import type { InvitationGateway, SignupStore } from './signupPorts.js';
+import type { InvitationGateway, SignupStore, SubscriptionGateway } from './signupPorts.js';
 import { toSessionUser, type SessionUser } from './useCases.js';
 
 /** Vigencia de la sesión de alta (la que declara el contrato: `Max-Age=900`). */
@@ -16,6 +16,8 @@ export interface SignupDeps extends OtpDeps {
   signups: SignupStore;
   /** Canje de invitaciones del equipo en el alta; lo implementa el módulo `team`. */
   invitations: InvitationGateway;
+  /** Prueba gratuita del negocio nuevo; la implementa el módulo `plans`. */
+  subscriptions: SubscriptionGateway;
   /** Versión de los términos que se registra al aceptar (los textos los aporta la gente). */
   termsVersion: string;
 }
@@ -138,6 +140,9 @@ export const completeSignup = async (
     };
     if (invitation) {
       await deps.invitations.markAccepted(invitation.invitationId, claimed.userId, now);
+    } else {
+      // Solo el alta de un negocio nuevo crea la prueba; unirse por invitación no.
+      await deps.subscriptions.startTrial(tenantId, now);
     }
     const companyName = newBusinessName ?? (await deps.store.findTenants([tenantId]))[0]?.name ?? '';
     const session = await issueSession(deps, user, { tenantId, userId: claimed.userId, role });

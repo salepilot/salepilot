@@ -24,6 +24,12 @@ export interface InvitationGateway {
   markAccepted(invitationId: string, userId: string, now: Date): Promise<void>;
 }
 
+/** Prueba gratuita del negocio nuevo. La forma la cumple el módulo `plans`; `compose.ts` los une. */
+export interface SubscriptionGateway {
+  /** Inicia la prueba del negocio. Idempotente: repetir el alta no la reinicia. */
+  startTrial(tenantId: string, now: Date): Promise<void>;
+}
+
 export interface AccountDraft {
   userId: string;
   /** Negocio nuevo (alta normal) o el de la invitación. */

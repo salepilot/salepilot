@@ -1,6 +1,6 @@
 /**
  * Catálogo único de errores. Los códigos y estados salen de `api/openapi.yaml` (components.responses):
- * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached, 403 forbidden, 404 not_found,
+ * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached / feature_not_in_plan / trial_expired, 403 forbidden, 404 not_found,
  * 409 already_member / invitation_pending / invitation_not_pending / last_owner / self_modification (equipo),
  * 422 validation_failed, 429 rate_limit_exceeded, 500 internal_server_error.
  * `service_unavailable` es solo de `/ready` (operación de infraestructura, fuera del contrato).
@@ -16,6 +16,9 @@ export const ERROR_CODES = {
   captchaFailed: 'CAPTCHA_FAILED',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
+  featureNotInPlan: 'feature_not_in_plan',
+  trialExpired: 'trial_expired',
+  noPaidSubscription: 'no_paid_subscription',
   alreadyMember: 'already_member',
   invitationPending: 'invitation_pending',
   invitationNotPending: 'invitation_not_pending',
@@ -115,9 +118,51 @@ export const notFound = (): AppError => new AppError(404, ERROR_CODES.notFound, 
 export const rateLimited = (retryAfterSeconds: number): AppError =>
   new AppError(429, ERROR_CODES.rateLimited, MESSAGES.rateLimited, undefined, Math.max(1, Math.ceil(retryAfterSeconds)));
 
+const LIMIT_MESSAGES: Readonly<Record<string, string>> = {
+  seats: 'Has alcanzado el límite de integrantes de tu plan actual.',
+  messages_month: 'Has alcanzado el límite de mensajes de tu plan actual.',
+  channels: 'Has alcanzado el límite de canales de tu plan actual.',
+  connectors: 'Has alcanzado el límite de integraciones de tu plan actual.',
+  ai_tokens: 'Has alcanzado el límite de uso de IA de tu plan actual.',
+};
+
 /** 402 del contrato: `details` trae la métrica, el uso actual y el límite del plan. */
 export const planLimitReached = (details: { metric: string; currentUsage: number; planLimit: number }): AppError =>
-  new AppError(402, ERROR_CODES.planLimitReached, 'Has alcanzado el límite de integrantes de tu plan actual.', details);
+  new AppError(
+    402,
+    ERROR_CODES.planLimitReached,
+    LIMIT_MESSAGES[details.metric] ?? 'Has alcanzado el límite de tu plan actual.',
+    details,
+  );
+
+/** 402 del contrato: la función no está en el plan; `details` dice cuál plan la incluye. */
+export const featureNotInPlan = (details: {
+  feature: string;
+  requiredPlan: string | null;
+  currentPlan: string;
+}): AppError =>
+  new AppError(402, ERROR_CODES.featureNotInPlan, 'La función solicitada no está disponible en tu plan actual.', details);
+
+/** 402 del contrato: la prueba terminó y no hay plan de pago; solo se puede leer hasta elegir uno. */
+export const trialExpired = (details: {
+  trialEndedAt: string | null;
+  gracePeriodEndsAt: string | null;
+  dataRetentionEndsAt: string | null;
+}): AppError =>
+  new AppError(
+    402,
+    ERROR_CODES.trialExpired,
+    'Tu periodo de prueba terminó. Elige un plan para continuar.',
+    details,
+  );
+
+/** 409: la suscripción no es de pago, así que no hay nada que cancelar ni reactivar. */
+export const noPaidSubscription = (): AppError =>
+  new AppError(409, ERROR_CODES.noPaidSubscription, 'Tu negocio no tiene una suscripción de pago activa.');
+
+/** 503: los cobros dependen de la pasarela (Wompi), que aún no está conectada. */
+export const billingUnavailable = (): AppError =>
+  new AppError(503, ERROR_CODES.unavailable, 'Los pagos aún no están habilitados. Inténtalo más adelante.');
 
 export const alreadyMember = (): AppError =>
   new AppError(409, ERROR_CODES.alreadyMember, 'Esa persona ya es integrante del equipo.');

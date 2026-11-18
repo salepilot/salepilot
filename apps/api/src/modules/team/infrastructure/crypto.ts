@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { InviteTokens, SeatPolicy } from '../application/ports.js';
+import type { InviteTokens } from '../application/ports.js';
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -11,6 +11,3 @@ export const createInviteTokens = (): InviteTokens => ({
   },
   hash: hashToken,
 });
-
-/** Cupo fijo por configuración (PROPUESTA ajustable) hasta que exista el módulo de planes. */
-export const createConfigSeatPolicy = (limit: number): SeatPolicy => ({ limitFor: async () => limit });

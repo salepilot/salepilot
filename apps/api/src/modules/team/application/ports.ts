@@ -69,7 +69,7 @@ export interface TeamMailPort {
   }): Promise<void>;
 }
 
-/** Cupo de integrantes del negocio. Hoy sale de la configuración; el módulo de planes lo reemplazará. */
+/** Cupo de integrantes del negocio: lo entrega el módulo de planes (entitlement `seats`) vía `compose.ts`. */
 export interface SeatPolicy {
   limitFor(tenantId: string): Promise<number>;
 }

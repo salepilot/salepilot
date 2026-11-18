@@ -24,7 +24,11 @@ import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infr
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
-import { createConfigSeatPolicy, createInviteTokens } from './modules/team/infrastructure/crypto.js';
+import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
+import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
+import { createPlansRoutes } from './modules/plans/http/routes.js';
+import { createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { createInviteTokens } from './modules/team/infrastructure/crypto.js';
 import {
   createMongoInvitationStore,
   createMongoMemberStore,
@@ -61,6 +65,7 @@ export const composeApp = async (
   await ensureCodeIndexes(mongo.db);
   await ensureSignupIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
+  await ensurePlansIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -80,11 +85,28 @@ export const composeApp = async (
 
   const inviteTokens = createInviteTokens();
   const invitations = createMongoInvitationStore(mongo.db);
+  const members = createMongoMemberStore(mongo.db);
+
+  const subscriptions = createMongoSubscriptionStore(mongo.db);
+  const plansDeps: PlansDeps = {
+    store: subscriptions,
+    clock,
+    // Cada módulo que mide consumo se conecta aquí; lo que aún no se mide cuenta 0. Los puestos son los
+    // integrantes no deshabilitados más las invitaciones vigentes (la misma cuenta que usa el equipo).
+    usage: {
+      current: async (tenantId, now) => ({
+        seats: (await members.countActive(tenantId)) + (await invitations.countLivePending(tenantId, now)),
+      }),
+    },
+  };
+  const guards = createEntitlementGuards(plansDeps);
+  const plansRoutes = createPlansRoutes(plansDeps);
+
   const teamRoutes = createTeamRoutes({
-    members: createMongoMemberStore(mongo.db),
+    members,
     invitations,
     mail,
-    seats: createConfigSeatPolicy(config.TEAM_SEATS_LIMIT),
+    seats: { limitFor: (tenantId) => guards.limitOf(tenantId, 'seats') },
     tokens: inviteTokens,
     clock,
     policy: {
@@ -106,6 +128,7 @@ export const composeApp = async (
       codes: createMongoCodeStore(mongo.db),
       signups: createMongoSignupStore(mongo.db),
       invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
+      subscriptions: createSubscriptionGateway({ store: subscriptions }),
       termsVersion: config.TERMS_VERSION,
       codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
       mail,
@@ -122,6 +145,6 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes] },
   });
 };
