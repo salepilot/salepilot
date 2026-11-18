@@ -7,7 +7,7 @@ import { composeApp } from '../compose.js';
 import { loadConfig } from '../config/env.js';
 import { connectMongo, type MongoConnection } from '../infrastructure/mongo/client.js';
 import { newId } from '../shared/ids.js';
-import { createAccessTokenService } from '../modules/auth/infrastructure/crypto.js';
+import { createAccessTokenService, hashPassword } from '../modules/auth/infrastructure/crypto.js';
 import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
 import { signEvent } from '../modules/payments/domain/rules.js';
 
@@ -106,8 +106,12 @@ export interface TestClock {
   advanceMinutes(minutes: number): void;
 }
 
+export const TEST_PASSWORD = 'ClaveSegura123';
+
 export interface TestTenant {
   tenantId: string;
+  /** Solo con `users`. */
+  emails: Record<Role, string>;
   tokens: Record<Role, string>;
   userIds: Record<Role, string>;
 }
@@ -134,7 +138,18 @@ export interface Harness {
   clock: TestClock;
   /** Cambia campos de un documento por `_id` (para montar estados que el flujo normal tarda en producir). */
   patchDoc(collection: string, id: string, set: Record<string, unknown>): Promise<void>;
-  newTenant(): Promise<TestTenant>;
+  /** Correos que el sistema "envió" (códigos, restablecer, invitaciones), del más antiguo al más nuevo. */
+  mails: SentMail[];
+  /** Espera a que terminen los envíos en segundo plano. */
+  flushMail(): Promise<void>;
+  /** Llamada al API sin sesión de panel (acceso, alta, invitaciones); cookies y cabeceras a mano. */
+  call(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>, remoteAddress?: string): Promise<ApiResult>;
+  /** Con `users`, cada rol tiene su persona (correo y contraseña `ClaveSegura123`) y el negocio su documento. */
+  /** Token de acceso de una persona del negocio (para montar usuarios extra). */
+  tokenFor(tenantId: string, userId: string, role: Role): Promise<string>;
+  /** Inserta un documento con `_id` de texto. */
+  insertDoc(collection: string, doc: { _id: string; [field: string]: unknown }): Promise<void>;
+  newTenant(options?: { users?: boolean }): Promise<TestTenant>;
   /** Documento por `_id` (los ids de SalePilot son texto). */
   docById(collection: string, id: string): Promise<Record<string, unknown> | null>;
   seedOrder(tenantId: string, input?: SeedOrderInput): Promise<SeededOrder>;
@@ -151,6 +166,15 @@ export interface Harness {
   /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
   placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
   stop(): Promise<void>;
+}
+
+export interface SentMail {
+  kind: 'login' | 'signup' | 'reset' | 'invitation';
+  to: string;
+  code?: string;
+  resetUrl?: string;
+  acceptUrl?: string;
+  role?: string;
 }
 
 export interface StoreOptions {
@@ -272,7 +296,21 @@ export const startHarness = async (): Promise<Harness> => {
     },
   };
 
-  const app = await composeApp(config, mongo, { clock, silent: true, background: () => undefined });
+  const mails: SentMail[] = [];
+  const pending: Array<Promise<void>> = [];
+  const app = await composeApp(config, mongo, {
+    clock,
+    silent: true,
+    background: (task) => {
+      pending.push(task.catch(() => undefined));
+    },
+    mail: {
+      sendLoginCode: async ({ to, code }) => void mails.push({ kind: 'login', to, code }),
+      sendSignupCode: async ({ to, code }) => void mails.push({ kind: 'signup', to, code }),
+      sendPasswordReset: async ({ to, code, resetUrl }) => void mails.push({ kind: 'reset', to, code, resetUrl }),
+      sendTeamInvitation: async ({ to, acceptUrl, role }) => void mails.push({ kind: 'invitation', to, acceptUrl, role }),
+    },
+  });
   await app.ready();
 
   const tokens = await createAccessTokenService({
@@ -283,6 +321,7 @@ export const startHarness = async (): Promise<Harness> => {
   });
   const subscriptions = createMongoSubscriptionStore(mongo.db);
   let orderSeq = 0;
+  let passwordHash: string | null = null;
   let shopCalls = 0;
 
   const harness: Harness = {
@@ -293,12 +332,38 @@ export const startHarness = async (): Promise<Harness> => {
 
     docById: (collection, id) => rawCollection(mongo.db, collection).findOne({ _id: id }),
 
+    mails,
+    flushMail: async () => {
+      await Promise.all(pending.splice(0));
+    },
+    call: async (method, path, body, headers = {}, remoteAddress) => {
+      const response = await app.inject({
+        method,
+        url: '/api/v1' + path,
+        headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        ...(remoteAddress === undefined ? {} : { remoteAddress }),
+        ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    tokenFor: async (tenantId, userId, role) => (await tokens.issue({ userId, tenantId, role })).token,
+
+    insertDoc: async (collection, doc) => {
+      await rawCollection(mongo.db, collection).insertOne(doc);
+    },
+
     patchDoc: async (collection, id, set) => {
       await rawCollection(mongo.db, collection).updateOne({ _id: id }, { $set: set });
     },
 
-    newTenant: async () => {
+    newTenant: async (options = {}) => {
       const tenantId = newId('ten');
+      const emails: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
+      if (options.users === true) {
+        passwordHash ??= await hashPassword(TEST_PASSWORD);
+        await rawCollection(mongo.db, 'tenants').insertOne({ _id: tenantId, name: 'Negocio ' + tenantId.slice(-6), onboardingStatus: 'not_started' });
+      }
       await subscriptions.ensureTrial(tenantId, clock.now());
       const issued: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
       const userIds: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
@@ -307,8 +372,12 @@ export const startHarness = async (): Promise<Harness> => {
         userIds[role] = userId;
         await rawCollection(mongo.db, 'memberships').insertOne({ _id: newId('mem'), tenantId, userId, role, createdAt: clock.now() });
         issued[role] = (await tokens.issue({ userId, tenantId, role })).token;
+        if (options.users === true) {
+          emails[role] = role + '-' + userId.slice(-8).toLowerCase() + '@ejemplo.co';
+          await rawCollection(mongo.db, 'users').insertOne({ _id: userId, email: emails[role], fullName: 'Persona ' + role, passwordHash, avatarUrl: null, identities: [], createdAt: clock.now() });
+        }
       }
-      const tenant: TestTenant = { tenantId, tokens: issued, userIds };
+      const tenant: TestTenant = { tenantId, emails, tokens: issued, userIds };
       // Crea la configuración de la tienda (la dirección de retorno del cobro sale de su slug).
       await harness.api(tenant, 'owner', 'GET', '/store-settings/payments');
       return tenant;
