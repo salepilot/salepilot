@@ -32,13 +32,19 @@ import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infr
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
+import { createFetchHttpClient } from './infrastructure/http/fetchHttpClient.js';
+import { createR2FileStorage } from './infrastructure/files/r2FileStorage.js';
+import { ensureJobIndexes, createJobSystem } from './infrastructure/jobs/jobSystem.js';
+import { registerInternalRoutes } from './infrastructure/jobs/internalRoutes.js';
 import { createLocalFileStorage } from './infrastructure/files/localFileStorage.js';
 import { createImageUploader } from './infrastructure/files/imageUploader.js';
 import { registerLocalMediaRoute } from './infrastructure/files/mediaRoute.js';
 import type { FileStorage } from './shared/files/storage.js';
+import type { HttpClient } from './shared/http/httpClient.js';
+import { cleanupOrphanImages } from './modules/catalog/application/orphanImages.js';
 import { createCatalogRoutes } from './modules/catalog/http/routes.js';
 import { createHtmlSanitizer } from './modules/catalog/infrastructure/htmlSanitizer.js';
-import { createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
+import { createMongoImageReferences, createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
 import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
 import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
@@ -58,20 +64,50 @@ export interface ComposeOverrides {
   clock?: Clock;
   /** Pruebas: almacenamiento en memoria en lugar del disco. */
   files?: FileStorage;
+  /** Pruebas: cliente HTTP por proveedor (por ejemplo, con `fetch` apuntando a un servidor simulado). */
+  http?: (provider: string) => HttpClient;
   silent?: boolean;
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
 }
 
-const selectMail = (config: AppConfig): MailPort =>
+type HttpFor = (provider: string) => HttpClient;
+
+const selectMail = (config: AppConfig, httpFor: HttpFor): MailPort =>
   config.MAIL_PROVIDER === 'resend' && config.RESEND_API_KEY
-    ? createResendMailAdapter({ apiKey: config.RESEND_API_KEY, from: config.MAIL_FROM })
+    ? createResendMailAdapter({
+        apiKey: config.RESEND_API_KEY,
+        from: config.MAIL_FROM,
+        baseUrl: config.RESEND_BASE_URL,
+        http: httpFor('Resend'),
+      })
     : createLogMailAdapter();
 
-const selectCaptcha = (config: AppConfig): CaptchaPort =>
+const selectCaptcha = (config: AppConfig, httpFor: HttpFor): CaptchaPort =>
   config.CAPTCHA_PROVIDER === 'turnstile' && config.TURNSTILE_SECRET_KEY
-    ? createTurnstileAdapter(config.TURNSTILE_SECRET_KEY)
+    ? createTurnstileAdapter({
+        secret: config.TURNSTILE_SECRET_KEY,
+        verifyUrl: config.TURNSTILE_VERIFY_URL,
+        http: httpFor('Turnstile'),
+      })
     : createOffCaptchaAdapter();
+
+/** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
+const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
+  config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
+    ? createR2FileStorage({
+        accessKeyId: config.R2_ACCESS_KEY_ID,
+        secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+        bucket: config.R2_BUCKET,
+        accountId: config.R2_ACCOUNT_ID,
+        endpoint: config.R2_ENDPOINT,
+        publicBaseUrl: config.FILE_PUBLIC_BASE_URL,
+        http: httpFor('R2'),
+      })
+    : createLocalFileStorage({
+        dir: config.FILE_LOCAL_DIR,
+        publicBaseUrl: config.FILE_PUBLIC_BASE_URL ?? `http://localhost:${config.PORT}/media`,
+      });
 
 /** Raíz de composición: único lugar que conoce las implementaciones concretas de cada puerto. */
 export const composeApp = async (
@@ -87,6 +123,7 @@ export const composeApp = async (
   await ensurePlansIndexes(mongo.db);
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
+  await ensureJobIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -96,7 +133,11 @@ export const composeApp = async (
   });
 
   const clock = overrides.clock ?? { now: () => new Date() };
-  const mail = overrides.mail ?? selectMail(config);
+  const httpFor: HttpFor =
+    overrides.http ??
+    ((provider) =>
+      createFetchHttpClient({ provider, defaultTimeoutMs: config.UPSTREAM_TIMEOUT_MS, defaultRetries: config.UPSTREAM_RETRIES }));
+  const mail = overrides.mail ?? selectMail(config, httpFor);
   // Un envío fallido no lleva el cuerpo del correo; la persona ya recibió la respuesta de la petición.
   const background =
     overrides.background ??
@@ -164,7 +205,7 @@ export const composeApp = async (
       termsVersion: config.TERMS_VERSION,
       codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
       mail,
-      captcha: overrides.captcha ?? selectCaptcha(config),
+      captcha: overrides.captcha ?? selectCaptcha(config, httpFor),
       resetBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
       dailyBudget: config.OTP_DAILY_BUDGET,
       background,
@@ -177,12 +218,7 @@ export const composeApp = async (
 
   // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
   // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
-  const storage =
-    overrides.files ??
-    createLocalFileStorage({
-      dir: config.FILE_LOCAL_DIR,
-      publicBaseUrl: config.FILE_PUBLIC_BASE_URL ?? `http://localhost:${config.PORT}/media`,
-    });
+  const storage = overrides.files ?? selectStorage(config, httpFor);
   const catalogRoutes = createCatalogRoutes({
     products: createMongoProductStore(mongo.db),
     taxonomy: createMongoTaxonomyStore(mongo.db),
@@ -198,8 +234,23 @@ export const composeApp = async (
     isReady: mongo.ping,
     contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes] },
   });
-  if (!overrides.files) {
+  if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
   }
+
+  // Trabajos: el cron de Railway llama `POST /internal/jobs/:name`; `queue` atiende la cola de reintentos.
+  const jobs = createJobSystem({ db: mongo.db, clock });
+  jobs.registry.scheduled('catalog-orphan-images', async () => {
+    const summary = await cleanupOrphanImages({
+      files: storage,
+      references: createMongoImageReferences(mongo.db),
+      state: jobs.state,
+      clock,
+      graceHours: config.FILE_ORPHAN_GRACE_HOURS,
+      maxScan: 5000,
+    });
+    return { ...summary };
+  });
+  registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
   return app;
 };

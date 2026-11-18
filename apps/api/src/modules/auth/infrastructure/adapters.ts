@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { newId } from '../../../shared/ids.js';
+import { UpstreamError, type HttpClient } from '../../../shared/http/httpClient.js';
 import type { CaptchaPort, MailPort } from '../application/otpPorts.js';
 
 /** Nombres de rol en los correos; el panel los llama igual («Visualizador» en vez de «viewer»). */
@@ -28,18 +30,31 @@ export const createLogMailAdapter = (): MailPort => {
 export interface ResendOptions {
   apiKey: string;
   from: string;
+  /** `https://api.resend.com` o un servidor simulado. */
+  baseUrl: string;
+  http: HttpClient;
 }
 
-/** Envío por la API de Resend. Los errores solo conservan el estado HTTP: la respuesta puede traer datos personales. */
+/**
+ * Envío por la API de Resend. Los errores solo conservan el estado HTTP: la respuesta puede traer datos personales.
+ * Cada envío lleva `Idempotency-Key`, así reintentar tras un error de red o un 5xx nunca duplica el correo.
+ */
 export const createResendMailAdapter = (options: ResendOptions): MailPort => {
+  const url = `${options.baseUrl.replace(/\/+$/, '')}/emails`;
   const send = async (to: string, subject: string, text: string): Promise<void> => {
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await options.http.request({
       method: 'POST',
-      headers: { authorization: `Bearer ${options.apiKey}`, 'content-type': 'application/json' },
+      url,
+      headers: {
+        authorization: `Bearer ${options.apiKey}`,
+        'content-type': 'application/json',
+        'idempotency-key': newId('mail'),
+      },
       body: JSON.stringify({ from: options.from, to: [to], subject, text }),
+      idempotent: true,
     });
     if (!response.ok) {
-      throw new Error(`Resend respondió ${response.status}`);
+      throw new UpstreamError('Resend', 'status', response.status);
     }
   };
   return {
@@ -75,19 +90,24 @@ export const createOffCaptchaAdapter = (): CaptchaPort => ({ verify: async () =>
 
 const turnstileResponse = z.object({ success: z.boolean() });
 
-/** Cloudflare Turnstile. Falla cerrado: un error de red cuenta como captcha no válido. */
-export const createTurnstileAdapter = (secret: string): CaptchaPort => ({
+export interface TurnstileOptions {
+  secret: string;
+  /** Dirección de `siteverify` o un servidor simulado. */
+  verifyUrl: string;
+  http: HttpClient;
+}
+
+/** Cloudflare Turnstile. Falla cerrado: un error de red, de tiempo o una respuesta rara cuentan como captcha no válido. */
+export const createTurnstileAdapter = (options: TurnstileOptions): CaptchaPort => ({
   verify: async (token, remoteIp) => {
     try {
-      const body = new URLSearchParams({ secret, response: token });
+      const body = new URLSearchParams({ secret: options.secret, response: token });
       if (remoteIp) {
         body.set('remoteip', remoteIp);
       }
-      const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        body,
-      });
-      return response.ok && turnstileResponse.parse(await response.json()).success;
+      // Sin reintentos: es una verificación interactiva y la persona espera; un token se verifica una sola vez.
+      const response = await options.http.request({ method: 'POST', url: options.verifyUrl, body, retries: 0 });
+      return response.ok && turnstileResponse.parse(response.json()).success;
     } catch {
       return false;
     }

@@ -456,3 +456,14 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **El HTML de la descripción se limpia en el servidor** con la lista blanca de `SafeHtml` (el front vuelve a limpiar al pintar).
 - **Prueba vencida = solo lectura** también en el catálogo (`requireWritable`).
 - Detalle, verificación y pendientes en `docs/backend/sesiones/B9.md`.
+
+## Sesión B10: cimientos de integraciones (2026-11-18)
+
+- **Regla de integraciones:** todas se implementan; credenciales y direcciones base viven en variables de entorno (nunca en el repo). Cada integración se prueba contra un servidor simulado y se marca «implementada, sin validar contra el proveedor» hasta una pasada con cuentas reales.
+- **Un solo cliente HTTP** para todos los proveedores: tiempo límite, reintentos con espera exponencial, `POST` solo con idempotencia declarada, sin redirecciones, errores sin dirección, cabeceras ni cuerpo.
+- **Cifrado por campo (fila 17):** AES-256-GCM, llave por negocio derivada con HKDF, negocio y campo como datos autenticados, id de llave para rotar. Producción exige `ENCRYPTION_MASTER_KEY`; perderla o cambiarla deja ilegibles los secretos guardados.
+- **Cola de trabajos (fila 20):** en Mongo, sin Redis. Reintentos 30 s duplicándose hasta 1 h, 5 intentos (PROPUESTA ajustable en `JOB_POLICY`). Cron de Railway: `POST /internal/jobs/queue` (reintentos) y `POST /internal/jobs/:name` (programados), con `JOBS_SECRET`. Los índices de `jobs` no empiezan por `tenantId` (excepción documentada: la cola es global).
+- **Archivos (fila 12):** R2 con bucket privado y `FILE_PUBLIC_BASE_URL` para lo público; URLs prefirmadas de lectura y subida. Producción exige `r2`.
+- **PROPUESTA (ajustable):** `FILE_ORPHAN_GRACE_HOURS=24`; la limpieza compara por **clave del archivo**, no por URL, para sobrevivir a un cambio de CDN o dominio.
+- **Resend:** `Idempotency-Key` en cada envío. **Turnstile:** falla cerrado y sin reintentos.
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B10.md`.

@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import type { TaxonomyStore } from '../application/ports.js';
-import { normalizeText } from '../domain/rules.js';
+import { imageKeyOf, normalizeText } from '../domain/rules.js';
 import type { CategoryImage, CategoryRecord, CollectionRecord } from '../domain/types.js';
 
 interface CategoryDoc {
@@ -10,6 +10,8 @@ interface CategoryDoc {
   /** Nombre normalizado: la unicidad por negocio no distingue mayúsculas ni tildes. */
   nameKey: string;
   image: CategoryImage | null;
+  /** Clave del archivo subido que usa la imagen (derivado); evita borrarlo mientras se usa. */
+  imageKey?: string;
 }
 
 interface CollectionDoc {
@@ -24,7 +26,13 @@ const DUPLICATE_KEY = 11000;
 
 export const ensureCatalogTaxonomyIndexes = async (db: Db): Promise<void> => {
   await db.collection(COLLECTIONS.categories).createIndex({ tenantId: 1, nameKey: 1 }, { unique: true });
+  await db.collection(COLLECTIONS.categories).createIndex({ tenantId: 1, imageKey: 1 });
   await db.collection(COLLECTIONS.collections).createIndex({ tenantId: 1, nameKey: 1 }, { unique: true });
+};
+
+const imageKeyField = (image: CategoryImage | null): { imageKey?: string } => {
+  const key = image ? imageKeyOf(image.url) : null;
+  return key === null ? {} : { imageKey: key };
 };
 
 const isDuplicate = (error: unknown): boolean => error instanceof MongoServerError && error.code === DUPLICATE_KEY;
@@ -69,6 +77,7 @@ export const createMongoTaxonomyStore = (db: Db): TaxonomyStore => {
           name: record.name,
           nameKey: normalizeText(record.name),
           image: record.image,
+          ...imageKeyField(record.image),
         });
         return 'created';
       } catch (error) {
@@ -81,9 +90,12 @@ export const createMongoTaxonomyStore = (db: Db): TaxonomyStore => {
 
     updateCategory: async (record) => {
       try {
+        const imageKey = record.image ? imageKeyOf(record.image.url) : null;
         const result = await categories.updateOne(
           { tenantId: record.tenantId, _id: record.id },
-          { $set: { name: record.name, nameKey: normalizeText(record.name), image: record.image } },
+          imageKey === null
+            ? { $set: { name: record.name, nameKey: normalizeText(record.name), image: record.image }, $unset: { imageKey: '' } }
+            : { $set: { name: record.name, nameKey: normalizeText(record.name), image: record.image, imageKey } },
         );
         return result.matchedCount === 1;
       } catch (error) {

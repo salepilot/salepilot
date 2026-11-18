@@ -10,6 +10,24 @@ const isExactOrigin = (value: string): boolean => {
   }
 };
 
+const isKeyOf32Bytes = (value: string): boolean => Buffer.from(value, 'base64').length === 32;
+
+/** `id:base64,id2:base64` → pares; `null` si alguno no es válido o repite el id de la llave vigente. */
+export const parsePreviousKeys = (raw: string, currentId: string): Array<[string, string]> | null => {
+  const entries = raw.split(',').map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+  const pairs: Array<[string, string]> = [];
+  for (const entry of entries) {
+    const separator = entry.indexOf(':');
+    const id = entry.slice(0, separator);
+    const key = entry.slice(separator + 1);
+    if (separator < 1 || !/^[A-Za-z0-9_-]{1,32}$/.test(id) || id === currentId || !isKeyOf32Bytes(key)) {
+      return null;
+    }
+    pairs.push([id, key]);
+  }
+  return pairs;
+};
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().min(1).default('0.0.0.0'),
@@ -47,10 +65,33 @@ const envSchema = z.object({
   OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
   // Almacenamiento de archivos (imágenes). `local` guarda en disco y es solo de desarrollo y pruebas; en
   // producción irá un adaptador de S3 o R2 (aún no existe: la configuración rechaza `local` en producción).
-  FILE_STORAGE_PROVIDER: z.enum(['local']).default('local'),
+  FILE_STORAGE_PROVIDER: z.enum(['local', 'r2']).default('local'),
   FILE_LOCAL_DIR: z.string().min(1).default('.data/uploads'),
   // Dirección pública base de los archivos (el CDN, cuando lo haya). Sin valor y con `local`: este mismo API en `/media`.
   FILE_PUBLIC_BASE_URL: z.string().url().optional(),
+  // PROPUESTA (ajustable): un archivo sin referencias se borra tras estas horas (da tiempo a guardar el formulario).
+  FILE_ORPHAN_GRACE_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  // Cloudflare R2 (compatible con S3). Con `R2_ENDPOINT` se puede apuntar a otro S3 o a un servidor simulado;
+  // sin él, la dirección sale de `R2_ACCOUNT_ID`.
+  R2_ACCOUNT_ID: z.string().min(1).optional(),
+  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  R2_BUCKET: z.string().min(1).optional(),
+  R2_ENDPOINT: z.string().url().optional(),
+  // Llave maestra del cifrado por campo: 32 bytes en base64 (`openssl rand -base64 32`). Perderla o cambiarla deja
+  // ilegibles los secretos guardados. Para rotarla: pasar la actual a `ENCRYPTION_PREVIOUS_KEYS` y poner una nueva.
+  ENCRYPTION_MASTER_KEY: z.string().min(1).optional(),
+  ENCRYPTION_KEY_ID: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).default('k1'),
+  // Llaves anteriores que aún se necesitan para leer: `id:base64,id2:base64`.
+  ENCRYPTION_PREVIOUS_KEYS: z.string().default(''),
+  // Secreto del cron de Railway para `POST /internal/jobs/:name` (Authorization: Bearer). Sin valor, los trabajos
+  // internos quedan desactivados.
+  JOBS_SECRET: z.string().min(32).optional(),
+  // Integraciones: direcciones base (para apuntar a un sandbox o a un servidor simulado) y política de red.
+  RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
+  TURNSTILE_VERIFY_URL: z.string().url().default('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+  UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
+  UPSTREAM_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z
@@ -86,11 +127,25 @@ const envSchema = z.object({
   if (config.CAPTCHA_PROVIDER === 'turnstile') {
     need('TURNSTILE_SECRET_KEY', config.TURNSTILE_SECRET_KEY !== undefined);
   }
+  if (config.FILE_STORAGE_PROVIDER === 'r2') {
+    need('R2_ACCESS_KEY_ID', config.R2_ACCESS_KEY_ID !== undefined);
+    need('R2_SECRET_ACCESS_KEY', config.R2_SECRET_ACCESS_KEY !== undefined);
+    need('R2_BUCKET', config.R2_BUCKET !== undefined);
+    need('R2_ACCOUNT_ID', config.R2_ACCOUNT_ID !== undefined || config.R2_ENDPOINT !== undefined);
+    // El bucket es privado: las imágenes públicas salen por el CDN o por un dominio propio.
+    need('FILE_PUBLIC_BASE_URL', config.FILE_PUBLIC_BASE_URL !== undefined);
+  }
+  if (config.ENCRYPTION_MASTER_KEY !== undefined) {
+    need('ENCRYPTION_MASTER_KEY', isKeyOf32Bytes(config.ENCRYPTION_MASTER_KEY));
+  }
+  need('ENCRYPTION_PREVIOUS_KEYS', parsePreviousKeys(config.ENCRYPTION_PREVIOUS_KEYS, config.ENCRYPTION_KEY_ID) !== null);
   if (config.NODE_ENV === 'production') {
     // En producción un origen con credenciales debe viajar cifrado.
     need('CORS_ALLOWED_ORIGINS', config.CORS_ALLOWED_ORIGINS.every((origin) => origin.startsWith('https://')));
-    // El disco de la instancia es efímero y no se comparte: sin adaptador de S3 o R2 no hay archivos duraderos.
+    // El disco de la instancia es efímero y no se comparte: producción exige almacenamiento de objetos (R2).
     need('FILE_STORAGE_PROVIDER', config.FILE_STORAGE_PROVIDER !== 'local');
+    need('ENCRYPTION_MASTER_KEY', config.ENCRYPTION_MASTER_KEY !== undefined);
+    need('JOBS_SECRET', config.JOBS_SECRET !== undefined);
     need('MAIL_PROVIDER', config.MAIL_PROVIDER === 'resend');
     need('CAPTCHA_PROVIDER', config.CAPTCHA_PROVIDER === 'turnstile');
   }

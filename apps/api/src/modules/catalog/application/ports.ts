@@ -78,6 +78,17 @@ export interface ImageService {
   isOwnUrl(url: string): boolean;
 }
 
+/** Cuáles de unos archivos subidos (por clave) siguen en uso en el catálogo del negocio. */
+export interface ImageReferences {
+  referencedKeys(tenantId: string, keys: readonly string[]): Promise<ReadonlySet<string>>;
+}
+
+/** Archivos de imágenes que el trabajo de limpieza recorre y borra. Los implementa el almacenamiento de archivos. */
+export interface ImageFiles {
+  list(prefix: string, options?: { cursor?: string; limit?: number }): Promise<{ items: Array<{ key: string; modifiedAt: Date }>; next: string | null }>;
+  remove(key: string): Promise<void>;
+}
+
 /** Limpia el HTML de la descripción con una lista blanca de etiquetas (la misma de `SafeHtml` del front). */
 export interface HtmlSanitizer {
   sanitize(html: string): string;

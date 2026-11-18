@@ -29,6 +29,25 @@ export const normalizeText = (value: string): string =>
 export const buildSearchText = (input: Pick<ProductInput, 'title' | 'tags' | 'variants'>): string =>
   normalizeText([input.title, ...input.variants.map((variant) => variant.sku), ...input.tags].join(' '));
 
+/** Clave de un archivo subido por el catálogo (`{tenantId}/catalog/{id}.{ext}`) al final de una URL; `null` si no lo es. */
+export const imageKeyOf = (url: string): string | null =>
+  /(?:^|\/)([A-Za-z0-9_-]+\/catalog\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))(?:[?#].*)?$/.exec(url)?.[1] ?? null;
+
+/**
+ * Claves de los archivos subidos que usa un producto: su galería y las imágenes dentro de la descripción. Se compara
+ * por clave y no por URL completa: si algún día cambia la dirección pública (CDN, dominio), nada deja de coincidir.
+ * La descripción ya pasó por el saneador, así que `src` va entre comillas.
+ */
+export const collectImageKeys = (product: Pick<ProductInput, 'images' | 'descriptionHtml'>): string[] => {
+  const urls = product.images.map((image) => image.url);
+  for (const match of product.descriptionHtml.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/gi)) {
+    if (match[1] !== undefined) {
+      urls.push(match[1].replace(/&amp;/g, '&'));
+    }
+  }
+  return [...new Set(urls.flatMap((url) => imageKeyOf(url) ?? []))];
+};
+
 /** SKU no vacíos y normalizados: la unicidad por negocio se hace sobre esta forma. */
 export const skuKeysOf = (input: Pick<ProductInput, 'variants'>): string[] =>
   input.variants.map((variant) => normalizeText(variant.sku)).filter((sku) => sku.length > 0);

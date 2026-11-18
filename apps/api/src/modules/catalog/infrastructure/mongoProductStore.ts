@@ -1,7 +1,7 @@
 import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
 import { newId } from '../../../shared/ids.js';
-import type { ProductFilters, ProductStore } from '../application/ports.js';
-import { buildSearchText, skuKeysOf } from '../domain/rules.js';
+import type { ImageReferences, ProductFilters, ProductStore } from '../application/ports.js';
+import { buildSearchText, collectImageKeys, skuKeysOf } from '../domain/rules.js';
 import type { ProductImage, ProductRecord, ProductStatus, Variant } from '../domain/types.js';
 
 interface ProductDoc {
@@ -24,6 +24,8 @@ interface ProductDoc {
   updatedAt: Date;
   /** Texto normalizado donde busca `q`; derivado, nunca viene del cliente. */
   searchText: string;
+  /** Claves de los archivos subidos que usa (galería y descripción); derivado. Evita borrar archivos en uso. */
+  imageKeys: string[];
   /** SKU normalizados; solo existe si el producto tiene alguno (índice único parcial por negocio). */
   skuKeys?: string[];
 }
@@ -57,6 +59,7 @@ export const ensureCatalogProductIndexes = async (db: Db): Promise<void> => {
   await products.createIndex({ tenantId: 1, status: 1, createdAt: -1, _id: -1 });
   await products.createIndex({ tenantId: 1, categoryId: 1, createdAt: -1, _id: -1 });
   await products.createIndex({ tenantId: 1, collectionIds: 1, createdAt: -1, _id: -1 });
+  await products.createIndex({ tenantId: 1, imageKeys: 1 });
 
   const events = db.collection(COLLECTIONS.inventoryEvents);
   await events.createIndex({ tenantId: 1, productId: 1, at: -1 });
@@ -100,6 +103,7 @@ const contentOf = (record: ProductRecord) => ({
   trackInventory: record.trackInventory,
   updatedAt: record.updatedAt,
   searchText: buildSearchText(record),
+  imageKeys: collectImageKeys(record),
 });
 
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -254,6 +258,28 @@ export const createMongoProductStore = (db: Db): ProductStore => {
         ])
         .toArray();
       return new Map(rows.map((row) => [row._id, row.count]));
+    },
+  };
+};
+
+/** ¿Siguen en uso unos archivos subidos? Mira la galería y la descripción de los productos y la imagen de las categorías. */
+export const createMongoImageReferences = (db: Db): ImageReferences => {
+  const products: Collection<ProductDoc> = db.collection(COLLECTIONS.products);
+  const categories = db.collection<{ tenantId: string; imageKey?: string }>('catalog_categories');
+  return {
+    referencedKeys: async (tenantId, keys) => {
+      const used = new Set<string>();
+      const inProducts = await products.find({ tenantId, imageKeys: { $in: [...keys] } }, { projection: { imageKeys: 1 } }).toArray();
+      for (const doc of inProducts) {
+        doc.imageKeys.forEach((key) => used.add(key));
+      }
+      const inCategories = await categories.find({ tenantId, imageKey: { $in: [...keys] } }, { projection: { imageKey: 1 } }).toArray();
+      for (const doc of inCategories) {
+        if (doc.imageKey) {
+          used.add(doc.imageKey);
+        }
+      }
+      return used;
     },
   };
 };
