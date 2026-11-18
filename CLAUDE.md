@@ -68,7 +68,7 @@ Estructura tus auditorías de la siguiente manera:
   la otra. La tienda se configura y publica desde el panel ("Mi tienda", Sesión 11B).
 - Arquitectura por features: app → features → shared. Una feature no importa de otra.
 - Prohibido any, @ts-ignore, console.log y dangerouslySetInnerHTML (única excepción: SafeHtml, abajo).
-- Tipos de API generados desde api/openapi.yaml; nunca a mano.
+- Tipos de API generados desde api/openapi.yaml; nunca a mano. Si falta una operación o un campo, Claude modifica el contrato (api/openapi.yaml y packages/contract), regenera tipos y mocks, lo registra en docs/backend/decisiones.md y continúa sin esperar aprobación.
 - Access token solo en memoria. Sin secretos en el front. Todo input externo con Zod.
 - Estados siempre: cargando, vacío, error, sin conexión, sin permiso.
 - Plan y prueba gratuita: el servidor es la fuente de verdad (suscripción y entitlements). El front
@@ -79,9 +79,9 @@ Estructura tus auditorías de la siguiente manera:
   hermanas (encabezado, barra de listado, textos, distribución y carga), se elige el patrón catalogado (panel,
   tienda, landing o API) y se responde con patrón, pantallas y rutas, componentes con su acción
   (reutilizar, configurar, mejorar, cambiar o crear), layout por rango, estados (con el patrón de carga
-  elegido según la tabla de 1F), accesibilidad y criterios de aceptación. Crear un componente compartido exige 2 o más pantallas; mejoras retrocompatibles se
-  hacen directo; un cambio mayor, un componente nuevo o un patrón nuevo esperan aprobación antes de
-  tocar código. Si el cambio altera un patrón, se actualiza 1F en el mismo trabajo.
+  elegido según la tabla de 1F), accesibilidad y criterios de aceptación. Crear un componente compartido exige 2 o más pantallas. Mejoras, cambios mayores, componentes
+  nuevos y patrones nuevos se deciden e implementan en el mismo trabajo (ver «Autonomía de decisión»).
+  Si el cambio altera un patrón, se actualiza 1F en el mismo trabajo.
 - Estándar UX/UI de comercio: flujo Inicio → Descubrimiento → Categoría/Búsqueda → Ficha → Carrito →
   Checkout → Confirmación; la compra tradicional funciona sin el bot; Atomic Design y design tokens;
   Baymard como referencia de principios (no citar cifras de memoria); sin patrones engañosos, cargos
@@ -154,7 +154,7 @@ Estructura tus auditorías de la siguiente manera:
   (banderas de red, overrides, plan simulado), nunca datos de personas,
   tokens ni la base simulada.
 - Legal Colombia en la tienda: precio total con impuestos, retracto, plazo de entrega antes de pagar,
-  datos del vendedor y canal de atención; textos legales los aporta la gente, la IA no los inventa.
+  datos del vendedor y canal de atención. Claude redacta los textos legales actuando como asesor de derecho comercial colombiano (Estatuto del Consumidor, Ley 1581, retracto, garantía, facturación), los marca «borrador de criterio, sujeto a revisión legal humana antes de producción» y los deja configurables; el trabajo no se bloquea esperando textos.
 - Tema del panel: claro (por defecto), oscuro y automático, con tokens semánticos; ambos se diseñan y prueban (el
   oscuro no es una inversión de colores). La tienda (solo tema claro, sin modo oscuro) usa los tokens del sistema y el negocio solo
   elige entre valores curados desde "Mi tienda → Apariencia" (editor a pantalla completa en `/store-settings/apariencia`): una de 3 plantillas (`essential`, `showcase`,
@@ -174,14 +174,26 @@ Estructura tus auditorías de la siguiente manera:
   desarrollo. Fuera de desarrollo (pruebas, staging y producción) rige la bandera explícita y nada de
   fase futura se muestra. Se detecta con `isDevelopmentMode` (shared/config/env), nunca con el reloj ni
   con datos del usuario. Esto es solo visibilidad: no cambia permisos ni acceso, que decide el servidor.
-- Antes de cambiar código: plan en 5 líneas y decisiones abiertas.
-- Pruebas al final del desarrollo, no durante: no se escriben pruebas (unitarias, de integración ni e2e) hasta que todo lo pedido esté desarrollado y sus criterios de aceptación estén claramente definidos y acordados. Primero se construye y se muestra; después se acuerdan los criterios y se escriben las pruebas que los cubren. Esto no anula las pruebas de caracterización y las guardas que ya protegen lo existente.
-- Antes de ejecutar pruebas: muestra primero un resumen de lo que se hizo (archivos tocados, comportamiento y criterios que cubre) y espera la confirmación de que es lo que se pidió. Solo después corre las pruebas que cubren el cambio. La prueba verifica lo acordado; no se usa para descubrir qué se esperaba.
+- Antes de cambiar código: plan en 5 líneas con las decisiones ya tomadas y su motivo (no una lista de preguntas). El plan se completa en la misma respuesta hasta quedar concreto (archivos, contrato, estados, criterios) y se ejecuta sin esperar confirmación.
+- Pruebas y commit solo al final del plan: no se escriben ni se corren pruebas (unitarias, de integración ni e2e) ni se hace commit hasta que TODO el plan establecido esté desarrollado. Si el plan no se termina, no hay pruebas ni commit. Los criterios de aceptación los define Claude desde los roles de «Autonomía de decisión», sin esperar acuerdo, y al terminar el plan se corren las pruebas que cubren el cambio y se informa el resultado. Esto no anula las pruebas de caracterización y las guardas que ya protegen lo existente.
 - Verificación: npm run typecheck && npm run lint (mostrar solo errores) y, de las pruebas, solo las que cubren lo
   que se cambió (`npx vitest run <archivos>`). NO se corre la suite completa (`npm test`) salvo que sea
   estrictamente necesario (por ejemplo, un cambio transversal que toca muchos módulos o un cierre de fase) y
-  siempre explicando por qué es necesaria y pidiendo autorización antes de ejecutarla. Se usa Node con npm (npx
+  explicando por qué es necesaria (sin pedir autorización). Se usa Node con npm (npx
   para binarios); NO se usa pnpm.
 - Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
-- Configuraciones sugeridas: cuando una decisión de negocio o de producto queda abierta, no se deja pendiente ni se vuelve a preguntar: se propone un valor razonable según criterio, se registra como «PROPUESTA (ajustable)» con su motivo en la única fuente de verdad del área, y se implementa como configuración (constantes, entitlements o reglas del servidor), nunca como lógica dispersa, para que cambiarla después sea barato. La gente la ajusta cuando lo vea necesario. Esto aplica a límites, plazos, textos por defecto y políticas, pero no a textos legales (los aporta la gente) ni a seguridad.
+- Configuraciones sugeridas: cuando una decisión de negocio o de producto queda abierta, no se deja pendiente ni se vuelve a preguntar: se decide un valor razonable según criterio, se registra como «PROPUESTA (ajustable)» con su motivo en la única fuente de verdad del área, y se implementa como configuración (constantes, entitlements o reglas del servidor), nunca como lógica dispersa, para que cambiarla después sea barato. La gente la ajusta cuando lo vea necesario. Aplica a límites, plazos, textos por defecto, políticas, textos legales (borrador) y seguridad (se elige la opción más segura y se registra).
 - Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.
+
+## Autonomía de decisión (regla 2026-11-18)
+- Claude decide; no pregunta. Una decisión abierta se resuelve con criterio, se registra («PROPUESTA (ajustable)» o decisión) en la fuente de verdad del área y se sigue. Solo se pregunta si falta un dato externo imposible de deducir (una credencial, una cuenta real, un dato del negocio) y no hay un valor seguro por defecto.
+- Se decide actuando desde tres roles, citando el motivo en una línea:
+  - **Arquitectura:** puertos, módulos por dominio, contrato único, simplicidad, costo de cambio, compatibilidad.
+  - **Ciberseguridad:** mínimo privilegio, validación de todo input, secretos fuera del código, idempotencia, auditoría y la opción más segura ante la duda (OWASP, Ley 1581 de datos personales).
+  - **Derecho comercial (Colombia):** consumidor (Ley 1480), retracto, precio total, datos del vendedor, protección de datos, facturación y comprobantes.
+- Si los roles chocan, prima ciberseguridad, luego derecho; arquitectura ajusta la forma.
+- Se pueden modificar el contrato de la API, los patrones de 1F, los componentes de `shared/ui` y las reglas de este archivo cuando el criterio lo exija; el cambio se registra en el mismo trabajo (decisiones, catálogo `/ui`, regeneración de tipos y mocks).
+- Un plan no se corta: se continúa en la misma respuesta hasta que queda concreto (alcance, archivos, contrato, estados, criterios) y se ejecuta completo.
+- Pruebas y commit solo al terminar todo el plan establecido; si no se termina, no hay pruebas ni commit.
+- Se mantienen siempre, porque son seguridad y no estilo: sin secretos en el front, access token solo en memoria, el servidor decide acceso y pagos, nunca datos de tarjeta en el front, validación con Zod, sin any ni `@ts-ignore`.
+- Push, borrar datos, desplegar o enviar a servicios de terceros siguen requiriendo autorización expresa del usuario.

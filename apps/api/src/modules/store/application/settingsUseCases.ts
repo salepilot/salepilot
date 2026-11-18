@@ -33,11 +33,24 @@ import type {
   StoreSettingsChange,
   StoreSettingsRecord,
 } from '../domain/types.js';
-import type { Clock, PaymentProviderDirectory, StorefrontCatalog, StoreSettingsStore, TenantDirectory, WriteGate } from './ports.js';
+import type {
+  AppearanceStore,
+  Clock,
+  PaymentProviderDirectory,
+  PeopleDirectory,
+  StoreFiles,
+  StorefrontCatalog,
+  StoreSettingsStore,
+  TenantDirectory,
+  WriteGate,
+} from './ports.js';
 
 export interface StoreDeps {
   settings: StoreSettingsStore;
   catalog: StorefrontCatalog;
+  appearance: AppearanceStore;
+  files: StoreFiles;
+  people: PeopleDirectory;
   payments: PaymentProviderDirectory;
   tenants: TenantDirectory;
   gate: WriteGate;
@@ -70,6 +83,8 @@ const initialRecord = (tenantId: string, slug: string, now: Date): StoreSettings
   legalReviewedDate: null,
   appearance: DEFAULT_APPEARANCE,
   publishedAppearance: DEFAULT_APPEARANCE,
+  publishedAppearanceVersionId: null,
+  rutFile: null,
   purchaseRules: DEFAULT_PURCHASE_RULES,
   manualPayments: DEFAULT_MANUAL_PAYMENTS,
   deliveryOptions: [],
@@ -107,7 +122,7 @@ export const ensureSettings = async (deps: StoreDeps, tenantId: string): Promise
 const hasConnectedGateway = async (deps: StoreDeps, tenantId: string): Promise<boolean> =>
   (await deps.payments.list(tenantId)).some((provider) => provider.status === 'connected');
 
-const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<StoreSettingsView> => {
+export const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<StoreSettingsView> => {
   const items = evaluateReadiness({
     legalData: record.legalData,
     legalReviewedDate: record.legalReviewedDate,
@@ -142,6 +157,9 @@ const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<Sto
   };
 };
 
+/** Dirección estable y autenticada de la copia del RUT; la lectura redirige a una dirección temporal del almacenamiento. */
+export const rutDownloadUrl = (deps: StoreDeps): string => `${deps.apiPublicUrl.replace(/\/+$/, '')}/api/v1/store-settings/rut`;
+
 export const getSettings = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsView> =>
   toView(deps, await ensureSettings(deps, tenantId));
 
@@ -152,9 +170,14 @@ export const updateSettings = async (
 ): Promise<StoreSettingsView> => {
   await deps.gate.requireWritable(tenantId);
   const problems = validateSettingsChange(change);
+  const current = await ensureSettings(deps, tenantId);
+  // El enlace al RUT solo puede ser el de la copia que subió este negocio (o vacío): nunca una dirección ajena.
+  const rutUrl = change.legalData.rutFileUrl;
+  if (rutUrl !== '' && (current.rutFile === null || rutUrl !== rutDownloadUrl(deps))) {
+    problems.push({ field: 'legalData.rutFileUrl', error: 'Sube la copia del RUT desde el panel.' });
+  }
   if (problems.length > 0) throw validationFailed(problems);
 
-  await ensureSettings(deps, tenantId);
   const result = await deps.settings.applyChange(tenantId, change, deps.clock.now());
   if (result === 'conflict') throw versionConflict();
   if (result === 'missing') throw notFound();

@@ -2571,6 +2571,26 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+    get:
+      summary: Ver la copia del RUT (redirige a una dirección temporal)
+      description: |
+        Añadido 2026-11-18 (decisión de ciberseguridad y Ley 1581): el RUT es un documento tributario y se guarda en una
+        carpeta privada. `rutFileUrl` apunta a esta operación, que exige sesión de propietario o administrador y responde
+        302 con una dirección firmada que vence en 5 minutos. 404 si el negocio no subió ninguno.
+      operationId: downloadStoreRut
+      x-roles: [owner, admin]
+      responses:
+        '302':
+          description: Redirección a la dirección temporal del archivo
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
   /store-settings/publish:
     post:
       summary: Publicar la tienda (solo si cumple todos los requisitos)
@@ -7783,6 +7803,36 @@ components:
           type: string
           example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
           description: URL de la copia del RUT (la entrega el servidor al subirla)
+        sellingCountries:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [CO, MX, CL, PE, AR, EC]
+          example: [CO, PE]
+          description: |
+            Añadido 2026-11-18 (derecho comercial; PROPUESTA ajustable). Países a los que el negocio acepta vender. Solo
+            existen los países con matriz normativa validada; si falta, equivale a `[CO]`. El servidor decide: rechaza un
+            país con campos legales pendientes (`422`, `details.missing`) y nunca acepta pedidos de un país no habilitado.
+        privacyNoticeUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.mx/aviso-de-privacidad
+          description: México (`MX`). Aviso de Privacidad Integral. Obligatorio para habilitar `MX`.
+        complaintsBookUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.pe/libro-de-reclamaciones
+          description: Perú (`PE`). Libro de Reclamaciones Virtual, visible en la tienda. Obligatorio para habilitar `PE`.
+        withdrawalButtonUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.com.ar/boton-de-arrepentimiento
+          description: Argentina (`AR`). Botón de Arrepentimiento, visible en la tienda. Obligatorio para habilitar `AR`.
 
     StorePolicies:
       type: object
@@ -11936,6 +11986,24 @@ components:
               enum: [no_responsible_iva, responsible_iva, simple_regime]
               example: no_responsible_iva
               description: Régimen tributario en Colombia (Registro Único Tributario, DIAN)
+            sellingCountries:
+              type: array
+              items:
+                type: string
+                enum: [CO, MX, CL, PE, AR, EC]
+              description: Países habilitados para comprar en la tienda (solo los que cumplen sus requisitos legales).
+            privacyNoticeUrl:
+              type: string
+              format: uri
+              description: México. Aviso de Privacidad Integral.
+            complaintsBookUrl:
+              type: string
+              format: uri
+              description: Perú. Libro de Reclamaciones Virtual.
+            withdrawalButtonUrl:
+              type: string
+              format: uri
+              description: Argentina. Botón de Arrepentimiento.
         pqrChannelUrl:
           type: string
           example: https://modaestilo.co/pqr

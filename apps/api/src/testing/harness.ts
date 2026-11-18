@@ -10,6 +10,8 @@ import { newId } from '../shared/ids.js';
 import { createAccessTokenService, hashPassword } from '../modules/auth/infrastructure/crypto.js';
 import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
 import { signEvent } from '../modules/payments/domain/rules.js';
+import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
+import { startGoogleSim, type GoogleSim } from './googleSim.js';
 
 /** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
 
@@ -142,6 +144,12 @@ export interface Harness {
   mails: SentMail[];
   /** Espera a que terminen los envíos en segundo plano. */
   flushMail(): Promise<void>;
+  /** Google simulado (solo con `startHarness({ google: true })`). */
+  google: GoogleSim;
+  /** Almacenamiento en memoria: se puede ver lo guardado sin disco ni red. */
+  files: MemoryFileStorage;
+  /** Subida multipart autenticada (`/api/v1`). `fields` son los campos de texto; van antes del archivo, como en un formulario. */
+  upload(tenant: TestTenant, role: Role, path: string, file: UploadFile | null, fields?: Record<string, string>, method?: 'POST'): Promise<ApiResult>;
   /** Llamada al API sin sesión de panel (acceso, alta, invitaciones); cookies y cabeceras a mano. */
   call(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>, remoteAddress?: string): Promise<ApiResult>;
   /** Con `users`, cada rol tiene su persona (correo y contraseña `ClaveSegura123`) y el negocio su documento. */
@@ -166,6 +174,19 @@ export interface Harness {
   /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
   placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
   stop(): Promise<void>;
+}
+
+export interface UploadFile {
+  name: string;
+  bytes: Buffer;
+  contentType: string;
+  /** Nombre del campo del archivo (por omisión `file`). */
+  field?: string;
+}
+
+export interface HarnessOptions {
+  /** Arranca un Google simulado y configura el API para usarlo. */
+  google?: boolean;
 }
 
 export interface SentMail {
@@ -262,9 +283,26 @@ const toResult = (status: number, raw: string, headers: Record<string, unknown> 
   return { status, headers: flat, body, raw };
 };
 
-export const startHarness = async (): Promise<Harness> => {
+/** Cuerpo multipart/form-data: los campos de texto primero y el archivo al final. */
+const multipartBody = (boundary: string, file: UploadFile | null, fields: Record<string, string>): Buffer => {
+  const CRLF = '\r\n';
+  const parts: Buffer[] = [];
+  for (const [name, value] of Object.entries(fields)) {
+    parts.push(Buffer.from(`--${boundary}${CRLF}content-disposition: form-data; name="${name}"${CRLF}${CRLF}${value}${CRLF}`));
+  }
+  if (file) {
+    const head = `--${boundary}${CRLF}content-disposition: form-data; name="${file.field ?? 'file'}"; filename="${file.name}"${CRLF}content-type: ${file.contentType}${CRLF}${CRLF}`;
+    parts.push(Buffer.from(head), file.bytes, Buffer.from(CRLF));
+  }
+  parts.push(Buffer.from(`--${boundary}--${CRLF}`));
+  return Buffer.concat(parts);
+};
+
+export const startHarness = async (options: HarnessOptions = {}): Promise<Harness> => {
   const mongod = await MongoMemoryServer.create();
   const { sim, server } = await startWompiSim();
+  const googleSim = await startGoogleSim();
+  const files = createMemoryFileStorage('https://files.test');
   const pair = generateKeyPairSync('ed25519', {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -285,6 +323,19 @@ export const startHarness = async (): Promise<Harness> => {
     JOBS_SECRET: 'j'.repeat(32),
     UPSTREAM_RETRIES: '0',
     UPSTREAM_TIMEOUT_MS: '3000',
+    WEBAUTHN_RP_ID: 'localhost',
+    WEBAUTHN_ORIGINS: 'http://localhost:5173',
+    ...(options.google === true
+      ? {
+          GOOGLE_CLIENT_ID: googleSim.clientId,
+          GOOGLE_CLIENT_SECRET: googleSim.clientSecret,
+          GOOGLE_REDIRECT_URI: 'https://api.test/api/v1/auth/google/callback',
+          GOOGLE_AUTH_URL: googleSim.authUrl,
+          GOOGLE_TOKEN_URL: googleSim.tokenUrl,
+          GOOGLE_JWKS_URL: googleSim.jwksUrl,
+          GOOGLE_ISSUER: googleSim.issuer,
+        }
+      : {}),
   });
   const mongo = await connectMongo(config);
 
@@ -300,6 +351,7 @@ export const startHarness = async (): Promise<Harness> => {
   const pending: Array<Promise<void>> = [];
   const app = await composeApp(config, mongo, {
     clock,
+    files,
     silent: true,
     background: (task) => {
       pending.push(task.catch(() => undefined));
@@ -329,6 +381,19 @@ export const startHarness = async (): Promise<Harness> => {
     mongo,
     sim,
     clock,
+    google: googleSim,
+    files,
+
+    upload: async (tenant, role, path, file, fields = {}) => {
+      const boundary = '----salepilot' + randomBytes(8).toString('hex');
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/v1${path}`,
+        headers: { authorization: `Bearer ${tenant.tokens[role]}`, 'content-type': `multipart/form-data; boundary=${boundary}` },
+        payload: multipartBody(boundary, file, fields),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
 
     docById: (collection, id) => rawCollection(mongo.db, collection).findOne({ _id: id }),
 
@@ -555,6 +620,7 @@ export const startHarness = async (): Promise<Harness> => {
       await app.close();
       await mongo.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
+      await googleSim.stop();
       await mongod.stop();
     },
   };

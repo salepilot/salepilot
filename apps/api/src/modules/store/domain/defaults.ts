@@ -36,17 +36,11 @@ export const DEFAULT_APPEARANCE: StoreAppearance = {
   fontPairId: 'system',
   radius: 'md',
   density: 'comfortable',
+  // Las secciones que admite la estructura `catalog_grid` (ver `appearanceRules.ts`): así la apariencia inicial ya es publicable.
   sections: [
-    { key: 'hero', enabled: true },
     { key: 'banners', enabled: false },
     { key: 'categories', enabled: true },
     { key: 'featured', enabled: true },
-    { key: 'story', enabled: false },
-    { key: 'how_it_works', enabled: false },
-    { key: 'testimonials', enabled: false },
-    { key: 'partners', enabled: false },
-    { key: 'faq', enabled: false },
-    { key: 'contact', enabled: true },
     { key: 'policies', enabled: true },
   ],
   content: {

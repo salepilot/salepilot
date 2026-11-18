@@ -117,7 +117,8 @@ describe('OrderRefundCard (tarjeta «Reembolsos» del pedido)', () => {
       );
       showCard();
       const alert = await screen.findByRole('alert');
-      expect(within(alert).getByText('No pudimos cargar los reembolsos de este pedido.')).toBeInTheDocument();
+      // Un 500 muestra el texto de la causa del servidor, no el mensaje propio de la tarjeta.
+      expect(within(alert).getByText('Estamos teniendo un problema de nuestro lado. Intenta de nuevo en unos minutos.')).toBeInTheDocument();
       expect(within(alert).getByText(/req_500_card/)).toBeInTheDocument();
       fireEvent.click(within(alert).getByRole('button', { name: 'Reintentar' }));
       expect(await screen.findByText('Por devolver')).toBeInTheDocument();

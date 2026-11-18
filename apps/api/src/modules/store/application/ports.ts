@@ -1,5 +1,9 @@
 import type { components } from '@salepilot/contract';
 import type {
+  AppearanceVersionRecord,
+  MediaAssetRecord,
+  StoreAppearance,
+  StoreRutFileRecord,
   StoreDeliveryOption,
   StoreManualPayments,
   StorePurchaseRules,
@@ -32,6 +36,48 @@ export interface StoreSettingsStore {
   setDeliveryOptions(tenantId: string, options: StoreDeliveryOption[], now: Date): Promise<StoreSettingsRecord | 'missing'>;
   /** Publica (la apariencia vigente pasa a ser la publicada) o vuelve a borrador. Sube la versión. */
   setStatus(tenantId: string, status: 'published' | 'draft', now: Date): Promise<StoreSettingsRecord | 'missing'>;
+}
+
+/**
+ * Apariencia de la tienda: borrador, publicación con versiones, biblioteca de medios, RUT y recorrido de ayuda.
+ * Toda consulta lleva `tenantId`. Cada cambio del borrador o de la publicación sube `version` de la configuración.
+ */
+export interface AppearanceStore {
+  /** Guarda el borrador solo si la versión guardada es `version`; `conflict` si otra persona guardó antes. */
+  saveDraft(tenantId: string, appearance: StoreAppearance, version: number, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  /** Promueve el borrador a publicado y crea una versión; conserva las últimas `keep`. Solo si la configuración sigue en `settingsVersion` (el borrador validado). */
+  publishDraft(
+    tenantId: string,
+    settingsVersion: number,
+    version: AppearanceVersionRecord,
+    keep: number,
+    now: Date,
+  ): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  listVersions(tenantId: string): Promise<AppearanceVersionRecord[]>;
+  findVersion(tenantId: string, versionId: string): Promise<AppearanceVersionRecord | null>;
+  /** Reemplaza el borrador por `appearance` solo si la versión guardada es `version`; no toca lo publicado. */
+  restoreDraft(tenantId: string, appearance: StoreAppearance, version: number, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  addMedia(asset: MediaAssetRecord): Promise<void>;
+  listMedia(tenantId: string, limit: number): Promise<MediaAssetRecord[]>;
+  setRutFile(tenantId: string, file: StoreRutFileRecord, now: Date): Promise<StoreSettingsRecord | 'missing'>;
+  /** Preferencia por persona: si terminó u omitió el recorrido de ayuda. */
+  getTourCompleted(tenantId: string, userId: string): Promise<boolean>;
+  setTourCompleted(tenantId: string, userId: string, completed: boolean, now: Date): Promise<void>;
+}
+
+/** Imágenes y archivos de la tienda. El almacenamiento concreto (disco, R2) lo decide `compose.ts`. */
+export interface StoreFiles {
+  uploadImage(tenantId: string, folder: string, bytes: Buffer): Promise<{ url: string; width: number; height: number }>;
+  isOwnImageUrl(url: string): boolean;
+  /** Guarda un archivo privado bajo `{tenantId}/rut/`. Devuelve su clave. */
+  putPrivate(tenantId: string, folder: string, extension: string, contentType: string, bytes: Buffer): Promise<string>;
+  /** Dirección temporal (minutos) para leer un archivo privado. */
+  readUrl(key: string, expiresSeconds: number): Promise<string>;
+}
+
+/** Nombre de una persona del negocio, para el rastro de publicaciones. Lo implementa el módulo de acceso vía `compose.ts`. */
+export interface PeopleDirectory {
+  nameOf(userId: string): Promise<string | null>;
 }
 
 /** Estado de las pasarelas de cobro del negocio (sin llaves). Lo implementa el módulo de pagos vía `compose.ts`. */

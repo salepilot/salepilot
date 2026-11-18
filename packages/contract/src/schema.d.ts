@@ -1106,7 +1106,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Ver la copia del RUT (redirige a una dirección temporal)
+         * @description Añadido 2026-11-18 (decisión de ciberseguridad y Ley 1581): el RUT es un documento tributario y se guarda en una
+         *     carpeta privada. `rutFileUrl` apunta a esta operación, que exige sesión de propietario o administrador y responde
+         *     302 con una dirección firmada que vence en 5 minutos. 404 si el negocio no subió ninguno.
+         */
+        get: operations["downloadStoreRut"];
         put?: never;
         /**
          * Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
@@ -3716,6 +3722,34 @@ export interface components {
              * @example https://cdn.ejemplo.co/rut/RUT_2026.pdf
              */
             rutFileUrl?: string;
+            /**
+             * @description Añadido 2026-11-18 (derecho comercial; PROPUESTA ajustable). Países a los que el negocio acepta vender. Solo
+             *     existen los países con matriz normativa validada; si falta, equivale a `[CO]`. El servidor decide: rechaza un
+             *     país con campos legales pendientes (`422`, `details.missing`) y nunca acepta pedidos de un país no habilitado.
+             * @example [
+             *       "CO",
+             *       "PE"
+             *     ]
+             */
+            sellingCountries?: ("CO" | "MX" | "CL" | "PE" | "AR" | "EC")[];
+            /**
+             * Format: uri
+             * @description México (`MX`). Aviso de Privacidad Integral. Obligatorio para habilitar `MX`.
+             * @example https://modaestilo.mx/aviso-de-privacidad
+             */
+            privacyNoticeUrl?: string;
+            /**
+             * Format: uri
+             * @description Perú (`PE`). Libro de Reclamaciones Virtual, visible en la tienda. Obligatorio para habilitar `PE`.
+             * @example https://modaestilo.pe/libro-de-reclamaciones
+             */
+            complaintsBookUrl?: string;
+            /**
+             * Format: uri
+             * @description Argentina (`AR`). Botón de Arrepentimiento, visible en la tienda. Obligatorio para habilitar `AR`.
+             * @example https://modaestilo.com.ar/boton-de-arrepentimiento
+             */
+            withdrawalButtonUrl?: string;
         };
         StorePolicies: {
             terms: string;
@@ -6641,6 +6675,23 @@ export interface components {
                  * @enum {string}
                  */
                 taxRegime?: "no_responsible_iva" | "responsible_iva" | "simple_regime";
+                /** @description Países habilitados para comprar en la tienda (solo los que cumplen sus requisitos legales). */
+                sellingCountries?: ("CO" | "MX" | "CL" | "PE" | "AR" | "EC")[];
+                /**
+                 * Format: uri
+                 * @description México. Aviso de Privacidad Integral.
+                 */
+                privacyNoticeUrl?: string;
+                /**
+                 * Format: uri
+                 * @description Perú. Libro de Reclamaciones Virtual.
+                 */
+                complaintsBookUrl?: string;
+                /**
+                 * Format: uri
+                 * @description Argentina. Botón de Arrepentimiento.
+                 */
+                withdrawalButtonUrl?: string;
             };
             /** @example https://modaestilo.co/pqr */
             pqrChannelUrl: string;
@@ -9482,6 +9533,27 @@ export interface operations {
             403: components["responses"]["403Error"];
             409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    downloadStoreRut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirección a la dirección temporal del archivo */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
         };
     };
     uploadStoreRut: {

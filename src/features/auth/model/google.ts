@@ -50,9 +50,8 @@ const startMockGoogleAuth = async (intent: GoogleIntent): Promise<void> => {
     const parsed = mockStartSchema.safeParse(await response.json().catch(() => null));
     goToThisApp(response.ok && parsed.success ? parsed.data.returnUrl : failedReturn);
   } catch {
-    const mocked = await fallbackMockFetch(url, init);
-    const parsed = mocked ? mockStartSchema.safeParse(await mocked.json().catch(() => null)) : null;
-    goToThisApp(mocked?.ok && parsed?.success ? parsed.data.returnUrl : failedReturn);
+    // Fallo de red: no se esconde con los mocks; se vuelve a la pantalla de retorno con el error.
+    goToThisApp(failedReturn);
   }
 };
 

@@ -1,6 +1,19 @@
 import { z } from 'zod';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
-import { unauthenticated } from '../../../shared/errors.js';
+import { invalidFile, unauthenticated, validationFailed } from '../../../shared/errors.js';
+import {
+  getAppearanceGuidance,
+  listAppearanceImages,
+  listAppearanceVersions,
+  publishAppearance,
+  restoreAppearanceVersion,
+  rutReadUrl,
+  saveAppearanceDraft,
+  setAppearanceGuidance,
+  suggestAppearance,
+  uploadAppearanceImage,
+  uploadRut,
+} from '../application/appearanceUseCases.js';
 import {
   getStoreConfig,
   getStoreProductById,
@@ -32,6 +45,19 @@ const productsQuery = z.object({
   cursor: z.string().max(500).optional(),
 });
 const suggestionsQuery = z.object({ q: z.string() });
+const versionParams = z.object({ versionId: z.string().min(1).max(200) });
+const IMAGE_KINDS = ['logo', 'hero', 'story', 'partner', 'banner'] as const;
+const imageKind = z.enum(IMAGE_KINDS);
+
+const isTooLarge = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'FST_REQ_FILE_TOO_LARGE';
+
+/** El valor de un campo de texto del formulario multipart, o `undefined` si falta o es un archivo. */
+const fieldValue = (fields: unknown, name: string): unknown => {
+  if (typeof fields !== 'object' || fields === null) return undefined;
+  const field: unknown = Reflect.get(fields, name);
+  return typeof field === 'object' && field !== null ? Reflect.get(field, 'value') : undefined;
+};
 
 /**
  * Configuración de la tienda (panel) y lecturas públicas. Lo público toma el negocio del host de la petición
@@ -67,6 +93,92 @@ export const createStoreRoutes =
         legalReviewedDate: input.legalReviewedDate,
       });
       return body;
+    });
+
+    // ---- Apariencia, imágenes, RUT y recorrido de ayuda (panel) ----
+    const actorOf = (auth: { userId: string; tenantId: string } | null): { tenantId: string; userId: string } => {
+      if (!auth) throw unauthenticated();
+      return { tenantId: auth.tenantId, userId: auth.userId };
+    };
+
+    kit.define(app, 'updateStoreAppearance', async (request) => {
+      const body: JsonResponse<'updateStoreAppearance', 200> = await saveAppearanceDraft(deps, actorOf(request.auth), request.body);
+      return body;
+    });
+
+    kit.define(app, 'publishStoreAppearance', async (request) => {
+      const body: JsonResponse<'publishStoreAppearance', 200> = await publishAppearance(deps, actorOf(request.auth));
+      return body;
+    });
+
+    kit.define(app, 'listStoreAppearanceVersions', async (request) => {
+      const body: JsonResponse<'listStoreAppearanceVersions', 200> = await listAppearanceVersions(deps, actorOf(request.auth).tenantId);
+      return body;
+    });
+
+    kit.define(app, 'restoreStoreAppearanceVersion', async (request) => {
+      const { versionId } = versionParams.parse(request.params);
+      const body: JsonResponse<'restoreStoreAppearanceVersion', 200> = await restoreAppearanceVersion(deps, actorOf(request.auth), versionId, request.body);
+      return body;
+    });
+
+    kit.define(app, 'getAppearanceGuidance', async (request) => {
+      const body: JsonResponse<'getAppearanceGuidance', 200> = await getAppearanceGuidance(deps, actorOf(request.auth));
+      return body;
+    });
+
+    kit.define(app, 'updateAppearanceGuidance', async (request) => {
+      const body: JsonResponse<'updateAppearanceGuidance', 200> = await setAppearanceGuidance(deps, actorOf(request.auth), request.body);
+      return body;
+    });
+
+    kit.define(app, 'suggestStoreAppearance', async (request) => {
+      const body: JsonResponse<'suggestStoreAppearance', 200> = await suggestAppearance(deps, actorOf(request.auth), request.body);
+      return body;
+    });
+
+    kit.define(app, 'listStoreAppearanceImages', async (request) => {
+      const body: JsonResponse<'listStoreAppearanceImages', 200> = await listAppearanceImages(deps, actorOf(request.auth).tenantId);
+      return body;
+    });
+
+    kit.define(app, 'uploadStoreAppearanceImage', async (request) => {
+      const actor = actorOf(request.auth);
+      const file = await request.file();
+      if (!file) throw invalidFile('Adjunta una imagen.');
+      let bytes: Buffer;
+      try {
+        bytes = await file.toBuffer();
+      } catch (error) {
+        if (isTooLarge(error)) throw invalidFile('La imagen debe pesar máximo 2 MB.');
+        throw error;
+      }
+      // `kind` es obligatorio en el contrato: se valida aunque la imagen se procese igual para todos los usos.
+      const kind = imageKind.safeParse(fieldValue(file.fields, 'kind'));
+      if (!kind.success) throw validationFailed([{ field: 'kind', error: 'Indica para qué es la imagen.' }]);
+      const body: JsonResponse<'uploadStoreAppearanceImage', 200> = await uploadAppearanceImage(deps, actor, { bytes, fileName: file.filename });
+      return body;
+    });
+
+    kit.define(app, 'uploadStoreRut', async (request) => {
+      const actor = actorOf(request.auth);
+      const file = await request.file();
+      if (!file) throw invalidFile('Adjunta el RUT.');
+      let bytes: Buffer;
+      try {
+        bytes = await file.toBuffer();
+      } catch (error) {
+        if (isTooLarge(error)) throw invalidFile('El RUT debe pesar máximo 512 KB.');
+        throw error;
+      }
+      const body: JsonResponse<'uploadStoreRut', 200> = await uploadRut(deps, actor, { bytes, fileName: file.filename });
+      return body;
+    });
+
+    kit.define(app, 'downloadStoreRut', async (request, reply) => {
+      const url = await rutReadUrl(deps, actorOf(request.auth).tenantId);
+      // Documento tributario: la dirección es temporal y no se guarda en cachés compartidas.
+      return reply.header('cache-control', 'no-store').redirect(url, 302);
     });
 
     kit.define(app, 'publishStore', async (request) => {

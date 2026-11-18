@@ -1,3 +1,4 @@
+import { newId } from './shared/ids.js';
 import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from './config/env.js';
 import { loadContract } from './http/contract/loader.js';
@@ -63,6 +64,7 @@ import { createWompiGateway } from './modules/payments/infrastructure/wompiGatew
 import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
 import { notFound } from './shared/errors.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
+import { createMongoAppearanceStore, ensureAppearanceIndexes } from './modules/store/infrastructure/mongoAppearanceStore.js';
 import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
@@ -177,6 +179,7 @@ export const composeApp = async (
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
+  await ensureAppearanceIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
   await ensureCartIndexes(mongo.db);
@@ -309,9 +312,23 @@ export const composeApp = async (
   const storefront = createMongoStorefrontReader(mongo.db);
   // Pasarelas de cobro: el módulo de tienda solo lee su estado (sin llaves) por este puerto.
   const providerStore = createMongoProviderStore(mongo.db);
+  const storeImages = createImageUploader(storage);
   const storeDeps: StoreDeps = {
     settings: createMongoStoreSettingsStore(mongo.db),
     catalog: storefront,
+    appearance: createMongoAppearanceStore(mongo.db),
+    files: {
+      uploadImage: (tenantId, folder, bytes) => storeImages.upload(tenantId, folder, bytes),
+      isOwnImageUrl: (url) => storeImages.isOwnUrl(url),
+      // Archivos privados (RUT): clave nueva por archivo bajo el negocio; se leen solo con una dirección temporal.
+      putPrivate: async (tenantId, folder, extension, contentType, bytes) => {
+        const key = `${tenantId}/${folder}/${newId('rut')}.${extension}`;
+        await storage.put(key, bytes, contentType);
+        return key;
+      },
+      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+    },
+    people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
     tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
     gate: guards,

@@ -8,12 +8,13 @@ import type {
   StoreManualPayments,
   StorePolicies,
   StorePurchaseRules,
+  StoreRutFileRecord,
   StoreSettingsRecord,
   StoreStatus,
 } from '../domain/types.js';
 
 /** Un documento por negocio. `tenantId` y `slug` son únicos; el `_id` es el `tenantId`. */
-interface StoreSettingsDoc {
+export interface StoreSettingsDoc {
   _id: string;
   tenantId: string;
   slug: string;
@@ -31,6 +32,9 @@ interface StoreSettingsDoc {
   legalReviewedDate: string | null;
   appearance: StoreAppearance;
   publishedAppearance: StoreAppearance;
+  /** Ausentes en las tiendas creadas antes de las versiones de apariencia y del RUT privado. */
+  publishedAppearanceVersionId?: string | null;
+  rutFile?: StoreRutFileRecord | null;
   purchaseRules: StorePurchaseRules;
   manualPayments: StoreManualPayments;
   /** Ausente en las tiendas creadas antes de B12b. */
@@ -48,7 +52,7 @@ export const ensureStoreSettingsIndexes = async (db: Db): Promise<void> => {
   await db.collection(COLLECTION).createIndex({ tenantId: 1 }, { unique: true });
 };
 
-const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
+export const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
   tenantId: doc.tenantId,
   slug: doc.slug,
   status: doc.status,
@@ -65,6 +69,8 @@ const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
   legalReviewedDate: doc.legalReviewedDate,
   appearance: doc.appearance,
   publishedAppearance: doc.publishedAppearance,
+  publishedAppearanceVersionId: doc.publishedAppearanceVersionId ?? null,
+  rutFile: doc.rutFile ?? null,
   purchaseRules: doc.purchaseRules,
   manualPayments: doc.manualPayments,
   deliveryOptions: doc.deliveryOptions ?? [],

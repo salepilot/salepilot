@@ -9,6 +9,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  pdf: 'application/pdf',
 };
 
 /**
@@ -20,7 +21,8 @@ export const registerLocalMediaRoute = (app: FastifyInstance, dir: string): void
   app.get('/media/*', async (request, reply) => {
     const params = wildcardParams.safeParse(request.params);
     const key = params.success ? params.data['*'] : '';
-    const path = localPathFor(dir, key);
+    // La carpeta `rut` es privada: solo se lee por `GET /store-settings/rut` con sesión, nunca por esta ruta pública.
+    const path = key.split('/')[1] === 'rut' ? null : localPathFor(dir, key);
     if (!path) {
       return reply.callNotFound();
     }

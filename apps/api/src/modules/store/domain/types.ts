@@ -41,12 +41,44 @@ export interface StoreSettingsRecord {
   legalReviewedDate: string | null;
   appearance: StoreAppearance;
   publishedAppearance: StoreAppearance;
+  /** Versión de la apariencia que sirve hoy la tienda; `null` si nunca se publicó una versión. */
+  publishedAppearanceVersionId: string | null;
+  /** Copia del RUT subida por el panel. Privada: nunca sale en la API pública ni se muestra su clave. */
+  rutFile: StoreRutFileRecord | null;
   purchaseRules: StorePurchaseRules;
   manualPayments: StoreManualPayments;
   /** Opciones de entrega que define el negocio (hasta 5). Ningún costo se inventa: nace vacía. */
   deliveryOptions: StoreDeliveryOption[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface StoreRutFileRecord {
+  /** Clave en el almacenamiento (`{tenantId}/rut/{id}.{ext}`). */
+  key: string;
+  fileName: string;
+  uploadedAt: Date;
+}
+
+/** Versión inmutable de la apariencia, creada al publicar. */
+export interface AppearanceVersionRecord {
+  id: string;
+  tenantId: string;
+  appearance: StoreAppearance;
+  publishedAt: Date;
+  publishedById: string;
+  publishedByName: string;
+}
+
+/** Imagen subida a la biblioteca de medios de la tienda. */
+export interface MediaAssetRecord {
+  id: string;
+  tenantId: string;
+  url: string;
+  fileName: string;
+  width: number;
+  height: number;
+  createdAt: Date;
 }
 
 /** Lo que el panel puede cambiar con `PUT /store-settings`. */

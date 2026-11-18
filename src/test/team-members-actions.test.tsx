@@ -180,7 +180,7 @@ describe('Equipo: acciones sobre los integrantes', { timeout: 30_000 }, () => {
     it('shows an error for the invitations without hiding the members', async () => {
       server.use(http.get('/api/v1/team/invitations', () => HttpResponse.json({ code: 'internal', message: 'x', requestId: 'req_inv_500' }, { status: 500 })));
       renderPage();
-      expect(await screen.findByText(/no pudimos cargar las invitaciones/i)).toBeInTheDocument();
+      expect(await screen.findByText(/problema de nuestro lado/i)).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: new RegExp(`Rol de ${editableMember().fullName}`) })).toBeInTheDocument();
     });
   });

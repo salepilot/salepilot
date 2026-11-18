@@ -24,6 +24,7 @@ export const ERROR_CODES = {
   storeUnavailable: 'store_unavailable',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
+  appearanceContrast: 'appearance_contrast',
   variantRequired: 'variant_required',
   outOfStock: 'out_of_stock',
   insufficientStock: 'insufficient_stock',
