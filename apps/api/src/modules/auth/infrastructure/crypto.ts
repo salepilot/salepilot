@@ -14,6 +14,7 @@ export const hashPassword = (password: string): Promise<string> => hash(password
 export const createPasswordHasher = async (): Promise<PasswordHasher> => {
   const dummyHash = await hashPassword(randomBytes(16).toString('hex'));
   return {
+    hash: hashPassword,
     verify: async (storedHash, password) => {
       try {
         return await verify(storedHash, password);

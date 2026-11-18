@@ -7,8 +7,10 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint \"src/**/*.ts\" --max-warnings 0",
-    "test": "vitest run --passWithNoTests"
+    "lint": "eslint \"src/**/*.ts\" \"scripts/**/*.ts\" --max-warnings 0",
+    "test": "vitest run --passWithNoTests",
+    "keys:generate": "tsx scripts/generate-keys.ts",
+    "seed:dev": "tsx scripts/seed-dev.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

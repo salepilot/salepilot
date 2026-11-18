@@ -5,7 +5,7 @@ export default typescriptEslint.config(
   js.configs.recommended,
   ...typescriptEslint.configs.recommended,
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-assertions': [
@@ -23,7 +23,7 @@ export default typescriptEslint.config(
         {
           patterns: [
             {
-              group: ['@/*', '**/src/features/**', '**/src/shared/**', '../../../src/**', '../../../../src/**'],
+              group: ['@/*', '../../../src/**', '../../../../src/**', '../../../../../src/**', '../../../../../../src/**'],
               message: 'apps/api no importa del front (src/). Lo compartido vive en packages/*.',
             },
           ],

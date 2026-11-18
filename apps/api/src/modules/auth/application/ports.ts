@@ -15,9 +15,13 @@ export interface AuthStore {
   /** Familia a la que pertenece un token ya usado o vencido (para detectar reutilización). */
   findRefreshTokenFamily(tokenHash: string): Promise<string | null>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
+  /** Revoca todas las sesiones de la persona salvo la indicada (la actual, si se conoce). */
+  revokeUserFamiliesExcept(userId: string, keepFamilyId: string | null, now: Date): Promise<void>;
+  updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
 }
 
 export interface PasswordHasher {
+  hash(password: string): Promise<string>;
   verify(hash: string, password: string): Promise<boolean>;
   /** Verifica contra un hash falso para que el tiempo no revele si el correo existe. */
   verifyAgainstDummy(password: string): Promise<void>;

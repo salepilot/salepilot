@@ -132,5 +132,16 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
     revokeFamily: async (familyId, now) => {
       await refreshTokens.updateMany({ familyId, revokedAt: null }, { $set: { revokedAt: now } });
     },
+
+    revokeUserFamiliesExcept: async (userId, keepFamilyId, now) => {
+      await refreshTokens.updateMany(
+        keepFamilyId === null ? { userId, revokedAt: null } : { userId, revokedAt: null, familyId: { $ne: keepFamilyId } },
+        { $set: { revokedAt: now } },
+      );
+    },
+
+    updatePasswordHash: async (userId, passwordHash) => {
+      await users.updateOne({ _id: userId }, { $set: { passwordHash } });
+    },
   };
 };

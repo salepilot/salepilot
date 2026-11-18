@@ -398,3 +398,8 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **PROPUESTA (ajustable):** acceso de 15 minutos y refresh de 30 días con rotación y revocación por familia; claves EdDSA; argon2id con 19 MiB, 2 pasadas y 1 hilo. Detalle en `docs/backend/sesiones/B2.md`.
 - Los códigos de error del API son los del contrato (`validation_failed`, `unauthenticated`, `internal_server_error`, etc.). El catálogo vive en `apps/api/src/shared/errors.ts`.
 - `users` es identidad global; la pertenencia a negocios vive en `memberships`. Pendiente de acordar: límite de intentos y 429 en `POST /auth/login` (hoy el contrato solo declara 401 y 422).
+
+## Sesión B3: cambio de negocio y contraseña (2026-11-18)
+
+- **PROPUESTA (ajustable):** política de contraseña nueva de 8 a 128 caracteres con una letra y un número; cambiar la contraseña revoca las demás sesiones. Cambiar de negocio revoca la sesión anterior. Detalle en `docs/backend/sesiones/B3.md`.
+- `PUT /auth/password` con `reauthCode` responde 400 `AUTH_CODE_INVALID` hasta que exista el envío de códigos (B4).

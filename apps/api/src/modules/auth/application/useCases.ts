@@ -1,5 +1,13 @@
-import { AppError, ERROR_CODES, unauthenticated } from '../../../shared/errors.js';
+import {
+  AppError,
+  authCodeInvalid,
+  ERROR_CODES,
+  forbidden,
+  unauthenticated,
+  validationFailed,
+} from '../../../shared/errors.js';
 import type { AuthContext, OnboardingStatus, Role, UserRecord } from '../domain/types.js';
+import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { PasswordHasher } from './ports.js';
 import { issueSession, requireMembership, type IssuedSession, type SessionDeps } from './sessions.js';
 
@@ -137,4 +145,72 @@ export const getProfile = async (deps: AuthDeps, auth: AuthContext): Promise<Aut
     },
     onboarding: { status: activeTenant?.onboardingStatus ?? 'not_started' },
   };
+};
+
+export interface SwitchedSession extends IssuedSession {
+  activeTenantId: string;
+}
+
+/**
+ * Cambia el negocio activo. Solo si la persona pertenece a él (403 si no). La sesión anterior se revoca
+ * para que su refresh token no devuelva a la persona al negocio que dejó.
+ */
+export const switchTenant = async (
+  deps: AuthDeps,
+  auth: AuthContext,
+  tenantId: string,
+  presentedToken: string | undefined,
+): Promise<SwitchedSession> => {
+  const user = await deps.store.findUserById(auth.userId);
+  if (!user) {
+    throw unauthenticated();
+  }
+  const memberships = await deps.store.listMemberships(user.id);
+  const target = memberships.find((membership) => membership.tenantId === tenantId);
+  if (!target) {
+    throw forbidden();
+  }
+
+  await logout(deps, presentedToken);
+  const session = await issueSession(deps, user, target);
+  return { ...session, activeTenantId: target.tenantId };
+};
+
+export type SetPasswordInput =
+  | { newPassword: string; currentPassword: string }
+  | { newPassword: string; reauthCode: string };
+
+/**
+ * Cambia la contraseña con la actual. El código de reautenticación (cuenta sin contraseña) depende del
+ * envío de códigos por correo, que aún no existe: hasta entonces ningún código puede ser válido.
+ * Al cambiar, se revocan las demás sesiones y se conserva la actual.
+ */
+export const setPassword = async (
+  deps: AuthDeps,
+  auth: AuthContext,
+  presentedToken: string | undefined,
+  input: SetPasswordInput,
+): Promise<void> => {
+  const user = await deps.store.findUserById(auth.userId);
+  if (!user) {
+    throw unauthenticated();
+  }
+
+  const problem = checkNewPassword(input.newPassword);
+  if (problem) {
+    throw validationFailed([{ field: 'newPassword', error: problem }]);
+  }
+
+  if ('reauthCode' in input) {
+    throw authCodeInvalid();
+  }
+  if (!user.passwordHash || !(await deps.hasher.verify(user.passwordHash, input.currentPassword))) {
+    throw new AppError(401, ERROR_CODES.unauthenticated, 'La contraseña actual no es correcta.');
+  }
+
+  await deps.store.updatePasswordHash(user.id, await deps.hasher.hash(input.newPassword));
+  const currentFamily = presentedToken
+    ? await deps.store.findRefreshTokenFamily(deps.refreshTokens.hash(presentedToken))
+    : null;
+  await deps.store.revokeUserFamiliesExcept(user.id, currentFamily, deps.clock.now());
 };

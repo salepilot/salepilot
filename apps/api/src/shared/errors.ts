@@ -8,6 +8,7 @@ export const ERROR_CODES = {
   badRequest: 'bad_request',
   unauthenticated: 'unauthenticated',
   forbidden: 'forbidden',
+  authCodeInvalid: 'AUTH_CODE_INVALID',
   notFound: 'not_found',
   validationFailed: 'validation_failed',
   rateLimited: 'rate_limit_exceeded',
@@ -51,6 +52,13 @@ const MESSAGES = {
 
 export const unauthenticated = (): AppError =>
   new AppError(401, ERROR_CODES.unauthenticated, MESSAGES.unauthenticated);
+
+export const authCodeInvalid = (): AppError =>
+  new AppError(
+    400,
+    ERROR_CODES.authCodeInvalid,
+    'El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.',
+  );
 
 export const forbidden = (): AppError => new AppError(403, ERROR_CODES.forbidden, MESSAGES.forbidden);
 
