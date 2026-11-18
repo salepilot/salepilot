@@ -1394,7 +1394,7 @@ paths:
   # ---------------------------------------------------------------------------
   /orders/{id}/status:
     patch:
-      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, aprobada 2026-11-18)
       description: >
         Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled;
         preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra
@@ -1445,7 +1445,7 @@ paths:
 
   /orders/{id}/shipment:
     post:
-      summary: Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: >
         El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el
         pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya
@@ -1493,7 +1493,7 @@ paths:
 
   /orders/{id}/invoice:
     post:
-      summary: Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: >
         El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve
         el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado
@@ -1581,7 +1581,7 @@ paths:
                     type: [string, "null"]
 
     post:
-      summary: Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Crear un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: createContact
       x-roles: [owner, admin, agent]
       requestBody:
@@ -1639,7 +1639,7 @@ paths:
           $ref: '#/components/responses/404Error'
 
     patch:
-      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: updateContact
       x-roles: [owner, admin, agent]
       parameters:
@@ -2058,7 +2058,7 @@ paths:
           $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
-  # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, pendiente de aprobación técnica
+  # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /bot/status:
     get:
@@ -2121,7 +2121,7 @@ paths:
                 $ref: '#/components/schemas/BotMetrics'
 
   # ---------------------------------------------------------------------------
-  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /bot-config/simulate:
     post:
@@ -2184,7 +2184,7 @@ paths:
           $ref: '#/components/responses/409Error'
 
   # ---------------------------------------------------------------------------
-  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /store-settings:
     get:
@@ -2881,7 +2881,7 @@ paths:
           $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
-  # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica
+  # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, aprobada 2026-11-18
   # El servidor es la fuente de verdad: calcula la disponibilidad, valida cada horario y decide el estado de la
   # reserva. Todas las operaciones responden 402 `feature_not_in_plan` si el plan no incluye reservas.
   # ---------------------------------------------------------------------------
@@ -3937,7 +3937,7 @@ paths:
 
   /integrations/credentials:
     post:
-      summary: Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: |
         Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
         Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
@@ -4073,7 +4073,7 @@ paths:
 
   /team/invitations:
     get:
-      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: listTeamInvitations
       x-roles: [owner, admin]
       responses:
@@ -4765,7 +4765,7 @@ paths:
   # ---------------------------------------------------------------------------
   /onboarding/profile:
     get:
-      summary: Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, pendiente de aprobación de negocio y técnica)
+      summary: Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, aprobada 2026-11-18)
       operationId: getOnboardingProfile
       x-roles: [owner, admin]
       x-consumer: "Front: bot y Mi tienda, para sugerir valores iniciales según el sector; API: devuelve lo que el negocio respondió en el onboarding."
@@ -5844,7 +5844,7 @@ paths:
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
-  # RESERVAS DESDE LA TIENDA (PROPUESTA 0.3.0, pendiente de aprobación)
+  # RESERVAS DESDE LA TIENDA (PROPUESTA 0.3.0, aprobada 2026-11-18)
   /store/services/{slug}/availability:
     get:
       summary: Consultar los horarios disponibles de un servicio
@@ -8150,7 +8150,7 @@ components:
           enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded, null]
           example: pending
 
-    # --- AGENDA Y RESERVAS (PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica) ---
+    # --- AGENDA Y RESERVAS (PROPUESTA 0.3.0, aprobada 2026-11-18) ---
     BookingStatus:
       type: string
       description: |

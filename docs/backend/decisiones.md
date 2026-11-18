@@ -230,12 +230,12 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Registro con Google (2026-10-30)
 
-- PROPUESTA, pendiente de aprobación de negocio y técnica: el retorno de Google para una cuenta nueva (o un `GET` de la sesión de alta) entrega el `email` verificado, para que el paso 3 del registro lo muestre y permita corregirlo. Hoy el front salta al paso 3 sin conocer el correo y por eso no muestra la fila del correo.
+- PROPUESTA, aprobada 2026-11-18: el retorno de Google para una cuenta nueva (o un `GET` de la sesión de alta) entrega el `email` verificado, para que el paso 3 del registro lo muestre y permita corregirlo. Hoy el front salta al paso 3 sin conocer el correo y por eso no muestra la fila del correo.
 - PROPUESTA: la sesión de alta expone el paso siguiente y el correo ya verificado, para retomar el registro tras recargar sin pedir otro código (cuenta para el límite de 5 envíos por hora).
 
 ## Agenda y reservas (2026-10-31)
 
-- PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica. Cubre la reserva de servicios del catálogo, necesaria para la plantilla `services` de la tienda y para probar el asistente con servicios. Contrato en `api/openapi.yaml` (secciones «Agenda y reservas» y «Reservas desde la tienda»).
+- PROPUESTA 0.3.0, aprobada 2026-11-18. Cubre la reserva de servicios del catálogo, necesaria para la plantilla `services` de la tienda y para probar el asistente con servicios. Contrato en `api/openapi.yaml` (secciones «Agenda y reservas» y «Reservas desde la tienda»).
 - **El servidor decide.** Calcula la disponibilidad, valida el horario al reservar, toma el cupo de forma atómica, decide el estado y las transiciones, retiene el cupo mientras espera el pago y decide los reembolsos. Ni el front ni el asistente deducen horarios, cupos, plazos ni estados.
 - **Panel** (`x-roles` y 402 `feature_not_in_plan` si el plan no incluye reservas): `GET/PUT /bookings/settings` (horario semanal por día ISO, cierres, intervalo, antelación, horizonte, confirmación `automatic`/`manual`, ventana de cancelación y retención de pago; `version` para concurrencia), `GET /bookings/services` y `PUT /bookings/services/{productId}` (duración, margen, cupo por horario, máximo de personas por reserva y `paymentMode`), `GET/POST /bookings`, `GET /bookings/{id}`, `PUT /bookings/{id}/status` y `POST /bookings/{id}/reschedule`. La vista de calendario es la misma lista acotada por `from`/`to`.
 - **Tienda pública:** `GET /store/services/{slug}/availability` (solo consulta, máximo 31 días, no retiene), `POST /store/bookings` (con `Idempotency-Key`; 201 o 200 si ya existía), `POST /store/bookings/{id}/access-sessions` (token a cookie httpOnly, igual que los pedidos), `GET /store/bookings/{id}` y `POST /store/bookings/{id}/cancel`. `StoreProductSummary.isBookable` y `StoreProductDetail.booking` (`StoreBookingInfo`) le dicen a la ficha cuándo ofrecer «Reservar».
@@ -263,11 +263,11 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Estado y métricas del bot (2026-10-31)
 
-- PROPUESTA 0.3.1, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `GET/PUT /bot/status` (`active` o `paused`; el PUT es solo owner y admin, 403 para el resto) y `GET /bot/metrics?range=7d|30d|90d` (`conversationsHandled`, `handoffs`, `resolutionRate` de 0 a 1 y `avgResponseSeconds`). Son recursos aparte de `/bot-config` para que pausar no suba la versión de la configuración ni choque con el control optimista `If-Match`. **El servidor decide el efecto de la pausa:** los mensajes nuevos no se responden con IA, se derivan al equipo como traspaso y la conversación recibe el aviso `bot_paused`. El front solo refleja el estado y nunca lo supone antes de la respuesta. Pendiente de backend: implementar los tres endpoints, el aviso `bot_paused` y el cálculo de `resolutionRate` (conversaciones atendidas sin traspaso entre conversaciones atendidas).
+- PROPUESTA 0.3.1, aprobada 2026-11-18. Contrato en `api/openapi.yaml`: `GET/PUT /bot/status` (`active` o `paused`; el PUT es solo owner y admin, 403 para el resto) y `GET /bot/metrics?range=7d|30d|90d` (`conversationsHandled`, `handoffs`, `resolutionRate` de 0 a 1 y `avgResponseSeconds`). Son recursos aparte de `/bot-config` para que pausar no suba la versión de la configuración ni choque con el control optimista `If-Match`. **El servidor decide el efecto de la pausa:** los mensajes nuevos no se responden con IA, se derivan al equipo como traspaso y la conversación recibe el aviso `bot_paused`. El front solo refleja el estado y nunca lo supone antes de la respuesta. Pendiente de backend: implementar los tres endpoints, el aviso `bot_paused` y el cálculo de `resolutionRate` (conversaciones atendidas sin traspaso entre conversaciones atendidas).
 
 ## Asesor de compras: identidad y producto por id (2026-11-05)
 
-- PROPUESTA 0.3.2, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`.
+- PROPUESTA 0.3.2, aprobada 2026-11-18. Contrato en `api/openapi.yaml`.
 - **Identidad por tienda:** `StoreSettings` y `StoreSettingsUpdate` suman `assistantDisplayName` (máximo 40) y `assistantWelcomeMessage` (máximo 160), ambos opcionales y escritos por el negocio; la IA no los inventa. `StoreConfig.assistant` suma `displayName`, `welcomeMessage` y `avatarUrl`. El avatar es opcional: `avatarUrl` es un avatar propio si existe; si no, el front usa el logo de la apariencia publicada cuando es cuadrado y, si no encaja, el icono del asistente. La tienda pública solo recibe la versión publicada, nunca el borrador.
 - **Producto por id:** `GET /store/products/by-id/{id}` (público, `StoreProductDetail`) hidrata las tarjetas y comparaciones del asistente sin depender del slug. Respeta producto activo y tienda publicada; 404 con `ApiError` (`not_found` o `store_unavailable`). El asistente sigue enviando solo ids; el front hidrata precio, imagen y disponibilidad desde el catálogo real.
 - **Tono:** no se duplica en la tienda. La configuración del bot sigue siendo la fuente del tono que aplica el servidor; la identidad pública solo expone nombre, saludo y avatar. Si el negocio quiere cambiar el tono, lo hace en la configuración del bot.
@@ -276,7 +276,7 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Pagos de la tienda: credenciales por negocio (2026-11-05)
 
-- PROPUESTA 0.2.1, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `GET /store-settings/payments`, `PUT /store-settings/payments/wompi`, `POST /store-settings/payments/mercadopago/connect-sessions`, `POST /store-settings/payments/{provider}/verify`, `DELETE /store-settings/payments/{provider}` y `PUT /store-settings/payments/manual`. Desarrolla la fila 14 de la tabla de decisiones.
+- PROPUESTA 0.2.1, aprobada 2026-11-18. Contrato en `api/openapi.yaml`: `GET /store-settings/payments`, `PUT /store-settings/payments/wompi`, `POST /store-settings/payments/mercadopago/connect-sessions`, `POST /store-settings/payments/{provider}/verify`, `DELETE /store-settings/payments/{provider}` y `PUT /store-settings/payments/manual`. Desarrolla la fila 14 de la tabla de decisiones.
 - **Secretos de solo escritura:** las llaves de Wompi (pública, privada, secreto de eventos y secreto de integridad) se reciben una vez por HTTPS, se validan contra Wompi antes de guardarse y se cifran por campo por tenant. Ninguna respuesta las devuelve: solo `keyHint` (últimos 4 de la llave pública), `mode` (`test` o `live`, deducido del prefijo de la llave pública) y `lastVerifiedAt`. Llaves rechazadas: 422 `invalid_credentials` con `details.fields`. Los registros y la auditoría nunca incluyen el cuerpo de estas peticiones.
 - **Mercado Pago por OAuth:** el servidor crea la sesión con `state`, guarda los tokens cifrados (con renovación) y devuelve a `/store-settings?tab=payments&connected=mercadopago` o `&error={code}`.
 - **Permisos:** conectar, verificar y desconectar una pasarela es solo `owner`; los métodos manuales los edita `owner` o `admin`; `viewer` solo lee. Cada cambio queda en el registro de auditoría con persona y hora, sin valores.
@@ -287,7 +287,7 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Webhook propio de integraciones (2026-11-05)
 
-- PROPUESTA 0.2.2, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`: `POST /integrations/custom-webhook` (crea; consume el cupo `connectors` y exige la función `connectors.custom_webhook`) y `PUT /integrations/{id}/custom-webhook` (cambia dirección o rota el secreto). `Integration.endpointUrl` devuelve la dirección (no es secreto) y solo se rellena para `custom_webhook`. `POST /integrations/connect-sessions` deja de aceptar `custom_webhook` en la práctica (422): ese proveedor no usa OAuth.
+- PROPUESTA 0.2.2, aprobada 2026-11-18. Contrato en `api/openapi.yaml`: `POST /integrations/custom-webhook` (crea; consume el cupo `connectors` y exige la función `connectors.custom_webhook`) y `PUT /integrations/{id}/custom-webhook` (cambia dirección o rota el secreto). `Integration.endpointUrl` devuelve la dirección (no es secreto) y solo se rellena para `custom_webhook`. `POST /integrations/connect-sessions` deja de aceptar `custom_webhook` en la práctica (422): ese proveedor no usa OAuth.
 - **Secreto de solo escritura:** el negocio define un secreto de 16 a 128 caracteres; el servidor lo cifra por campo y nunca lo devuelve. Cada envío se firma con HMAC-SHA256 y viaja en `X-SalePilot-Signature`. Al rotarlo, el anterior deja de usarse de inmediato. Los registros y la auditoría nunca incluyen el cuerpo de estas peticiones.
 - **Protección SSRF (obligatoria):** solo `https`, máximo 2048 caracteres y dirección pública. Se rechaza `localhost`, loopback, redes privadas, enlace local, `.local`/`.internal` y cualquier nombre que resuelva a ellas (422 `invalid_webhook_url`). La resolución se vuelve a validar en cada envío, sin seguir redirecciones a destinos no públicos, con tiempo de espera corto y sin reenviar el cuerpo a otro host.
 - **Reintentos y salud (PROPUESTA ajustable):** reintentos con espera creciente en la cola `jobs`; tras fallos sostenidos la integración pasa a `sync_error` con `lastErrorCode` `provider_unavailable`. `invalid_credentials` se reserva para respuestas 401/403 del servidor del negocio.
@@ -298,7 +298,7 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Integraciones de alto impacto: envíos, facturación y catálogo (2026-11-07)
 
-- PROPUESTA 0.3.0, pendiente de aprobación técnica. Contrato en `api/openapi.yaml`. `Integration.provider` suma `servientrega`, `coordinadora`, `interrapidisimo` (envíos), `siigo`, `alegra` (facturación), `meta_catalog` y `google_merchant` (catálogo). `Integration.publishedProducts` informa cuántos productos activos publica un canal de catálogo.
+- PROPUESTA 0.3.0, aprobada 2026-11-18. Contrato en `api/openapi.yaml`. `Integration.provider` suma `servientrega`, `coordinadora`, `interrapidisimo` (envíos), `siigo`, `alegra` (facturación), `meta_catalog` y `google_merchant` (catálogo). `Integration.publishedProducts` informa cuántos productos activos publica un canal de catálogo.
 - **Cómo se conectan:** Meta y Google por OAuth con `POST /integrations/connect-sessions` (apps de SalePilot, como Shopify). Transportadoras y facturación con `POST /integrations/credentials` y `PUT /integrations/{id}/credentials`: el negocio aporta las credenciales de su cuenta. Son **de solo escritura**: el servidor las valida contra el proveedor (422 `invalid_credentials`), las cifra por campo y nunca las devuelve. El contrato usa tres campos genéricos (`identifier`, `secret`, `accountCode` opcional) y el servidor los traduce a lo que pida cada proveedor; **validar con cada proveedor cuáles son esos campos antes de implementar**.
 - **Operaciones sobre el pedido:** `POST /orders/{id}/shipment` (crea la guía; `Order.shipment` con número, enlace de seguimiento y estado) y `POST /orders/{id}/invoice` (emite la factura; `Order.invoice` con número, estado y enlace). Errores: 409 `shipment_exists`, `invoice_exists`, `order_not_eligible`, `integration_not_connected`; 422 `shipment_rejected`, `invoice_rejected` con el motivo en `message`. `trackingNumber` y `carrier` siguen sirviendo para el envío registrado a mano.
 - **Reglas:** la guía solo en pedidos confirmados o en preparación; la factura solo con pago aprobado. Los enlaces (`trackingUrl`, `documentUrl`) son `https`. SalePilot no certifica la validez fiscal: la emite y la valida el proveedor; los textos legales los aporta la gente.
@@ -350,7 +350,7 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Pipeline de ventas (2026-11-17)
 
-- PROPUESTA 0.4.0 (ajustable), pendiente de aprobación de negocio y técnica. Cierra WS2 del benchmark FullChat: convierte cada conversación en una oportunidad mínima para que el equipo sepa qué hacer sin releer el hilo. Contrato en `api/openapi.yaml` (sección «Pipeline») y patrón «Pipeline» registrado en `docs/decisiones.md` §1F.
+- PROPUESTA 0.4.0 (ajustable), aprobada 2026-11-18. Cierra WS2 del benchmark FullChat: convierte cada conversación en una oportunidad mínima para que el equipo sepa qué hacer sin releer el hilo. Contrato en `api/openapi.yaml` (sección «Pipeline») y patrón «Pipeline» registrado en `docs/decisiones.md` §1F.
 - **Entidad `Opportunity`** (nueva, derivada de la conversación, con `tenantId` e índice único `conversationId`): `id`, `conversationId`, `contactId`, `contactName`, `contactPhone` (mismo trato de privacidad que `Order.contactPhone`), `intent`, `signal`, `nextAction`, `status`, `createdAt`, `updatedAt`. El servidor la crea al nacer la conversación; el estado de la oportunidad no se duplica en `Conversation`.
 - **Endpoints (panel):** `GET /crm/opportunities` (listado paginado con `cursor`/`limit`, búsqueda por nombre o teléfono del contacto, filtro por `status` e `intent`, orden por `updatedAt` desc) y `GET /crm/opportunities/{id}`. `PUT /crm/opportunities/{id}/status` solo para marcar `lost` (`owner`, `admin`, `agent`); `won` no se escribe desde el panel. 402 `feature_not_in_plan` sin la función.
 - **El servidor decide.** Clasifica la `intent`, deriva la `signal`, calcula `nextAction` y transiciona el estado. El front solo refleja; nunca calcula intención, señal, próxima acción ni «ganada/perdida».
@@ -366,8 +366,24 @@ Siguiente paso: revisar la puerta de salida en `sesion-B0-verificacion.md`.
 
 ## Sector del negocio en el perfil inicial (2026-11-17)
 
-- PROPUESTA 0.4.1 (ajustable), pendiente de aprobación de negocio y técnica. Sirve al patrón «Arranque por sector» (P17, `docs/decisiones.md` §1F): sugerir valores iniciales al bot y a la tienda según el tipo de negocio. No cambia permisos, planes ni acceso.
+- PROPUESTA 0.4.1 (ajustable), aprobada 2026-11-18. Sirve al patrón «Arranque por sector» (P17, `docs/decisiones.md` §1F): sugerir valores iniciales al bot y a la tienda según el tipo de negocio. No cambia permisos, planes ni acceso.
 - **Contrato (aditivo):** `PUT /onboarding/profile` acepta el campo opcional `sector`; nuevo `GET /onboarding/profile` (`owner`, `admin`) devuelve lo respondido (`sells`, `alreadySelling`, `sector`; los campos sin responder no vienen). `sells` sigue siendo texto libre y no se reemplaza.
 - **Enumeración propuesta de `sector`:** `apparel`, `food`, `beauty_health`, `services`, `tech_home`, `other`. Un valor desconocido se rechaza con 422 al guardar; el front trata un valor desconocido al leer como «sin sector».
 - **Dónde se guarda:** en el negocio (tenant), como preferencia del negocio; nunca en el navegador. El servidor no usa `sector` para decidir nada: solo lo devuelve.
 - **Pendiente de backend:** persistir el campo, implementar el `GET` y confirmar con negocio la lista de sectores y los valores sugeridos (tono y estructura), que hoy viven en el front como configuración (`SECTOR_PRESETS`).
+
+## Aprobación de las ampliaciones 0.2.x a 0.4.1 (2026-11-18)
+
+Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (ajustable)**; se quitó la marca «pendiente de aprobación» de `api/openapi.yaml` y de este documento. Decisiones que estaban abiertas:
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| `connectors.custom_webhook` por plan | Prueba, Pro y Business; no en Gratuito fuera de prueba. Consume el cupo `connectors` | Es una integración avanzada; el cupo ya limita el abuso |
+| Métodos de pago por pasarela | Se exponen todos los que la pasarela soporte y el negocio active en Mi tienda (PSE, billeteras, efectivo en corresponsal); el servidor filtra y el front solo lista lo que devuelve | Evita lógica de pasarela en el front |
+| Envío gratis: tope y entrega exprés | Se mantiene el tope de 100.000.000 COP y el envío gratis aplica a todas las opciones que devuelva el servidor; si aparece una entrega exprés con cargo aparte, se revisa con un campo nuevo | Evita ampliar el contrato sin necesidad hoy |
+| RUT para activar pagos o facturación | Sigue opcional; solo se recuerda | Ya aprobado 2026-11-05; un requisito duro frena el arranque |
+| Correo verificado en el alta con Google | El servidor lo entrega en la sesión de alta; el front lo muestra y permite corregirlo | Sin pedir otro código; cuenta para el límite de 5 envíos por hora |
+| Enumeraciones de `Opportunity` (`intent`, `signal`, `nextAction`) y tier `crm.pipeline` | Se aceptan tal como están; Pro y Business | Cubren los casos del patrón; ampliar exige contrato aditivo |
+| Lista de `sector` y `SECTOR_PRESETS` | Se acepta la lista actual; los valores sugeridos siguen en el front como configuración | Solo sugieren, no deciden |
+
+**Siguen abiertas porque dependen de terceros o de la gente (no se inventan):** campos reales de cada transportadora y de Siigo (validar con cada proveedor), manejo de factura rechazada (proveedor o contador), reembolsos de reservas (asesoría legal), política de retención de datos (legal), precios por plan (negocio) y catálogos de ejemplo.

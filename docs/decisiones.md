@@ -402,7 +402,7 @@ Costo de IA con Claude Haiku 5.5 (USD 0,10 por millón de tokens de entrada y 0,
 
 ## 8. Contrato
 
-- Versión del contrato OpenAPI acordada: 0.2 aprobada (`info.version` de `api/openapi.yaml`). Las ampliaciones marcadas «PROPUESTA» en el contrato siguen pendientes de aprobación de negocio y técnica; el detalle por área vive en `docs/backend/decisiones.md`.
+- Versión del contrato OpenAPI acordada: 0.2 aprobada (`info.version` de `api/openapi.yaml`). Las ampliaciones marcadas «PROPUESTA» (0.2.x a 0.4.1) quedaron aprobadas el 2026-11-18 por delegación y siguen siendo ajustables; el detalle por área vive en `docs/backend/decisiones.md`.
 - Revisó negocio: Validado · Revisó técnica: Validado
 
 ---
