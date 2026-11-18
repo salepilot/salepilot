@@ -1,11 +1,11 @@
 import type { FastifyReply } from 'fastify';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { unauthenticated } from '../../../shared/errors.js';
+import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode, type SignupDeps } from '../application/signupUseCases.js';
 import {
   requestCode,
   resetPassword,
   verifyLoginCode,
-  type OtpDeps,
   type ResetPasswordInput,
 } from '../application/otpUseCases.js';
 import {
@@ -20,17 +20,20 @@ import {
 
 /** Con HTTPS la cookie lleva el prefijo `__Secure-` que exige el contrato; en desarrollo local sobre http no puede. */
 const cookieNameFor = (secure: boolean): string => (secure ? '__Secure-refresh' : 'refresh');
+/** El prefijo `__Host-` exige HTTPS, `Path=/` y ausencia de `Domain`; en desarrollo sobre http no puede usarse. */
+const signupCookieNameFor = (secure: boolean): string => (secure ? '__Host-signup_session' : 'signup_session');
 
 export interface AuthHttpOptions {
   cookieSecure: boolean;
 }
 
 export const createAuthRoutes =
-  (deps: OtpDeps, options: AuthHttpOptions): RouteModule =>
+  (deps: SignupDeps, options: AuthHttpOptions): RouteModule =>
   (app, kit) => {
     const REFRESH_COOKIE = cookieNameFor(options.cookieSecure);
     /** La cookie solo viaja a las rutas de autenticación, nunca al resto del API. */
     const REFRESH_COOKIE_PATH = `${kit.prefix}/auth`;
+    const SIGNUP_COOKIE = signupCookieNameFor(options.cookieSecure);
     const setRefreshCookie = (reply: FastifyReply, token: string, expires: Date): void => {
       reply.setCookie(REFRESH_COOKIE, token, {
         httpOnly: true,
@@ -119,6 +122,39 @@ export const createAuthRoutes =
         user: session.user,
       };
       return body;
+    });
+
+    kit.define(app, 'authSignup', async (request, reply) => {
+      const { email, captchaToken } = request.body;
+      await requestCode(deps, 'signup', { email, captchaToken, remoteIp: request.ip });
+      const body: JsonResponse<'authSignup', 202> = { message: 'Si el correo puede recibir un código, lo enviaremos.' };
+      return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'authVerifySignupCode', async (request, reply) => {
+      const token = await verifySignupCode(deps, request.body);
+      // Cookie corta y de un solo uso: viaja a todo el sitio (`Path=/` exigido por el prefijo `__Host-`).
+      reply.setCookie(SIGNUP_COOKIE, token, {
+        httpOnly: true,
+        secure: options.cookieSecure,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: SIGNUP_SESSION_SECONDS,
+      });
+      return reply.code(204).send();
+    });
+
+    kit.define(app, 'authCompleteSignup', async (request, reply) => {
+      const { fullName, businessName, password } = request.body;
+      const session = await completeSignup(deps, request.cookies[SIGNUP_COOKIE], { fullName, businessName, password });
+      reply.clearCookie(SIGNUP_COOKIE, { path: '/' });
+      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      const body: JsonResponse<'authCompleteSignup', 201> = {
+        accessToken: session.accessToken,
+        expiresIn: session.expiresIn,
+        user: session.user,
+      };
+      return reply.code(201).send(body);
     });
 
     kit.define(app, 'authForgotPassword', async (request, reply) => {

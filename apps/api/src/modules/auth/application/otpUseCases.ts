@@ -9,6 +9,7 @@ import {
 import { OTP_POLICY, type CodePurpose } from '../domain/otpPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
+import type { UserRecord } from '../domain/types.js';
 import { openSession, type AuthDeps, type SessionUser } from './useCases.js';
 import type { IssuedSession } from './sessions.js';
 
@@ -54,6 +55,27 @@ const enforceBudget = async (deps: OtpDeps, now: Date): Promise<void> => {
   }
 };
 
+const isEligible = async (deps: OtpDeps, purpose: CodePurpose, user: UserRecord | null): Promise<boolean> => {
+  if (purpose === 'signup') {
+    return user === null;
+  }
+  if (user === null) {
+    return false;
+  }
+  return purpose === 'password_reset' || (await deps.store.listMemberships(user.id)).length > 0;
+};
+
+const sendFor = (deps: OtpDeps, purpose: CodePurpose, to: string, code: string, resetToken: string | null): Promise<void> => {
+  const expiresInMinutes = OTP_POLICY.ttlMinutes;
+  if (purpose === 'password_reset' && resetToken) {
+    const resetUrl = `${deps.resetBaseUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
+    return deps.mail.sendPasswordReset({ to, code, resetUrl, expiresInMinutes });
+  }
+  return purpose === 'signup'
+    ? deps.mail.sendSignupCode({ to, code, expiresInMinutes })
+    : deps.mail.sendLoginCode({ to, code, expiresInMinutes });
+};
+
 /**
  * Solicita un código por correo (acceso o restablecer contraseña). Responde igual exista o no la cuenta:
  * la solicitud se registra y cuenta para la cuota en ambos casos; solo se envía correo si hay cuenta.
@@ -72,9 +94,8 @@ export const requestCode = async (
   await enforceBudget(deps, now);
 
   const user = await deps.store.findUserByEmail(email);
-  // Para entrar con código la persona necesita al menos un negocio; para restablecer, basta la cuenta.
-  const eligible =
-    user !== null && (purpose === 'password_reset' || (await deps.store.listMemberships(user.id)).length > 0);
+  // Entrar con código exige tener un negocio; restablecer, basta la cuenta; registrarse, que el correo sea nuevo.
+  const eligible = await isEligible(deps, purpose, user);
   await deps.codes.recordRequest({ email, at: now, sent: eligible });
   if (!eligible) {
     return;
@@ -92,23 +113,14 @@ export const requestCode = async (
     now,
   });
 
-  deps.background(
-    reset
-      ? deps.mail.sendPasswordReset({
-          to: email,
-          code,
-          resetUrl: `${deps.resetBaseUrl}/reset-password?token=${encodeURIComponent(reset.token)}`,
-          expiresInMinutes: OTP_POLICY.ttlMinutes,
-        })
-      : deps.mail.sendLoginCode({ to: email, code, expiresInMinutes: OTP_POLICY.ttlMinutes }),
-  );
+  deps.background(sendFor(deps, purpose, email, code, reset?.token ?? null));
 };
 
 /**
  * Verifica un código de 6 dígitos y lo consume. Código incorrecto, vencido, ya usado o con los 5 intentos
  * gastados dan el mismo error: no se revela cuál de los casos ocurrió.
  */
-const consumeCode = async (
+export const consumeCode = async (
   deps: OtpDeps,
   purpose: CodePurpose,
   email: string,

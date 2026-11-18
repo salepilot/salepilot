@@ -10,6 +10,7 @@ export const ERROR_CODES = {
   forbidden: 'forbidden',
   authCodeInvalid: 'AUTH_CODE_INVALID',
   authRateLimited: 'AUTH_RATE_LIMITED',
+  authSignupSessionExpired: 'AUTH_SIGNUP_SESSION_EXPIRED',
   authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
   captchaFailed: 'CAPTCHA_FAILED',
   notFound: 'not_found',
@@ -88,6 +89,13 @@ export const authCodeUnavailable = (retryAfterSeconds: number): AppError =>
     'Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.',
     undefined,
     Math.max(1, Math.ceil(retryAfterSeconds)),
+  );
+
+export const authSignupSessionExpired = (): AppError =>
+  new AppError(
+    401,
+    ERROR_CODES.authSignupSessionExpired,
+    'La sesión de registro venció. Vuelve a verificar tu correo.',
   );
 
 export const captchaFailed = (): AppError =>

@@ -2,6 +2,7 @@ import type { CodePurpose, CodeRecord } from '../domain/otpPolicy.js';
 
 export interface MailPort {
   sendLoginCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
+  sendSignupCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendPasswordReset(input: { to: string; code: string; resetUrl: string; expiresInMinutes: number }): Promise<void>;
 }
 

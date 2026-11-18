@@ -10,6 +10,9 @@ export const createLogMailAdapter = (): MailPort => {
     sendLoginCode: async ({ to, code, expiresInMinutes }) => {
       write(`Para ${to}: código de acceso ${code} (vence en ${expiresInMinutes} min)`);
     },
+    sendSignupCode: async ({ to, code, expiresInMinutes }) => {
+      write(`Para ${to}: código de registro ${code} (vence en ${expiresInMinutes} min)`);
+    },
     sendPasswordReset: async ({ to, code, resetUrl, expiresInMinutes }) => {
       write(`Para ${to}: restablecer contraseña. Enlace ${resetUrl} o código ${code} (vence en ${expiresInMinutes} min)`);
     },
@@ -38,6 +41,12 @@ export const createResendMailAdapter = (options: ResendOptions): MailPort => {
       send(
         to,
         'Tu código de acceso a SalePilot',
+        `Tu código es ${code}. Vence en ${expiresInMinutes} minutos. Si no lo pediste, ignora este correo.`,
+      ),
+    sendSignupCode: ({ to, code, expiresInMinutes }) =>
+      send(
+        to,
+        'Tu código para crear tu cuenta en SalePilot',
         `Tu código es ${code}. Vence en ${expiresInMinutes} minutos. Si no lo pediste, ignora este correo.`,
       ),
     sendPasswordReset: ({ to, code, resetUrl, expiresInMinutes }) =>

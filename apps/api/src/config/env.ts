@@ -31,6 +31,8 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   CAPTCHA_PROVIDER: z.enum(['off', 'turnstile']).default('off'),
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+  // Versión de los términos que se registra al aceptarlos al crear la cuenta; el texto lo aporta la gente.
+  TERMS_VERSION: z.string().min(1).default('1'),
   // PROPUESTA (ajustable): tope diario de correos con código; el plan gratuito de Resend admite 100 al día.
   OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
 }).superRefine((config, context) => {

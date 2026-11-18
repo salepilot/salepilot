@@ -408,3 +408,8 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 
 - Todas las rutas del contrato cuelgan de `servers[0].url` (`/api/v1`) y la cookie de refresh es `__Secure-refresh` con `Path=/api/v1/auth` (corrección de B2; en desarrollo sobre http se llama `refresh`).
 - **PROPUESTA (ajustable):** tope diario de 100 correos con código (`OTP_DAILY_BUDGET`, por el plan gratuito de Resend); cuota de 5 por hora y espera de 30 s por correo, compartidas entre acceso con código y recuperación de contraseña; un código nuevo invalida el anterior. Producción exige Resend y Turnstile (la configuración falla al arrancar si no). Detalle en `docs/backend/sesiones/B4.md`.
+
+## Sesión B5: registro (2026-11-18)
+
+- El alta usa la cookie `__Host-signup_session` de un solo uso y 15 minutos que declara el contrato, y es idempotente por los ids asignados al crear la sesión de alta (sin transacciones). Registra la versión de los términos (`TERMS_VERSION`) y la fecha.
+- **Pendiente de backend:** la prueba gratuita del alta depende del módulo de planes y entitlements, que aún no existe. Detalle en `docs/backend/sesiones/B5.md`.

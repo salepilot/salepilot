@@ -20,6 +20,7 @@ import {
 } from './modules/auth/infrastructure/crypto.js';
 import { createMongoAuthStore, ensureAuthIndexes } from './modules/auth/infrastructure/mongoAuthStore.js';
 import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
+import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infrastructure/mongoSignupStore.js';
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
 
 /** Piezas sustituibles: las pruebas inyectan un reloj fijo y adaptadores que no salen a la red. */
@@ -50,6 +51,7 @@ export const composeApp = async (
 ): Promise<FastifyInstance> => {
   await ensureAuthIndexes(mongo.db);
   await ensureCodeIndexes(mongo.db);
+  await ensureSignupIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -67,6 +69,8 @@ export const composeApp = async (
       clock: overrides.clock ?? { now: () => new Date() },
       policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
       codes: createMongoCodeStore(mongo.db),
+      signups: createMongoSignupStore(mongo.db),
+      termsVersion: config.TERMS_VERSION,
       codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
       mail: overrides.mail ?? selectMail(config),
       captcha: overrides.captcha ?? selectCaptcha(config),

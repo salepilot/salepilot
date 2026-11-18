@@ -7,7 +7,7 @@ export const OTP_POLICY = {
   maxRequestsPerHour: 5,
 } as const;
 
-export type CodePurpose = 'login' | 'password_reset';
+export type CodePurpose = 'login' | 'password_reset' | 'signup';
 
 export interface CodeRecord {
   id: string;
