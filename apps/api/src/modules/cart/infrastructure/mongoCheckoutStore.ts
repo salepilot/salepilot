@@ -18,6 +18,8 @@ interface CheckoutDoc {
   acceptTerms: boolean;
   acceptDataProcessing: boolean;
   policiesVersion: number | null;
+  /** Pedido que nació de este borrador (al completarlo). */
+  orderId?: string;
   createdAt: Date;
   updatedAt: Date;
   expiresAt: Date;
@@ -114,6 +116,13 @@ export const createMongoCheckoutStore = (db: Db): CheckoutStore => {
 
     removeExpiredForCart: async (tenantId, cartId, now) => {
       await checkouts.deleteMany({ tenantId, cartId, status: 'open', expiresAt: { $lte: now } });
+    },
+
+    complete: async (tenantId, id, orderId, now, expiresAt) => {
+      await checkouts.updateOne(
+        { _id: id, tenantId, status: 'open' },
+        { $set: { status: 'completed', orderId, updatedAt: now, expiresAt } },
+      );
     },
 
     update: async (tenantId, id, changes, now, expiresAt) => {

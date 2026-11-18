@@ -28,6 +28,12 @@ export const ERROR_CODES = {
   outOfStock: 'out_of_stock',
   insufficientStock: 'insufficient_stock',
   minimumOrderNotMet: 'minimum_order_not_met',
+  priceChanged: 'price_changed',
+  productUnavailable: 'product_unavailable',
+  policiesChanged: 'policies_changed',
+  invalidTransition: 'invalid_transition',
+  orderConflict: 'order_conflict',
+  contactExists: 'contact_exists',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
   featureNotInPlan: 'feature_not_in_plan',
@@ -182,6 +188,30 @@ export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number)
     `La compra mínima de esta tienda es de ${formatCop(minimumOrderCop)}. Agrega más productos para continuar.`,
     { minimumOrderCop, subtotalCop },
   );
+
+/** 409 al completar: el precio de una línea cambió desde que el comprador la vio. */
+export const priceChanged = (details: { productId: string; oldPriceCop: number; newPriceCop: number }): AppError =>
+  new AppError(409, ERROR_CODES.priceChanged, 'El precio de un producto de tu carrito cambió. Revisa tu carrito antes de continuar.', details);
+
+/** 409 al completar: un producto del carrito ya no se puede vender. */
+export const productUnavailable = (productId: string): AppError =>
+  new AppError(409, ERROR_CODES.productUnavailable, 'Un producto de tu carrito ya no está disponible. Quítalo para continuar.', { productId });
+
+/** 409 al completar: las políticas cambiaron desde que la persona las aceptó. */
+export const policiesChanged = (currentVersion: number): AppError =>
+  new AppError(409, ERROR_CODES.policiesChanged, 'Las políticas de la tienda cambiaron. Vuelve a leerlas y aceptarlas para continuar.', { currentVersion });
+
+/** 409: el pedido no admite ese cambio de estado. */
+export const invalidTransition = (from: string, to: string): AppError =>
+  new AppError(409, ERROR_CODES.invalidTransition, 'El pedido no puede pasar a ese estado desde el actual.', { from, to });
+
+/** 409: el pedido ya cambió de estado desde que la persona lo abrió. */
+export const orderConflict = (currentStatus: string): AppError =>
+  new AppError(409, ERROR_CODES.orderConflict, 'El pedido cambió mientras lo revisabas. Vuelve a abrirlo e inténtalo de nuevo.', { currentStatus });
+
+/** 409: ya hay un contacto con ese teléfono. */
+export const contactExists = (contactId: string): AppError =>
+  new AppError(409, ERROR_CODES.contactExists, 'Ya existe un contacto con ese teléfono.', { contactId });
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

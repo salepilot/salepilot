@@ -1,5 +1,6 @@
 import type {
   CartLine,
+  PlacedOrderView,
   CartProduct,
   CartRecord,
   CheckoutChanges,
@@ -56,4 +57,30 @@ export interface CheckoutStore {
   removeExpiredForCart(tenantId: string, cartId: string, now: Date): Promise<void>;
   /** Aplica los cambios y renueva el vencimiento. `null` si ya no está abierto y vigente. */
   update(tenantId: string, id: string, changes: CheckoutChanges, now: Date, expiresAt: Date): Promise<CheckoutRecord | null>;
+  /** Marca el borrador como completado (solo si sigue abierto) y lo conserva más tiempo para repetir la respuesta. */
+  complete(tenantId: string, id: string, orderId: string, now: Date, expiresAt: Date): Promise<void>;
+}
+
+export interface OrderToPlace {
+  tenantId: string;
+  checkoutId: string;
+  contact: { fullName: string; phone: string; email: string };
+  shippingAddress: { addressLine: string; city: string; department: string; notes: string | null };
+  items: Array<{ productId: string; variantId: string; name: string; quantity: number; unitPriceCop: number; totalPriceCop: number; tracked: boolean }>;
+  subtotalCop: number;
+  taxAmountCop: number;
+  shippingCostCop: number;
+  totalCop: number;
+  paymentMethodKind: 'bank_transfer' | 'cash_on_delivery';
+  acceptedAt: Date;
+  policiesVersion: number;
+}
+
+/**
+ * Crea el pedido. Lo implementa el módulo de pedidos vía `compose.ts`: contacto, inventario y numeración son suyos. Un
+ * checkout produce un solo pedido; repetir devuelve el mismo, con el mismo token de consulta.
+ */
+export interface OrderPlacer {
+  place(order: OrderToPlace): Promise<{ order: PlacedOrderView; accessToken: string }>;
+  findByCheckout(tenantId: string, checkoutId: string): Promise<{ order: PlacedOrderView; accessToken: string } | null>;
 }

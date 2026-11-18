@@ -74,7 +74,15 @@ export const rateOf = (product: CartProduct): number => (product.tax.applies ? p
 export const stockOf = (product: CartProduct, variant: CartProduct['variants'][number]): number | null =>
   product.trackInventory ? Math.max(0, variant.quantity) : null;
 
+/** Lo que impide comprar una línea tal como está: lo usa `completeCheckout` para responder el 409 que corresponde. */
+export type CartIssue =
+  | { kind: 'unavailable'; productId: string }
+  | { kind: 'price_changed'; productId: string; oldPriceCop: number; newPriceCop: number }
+  | { kind: 'stock'; productId: string; available: number };
+
 export interface CartEvaluation {
+  /** Avisos estructurados, en el mismo orden que `warnings`. */
+  issues: CartIssue[];
   lines: CartView['lines'];
   subtotalCop: number;
   taxAmountCop: number;
@@ -94,6 +102,7 @@ export interface CartEvaluation {
  */
 export const evaluateCart = (lines: readonly CartLine[], products: ReadonlyMap<string, CartProduct>): CartEvaluation => {
   const warnings: CartView['warnings'] = [];
+  const issues: CartIssue[] = [];
   let totalCop = 0;
   let taxAmountCop = 0;
   let countableLines = 0;
@@ -102,6 +111,7 @@ export const evaluateCart = (lines: readonly CartLine[], products: ReadonlyMap<s
     const product = products.get(line.productId);
     const variant = product?.variants.find((candidate) => candidate.id === line.variantId);
     if (!product || !variant) {
+      issues.push({ kind: 'unavailable', productId: line.productId });
       warnings.push({
         code: 'unavailable',
         message: `«${line.productName}» ya no está disponible. Quítalo del carrito para continuar.`,
@@ -122,10 +132,12 @@ export const evaluateCart = (lines: readonly CartLine[], products: ReadonlyMap<s
     const name = lineName(product, variant);
     const unitPriceCop = variant.priceCop;
     if (unitPriceCop !== line.unitPriceCop) {
+      issues.push({ kind: 'price_changed', productId: product.id, oldPriceCop: line.unitPriceCop, newPriceCop: unitPriceCop });
       warnings.push({ code: 'price_changed', message: `El precio de «${name}» cambió. Ahora cuesta ${formatCop(unitPriceCop)}.` });
     }
     const available = stockOf(product, variant);
     if (available !== null && line.quantity > available) {
+      issues.push({ kind: 'stock', productId: product.id, available });
       warnings.push({
         code: 'insufficient_stock',
         message: available === 0 ? `«${name}» está agotado.` : `Solo quedan ${available} unidades de «${name}».`,
@@ -150,7 +162,7 @@ export const evaluateCart = (lines: readonly CartLine[], products: ReadonlyMap<s
     };
   });
 
-  return { lines: views, subtotalCop: totalCop - taxAmountCop, taxAmountCop, totalCop, warnings, countableLines };
+  return { issues, lines: views, subtotalCop: totalCop - taxAmountCop, taxAmountCop, totalCop, warnings, countableLines };
 };
 
 // ---------------------------------------------------------------------------

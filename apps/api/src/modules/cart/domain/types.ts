@@ -80,6 +80,9 @@ export interface CheckoutChanges {
   policiesVersion?: number;
 }
 
+/** Pedido tal como lo devuelve el módulo de pedidos (forma del contrato). */
+export type PlacedOrderView = components['schemas']['Order'];
+
 /** Producto tal como lo necesita el carrito (lectura pública del catálogo). */
 export interface CartProduct {
   id: string;
@@ -108,6 +111,8 @@ export interface ShopDeliveryOption {
 /** Lo que el carrito necesita saber de la tienda publicada que resolvió el host. */
 export interface ShopContext {
   tenantId: string;
+  /** Versión vigente de las políticas: lo que la persona aceptó debe coincidir al completar. */
+  policiesVersion: number;
   purchaseRules: { freeShippingFromCop: number | null; minimumOrderCop: number | null };
   deliveryOptions: readonly ShopDeliveryOption[];
   manualPayments: {

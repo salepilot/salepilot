@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { addCartItem, createCart, getCart, removeCartItem, updateCartItem, type CartDeps } from '../application/cartUseCases.js';
+import { completeCheckout } from '../application/completeCheckout.js';
 import {
   createCheckoutDraft,
   getCheckoutDeliveryOptions,
@@ -62,6 +63,13 @@ export const createCartRoutes =
     kit.define(app, 'updateCheckoutDraft', async (request) => {
       const { id } = idParams.parse(request.params);
       const body: JsonResponse<'updateCheckoutDraft', 200> = await updateCheckoutDraft(deps, request.host, id, request.body);
+      return body;
+    });
+
+    kit.define(app, 'completeCheckout', async (request) => {
+      const { id } = idParams.parse(request.params);
+      const key = request.headers['idempotency-key'];
+      const body: JsonResponse<'completeCheckout', 200> = await completeCheckout(deps, request.host, id, typeof key === 'string' ? key : undefined);
       return body;
     });
 

@@ -43,6 +43,15 @@ import type { CartDeps } from './modules/cart/application/cartUseCases.js';
 import { createCartRoutes } from './modules/cart/http/routes.js';
 import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastructure/mongoCartStore.js';
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
+import type { ContactDeps } from './modules/contacts/application/useCases.js';
+import { findOrCreateContact } from './modules/contacts/application/useCases.js';
+import { createContactRoutes } from './modules/contacts/http/routes.js';
+import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
+import { findOrderByCheckout, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { createOrderRoutes } from './modules/orders/http/routes.js';
+import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
+import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
+import { createMongoStockLedger } from './modules/catalog/infrastructure/mongoStockLedger.js';
 import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
 import type { StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
@@ -160,6 +169,8 @@ export const composeApp = async (
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
+  await ensureContactIndexes(mongo.db);
+  await ensureOrderIndexes(mongo.db);
   await ensureCartIndexes(mongo.db);
   await ensureCheckoutIndexes(mongo.db);
   await ensureRateLimitIndexes(mongo.db);
@@ -302,6 +313,24 @@ export const composeApp = async (
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
+  // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
+  // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
+  const contactStore = createMongoContactStore(mongo.db);
+  const orderStore = createMongoOrderStore(mongo.db);
+  const contactDeps: ContactDeps = { contacts: contactStore, orders: orderStore, gate: guards, clock };
+  const orderDeps: OrderDeps = {
+    orders: orderStore,
+    stock: createMongoStockLedger(mongo.db),
+    contacts: {
+      findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
+      setTotals: (tenantId, contactId, totals) => contactStore.setTotals(tenantId, contactId, totals),
+    },
+    access: createOrderAccess(config.CODE_HASH_SECRET),
+    shops: { resolve: async (host) => ({ tenantId: (await resolvePublishedStore(storeDeps, host)).tenantId }) },
+    gate: guards,
+    clock,
+  };
+
   // Carritos y borradores de checkout (tienda pública). Resuelven la tienda por el host con el caso de uso del módulo
   // `store` y leen el catálogo por el mismo puerto de lectura pública; ninguno importa los internos del otro.
   const cartDeps: CartDeps = {
@@ -310,6 +339,7 @@ export const composeApp = async (
         const store = await resolvePublishedStore(storeDeps, host);
         return {
           tenantId: store.tenantId,
+          policiesVersion: store.policiesVersion,
           purchaseRules: store.purchaseRules,
           deliveryOptions: store.deliveryOptions,
           manualPayments: store.manualPayments,
@@ -321,15 +351,21 @@ export const composeApp = async (
     checkouts: createMongoCheckoutStore(mongo.db),
     // Solo el HMAC de la IP llega a la base; el secreto es el mismo que protege los códigos de acceso.
     limiter: createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET }),
+    orders: {
+      place: (order) => placeOrder(orderDeps, order),
+      findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),
+    },
     clock,
   };
   const cartRoutes = createCartRoutes(cartDeps);
+  const contactRoutes = createContactRoutes(contactDeps);
+  const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
 
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

@@ -1,0 +1,78 @@
+import type { OrderFilter, OrderRecord, OrderStatus } from '../domain/types.js';
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface WriteGate {
+  requireWritable(tenantId: string): Promise<void>;
+}
+
+/** Resuelve la tienda publicada por el host (la implementa `store` vía `compose.ts`); 404 `store_unavailable` si no hay. */
+export interface ShopTenant {
+  resolve(host: string): Promise<{ tenantId: string }>;
+}
+
+export interface OrderPage {
+  items: OrderRecord[];
+  next: string | null;
+}
+
+export interface TransitionPatch {
+  orderStatus: OrderStatus;
+  cancelReason?: string | null;
+  trackingNumber?: string | null;
+  carrier?: string | null;
+  stockReleased?: boolean;
+}
+
+/** Pedidos de cada negocio. Toda consulta lleva `tenantId`. */
+export interface OrderStore {
+  /** `exists` si ese checkout ya tiene pedido (índice único): completar es idempotente. */
+  insert(order: OrderRecord): Promise<'created' | 'exists'>;
+  /** Siguiente número de pedido del negocio (contador atómico). */
+  nextSequence(tenantId: string): Promise<number>;
+  findById(tenantId: string, id: string): Promise<OrderRecord | null>;
+  findByCheckout(tenantId: string, checkoutId: string): Promise<OrderRecord | null>;
+  list(tenantId: string, filter: OrderFilter, query: { limit: number; cursor?: string }): Promise<OrderPage>;
+  /** Cambia el estado solo si sigue siendo `from` (control de concurrencia); `null` si ya cambió o no existe. */
+  transition(tenantId: string, id: string, from: OrderStatus, patch: TransitionPatch): Promise<OrderRecord | null>;
+  /** Marca que el inventario del pedido ya se devolvió (una sola vez). `false` si ya estaba devuelto. */
+  markStockReleased(tenantId: string, id: string): Promise<boolean>;
+  /** Pedidos del contacto que cuentan para sus totales (5C): cantidad y suma. */
+  totalsFor(tenantId: string, contactId: string): Promise<{ count: number; spentCop: number }>;
+  anonymizeContact(tenantId: string, contactId: string): Promise<void>;
+}
+
+export interface StockLine {
+  productId: string;
+  variantId: string;
+  quantity: number;
+}
+
+/**
+ * Inventario del catálogo (lo implementa el módulo de catálogo vía `compose.ts`). `reserve` descuenta de forma atómica:
+ * solo si hay existencias; si alguna línea no alcanza, devuelve lo ya descontado y dice cuál falló. Sin transacciones.
+ */
+export interface StockLedger {
+  reserve(tenantId: string, lines: readonly StockLine[]): Promise<{ ok: true } | { ok: false; productId: string; available: number }>;
+  release(tenantId: string, lines: readonly StockLine[]): Promise<void>;
+}
+
+/** Contactos (los implementa el módulo `contacts` vía `compose.ts`). */
+export interface ContactGateway {
+  findOrCreate(
+    tenantId: string,
+    input: { fullName: string; phone: string; email: string | null },
+  ): Promise<{ id: string; fullName: string; phone: string }>;
+  setTotals(tenantId: string, contactId: string, totals: { count: number; spentCop: number }): Promise<void>;
+}
+
+/** Acceso de quien compra sin cuenta: token del pedido y sesión corta en cookie. Sin estado: se deriva de un secreto. */
+export interface OrderAccess {
+  tokenFor(orderId: string): string;
+  verifyToken(orderId: string, token: string): boolean;
+  /** Valor firmado de la cookie de sesión y su vencimiento. */
+  sessionFor(orderId: string, now: Date): { value: string; expiresAt: Date };
+  verifySession(orderId: string, value: string | undefined, now: Date): boolean;
+}

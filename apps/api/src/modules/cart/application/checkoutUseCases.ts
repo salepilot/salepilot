@@ -50,7 +50,7 @@ const toDraftView = (shop: ShopContext, draft: CheckoutRecord, evaluation: CartE
  * Un borrador solo se puede leer o cambiar mientras está abierto y vigente. Vencido, completado o de otra tienda: 404
  * `not_found`, sin distinguir cuál (el id no revela nada).
  */
-const openDraft = async (deps: CartDeps, tenantId: string, id: string, now: Date): Promise<CheckoutRecord> => {
+export const openDraft = async (deps: CartDeps, tenantId: string, id: string, now: Date): Promise<CheckoutRecord> => {
   const draft = await deps.checkouts.find(tenantId, id, now);
   if (!draft || draft.status !== 'open') throw notFound();
   return draft;
@@ -64,7 +64,7 @@ const cartOf = async (deps: CartDeps, tenantId: string, cartId: string, now: Dat
 };
 
 /** Un borrador necesita productos disponibles y alcanzar la compra mínima que definió el negocio. */
-const requireCompletable = (shop: ShopContext, evaluation: CartEvaluation): void => {
+export const requireCompletable = (shop: ShopContext, evaluation: CartEvaluation): void => {
   if (evaluation.countableLines === 0) {
     throw validationFailed([{ field: 'cartId', error: 'Tu carrito no tiene productos disponibles para comprar.' }]);
   }

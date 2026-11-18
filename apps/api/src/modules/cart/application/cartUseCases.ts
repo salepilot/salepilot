@@ -10,7 +10,7 @@ import {
   type CartEvaluation,
 } from '../domain/rules.js';
 import type { CartLine, CartProduct, CartRecord, CartView } from '../domain/types.js';
-import type { CartCatalog, CartStore, CheckoutStore, Clock, ShopResolver } from './ports.js';
+import type { CartCatalog, CartStore, CheckoutStore, Clock, OrderPlacer, ShopResolver } from './ports.js';
 
 export interface CartDeps {
   shops: ShopResolver;
@@ -18,6 +18,7 @@ export interface CartDeps {
   carts: CartStore;
   checkouts: CheckoutStore;
   limiter: RateLimiter;
+  orders: OrderPlacer;
   clock: Clock;
 }
 

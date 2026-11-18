@@ -6220,6 +6220,14 @@ paths:
   /store/checkouts/{id}/complete:
     post:
       summary: Completar checkout de forma idempotente
+      description: |
+        PROPUESTA 0.4.7 (aprobada 2026-11-18). Crea el pedido a partir del borrador y del carrito, con precios, impuestos,
+        envío y disponibilidad que decide el servidor. Es idempotente por checkout: repetir la llamada (con cualquier
+        `Idempotency-Key`) devuelve el mismo pedido. Valida que el borrador tenga contacto, dirección, entrega y pago,
+        que las dos aceptaciones sean `true` y que `policiesVersion` sea la vigente (409 `policies_changed`). El pedido
+        nace `pending_confirmation`; con transferencia el pago queda `pending` y con contra entrega `pay_on_delivery`:
+        el pago solo pasa a `paid` por la pasarela. `orderAccessToken` sirve para consultar el pedido sin cuenta
+        (`/store/orders/{id}/access-sessions`). Descuenta el inventario de los productos que lo controlan.
       operationId: completeCheckout
       x-roles: [public]
       security: []
@@ -6243,23 +6251,36 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [order]
+                required: [order, orderAccessToken]
                 properties:
                   order:
                     $ref: '#/components/schemas/Order'
+                  orderAccessToken:
+                    type: string
+                    description: Secreto para consultar este pedido sin cuenta. Es el mismo en cada repetición de la llamada.
+                    example: oat_12345abcde
                   paymentUrl:
                     type: [string, "null"]
                     example: https://pasarela.ejemplo.co/pay/ord_9001
                   paymentInstructions:
                     type: [string, "null"]
         '409':
-          description: Conflicto de inventario, precio cambiado o cobertura no disponible
+          description: |
+            Conflicto con el catálogo de hoy: `price_changed` (el precio de una línea cambió; al tocar la línea del carrito
+            el comprador acepta el actual), `product_unavailable`, `insufficient_stock` / `out_of_stock` (con
+            `details.available`) o `policies_changed` (las políticas cambiaron; hay que volver a aceptarlas).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Faltan datos del borrador o aceptaciones (code validation_failed, con details.fields) o no se alcanza la compra mínima (code minimum_order_not_met).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   # PEDIDOS DESDE LA TIENDA
   /store/orders/{id}/access-sessions:
