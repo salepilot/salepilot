@@ -2,9 +2,9 @@
 
 ## Decisiones (Sesión B0; completar)
 - Ubicación: apps/api en el monorepo (decidido; workspaces de npm, contrato en packages/contract)
-- Framework HTTP: <Fastify | otro> · Acceso a datos: <driver oficial + Zod | Mongoose>
+- Framework HTTP: Fastify · Acceso a datos: driver oficial de MongoDB + Zod (decidido 2026-11-18, Sesión B1)
 - Base de datos: MongoDB Atlas Free (M0) en dev y staging; prod con Flex o M10 (ver docs/backend/decisiones.md, filas 4 y 5). Sin Docker: las pruebas usan Mongo en memoria
-- Hosting: <proveedor> (¿se duerme sin tráfico?: <sí/no>) · Tareas programadas: <cron del hosting | programador externo>
+- Hosting: Railway (no se duerme: siempre encendido) · Tareas programadas: cron de Railway que llama POST /internal/jobs/:name
 
 ## Reglas
 - Implementa api/openapi.yaml: tipos generados y validación compilada desde el contrato; nunca tipos de

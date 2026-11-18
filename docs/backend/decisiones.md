@@ -387,3 +387,8 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 | Lista de `sector` y `SECTOR_PRESETS` | Se acepta la lista actual; los valores sugeridos siguen en el front como configuración | Solo sugieren, no deciden |
 
 **Siguen abiertas porque dependen de terceros o de la gente (no se inventan):** campos reales de cada transportadora y de Siigo (validar con cada proveedor), manejo de factura rechazada (proveedor o contador), reembolsos de reservas (asesoría legal), política de retención de datos (legal), precios por plan (negocio) y catálogos de ejemplo.
+
+## Sesión B1: framework y acceso a datos (2026-11-18)
+
+- **Decidido:** Fastify como framework HTTP y driver oficial `mongodb` con Zod en el borde, sin ORM. Detalle, alcance y criterios en `docs/backend/sesiones/B1.md`.
+- Motivo: validación por JSON Schema nativa (encaja con `api/openapi.yaml`), control de índices por `tenantId` y un solo `MongoClient` por proceso.
