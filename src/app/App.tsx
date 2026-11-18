@@ -74,7 +74,7 @@ const AccessMethods = lazy(() => import('@/features/auth').then((m) => ({ defaul
 const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
-const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.AcceptInvitation })));
 
 // Panel App pages
 const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));

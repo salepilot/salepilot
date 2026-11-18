@@ -19,9 +19,6 @@ export const FEDERATED_ACCESS_POLICY = {
   windowMinutes: 15,
 } as const;
 
-/** La única ruta a la que se puede volver tras vincular Google (la fija el contrato). */
-export const LINK_RETURN_PATH = '/acceso/metodos';
-
 /** Métodos con los que una persona puede entrar. El código por correo es recuperación y no cuenta. */
 export const countAccessMethods = (methods: { hasPassword: boolean; identities: number; passkeys: number }): number =>
   (methods.hasPassword ? 1 : 0) + methods.identities + methods.passkeys;

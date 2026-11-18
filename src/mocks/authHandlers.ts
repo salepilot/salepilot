@@ -84,6 +84,7 @@ export const resetAuthMock = (): void => {
   passkeyLoginChallengeId = null;
   passkeyRegistrationChallengeId = null;
   passkeyChallengeSequence = 0;
+  invitationConsumed = false;
 };
 
 export const resetSignupMock = (): void => {
@@ -108,8 +109,24 @@ const MOCK_MEMBERSHIPS = [
 /** Rol que entrega el servidor simulado: el que se prueba desde el panel de desarrollo o el de la membresía. */
 export const resolveMockRole = (membershipRole: MockRole): MockRole => getDevState().roleOverride ?? membershipRole;
 
-/** Una sola tienda por defecto; con `multiBusiness` (panel o pruebas) aparece el segundo negocio. */
-const getMemberships = () => (getDevState().multiBusiness ? MOCK_MEMBERSHIPS : MOCK_MEMBERSHIPS.slice(0, 1));
+/** Invitación del equipo que los mocks tratan como válida (la del ejemplo del contrato). Se usa una sola vez. */
+export const MOCK_INVITATION_TOKEN = 'inv_token_abc123';
+/** Invitación cuya persona ya es integrante: responde 409 `already_member`. */
+export const MOCK_INVITATION_MEMBER_TOKEN = 'inv_token_member';
+/** Negocio al que lleva la invitación válida: el segundo negocio de la persona de prueba. */
+export const MOCK_INVITED_TENANT_ID = 'tenant_2';
+const MOCK_INVITED_ROLE = 'agent';
+let invitationConsumed = false;
+
+/** Consume la invitación válida y devuelve a qué negocio y con qué rol entra la persona; `null` si ya se usó. */
+export const consumeMockInvitation = (): { tenantId: string; role: typeof MOCK_INVITED_ROLE } | null => {
+  if (invitationConsumed) return null;
+  invitationConsumed = true;
+  return { tenantId: MOCK_INVITED_TENANT_ID, role: MOCK_INVITED_ROLE };
+};
+
+/** Una sola tienda por defecto; con `multiBusiness` (panel o pruebas) o tras aceptar la invitación aparece el segundo negocio. */
+const getMemberships = () => (getDevState().multiBusiness || invitationConsumed ? MOCK_MEMBERSHIPS : MOCK_MEMBERSHIPS.slice(0, 1));
 
 /** Negocio que crea el registro de los mocks: la persona nueva solo pertenece a ese y su onboarding empieza en cero. */
 export const MOCK_SIGNUP_TENANT_ID = 'tenant_signup_1';
@@ -498,18 +515,32 @@ export const authHandlers = [
       return authError('AUTH_SIGNUP_SESSION_EXPIRED', 'La sesión de registro venció.', 401);
     }
     const body = await readBody(request);
-    if (typeof body.fullName !== 'string' || typeof body.businessName !== 'string' || body.acceptTerms !== true) {
+    const joining = body.invitationToken !== undefined;
+    // Con invitación no se crea negocio. Una invitación que no sirve es un 422 sobre ese campo, como en el servidor.
+    if (joining && body.invitationToken !== MOCK_INVITATION_TOKEN) {
+      return HttpResponse.json(
+        {
+          code: 'validation_failed',
+          message: 'Verifica los campos ingresados en el formulario.',
+          requestId: 'req_validation_failed',
+          details: { field: 'invitationToken', error: 'La invitación no es válida o venció.' },
+        },
+        { status: 422 },
+      );
+    }
+    if (typeof body.fullName !== 'string' || (!joining && typeof body.businessName !== 'string') || body.acceptTerms !== true) {
       return authError('validation_failed', 'Datos inválidos.', 422);
     }
     const email = signupSessionEmail;
     signupSessionEmail = null;
+    const invited = joining ? consumeMockInvitation() : null;
     const user: MockAuthUser = {
       id: 'usr_signup_1',
       email,
       fullName: body.fullName,
-      role: 'owner',
-      tenantId: MOCK_SIGNUP_TENANT_ID,
-      companyName: body.businessName,
+      role: invited ? invited.role : 'owner',
+      tenantId: invited ? invited.tenantId : MOCK_SIGNUP_TENANT_ID,
+      companyName: invited ? MOCK_TENANT_NAME : String(body.businessName),
     };
     activeMockUser = user;
     return HttpResponse.json(

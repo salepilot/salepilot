@@ -12,6 +12,9 @@ export const SIGNUP_STEP_TEXT = {
   details: { title: 'auth.signup.detailsTitle', subtitle: 'auth.signup.detailsSubtitle' },
 } as const;
 
+/** Con una invitación el paso 3 no habla de «negocio»: no se crea uno. */
+export const INVITATION_DETAILS_TEXT = { title: 'auth.invitation.detailsTitle', subtitle: 'auth.invitation.detailsSubtitle' } as const;
+
 /** Formato MIME del portapapeles y valor de autocorrección apagada. */
 export const CLIPBOARD_TEXT_FORMAT = 'text';
 export const AUTOCORRECT_OFF = 'off';

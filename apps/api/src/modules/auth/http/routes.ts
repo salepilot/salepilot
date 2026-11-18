@@ -261,7 +261,7 @@ export const createAuthRoutes =
       } catch {
         // Un fallo interno (por ejemplo, la base) también se convierte en la redirección cerrada, sin detalle.
         request.log.warn('El retorno de Google no se pudo completar.');
-        outcome = { kind: 'failed', reason: 'oauth_failed', returnTo: null };
+        outcome = { kind: 'failed', reason: 'oauth_failed' };
       }
 
       switch (outcome.kind) {
@@ -269,7 +269,7 @@ export const createAuthRoutes =
           setRefreshCookie(reply, outcome.session.refreshToken, outcome.session.refreshExpiresAt);
           return reply.redirect(frontLocation(RETURN_SCREEN, 'ok', 'login'), 302);
         case 'linked':
-          return reply.redirect(frontLocation(outcome.returnTo, 'ok', 'identity_linked'), 302);
+          return reply.redirect(frontLocation(RETURN_SCREEN, 'ok', 'identity_linked'), 302);
         case 'signup':
           reply.setCookie(SIGNUP_COOKIE, outcome.signupToken, {
             httpOnly: true,
@@ -280,7 +280,7 @@ export const createAuthRoutes =
           });
           return reply.redirect(frontLocation(RETURN_SCREEN, 'new', 'google_signup_required'), 302);
         case 'failed':
-          return reply.redirect(frontLocation(outcome.returnTo ?? RETURN_SCREEN, 'error', outcome.reason), 302);
+          return reply.redirect(frontLocation(RETURN_SCREEN, 'error', outcome.reason), 302);
       }
     });
 

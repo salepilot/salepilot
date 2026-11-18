@@ -1,9 +1,21 @@
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import type { components } from '@/shared/api';
-import { catalogProductInputSchema } from '@/shared/commerce';
+import { createCatalogProductInputSchema } from '@/shared/commerce';
+import { readImageSize } from '@/shared/media/imageSize';
 import { db } from './db';
 import { MOCK_TENANT_ID } from './fixtures/jugueteria/constants';
+import { toDataUrl } from './storeSettingsHandlers';
+
+/** El servidor simulado no tiene CDN: las imágenes subidas se conservan como `data:` y este esquema las admite. */
+const catalogProductInputSchema = createCatalogProductInputSchema({ allowLocalImages: true });
+
+const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const MOCK_IMAGE_SIZE = { width: 1200, height: 1200 } as const;
+
+/** Texto alternativo por producto (el fixture solo guarda las URL): así el formulario recupera lo que se escribió. */
+const imageAlts = new Map<string, string[]>();
 
 type CatalogProduct = components['schemas']['CatalogProduct'];
 type CatalogProductInput = components['schemas']['CatalogProductInput'];
@@ -64,7 +76,7 @@ const mapProduct = (product: ProductFixture): CatalogProduct => ({
   categoryId: product.categoryId,
   collectionIds: product.collectionIds,
   tags: product.tags,
-  images: product.images.map((url) => ({ url, altText: product.name })),
+  images: product.images.map((url, index) => ({ url, altText: imageAlts.get(product.id)?.[index] ?? product.name })),
   seoTitle: product.seoTitle,
   seoDescription: product.seoDescription,
   optionNames: product.optionNames,
@@ -89,7 +101,11 @@ const createFixture = (
       return attributes;
     }, {});
     return {
-      id: existing?.variants.find((candidate) => candidate.sku === variant.sku)?.id ?? `var_${variantSequence}`,
+      // El `id` de una variante existente la conserva; sin `id` se reconoce por SKU (como antes) o se crea una nueva.
+      id:
+        existing?.variants.find((candidate) => variant.id !== undefined && candidate.id === variant.id)?.id
+        ?? existing?.variants.find((candidate) => candidate.sku === variant.sku)?.id
+        ?? `var_${variantSequence}`,
       sku: variant.sku,
       name: variant.title,
       price: variant.priceCop,
@@ -198,6 +214,20 @@ export const catalogHandlers = [
     })),
   })),
 
+  // POST /catalog/products/images: JPG, PNG o WebP de hasta 2 MB; cualquier otro archivo es 422 `invalid_file`.
+  http.post('/api/v1/catalog/products/images', async ({ request }) => {
+    const form = await request.formData().catch(() => null);
+    const file = form?.get('file');
+    if (!file || typeof file === 'string') {
+      return errorResponse(422, 'validation_failed', 'Falta el archivo de la imagen.', 'req_catalog_image');
+    }
+    if (!IMAGE_TYPES.includes(file.type) || file.size === 0 || file.size > IMAGE_MAX_BYTES) {
+      return errorResponse(422, 'invalid_file', 'La imagen debe ser JPG, PNG o WebP de hasta 2 MB.', 'req_catalog_image');
+    }
+    const [url, size] = await Promise.all([toDataUrl(file), readImageSize(file)]);
+    return HttpResponse.json({ url, ...(size ?? MOCK_IMAGE_SIZE) });
+  }),
+
   http.post('/api/v1/catalog/products', async ({ request }) => {
     const body = await parseRequestJson(request);
     const parsed = catalogProductInputSchema.safeParse(body);
@@ -212,6 +242,7 @@ export const catalogHandlers = [
 
     productSequence += 1;
     const product = createFixture(parsed.data, `prod_${Date.now()}_${productSequence}`);
+    imageAlts.set(product.id, parsed.data.images.map((image) => image.altText));
     db.products = [product, ...db.products];
     return HttpResponse.json(mapProduct(product), { status: 201 });
   }),
@@ -239,6 +270,7 @@ export const catalogHandlers = [
     }
 
     const updated = createFixture(parsed.data, existing.id, existing);
+    imageAlts.set(updated.id, parsed.data.images.map((image) => image.altText));
     db.products = db.products.map((product) => product.id === updated.id ? updated : product);
     return HttpResponse.json(mapProduct(updated));
   }),

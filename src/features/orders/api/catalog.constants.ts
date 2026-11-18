@@ -15,3 +15,6 @@ export const CATALOG_EMPTY_RESPONSE_ERROR = 'La respuesta del catálogo está va
 
 /** Claves de los chips de filtros activos del catálogo (no son texto de la interfaz). */
 export const CATALOG_CHIP_KEYS = { status: 'status', category: 'category', collection: 'collection' } as const;
+
+/** Nombre del campo del archivo en la subida de imágenes (multipart, contrato `uploadCatalogImage`). */
+export const CATALOG_IMAGE_FORM_FIELD = 'file';

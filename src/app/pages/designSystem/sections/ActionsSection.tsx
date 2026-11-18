@@ -8,6 +8,8 @@ import {
   Icon,
   IconButton,
   ImageEditorDialog,
+  ImageUploadField,
+  type ImageUploadItem,
   Input,
   LinkButton,
   SectorPicker,
@@ -39,6 +41,7 @@ export const ActionsSection: React.FC = () => {
   const [editedUrl, setEditedUrl] = useState<string | null>(null);
   const [segment, setSegment] = useState<string>(DS_SEGMENT.month);
   const [sector, setSector] = useState<SectorId | ''>('');
+  const [uploadImages, setUploadImages] = useState<ImageUploadItem[]>([]);
 
   return (
     <div className="space-y-6">
@@ -216,6 +219,15 @@ export const ActionsSection: React.FC = () => {
             summary={t('sectors.suggestion.demoSummary')}
             confirm={{ title: t('sectors.suggestion.confirmTitle'), message: t('sectors.suggestion.demoConfirmMessage') }}
             onApply={() => setSector('apparel')}
+          />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.imageUpload')} description={t('designSystem.molecules.imageUploadLabel')}>
+          <ImageUploadField
+            label={t('designSystem.molecules.imageUpload')}
+            items={uploadImages}
+            onChange={setUploadImages}
+            defaultAlt={t('designSystem.molecules.imageUploadAlt')}
+            max={4}
           />
         </DsSample>
         <DsSample title={t('designSystem.molecules.chip')}>

@@ -13,15 +13,17 @@ interface SignupDetailsStepProps {
   isSubmitting: boolean;
   /** Lo que ya se había escrito, para no perderlo al volver a corregir el correo. */
   initialDraft?: SignupDraft;
+  /** Se une a un negocio por invitación: no se pide el nombre del negocio (no se crea uno). */
+  joiningTeam?: boolean;
   onSubmit: (values: SignupDetailsValues) => void | Promise<void>;
   /** Vuelve al paso 1 para corregir el correo (hay que verificarlo otra vez) y entrega lo escrito. */
   onChangeEmail: (draft: SignupDraft) => void;
 }
 
-export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
+export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, joiningTeam = false, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
-  const schema = useMemo(() => createSignupDetailsSchema(t), [t]);
+  const schema = useMemo(() => createSignupDetailsSchema(t, { requireBusiness: !joiningTeam }), [t, joiningTeam]);
   const {
     register,
     handleSubmit,
@@ -50,9 +52,11 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit,
         <Input {...register('fullName')} type="text" placeholder={t('auth.fullNamePlaceholder')} autoComplete="name" />
       </FormField>
 
-      <FormField label={t('auth.companyName')} error={errors.businessName?.message} required>
-        <Input {...register('businessName')} type="text" placeholder={t('auth.companyNamePlaceholder')} autoComplete="organization" />
-      </FormField>
+      {!joiningTeam && (
+        <FormField label={t('auth.companyName')} error={errors.businessName?.message} required>
+          <Input {...register('businessName')} type="text" placeholder={t('auth.companyNamePlaceholder')} autoComplete="organization" />
+        </FormField>
+      )}
 
       <FormField
         label={t('auth.signup.passwordOptional')}

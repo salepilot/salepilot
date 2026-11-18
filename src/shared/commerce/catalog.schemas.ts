@@ -1,7 +1,14 @@
 /* eslint-disable i18next/no-literal-string -- Zod paths and issue codes are validation identifiers, not UI text. */
 import { z } from 'zod';
 
-export const catalogProductInputSchema = z.object({
+/** Imagen subida por el mock: no hay CDN, así que viaja como `data:` (solo con mocks; el servidor real da una URL https). */
+const LOCAL_IMAGE_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,/;
+
+/**
+ * Entrada de un producto del catálogo. `allowLocalImages` solo lo usa el servidor simulado, que conserva las imágenes
+ * subidas como `data:`; el formulario valida siempre con la versión estricta (`catalogProductInputSchema`).
+ */
+export const createCatalogProductInputSchema = (options: { allowLocalImages?: boolean } = {}) => z.object({
   title: z.string().trim().min(2).max(180),
   slug: z.string().trim().min(2).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   descriptionHtml: z.string().max(20_000),
@@ -10,13 +17,17 @@ export const catalogProductInputSchema = z.object({
   collectionIds: z.array(z.string()),
   tags: z.array(z.string().trim().min(1).max(80)).max(50),
   images: z.array(z.object({
-    url: z.url({ protocol: /^https?$/ }),
+    url: options.allowLocalImages
+      ? z.union([z.url({ protocol: /^https?$/ }), z.string().regex(LOCAL_IMAGE_PATTERN)])
+      : z.url({ protocol: /^https?$/ }),
     altText: z.string().trim().min(1).max(250),
   })).max(20),
   seoTitle: z.string().max(70),
   seoDescription: z.string().max(320),
   optionNames: z.array(z.string().trim().min(1).max(50)).max(3),
   variants: z.array(z.object({
+    /** Al actualizar, el `id` de una variante existente la conserva (carrito e inventario siguen valiendo); sin `id` es nueva. */
+    id: z.string().min(1).optional(),
     title: z.string().trim().min(1).max(100),
     sku: z.string().max(100),
     priceCop: z.number().int().min(0),
@@ -39,3 +50,6 @@ export const catalogProductInputSchema = z.object({
     }
   }
 });
+
+/** Validación estricta del formulario y del cliente: solo URL http(s). */
+export const catalogProductInputSchema = createCatalogProductInputSchema();

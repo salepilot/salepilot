@@ -1,6 +1,6 @@
 import { newId } from '../../../shared/ids.js';
 import { notFound, unauthenticated } from '../../../shared/errors.js';
-import { LINK_RETURN_PATH, OAUTH_POLICY } from '../domain/identityPolicy.js';
+import { OAUTH_POLICY } from '../domain/identityPolicy.js';
 import { requireAnotherMethod } from './accessMethods.js';
 import { recordFederatedFailure, throttledFor, type IdentityDeps } from './identityDeps.js';
 import { GoogleRejectedError, type GoogleIdentity, type OAuthIntent } from './identityPorts.js';
@@ -48,9 +48,9 @@ export const startGoogle = async (
 
 export type GoogleOutcome =
   | { kind: 'login'; session: IssuedSession }
-  | { kind: 'linked'; returnTo: string }
+  | { kind: 'linked' }
   | { kind: 'signup'; signupToken: string }
-  | { kind: 'failed'; reason: 'oauth_failed' | 'rate_limited'; returnTo: string | null };
+  | { kind: 'failed'; reason: 'oauth_failed' | 'rate_limited' };
 
 export interface GoogleCallbackInput {
   code?: string;
@@ -63,11 +63,7 @@ export interface GoogleCallbackInput {
   throttle: string;
 }
 
-const failed = (reason: 'oauth_failed' | 'rate_limited', returnTo: string | null = null): GoogleOutcome => ({
-  kind: 'failed',
-  reason,
-  returnTo,
-});
+const failed = (reason: 'oauth_failed' | 'rate_limited'): GoogleOutcome => ({ kind: 'failed', reason });
 
 /**
  * Cierra el flujo de Google. Nunca lanza por un problema del flujo: cada uno es un resultado cerrado que la capa
@@ -89,13 +85,11 @@ export const completeGoogle = async (deps: IdentityDeps, input: GoogleCallbackIn
     await recordFederatedFailure(deps, input.throttle);
     return failed('oauth_failed');
   }
-  const returnTo = record.intent === 'link' ? LINK_RETURN_PATH : null;
-
   if ((await throttledFor(deps, input.throttle)) !== null) {
-    return failed('rate_limited', returnTo);
+    return failed('rate_limited');
   }
   if (input.providerError || !input.code) {
-    return failed('oauth_failed', returnTo);
+    return failed('oauth_failed');
   }
 
   let identity: GoogleIdentity;
@@ -106,14 +100,14 @@ export const completeGoogle = async (deps: IdentityDeps, input: GoogleCallbackIn
     if (error instanceof GoogleRejectedError) {
       await recordFederatedFailure(deps, input.throttle);
     }
-    return failed('oauth_failed', returnTo);
+    return failed('oauth_failed');
   }
 
   const outcome =
     record.intent === 'link' ? await linkIdentity(deps, record.userId, identity) : await signInOrStartSignup(deps, identity);
   if (outcome.kind === 'failed') {
     await recordFederatedFailure(deps, input.throttle);
-    return { ...outcome, returnTo };
+    return outcome;
   }
   await deps.loginAttempts.clear(input.throttle);
   return outcome;
@@ -127,14 +121,14 @@ const linkIdentity = async (deps: IdentityDeps, userId: string | null, identity:
   const owner = await deps.store.findUserByIdentity('google', identity.subject);
   if (owner) {
     // Ya vinculada a esta persona: repetir no cambia nada. A otra persona: no se revela de quién.
-    return owner.id === user.id ? { kind: 'linked', returnTo: LINK_RETURN_PATH } : failed('oauth_failed');
+    return owner.id === user.id ? { kind: 'linked' } : failed('oauth_failed');
   }
   const added = await deps.store.addIdentity(
     user.id,
     { id: newId('idn'), provider: 'google', subject: identity.subject },
     deps.clock.now(),
   );
-  return added === 'added' ? { kind: 'linked', returnTo: LINK_RETURN_PATH } : failed('oauth_failed');
+  return added === 'added' ? { kind: 'linked' } : failed('oauth_failed');
 };
 
 const signInOrStartSignup = async (deps: IdentityDeps, identity: GoogleIdentity): Promise<GoogleOutcome> => {

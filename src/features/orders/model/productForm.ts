@@ -1,8 +1,14 @@
 import { z } from 'zod';
 import type { CatalogProduct, CatalogProductInput } from '@/shared/api';
+import type { ImageUploadItem } from '@/shared/ui';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 
+/** Máximo de imágenes por producto (contrato: `images` admite hasta 20). */
+export const PRODUCT_IMAGES_MAX = 20;
+
 export interface VariantFormValues {
+  /** Id de una variante ya guardada: al actualizar la conserva (carrito e inventario siguen valiendo). */
+  id?: string | undefined;
   title: string;
   sku: string;
   priceCop: number;
@@ -19,7 +25,8 @@ export interface ProductFormValues {
   categoryId: string;
   collectionIds: string[];
   tags: string;
-  images: string;
+  /** Imágenes con su texto alternativo; las que traen `file` se suben al guardar. */
+  images: ImageUploadItem[];
   seoTitle: string;
   seoDescription: string;
   optionNames: string;
@@ -48,11 +55,19 @@ export const productFormSchema = z.object({
   categoryId: z.string(),
   collectionIds: z.array(z.string()),
   tags: z.string(),
-  images: z.string(),
+  images: z.array(z.object({
+    key: z.string(),
+    url: z.string(),
+    // El texto alternativo es obligatorio también en imágenes por enlace (WCAG 2.2).
+    altText: z.string().trim().min(1).max(250),
+    file: z.custom<File>((value) => value instanceof File).optional(),
+    previewUrl: z.string().optional(),
+  })).max(PRODUCT_IMAGES_MAX),
   seoTitle: z.string().max(70),
   seoDescription: z.string().max(320),
   optionNames: z.string(),
   variants: z.array(z.object({
+    id: z.string().min(1).optional(),
     title: z.string().trim().min(1).max(100),
     sku: z.string().max(100),
     priceCop: z.number().int().min(0),
@@ -81,7 +96,7 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
       categoryId: '',
       collectionIds: [],
       tags: '',
-      images: '',
+      images: [],
       seoTitle: '',
       seoDescription: '',
       optionNames: '',
@@ -97,11 +112,12 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
     categoryId: product.categoryId ?? '',
     collectionIds: product.collectionIds,
     tags: product.tags.join(', '),
-    images: product.images.map((image) => `${image.url} | ${image.altText}`).join('\n'),
+    images: product.images.map((image, index) => ({ key: `saved_${index}`, url: image.url, altText: image.altText })),
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
     optionNames: product.optionNames.join('|'),
     variants: product.variants.map((variant) => ({
+      id: variant.id,
       title: variant.title,
       sku: variant.sku,
       priceCop: variant.priceCop,
@@ -121,14 +137,13 @@ export const toProductInput = (values: ProductFormValues): CatalogProductInput =
   categoryId: values.categoryId || null,
   collectionIds: values.collectionIds,
   tags: splitList(values.tags.replaceAll(',', '|')),
-  images: values.images.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
-    const [url = '', ...altParts] = line.split('|');
-    return { url: url.trim(), altText: altParts.join('|').trim() || values.title.trim() };
-  }),
+  // Las imágenes pendientes ya se subieron antes de llegar aquí: cada una trae su URL definitiva.
+  images: values.images.map((image) => ({ url: image.url, altText: image.altText.trim() })),
   seoTitle: values.seoTitle,
   seoDescription: values.seoDescription,
   optionNames: splitList(values.optionNames),
   variants: values.variants.map((variant) => ({
+    ...(variant.id ? { id: variant.id } : {}),
     title: variant.title.trim(),
     sku: variant.sku.trim(),
     priceCop: variant.priceCop,

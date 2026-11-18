@@ -28,3 +28,4 @@ export * from './ChatTypingIndicator';
 export * from './ChatSurface';
 export * from './ChatComposer';
 export * from './SectorPicker';
+export * from './ImageUploadField';
