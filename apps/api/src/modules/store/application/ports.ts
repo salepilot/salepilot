@@ -60,6 +60,7 @@ export interface PublicProduct {
   optionNames: string[];
   variants: PublicVariant[];
   trackInventory: boolean;
+  tax: { applies: boolean; ratePercentage: number };
   createdAt: Date;
 }
 

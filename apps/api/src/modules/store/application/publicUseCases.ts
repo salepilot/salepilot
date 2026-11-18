@@ -127,9 +127,12 @@ export const listStoreProducts = async (deps: StoreDeps, host: string, query: St
   return { items: page.items.map(toSummary), nextCursor: page.next, facets, priceRange, didYouMean: null };
 };
 
-/** IVA incluido en el precio solo para responsables de IVA; el resto muestra 0 (el precio ya es el total). */
-const taxBreakdownOf = (store: StoreSettingsRecord, priceCop: number) => {
-  const rate = store.legalData.taxRegime === 'responsible_iva' ? STORE_LIMITS.ivaRatePercentage : 0;
+/**
+ * IVA incluido en el precio, con la tarifa que la persona definió en el producto (la norma tributaria decide si lleva
+ * IVA y a qué tarifa). El precio del catálogo ya es el total.
+ */
+const taxBreakdownOf = (product: PublicProduct, priceCop: number) => {
+  const rate = product.tax.applies ? product.tax.ratePercentage : 0;
   return {
     includedTaxCop: rate === 0 ? 0 : Math.round(priceCop - priceCop / (1 + rate / 100)),
     taxRatePercentage: rate,
@@ -157,7 +160,7 @@ const toDetail = async (deps: StoreDeps, store: StoreSettingsRecord, product: Pu
     seoDescription: product.seoDescription,
     priceCop: price,
     previousPriceCop: previousPrice(product),
-    taxBreakdown: taxBreakdownOf(store, price),
+    taxBreakdown: taxBreakdownOf(product, price),
     availabilityStatus: availabilityOf(product),
     estimatedDelivery: DEFAULT_ESTIMATED_DELIVERY,
     images: product.images.map((image) => ({ url: image.url, altText: image.altText })),

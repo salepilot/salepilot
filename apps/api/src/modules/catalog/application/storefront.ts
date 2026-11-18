@@ -27,6 +27,8 @@ export interface StorefrontProduct {
   optionNames: string[];
   variants: StorefrontVariant[];
   trackInventory: boolean;
+  /** Impuesto definido a mano: la tienda solo expone productos que lo tienen. */
+  tax: { applies: boolean; ratePercentage: number };
   createdAt: Date;
 }
 

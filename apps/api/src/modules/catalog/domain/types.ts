@@ -19,6 +19,13 @@ export interface Variant {
 /** Variante tal como llega al guardar: el `id` solo viene si la variante ya existía. */
 export type VariantInput = Omit<Variant, 'id'> & { id?: string };
 
+/** Impuesto del producto, definido a mano: el precio ya lo incluye. `applies: false` = excluido (tarifa 0). */
+export interface ProductTax {
+  kind: 'iva';
+  applies: boolean;
+  ratePercentage: number;
+}
+
 export interface ProductFields {
   title: string;
   slug: string;
@@ -32,9 +39,13 @@ export interface ProductFields {
   seoDescription: string;
   optionNames: string[];
   trackInventory: boolean;
+  /** `null` mientras no se defina: sin impuesto el producto no se puede activar ni sale en la tienda. */
+  tax: ProductTax | null;
 }
 
-export interface ProductInput extends ProductFields {
+export interface ProductInput extends Omit<ProductFields, 'tax'> {
+  /** Omitido al actualizar: se conserva el que tenía. `null`: lo quita. */
+  tax?: ProductTax | null | undefined;
   variants: VariantInput[];
 }
 

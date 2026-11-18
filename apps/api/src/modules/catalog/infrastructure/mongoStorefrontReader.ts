@@ -25,6 +25,7 @@ interface ProductDoc {
   optionNames: string[];
   variants: Variant[];
   trackInventory: boolean;
+  tax?: { kind: 'iva'; applies: boolean; ratePercentage: number } | null;
   createdAt: Date;
   searchText: string;
   /** Precio más bajo entre las variantes (derivado): ordena por precio con índice. */
@@ -38,6 +39,9 @@ interface CategoryDoc {
   nameKey: string;
   image: CategoryImage | null;
 }
+
+/** La tienda solo vende lo que tiene impuesto definido a mano (un objeto, no `null` ni ausente). */
+const HAS_TAX = { $type: 'object' } as const;
 
 const PRODUCTS = 'catalog_products';
 const CATEGORIES = 'catalog_categories';
@@ -66,6 +70,8 @@ const toProduct = (doc: ProductDoc): StorefrontProduct => ({
     options: variant.options,
   })),
   trackInventory: doc.trackInventory,
+  // Las consultas solo devuelven productos con impuesto definido; el respaldo no se alcanza.
+  tax: { applies: doc.tax?.applies ?? false, ratePercentage: doc.tax?.ratePercentage ?? 0 },
   createdAt: doc.createdAt,
 });
 
@@ -101,6 +107,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
   const baseFilter = (tenantId: string, query: Pick<StorefrontQuery, 'text' | 'categoryId'>): Filter<ProductDoc> => ({
     tenantId,
     status: 'active',
+    tax: HAS_TAX,
     ...(query.categoryId ? { categoryId: query.categoryId } : {}),
     ...(query.text ? { searchText: { $regex: escapeRegex(query.text) } } : {}),
   });
@@ -108,7 +115,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
   const counts = async (tenantId: string): Promise<Map<string, number>> => {
     const grouped = await products
       .aggregate<{ _id: string; count: number }>([
-        { $match: { tenantId, status: 'active', categoryId: { $ne: null } } },
+        { $match: { tenantId, status: 'active', tax: HAS_TAX, categoryId: { $ne: null } } },
         { $group: { _id: '$categoryId', count: { $sum: 1 } } },
       ])
       .toArray();
@@ -205,12 +212,12 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
     },
 
     findBySlug: async (tenantId, slug) => {
-      const doc = await products.findOne({ tenantId, status: 'active', slug });
+      const doc = await products.findOne({ tenantId, status: 'active', tax: HAS_TAX, slug });
       return doc ? toProduct(doc) : null;
     },
 
     findById: async (tenantId, id) => {
-      const doc = await products.findOne({ tenantId, status: 'active', _id: id });
+      const doc = await products.findOne({ tenantId, status: 'active', tax: HAS_TAX, _id: id });
       return doc ? toProduct(doc) : null;
     },
 
@@ -218,6 +225,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
       const filter: Filter<ProductDoc> = {
         tenantId,
         status: 'active',
+        tax: HAS_TAX,
         _id: { $ne: product.id },
         ...(product.categoryId ? { categoryId: product.categoryId } : {}),
       };
@@ -252,7 +260,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
 
     hasVisibleProduct: async (tenantId) => {
       const doc = await products.findOne(
-        { tenantId, status: 'active', $or: [{ trackInventory: false }, { 'variants.quantity': { $gt: 0 } }] },
+        { tenantId, status: 'active', tax: HAS_TAX, $or: [{ trackInventory: false }, { 'variants.quantity': { $gt: 0 } }] },
         { projection: { _id: 1 } },
       );
       return doc !== null;

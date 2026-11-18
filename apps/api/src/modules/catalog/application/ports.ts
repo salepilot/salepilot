@@ -35,7 +35,13 @@ export interface ProductStore {
   list(tenantId: string, filters: ProductFilters, limit: number, cursor: ProductCursor | null): Promise<ProductPage>;
   count(tenantId: string, filters: ProductFilters): Promise<number>;
   /** Cambia el estado de los productos del negocio que existan y devuelve cuántos encontró. */
-  setStatus(tenantId: string, ids: readonly string[], status: ProductStatus, now: Date): Promise<number>;
+  setStatus(
+    tenantId: string,
+    ids: readonly string[],
+    status: ProductStatus,
+    now: Date,
+    options?: { requireTax?: boolean },
+  ): Promise<number>;
   /**
    * Suma `delta` a la variante de forma atómica solo si el resultado queda entre 0 y `maxQuantity`, y deja el
    * rastro del ajuste. `rejected` cuando el resultado se saldría del rango; `variant_missing` si la variante no existe.

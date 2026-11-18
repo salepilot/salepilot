@@ -36,7 +36,20 @@ export const createCatalogProductInputSchema = (options: { allowLocalImages?: bo
     options: z.array(z.string().max(100)).max(3),
   })).min(1),
   trackInventory: z.boolean(),
+  /** Impuesto definido a mano (0.4.5). Omitido al actualizar conserva el que tenía; `null` lo quita. */
+  tax: z.object({
+    kind: z.literal('iva'),
+    applies: z.boolean(),
+    ratePercentage: z.number().min(0).max(100),
+  }).nullable().optional(),
 }).superRefine((product, context) => {
+  // La norma tributaria exige definir el IVA a mano: un producto activo no puede quedar sin él.
+  if (product.status === 'active' && !product.tax) {
+    context.addIssue({ code: 'custom', path: ['tax'], message: 'tax_required' });
+  }
+  if (product.tax && !product.tax.applies && product.tax.ratePercentage !== 0) {
+    context.addIssue({ code: 'custom', path: ['tax', 'ratePercentage'], message: 'tax_rate_without_vat' });
+  }
   const skus = product.variants.map((variant) => variant.sku.trim()).filter(Boolean);
   if (new Set(skus).size !== skus.length) {
     context.addIssue({ code: 'custom', path: ['variants'], message: 'duplicate_variant_sku' });

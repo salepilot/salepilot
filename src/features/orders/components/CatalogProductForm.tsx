@@ -10,6 +10,9 @@ import {
   emptyVariant,
   productFormSchema,
   slugify,
+  TAX_MODE,
+  TAX_RATE_LIST_ID,
+  TAX_RATE_SHORTCUTS,
   toFormValues,
   toProductInput,
   type ProductFormValues,
@@ -59,6 +62,7 @@ export const CatalogProductForm = ({
   const { fields, append, remove } = useFieldArray({ control, name: 'variants', keyName: 'rowKey' });
   const uploadImage = useUploadCatalogImage();
   const productTitle = useWatch({ control, name: 'title' });
+  const taxMode = useWatch({ control, name: 'taxMode' });
   const hasSeoContent = Boolean(product?.seoTitle || product?.seoDescription);
   const titleField = register('title');
   const slugField = register('slug');
@@ -152,6 +156,33 @@ export const CatalogProductForm = ({
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </Select>
         </FormField>
+      </section>
+
+      <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.taxSection')}>
+        <FormField
+          label={t('catalog.taxMode')}
+          hint={t('catalog.taxModeHint')}
+          error={errors.taxMode ? t('catalog.validationTaxRequired') : undefined}
+        >
+          <Select {...register('taxMode')}>
+            <option value={TAX_MODE.unset}>{t('catalog.taxUnset')}</option>
+            <option value={TAX_MODE.vat}>{t('catalog.taxVat')}</option>
+            <option value={TAX_MODE.noVat}>{t('catalog.taxNoVat')}</option>
+          </Select>
+        </FormField>
+        {taxMode === TAX_MODE.vat && (
+          <FormField
+            label={t('catalog.taxRate')}
+            hint={t('catalog.taxRateHint')}
+            error={errors.taxRate ? t('catalog.validationTaxRate') : undefined}
+            required
+          >
+            <Input type="text" inputMode="decimal" list={TAX_RATE_LIST_ID} autoComplete="off" {...register('taxRate')} />
+          </FormField>
+        )}
+        <datalist id={TAX_RATE_LIST_ID}>
+          {TAX_RATE_SHORTCUTS.map((rate) => <option key={rate} value={String(rate)} />)}
+        </datalist>
       </section>
 
       <FormField label={t('catalog.description')} error={errors.descriptionHtml ? t('catalog.validationDescription') : undefined}>

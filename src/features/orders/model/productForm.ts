@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string -- rutas e códigos de incidencia de Zod: identificadores, no texto visible. */
 import { z } from 'zod';
 import type { CatalogProduct, CatalogProductInput } from '@/shared/api';
 import type { ImageUploadItem } from '@/shared/ui';
@@ -17,6 +18,15 @@ export interface VariantFormValues {
   options: string;
 }
 
+/** Cómo se define el impuesto del producto en el formulario (se guarda como `tax` del contrato). */
+export const TAX_MODE = { unset: 'unset', vat: 'vat', noVat: 'no_vat' } as const;
+export type TaxMode = (typeof TAX_MODE)[keyof typeof TAX_MODE];
+
+/** Tarifas de IVA más comunes: atajos del campo; la tarifa siempre se escribe a mano. */
+export const TAX_RATE_SHORTCUTS = [19, 5, 0] as const;
+/** Id de la lista de atajos que usa el campo de tarifa (`datalist`). */
+export const TAX_RATE_LIST_ID = 'catalog-tax-rates';
+
 export interface ProductFormValues {
   title: string;
   slug: string;
@@ -32,6 +42,9 @@ export interface ProductFormValues {
   optionNames: string;
   variants: VariantFormValues[];
   trackInventory: boolean;
+  taxMode: TaxMode;
+  /** Tarifa en texto (con coma o punto); solo cuenta si `taxMode` es `vat`. */
+  taxRate: string;
 }
 
 export const emptyVariant = (title = ''): VariantFormValues => ({
@@ -76,7 +89,24 @@ export const productFormSchema = z.object({
     options: z.string(),
   })).min(1),
   trackInventory: z.boolean(),
+  taxMode: z.enum([TAX_MODE.unset, TAX_MODE.vat, TAX_MODE.noVat]),
+  taxRate: z.string(),
+}).superRefine((values, context) => {
+  if (values.taxMode === TAX_MODE.vat && parseTaxRate(values.taxRate) === null) {
+    context.addIssue({ code: 'custom', path: ['taxRate'], message: 'tax_rate_invalid' });
+  }
+  if (values.status === CATALOG_PRODUCT_STATUS.active && values.taxMode === TAX_MODE.unset) {
+    context.addIssue({ code: 'custom', path: ['taxMode'], message: 'tax_required' });
+  }
 });
+
+/** Tarifa de 0 a 100 con hasta 2 decimales (acepta coma); `null` si no es válida. */
+export const parseTaxRate = (value: string): number | null => {
+  const normalized = value.trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(normalized)) return null;
+  const rate = Number(normalized);
+  return rate >= 0 && rate <= 100 ? rate : null;
+};
 
 const splitList = (value: string): string[] =>
   value.split('|').map((item) => item.trim()).filter(Boolean);
@@ -102,6 +132,8 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
       optionNames: '',
       variants: [emptyVariant(defaultVariantTitle)],
       trackInventory: true,
+      taxMode: TAX_MODE.unset,
+      taxRate: '',
     };
   }
   return {
@@ -126,7 +158,16 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
       options: variant.options.join('|'),
     })),
     trackInventory: product.trackInventory,
+    taxMode: product.tax === null ? TAX_MODE.unset : product.tax.applies ? TAX_MODE.vat : TAX_MODE.noVat,
+    taxRate: product.tax?.applies ? String(product.tax.ratePercentage) : '',
   };
+};
+
+/** `unset` envía `null` (quita el impuesto); la tarifa de un producto sin IVA es siempre 0. */
+const toTax = (values: ProductFormValues): CatalogProductInput['tax'] => {
+  if (values.taxMode === TAX_MODE.unset) return null;
+  if (values.taxMode === TAX_MODE.noVat) return { kind: 'iva', applies: false, ratePercentage: 0 };
+  return { kind: 'iva', applies: true, ratePercentage: parseTaxRate(values.taxRate) ?? 0 };
 };
 
 export const toProductInput = (values: ProductFormValues): CatalogProductInput => ({
@@ -152,4 +193,5 @@ export const toProductInput = (values: ProductFormValues): CatalogProductInput =
     options: splitList(variant.options),
   })),
   trackInventory: values.trackInventory,
+  tax: toTax(values),
 });

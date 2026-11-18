@@ -1,5 +1,5 @@
 import type { FieldError } from '../../../shared/errors.js';
-import type { ProductInput } from './types.js';
+import type { ProductInput, ProductStatus, ProductTax } from './types.js';
 
 /** PROPUESTA (ajustable): límites del servidor que el contrato no fija. Cambiarlos es editar este archivo. */
 export const CATALOG_LIMITS = {
@@ -77,6 +77,33 @@ const duplicates = (values: readonly string[]): boolean => new Set(values).size 
  * Reglas de negocio del producto que el esquema del contrato no puede expresar. Devuelve todos los problemas
  * a la vez (con la ruta del campo) para que la persona los corrija de una sola vez.
  */
+/** Impuesto tal como se guarda: excluido de IVA siempre con tarifa 0. */
+export const normalizeTax = (tax: ProductTax): ProductTax => ({
+  kind: 'iva',
+  applies: tax.applies,
+  ratePercentage: tax.applies ? tax.ratePercentage : 0,
+});
+
+const hasAtMostTwoDecimals = (value: number): boolean => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
+
+/**
+ * Valida el impuesto efectivo del producto (el enviado, o el que ya tenía si se omitió). Un producto `active` no puede
+ * quedar sin impuesto: la norma tributaria exige definirlo a mano, y la tienda no vende con uno supuesto.
+ */
+export const validateTax = (tax: ProductTax | null, status: ProductStatus): FieldError[] => {
+  if (tax === null) {
+    return status === 'active' ? [{ field: 'tax', error: 'Define el IVA del producto antes de activarlo.' }] : [];
+  }
+  const problems: FieldError[] = [];
+  if (!Number.isFinite(tax.ratePercentage) || tax.ratePercentage < 0 || tax.ratePercentage > 100 || !hasAtMostTwoDecimals(tax.ratePercentage)) {
+    problems.push({ field: 'tax.ratePercentage', error: 'La tarifa va de 0 a 100, con hasta 2 decimales.' });
+  }
+  if (!tax.applies && tax.ratePercentage !== 0) {
+    problems.push({ field: 'tax.ratePercentage', error: 'Un producto sin IVA tiene tarifa 0.' });
+  }
+  return problems;
+};
+
 export const validateProductInput = (
   input: ProductInput,
   isOwnImageUrl: (url: string) => boolean,

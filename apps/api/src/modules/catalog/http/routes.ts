@@ -53,6 +53,7 @@ const toProductView = (product: ProductRecord): ProductView => ({
   optionNames: product.optionNames,
   variants: product.variants,
   trackInventory: product.trackInventory,
+  tax: product.tax,
   createdAt: product.createdAt.toISOString(),
   updatedAt: product.updatedAt.toISOString(),
 });

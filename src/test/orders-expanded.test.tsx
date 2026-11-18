@@ -41,6 +41,7 @@ const mockCatalogProduct: CatalogProduct = {
     options: [],
   }],
   trackInventory: true,
+  tax: null,
   createdAt: '2026-10-25T10:00:00.000Z',
   updatedAt: '2026-10-25T10:00:00.000Z',
 };

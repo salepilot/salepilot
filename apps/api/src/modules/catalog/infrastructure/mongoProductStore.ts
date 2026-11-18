@@ -2,7 +2,7 @@ import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb
 import { newId } from '../../../shared/ids.js';
 import type { ImageReferences, ProductFilters, ProductStore } from '../application/ports.js';
 import { buildSearchText, collectImageKeys, skuKeysOf } from '../domain/rules.js';
-import type { ProductImage, ProductRecord, ProductStatus, Variant } from '../domain/types.js';
+import type { ProductImage, ProductRecord, ProductStatus, ProductTax, Variant } from '../domain/types.js';
 
 interface ProductDoc {
   _id: string;
@@ -20,6 +20,8 @@ interface ProductDoc {
   optionNames: string[];
   variants: Variant[];
   trackInventory: boolean;
+  /** Impuesto definido a mano; `null` o ausente en productos anteriores a 0.4.5. */
+  tax?: ProductTax | null;
   createdAt: Date;
   updatedAt: Date;
   /** Texto normalizado donde busca `q`; derivado, nunca viene del cliente. */
@@ -86,6 +88,7 @@ const toRecord = (doc: ProductDoc): ProductRecord => ({
   optionNames: doc.optionNames,
   variants: doc.variants,
   trackInventory: doc.trackInventory,
+  tax: doc.tax ?? null,
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -105,6 +108,7 @@ const contentOf = (record: ProductRecord) => ({
   optionNames: record.optionNames,
   variants: record.variants,
   trackInventory: record.trackInventory,
+  tax: record.tax,
   updatedAt: record.updatedAt,
   searchText: buildSearchText(record),
   minPriceCop: Math.min(...record.variants.map((variant) => variant.priceCop)),
@@ -208,8 +212,18 @@ export const createMongoProductStore = (db: Db): ProductStore => {
 
     count: (tenantId, filters) => products.countDocuments(filterFor(tenantId, filters)),
 
-    setStatus: async (tenantId, ids, status, now) =>
-      (await products.updateMany({ tenantId, _id: { $in: [...ids] } }, { $set: { status, updatedAt: now } })).matchedCount,
+    setStatus: async (tenantId, ids, status, now, options) =>
+      (
+        await products.updateMany(
+          {
+            tenantId,
+            _id: { $in: [...ids] },
+            // Activar exige impuesto definido (un objeto, no `null` ni ausente).
+            ...(options?.requireTax ? { tax: { $type: 'object' } } : {}),
+          },
+          { $set: { status, updatedAt: now } },
+        )
+      ).matchedCount,
 
     adjustInventory: async (input) => {
       // Atómico: el filtro comprueba el rango del resultado y el `$inc` lo aplica en la misma operación;

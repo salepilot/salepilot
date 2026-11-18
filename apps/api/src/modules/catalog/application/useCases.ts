@@ -14,8 +14,10 @@ import {
   CATALOG_LIMITS,
   cleanTags,
   isAcceptedImageUrl,
+  normalizeTax,
   normalizeText,
   validateProductInput,
+  validateTax,
 } from '../domain/rules.js';
 import type {
   CategoryImage,
@@ -25,6 +27,7 @@ import type {
   ProductInput,
   ProductRecord,
   ProductStatus,
+  ProductTax,
   Variant,
 } from '../domain/types.js';
 import type {
@@ -180,9 +183,20 @@ const fieldsFrom = (deps: CatalogDeps, input: ProductInput) => ({
   trackInventory: input.trackInventory,
 });
 
+/** Impuesto efectivo: el enviado (normalizado), el que ya tenía si se omitió, o ninguno en un producto nuevo. */
+const taxFor = (input: ProductInput, existing: ProductTax | null): ProductTax | null => {
+  if (input.tax === undefined) return existing;
+  return input.tax === null ? null : normalizeTax(input.tax);
+};
+
 export const createProduct = async (deps: CatalogDeps, actor: Actor, input: ProductInput): Promise<ProductRecord> => {
   await deps.gate.requireWritable(actor.tenantId);
-  const problems = [...validateProductInput(input, deps.images.isOwnUrl), ...(await checkTaxonomy(deps, actor.tenantId, input))];
+  const tax = taxFor(input, null);
+  const problems = [
+    ...validateProductInput(input, deps.images.isOwnUrl),
+    ...validateTax(input.tax ?? null, input.status),
+    ...(await checkTaxonomy(deps, actor.tenantId, input)),
+  ];
   const { variants, problems: variantProblems } = resolveVariants(input, null);
   // Un producto nuevo no puede traer ids de variante: no hay a quién pertenezcan.
   if (problems.length + variantProblems.length > 0) {
@@ -194,6 +208,7 @@ export const createProduct = async (deps: CatalogDeps, actor: Actor, input: Prod
     id: newId('prd'),
     tenantId: actor.tenantId,
     ...fieldsFrom(deps, input),
+    tax,
     variants,
     createdAt: now,
     updatedAt: now,
@@ -213,7 +228,12 @@ export const updateProduct = async (
   if (!existing) {
     throw notFound();
   }
-  const problems = [...validateProductInput(input, deps.images.isOwnUrl), ...(await checkTaxonomy(deps, actor.tenantId, input))];
+  const tax = taxFor(input, existing.tax);
+  const problems = [
+    ...validateProductInput(input, deps.images.isOwnUrl),
+    ...validateTax(input.tax === undefined ? existing.tax : input.tax, input.status),
+    ...(await checkTaxonomy(deps, actor.tenantId, input)),
+  ];
   const { variants, problems: variantProblems } = resolveVariants(input, existing.variants);
   if (problems.length + variantProblems.length > 0) {
     throw validationFailed([...problems, ...variantProblems]);
@@ -222,6 +242,7 @@ export const updateProduct = async (
   const record: ProductRecord = {
     ...existing,
     ...fieldsFrom(deps, input),
+    tax,
     variants,
     updatedAt: deps.clock.now(),
   };
@@ -258,7 +279,10 @@ export const bulkUpdateProducts = async (
   if (ids.length > CATALOG_LIMITS.maxBulk) {
     throw validationFailed([{ field: 'productIds', error: `Máximo ${CATALOG_LIMITS.maxBulk} productos por acción.` }]);
   }
-  return deps.products.setStatus(actor.tenantId, ids, STATUS_OF_ACTION[input.action], deps.clock.now());
+  // Activar en masa solo activa lo que ya tiene impuesto definido; el resto se omite (la cuenta devuelta lo refleja).
+  return deps.products.setStatus(actor.tenantId, ids, STATUS_OF_ACTION[input.action], deps.clock.now(), {
+    requireTax: input.action === 'activate',
+  });
 };
 
 export const adjustInventory = async (

@@ -3342,6 +3342,21 @@ export interface components {
             quantity: number;
             options: string[];
         };
+        /**
+         * @description Impuesto del producto (PROPUESTA 0.4.5, aprobada 2026-11-18). Lo define la persona a mano para cada producto, porque
+         *     la norma tributaria decide si lleva IVA y a qué tarifa. El precio del catálogo es siempre el precio final con el
+         *     impuesto incluido. `kind` queda fijo en `iva`; otros países podrán sumar otros impuestos sin romper el contrato.
+         *     `applies: false` (producto excluido de IVA) fija la tarifa en 0; `applies: true` admite de 0 a 100 con hasta 2
+         *     decimales (0 es un producto exento).
+         */
+        CatalogProductTax: {
+            /** @enum {string} */
+            kind: "iva";
+            /** @description El producto lleva IVA. Si es false, la tarifa debe ser 0. */
+            applies: boolean;
+            /** @example 19 */
+            ratePercentage: number;
+        };
         CatalogProductInput: {
             title: string;
             slug: string;
@@ -3356,6 +3371,11 @@ export interface components {
             optionNames: string[];
             variants: components["schemas"]["CatalogProductVariantInput"][];
             trackInventory: boolean;
+            /**
+             * @description PROPUESTA 0.4.5. Un producto no puede pasar a `active` sin impuesto definido (422 en `tax`); los borradores pueden
+             *     no tenerlo. Si se omite al actualizar, se conserva el que tenía; `null` lo quita.
+             */
+            tax?: components["schemas"]["CatalogProductTax"] | null;
         };
         CatalogProduct: {
             id: string;
@@ -3372,6 +3392,8 @@ export interface components {
             optionNames: string[];
             variants: components["schemas"]["CatalogProductVariant"][];
             trackInventory: boolean;
+            /** @description Impuesto del producto (PROPUESTA 0.4.5); `null` si aún no se definió. Sin él, la tienda pública no lo muestra. */
+            tax: components["schemas"]["CatalogProductTax"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

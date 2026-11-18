@@ -17,6 +17,14 @@ const MOCK_IMAGE_SIZE = { width: 1200, height: 1200 } as const;
 /** Texto alternativo por producto (el fixture solo guarda las URL): así el formulario recupera lo que se escribió. */
 const imageAlts = new Map<string, string[]>();
 
+/**
+ * Impuesto por producto (0.4.5): los productos de ejemplo llevan IVA 19 %; uno creado sin impuesto queda en `null`
+ * hasta que se defina (sin él no se puede activar).
+ */
+const DEFAULT_MOCK_TAX: NonNullable<CatalogProduct['tax']> = { kind: 'iva', applies: true, ratePercentage: 19 };
+const taxes = new Map<string, CatalogProduct['tax']>();
+const taxOf = (productId: string): CatalogProduct['tax'] => (taxes.has(productId) ? (taxes.get(productId) ?? null) : DEFAULT_MOCK_TAX);
+
 type CatalogProduct = components['schemas']['CatalogProduct'];
 type CatalogProductInput = components['schemas']['CatalogProductInput'];
 type ProductFixture = (typeof db.products)[number];
@@ -82,6 +90,7 @@ const mapProduct = (product: ProductFixture): CatalogProduct => ({
   optionNames: product.optionNames,
   variants: product.variants.map(mapVariant),
   trackInventory: product.trackInventory,
+  tax: taxOf(product.id),
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
 });
@@ -243,6 +252,7 @@ export const catalogHandlers = [
     productSequence += 1;
     const product = createFixture(parsed.data, `prod_${Date.now()}_${productSequence}`);
     imageAlts.set(product.id, parsed.data.images.map((image) => image.altText));
+    taxes.set(product.id, parsed.data.tax ?? null);
     db.products = [product, ...db.products];
     return HttpResponse.json(mapProduct(product), { status: 201 });
   }),
@@ -271,6 +281,7 @@ export const catalogHandlers = [
 
     const updated = createFixture(parsed.data, existing.id, existing);
     imageAlts.set(updated.id, parsed.data.images.map((image) => image.altText));
+    if (parsed.data.tax !== undefined) taxes.set(updated.id, parsed.data.tax);
     db.products = db.products.map((product) => product.id === updated.id ? updated : product);
     return HttpResponse.json(mapProduct(updated));
   }),

@@ -7103,6 +7103,28 @@ components:
             type: string
             maxLength: 100
 
+    CatalogProductTax:
+      type: object
+      description: |
+        Impuesto del producto (PROPUESTA 0.4.5, aprobada 2026-11-18). Lo define la persona a mano para cada producto, porque
+        la norma tributaria decide si lleva IVA y a qué tarifa. El precio del catálogo es siempre el precio final con el
+        impuesto incluido. `kind` queda fijo en `iva`; otros países podrán sumar otros impuestos sin romper el contrato.
+        `applies: false` (producto excluido de IVA) fija la tarifa en 0; `applies: true` admite de 0 a 100 con hasta 2
+        decimales (0 es un producto exento).
+      required: [kind, applies, ratePercentage]
+      properties:
+        kind:
+          type: string
+          enum: [iva]
+        applies:
+          type: boolean
+          description: El producto lleva IVA. Si es false, la tarifa debe ser 0.
+        ratePercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 19
+
     CatalogProductInput:
       type: object
       required: [title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory]
@@ -7158,10 +7180,17 @@ components:
             $ref: '#/components/schemas/CatalogProductVariantInput'
         trackInventory:
           type: boolean
+        tax:
+          description: |
+            PROPUESTA 0.4.5. Un producto no puede pasar a `active` sin impuesto definido (422 en `tax`); los borradores pueden
+            no tenerlo. Si se omite al actualizar, se conserva el que tenía; `null` lo quita.
+          oneOf:
+            - $ref: '#/components/schemas/CatalogProductTax'
+            - type: 'null'
 
     CatalogProduct:
       type: object
-      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, createdAt, updatedAt]
+      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, tax, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -7201,6 +7230,11 @@ components:
             $ref: '#/components/schemas/CatalogProductVariant'
         trackInventory:
           type: boolean
+        tax:
+          description: Impuesto del producto (PROPUESTA 0.4.5); `null` si aún no se definió. Sin él, la tienda pública no lo muestra.
+          oneOf:
+            - $ref: '#/components/schemas/CatalogProductTax'
+            - type: 'null'
         createdAt:
           type: string
           format: date-time

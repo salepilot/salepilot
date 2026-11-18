@@ -25,8 +25,6 @@ export const STORE_LIMITS = {
   relatedLimit: 4,
   /** A partir de esta existencia total o menos, la ficha avisa «pocas unidades». */
   lowStockThreshold: 5,
-  /** IVA general de Colombia; se incluye en el precio solo si el negocio es responsable de IVA. */
-  ivaRatePercentage: 19,
   /** Búsqueda: largo máximo del texto. */
   maxQueryLength: 100,
 } as const;
