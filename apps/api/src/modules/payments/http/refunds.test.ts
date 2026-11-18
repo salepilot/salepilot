@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { connectWompi, payOrderOnline, startHarness, WOMPI_KEYS, type Harness, type TestTenant } from '../testing/harness.js';
+import { connectWompi, payOrderOnline, startHarness, WOMPI_KEYS, type Harness, type TestTenant } from '../../../testing/harness.js';
 
 describe('reembolsos total y parcial (API completa, Wompi simulado)', { timeout: 180_000 }, () => {
   let h: Harness;

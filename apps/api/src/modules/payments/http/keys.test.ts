@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { WOMPI_KEYS, connectWompi, sealedFieldsOf, startHarness, type Harness } from '../testing/harness.js';
+import { WOMPI_KEYS, connectWompi, sealedFieldsOf, startHarness, type Harness } from '../../../testing/harness.js';
 
 describe('llaves de Wompi (API completa, Mongo en memoria y Wompi simulado)', { timeout: 120_000 }, () => {
   let h: Harness;

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { integritySignature } from '../domain/rules.js';
-import { WOMPI_KEYS, connectWompi, startHarness, type Harness, type TestTenant } from '../testing/harness.js';
+import { WOMPI_KEYS, connectWompi, startHarness, type Harness, type TestTenant } from '../../../testing/harness.js';
 
 describe('cobros en línea: enlace, webhook y expiración', { timeout: 120_000 }, () => {
   let h: Harness;

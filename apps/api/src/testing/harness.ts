@@ -3,13 +3,13 @@ import { createServer, type Server } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import type { Collection, Db } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { composeApp } from '../../../compose.js';
-import { loadConfig } from '../../../config/env.js';
-import { connectMongo, type MongoConnection } from '../../../infrastructure/mongo/client.js';
-import { newId } from '../../../shared/ids.js';
-import { createAccessTokenService } from '../../auth/infrastructure/crypto.js';
-import { createMongoSubscriptionStore } from '../../plans/infrastructure/mongoSubscriptionStore.js';
-import { signEvent } from '../domain/rules.js';
+import { composeApp } from '../compose.js';
+import { loadConfig } from '../config/env.js';
+import { connectMongo, type MongoConnection } from '../infrastructure/mongo/client.js';
+import { newId } from '../shared/ids.js';
+import { createAccessTokenService } from '../modules/auth/infrastructure/crypto.js';
+import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { signEvent } from '../modules/payments/domain/rules.js';
 
 /** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
 
@@ -132,6 +132,8 @@ export interface Harness {
   mongo: MongoConnection;
   sim: WompiSim;
   clock: TestClock;
+  /** Cambia campos de un documento por `_id` (para montar estados que el flujo normal tarda en producir). */
+  patchDoc(collection: string, id: string, set: Record<string, unknown>): Promise<void>;
   newTenant(): Promise<TestTenant>;
   /** Documento por `_id` (los ids de SalePilot son texto). */
   docById(collection: string, id: string): Promise<Record<string, unknown> | null>;
@@ -142,7 +144,48 @@ export interface Harness {
   webhook(tenantId: string, event: SignedEventInput, options?: WebhookOptions): Promise<ApiResult>;
   /** Dispara un trabajo programado como lo haría el cron de Railway. */
   runJob(name: string): Promise<ApiResult>;
+  /** Tienda publicada del negocio con transferencia, contra entrega, un envío y un producto con inventario. */
+  newStore(tenant: TestTenant, options?: StoreOptions): Promise<TestStore>;
+  /** Llamada pública a la tienda (`/api/v1/store/...`) por el host de su subdominio. */
+  shop(store: TestStore, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>, remoteAddress?: string): Promise<ApiResult>;
+  /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
+  placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
   stop(): Promise<void>;
+}
+
+export interface StoreOptions {
+  stock?: number;
+  priceCop?: number;
+  taxRate?: number;
+  trackInventory?: boolean;
+  deliveryCostCop?: number;
+}
+
+export interface TestStore {
+  tenant: TestTenant;
+  slug: string;
+  host: string;
+  productId: string;
+  variantId: string;
+  deliveryOptionId: string;
+  priceCop: number;
+}
+
+export interface PlaceOrderInput {
+  quantity?: number;
+  paymentMethodKind?: 'cash_on_delivery' | 'bank_transfer';
+  phone?: string;
+  idempotencyKey?: string;
+}
+
+export interface PlacedOrder {
+  orderId: string;
+  orderNumber: string;
+  orderAccessToken: string;
+  cartId: string;
+  checkoutId: string;
+  totalCop: number;
+  body: Record<string, unknown>;
 }
 
 export interface ApiResult {
@@ -181,7 +224,10 @@ const rawCollection = (db: Db, name: string): Collection<{ _id: string; [field: 
 
 const toResult = (status: number, raw: string, headers: Record<string, unknown> = {}): ApiResult => {
   const flat: Record<string, string> = {};
-  for (const [key, value] of Object.entries(headers)) if (typeof value === 'string') flat[key] = value;
+  for (const [key, value] of Object.entries(headers)) {
+    if (typeof value === 'string') flat[key] = value;
+    else if (Array.isArray(value)) flat[key] = value.join('; ');
+  }
   let body: Record<string, unknown> = {};
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -237,6 +283,7 @@ export const startHarness = async (): Promise<Harness> => {
   });
   const subscriptions = createMongoSubscriptionStore(mongo.db);
   let orderSeq = 0;
+  let shopCalls = 0;
 
   const harness: Harness = {
     app,
@@ -245,6 +292,10 @@ export const startHarness = async (): Promise<Harness> => {
     clock,
 
     docById: (collection, id) => rawCollection(mongo.db, collection).findOne({ _id: id }),
+
+    patchDoc: async (collection, id, set) => {
+      await rawCollection(mongo.db, collection).updateOne({ _id: id }, { $set: set });
+    },
 
     newTenant: async () => {
       const tenantId = newId('ten');
@@ -348,6 +399,82 @@ export const startHarness = async (): Promise<Harness> => {
         ...(options.remoteAddress === undefined ? {} : { remoteAddress: options.remoteAddress }),
       });
       return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    newStore: async (tenant, options = {}) => {
+      const settings = await harness.api(tenant, 'owner', 'GET', '/store-settings/payments');
+      const doc = await rawCollection(mongo.db, 'store_settings').findOne({ tenantId: tenant.tenantId });
+      const slug = typeof doc?.['slug'] === 'string' ? doc['slug'] : '';
+      if (settings.status !== 200 || slug === '') throw new Error('La tienda de prueba no se creó.');
+      const manual = await harness.api(tenant, 'owner', 'PUT', '/store-settings/payments/manual', {
+        bankTransfer: { isEnabled: true, bankName: 'Banco de Prueba', accountNumber: '123456', holderName: 'Negocio de Prueba', instructions: 'Envía el comprobante.' },
+        cashOnDelivery: { isEnabled: true, instructions: '' },
+      });
+      if (manual.status !== 200) throw new Error('No se guardaron los pagos manuales: ' + manual.raw);
+      const delivery = await harness.api(tenant, 'owner', 'PUT', '/store-settings/delivery-options', {
+        items: [{ name: 'Envío nacional', costCop: options.deliveryCostCop ?? 12_000, estimatedDays: '2 a 4 días hábiles', isEnabled: true }],
+      });
+      const optionId = Array.isArray(delivery.body['items']) ? String(Object(delivery.body['items'][0])['id']) : '';
+      const priceCop = options.priceCop ?? 119_000;
+      const product = await harness.api(tenant, 'owner', 'POST', '/catalog/products', {
+        title: 'Producto de prueba',
+        slug: 'producto-de-prueba',
+        descriptionHtml: '<p>Descripción</p>',
+        status: 'active',
+        categoryId: null,
+        collectionIds: [],
+        tags: [],
+        images: [],
+        seoTitle: '',
+        seoDescription: '',
+        optionNames: [],
+        trackInventory: options.trackInventory ?? true,
+        tax: { kind: 'iva', applies: true, ratePercentage: options.taxRate ?? 19 },
+        variants: [{ title: 'Único', sku: 'SKU-1', priceCop, compareAtPriceCop: null, quantity: options.stock ?? 5, options: [] }],
+      });
+      if (product.status !== 201 && product.status !== 200) throw new Error('No se creó el producto: ' + product.raw);
+      const variants = product.body['variants'];
+      const variantId = Array.isArray(variants) ? String(Object(variants[0])['id']) : '';
+      await rawCollection(mongo.db, 'store_settings').updateOne({ tenantId: tenant.tenantId }, { $set: { status: 'published' } });
+      return { tenant, slug, host: slug + '.localhost', productId: String(product.body['id']), variantId, deliveryOptionId: optionId, priceCop };
+    },
+
+    shop: async (store, method, path, body, headers = {}, remoteAddress) => {
+      shopCalls += 1;
+      const response = await app.inject({
+        method,
+        url: '/api/v1/store' + path,
+        headers: { host: store.host, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        // Cada llamada llega de una IP distinta salvo que la prueba fije una: así los límites por IP no mezclan pruebas.
+        remoteAddress: remoteAddress ?? `10.9.${Math.floor(shopCalls / 250) % 250}.${(shopCalls % 250) + 1}`,
+        ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    placeOrder: async (store, input = {}) => {
+      const cart = await harness.shop(store, 'POST', '/carts');
+      const cartId = String(cart.body['id']);
+      const added = await harness.shop(store, 'POST', '/carts/' + cartId + '/items', { productId: store.productId, variantId: store.variantId, quantity: input.quantity ?? 1 });
+      if (added.status !== 200) throw new Error('No se agregó al carrito: ' + added.raw);
+      const draft = await harness.shop(store, 'POST', '/checkouts', { cartId });
+      if (draft.status !== 201) throw new Error('No se creó el borrador: ' + draft.raw);
+      const checkoutId = String(draft.body['id']);
+      const config = await harness.shop(store, 'GET', '/config');
+      const filled = await harness.shop(store, 'PATCH', '/checkouts/' + checkoutId, {
+        contact: { fullName: 'Persona de Prueba', email: 'persona@ejemplo.co', phone: input.phone ?? '+573001234567' },
+        shippingAddress: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá', department: 'Cundinamarca', notes: '' },
+        deliveryOptionId: store.deliveryOptionId,
+        paymentMethodKind: input.paymentMethodKind ?? 'cash_on_delivery',
+        acceptTerms: true,
+        acceptDataProcessing: true,
+        policiesVersion: Number(config.body['policiesVersion']),
+      });
+      if (filled.status !== 200) throw new Error('No se completó el borrador: ' + filled.raw);
+      const done = await harness.shop(store, 'POST', '/checkouts/' + checkoutId + '/complete', undefined, { 'idempotency-key': input.idempotencyKey ?? 'clave-checkout-' + checkoutId });
+      if (done.status !== 200) throw new Error('No se completó el checkout: ' + done.raw);
+      const order = Object(done.body['order']);
+      return { orderId: String(order['id']), orderNumber: String(order['orderNumber']), orderAccessToken: String(done.body['orderAccessToken']), cartId, checkoutId, totalCop: Number(order['totalCop']), body: done.body };
     },
 
     runJob: async (name) => {
