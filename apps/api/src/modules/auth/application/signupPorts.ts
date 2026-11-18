@@ -9,13 +9,32 @@ export interface SignupSessionRecord {
   expiresAt: Date;
 }
 
+/** Invitación del equipo que el alta puede canjear. La forma la cumple el módulo `team`; `compose.ts` los une. */
+export interface ResolvedInvitation {
+  invitationId: string;
+  tenantId: string;
+  role: 'admin' | 'agent' | 'viewer';
+  email: string;
+}
+
+export interface InvitationGateway {
+  /** La invitación vigente del enlace, o la que esta misma persona ya aceptó (un reintento no debe fallar). */
+  resolve(token: string, now: Date, userId: string): Promise<ResolvedInvitation | null>;
+  /** Marca la invitación como aceptada por la persona. Idempotente. */
+  markAccepted(invitationId: string, userId: string, now: Date): Promise<void>;
+}
+
 export interface AccountDraft {
   userId: string;
+  /** Negocio nuevo (alta normal) o el de la invitación. */
   tenantId: string;
   membershipId: string;
   email: string;
   fullName: string;
-  businessName: string;
+  /** Nombre del negocio nuevo; `null` cuando se une a uno existente por invitación (no se crea negocio). */
+  businessName: string | null;
+  /** Rol de la pertenencia: `owner` en el alta normal, el invitado en el alta por invitación. */
+  role: 'owner' | 'admin' | 'agent' | 'viewer';
   passwordHash: string | null;
   termsVersion: string;
   now: Date;

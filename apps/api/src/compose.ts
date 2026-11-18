@@ -22,6 +22,14 @@ import { createMongoAuthStore, ensureAuthIndexes } from './modules/auth/infrastr
 import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
 import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infrastructure/mongoSignupStore.js';
 import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
+import { createInvitationGateway } from './modules/team/application/gateway.js';
+import { createTeamRoutes } from './modules/team/http/routes.js';
+import { createConfigSeatPolicy, createInviteTokens } from './modules/team/infrastructure/crypto.js';
+import {
+  createMongoInvitationStore,
+  createMongoMemberStore,
+  ensureTeamIndexes,
+} from './modules/team/infrastructure/mongoTeamStore.js';
 
 /** Piezas sustituibles: las pruebas inyectan un reloj fijo y adaptadores que no salen a la red. */
 export interface ComposeOverrides {
@@ -52,6 +60,7 @@ export const composeApp = async (
   await ensureAuthIndexes(mongo.db);
   await ensureCodeIndexes(mongo.db);
   await ensureSignupIndexes(mongo.db);
+  await ensureTeamIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -60,28 +69,50 @@ export const composeApp = async (
     ttlSeconds: config.ACCESS_TOKEN_TTL_SECONDS,
   });
 
+  const clock = overrides.clock ?? { now: () => new Date() };
+  const mail = overrides.mail ?? selectMail(config);
+  // Un envío fallido no lleva el cuerpo del correo; la persona ya recibió la respuesta de la petición.
+  const background =
+    overrides.background ??
+    ((task: Promise<void>) => {
+      task.catch(() => process.stderr.write('No se pudo enviar un correo.\n'));
+    });
+
+  const inviteTokens = createInviteTokens();
+  const invitations = createMongoInvitationStore(mongo.db);
+  const teamRoutes = createTeamRoutes({
+    members: createMongoMemberStore(mongo.db),
+    invitations,
+    mail,
+    seats: createConfigSeatPolicy(config.TEAM_SEATS_LIMIT),
+    tokens: inviteTokens,
+    clock,
+    policy: {
+      invitationTtlDays: config.TEAM_INVITATION_TTL_DAYS,
+      resendCooldownSeconds: config.TEAM_INVITATION_RESEND_COOLDOWN_SECONDS,
+    },
+    acceptBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
+    background,
+  });
+
   const authRoutes = createAuthRoutes(
     {
       store: createMongoAuthStore(mongo.db),
       accessTokens,
       refreshTokens: createRefreshTokenFactory(),
       hasher: await createPasswordHasher(),
-      clock: overrides.clock ?? { now: () => new Date() },
+      clock,
       policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
       codes: createMongoCodeStore(mongo.db),
       signups: createMongoSignupStore(mongo.db),
+      invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
       termsVersion: config.TERMS_VERSION,
       codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
-      mail: overrides.mail ?? selectMail(config),
+      mail,
       captcha: overrides.captcha ?? selectCaptcha(config),
       resetBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
       dailyBudget: config.OTP_DAILY_BUDGET,
-      // Un envío fallido no lleva el cuerpo del correo; la persona ya recibió la respuesta neutral.
-      background:
-        overrides.background ??
-        ((task) => {
-          task.catch(() => process.stderr.write('No se pudo enviar un correo de código.\n'));
-        }),
+      background,
     },
     { cookieSecure: config.COOKIE_SECURE },
   );
@@ -91,6 +122,6 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes] },
   });
 };

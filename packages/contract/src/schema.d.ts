@@ -203,7 +203,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Completar registro y crear el primer negocio
+         * Completar registro y crear el primer negocio (o unirse por invitación)
          * @description El negocio y el owner se crean solo después de verificar el correo o validar una identidad Google nueva. En ambos casos se requiere aceptación explícita de términos. La cookie de registro se consume únicamente al completar el alta correctamente; la API debe evitar crear registros duplicados si se repite una solicitud con la misma sesión de alta.
          */
         post: operations["authCompleteSignup"];
@@ -1961,6 +1961,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/team/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar una invitación estando autenticado (PROPUESTA 0.4.1, aprobada 2026-11-18)
+         * @description Para una persona que ya tiene cuenta. El correo de la sesión debe ser el invitado. Una invitación desconocida, vencida, revocada, ya usada o de otro correo responde siempre 404 not_found, sin revelar cuál fue el caso. La persona pasa al negocio con POST /auth/switch-tenant. Quien no tiene cuenta se registra con `invitationToken` en POST /auth/signup/complete.
+         */
+        post: operations["acceptTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/team/invitations/{id}": {
         parameters: {
             query?: never;
@@ -1987,7 +2007,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0) */
+        /**
+         * Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
+         * @description Genera un enlace nuevo (el anterior deja de servir) y renueva la vigencia. Admite invitaciones vencidas; una invitación aceptada o revocada responde 409 invitation_not_pending. Reenviar una vencida vuelve a ocupar un cupo (402 plan_limit_reached). Espera mínima entre reenvíos: 429.
+         */
         post: operations["resendTeamInvitation"];
         delete?: never;
         options?: never;
@@ -2005,11 +2028,17 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Eliminar o desactivar integrante del equipo */
+        /**
+         * Eliminar o desactivar integrante del equipo
+         * @description Quita la pertenencia al negocio y cierra sus sesiones en él; la cuenta de la persona y su historial se conservan. Mismas reglas de jerarquía que la edición.
+         */
         delete: operations["deleteTeamMember"];
         options?: never;
         head?: never;
-        /** Actualizar rol, estado o disponibilidad de un integrante */
+        /**
+         * Actualizar rol, estado o disponibilidad de un integrante
+         * @description Envía al menos un campo (si no, 422). Un admin solo gestiona agentes y visualizadores; nadie asigna un rol mayor al propio ni cambia su propio rol o estado (409 self_modification). Reactivar a alguien ocupa un cupo (402 plan_limit_reached). Deshabilitar cierra sus sesiones en este negocio.
+         */
         patch: operations["updateTeamMember"];
         trace?: never;
     };
@@ -7273,8 +7302,16 @@ export interface operations {
                 "application/json": {
                     /** @example Invitado */
                     fullName: string;
-                    /** @example Modas Medellín */
-                    businessName: string;
+                    /**
+                     * @description Obligatorio sin `invitationToken` (422 si falta); con él se ignora, porque no se crea negocio.
+                     * @example Modas Medellín
+                     */
+                    businessName?: string;
+                    /**
+                     * @description PROPUESTA 0.4.1, aprobada 2026-11-18. Valor opaco del correo de invitación. No crea negocio: crea la pertenencia con el rol invitado. El correo verificado debe ser el invitado; si no, 422 en este campo.
+                     * @example inv_token_abc123
+                     */
+                    invitationToken?: string;
                     /**
                      * @description Consentimiento explícito; la API registra la versión aceptada y su fecha.
                      * @example true
@@ -10311,6 +10348,95 @@ export interface operations {
                     };
                 };
             };
+            /** @description El plan no admite más integrantes (code plan_limit_reached, details.metric seats). Cuentan los integrantes activos y las invitaciones pendientes vigentes. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "plan_limit_reached",
+                     *       "message": "Has alcanzado el límite de integrantes de tu plan actual.",
+                     *       "details": {
+                     *         "metric": "seats",
+                     *         "currentUsage": 5,
+                     *         "planLimit": 5
+                     *       },
+                     *       "requestId": "req_err_402_seats"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            /** @description El correo ya es integrante del negocio (already_member) o ya tiene una invitación vigente (invitation_pending). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invitation_pending",
+                     *       "message": "Ese correo ya tiene una invitación pendiente.",
+                     *       "requestId": "req_err_409_invitation"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
+        };
+    };
+    acceptTeamInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Valor opaco que viaja en el enlace del correo de invitación. */
+                    invitationToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Invitación aceptada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example ten_8811 */
+                        tenantId: string;
+                        /** @enum {string} */
+                        role: "admin" | "agent" | "viewer";
+                    };
+                };
+            };
+            404: components["responses"]["404Error"];
+            /** @description La persona ya es integrante de ese negocio (code already_member). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "already_member",
+                     *       "message": "Esa persona ya es integrante del equipo.",
+                     *       "requestId": "req_err_409_member"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
         };
     };
     revokeTeamInvitation: {
@@ -10332,6 +10458,22 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["404Error"];
+            /** @description La invitación ya no está pendiente (code invitation_not_pending). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invitation_not_pending",
+                     *       "message": "Esa invitación ya no está pendiente.",
+                     *       "requestId": "req_err_409_not_pending"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     resendTeamInvitation: {
@@ -10354,8 +10496,10 @@ export interface operations {
                     "application/json": components["schemas"]["TeamInvitation"];
                 };
             };
+            402: components["responses"]["402Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+            429: components["responses"]["429Error"];
         };
     };
     deleteTeamMember: {
@@ -10379,6 +10523,24 @@ export interface operations {
                         /** @example Miembro eliminado del equipo. */
                         message: string;
                     };
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            /** @description Autoedición (self_modification) o último owner (last_owner). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "self_modification",
+                     *       "message": "No puedes cambiar ni quitar tu propio acceso.",
+                     *       "requestId": "req_err_409_self"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -10414,6 +10576,26 @@ export interface operations {
                     "application/json": components["schemas"]["TeamMember"];
                 };
             };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            /** @description Autoedición (self_modification) o último owner (last_owner). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "last_owner",
+                     *       "message": "El negocio debe conservar al menos un owner.",
+                     *       "requestId": "req_err_409_last_owner"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
         };
     };
     getMetricsSummary: {

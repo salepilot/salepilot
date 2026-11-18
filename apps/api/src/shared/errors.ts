@@ -1,6 +1,7 @@
 /**
  * Catálogo único de errores. Los códigos y estados salen de `api/openapi.yaml` (components.responses):
  * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached, 403 forbidden, 404 not_found,
+ * 409 already_member / invitation_pending / invitation_not_pending / last_owner / self_modification (equipo),
  * 422 validation_failed, 429 rate_limit_exceeded, 500 internal_server_error.
  * `service_unavailable` es solo de `/ready` (operación de infraestructura, fuera del contrato).
  */
@@ -14,6 +15,12 @@ export const ERROR_CODES = {
   authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
   captchaFailed: 'CAPTCHA_FAILED',
   notFound: 'not_found',
+  planLimitReached: 'plan_limit_reached',
+  alreadyMember: 'already_member',
+  invitationPending: 'invitation_pending',
+  invitationNotPending: 'invitation_not_pending',
+  lastOwner: 'last_owner',
+  selfModification: 'self_modification',
   validationFailed: 'validation_failed',
   rateLimited: 'rate_limit_exceeded',
   internal: 'internal_server_error',
@@ -102,6 +109,30 @@ export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');
 
 export const forbidden = (): AppError => new AppError(403, ERROR_CODES.forbidden, MESSAGES.forbidden);
+
+export const notFound = (): AppError => new AppError(404, ERROR_CODES.notFound, MESSAGES.notFound);
+
+export const rateLimited = (retryAfterSeconds: number): AppError =>
+  new AppError(429, ERROR_CODES.rateLimited, MESSAGES.rateLimited, undefined, Math.max(1, Math.ceil(retryAfterSeconds)));
+
+/** 402 del contrato: `details` trae la métrica, el uso actual y el límite del plan. */
+export const planLimitReached = (details: { metric: string; currentUsage: number; planLimit: number }): AppError =>
+  new AppError(402, ERROR_CODES.planLimitReached, 'Has alcanzado el límite de integrantes de tu plan actual.', details);
+
+export const alreadyMember = (): AppError =>
+  new AppError(409, ERROR_CODES.alreadyMember, 'Esa persona ya es integrante del equipo.');
+
+export const invitationPending = (): AppError =>
+  new AppError(409, ERROR_CODES.invitationPending, 'Ese correo ya tiene una invitación pendiente.');
+
+export const invitationNotPending = (): AppError =>
+  new AppError(409, ERROR_CODES.invitationNotPending, 'Esa invitación ya no está pendiente.');
+
+export const lastOwner = (): AppError =>
+  new AppError(409, ERROR_CODES.lastOwner, 'El negocio debe conservar al menos un owner.');
+
+export const selfModification = (): AppError =>
+  new AppError(409, ERROR_CODES.selfModification, 'No puedes cambiar ni quitar tu propio acceso.');
 
 export interface FieldError {
   field: string;

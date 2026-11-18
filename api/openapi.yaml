@@ -614,7 +614,7 @@ paths:
 
   /auth/signup/complete:
     post:
-      summary: Completar registro y crear el primer negocio
+      summary: Completar registro y crear el primer negocio (o unirse por invitación)
       operationId: authCompleteSignup
       x-roles: [public]
       x-consumer: "Front: pantalla Registro, paso Datos del negocio; API: crea usuario, negocio, owner y prueba, y crea sesión."
@@ -631,7 +631,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [fullName, businessName, acceptTerms]
+              required: [fullName, acceptTerms]
               properties:
                 fullName:
                   type: string
@@ -642,7 +642,17 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 160
+                  description: Obligatorio sin `invitationToken` (422 si falta); con él se ignora, porque no se crea negocio.
                   example: Modas Medellín
+                invitationToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: >
+                    PROPUESTA 0.4.1, aprobada 2026-11-18. Valor opaco del correo de invitación. No crea negocio:
+                    crea la pertenencia con el rol invitado. El correo verificado debe ser el invitado; si no,
+                    422 en este campo.
+                  example: inv_token_abc123
                 acceptTerms:
                   type: boolean
                   const: true
@@ -4130,6 +4140,90 @@ paths:
                     type: string
                   createdAt:
                     type: string
+        '402':
+          description: >
+            El plan no admite más integrantes (code plan_limit_reached, details.metric seats).
+            Cuentan los integrantes activos y las invitaciones pendientes vigentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: plan_limit_reached
+                message: Has alcanzado el límite de integrantes de tu plan actual.
+                details:
+                  metric: seats
+                  currentUsage: 5
+                  planLimit: 5
+                requestId: req_err_402_seats
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          description: El correo ya es integrante del negocio (already_member) o ya tiene una invitación vigente (invitation_pending).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: invitation_pending
+                message: Ese correo ya tiene una invitación pendiente.
+                requestId: req_err_409_invitation
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /team/invitations/accept:
+    post:
+      summary: Aceptar una invitación estando autenticado (PROPUESTA 0.4.1, aprobada 2026-11-18)
+      operationId: acceptTeamInvitation
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: pantalla Aceptar invitación; API: crea la pertenencia con el rol invitado."
+      description: >
+        Para una persona que ya tiene cuenta. El correo de la sesión debe ser el invitado. Una invitación
+        desconocida, vencida, revocada, ya usada o de otro correo responde siempre 404 not_found, sin
+        revelar cuál fue el caso. La persona pasa al negocio con POST /auth/switch-tenant. Quien no tiene
+        cuenta se registra con `invitationToken` en POST /auth/signup/complete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invitationToken]
+              properties:
+                invitationToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Valor opaco que viaja en el enlace del correo de invitación.
+      responses:
+        '200':
+          description: Invitación aceptada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tenantId, role]
+                properties:
+                  tenantId:
+                    type: string
+                    example: ten_8811
+                  role:
+                    type: string
+                    enum: [admin, agent, viewer]
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: La persona ya es integrante de ese negocio (code already_member).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: already_member
+                message: Esa persona ya es integrante del equipo.
+                requestId: req_err_409_member
+        '422':
+          $ref: '#/components/responses/422Error'
 
   /team/invitations/{id}:
     delete:
@@ -4148,12 +4242,26 @@ paths:
           description: Invitación revocada
         '404':
           $ref: '#/components/responses/404Error'
+        '409':
+          description: La invitación ya no está pendiente (code invitation_not_pending).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: invitation_not_pending
+                message: Esa invitación ya no está pendiente.
+                requestId: req_err_409_not_pending
 
   /team/invitations/{id}/resend:
     post:
       summary: Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
       operationId: resendTeamInvitation
       x-roles: [owner, admin]
+      description: >
+        Genera un enlace nuevo (el anterior deja de servir) y renueva la vigencia. Admite invitaciones
+        vencidas; una invitación aceptada o revocada responde 409 invitation_not_pending. Reenviar una
+        vencida vuelve a ocupar un cupo (402 plan_limit_reached). Espera mínima entre reenvíos: 429.
       parameters:
         - name: id
           in: path
@@ -4168,10 +4276,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamInvitation'
+        '402':
+          $ref: '#/components/responses/402Error'
         '404':
           $ref: '#/components/responses/404Error'
         '409':
           $ref: '#/components/responses/409Error'
+        '429':
+          $ref: '#/components/responses/429Error'
 
   /team/members/{id}:
     patch:
@@ -4201,6 +4313,10 @@ paths:
                 availability:
                   type: string
                   enum: [available, busy, offline]
+      description: >
+        Envía al menos un campo (si no, 422). Un admin solo gestiona agentes y visualizadores; nadie asigna
+        un rol mayor al propio ni cambia su propio rol o estado (409 self_modification). Reactivar a
+        alguien ocupa un cupo (402 plan_limit_reached). Deshabilitar cierra sus sesiones en este negocio.
       responses:
         '200':
           description: Integrante actualizado
@@ -4208,11 +4324,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamMember'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Autoedición (self_modification) o último owner (last_owner).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: last_owner
+                message: El negocio debe conservar al menos un owner.
+                requestId: req_err_409_last_owner
+        '422':
+          $ref: '#/components/responses/422Error'
 
     delete:
       summary: Eliminar o desactivar integrante del equipo
       operationId: deleteTeamMember
       x-roles: [owner, admin]
+      description: >
+        Quita la pertenencia al negocio y cierra sus sesiones en él; la cuenta de la persona y su historial
+        se conservan. Mismas reglas de jerarquía que la edición.
       parameters:
         - name: id
           in: path
@@ -4232,6 +4369,20 @@ paths:
                   message:
                     type: string
                     example: Miembro eliminado del equipo.
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Autoedición (self_modification) o último owner (last_owner).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: self_modification
+                message: No puedes cambiar ni quitar tu propio acceso.
+                requestId: req_err_409_self
 
   # ---------------------------------------------------------------------------
   # MÉTRICAS Y DASHBOARD

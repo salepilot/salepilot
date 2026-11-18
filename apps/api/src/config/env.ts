@@ -35,6 +35,12 @@ const envSchema = z.object({
   TERMS_VERSION: z.string().min(1).default('1'),
   // PROPUESTA (ajustable): tope diario de correos con código; el plan gratuito de Resend admite 100 al día.
   OTP_DAILY_BUDGET: z.coerce.number().int().min(1).max(100_000).default(100),
+  // PROPUESTA (ajustable): cupo de integrantes por negocio (activos + invitaciones vigentes) hasta que exista
+  // el módulo de planes; el mapa de entitlements propone 5 (Gratuito y prueba), 10 (Pro) y 20 (Business).
+  TEAM_SEATS_LIMIT: z.coerce.number().int().min(1).max(1000).default(5),
+  // PROPUESTA (ajustable): vigencia de una invitación y espera mínima entre dos reenvíos.
+  TEAM_INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  TEAM_INVITATION_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(86_400).default(60),
 }).superRefine((config, context) => {
   const need = (key: string, present: boolean): void => {
     if (!present) {

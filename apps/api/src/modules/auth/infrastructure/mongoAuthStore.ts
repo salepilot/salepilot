@@ -23,6 +23,8 @@ interface MembershipDoc {
   tenantId: string;
   userId: string;
   role: Role;
+  /** Lo escribe el módulo de equipo; los documentos anteriores no lo traen y cuentan como activos. */
+  status?: 'active' | 'disabled';
   createdAt: Date;
 }
 
@@ -84,7 +86,11 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
     },
 
     listMemberships: async (userId): Promise<MembershipRecord[]> => {
-      const docs = await memberships.find({ userId }).sort({ createdAt: 1 }).toArray();
+      // Una pertenencia deshabilitada (equipo) no abre sesión ni cuenta como negocio de la persona.
+      const docs = await memberships
+        .find({ userId, status: { $ne: 'disabled' } })
+        .sort({ createdAt: 1 })
+        .toArray();
       return docs.map((doc) => ({ tenantId: doc.tenantId, userId: doc.userId, role: doc.role }));
     },
 

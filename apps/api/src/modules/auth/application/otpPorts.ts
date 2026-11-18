@@ -4,6 +4,14 @@ export interface MailPort {
   sendLoginCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendSignupCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendPasswordReset(input: { to: string; code: string; resetUrl: string; expiresInMinutes: number }): Promise<void>;
+  sendTeamInvitation(input: {
+    to: string;
+    inviterName: string;
+    businessName: string;
+    role: 'admin' | 'agent' | 'viewer';
+    acceptUrl: string;
+    expiresInDays: number;
+  }): Promise<void>;
 }
 
 export interface CaptchaPort {

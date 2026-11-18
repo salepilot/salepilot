@@ -4,7 +4,7 @@ import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { UserRecord } from '../domain/types.js';
 import { consumeCode, type OtpDeps } from './otpUseCases.js';
 import { issueSession, type IssuedSession } from './sessions.js';
-import type { SignupStore } from './signupPorts.js';
+import type { InvitationGateway, SignupStore } from './signupPorts.js';
 import { toSessionUser, type SessionUser } from './useCases.js';
 
 /** Vigencia de la sesión de alta (la que declara el contrato: `Max-Age=900`). */
@@ -14,6 +14,8 @@ const CLAIM_STALE_SECONDS = 60;
 
 export interface SignupDeps extends OtpDeps {
   signups: SignupStore;
+  /** Canje de invitaciones del equipo en el alta; lo implementa el módulo `team`. */
+  invitations: InvitationGateway;
   /** Versión de los términos que se registra al aceptar (los textos los aporta la gente). */
   termsVersion: string;
 }
@@ -41,16 +43,20 @@ export const verifySignupCode = async (deps: SignupDeps, input: { email: string;
 
 export interface CompleteSignupInput {
   fullName: string;
-  businessName: string;
+  /** Obligatorio sin `invitationToken`; con él no se crea negocio y se ignora. */
+  businessName?: string;
   password?: string;
+  invitationToken?: string;
 }
+
+const INVALID_INVITATION = 'La invitación no es válida o venció.';
 
 const checkSignupFields = (input: CompleteSignupInput): FieldError[] => {
   const problems: FieldError[] = [];
   if (input.fullName.trim().length === 0) {
     problems.push({ field: 'fullName', error: 'Este campo es obligatorio.' });
   }
-  if (input.businessName.trim().length === 0) {
+  if (input.invitationToken === undefined && (input.businessName ?? '').trim().length === 0) {
     problems.push({ field: 'businessName', error: 'Este campo es obligatorio.' });
   }
   const passwordProblem = input.password === undefined ? null : checkNewPassword(input.password);
@@ -90,16 +96,28 @@ export const completeSignup = async (
   }
 
   const fullName = input.fullName.trim();
-  const businessName = input.businessName.trim();
   try {
+    // Con invitación no se crea negocio: la persona entra al de la invitación con el rol invitado.
+    const invitation =
+      input.invitationToken === undefined
+        ? null
+        : await deps.invitations.resolve(input.invitationToken, now, claimed.userId);
+    if (input.invitationToken !== undefined && (!invitation || invitation.email !== claimed.email)) {
+      throw validationFailed([{ field: 'invitationToken', error: INVALID_INVITATION }]);
+    }
+    const tenantId = invitation?.tenantId ?? claimed.tenantId;
+    const role = invitation?.role ?? 'owner';
+    const newBusinessName = invitation ? null : (input.businessName ?? '').trim();
+
     const passwordHash = input.password === undefined ? null : await deps.hasher.hash(input.password);
     const result = await deps.signups.createAccount({
       userId: claimed.userId,
-      tenantId: claimed.tenantId,
+      tenantId,
       membershipId: claimed.membershipId,
       email: claimed.email,
       fullName,
-      businessName,
+      businessName: newBusinessName,
+      role,
       passwordHash,
       termsVersion: deps.termsVersion,
       now,
@@ -118,10 +136,13 @@ export const completeSignup = async (
       avatarUrl: null,
       identities: [],
     };
-    const membership = { tenantId: claimed.tenantId, userId: claimed.userId, role: 'owner' } as const;
-    const session = await issueSession(deps, user, membership);
+    if (invitation) {
+      await deps.invitations.markAccepted(invitation.invitationId, claimed.userId, now);
+    }
+    const companyName = newBusinessName ?? (await deps.store.findTenants([tenantId]))[0]?.name ?? '';
+    const session = await issueSession(deps, user, { tenantId, userId: claimed.userId, role });
     await deps.signups.completeSession(tokenHash, now);
-    return { ...session, user: toSessionUser(user, 'owner', claimed.tenantId, businessName) };
+    return { ...session, user: toSessionUser(user, role, tenantId, companyName) };
   } catch (error) {
     await deps.signups.releaseClaim(tokenHash);
     throw error;

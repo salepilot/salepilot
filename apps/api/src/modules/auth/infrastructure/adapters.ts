@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import type { CaptchaPort, MailPort } from '../application/otpPorts.js';
 
+/** Nombres de rol en los correos; el panel los llama igual («Visualizador» en vez de «viewer»). */
+const ROLE_LABELS = { admin: 'administrador', agent: 'agente', viewer: 'visualizador' } as const;
+
 /** Solo para desarrollo: imprime el contenido del correo en la salida de error. La configuración lo prohíbe en producción. */
 export const createLogMailAdapter = (): MailPort => {
   const write = (line: string): void => {
@@ -15,6 +18,9 @@ export const createLogMailAdapter = (): MailPort => {
     },
     sendPasswordReset: async ({ to, code, resetUrl, expiresInMinutes }) => {
       write(`Para ${to}: restablecer contraseña. Enlace ${resetUrl} o código ${code} (vence en ${expiresInMinutes} min)`);
+    },
+    sendTeamInvitation: async ({ to, inviterName, businessName, role, acceptUrl, expiresInDays }) => {
+      write(`Para ${to}: ${inviterName} te invita a ${businessName} como ${ROLE_LABELS[role]}. Enlace ${acceptUrl} (vence en ${expiresInDays} días)`);
     },
   };
 };
@@ -54,6 +60,12 @@ export const createResendMailAdapter = (options: ResendOptions): MailPort => {
         to,
         'Restablece tu contraseña de SalePilot',
         `Abre este enlace para elegir una contraseña nueva: ${resetUrl}\n\nO usa el código ${code}. Vence en ${expiresInMinutes} minutos. Si no lo pediste, ignora este correo.`,
+      ),
+    sendTeamInvitation: ({ to, inviterName, businessName, role, acceptUrl, expiresInDays }) =>
+      send(
+        to,
+        `${inviterName} te invita a ${businessName} en SalePilot`,
+        `${inviterName} te invitó a unirte a ${businessName} como ${ROLE_LABELS[role]}.\n\nAcepta la invitación aquí: ${acceptUrl}\n\nEl enlace vence en ${expiresInDays} días. Si no esperabas esta invitación, ignora este correo.`,
       ),
   };
 };

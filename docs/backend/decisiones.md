@@ -413,3 +413,12 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 
 - El alta usa la cookie `__Host-signup_session` de un solo uso y 15 minutos que declara el contrato, y es idempotente por los ids asignados al crear la sesión de alta (sin transacciones). Registra la versión de los términos (`TERMS_VERSION`) y la fecha.
 - **Pendiente de backend:** la prueba gratuita del alta depende del módulo de planes y entitlements, que aún no existe. Detalle en `docs/backend/sesiones/B5.md`.
+
+## Sesión B6: equipo e invitaciones (2026-11-18)
+
+- **Contrato 0.4.1 (aprobado 2026-11-18, aditivo):** nuevo `POST /team/invitations/accept` (persona con sesión) y `invitationToken` opcional en `POST /auth/signup/complete` (`businessName` pasa a opcional: sin invitación el servidor lo exige con 422). Se declaran las respuestas que faltaban en `/team/*` (402, 403, 404, 409, 422, 429). Códigos nuevos: `already_member`, `invitation_pending`, `invitation_not_pending`, `last_owner`, `self_modification`; el cupo usa `plan_limit_reached` con `details.metric: seats`.
+- **El servidor decide.** Nadie invita ni asigna un rol mayor al propio; un admin solo gestiona agentes y visualizadores; nadie cambia su propio rol o estado ni se quita a sí mismo; el rol `owner` no se asigna desde la API; no se quita al último owner activo. En cada operación del equipo el rol y el estado de quien actúa se releen de la base (el token puede estar desactualizado hasta 15 minutos).
+- **Eliminar** borra la pertenencia, no la cuenta (`users` es identidad global). Deshabilitar y eliminar cierran las sesiones de la persona en ese negocio.
+- **PROPUESTA (ajustable), `TEAM_SEATS_LIMIT=5`:** cupo de integrantes por negocio hasta que exista el módulo de planes; cuentan los integrantes no deshabilitados y las invitaciones pendientes vigentes. El mapa de entitlements de `docs/decisiones.md` propone 5 (Gratuito), 10 (Pro) y 20 (Business). El módulo de planes reemplaza el adaptador de `SeatPolicy`.
+- **PROPUESTA (ajustable):** invitación vigente 7 días (`TEAM_INVITATION_TTL_DAYS`), espera de 60 s entre reenvíos (`TEAM_INVITATION_RESEND_COOLDOWN_SECONDS`), rastro de invitaciones vencidas, revocadas o aceptadas de 90 días (TTL en `team_invitations`). El enlace es un valor opaco de 32 bytes del que solo se guarda el SHA-256; reenviar lo reemplaza.
+- Detalle, verificación y pendientes en `docs/backend/sesiones/B6.md`.

@@ -145,8 +145,13 @@ export const createAuthRoutes =
     });
 
     kit.define(app, 'authCompleteSignup', async (request, reply) => {
-      const { fullName, businessName, password } = request.body;
-      const session = await completeSignup(deps, request.cookies[SIGNUP_COOKIE], { fullName, businessName, password });
+      const { fullName, businessName, password, invitationToken } = request.body;
+      const session = await completeSignup(deps, request.cookies[SIGNUP_COOKIE], {
+        fullName,
+        businessName,
+        password,
+        invitationToken,
+      });
       reply.clearCookie(SIGNUP_COOKIE, { path: '/' });
       setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
       const body: JsonResponse<'authCompleteSignup', 201> = {

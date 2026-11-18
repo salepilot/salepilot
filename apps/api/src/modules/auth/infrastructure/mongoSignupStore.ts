@@ -108,14 +108,25 @@ export const createMongoSignupStore = (db: Db): SignupStore => {
         }
         throw error;
       }
-      await tenants.updateOne(
-        { _id: draft.tenantId },
-        { $setOnInsert: { name: draft.businessName, onboardingStatus: 'not_started', createdAt: draft.now } },
-        { upsert: true },
-      );
+      if (draft.businessName !== null) {
+        await tenants.updateOne(
+          { _id: draft.tenantId },
+          { $setOnInsert: { name: draft.businessName, onboardingStatus: 'not_started', createdAt: draft.now } },
+          { upsert: true },
+        );
+      }
       await memberships.updateOne(
         { _id: draft.membershipId },
-        { $setOnInsert: { tenantId: draft.tenantId, userId: draft.userId, role: 'owner', createdAt: draft.now } },
+        {
+          $setOnInsert: {
+            tenantId: draft.tenantId,
+            userId: draft.userId,
+            role: draft.role,
+            status: 'active',
+            availability: 'available',
+            createdAt: draft.now,
+          },
+        },
         { upsert: true },
       );
       await terms.updateOne(
