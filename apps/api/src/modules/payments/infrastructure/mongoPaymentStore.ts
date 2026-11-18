@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
-import type { AttemptStore, IncidentStore, ProviderStore } from '../application/ports.js';
-import type { IncidentStatus, PaymentAttempt, PaymentIncident, ProviderRecord } from '../domain/types.js';
+import type { AttemptStore, IncidentStore, ProviderStore, RefundStore } from '../application/ports.js';
+import type { IncidentStatus, PaymentAttempt, PaymentIncident, PaymentRefund, ProviderRecord, RefundStatus } from '../domain/types.js';
 
 /** Un documento por negocio y pasarela (`_id` = `negocio:pasarela`). Los secretos van cifrados por campo. */
 interface ProviderDoc extends ProviderRecord {
@@ -14,6 +14,7 @@ interface AttemptDoc extends PaymentAttempt {
 const PROVIDERS = 'payment_providers';
 const ATTEMPTS = 'payment_attempts';
 const INCIDENTS = 'payment_incidents';
+const REFUNDS = 'payment_refunds';
 const DUPLICATE_KEY = 11000;
 
 export const ensurePaymentIndexes = async (db: Db): Promise<void> => {
@@ -29,6 +30,12 @@ export const ensurePaymentIndexes = async (db: Db): Promise<void> => {
   // Excepción documentada: el trabajo de expiración recorre todos los negocios.
   await attempts.createIndex({ status: 1, expiresAt: 1 });
 
+  // La clave de idempotencia es única por negocio: repetir un reembolso no lo duplica.
+  const refunds = db.collection(REFUNDS);
+  await refunds.createIndex({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
+  await refunds.createIndex({ tenantId: 1, orderId: 1, requestedAt: -1 });
+  await refunds.createIndex({ tenantId: 1, transactionId: 1, status: 1 });
+
   // Un mismo problema de una misma transacción se registra una sola vez.
   await db.collection(INCIDENTS).createIndex({ tenantId: 1, transactionId: 1, kind: 1 }, { unique: true });
   await db.collection(INCIDENTS).createIndex({ tenantId: 1, createdAt: -1 });
@@ -43,7 +50,7 @@ const toProvider = (doc: ProviderDoc): ProviderRecord => {
 const toAttempt = (doc: AttemptDoc): PaymentAttempt => {
   const { _id: _unusedId, ...attempt } = doc;
   void _unusedId;
-  return { ...attempt, refundRequestedAt: attempt.refundRequestedAt ?? null };
+  return { ...attempt, refundReservedCents: attempt.refundReservedCents ?? 0 };
 };
 
 export const createMongoProviderStore = (db: Db): ProviderStore => {
@@ -110,8 +117,28 @@ export const createMongoAttemptStore = (db: Db): AttemptStore => {
       );
     },
 
-    markRefundRequested: async (tenantId, id, now) =>
-      (await attempts.updateOne({ _id: id, tenantId, refundRequestedAt: null }, { $set: { refundRequestedAt: now } })).modifiedCount === 1,
+    findById: async (tenantId, id) => {
+      const doc = await attempts.findOne({ _id: id, tenantId });
+      return doc ? toAttempt(doc) : null;
+    },
+
+    // El tope se comprueba y se descuenta en una sola operación: dos reembolsos a la vez no pueden devolver más de lo cobrado.
+    // `$expr` compara campos del mismo documento; no ejecuta JavaScript en el servidor.
+    reserveRefund: async (tenantId, id, cents) =>
+      (
+        await attempts.updateOne(
+          { _id: id, tenantId, status: 'approved', $expr: { $lte: [{ $add: [{ $ifNull: ['$refundReservedCents', 0] }, cents] }, '$amountCents'] } },
+          { $inc: { refundReservedCents: cents } },
+        )
+      ).modifiedCount === 1,
+
+    releaseRefund: async (tenantId, id, cents) => {
+      await attempts.updateOne({ _id: id, tenantId, refundReservedCents: { $gte: cents } }, { $inc: { refundReservedCents: -cents } });
+    },
+
+    markFullyRefunded: async (tenantId, id) => {
+      await attempts.updateOne({ _id: id, tenantId }, [{ $set: { refundReservedCents: '$amountCents' } }]);
+    },
 
     listPendingByTenant: async (tenantId, limit) => (await attempts.find({ tenantId, status: 'pending' }).limit(limit).toArray()).map(toAttempt),
 
@@ -188,6 +215,48 @@ export const createMongoIncidentStore = (db: Db): IncidentStore => {
         { sort: { createdAt: -1 } },
       );
       return doc && (doc.kind === 'paid_on_cancelled' || doc.kind === 'duplicate_payment') ? doc.kind : null;
+    },
+  };
+};
+
+export const createMongoRefundStore = (db: Db): RefundStore => {
+  const refunds: Collection<PaymentRefund & { _id: string }> = db.collection(REFUNDS);
+  const toRefund = (doc: PaymentRefund & { _id: string }): PaymentRefund => {
+    const { _id: _unusedId, ...refund } = doc;
+    void _unusedId;
+    return refund;
+  };
+
+  return {
+    insert: async (refund) => {
+      try {
+        await refunds.insertOne({ ...refund, _id: refund.id });
+        return 'created';
+      } catch (error) {
+        if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return 'exists';
+        throw error;
+      }
+    },
+
+    findByKey: async (tenantId, key) => {
+      const doc = await refunds.findOne({ tenantId, idempotencyKey: key });
+      return doc ? toRefund(doc) : null;
+    },
+
+    find: async (tenantId, id) => {
+      const doc = await refunds.findOne({ _id: id, tenantId });
+      return doc ? toRefund(doc) : null;
+    },
+
+    listByOrder: async (tenantId, orderId) => (await refunds.find({ tenantId, orderId }).sort({ requestedAt: -1, _id: -1 }).toArray()).map(toRefund),
+
+    countByOrder: (tenantId, orderId) => refunds.countDocuments({ tenantId, orderId }),
+
+    setStatus: async (tenantId, id, from: readonly RefundStatus[], to, by, now) =>
+      (await refunds.updateOne({ _id: id, tenantId, status: { $in: [...from] } }, { $set: { status: to, resolvedAt: now, resolvedBy: by } })).modifiedCount === 1,
+
+    confirmRequestedByTransaction: async (tenantId, transactionId, now) => {
+      await refunds.updateMany({ tenantId, transactionId, status: 'requested' }, { $set: { status: 'confirmed', resolvedAt: now, resolvedBy: null } });
     },
   };
 };

@@ -712,16 +712,71 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pedir a la pasarela el reembolso total de un pedido pagado en línea (PROPUESTA 0.4.8)
-         * @description Solo owner y admin. El pedido debe estar `paid` y haberse pagado por la pasarela del negocio. El servidor pide a la
-         *     pasarela anular la transacción y responde 202: **el estado del pedido no cambia aquí**. Pasa a `refunded` solo cuando la
-         *     pasarela confirma la anulación por su webhook (el servidor la confirma consultándola). Es idempotente: pedirlo otra vez
-         *     mientras está en curso devuelve el mismo resultado sin volver a llamar a la pasarela. Solo reembolso total; la anulación
-         *     depende del medio de pago (una pasarela puede rechazarla: 422 `refund_rejected`). 409 `not_refundable` si el pedido no
-         *     está pagado en línea; 422 `payment_not_configured` si ya no hay pasarela conectada; 502 `payment_provider_error` si la
-         *     pasarela no responde.
+         * Pedir a la pasarela el reembolso, total o parcial, de un pedido pagado en línea (PROPUESTA 0.4.9)
+         * @description Solo owner y admin. El pedido debe estar `paid` o `partially_refunded` y haberse pagado por la pasarela del negocio.
+         *     Sin `amountCop` se reembolsa todo lo que queda por devolver; con `amountCop`, esa parte (en pesos enteros, de 1 hasta
+         *     `refundableCop`). El servidor decide el tope: lo ya devuelto o en curso se descuenta de forma atómica, así que dos
+         *     peticiones a la vez no pueden devolver más de lo cobrado (409 `refund_exceeds_balance`, con `details.refundableCop`).
+         *     `reason` es obligatorio (queda en el historial para auditoría). `Idempotency-Key` es obligatoria: repetir la misma clave
+         *     con los mismos datos devuelve el mismo reembolso sin volver a llamar a la pasarela; la misma clave con otros datos es
+         *     409 `idempotency_key_reused`.
+         *
+         *     **El estado del pedido no cambia aquí.** El reembolso nace `requested`. Un reembolso total pasa a `confirmed` cuando la
+         *     pasarela confirma la anulación por su webhook (el servidor la confirma consultándola) y el pedido a `refunded`. Un
+         *     reembolso parcial no tiene un aviso verificable de la pasarela: queda `requested` hasta que el **owner** lo confirme en
+         *     `/orders/{id}/refunds/{refundId}/resolution` tras comprobarlo en el panel de la pasarela; entonces el pedido pasa a
+         *     `partially_refunded` (o `refunded` si ya se devolvió todo). Mientras está `requested` el monto sigue reservado.
+         *
+         *     Errores: 409 `not_refundable` (no se pagó en línea o ya está reembolsado por completo), 409 `refund_limit_reached` (tope de
+         *     reembolsos por pedido), 422 `refund_rejected` (la pasarela no aceptó anular ese medio de pago o ese monto),
+         *     422 `payment_not_configured`, 429, 502 `payment_provider_error` (la pasarela no respondió: el reembolso queda
+         *     `requested` sin saber si llegó; **no se reintenta solo**, el owner lo resuelve tras revisar la pasarela).
          */
         post: operations["requestOrderRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de reembolsos de un pedido y lo que aún se puede devolver (PROPUESTA 0.4.9)
+         * @description Solo owner y admin. `refundableCop` es lo que queda por devolver (cobrado menos lo confirmado y lo reservado por
+         *     reembolsos en curso); 0 si el pedido no se pagó en línea. Sin datos personales.
+         */
+        get: operations["listOrderRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/refunds/{refundId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * El owner confirma o descarta un reembolso en curso (PROPUESTA 0.4.9)
+         * @description Solo owner (el admin puede pedir el reembolso pero no cerrarlo: separación de funciones). `confirmed`: la persona
+         *     comprobó en el panel de la pasarela que el dinero se devolvió; el pedido pasa a `partially_refunded` o `refunded` y los
+         *     totales del contacto se recalculan. `rejected`: no se devolvió; el monto reservado se libera. Solo un reembolso
+         *     `requested` se puede resolver (409 `not_refundable` en otro caso); repetir el mismo resultado es idempotente.
+         */
+        post: operations["resolveOrderRefund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -763,8 +818,9 @@ export interface paths {
         /**
          * Pedir a la pasarela el reembolso de la transacción de un incidente (PROPUESTA 0.4.8)
          * @description Solo owner y admin, y solo para `paid_on_cancelled` y `duplicate_payment` (409 `not_refundable` en otro caso o si ya
-         *     está resuelto). Pide a la pasarela anular esa transacción y marca el incidente `refund_requested`; responde 202 y es
-         *     idempotente. Resolver el incidente de otra forma (por ejemplo, un reembolso hecho fuera de SalePilot) es
+         *     está resuelto). Pide a la pasarela anular esa transacción completa (se registra con el mismo historial y tope que los
+         *     reembolsos del pedido, así que no puede devolver más de lo cobrado) y marca el incidente `refund_requested`; responde
+         *     202 y es idempotente por incidente. Resolver el incidente de otra forma (por ejemplo, un reembolso hecho fuera de SalePilot) es
          *     `/payments/incidents/{id}/resolve`.
          */
         post: operations["requestPaymentIncidentRefund"];
@@ -5436,6 +5492,11 @@ export interface components {
             /** @example 2026-10-22T15:05:00Z */
             paidAt?: string | null;
             /**
+             * @description PROPUESTA 0.4.9. Pesos ya devueltos y confirmados (0 si ninguno). Con `partially_refunded`, lo que aporta el pedido a
+             *     los totales del contacto es `totalCop - refundedCop`.
+             */
+            refundedCop?: number;
+            /**
              * @description PROPUESTA 0.4.8. Solo en el detalle del panel (`GET /orders/{id}`): hay un incidente de pago sin resolver en este
              *     pedido (se pagó estando cancelado, o se cobró dos veces) y alguien debe reembolsarlo. `null` u omitido si no hay.
              * @enum {string|null}
@@ -5493,13 +5554,54 @@ export interface components {
             /** Format: date-time */
             resolvedAt: string | null;
         };
+        OrderRefundInput: {
+            /**
+             * @description Pesos enteros por devolver. Sin este campo se devuelve todo lo que queda.
+             * @example 50000
+             */
+            amountCop?: number;
+            /**
+             * @description Motivo, obligatorio. Queda en el historial.
+             * @example Producto devuelto en mal estado
+             */
+            reason: string;
+        };
         /**
-         * @description El reembolso se pidió a la pasarela. El estado del pedido cambia a `refunded` solo cuando la pasarela lo confirma por su
-         *     webhook; hasta entonces el pedido sigue `paid`.
+         * @description `requested`: pedido a la pasarela, aún sin confirmar (el monto sigue reservado). `confirmed`: devuelto.
+         *     `rejected`: no se devolvió (la pasarela lo rechazó o el owner lo descartó); el monto se libera.
+         * @enum {string}
+         */
+        OrderRefundStatus: "requested" | "confirmed" | "rejected";
+        /** @description Un reembolso de un pedido. Sin datos personales. */
+        OrderRefund: {
+            /** @example rfd_01J9ZK3Q8M */
+            id: string;
+            /** @example 50000 */
+            amountCop: number;
+            reason: string;
+            status: components["schemas"]["OrderRefundStatus"];
+            /** @description Devuelve todo lo que quedaba al pedirlo. */
+            isTotal: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+        };
+        /**
+         * @description El reembolso se pidió a la pasarela. El estado del pedido cambia solo cuando se confirma (ver
+         *     `POST /orders/{id}/refund`); hasta entonces el pedido sigue `paid` o `partially_refunded`.
          */
         PaymentRefundRequest: {
-            /** @enum {string} */
-            status: "requested";
+            /** @example rfd_01J9ZK3Q8M */
+            refundId: string;
+            status: components["schemas"]["OrderRefundStatus"];
+            /** @example 50000 */
+            amountCop: number;
+            /**
+             * @description Lo que queda por devolver después de reservar este reembolso.
+             * @example 149000
+             */
+            refundableCop: number;
             /** Format: date-time */
             requestedAt: string;
         };
@@ -8767,15 +8869,21 @@ export interface operations {
     requestOrderRefund: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRefundInput"];
+            };
+        };
         responses: {
-            /** @description Reembolso pedido a la pasarela; el resultado llega por su webhook */
+            /** @description Reembolso pedido a la pasarela; el resultado se confirma después */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -8789,6 +8897,7 @@ export interface operations {
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
             /** @description La pasarela no respondió (code payment_provider_error) */
             502: {
                 headers: {
@@ -8798,6 +8907,69 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+        };
+    };
+    listOrderRefunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reembolsos del pedido, los más recientes primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example 150000 */
+                        refundableCop: number;
+                        items: components["schemas"]["OrderRefund"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    resolveOrderRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    outcome: "confirmed" | "rejected";
+                };
+            };
+        };
+        responses: {
+            /** @description Reembolso resuelto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderRefund"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
         };
     };
     listPaymentIncidents: {

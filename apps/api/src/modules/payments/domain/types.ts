@@ -54,8 +54,8 @@ export interface PaymentAttempt {
   expiresAt: Date;
   createdAt: Date;
   resolvedAt: Date | null;
-  /** Cuándo se pidió a la pasarela anular la transacción aprobada (reembolso total); `null` si no se ha pedido. */
-  refundRequestedAt: Date | null;
+  /** Centavos de esta transacción ya devueltos o reservados por reembolsos en curso; nunca supera `amountCents`. */
+  refundReservedCents: number;
 }
 
 /**
@@ -71,6 +71,31 @@ export type IncidentKind =
   | 'amount_mismatch'
   /** La pasarela no confirmó la transacción que decía el evento (estado, referencia o monto distintos). */
   | 'unconfirmed';
+
+export type RefundStatus = 'requested' | 'confirmed' | 'rejected';
+
+/**
+ * Un reembolso. Es el libro de cuentas de lo que sale hacia la pasarela: cada uno guarda quién lo pidió, cuándo, por qué y con
+ * qué clave de idempotencia. Nace `requested` y su monto queda reservado en el intento hasta que se confirme o se descarte.
+ */
+export interface PaymentRefund {
+  id: string;
+  tenantId: string;
+  orderId: string | null;
+  attemptId: string;
+  transactionId: string;
+  amountCents: number;
+  /** Lo que pidió la persona en pesos; `null` si pidió «todo lo que queda». Sirve para detectar claves reutilizadas con otros datos. */
+  requestedAmountCop: number | null;
+  isTotal: boolean;
+  reason: string;
+  status: RefundStatus;
+  idempotencyKey: string;
+  requestedBy: string;
+  requestedAt: Date;
+  resolvedAt: Date | null;
+  resolvedBy: string | null;
+}
 
 export type IncidentStatus = 'open' | 'refund_requested' | 'resolved';
 

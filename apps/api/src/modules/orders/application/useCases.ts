@@ -46,6 +46,7 @@ export const toOrderView = (order: OrderRecord): OrderView => ({
   invoice: null,
   createdAt: order.createdAt.toISOString(),
   paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+  refundedCop: order.refundedCop,
   termsAcceptedAt: order.termsAcceptedAt.toISOString(),
   dataProcessingAcceptedAt: order.dataProcessingAcceptedAt.toISOString(),
   policiesVersion: order.policiesVersion,
@@ -142,6 +143,7 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     createdAt: now,
     paidAt: null,
     paymentReference: null,
+    refundedCop: 0,
   };
 
   try {
@@ -268,6 +270,14 @@ export const applyPaymentOutcome = async (deps: OrderDeps, tenantId: string, ord
   return true;
 };
 
+/** Suma un reembolso confirmado y recalcula los totales del contacto (5C). `false` si el pedido no lo admite. */
+export const applyOrderRefund = async (deps: OrderDeps, tenantId: string, orderId: string, amountCop: number): Promise<boolean> => {
+  const updated = await deps.orders.applyRefund(tenantId, orderId, amountCop);
+  if (!updated) return false;
+  await refreshContactTotals(deps, tenantId, updated.contactId);
+  return true;
+};
+
 const patchFor = (outcome: PaymentOutcome): PaymentPatch => {
   switch (outcome.kind) {
     case 'paid':
@@ -278,7 +288,7 @@ const patchFor = (outcome: PaymentOutcome): PaymentPatch => {
     case 'expired':
       return { from: ['pending', 'authorized'], paymentStatus: 'expired' };
     case 'refunded':
-      return { from: ['paid'], paymentStatus: 'refunded', requireReference: outcome.reference };
+      return { from: ['paid', 'partially_refunded'], paymentStatus: 'refunded', requireReference: outcome.reference, refundedToTotal: true };
   }
 };
 

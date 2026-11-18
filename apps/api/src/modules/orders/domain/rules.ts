@@ -30,9 +30,13 @@ export const formatOrderNumber = (sequence: number): string => `PED-${String(seq
 
 /**
  * Qué pedidos cuentan en los totales del contacto (decisiones 5C, PROPUESTA aceptada): pago confirmado, o contra entrega ya
- * entregado. No cuentan cancelados ni devueltos. Los reembolsos totales no cuentan; los parciales sí (el monto devuelto se
- * resta cuando haya reembolsos, B13).
+ * entregado. No cuentan cancelados ni devueltos. Los reembolsos totales no cuentan; los parciales sí y aportan lo pagado menos lo
+ * devuelto (`refundedCop`, ver `spentOf`).
  */
+/** Pesos que un pedido aporta a `totalSpentCop`: lo cobrado menos lo devuelto (solo cambia en un reembolso parcial). */
+export const spentOf = (order: Pick<OrderRecord, 'paymentStatus' | 'totalCop'> & { refundedCop?: number | undefined }): number =>
+  order.paymentStatus === 'partially_refunded' ? Math.max(0, order.totalCop - (order.refundedCop ?? 0)) : order.totalCop;
+
 export const countsForTotals = (order: Pick<OrderRecord, 'orderStatus' | 'paymentStatus'>): boolean => {
   if (order.orderStatus === 'cancelled' || order.orderStatus === 'returned') return false;
   if (order.paymentStatus === 'paid' || order.paymentStatus === 'partially_refunded') return true;

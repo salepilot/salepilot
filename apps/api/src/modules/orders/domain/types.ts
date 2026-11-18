@@ -57,6 +57,8 @@ export interface OrderRecord {
   paidAt: Date | null;
   /** Referencia del cobro en la pasarela que pagó el pedido; solo existe si se pagó en línea (B13). */
   paymentReference: string | null;
+  /** Pesos ya devueltos y confirmados. Con `partially_refunded` aportan a los totales del contacto `totalCop - refundedCop`. */
+  refundedCop: number;
 }
 
 export interface OrderFilter {

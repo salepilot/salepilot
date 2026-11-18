@@ -33,6 +33,8 @@ export interface PaymentPatch {
   paidAt?: Date;
   paymentReference?: string;
   paymentMethodKind?: PaymentMethodKind;
+  /** El pedido queda devuelto por completo: `refundedCop` pasa a ser `totalCop`. */
+  refundedToTotal?: boolean;
   /** Exige que el pedido haya sido pagado con esta referencia (para revertir un pago). */
   requireReference?: string;
 }
@@ -50,6 +52,11 @@ export interface OrderStore {
   transition(tenantId: string, id: string, from: OrderStatus, patch: TransitionPatch): Promise<OrderRecord | null>;
   /** Aplica un cambio del estado de pago de forma atómica; `null` si el pedido ya no estaba en un estado de origen. */
   applyPayment(tenantId: string, id: string, patch: PaymentPatch): Promise<OrderRecord | null>;
+  /**
+   * Suma un reembolso confirmado de forma atómica: solo si el pedido está pagado (o ya parcialmente reembolsado) y lo devuelto no
+   * supera lo cobrado. Pasa a `refunded` si ya se devolvió todo, o a `partially_refunded`. `null` si no lo admite.
+   */
+  applyRefund(tenantId: string, id: string, amountCop: number): Promise<OrderRecord | null>;
   /** Marca que el inventario del pedido ya se devolvió (una sola vez). `false` si ya estaba devuelto. */
   markStockReleased(tenantId: string, id: string): Promise<boolean>;
   /** Pedidos del contacto que cuentan para sus totales (5C): cantidad y suma. */

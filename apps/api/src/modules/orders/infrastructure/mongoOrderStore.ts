@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
 import type { OrderStore } from '../application/ports.js';
-import { countsForTotals } from '../domain/rules.js';
+import { countsForTotals, spentOf } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord } from '../domain/types.js';
 
 interface OrderDoc extends OrderRecord {
@@ -36,7 +36,7 @@ const toRecord = (doc: OrderDoc): OrderRecord => {
   void _unusedId;
   void _unusedSearch;
   // Los pedidos anteriores a B13 no traen la referencia de pago.
-  return { ...record, paymentReference: record.paymentReference ?? null };
+  return { ...record, paymentReference: record.paymentReference ?? null, refundedCop: record.refundedCop ?? 0 };
 };
 
 const encodeCursor = (at: Date, id: string): string => Buffer.from(JSON.stringify({ at: at.toISOString(), id })).toString('base64url');
@@ -115,7 +115,27 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       if (patch.paidAt !== undefined) set.paidAt = patch.paidAt;
       if (patch.paymentReference !== undefined) set.paymentReference = patch.paymentReference;
       if (patch.paymentMethodKind !== undefined) set.paymentMethodKind = patch.paymentMethodKind;
-      const doc = await orders.findOneAndUpdate(filter, { $set: set }, { returnDocument: 'after' });
+      // Devuelto por completo: `refundedCop` toma el total del propio documento (aggregation pipeline, sin JavaScript).
+      const update = patch.refundedToTotal ? [{ $set: { ...set, refundedCop: '$totalCop' } }] : { $set: set };
+      const doc = await orders.findOneAndUpdate(filter, update, { returnDocument: 'after' });
+      return doc ? toRecord(doc) : null;
+    },
+
+    // Suma el reembolso y decide el estado en una sola operación atómica, y no deja devolver más de lo cobrado.
+    applyRefund: async (tenantId, id, amountCop) => {
+      const doc = await orders.findOneAndUpdate(
+        {
+          _id: id,
+          tenantId,
+          paymentStatus: { $in: ['paid', 'partially_refunded'] },
+          $expr: { $lte: [{ $add: [{ $ifNull: ['$refundedCop', 0] }, amountCop] }, '$totalCop'] },
+        },
+        [
+          { $set: { refundedCop: { $add: [{ $ifNull: ['$refundedCop', 0] }, amountCop] } } },
+          { $set: { paymentStatus: { $cond: [{ $gte: ['$refundedCop', '$totalCop'] }, 'refunded', 'partially_refunded'] } } },
+        ],
+        { returnDocument: 'after' },
+      );
       return doc ? toRecord(doc) : null;
     },
 
@@ -126,9 +146,9 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
 
     // Agregación sobre los pedidos del contacto: se recalcula completo, nunca se incrementa (decisiones 5C).
     totalsFor: async (tenantId, contactId) => {
-      const docs = await orders.find({ tenantId, contactId }, { projection: { orderStatus: 1, paymentStatus: 1, totalCop: 1 } }).toArray();
+      const docs = await orders.find({ tenantId, contactId }, { projection: { orderStatus: 1, paymentStatus: 1, totalCop: 1, refundedCop: 1 } }).toArray();
       const counted = docs.filter((doc) => countsForTotals(doc));
-      return { count: counted.length, spentCop: counted.reduce((sum, doc) => sum + doc.totalCop, 0) };
+      return { count: counted.length, spentCop: counted.reduce((sum, doc) => sum + spentOf(doc), 0) };
     },
 
     anonymizeContact: async (tenantId, contactId) => {

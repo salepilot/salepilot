@@ -5,9 +5,11 @@ import {
   createOrderPaymentLink,
   disconnectPaymentProvider,
   handleWompiEvent,
+  listOrderRefunds,
   listPaymentIncidents,
   requestIncidentRefund,
   requestOrderRefund,
+  resolveOrderRefund,
   resolvePaymentIncident,
   saveWompiCredentials,
   verifyPaymentProvider,
@@ -18,6 +20,7 @@ import { PAYMENT_POLICY } from '../domain/rules.js';
 const idParams = z.object({ id: z.string().min(1).max(200) });
 const providerParams = z.object({ provider: z.enum(['wompi', 'mercadopago']) });
 const tenantParams = z.object({ tenantId: z.string().min(1).max(200) });
+const refundParams = z.object({ id: z.string().min(1).max(200), refundId: z.string().min(1).max(200) });
 const incidentsQuery = z.object({
   status: z.enum(['open', 'refund_requested', 'resolved']).optional(),
   cursor: z.string().max(500).optional(),
@@ -68,8 +71,35 @@ export const createPaymentRoutes =
     kit.define(app, 'requestOrderRefund', async (request, reply) => {
       if (!request.auth) throw unauthenticated();
       const { id } = idParams.parse(request.params);
-      const body: JsonResponse<'requestOrderRefund', 202> = await requestOrderRefund(deps, request.auth.tenantId, id);
+      const key = request.headers['idempotency-key'];
+      const body: JsonResponse<'requestOrderRefund', 202> = await requestOrderRefund(
+        deps,
+        { tenantId: request.auth.tenantId, userId: request.auth.userId },
+        id,
+        request.body,
+        typeof key === 'string' ? key : undefined,
+      );
       return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'listOrderRefunds', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const { id } = idParams.parse(request.params);
+      const body: JsonResponse<'listOrderRefunds', 200> = await listOrderRefunds(deps, request.auth.tenantId, id);
+      return body;
+    });
+
+    kit.define(app, 'resolveOrderRefund', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const { id, refundId } = refundParams.parse(request.params);
+      const body: JsonResponse<'resolveOrderRefund', 200> = await resolveOrderRefund(
+        deps,
+        { tenantId: request.auth.tenantId, userId: request.auth.userId },
+        id,
+        refundId,
+        request.body.outcome,
+      );
+      return body;
     });
 
     kit.define(app, 'listPaymentIncidents', async (request) => {
@@ -81,7 +111,7 @@ export const createPaymentRoutes =
     kit.define(app, 'requestPaymentIncidentRefund', async (request, reply) => {
       if (!request.auth) throw unauthenticated();
       const { id } = idParams.parse(request.params);
-      const body: JsonResponse<'requestPaymentIncidentRefund', 202> = await requestIncidentRefund(deps, request.auth.tenantId, id);
+      const body: JsonResponse<'requestPaymentIncidentRefund', 202> = await requestIncidentRefund(deps, { tenantId: request.auth.tenantId, userId: request.auth.userId }, id);
       return reply.code(202).send(body);
     });
 

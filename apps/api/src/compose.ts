@@ -47,7 +47,7 @@ import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyOrderRefund, applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
@@ -55,10 +55,10 @@ import { createMongoStockLedger } from './modules/catalog/infrastructure/mongoSt
 import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
 import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
-import { WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
+import { REFUND_RATE_LIMIT, WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
 import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
-import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
+import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
 import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
 import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
 import { notFound } from './shared/errors.js';
@@ -356,11 +356,14 @@ export const composeApp = async (
     providers: providerStore,
     attempts: createMongoAttemptStore(mongo.db),
     incidents: createMongoIncidentStore(mongo.db),
+    refunds: createMongoRefundStore(mongo.db),
+    refundLimiter: { hit: (tenantId) => enforceRateLimit(limiter, REFUND_RATE_LIMIT, tenantId) },
     webhookLimiter: { hit: (ip) => enforceRateLimit(limiter, WEBHOOK_RATE_LIMIT, ip) },
     wompi: createWompiGateway({ sandboxApiUrl: config.WOMPI_SANDBOX_API_URL, liveApiUrl: config.WOMPI_LIVE_API_URL, http: httpFor('Wompi') }),
     orders: {
       find: (tenantId, orderId) => getOrder(orderDeps, tenantId, orderId),
       referenceOf: (tenantId, orderId) => getPaymentReference(orderDeps, tenantId, orderId),
+      applyRefund: (tenantId, orderId, amountCop) => applyOrderRefund(orderDeps, tenantId, orderId, amountCop),
       apply: (tenantId, orderId, outcome) => applyPaymentOutcome(orderDeps, tenantId, orderId, outcome),
     },
     store: {

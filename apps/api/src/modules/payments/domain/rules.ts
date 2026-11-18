@@ -15,7 +15,26 @@ export const PAYMENT_POLICY = {
   webhookBodyLimitBytes: 64 * 1024,
   /** Pendientes que se cierran por corrida al desconectar o cambiar las llaves de un negocio. */
   closeBatch: 500,
+  /** Reembolsos que admite un pedido desde SalePilot (cuenta los rechazados: frena el abuso). Los demás van por la pasarela. */
+  maxRefundsPerOrder: 10,
+  /** Largo del motivo de un reembolso. */
+  reasonMin: 3,
+  reasonMax: 200,
 } as const;
+
+/** PROPUESTA (ajustable): reembolsos pedidos por hora y por negocio. Un negocio real devuelve pocos; el tope frena una cuenta comprometida. */
+export const REFUND_RATE_LIMIT: RateLimitRule = { scope: 'payments-refund', limit: 30, windowSeconds: 3600 };
+
+const CONTROL_CHARACTERS = /\p{Cc}/u;
+
+/** Motivo de un reembolso: texto simple de 3 a 200 caracteres, sin caracteres de control. `null` si no es válido. */
+export const cleanRefundReason = (reason: string): string | null => {
+  const text = reason.trim();
+  return text.length >= PAYMENT_POLICY.reasonMin && text.length <= PAYMENT_POLICY.reasonMax && !CONTROL_CHARACTERS.test(text) ? text : null;
+};
+
+const IDEMPOTENCY_KEY = /^[\w.:-]{8,200}$/;
+export const isValidIdempotencyKey = (key: string): boolean => IDEMPOTENCY_KEY.test(key);
 
 /** PROPUESTA (ajustable): eventos por minuto y por IP al webhook. Wompi envía pocos por cobro; el tope solo frena abusos. */
 export const WEBHOOK_RATE_LIMIT: RateLimitRule = { scope: 'payments-webhook', limit: 300, windowSeconds: 60 };

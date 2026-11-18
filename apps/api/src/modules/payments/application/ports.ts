@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import type { AttemptStatus, IncidentStatus, OrderView, PaymentAttempt, PaymentIncident, PaymentMode, PaymentOutcome, ProviderRecord, RemoteTransaction } from '../domain/types.js';
+import type { AttemptStatus, IncidentStatus, OrderView, PaymentAttempt, PaymentIncident, PaymentMode, PaymentOutcome, PaymentRefund, ProviderRecord, RefundStatus, RemoteTransaction } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -33,12 +33,40 @@ export interface AttemptStore {
   record(tenantId: string, id: string, status: AttemptStatus, transactionId: string, now: Date): Promise<void>;
   /** Cierra los intentos pendientes del pedido, salvo `exceptId` si se indica (ya se pagó con ese, o se canceló el pedido). */
   expirePendingForOrder(tenantId: string, orderId: string, now: Date, exceptId: string | null): Promise<void>;
-  /** Marca el reembolso pedido (solo una vez). `false` si ya estaba pedido. */
-  markRefundRequested(tenantId: string, id: string, now: Date): Promise<boolean>;
+  findById(tenantId: string, id: string): Promise<PaymentAttempt | null>;
+  /**
+   * Reserva `cents` para un reembolso de forma atómica: solo si el intento está aprobado y lo ya devuelto o reservado más `cents`
+   * no supera lo cobrado. Es el tope que impide devolver más de lo cobrado aunque dos peticiones lleguen a la vez.
+   */
+  reserveRefund(tenantId: string, id: string, cents: number): Promise<boolean>;
+  /** Libera lo reservado por un reembolso que no se hizo. */
+  releaseRefund(tenantId: string, id: string, cents: number): Promise<void>;
+  /** La pasarela anuló la transacción completa: todo queda devuelto. */
+  markFullyRefunded(tenantId: string, id: string): Promise<void>;
   /** Intentos pendientes de un negocio (al desconectar la pasarela o cambiar sus llaves). */
   listPendingByTenant(tenantId: string, limit: number): Promise<PaymentAttempt[]>;
   /** Pendientes cuyo vencimiento ya pasó, de todos los negocios. Recorrido global (trabajo programado). */
   listExpired(now: Date, limit: number): Promise<PaymentAttempt[]>;
+}
+
+/** Libro de reembolsos. Toda consulta lleva `tenantId`. La clave de idempotencia es única por negocio. */
+export interface RefundStore {
+  /** `exists` si la clave de idempotencia ya se usó. */
+  insert(refund: PaymentRefund): Promise<'created' | 'exists'>;
+  findByKey(tenantId: string, key: string): Promise<PaymentRefund | null>;
+  find(tenantId: string, id: string): Promise<PaymentRefund | null>;
+  /** Más recientes primero. */
+  listByOrder(tenantId: string, orderId: string): Promise<PaymentRefund[]>;
+  countByOrder(tenantId: string, orderId: string): Promise<number>;
+  /** Cambia el estado solo si sigue en alguno de `from` (compare-and-set); `false` si ya cambió. */
+  setStatus(tenantId: string, id: string, from: readonly RefundStatus[], to: RefundStatus, by: string | null, now: Date): Promise<boolean>;
+  /** La pasarela confirmó la anulación total: los reembolsos en curso de esa transacción quedan confirmados. */
+  confirmRequestedByTransaction(tenantId: string, transactionId: string, now: Date): Promise<void>;
+}
+
+/** Tope de frecuencia de reembolsos por negocio (lo implementa `shared/rateLimit` vía `compose.ts`). Lanza 429 si se agotó. */
+export interface RefundLimiter {
+  hit(tenantId: string): Promise<void>;
 }
 
 /** Incidentes de dinero que no encajan con un pedido. Registrar el mismo (negocio, transacción, clase) dos veces es inocuo. */
@@ -82,6 +110,8 @@ export interface PayableOrders {
   find(tenantId: string, orderId: string): Promise<OrderView>;
   /** Referencia del cobro en la pasarela que pagó el pedido; `null` si no se pagó en línea. */
   referenceOf(tenantId: string, orderId: string): Promise<string | null>;
+  /** Suma un reembolso confirmado al pedido (parcial o total) y recalcula los totales del contacto; `false` si el pedido no lo admite. */
+  applyRefund(tenantId: string, orderId: string, amountCop: number): Promise<boolean>;
   apply(tenantId: string, orderId: string, outcome: PaymentOutcome): Promise<boolean>;
 }
 

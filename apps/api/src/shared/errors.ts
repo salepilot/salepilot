@@ -37,6 +37,9 @@ export const ERROR_CODES = {
   alreadyPaid: 'already_paid',
   notRefundable: 'not_refundable',
   refundRejected: 'refund_rejected',
+  refundExceedsBalance: 'refund_exceeds_balance',
+  refundLimitReached: 'refund_limit_reached',
+  idempotencyKeyReused: 'idempotency_key_reused',
   orderNotEligible: 'order_not_eligible',
   invalidCredentials: 'invalid_credentials',
   paymentNotConfigured: 'payment_not_configured',
@@ -231,6 +234,18 @@ export const orderNotEligible = (): AppError =>
 /** 409: el pedido o el incidente no admite un reembolso desde SalePilot (no se pagó en línea, ya se reembolsó o no es de dinero). */
 export const notRefundable = (): AppError =>
   new AppError(409, ERROR_CODES.notRefundable, 'Esto no se puede reembolsar desde SalePilot en su estado actual.');
+
+/** 409: se pidió devolver más de lo que queda por reembolsar (cobrado menos lo devuelto y lo reservado por reembolsos en curso). */
+export const refundExceedsBalance = (refundableCop: number): AppError =>
+  new AppError(409, ERROR_CODES.refundExceedsBalance, 'El monto supera lo que queda por reembolsar de este pedido.', { refundableCop });
+
+/** 409: el pedido alcanzó el máximo de reembolsos; los siguientes se hacen desde el panel de la pasarela. */
+export const refundLimitReached = (): AppError =>
+  new AppError(409, ERROR_CODES.refundLimitReached, 'Este pedido alcanzó el máximo de reembolsos desde SalePilot.');
+
+/** 409: la clave de idempotencia ya se usó con otros datos. Una clave nueva se genera por cada intento distinto. */
+export const idempotencyKeyReused = (): AppError =>
+  new AppError(409, ERROR_CODES.idempotencyKeyReused, 'Esa clave de idempotencia ya se usó con otros datos.');
 
 /** 422: la pasarela no aceptó anular la transacción (depende del medio de pago). Nunca lleva el motivo del proveedor. */
 export const refundRejected = (): AppError =>
