@@ -11,7 +11,7 @@ import {
 import { newId } from '../../../shared/ids.js';
 import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind } from '../domain/types.js';
-import type { Clock, ContactGateway, OrderAccess, OrderStore, ShopTenant, StockLedger, WriteGate } from './ports.js';
+import type { Clock, ContactGateway, OrderAccess, OrderStore, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
 
 export interface OrderDeps {
   orders: OrderStore;
@@ -140,6 +140,7 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     policiesVersion: input.policiesVersion,
     createdAt: now,
     paidAt: null,
+    paymentReference: null,
   };
 
   try {
@@ -235,6 +236,43 @@ export const updateOrderStatus = async (
   }
   await refreshContactTotals(deps, actor.tenantId, updated.contactId);
   return toOrderView(updated);
+};
+
+// ---------------------------------------------------------------------------
+// Pago (lo aplica el módulo de pagos por un puerto cuando la pasarela informa un resultado)
+// ---------------------------------------------------------------------------
+
+/** Lo que la pasarela informó. El pedido solo llega a `paid` por aquí: nunca por el navegador ni por el bot. */
+export type PaymentOutcome =
+  | { kind: 'paid'; reference: string; at: Date }
+  | { kind: 'failed' }
+  | { kind: 'expired' }
+  | { kind: 'refunded'; reference: string };
+
+/**
+ * Aplica el resultado de un pago con compare-and-set sobre el estado de pago: repetirlo da el mismo resultado y un evento
+ * tardío no revierte un pago (un rechazo no desaprueba un pedido pagado). Tras un cambio, los totales del contacto se
+ * recalculan completos (5C). `false` si el pedido no existe o ya no estaba en un estado que admita el cambio.
+ */
+export const applyPaymentOutcome = async (deps: OrderDeps, tenantId: string, orderId: string, outcome: PaymentOutcome): Promise<boolean> => {
+  const updated = await deps.orders.applyPayment(tenantId, orderId, patchFor(outcome));
+  if (!updated) return false;
+  await refreshContactTotals(deps, tenantId, updated.contactId);
+  return true;
+};
+
+const patchFor = (outcome: PaymentOutcome): PaymentPatch => {
+  switch (outcome.kind) {
+    case 'paid':
+      // Pagar en línea es pagar por pasarela, aunque el pedido naciera como transferencia y se cobrara con un enlace.
+      return { from: ['pending', 'authorized', 'failed', 'expired'], paymentStatus: 'paid', paidAt: outcome.at, paymentReference: outcome.reference, paymentMethodKind: 'hosted_redirect' };
+    case 'failed':
+      return { from: ['pending', 'authorized'], paymentStatus: 'failed' };
+    case 'expired':
+      return { from: ['pending', 'authorized'], paymentStatus: 'expired' };
+    case 'refunded':
+      return { from: ['paid'], paymentStatus: 'refunded', requireReference: outcome.reference };
+  }
 };
 
 // ---------------------------------------------------------------------------

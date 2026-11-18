@@ -47,13 +47,19 @@ import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { findOrderByCheckout, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyPaymentOutcome, findOrderByCheckout, getOrder, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
 import { createMongoStockLedger } from './modules/catalog/infrastructure/mongoStockLedger.js';
 import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
-import type { StoreDeps } from './modules/store/application/settingsUseCases.js';
+import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
+import { expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
+import { createPaymentRoutes } from './modules/payments/http/routes.js';
+import { createMongoAttemptStore, createMongoProviderStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
+import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
+import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
+import { notFound } from './shared/errors.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
 import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
@@ -174,6 +180,7 @@ export const composeApp = async (
   await ensureCartIndexes(mongo.db);
   await ensureCheckoutIndexes(mongo.db);
   await ensureRateLimitIndexes(mongo.db);
+  await ensurePaymentIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
@@ -298,9 +305,12 @@ export const composeApp = async (
   const storePort = new URL(config.APP_BASE_URL).port;
   const storeDomains = [...(config.STORE_PUBLIC_DOMAIN ? [config.STORE_PUBLIC_DOMAIN] : []), config.STORE_LOCAL_DOMAIN];
   const storefront = createMongoStorefrontReader(mongo.db);
+  // Pasarelas de cobro: el módulo de tienda solo lee su estado (sin llaves) por este puerto.
+  const providerStore = createMongoProviderStore(mongo.db);
   const storeDeps: StoreDeps = {
     settings: createMongoStoreSettingsStore(mongo.db),
     catalog: storefront,
+    payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
     tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
     gate: guards,
     clock,
@@ -331,6 +341,32 @@ export const composeApp = async (
     clock,
   };
 
+  // Pagos en línea (Wompi por negocio). Pedidos y tienda se hablan por puertos: pagos no importa sus internos. Implementada,
+  // sin validar contra el proveedor.
+  const paymentDeps: PaymentDeps = {
+    providers: providerStore,
+    attempts: createMongoAttemptStore(mongo.db),
+    wompi: createWompiGateway({ sandboxApiUrl: config.WOMPI_SANDBOX_API_URL, liveApiUrl: config.WOMPI_LIVE_API_URL, http: httpFor('Wompi') }),
+    orders: {
+      find: (tenantId, orderId) => getOrder(orderDeps, tenantId, orderId),
+      apply: (tenantId, orderId, outcome) => applyPaymentOutcome(orderDeps, tenantId, orderId, outcome),
+    },
+    store: {
+      settings: (tenantId) => getPaymentSettings(storeDeps, tenantId),
+      revertIfNoPaymentMethod: (tenantId) => revertIfNoPaymentMethod(storeDeps, tenantId),
+      // La persona vuelve a la página de su pedido en la tienda (ruta `/order/:id` del front).
+      returnUrl: async (tenantId, orderId) => {
+        const record = await storeDeps.settings.findByTenant(tenantId);
+        if (!record) throw notFound();
+        return `${storeDeps.publicUrlOf(record.slug)}/order/${orderId}`;
+      },
+    },
+    cipher: createFieldCipherFromConfig(config),
+    gate: guards,
+    clock,
+    checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,
+  };
+
   // Carritos y borradores de checkout (tienda pública). Resuelven la tienda por el host con el caso de uso del módulo
   // `store` y leen el catálogo por el mismo puerto de lectura pública; ninguno importa los internos del otro.
   const cartDeps: CartDeps = {
@@ -341,6 +377,7 @@ export const composeApp = async (
           tenantId: store.tenantId,
           policiesVersion: store.policiesVersion,
           purchaseRules: store.purchaseRules,
+          hostedPayment: await hasConnectedGateway(providerStore, store.tenantId),
           deliveryOptions: store.deliveryOptions,
           manualPayments: store.manualPayments,
         };
@@ -355,17 +392,19 @@ export const composeApp = async (
       place: (order) => placeOrder(orderDeps, order),
       findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),
     },
+    payments: { urlFor: (tenantId, order) => hostedPaymentUrl(paymentDeps, tenantId, order) },
     clock,
   };
   const cartRoutes = createCartRoutes(cartDeps);
   const contactRoutes = createContactRoutes(contactDeps);
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
+  const paymentRoutes = createPaymentRoutes(paymentDeps);
 
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
@@ -384,6 +423,9 @@ export const composeApp = async (
     });
     return { ...summary };
   });
+  // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
+  jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
+  jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));
   registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
   return app;
 };

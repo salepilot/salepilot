@@ -23,13 +23,16 @@ export interface CompletedCheckout {
   paymentInstructions: string | null;
 }
 
-const respond = (shop: ShopContext, placed: { order: PlacedOrderView; accessToken: string }): CompletedCheckout => {
+/**
+ * Respuesta de completar. Con pago en línea lleva la dirección de pago de la pasarela (la misma al repetir la llamada mientras
+ * el intento siga vigente); con transferencia o contra entrega, las instrucciones del negocio.
+ */
+const respond = async (deps: CartDeps, shop: ShopContext, placed: { order: PlacedOrderView; accessToken: string }): Promise<CompletedCheckout> => {
   const kind = placed.order.paymentMethodKind;
   return {
     order: placed.order,
     orderAccessToken: placed.accessToken,
-    // La pasarela (hosted_redirect) llega con B13: por ahora solo hay instrucciones de los métodos manuales.
-    paymentUrl: null,
+    paymentUrl: kind === 'hosted_redirect' ? await deps.payments.urlFor(shop.tenantId, placed.order) : null,
     paymentInstructions: kind === 'bank_transfer' || kind === 'cash_on_delivery' ? paymentInstructions(shop, kind) : null,
   };
 };
@@ -79,7 +82,7 @@ export const completeCheckout = async (deps: CartDeps, host: string, id: string,
   }
 
   const replay = await deps.orders.findByCheckout(shop.tenantId, id);
-  if (replay) return respond(shop, replay);
+  if (replay) return respond(deps, shop, replay);
 
   const now = deps.clock.now();
   const draft = await openDraft(deps, shop.tenantId, id, now);
@@ -132,5 +135,5 @@ export const completeCheckout = async (deps: CartDeps, host: string, id: string,
   const keep = new Date(now.getTime() + COMPLETED_CHECKOUT_RETENTION_DAYS * DAY_MS);
   await deps.checkouts.complete(shop.tenantId, draft.id, placed.order.id, now, keep);
   await deps.carts.saveLines(shop.tenantId, cart.id, cart.rev, [], now, cartExpiryFrom(now));
-  return respond(shop, placed);
+  return respond(deps, shop, placed);
 };

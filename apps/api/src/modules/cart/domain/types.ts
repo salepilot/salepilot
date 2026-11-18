@@ -31,8 +31,11 @@ export interface CartRecord {
   expiresAt: Date;
 }
 
-/** Métodos de pago que existen hasta la pasarela (B13). */
+/** Métodos de pago manuales: los configura el negocio en `/store-settings/payments/manual`. */
 export type ManualPaymentKind = 'bank_transfer' | 'cash_on_delivery';
+
+/** Método de pago que elige el comprador. `hosted_redirect` solo existe con una pasarela conectada (B13). */
+export type PaymentKind = ManualPaymentKind | 'hosted_redirect';
 
 export interface CheckoutContact {
   fullName?: string;
@@ -59,7 +62,7 @@ export interface CheckoutRecord {
   contact: CheckoutContact;
   shippingAddress: CheckoutAddress;
   deliveryOptionId: string | null;
-  paymentMethodKind: ManualPaymentKind | null;
+  paymentMethodKind: PaymentKind | null;
   acceptTerms: boolean;
   acceptDataProcessing: boolean;
   /** Versión de las políticas que la persona tenía delante al aceptar; se valida al completar (B12c). */
@@ -74,7 +77,7 @@ export interface CheckoutChanges {
   contact?: CheckoutContact;
   shippingAddress?: CheckoutAddress;
   deliveryOptionId?: string;
-  paymentMethodKind?: ManualPaymentKind;
+  paymentMethodKind?: PaymentKind;
   acceptTerms?: boolean;
   acceptDataProcessing?: boolean;
   policiesVersion?: number;
@@ -114,6 +117,8 @@ export interface ShopContext {
   /** Versión vigente de las políticas: lo que la persona aceptó debe coincidir al completar. */
   policiesVersion: number;
   purchaseRules: { freeShippingFromCop: number | null; minimumOrderCop: number | null };
+  /** Hay una pasarela conectada: se ofrece el pago en línea (`hosted_redirect`). */
+  hostedPayment: boolean;
   deliveryOptions: readonly ShopDeliveryOption[];
   manualPayments: {
     bankTransfer: { isEnabled: boolean; bankName: string; accountNumber: string; holderName: string; instructions: string };

@@ -85,8 +85,8 @@ export const isLegalDataComplete = (legal: StoreLegalData): boolean =>
 
 export const arePoliciesComplete = (policies: StorePolicies): boolean => Object.values(policies).every(isFilled);
 
-export const hasPaymentMethod = (manual: StoreManualPayments): boolean =>
-  manual.bankTransfer.isEnabled || manual.cashOnDelivery.isEnabled;
+export const hasPaymentMethod = (manual: StoreManualPayments, hasConnectedGateway: boolean): boolean =>
+  hasConnectedGateway || manual.bankTransfer.isEnabled || manual.cashOnDelivery.isEnabled;
 
 export const hasEnabledDeliveryOption = (options: readonly StoreDeliveryOption[]): boolean =>
   options.some((option) => option.isEnabled);
@@ -96,20 +96,21 @@ export interface ReadinessFacts {
   legalReviewedDate: string | null;
   policies: StorePolicies;
   manualPayments: StoreManualPayments;
+  /** Hay una pasarela en estado `connected` (una en `invalid_credentials` no cuenta). */
+  hasConnectedGateway: boolean;
   deliveryOptions: readonly StoreDeliveryOption[];
   hasVisibleProduct: boolean;
 }
 
 /**
- * Requisitos para publicar. El RUT no cuenta (es opcional). Con pasarelas (B13) bastará una conectada; hasta entonces
- * solo cuentan los métodos manuales. La entrega exige al menos una opción activa (contrato 0.4.6).
+ * Requisitos para publicar. El RUT no cuenta (es opcional). Basta una pasarela conectada o un método manual activo. La entrega exige al menos una opción activa (contrato 0.4.6).
  */
 export const evaluateReadiness = (facts: ReadinessFacts): Array<{ key: ReadinessKey; isMet: boolean }> => [
   { key: 'legal_data', isMet: isLegalDataComplete(facts.legalData) },
   { key: 'legal_review', isMet: facts.legalReviewedDate !== null },
   { key: 'policies', isMet: arePoliciesComplete(facts.policies) },
   { key: 'delivery_method', isMet: hasEnabledDeliveryOption(facts.deliveryOptions) },
-  { key: 'payment_method', isMet: hasPaymentMethod(facts.manualPayments) },
+  { key: 'payment_method', isMet: hasPaymentMethod(facts.manualPayments, facts.hasConnectedGateway) },
   { key: 'visible_product', isMet: facts.hasVisibleProduct },
 ];
 

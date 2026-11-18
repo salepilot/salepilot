@@ -5,6 +5,7 @@ import type {
   CartRecord,
   CheckoutChanges,
   CheckoutRecord,
+  PaymentKind,
   ShopContext,
 } from '../domain/types.js';
 
@@ -71,7 +72,7 @@ export interface OrderToPlace {
   taxAmountCop: number;
   shippingCostCop: number;
   totalCop: number;
-  paymentMethodKind: 'bank_transfer' | 'cash_on_delivery';
+  paymentMethodKind: PaymentKind;
   acceptedAt: Date;
   policiesVersion: number;
 }
@@ -80,6 +81,14 @@ export interface OrderToPlace {
  * Crea el pedido. Lo implementa el módulo de pedidos vía `compose.ts`: contacto, inventario y numeración son suyos. Un
  * checkout produce un solo pedido; repetir devuelve el mismo, con el mismo token de consulta.
  */
+/**
+ * Pago en línea (lo implementa el módulo de pagos vía `compose.ts`). Dirección de pago del pedido si eligió pagar por
+ * pasarela y aún se puede cobrar; `null` en cualquier otro caso. Repetirlo no genera otro cobro mientras el intento siga vigente.
+ */
+export interface HostedPayments {
+  urlFor(tenantId: string, order: PlacedOrderView): Promise<string | null>;
+}
+
 export interface OrderPlacer {
   place(order: OrderToPlace): Promise<{ order: PlacedOrderView; accessToken: string }>;
   findByCheckout(tenantId: string, checkoutId: string): Promise<{ order: PlacedOrderView; accessToken: string } | null>;

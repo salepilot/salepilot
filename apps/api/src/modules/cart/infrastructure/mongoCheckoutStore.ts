@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db, type UpdateFilter } from 'mongodb';
 import type { CheckoutStore } from '../application/ports.js';
-import type { CheckoutAddress, CheckoutChanges, CheckoutContact, CheckoutRecord, ManualPaymentKind } from '../domain/types.js';
+import type { CheckoutAddress, CheckoutChanges, CheckoutContact, CheckoutRecord, PaymentKind } from '../domain/types.js';
 
 /**
  * Un documento por borrador. Guarda nombre, correo, teléfono y dirección SIN cifrado por campo (decisión B12b): dura 2 horas
@@ -14,7 +14,7 @@ interface CheckoutDoc {
   contact: CheckoutContact;
   shippingAddress: CheckoutAddress;
   deliveryOptionId: string | null;
-  paymentMethodKind: ManualPaymentKind | null;
+  paymentMethodKind: PaymentKind | null;
   acceptTerms: boolean;
   acceptDataProcessing: boolean;
   policiesVersion: number | null;

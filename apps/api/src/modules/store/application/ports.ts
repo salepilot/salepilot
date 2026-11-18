@@ -1,3 +1,4 @@
+import type { components } from '@salepilot/contract';
 import type {
   StoreDeliveryOption,
   StoreManualPayments,
@@ -31,6 +32,11 @@ export interface StoreSettingsStore {
   setDeliveryOptions(tenantId: string, options: StoreDeliveryOption[], now: Date): Promise<StoreSettingsRecord | 'missing'>;
   /** Publica (la apariencia vigente pasa a ser la publicada) o vuelve a borrador. Sube la versión. */
   setStatus(tenantId: string, status: 'published' | 'draft', now: Date): Promise<StoreSettingsRecord | 'missing'>;
+}
+
+/** Estado de las pasarelas de cobro del negocio (sin llaves). Lo implementa el módulo de pagos vía `compose.ts`. */
+export interface PaymentProviderDirectory {
+  list(tenantId: string): Promise<Array<components['schemas']['StorePaymentProvider']>>;
 }
 
 /** Nombre del negocio, para el slug inicial. Lo implementa el módulo de acceso vía `compose.ts`. */

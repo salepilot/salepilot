@@ -528,3 +528,18 @@ Aprobadas por delegación del responsable de producto, todas como **PROPUESTA (a
 - **Supresión (`eraseContactData`):** borra nombre, teléfono, correo, notas y etiquetas del contacto, libera el teléfono, y anonimiza en sus pedidos el nombre, el teléfono, la dirección y las indicaciones; conserva montos, fechas, ciudad y departamento. Los totales del contacto se conservan. Qué más se conserva lo define la gente con asesoría legal.
 - **Datos personales de pedidos y contactos sin cifrado por campo** (decisión aprobada): cifrar el teléfono impediría buscar por él.
 - **Fuera de B12c:** guía de envío, factura y enlace de pago (B13/B17), avisos `order_event` en el chat y `GET /events`.
+
+## Sesión B13: Wompi y pagos en línea (2026-11-18)
+
+- **Sin cambios de contrato.** El webhook `POST /webhooks/pagos/:tenantId` vive fuera de `/api/v1`, con cuerpo crudo en un contexto de Fastify aparte. Marcada «implementada, sin validar contra el proveedor».
+- **Módulo `payments`**; `store`, `cart` y `orders` lo ven solo por puertos que conecta `compose.ts`. `getStorePayments` no estaba registrada y se agrega.
+- **Cobro = Web Checkout de Wompi firmado** (secreto de integridad), sin llamada HTTP, sin datos personales en la dirección y con retorno a `{tienda}/order/{id}` (ruta actual del front). Una referencia por intento (`PED-000123-xxxxxxxx`); a lo sumo un intento pendiente por pedido (índice parcial único).
+- **Llaves:** pública en claro (viaja en la dirección de cobro); privada, secreto de eventos y de integridad cifrados por campo y negocio. Se valida la forma y que las cuatro sean del mismo modo, y Wompi reconoce la llave pública. Un secreto sin prefijo de modo se acepta. La llave privada se guarda pero hoy no se usa (reembolsos y confirmación de transacciones, pendientes).
+- **Webhook:** firma sobre las propiedades que declara el evento, que deben cubrir `transaction.id`, `status` y `amount_in_cents`; cabecera `X-Event-Checksum` si llega; 401 sin firma válida. Idempotente por compare-and-set (intento y pedido). Un pago solo llega a `paid` por aquí. Un rechazo tardío no desaprueba un pago; `VOIDED` solo revierte la misma transacción.
+- **`paymentMethodKind` pasa a `hosted_redirect`** cuando un pedido de transferencia se paga en línea con un enlace de pago.
+- **PROPUESTA (ajustable), `PAYMENT_POLICY`:** enlace de cobro vigente 24 h; 200 intentos por corrida de expiración; 100 pasarelas por corrida de verificación; cuerpo del webhook hasta 64 KB.
+- **PROPUESTA (ajustable):** el nombre del método en la tienda es «Pago en línea» y su texto no promete medios (tarjeta, PSE…): dependen de lo que el negocio active en Wompi. Confirmar con negocio qué se muestra.
+- **PROPUESTA (ajustable):** `expired` lo marca un trabajo programado (`payments-expire-attempts`), porque Wompi no avisa del vencimiento; la verificación diaria de llaves (`payments-verify-providers`) cumple la decisión de «Pagos de la tienda». Ambos se disparan con `POST /internal/jobs/:name`.
+- **Tienda publicada sin método de pago vuelve a borrador** al desconectar la pasarela, quedar con llaves inválidas o desactivar el último método manual.
+- **Mercado Pago:** fuera de B13 (503, sin simular).
+- **Pendientes de seguridad y operación:** confirmar la transacción con la API de Wompi antes de marcar `paid`; enlace vigente de un pedido cancelado (pago y reembolso manual); pago duplicado; límite de frecuencia del webhook. Detalle en `docs/backend/sesiones/B13.md`.

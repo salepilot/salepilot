@@ -35,7 +35,8 @@ const toRecord = (doc: OrderDoc): OrderRecord => {
   const { _id: _unusedId, searchText: _unusedSearch, ...record } = doc;
   void _unusedId;
   void _unusedSearch;
-  return record;
+  // Los pedidos anteriores a B13 no traen la referencia de pago.
+  return { ...record, paymentReference: record.paymentReference ?? null };
 };
 
 const encodeCursor = (at: Date, id: string): string => Buffer.from(JSON.stringify({ at: at.toISOString(), id })).toString('base64url');
@@ -104,6 +105,17 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       if (patch.trackingNumber !== undefined) set.trackingNumber = patch.trackingNumber;
       if (patch.carrier !== undefined) set.carrier = patch.carrier;
       const doc = await orders.findOneAndUpdate({ _id: id, tenantId, orderStatus: from }, { $set: set }, { returnDocument: 'after' });
+      return doc ? toRecord(doc) : null;
+    },
+
+    applyPayment: async (tenantId, id, patch) => {
+      const filter: Filter<OrderDoc> = { _id: id, tenantId, paymentStatus: { $in: [...patch.from] } };
+      if (patch.requireReference !== undefined) filter.paymentReference = patch.requireReference;
+      const set: Partial<OrderDoc> = { paymentStatus: patch.paymentStatus };
+      if (patch.paidAt !== undefined) set.paidAt = patch.paidAt;
+      if (patch.paymentReference !== undefined) set.paymentReference = patch.paymentReference;
+      if (patch.paymentMethodKind !== undefined) set.paymentMethodKind = patch.paymentMethodKind;
+      const doc = await orders.findOneAndUpdate(filter, { $set: set }, { returnDocument: 'after' });
       return doc ? toRecord(doc) : null;
     },
 

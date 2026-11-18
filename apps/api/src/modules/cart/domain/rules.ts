@@ -7,7 +7,7 @@ import type {
   CartProduct,
   CartView,
   CheckoutChanges,
-  ManualPaymentKind,
+  PaymentKind,
   ShopContext,
   ShopDeliveryOption,
 } from './types.js';
@@ -45,13 +45,15 @@ export const CHECKOUT_LIMITS = {
 } as const;
 
 /** Nombre del método de pago que ve el comprador. Fijo en español: el negocio solo aporta las instrucciones. */
-export const PAYMENT_METHOD_NAMES: Readonly<Record<ManualPaymentKind, string>> = {
+export const PAYMENT_METHOD_NAMES: Readonly<Record<PaymentKind, string>> = {
+  hosted_redirect: 'Pago en línea',
   bank_transfer: 'Transferencia bancaria',
   cash_on_delivery: 'Pago contra entrega',
 };
 
-/** Ids estables de los métodos manuales (`hosted_redirect` tendrá el suyo con la pasarela). */
-export const PAYMENT_METHOD_IDS: Readonly<Record<ManualPaymentKind, string>> = {
+/** Ids estables de los métodos de pago. */
+export const PAYMENT_METHOD_IDS: Readonly<Record<PaymentKind, string>> = {
+  hosted_redirect: 'pay_pasarela',
   bank_transfer: 'pay_bank_transfer',
   cash_on_delivery: 'pay_cash_on_delivery',
 };
@@ -183,8 +185,12 @@ export const shippingCostOf = (
 export const enabledDeliveryOptions = (shop: ShopContext): ShopDeliveryOption[] =>
   shop.deliveryOptions.filter((option) => option.isEnabled);
 
-/** Métodos de pago activos de la tienda, en el orden en que se ofrecen. */
-export const enabledPaymentKinds = (shop: ShopContext): ManualPaymentKind[] => [
+/** PROPUESTA (ajustable): aviso del pago en línea. No promete medios de pago: dependen de lo que el negocio active en su cuenta. */
+export const HOSTED_PAYMENT_INSTRUCTIONS = 'Pagarás de forma segura en la página de la pasarela de pagos del negocio.';
+
+/** Métodos de pago activos de la tienda, en el orden en que se ofrecen: primero el pago en línea. */
+export const enabledPaymentKinds = (shop: ShopContext): PaymentKind[] => [
+  ...(shop.hostedPayment ? (['hosted_redirect'] as const) : []),
   ...(shop.manualPayments.bankTransfer.isEnabled ? (['bank_transfer'] as const) : []),
   ...(shop.manualPayments.cashOnDelivery.isEnabled ? (['cash_on_delivery'] as const) : []),
 ];
@@ -193,7 +199,8 @@ export const enabledPaymentKinds = (shop: ShopContext): ManualPaymentKind[] => [
  * Instrucciones de pago que ve el comprador. En la transferencia: banco, cuenta, titular y el texto del negocio (que lo
  * aporta la gente: aquí no se inventa ninguno).
  */
-export const paymentInstructions = (shop: ShopContext, kind: ManualPaymentKind): string | null => {
+export const paymentInstructions = (shop: ShopContext, kind: PaymentKind): string | null => {
+  if (kind === 'hosted_redirect') return HOSTED_PAYMENT_INSTRUCTIONS;
   if (kind === 'bank_transfer') {
     const transfer = shop.manualPayments.bankTransfer;
     const lines = [

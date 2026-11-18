@@ -1,0 +1,62 @@
+import type { components } from '@salepilot/contract';
+import type { AttemptStatus, OrderView, PaymentAttempt, PaymentMode, PaymentOutcome, ProviderRecord } from '../domain/types.js';
+
+export interface Clock {
+  now(): Date;
+}
+
+/** Exige que el negocio pueda escribir (plan vigente). Lo implementa el módulo de planes vía `compose.ts`. */
+export interface WriteGate {
+  requireWritable(tenantId: string): Promise<void>;
+}
+
+/** Pasarelas conectadas de cada negocio. Toda consulta lleva `tenantId`. */
+export interface ProviderStore {
+  find(tenantId: string, provider: 'wompi'): Promise<ProviderRecord | null>;
+  /** Crea o reemplaza las credenciales del negocio para esa pasarela. */
+  upsert(record: ProviderRecord): Promise<void>;
+  setStatus(tenantId: string, provider: 'wompi', status: ProviderRecord['status'], verifiedAt: Date): Promise<void>;
+  remove(tenantId: string, provider: 'wompi'): Promise<boolean>;
+  /** Pasarelas conectadas, la que lleva más tiempo sin verificarse primero. Recorrido global (trabajo diario). */
+  listConnectedOldestFirst(limit: number): Promise<ProviderRecord[]>;
+}
+
+/** Intentos de cobro. La referencia es única por negocio; un pedido tiene a lo sumo un intento `pending`. */
+export interface AttemptStore {
+  /** `exists` si el pedido ya tiene un intento `pending` o la referencia ya existe. */
+  insert(attempt: PaymentAttempt): Promise<'created' | 'exists'>;
+  findPendingByOrder(tenantId: string, orderId: string): Promise<PaymentAttempt | null>;
+  findByReference(tenantId: string, reference: string): Promise<PaymentAttempt | null>;
+  /** `pending` → `expired`. `false` si el intento ya no estaba pendiente. */
+  expire(tenantId: string, id: string, now: Date): Promise<boolean>;
+  /** Registra el resultado que informó la pasarela. */
+  record(tenantId: string, id: string, status: AttemptStatus, transactionId: string, now: Date): Promise<void>;
+  /** Cierra los demás intentos pendientes del pedido (ya se pagó). */
+  expirePendingForOrder(tenantId: string, orderId: string, now: Date, exceptId: string): Promise<void>;
+  /** Pendientes cuyo vencimiento ya pasó, de todos los negocios. Recorrido global (trabajo programado). */
+  listExpired(now: Date, limit: number): Promise<PaymentAttempt[]>;
+}
+
+/** Wompi. `valid` si reconoce la llave pública; `rejected` si no. Lanza `UpstreamError` por red, tiempo o 5xx. */
+export interface WompiGateway {
+  checkMerchant(mode: PaymentMode, publicKey: string): Promise<'valid' | 'rejected'>;
+}
+
+/**
+ * Pedidos (los implementa el módulo `orders` vía `compose.ts`). `find` lanza 404 `not_found` si no existe. `apply` aplica el
+ * resultado del pago con compare-and-set y recalcula los totales del contacto; `false` si el estado del pedido ya no lo admite.
+ */
+export interface PayableOrders {
+  find(tenantId: string, orderId: string): Promise<OrderView>;
+  apply(tenantId: string, orderId: string, outcome: PaymentOutcome): Promise<boolean>;
+}
+
+/** Tienda (la implementa el módulo `store` vía `compose.ts`). */
+export interface StoreBridge {
+  /** Estado de pagos tal como lo ve el panel (pasarelas, métodos manuales y dirección de eventos). */
+  settings(tenantId: string): Promise<components['schemas']['StorePaymentSettings']>;
+  /** Si la tienda está publicada y se quedó sin ningún método de pago, la devuelve a borrador. */
+  revertIfNoPaymentMethod(tenantId: string): Promise<void>;
+  /** Dirección a la que vuelve la persona tras pagar: la página de su pedido en la tienda. */
+  returnUrl(tenantId: string, orderId: string): Promise<string>;
+}

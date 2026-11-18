@@ -17,6 +17,7 @@ import {
 import {
   STORE_LIMITS,
   evaluateReadiness,
+  hasPaymentMethod,
   isReservedSlug,
   slugifyStoreName,
   validateDeliveryOptions,
@@ -32,11 +33,12 @@ import type {
   StoreSettingsChange,
   StoreSettingsRecord,
 } from '../domain/types.js';
-import type { Clock, StorefrontCatalog, StoreSettingsStore, TenantDirectory, WriteGate } from './ports.js';
+import type { Clock, PaymentProviderDirectory, StorefrontCatalog, StoreSettingsStore, TenantDirectory, WriteGate } from './ports.js';
 
 export interface StoreDeps {
   settings: StoreSettingsStore;
   catalog: StorefrontCatalog;
+  payments: PaymentProviderDirectory;
   tenants: TenantDirectory;
   gate: WriteGate;
   clock: Clock;
@@ -101,12 +103,17 @@ export const ensureSettings = async (deps: StoreDeps, tenantId: string): Promise
   return created;
 };
 
+/** Una pasarela solo cuenta como método de pago si está conectada: con llaves rechazadas no se puede cobrar. */
+const hasConnectedGateway = async (deps: StoreDeps, tenantId: string): Promise<boolean> =>
+  (await deps.payments.list(tenantId)).some((provider) => provider.status === 'connected');
+
 const toView = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<StoreSettingsView> => {
   const items = evaluateReadiness({
     legalData: record.legalData,
     legalReviewedDate: record.legalReviewedDate,
     policies: record.policies,
     manualPayments: record.manualPayments,
+    hasConnectedGateway: await hasConnectedGateway(deps, record.tenantId),
     deliveryOptions: record.deliveryOptions,
     hasVisibleProduct: await deps.catalog.hasVisibleProduct(record.tenantId),
   });
@@ -230,18 +237,26 @@ export const updateDeliveryOptions = async (
   return { items: saved.deliveryOptions };
 };
 
-/** Hasta B13 ninguna pasarela está conectada: aparecen como `not_connected` y sin llaves. */
-const toPaymentSettings = (deps: StoreDeps, record: StoreSettingsRecord): StorePaymentSettingsView => ({
-  providers: (['wompi', 'mercadopago'] as const).map((provider) => ({
-    provider,
-    status: 'not_connected' as const,
-    mode: null,
-    keyHint: null,
-    lastVerifiedAt: null,
-  })),
+/** Estado de las pasarelas (nunca llaves), métodos manuales y la dirección de eventos para pegar en el panel de la pasarela. */
+const toPaymentSettings = async (deps: StoreDeps, record: StoreSettingsRecord): Promise<StorePaymentSettingsView> => ({
+  providers: await deps.payments.list(record.tenantId),
   manualMethods: record.manualPayments,
   webhookUrl: `${deps.apiPublicUrl.replace(/\/+$/, '')}/webhooks/pagos/${record.tenantId}`,
 });
+
+export const getPaymentSettings = async (deps: StoreDeps, tenantId: string): Promise<StorePaymentSettingsView> =>
+  toPaymentSettings(deps, await ensureSettings(deps, tenantId));
+
+/**
+ * Una tienda publicada necesita al menos un método de pago: si el negocio desconecta la pasarela, esta queda con llaves
+ * rechazadas o se desactivan los métodos manuales y no queda ninguno, vuelve a borrador (`store_not_ready` al publicar de nuevo).
+ */
+export const revertIfNoPaymentMethod = async (deps: StoreDeps, tenantId: string): Promise<void> => {
+  const record = await deps.settings.findByTenant(tenantId);
+  if (!record || record.status !== 'published') return;
+  if (hasPaymentMethod(record.manualPayments, await hasConnectedGateway(deps, tenantId))) return;
+  await deps.settings.setStatus(tenantId, 'draft', deps.clock.now());
+};
 
 export const updateManualPayments = async (
   deps: StoreDeps,
@@ -262,5 +277,6 @@ export const updateManualPayments = async (
     deps.clock.now(),
   );
   if (saved === 'missing') throw notFound();
+  await revertIfNoPaymentMethod(deps, tenantId);
   return toPaymentSettings(deps, saved);
 };

@@ -55,6 +55,8 @@ export interface OrderRecord {
   policiesVersion: number;
   createdAt: Date;
   paidAt: Date | null;
+  /** Referencia del cobro en la pasarela que pagó el pedido; solo existe si se pagó en línea (B13). */
+  paymentReference: string | null;
 }
 
 export interface OrderFilter {

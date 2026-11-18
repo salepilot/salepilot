@@ -102,6 +102,11 @@ const envSchema = z.object({
   TURNSTILE_VERIFY_URL: z.string().url().default('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
   UPSTREAM_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  // Wompi (pagos de la tienda de cada negocio; las llaves son de cada negocio y viven cifradas en la base, no aquí). Las
+  // direcciones permiten apuntar a un servidor simulado. Implementada, sin validar contra el proveedor.
+  WOMPI_SANDBOX_API_URL: z.string().url().default('https://sandbox.wompi.co/v1'),
+  WOMPI_LIVE_API_URL: z.string().url().default('https://production.wompi.co/v1'),
+  WOMPI_CHECKOUT_URL: z.string().url().default('https://checkout.wompi.co/p/'),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z

@@ -34,6 +34,11 @@ export const ERROR_CODES = {
   invalidTransition: 'invalid_transition',
   orderConflict: 'order_conflict',
   contactExists: 'contact_exists',
+  alreadyPaid: 'already_paid',
+  orderNotEligible: 'order_not_eligible',
+  invalidCredentials: 'invalid_credentials',
+  paymentNotConfigured: 'payment_not_configured',
+  paymentProviderError: 'payment_provider_error',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
   featureNotInPlan: 'feature_not_in_plan',
@@ -212,6 +217,30 @@ export const orderConflict = (currentStatus: string): AppError =>
 /** 409: ya hay un contacto con ese teléfono. */
 export const contactExists = (contactId: string): AppError =>
   new AppError(409, ERROR_CODES.contactExists, 'Ya existe un contacto con ese teléfono.', { contactId });
+
+/** 409: el pedido ya está pagado; no se genera otro enlace de pago. */
+export const alreadyPaid = (): AppError =>
+  new AppError(409, ERROR_CODES.alreadyPaid, 'Este pedido ya está pagado.');
+
+/** 409: el estado del pedido o de su pago no admite un enlace de pago (contra entrega, reembolsado, cancelado, entregado…). */
+export const orderNotEligible = (): AppError =>
+  new AppError(409, ERROR_CODES.orderNotEligible, 'Este pedido no admite un enlace de pago en su estado actual.');
+
+/** 422: la pasarela rechazó las llaves o no tienen el formato esperado. `details.fields` dice cuáles; nunca el valor. */
+export const invalidCredentials = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.invalidCredentials, 'La pasarela no aceptó las credenciales. Revísalas e inténtalo de nuevo.', {
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
+/** 422: el negocio no tiene una pasarela conectada y lista para cobrar. */
+export const paymentNotConfigured = (): AppError =>
+  new AppError(422, ERROR_CODES.paymentNotConfigured, 'Conecta una pasarela de pago antes de generar enlaces de cobro.');
+
+/** 502: la pasarela no respondió a tiempo o falló. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
+export const paymentProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.paymentProviderError, 'La pasarela de pagos no respondió. Inténtalo de nuevo en unos minutos.');
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

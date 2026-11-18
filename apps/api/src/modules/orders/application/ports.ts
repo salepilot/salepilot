@@ -1,4 +1,4 @@
-import type { OrderFilter, OrderRecord, OrderStatus } from '../domain/types.js';
+import type { OrderFilter, OrderRecord, OrderStatus, PaymentMethodKind, PaymentStatus } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -26,6 +26,17 @@ export interface TransitionPatch {
   stockReleased?: boolean;
 }
 
+/** Cambio del estado de pago. Solo se aplica si el pedido sigue en alguno de los estados `from` (compare-and-set). */
+export interface PaymentPatch {
+  from: readonly PaymentStatus[];
+  paymentStatus: PaymentStatus;
+  paidAt?: Date;
+  paymentReference?: string;
+  paymentMethodKind?: PaymentMethodKind;
+  /** Exige que el pedido haya sido pagado con esta referencia (para revertir un pago). */
+  requireReference?: string;
+}
+
 /** Pedidos de cada negocio. Toda consulta lleva `tenantId`. */
 export interface OrderStore {
   /** `exists` si ese checkout ya tiene pedido (índice único): completar es idempotente. */
@@ -37,6 +48,8 @@ export interface OrderStore {
   list(tenantId: string, filter: OrderFilter, query: { limit: number; cursor?: string }): Promise<OrderPage>;
   /** Cambia el estado solo si sigue siendo `from` (control de concurrencia); `null` si ya cambió o no existe. */
   transition(tenantId: string, id: string, from: OrderStatus, patch: TransitionPatch): Promise<OrderRecord | null>;
+  /** Aplica un cambio del estado de pago de forma atómica; `null` si el pedido ya no estaba en un estado de origen. */
+  applyPayment(tenantId: string, id: string, patch: PaymentPatch): Promise<OrderRecord | null>;
   /** Marca que el inventario del pedido ya se devolvió (una sola vez). `false` si ya estaba devuelto. */
   markStockReleased(tenantId: string, id: string): Promise<boolean>;
   /** Pedidos del contacto que cuentan para sus totales (5C): cantidad y suma. */

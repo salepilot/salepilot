@@ -11,6 +11,7 @@ import {
 } from '../application/publicUseCases.js';
 import {
   getDeliveryOptions,
+  getPaymentSettings,
   getPurchaseRules,
   getSettings,
   publishStore,
@@ -101,6 +102,12 @@ export const createStoreRoutes =
     kit.define(app, 'updateStoreDeliveryOptions', async (request) => {
       if (!request.auth) throw unauthenticated();
       const body: JsonResponse<'updateStoreDeliveryOptions', 200> = await updateDeliveryOptions(deps, request.auth.tenantId, request.body);
+      return body;
+    });
+
+    kit.define(app, 'getStorePayments', async (request) => {
+      if (!request.auth) throw unauthenticated();
+      const body: JsonResponse<'getStorePayments', 200> = await getPaymentSettings(deps, request.auth.tenantId);
       return body;
     });
 
