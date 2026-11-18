@@ -17,6 +17,8 @@ export interface ConnectOption<Id extends string> {
   hint?: TranslationKey;
   /** Pasos de la conexión con este proveedor, en el orden en que los vivirá el usuario. */
   steps?: readonly TranslationKey[];
+  /** Aviso que acompaña a los pasos de esta opción (por ejemplo, costos del proveedor). */
+  notice?: TranslationKey;
   color: string;
   icon: React.ReactNode;
   /** El plan activo no incluye esta opción: se muestra deshabilitada y con su motivo. */
@@ -145,6 +147,13 @@ export const ConnectForm = <Id extends string>({
             ))}
           </ol>
         </section>
+      )}
+
+      {selectedOption?.notice && (
+        <p className="flex items-start gap-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-surface-subtle)] p-3 rounded-xl">
+          <Icon name="Info" size={16} className="shrink-0 text-[var(--color-info)]" />
+          <span>{translate(selectedOption.notice)}</span>
+        </p>
       )}
 
       <FormField label={nameLabel} error={formState.errors.name?.message} required>
