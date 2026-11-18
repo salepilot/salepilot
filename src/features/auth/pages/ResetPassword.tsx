@@ -51,7 +51,7 @@ export const ResetPassword = () => {
     return (
       <Card className="w-full p-6 sm:p-8 text-center space-y-5 shadow-xl">
           <div className="mx-auto w-16 h-16 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-2xl flex items-center justify-center">
-            <Icon name="KeyRound" className="w-8 h-8" />
+            <Icon size="xl" name="KeyRound" />
           </div>
           <div className="space-y-1">
             <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.invalidLinkTitle')}</h1>

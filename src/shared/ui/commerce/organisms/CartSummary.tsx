@@ -30,7 +30,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-xs flex flex-col gap-6 sticky top-24">
       <h2 className="flex items-center gap-2 pb-4 text-xl font-extrabold text-[var(--color-text)]">
-        <Icon size={20} name="ShoppingCart" className="w-5 h-5 text-[var(--color-primary)]" />
+        <Icon name="ShoppingCart" className="text-[var(--color-primary)]" />
         <span>{t('storefront.cart.summaryTitle')}</span>
       </h2>
 

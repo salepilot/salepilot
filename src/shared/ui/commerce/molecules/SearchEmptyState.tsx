@@ -27,7 +27,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center gap-6 border border-[var(--color-border)] rounded-3xl bg-[var(--color-surface-subtle)] p-8">
-      <Icon size={48} name="SearchX" className="w-12 h-12 text-[var(--color-text-muted)]" />
+      <Icon size="3xl" name="SearchX" className="text-[var(--color-text-muted)]" />
       <div className="space-y-2">
         <h2 className="text-xl font-bold text-[var(--color-text)]">
           {t('storefront.catalog.searchEmptyTitle', { q: query })}

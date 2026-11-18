@@ -142,14 +142,14 @@ export const Register = () => {
 
         {error && (
           <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
-            <Icon name="CircleAlert" className="w-4 h-4 shrink-0" />
+            <Icon size="sm" name="CircleAlert" className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && !error && (
           <p role="status" className="flex items-center gap-2 rounded-xl bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success-text)]">
-            <Icon name="CircleCheck" className="w-4 h-4 shrink-0" />
+            <Icon size="sm" name="CircleCheck" className="shrink-0" />
             <span>{notice}</span>
           </p>
         )}

@@ -102,7 +102,7 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
             {rut.fileName ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--color-success-text)]/30 bg-[var(--color-success-bg)]/20">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon size={20} name="CircleCheck" className="w-5 h-5 shrink-0 text-[var(--color-success-text)]" />
+                  <Icon name="CircleCheck" className="shrink-0 text-[var(--color-success-text)]" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[var(--color-text)] truncate">{rut.fileName}</p>
                     <span className="inline-block text-[10px] font-medium text-[var(--color-success-text)]">
@@ -113,7 +113,7 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
                 {canEdit && (
                   <div className="flex items-center gap-2 shrink-0">
                     <Button type="button" size="sm" variant="outline" onClick={() => rutInputRef.current?.click()}>
-                      <Icon size={14} name="Upload" className="w-3.5 h-3.5" />
+                      <Icon size="xs" name="Upload" />
                       {t('storeSettings.form.uploadRut')}
                     </Button>
                     <Button
@@ -131,11 +131,11 @@ export const LegalSection: React.FC<LegalSectionProps> = ({ form, rut, rutInputR
               </div>
             ) : (
               <div className="p-4 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 text-center space-y-2">
-                <Icon size={24} name="Upload" className="w-6 h-6 mx-auto text-[var(--color-text-muted)]" />
+                <Icon size="lg" name="Upload" className="mx-auto text-[var(--color-text-muted)]" />
                 <p className="text-xs text-[var(--color-text-muted)]">{t('storeSettings.form.rutDocumentHint')}</p>
                 {canEdit && (
                   <Button type="button" size="sm" onClick={() => rutInputRef.current?.click()}>
-                    <Icon size={16} name="Upload" className="w-4 h-4" />
+                    <Icon size="sm" name="Upload" />
                     {t('storeSettings.form.uploadRut')}
                   </Button>
                 )}

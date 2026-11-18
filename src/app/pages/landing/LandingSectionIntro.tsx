@@ -19,7 +19,7 @@ export const LandingSectionIntro = ({ id, eyebrow, title, description, icon }: L
   <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
     {icon ? (
       <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-        <Icon size={14} name={icon} className="h-3.5 w-3.5" />
+        <Icon size="xs" name={icon} />
         {eyebrow}
       </p>
     ) : (

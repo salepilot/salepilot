@@ -43,7 +43,7 @@ export const OnboardingPage: React.FC = () => {
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-6`}>
         <div className="text-center space-y-2">
           <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-            <Icon size={14} name="Sparkles" className="w-3.5 h-3.5" />
+            <Icon size="xs" name="Sparkles" />
             <span>{t('onboarding.pageBadge')}</span>
           </p>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl sm:text-3xl font-bold text-[var(--color-text)] tracking-tight outline-none">
@@ -58,7 +58,7 @@ export const OnboardingPage: React.FC = () => {
           <p className="text-xs text-[var(--color-text-muted)] text-center sm:text-left">{t('onboarding.pageFooter')}</p>
           <Button variant="primary" size="md" onClick={() => navigate(panelPath.root())} className="w-full sm:w-auto">
             <span>{t('onboarding.goToPanel')}</span>
-            <Icon size={16} name="ArrowRight" className="w-4 h-4 ml-1.5" />
+            <Icon size="sm" name="ArrowRight" className="ml-1.5" />
           </Button>
         </div>
       </div>
