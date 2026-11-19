@@ -27,6 +27,8 @@ export interface ConversationRecord {
   contactPhone: string;
   searchText: string;
   channel: ConversationChannel;
+  /** Canal conectado por el que entró (varios números o páginas del mismo tipo); `null` en webchat y en conversaciones anteriores. */
+  channelId: string | null;
   status: ConversationStatus;
   assigneeId: string | null;
   unreadCount: number;

@@ -38,6 +38,12 @@ import { createIdentityCrypto } from './modules/auth/infrastructure/identityCryp
 import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/auth/infrastructure/mongoOAuthStateStore.js';
 import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
 import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
+import type { ChannelDeps } from './modules/channels/application/useCases.js';
+import type { MetaWebhookDeps } from './modules/channels/application/metaWebhook.js';
+import { sendThroughChannel } from './modules/channels/application/outbound.js';
+import { createChannelRoutes } from './modules/channels/http/routes.js';
+import { createMetaGraph } from './modules/channels/infrastructure/metaGraph.js';
+import { createMongoChannelStore, createMongoConnectSessionStore, ensureChannelIndexes } from './modules/channels/infrastructure/mongoChannelStore.js';
 import { createStoreRoutes } from './modules/store/http/routes.js';
 import { resolvePublishedStore } from './modules/store/application/publicUseCases.js';
 import type { CartDeps } from './modules/cart/application/cartUseCases.js';
@@ -46,6 +52,7 @@ import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastr
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
 import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
+import { applyDeliveryStatus, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
 import type { ConversationDeps } from './modules/conversations/application/useCases.js';
 import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
 import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
@@ -186,6 +193,7 @@ export const composeApp = async (
   await ensureStoreSettingsIndexes(mongo.db);
   await ensureAppearanceIndexes(mongo.db);
   await ensureConversationIndexes(mongo.db);
+  await ensureChannelIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
   await ensureCartIndexes(mongo.db);
@@ -218,6 +226,9 @@ export const composeApp = async (
   const invitations = createMongoInvitationStore(mongo.db);
   const members = createMongoMemberStore(mongo.db);
 
+  // Cifrado por campo (llaves de pasarelas y tokens de canales) y canales conectados: el uso del plan los mide.
+  const cipher = createFieldCipherFromConfig(config);
+  const channelStore = createMongoChannelStore(mongo.db);
   const subscriptions = createMongoSubscriptionStore(mongo.db);
   const plansDeps: PlansDeps = {
     store: subscriptions,
@@ -227,6 +238,7 @@ export const composeApp = async (
     usage: {
       current: async (tenantId, now) => ({
         seats: (await members.countActive(tenantId)) + (await invitations.countLivePending(tenantId, now)),
+        channels: await channelStore.countQuota(tenantId),
       }),
     },
   };
@@ -348,6 +360,8 @@ export const composeApp = async (
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
+  const eventBus = createEventBus();
+
   // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
   // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
   const contactStore = createMongoContactStore(mongo.db);
@@ -366,6 +380,13 @@ export const composeApp = async (
     contacts: {
       findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
       setTotals: (tenantId, contactId, totals) => contactStore.setTotals(tenantId, contactId, totals),
+    },
+    // Avisos del pedido: evento en tiempo real y, si salió de una conversación, un mensaje del sistema en ella.
+    notices: {
+      notify: async (notice) => {
+        eventBus.publish({ type: notice.type, tenantId: notice.tenantId, data: notice.data });
+        if (notice.conversationId !== null) await postSystemNotice(conversationDeps, notice.tenantId, notice.conversationId, { type: 'order_event', text: notice.text });
+      },
     },
     access: createOrderAccess(config.CODE_HASH_SECRET),
     shops: { resolve: async (host) => ({ tenantId: (await resolvePublishedStore(storeDeps, host)).tenantId }) },
@@ -399,7 +420,7 @@ export const composeApp = async (
         return `${storeDeps.publicUrlOf(record.slug)}/order/${orderId}`;
       },
     },
-    cipher: createFieldCipherFromConfig(config),
+    cipher,
     gate: guards,
     clock,
     checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,
@@ -439,9 +460,15 @@ export const composeApp = async (
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
   const paymentRoutes = createPaymentRoutes(paymentDeps);
 
-  // Conversaciones y avisos en tiempo real. Hasta B15 no hay bot (toda conversación espera a una persona) y el envío por
-  // Meta llega con el resto de B14: los mensajes de WhatsApp, Instagram y Messenger quedan `pending`.
-  const eventBus = createEventBus();
+  // Conversaciones y avisos en tiempo real. Hasta B15 no hay bot: toda conversación espera a una persona.
+  const meta = createMetaGraph({
+    appId: config.META_APP_ID,
+    appSecret: config.META_APP_SECRET,
+    oauthUrl: config.META_OAUTH_URL,
+    graphUrl: config.META_GRAPH_URL,
+    redirectUri: config.META_REDIRECT_URI ?? `${(config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`).replace(/\/+$/, '')}/api/v1/channels/connect/callback`,
+    http: httpFor('Meta'),
+  });
   const conversationDeps: ConversationDeps = {
     store: createMongoConversationStore(mongo.db),
     team: {
@@ -460,24 +487,64 @@ export const composeApp = async (
         }),
     },
     bot: { isActive: async () => false },
+    // Webchat y asistente de la tienda no salen a un proveedor; WhatsApp, Instagram y Messenger salen por Meta.
     sender: {
-      send: async (conversation) => ({
-        status: conversation.channel === 'webchat' || conversation.channel === 'store_assistant' ? 'sent' : 'pending',
-        providerMessageId: null,
-      }),
+      send: async (conversation, message) =>
+        conversation.channel === 'webchat' || conversation.channel === 'store_assistant'
+          ? { status: 'sent', providerMessageId: null }
+          : sendThroughChannel(
+              { channels: channelStore, transport: meta, cipher, clock },
+              { tenantId: conversation.tenantId, channelType: conversation.channel, channelId: conversation.channelId, recipient: conversation.contactPhone, text: message.content },
+            ),
     },
     events: eventBus,
     gate: guards,
     clock,
   };
   const conversationRoutes = createConversationRoutes(conversationDeps);
+
+  // Canales: conexión con Meta (OAuth), webhook de entrada y estados de entrega. Implementada, sin validar contra el proveedor.
+  const channelDeps: ChannelDeps = {
+    channels: channelStore,
+    sessions: createMongoConnectSessionStore(mongo.db),
+    provider: meta,
+    cipher,
+    gate: guards,
+    clock,
+  };
+  const metaWebhookDeps: MetaWebhookDeps = {
+    channels: channelStore,
+    inbound: {
+      receive: async (tenantId, message) => {
+        await receiveInbound(conversationDeps, tenantId, {
+          channel: message.channelType,
+          channelId: message.channelId,
+          phone: message.contactKey,
+          name: message.contactName,
+          providerMessageId: message.providerMessageId,
+          text: message.text,
+          type: message.type,
+          receivedAt: message.receivedAt,
+        });
+      },
+    },
+    delivery: {
+      update: async (tenantId, providerMessageId, status, failureCode) => {
+        await applyDeliveryStatus(conversationDeps, tenantId, providerMessageId, status, failureCode);
+      },
+    },
+    appSecret: config.META_APP_SECRET,
+    verifyToken: config.META_VERIFY_TOKEN,
+    clock,
+  };
+  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') });
   const panelEventsRoutes = createPanelEventsRoutes(eventBus);
 
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

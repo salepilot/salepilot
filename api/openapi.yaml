@@ -4083,6 +4083,60 @@ paths:
           $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
+        '502':
+          description: El proveedor de canales no está configurado o no respondió (code provider_error).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: provider_error
+                message: No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.
+                requestId: req_502
+
+  /channels/connect/callback:
+    get:
+      summary: Recibir el retorno de autorización del proveedor de un canal
+      description: >
+        Dirección a la que el proveedor (Meta) devuelve a la persona tras autorizar. No usa sesión: se autentica con
+        el parámetro state, aleatorio, de un solo uso y de 10 minutos, ligado al negocio y a la persona que inició la
+        conexión con createChannelConnectSession. El servidor cambia code por el token, lo guarda cifrado por campo y
+        redirige (302) al panel a /channels?connected={channelId}, o a /channels?error={code} con un valor de
+        ChannelConnectErrorCode. Nunca agrega tokens, mensajes del proveedor ni datos personales a la dirección.
+      operationId: completeChannelConnect
+      x-roles: [public]
+      x-consumer: "API: la dirección de retorno registrada en la app de Meta; el front solo ve /channels?connected= o ?error=."
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Código de autorización del proveedor; solo lo valida el API.
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+          description: State de la sesión creada por createChannelConnectSession.
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Error devuelto por el proveedor (por ejemplo, la persona canceló).
+      responses:
+        '302':
+          description: >
+            Redirige al panel a /channels?connected={channelId} si el canal quedó conectado, o a
+            /channels?error={code} (access_denied, provider_unavailable, state_mismatch, session_expired o
+            plan_limit_reached). Nunca devuelve un cuerpo con detalles.
+          headers:
+            Location:
+              schema:
+                type: string
+                example: https://app.ejemplo.co/channels?connected=chn_wa01
 
   /channels/{id}:
     patch:

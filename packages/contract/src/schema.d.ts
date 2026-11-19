@@ -1941,6 +1941,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/connect/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibir el retorno de autorización del proveedor de un canal
+         * @description Dirección a la que el proveedor (Meta) devuelve a la persona tras autorizar. No usa sesión: se autentica con el parámetro state, aleatorio, de un solo uso y de 10 minutos, ligado al negocio y a la persona que inició la conexión con createChannelConnectSession. El servidor cambia code por el token, lo guarda cifrado por campo y redirige (302) al panel a /channels?connected={channelId}, o a /channels?error={code} con un valor de ChannelConnectErrorCode. Nunca agrega tokens, mensajes del proveedor ni datos personales a la dirección.
+         */
+        get: operations["completeChannelConnect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels/{id}": {
         parameters: {
             query?: never;
@@ -10825,6 +10845,48 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
+            /** @description El proveedor de canales no está configurado o no respondió (code provider_error). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "provider_error",
+                     *       "message": "No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.",
+                     *       "requestId": "req_502"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    completeChannelConnect: {
+        parameters: {
+            query?: {
+                /** @description Código de autorización del proveedor; solo lo valida el API. */
+                code?: string;
+                /** @description State de la sesión creada por createChannelConnectSession. */
+                state?: string;
+                /** @description Error devuelto por el proveedor (por ejemplo, la persona canceló). */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirige al panel a /channels?connected={channelId} si el canal quedó conectado, o a /channels?error={code} (access_denied, provider_unavailable, state_mismatch, session_expired o plan_limit_reached). Nunca devuelve un cuerpo con detalles. */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     deleteChannel: {

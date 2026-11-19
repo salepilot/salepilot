@@ -1,3 +1,4 @@
+import type { components } from '@salepilot/contract';
 import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord } from '../domain/types.js';
 
 export interface Clock {
@@ -52,7 +53,8 @@ export interface TouchUpdate {
 export interface ConversationStore {
   insert(conversation: ConversationRecord): Promise<void>;
   find(tenantId: string, id: string): Promise<ConversationRecord | null>;
-  findOpen(tenantId: string, contactId: string, channel: ConversationChannel): Promise<ConversationRecord | null>;
+  /** Con `channelId` solo cuenta la conversación de ese canal conectado; sin él, la de cualquier canal de ese tipo. */
+  findOpen(tenantId: string, contactId: string, channel: ConversationChannel, channelId?: string | null): Promise<ConversationRecord | null>;
   list(tenantId: string, query: ListQuery): Promise<Page<ConversationRecord>>;
   /** Aplica el cambio de forma atómica; `conflict` si el estado o la asignación ya no son los esperados. */
   change(tenantId: string, id: string, guard: Guard, change: ConversationChange, now: Date): Promise<ConversationRecord | 'conflict' | 'missing'>;
@@ -62,7 +64,12 @@ export interface ConversationStore {
   /** `duplicate` si el `providerMessageId` ya se guardó (reintento del proveedor). */
   insertMessage(message: MessageRecord): Promise<'created' | 'duplicate'>;
   listMessages(tenantId: string, conversationId: string, query: { limit: number; cursor?: string }): Promise<Page<MessageRecord>>;
-  setDelivery(tenantId: string, messageId: string, status: MessageRecord['deliveryStatus'], failureCode: string | null): Promise<void>;
+  setDelivery(tenantId: string, messageId: string, status: MessageRecord['deliveryStatus'], failureCode: string | null, providerMessageId?: string | null): Promise<void>;
+  /**
+   * Estado de entrega que informa el proveedor. Solo avanza (pending, sent, delivered, read; failed solo desde pending o sent):
+   * un aviso tardío o repetido no retrocede nada. Devuelve la conversación si el mensaje cambió; null si no existe o no avanza.
+   */
+  setDeliveryByProvider(tenantId: string, providerMessageId: string, status: 'sent' | 'delivered' | 'read' | 'failed', failureCode: string | null): Promise<{ conversationId: string } | null>;
 }
 
 /** Integrantes que pueden atender conversaciones (activos y con rol de escritura). Lo implementa el equipo vía `compose.ts`. */
@@ -85,9 +92,13 @@ export interface OutboundSender {
   send(conversation: ConversationRecord, message: MessageRecord): Promise<{ status: 'pending' | 'sent'; providerMessageId: string | null }>;
 }
 
+/** Carga de order.created, order.status_changed y payment.confirmed (esquema PanelOrderEvent): sin datos personales. */
+export type PanelOrderData = components['schemas']['PanelOrderEvent'];
+
 export type PanelEvent =
   | { type: 'message.created'; tenantId: string; data: { conversationId: string; messageId: string } }
-  | { type: 'conversation.updated'; tenantId: string; data: { conversationId: string } };
+  | { type: 'conversation.updated'; tenantId: string; data: { conversationId: string } }
+  | { type: 'order.created' | 'order.status_changed' | 'payment.confirmed'; tenantId: string; data: PanelOrderData };
 
 /** Avisos en tiempo real al panel. */
 export interface EventPublisher {

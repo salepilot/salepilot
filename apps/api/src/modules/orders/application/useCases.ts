@@ -11,7 +11,8 @@ import {
 import { newId } from '../../../shared/ids.js';
 import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind } from '../domain/types.js';
-import type { Clock, ContactGateway, OrderAccess, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
+import { orderNoticeOf, type NoticeChange } from '../domain/notices.js';
+import type { Clock, ContactGateway, OrderAccess, OrderNotifier, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
 
 export interface OrderDeps {
   orders: OrderStore;
@@ -21,6 +22,7 @@ export interface OrderDeps {
   access: OrderAccess;
   shops: ShopTenant;
   gate: WriteGate;
+  notices: OrderNotifier;
   clock: Clock;
 }
 
@@ -80,6 +82,15 @@ const placed = (deps: OrderDeps, order: OrderRecord): PlacedOrder => ({
   order: toOrderView(order),
   accessToken: deps.access.tokenFor(order.id),
 });
+
+/** Avisa al panel una sola vez por cambio (el cambio ya está guardado). Un fallo del aviso no revierte el pedido. */
+const announceOrder = async (deps: OrderDeps, order: OrderRecord, change: NoticeChange): Promise<void> => {
+  try {
+    await deps.notices.notify(orderNoticeOf(order, change, deps.clock.now()));
+  } catch {
+    process.stderr.write('No se pudo avisar el cambio de un pedido.\n');
+  }
+};
 
 /** Un pedido por checkout y negocio: repetir devuelve el que ya existe. */
 export const findOrderByCheckout = async (deps: OrderDeps, tenantId: string, checkoutId: string): Promise<PlacedOrder | null> => {
@@ -157,6 +168,7 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     if (stockLines.length > 0) await deps.stock.release(input.tenantId, stockLines);
     throw error;
   }
+  await announceOrder(deps, order, 'created');
   return placed(deps, order);
 };
 
@@ -244,6 +256,7 @@ export const updateOrderStatus = async (
   }
   if (input.orderStatus === 'cancelled') await deps.payments.onCancelled(actor.tenantId, id);
   await refreshContactTotals(deps, actor.tenantId, updated.contactId);
+  await announceOrder(deps, updated, 'status');
   return toOrderView(updated);
 };
 
@@ -267,6 +280,7 @@ export const applyPaymentOutcome = async (deps: OrderDeps, tenantId: string, ord
   const updated = await deps.orders.applyPayment(tenantId, orderId, patchFor(outcome));
   if (!updated) return false;
   await refreshContactTotals(deps, tenantId, updated.contactId);
+  await announceOrder(deps, updated, outcome.kind === 'paid' ? 'paid' : 'payment');
   return true;
 };
 
@@ -275,6 +289,7 @@ export const applyOrderRefund = async (deps: OrderDeps, tenantId: string, orderI
   const updated = await deps.orders.applyRefund(tenantId, orderId, amountCop);
   if (!updated) return false;
   await refreshContactTotals(deps, tenantId, updated.contactId);
+  await announceOrder(deps, updated, 'payment');
   return true;
 };
 

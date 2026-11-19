@@ -46,6 +46,7 @@ export const ERROR_CODES = {
   invalidCredentials: 'invalid_credentials',
   paymentNotConfigured: 'payment_not_configured',
   paymentProviderError: 'payment_provider_error',
+  providerError: 'provider_error',
   notFound: 'not_found',
   planLimitReached: 'plan_limit_reached',
   featureNotInPlan: 'feature_not_in_plan',
@@ -280,6 +281,10 @@ export const paymentNotConfigured = (): AppError =>
 /** 502: la pasarela no respondió a tiempo o falló. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
 export const paymentProviderError = (): AppError =>
   new AppError(502, ERROR_CODES.paymentProviderError, 'La pasarela de pagos no respondió. Inténtalo de nuevo en unos minutos.');
+
+/** 502: el proveedor de canales (Meta) no está configurado o no respondió. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
+export const channelProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.');
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

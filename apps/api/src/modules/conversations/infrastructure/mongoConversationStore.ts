@@ -1,7 +1,7 @@
 import type { Collection, Db, Filter } from 'mongodb';
 import { MongoServerError } from 'mongodb';
 import type { ConversationStore, ListQuery, Page } from '../application/ports.js';
-import type { ConversationRecord, MessageRecord } from '../domain/types.js';
+import type { ConversationRecord, DeliveryStatus, MessageRecord } from '../domain/types.js';
 
 const CONVERSATIONS = 'conversations';
 const MESSAGES = 'messages';
@@ -63,6 +63,7 @@ const toConversation = (doc: ConversationDoc): ConversationRecord => ({
   contactPhone: doc.contactPhone,
   searchText: doc.searchText,
   channel: doc.channel,
+  channelId: doc.channelId ?? null,
   status: doc.status,
   assigneeId: doc.assigneeId,
   unreadCount: doc.unreadCount,
@@ -105,8 +106,10 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       return doc ? toConversation(doc) : null;
     },
 
-    findOpen: async (tenantId, contactId, channel) => {
-      const doc = await conversations.findOne({ tenantId, contactId, channel, status: { $ne: 'closed' } }, { sort: { createdAt: -1 } });
+    findOpen: async (tenantId, contactId, channel, channelId = null) => {
+      const filter: Filter<ConversationDoc> = { tenantId, contactId, channel, status: { $ne: 'closed' } };
+      if (channelId !== null) filter.channelId = channelId;
+      const doc = await conversations.findOne(filter, { sort: { createdAt: -1 } });
       return doc ? toConversation(doc) : null;
     },
 
@@ -199,8 +202,22 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       };
     },
 
-    setDelivery: async (tenantId, messageId, status, failureCode) => {
-      await messages.updateOne({ _id: messageId, tenantId }, { $set: { deliveryStatus: status, failureCode } });
+    setDelivery: async (tenantId, messageId, status, failureCode, providerMessageId) => {
+      await messages.updateOne(
+        { _id: messageId, tenantId },
+        { $set: { deliveryStatus: status, failureCode, ...(providerMessageId ? { providerMessageId } : {}) } },
+      );
+    },
+
+    setDeliveryByProvider: async (tenantId, providerMessageId, status, failureCode) => {
+      const from: DeliveryStatus[] = status === 'sent' || status === 'failed' ? ['pending'] : status === 'delivered' ? ['pending', 'sent'] : ['pending', 'sent', 'delivered'];
+      if (status === 'failed') from.push('sent');
+      const doc = await messages.findOneAndUpdate(
+        { tenantId, providerMessageId, direction: 'outbound', deliveryStatus: { $in: from } },
+        { $set: { deliveryStatus: status, failureCode } },
+        { returnDocument: 'after' },
+      );
+      return doc ? { conversationId: doc.conversationId } : null;
     },
   };
 };

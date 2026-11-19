@@ -113,6 +113,17 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  // Meta (WhatsApp Business, Instagram y Messenger) en una sola app. Sin `META_APP_ID` y `META_APP_SECRET` la conexión de
+  // canales responde 502 `provider_error` y el webhook rechaza todo (no hay con qué verificar la firma). El App Secret firma los
+  // eventos (X-Hub-Signature-256) y cambia el código de autorización por un token; `META_VERIFY_TOKEN` responde el desafío GET del
+  // webhook. Las direcciones permiten apuntar a un servidor simulado. Implementada, sin validar contra el proveedor.
+  META_APP_ID: z.string().min(1).optional(),
+  META_APP_SECRET: z.string().min(1).optional(),
+  META_VERIFY_TOKEN: z.string().min(16).optional(),
+  META_OAUTH_URL: z.string().url().default('https://www.facebook.com/v21.0/dialog/oauth'),
+  META_GRAPH_URL: z.string().url().default('https://graph.facebook.com/v21.0'),
+  // Dirección de retorno registrada en la app de Meta. Sin valor: `API_PUBLIC_URL` + `/api/v1/channels/connect/callback`.
+  META_REDIRECT_URI: z.string().url().optional(),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z

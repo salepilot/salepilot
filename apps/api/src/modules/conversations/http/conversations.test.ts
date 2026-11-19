@@ -310,6 +310,7 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
 
     it('WhatsApp: dentro de la ventana el mensaje queda pendiente de envío; pasadas 24 horas, 422 outside_window y no se guarda', async () => {
       const t = await people();
+      expect((await h.connectChannel(t, { type: 'whatsapp', grant: { externalId: 'pn_conv_1' } })).channelId).not.toBeNull();
       const id = await conversation(t, { channel: 'whatsapp', phone: '+573153330000' });
       const inside = await act(t, 'agent', id, 'messages', { text: 'Hola' });
       expect(inside.body).toMatchObject({ deliveryStatus: 'pending' });

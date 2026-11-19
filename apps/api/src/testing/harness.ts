@@ -9,9 +9,11 @@ import { connectMongo, type MongoConnection } from '../infrastructure/mongo/clie
 import { newId } from '../shared/ids.js';
 import { createAccessTokenService, hashPassword } from '../modules/auth/infrastructure/crypto.js';
 import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { signMetaBody } from '../modules/channels/domain/rules.js';
 import { signEvent } from '../modules/payments/domain/rules.js';
 import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
 import { startGoogleSim, type GoogleSim } from './googleSim.js';
+import { startMetaSim, type MetaGrant, type MetaSim } from './metaSim.js';
 
 /** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
 
@@ -144,6 +146,14 @@ export interface Harness {
   mails: SentMail[];
   /** Espera a que terminen los envíos en segundo plano. */
   flushMail(): Promise<void>;
+  /** Meta simulado (OAuth, cuentas, suscripción y envío). */
+  meta: MetaSim;
+  /** Conecta un canal de punta a punta como lo haría el navegador: crea la sesión, autoriza en Meta y vuelve al callback. */
+  connectChannel(tenant: TestTenant, input: { type: 'whatsapp' | 'messenger' | 'instagram'; name?: string; grant: Omit<MetaGrant, 'type'>; reconnectChannelId?: string }): Promise<ConnectedChannel>;
+  /** Evento del webhook de Meta firmado con el App Secret (o con `signature` a mano; `null` = sin cabecera). */
+  metaWebhook(payload: unknown, options?: { signature?: string | null; rawBody?: string }): Promise<ApiResult>;
+  /** Desafío GET de verificación del webhook. */
+  metaChallenge(query: Record<string, string>): Promise<ApiResult>;
   /** Google simulado (solo con `startHarness({ google: true })`). */
   google: GoogleSim;
   /** Almacenamiento en memoria: se puede ver lo guardado sin disco ni red. */
@@ -174,6 +184,21 @@ export interface Harness {
   /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
   placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
   stop(): Promise<void>;
+}
+
+export interface ConnectedChannel {
+  /** Estado de la sesión (`createChannelConnectSession`) y del retorno. */
+  session: ApiResult;
+  callback: ApiResult;
+  /** Dirección a la que el API devolvió al panel. */
+  location: string;
+  /** `id` del canal si quedó conectado. */
+  channelId: string | null;
+  /** Código de error de la redirección, si falló. */
+  error: string | null;
+  /** `state` de la sesión (para repetirlo o alterarlo en pruebas). */
+  state: string;
+  code: string;
 }
 
 export interface UploadFile {
@@ -302,6 +327,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   const mongod = await MongoMemoryServer.create();
   const { sim, server } = await startWompiSim();
   const googleSim = await startGoogleSim();
+  const metaSim = await startMetaSim();
   const files = createMemoryFileStorage('https://files.test');
   const pair = generateKeyPairSync('ed25519', {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -318,6 +344,11 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     CODE_HASH_SECRET: 'x'.repeat(32),
     COOKIE_SECURE: 'false',
     ENCRYPTION_MASTER_KEY: randomBytes(32).toString('base64'),
+    META_APP_ID: metaSim.appId,
+    META_APP_SECRET: metaSim.appSecret,
+    META_VERIFY_TOKEN: metaSim.verifyToken,
+    META_OAUTH_URL: metaSim.oauthUrl,
+    META_GRAPH_URL: metaSim.url,
     WOMPI_SANDBOX_API_URL: sim.url,
     WOMPI_LIVE_API_URL: sim.url,
     JOBS_SECRET: 'j'.repeat(32),
@@ -382,7 +413,40 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     sim,
     clock,
     google: googleSim,
+    meta: metaSim,
     files,
+
+    connectChannel: async (tenant, input) => {
+      const session = await harness.api(tenant, 'owner', 'POST', '/channels/connect-sessions', {
+        type: input.type,
+        name: input.name ?? 'Canal de prueba',
+        ...(input.reconnectChannelId === undefined ? {} : { reconnectChannelId: input.reconnectChannelId }),
+      });
+      const authorizationUrl = typeof session.body['authorizationUrl'] === 'string' ? session.body['authorizationUrl'] : '';
+      const state = authorizationUrl === '' ? '' : (new URL(authorizationUrl).searchParams.get('state') ?? '');
+      const code = metaSim.grant({ ...input.grant, type: input.type });
+      const callback = await harness.call('GET', `/channels/connect/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
+      const location = callback.headers['location'] ?? '';
+      const query = location === '' ? new URLSearchParams() : new URL(location).searchParams;
+      return { session, callback, location, channelId: query.get('connected'), error: query.get('error'), state, code };
+    },
+
+    metaWebhook: async (payload, options = {}) => {
+      const raw = options.rawBody ?? JSON.stringify(payload);
+      const signature = options.signature === undefined ? signMetaBody(metaSim.appSecret, Buffer.from(raw)) : options.signature;
+      const response = await app.inject({
+        method: 'POST',
+        url: '/webhooks/canales/meta',
+        headers: { 'content-type': 'application/json', ...(signature === null ? {} : { 'x-hub-signature-256': signature }) },
+        payload: raw,
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    metaChallenge: async (query) => {
+      const response = await app.inject({ method: 'GET', url: '/webhooks/canales/meta?' + new URLSearchParams(query).toString() });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
 
     upload: async (tenant, role, path, file, fields = {}) => {
       const boundary = '----salepilot' + randomBytes(8).toString('hex');
@@ -621,6 +685,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       await mongo.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await googleSim.stop();
+      await metaSim.stop();
       await mongod.stop();
     },
   };

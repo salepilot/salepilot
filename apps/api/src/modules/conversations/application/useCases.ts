@@ -1,5 +1,6 @@
 import type { components } from '@salepilot/contract';
 import { conversationConflict, forbidden, notFound, outsideWindow, validationFailed } from '../../../shared/errors.js';
+import { DeliveryError } from '../../../shared/delivery.js';
 import { newId } from '../../../shared/ids.js';
 import { MESSAGE_TEXT_MAX, previewOf, responseDueAt, windowEndsAt } from '../domain/rules.js';
 import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord, MessageType } from '../domain/types.js';
@@ -284,10 +285,10 @@ export const sendMessage = async (
   try {
     const sent = await deps.sender.send(conversation, message);
     delivered = { ...message, deliveryStatus: sent.status, providerMessageId: sent.providerMessageId };
-  } catch {
-    delivered = { ...message, deliveryStatus: 'failed', failureCode: 'provider_error' };
+  } catch (error) {
+    delivered = { ...message, deliveryStatus: 'failed', failureCode: error instanceof DeliveryError ? error.failureCode : 'provider_error' };
   }
-  await deps.store.setDelivery(actor.tenantId, message.id, delivered.deliveryStatus, delivered.failureCode);
+  await deps.store.setDelivery(actor.tenantId, message.id, delivered.deliveryStatus, delivered.failureCode, delivered.providerMessageId);
   await deps.store.touch(actor.tenantId, id, { message: delivered, preview: previewOf(text), unread: 'reset', awaitingReplySince: null, windowEndsAt: 'keep' });
   deps.events.publish({ type: 'message.created', tenantId: actor.tenantId, data: { conversationId: id, messageId: message.id } });
   announce(deps, actor.tenantId, id);
@@ -298,6 +299,8 @@ export const sendMessage = async (
 
 export interface InboundInput {
   channel: ConversationChannel;
+  /** Canal conectado por el que llegó (webhook de Meta); sin él, el mensaje no se ata a un canal concreto. */
+  channelId?: string | null;
   phone: string;
   name: string;
   /** Id del mensaje en el proveedor: un reintento del webhook no duplica nada. */
@@ -326,7 +329,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
   const botActive = await deps.bot.isActive(tenantId);
   const text = input.text.slice(0, MESSAGE_TEXT_MAX);
 
-  let conversation = await deps.store.findOpen(tenantId, contact.id, input.channel);
+  let conversation = await deps.store.findOpen(tenantId, contact.id, input.channel, input.channelId ?? null);
   if (!conversation) {
     conversation = {
       id: newId('cnv'),
@@ -336,6 +339,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
       contactPhone: contact.phone,
       searchText: normalizeSearch(`${contact.fullName} ${contact.phone}`),
       channel: input.channel,
+      channelId: input.channelId ?? null,
       status: botActive ? 'bot_active' : 'waiting_agent',
       assigneeId: null,
       unreadCount: 0,
@@ -379,4 +383,52 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
   deps.events.publish({ type: 'message.created', tenantId, data: { conversationId: conversation.id, messageId: message.id } });
   announce(deps, tenantId, conversation.id);
   return { conversationId: conversation.id, messageId: message.id, duplicate: false };
+};
+
+// ---- Estado de entrega y avisos del sistema ----
+
+/** Estado de entrega que informa el canal (sent, delivered, read, failed). Avanza y nunca retrocede; repetirlo es inofensivo. */
+export const applyDeliveryStatus = async (
+  deps: ConversationDeps,
+  tenantId: string,
+  providerMessageId: string,
+  status: 'sent' | 'delivered' | 'read' | 'failed',
+  failureCode: string | null,
+): Promise<boolean> => {
+  const changed = await deps.store.setDeliveryByProvider(tenantId, providerMessageId, status, status === 'failed' ? (failureCode ?? 'provider_error') : null);
+  if (!changed) return false;
+  announce(deps, tenantId, changed.conversationId);
+  return true;
+};
+
+/**
+ * Aviso del sistema en el hilo (por ejemplo, un cambio de un pedido). No se envía al cliente por el canal y no mueve la
+ * conversación en la bandeja ni cuenta como mensaje sin leer: queda en el hilo como contexto para quien atiende.
+ * Devuelve false si la conversación no es de este negocio.
+ */
+export const postSystemNotice = async (
+  deps: ConversationDeps,
+  tenantId: string,
+  conversationId: string,
+  input: { type: 'order_event'; text: string },
+): Promise<boolean> => {
+  const conversation = await deps.store.find(tenantId, conversationId);
+  if (!conversation) return false;
+  const message: MessageRecord = {
+    id: newId('msg'),
+    tenantId,
+    conversationId,
+    direction: 'outbound',
+    author: 'system',
+    type: input.type,
+    content: input.text.slice(0, MESSAGE_TEXT_MAX),
+    mediaUrl: null,
+    deliveryStatus: null,
+    failureCode: null,
+    providerMessageId: null,
+    createdAt: deps.clock.now(),
+  };
+  await deps.store.insertMessage(message);
+  deps.events.publish({ type: 'message.created', tenantId, data: { conversationId, messageId: message.id } });
+  return true;
 };
