@@ -1,5 +1,6 @@
 export * from './atoms/Button';
 export * from './atoms/Icon';
+export * from './atoms/iconRegistry';
 export * from './atoms/Input';
 export * from './atoms/Skeleton';
 export * from './molecules/EmptyState';
