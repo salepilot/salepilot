@@ -41,7 +41,20 @@ export interface RouteKit {
   validators: ContractValidators;
   /** Registra una operación del contrato: ruta, validación, sesión y roles salen de `api/openapi.yaml`. */
   define: <Id extends OperationId>(app: FastifyInstance, id: Id, handler: OperationHandler<Id>) => void;
+  /**
+   * Registra una operación `/cp/*` del Control Plane. El permiso sale de `x-cp-permission`; `guardFor` lo traduce en el
+   * guard de sesión y permiso (`null` para `public`, que no exige sesión). Nunca usa los roles del panel.
+   */
+  defineControl: <Id extends OperationId>(
+    app: FastifyInstance,
+    id: Id,
+    guardFor: ControlGuardFactory,
+    handler: OperationHandler<Id>,
+  ) => void;
 }
+
+/** Recibe el valor de `x-cp-permission` (`public`, `session` o un permiso) y devuelve el guard de la operación. */
+export type ControlGuardFactory = (permission: string) => preHandlerAsyncHookHandler | null;
 
 export type RouteModule = (app: FastifyInstance, kit: RouteKit) => void;
 
@@ -101,27 +114,56 @@ export const createRouteKit = (
   const prefix = apiPrefix(doc);
   const byId = new Map(listOperations(doc).map((operation) => [operation.operationId, operation]));
 
+  const register = (
+    app: FastifyInstance,
+    operation: Operation,
+    onRequest: preHandlerAsyncHookHandler[],
+    handler: (request: FastifyRequest<{ Body: never }>, reply: FastifyReply) => Promise<unknown>,
+  ): void => {
+    app.route({
+      method: METHODS[operation.method],
+      url: `${prefix}${operation.path}`,
+      schema: {
+        body: operation.bodySchema,
+        querystring: operation.querySchema,
+        params: operation.paramsSchema,
+      },
+      // Un cuerpo opcional ausente se valida como objeto vacío: el esquema decide qué campos son obligatorios.
+      preValidation: operation.bodySchema !== undefined && !operation.bodyRequired ? [emptyBodyAsObject] : [],
+      onRequest,
+      handler,
+    });
+  };
+
+  const operationOf = (id: string): Operation => {
+    const operation = byId.get(id);
+    if (!operation) {
+      throw new Error(`La operación ${id} no existe en el contrato.`);
+    }
+    return operation;
+  };
+
   return {
     prefix,
     validators,
     define: (app, id, handler) => {
-      const operation = byId.get(id);
-      if (!operation) {
-        throw new Error(`La operación ${id} no existe en el contrato.`);
+      const operation = operationOf(id);
+      if (operation.plane === 'control') {
+        throw new Error(`La operación ${id} es del Control Plane: se registra con defineControl, no con define.`);
       }
-      app.route({
-        method: METHODS[operation.method],
-        url: `${prefix}${operation.path}`,
-        schema: {
-          body: operation.bodySchema,
-          querystring: operation.querySchema,
-          params: operation.paramsSchema,
-        },
-        // Un cuerpo opcional ausente se valida como objeto vacío: el esquema decide qué campos son obligatorios.
-        preValidation: operation.bodySchema !== undefined && !operation.bodyRequired ? [emptyBodyAsObject] : [],
-        onRequest: operation.roles ? [createGuard(accessTokens, operation.roles, memberships)] : [],
-        handler,
-      });
+      register(app, operation, operation.roles ? [createGuard(accessTokens, operation.roles, memberships)] : [], handler);
+    },
+    defineControl: (app, id, guardFor, handler) => {
+      const operation = operationOf(id);
+      if (operation.plane !== 'control' || operation.cpPermission === null) {
+        throw new Error(`La operación ${id} no es del Control Plane: se registra con define.`);
+      }
+      const guard = guardFor(operation.cpPermission);
+      // Falla cerrado: solo `public` puede ir sin guard; cualquier otro permiso sin guard es un error de composición.
+      if (guard === null && operation.cpPermission !== 'public') {
+        throw new Error(`La operación ${id} exige ${operation.cpPermission} y no tiene guard.`);
+      }
+      register(app, operation, guard ? [guard] : [], handler);
     },
   };
 };

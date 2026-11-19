@@ -1,0 +1,73 @@
+import type { CpAccessClaims, CpPermission, CpRole } from '@salepilot/auth-rbac';
+import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
+
+export interface CpAccountStore {
+  findByEmail(email: string): Promise<CpAccountRecord | null>;
+  findById(id: string): Promise<CpAccountRecord | null>;
+  list(): Promise<CpAccountRecord[]>;
+  insert(account: CpAccountRecord): Promise<void>;
+  /** Cambia rol y permisos extra; `null` si la cuenta no existe. */
+  setRole(id: string, role: CpRole, extraPermissions: readonly CpPermission[]): Promise<CpAccountRecord | null>;
+  /** Cuenta los SUPER_ADMIN activos (para no dejar el Control Plane sin nadie que lo administre). */
+  countActiveSuperAdmins(): Promise<number>;
+  /** Acepta el paso TOTP solo si es mayor que el último usado; atómico. */
+  consumeTotpStep(id: string, step: number): Promise<boolean>;
+}
+
+export interface CpSessionStore {
+  insert(session: CpSessionRecord): Promise<void>;
+  findByTokenHash(tokenHash: string): Promise<CpSessionRecord | null>;
+  /** Marca el refresh como usado solo si seguía sin usar ni revocar; `false` si otro ya lo usó (carrera o reutilización). */
+  markUsed(id: string, now: Date): Promise<boolean>;
+  revokeFamily(familyId: string, now: Date): Promise<void>;
+  revokeAllForAccount(accountId: string, now: Date): Promise<void>;
+}
+
+export interface MfaChallengeStore {
+  insert(challenge: MfaChallengeRecord): Promise<void>;
+  /**
+   * Cuenta un intento y devuelve el reto si seguía vigente, sin usar y por debajo del tope; `null` en otro caso.
+   * Atómico: dos intentos a la vez no se saltan el tope.
+   */
+  registerAttempt(tokenHash: string, now: Date, maxAttempts: number): Promise<MfaChallengeRecord | null>;
+  /** Marca el reto como usado; `false` si ya lo estaba. */
+  consume(id: string): Promise<boolean>;
+}
+
+export interface AuditFilter {
+  actorId?: string;
+  action?: string;
+  resourceType?: string;
+  tenantId?: string;
+  from?: Date;
+  to?: Date;
+}
+
+/** Solo añade y lee: el puerto no ofrece modificar ni borrar registros (auditoría inmutable). */
+export interface AuditStore {
+  last(): Promise<AuditEntry | null>;
+  /** Inserta con su `seq`; `false` si otra escritura ocupó esa posición (se reintenta con la nueva cola). */
+  insert(entry: AuditEntry): Promise<boolean>;
+  /** Del más reciente al más antiguo. `beforeSeq` pagina; trae `limit + 1` para saber si hay más. */
+  list(filter: AuditFilter, beforeSeq: number | null, limit: number): Promise<AuditEntry[]>;
+}
+
+export type IdempotencyBegin =
+  | { state: 'new' }
+  | { state: 'in_progress' }
+  | { state: 'mismatch' }
+  | { state: 'done'; statusCode: number; body: unknown };
+
+export interface IdempotencyStore {
+  begin(key: string, requestHash: string, now: Date, expiresAt: Date): Promise<IdempotencyBegin>;
+  complete(key: string, statusCode: number, body: unknown): Promise<void>;
+  /** Libera la clave tras un fallo, para que el mismo intento pueda repetirse. */
+  release(key: string): Promise<void>;
+}
+
+export interface CpAccessTokens {
+  issue(account: { id: string; role: CpRole }): Promise<{ token: string; expiresIn: number }>;
+  verify(token: string): Promise<CpAccessClaims | null>;
+}
+
+export type { AuditInput };
