@@ -52,8 +52,8 @@ interface LegalDocumentPageProps {
 }
 
 /**
- * Documento legal público. El contenido es provisional (solo desarrollo) y
- * debe ser aportado y revisado por el equipo legal antes de producción.
+ * Documento legal público de la app (conjunto A, ver docs/legal/README.md). El texto vive en el
+ * catálogo `legalDocs` (shared/i18n) y se muestra tal cual, sin marcas de verificación.
  */
 export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
   const { t } = useTranslation();
