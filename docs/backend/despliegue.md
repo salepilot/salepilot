@@ -60,7 +60,7 @@ Cada paso se hace con una cuenta de **pruebas** y se marca en `docs/backend/deci
 **Gemini** (necesita `GEMINI_API_KEY`)
 1. Con la llave en un `.env` local, `POST /bot-config/simulate` desde el panel o un token de prueba: debe responder 200 con texto y `sources`.
 2. Comprueba que `usage.ai_tokens` de `/billing/entitlements` sube con lo que Google informa (`usageMetadata`).
-3. Si responde 4xx: revisa el nombre del modelo (`GEMINI_MODEL`) y que la salida sea JSON (`responseMimeType`). Un 429 es la cuota del plan gratuito.
+3. Si responde 4xx: revisa el nombre del modelo (`GEMINI_MODEL`; los modelos se retiran: el 404 dice cuál usar) y que la salida sea JSON (`responseMimeType`). Un 403 `leaked` es una llave expuesta: se revoca y se crea otra. Un 429 es la cuota del plan gratuito y un 503, demanda alta del modelo. Validado el 2026-11-19 con `gemini-3.5-flash-lite`.
 4. Pasa a facturación pagada con el primer cliente real (decisión 15).
 
 **Meta (WhatsApp, Messenger, Instagram)**

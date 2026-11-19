@@ -129,7 +129,7 @@ const envSchema = z.object({
   // apuntar a un servidor simulado. Implementada, sin validar contra el proveedor.
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com/v1beta'),
-  GEMINI_MODEL: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).default('gemini-3.5-flash-lite'),
   // PROPUESTA (ajustable): una llamada al modelo espera 20 s como máximo, reintenta una vez y limita su salida.
   LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
   LLM_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
