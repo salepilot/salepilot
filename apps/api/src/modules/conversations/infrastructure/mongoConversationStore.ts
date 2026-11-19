@@ -22,6 +22,9 @@ export const ensureConversationIndexes = async (db: Db): Promise<void> => {
   await conversations.createIndex({ tenantId: 1, status: 1, lastMessageAt: -1 });
   await conversations.createIndex({ tenantId: 1, assigneeId: 1, lastMessageAt: -1 });
   await conversations.createIndex({ tenantId: 1, contactId: 1, channel: 1, status: 1 });
+  // Excepción documentada: el trabajo de recuperación del bot recorre todos los negocios. El filtro parcial lo mantiene diminuto (solo
+  // conversaciones atendidas por el bot).
+  await conversations.createIndex({ lastMessageAt: 1 }, { partialFilterExpression: { status: 'bot_active', lastMessageDirection: 'inbound' } });
   const messages = db.collection(MESSAGES);
   await messages.createIndex({ tenantId: 1, conversationId: 1, createdAt: -1, _id: -1 });
   // Un reintento del proveedor (mismo id de mensaje) no duplica nada.
@@ -73,6 +76,15 @@ const toConversation = (doc: ConversationDoc): ConversationRecord => ({
   awaitingReplySince: doc.awaitingReplySince,
   whatsappWindowEndsAt: doc.whatsappWindowEndsAt,
   tags: doc.tags,
+  // Las conversaciones anteriores a B16 no traen el registro de traspasos: se leen como «sin traspaso».
+  handoffReason: doc.handoffReason ?? null,
+  handoffRequestedAt: doc.handoffRequestedAt ?? null,
+  handoffDeferred: doc.handoffDeferred ?? false,
+  callbackOffered: doc.callbackOffered ?? false,
+  callbackRequestedAt: doc.callbackRequestedAt ?? null,
+  callbackPreferredAt: doc.callbackPreferredAt ?? null,
+  botUnanswered: doc.botUnanswered ?? 0,
+  botLockedAt: doc.botLockedAt ?? null,
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -89,6 +101,8 @@ const toMessage = (doc: MessageDoc): MessageRecord => ({
   deliveryStatus: doc.deliveryStatus,
   failureCode: doc.failureCode,
   providerMessageId: doc.providerMessageId,
+  ...(doc.sources ? { sources: doc.sources } : {}),
+  ...(doc.confidence !== undefined ? { confidence: doc.confidence } : {}),
   createdAt: doc.createdAt,
 });
 
@@ -118,7 +132,7 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       if (query.status) filter.status = query.status;
       if (query.assigneeId !== undefined) filter.assigneeId = query.assigneeId;
       if (query.unreplied === true) {
-        filter.lastMessageDirection = 'inbound';
+        filter.$and = [{ $or: [{ lastMessageDirection: 'inbound' }, { awaitingReplySince: { $ne: null } }] }];
         filter.status = query.status ?? { $in: ['waiting_agent', 'agent_active'] };
       }
       if (query.text) filter.searchText = { $regex: escapeRegex(query.text) };
@@ -259,8 +273,36 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
               },
             },
             { $match: { hasBot: 1 } },
+            { $lookup: { from: CONVERSATIONS, localField: '_id', foreignField: '_id', as: 'conversation' } },
             {
               $addFields: {
+                // Traspasada = hay un traspaso registrado y no está diferido (diferido: la conversación sigue con el bot).
+                handedOff: {
+                  $cond: [
+                    {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: '$conversation',
+                              as: 'c',
+                              cond: {
+                                $and: [
+                                  { $eq: ['$$c.tenantId', tenantId] },
+                                  { $ne: [{ $ifNull: ['$$c.handoffRequestedAt', null] }, null] },
+                                  { $ne: [{ $ifNull: ['$$c.handoffDeferred', false] }, true] },
+                                ],
+                              },
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
                 firstBotReply: { $min: { $filter: { input: '$botTimes', as: 'at', cond: { $and: [{ $ne: ['$$at', null] }, { $gte: ['$$at', '$firstCustomer'] }] } } } },
               },
             },
@@ -268,7 +310,7 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
               $group: {
                 _id: null,
                 handled: { $sum: 1 },
-                handedOff: { $sum: '$hasAgent' },
+                handedOff: { $sum: '$handedOff' },
                 responses: { $sum: { $cond: [answered, 1, 0] } },
                 responseMs: { $sum: { $cond: [answered, { $subtract: ['$firstBotReply', '$firstCustomer'] }, 0] } },
               },
@@ -279,6 +321,28 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
         .toArray();
       const row = rows[0];
       return row ? { handled: row.handled, handedOff: row.handedOff, responses: row.responses, responseSecondsTotal: row.responseMs / 1000 } : { handled: 0, handedOff: 0, responses: 0, responseSecondsTotal: 0 };
+    },
+
+    claimBot: async (tenantId, id, now, staleBefore) => {
+      const claimed = await conversations.findOneAndUpdate(
+        { _id: id, tenantId, $or: [{ botLockedAt: null }, { botLockedAt: { $exists: false } }, { botLockedAt: { $lt: staleBefore } }] },
+        { $set: { botLockedAt: now } },
+        { returnDocument: 'after', projection: { _id: 1 } },
+      );
+      return claimed !== null;
+    },
+
+    listStaleBotTurns: async (before, limit) => {
+      const docs = await conversations
+        .find({ status: 'bot_active', lastMessageDirection: 'inbound', lastMessageAt: { $lt: before } }, { projection: { _id: 1, tenantId: 1 } })
+        .sort({ lastMessageAt: 1 })
+        .limit(limit)
+        .toArray();
+      return docs.map((doc) => ({ tenantId: doc.tenantId, id: doc._id }));
+    },
+
+    releaseBot: async (tenantId, id) => {
+      await conversations.updateOne({ _id: id, tenantId }, { $set: { botLockedAt: null } });
     },
 
     findLatestOpenOfContact: async (tenantId, contactId, since) => {

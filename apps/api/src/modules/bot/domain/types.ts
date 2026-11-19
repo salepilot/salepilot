@@ -52,3 +52,26 @@ export interface BotActivity {
   responses: number;
   responseSecondsTotal: number;
 }
+
+/** Motivos de traspaso que registra el servidor. El contrato publica cuatro en `handoffReason` y el resto en `handoffOrigin`. */
+export type HandoffReason =
+  | NonNullable<Schemas['Conversation']['handoffReason']>
+  | NonNullable<Schemas['Conversation']['handoffOrigin']>;
+export type BotSource = Schemas['BotSource'];
+
+/** Producto real del catálogo del negocio que el bot puede mencionar (lectura pública: solo activos y visibles). */
+export interface CatalogCandidate {
+  id: string;
+  title: string;
+  /** Descripción en texto plano y corta (el HTML del negocio nunca llega al modelo). */
+  description: string;
+  /** El precio del catálogo ya incluye el IVA cuando aplica. */
+  taxApplies: boolean;
+  variants: Array<{ title: string; priceCop: number; available: boolean }>;
+}
+
+/** Un mensaje de la conversación, en orden, que el bot usa como contexto. */
+export interface BotHistoryItem {
+  author: 'customer' | 'bot' | 'agent';
+  text: string;
+}

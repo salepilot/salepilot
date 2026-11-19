@@ -124,6 +124,16 @@ const envSchema = z.object({
   META_GRAPH_URL: z.string().url().default('https://graph.facebook.com/v21.0'),
   // Dirección de retorno registrada en la app de Meta. Sin valor: `API_PUBLIC_URL` + `/api/v1/channels/connect/callback`.
   META_REDIRECT_URI: z.string().url().optional(),
+  // Modelo de lenguaje del bot (decisión 15: Gemini Flash; el modelo es configuración). Sin `GEMINI_API_KEY` el bot no responde: las
+  // conversaciones pasan a una persona y el simulador responde 502 `provider_error`; nunca se simula la IA. La dirección permite
+  // apuntar a un servidor simulado. Implementada, sin validar contra el proveedor.
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com/v1beta'),
+  GEMINI_MODEL: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).default('gemini-2.5-flash'),
+  // PROPUESTA (ajustable): una llamada al modelo espera 20 s como máximo, reintenta una vez y limita su salida.
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
+  LLM_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
+  LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(1024),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z

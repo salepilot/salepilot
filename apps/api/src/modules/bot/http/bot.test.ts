@@ -365,8 +365,13 @@ describe('bot: configuración, borrador, publicación, versiones, estado y métr
       const empty = await h.api(t, 'viewer', 'GET', '/bot/metrics');
       expect(empty.body).toEqual({ range: '7d', conversationsHandled: 0, handoffs: 0, resolutionRate: 0, avgResponseSeconds: 0 });
 
-      // A: el bot resuelve en 10 s. B: el bot responde en 30 s y luego interviene una persona. C: solo escribió el cliente.
-      // D: hace 20 días, el bot responde en 50 s. E: de otro negocio.
+      // A: el bot resuelve en 10 s (con un traspaso DIFERIDO: sigue con el bot, no cuenta como traspasada). B: el bot responde en 30 s y queda
+      // registrado un traspaso. C: solo escribió el cliente. D: hace 20 días, el bot responde en 50 s. E: de otro negocio.
+      // Desde B16 «traspasada» se lee del registro de traspasos de la conversación, no de que haya escrito una persona.
+      const handoff = (conversationId: string, owner: TestTenant, deferred: boolean) =>
+        h.insertDoc('conversations', { _id: conversationId, tenantId: owner.tenantId, handoffReason: 'keyword', handoffRequestedAt: ago(1), handoffDeferred: deferred });
+      await handoff('cnv_a', t, true);
+      await handoff('cnv_b', t, false);
       await message(t, 'cnv_a', 'customer', ago(1));
       await message(t, 'cnv_a', 'bot', ago(1, 10));
       await message(t, 'cnv_b', 'customer', ago(2));

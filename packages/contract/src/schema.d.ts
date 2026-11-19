@@ -1066,7 +1066,7 @@ export interface paths {
         put?: never;
         /**
          * Agendar una devolución de llamada para una conversación diferida
-         * @description Crea la solicitud para que el equipo contacte al cliente cuando vuelva a estar disponible. Solo aplica a conversaciones con `handoffDeferred: true`; la conversación sigue con el bot.
+         * @description Crea la solicitud para que el equipo contacte al cliente cuando vuelva a estar disponible. Solo aplica a conversaciones con `handoffDeferred: true` y `callbackAvailable: true`; la conversación sigue con el bot. Es idempotente por conversación: repetir la misma solicitud (misma fecha) devuelve la que ya existe sin duplicarla; otra fecha con una solicitud pendiente responde 409 `callback_exists`; sin devolución disponible, 409 `callback_not_available`. 422 si `preferredAt` ya pasó, está a más de 14 días o cae fuera del horario del equipo.
          */
         post: operations["requestCallback"];
         delete?: never;
@@ -4401,8 +4401,16 @@ export interface components {
              * @enum {string}
              */
             lastMessageDirection: "inbound" | "outbound";
-            /** @enum {string|null} */
+            /**
+             * @description Por qué el cliente (o el bot) pidió una persona: `keyword` (usó una palabra de traspaso), `customer_request` y `complaint` (lo detectó el bot) o `repeated_failure` (el bot no entendió `maxUnansweredMessages` veces seguidas). `null` si nunca hubo traspaso o si el traspaso no fue por una petición: ver `handoffOrigin`.
+             * @enum {string|null}
+             */
             handoffReason?: "keyword" | "repeated_failure" | "complaint" | "customer_request" | null;
+            /**
+             * @description Cuando la conversación pasó a una persona sin que el cliente lo pidiera (`handoffReason` es `null`): `outside_hours` (escribió fuera del horario del bot), `bot_paused` (el bot está en pausa), `ai_unavailable` (la IA no pudo responder: sin servicio, sin cupo de `ai_tokens` o sin plan) o `agent_takeover` (una persona tomó una conversación que atendía el bot). `null` en los demás casos. El servidor decide; el panel solo lo muestra.
+             * @enum {string|null}
+             */
+            handoffOrigin?: "outside_hours" | "bot_paused" | "ai_unavailable" | "agent_takeover" | null;
             /**
              * @description El cliente pidió una persona fuera del horario del equipo humano. La conversación no se transfirió: sigue con el bot y queda pendiente para que el equipo la retome al abrir.
              * @example false
@@ -4502,11 +4510,12 @@ export interface components {
              *     cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
              *     un respaldo legible para exportaciones y registros. `booking_event` es el equivalente para reservas
              *     (agenda): mismo trato, con `bookingEvent` como carga estructurada. `waitlist_event` es el de la lista de
-             *     espera, con `waitlistEvent`.
+             *     espera, con `waitlistEvent`. `bot_paused` es el aviso de sistema (`author: system`) que el servidor deja una sola
+             *     vez cuando llega un mensaje con el bot en pausa y la conversación pasa al equipo; nunca se envía al cliente.
              * @example text
              * @enum {string}
              */
-            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event" | "waitlist_event";
+            type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event" | "waitlist_event" | "bot_paused";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
             /**
@@ -9484,6 +9493,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description La IA no está configurada o no respondió (`provider_error`). No se descuenta nada del límite `ai_tokens`. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     requestCallback: {
@@ -9508,9 +9526,11 @@ export interface operations {
                     "application/json": components["schemas"]["CallbackRequest"];
                 };
             };
+            402: components["responses"]["402Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getStoreSettings: {

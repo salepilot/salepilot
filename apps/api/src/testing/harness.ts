@@ -14,6 +14,9 @@ import { signEvent } from '../modules/payments/domain/rules.js';
 import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
 import { startGoogleSim, type GoogleSim } from './googleSim.js';
 import { startMetaSim, type MetaGrant, type MetaSim } from './metaSim.js';
+import { startLlmSim, type LlmSim } from './llmSim.js';
+import { aiPeriodOf } from '../modules/plans/domain/aiPeriod.js';
+import { createEventBus, type EventBus } from '../modules/conversations/infrastructure/eventBus.js';
 
 /** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
 
@@ -148,8 +151,16 @@ export interface Harness {
   flushMail(): Promise<void>;
   /** Meta simulado (OAuth, cuentas, suscripción y envío). */
   meta: MetaSim;
-  /** Enciende o apaga «hay quien responda por el bot» (hasta B16 no hay respondedor real: por omisión, apagado). */
+  /** Avisos en tiempo real al panel (`since(tenantId, 0)` lista lo publicado). */
+  events: EventBus;
+  /** Gemini simulado (`generateContent`): se encolan respuestas y se leen las llamadas recibidas. */
+  llm: LlmSim;
+  /** Enciende o apaga «hay quien responda por el bot» aunque el modelo simulado esté configurado (por omisión, apagado). */
   setBotResponder(available: boolean): void;
+  /** El turno del bot corre cuando la prueba lo pide: espera a que terminen los turnos pendientes (respuesta o traspaso). */
+  flushBot(): Promise<void>;
+  /** Fija los tokens de IA gastados este mes por el negocio (para probar el cupo `ai_tokens`). */
+  setAiUsage(tenantId: string, tokens: number): Promise<void>;
   /** Conecta un canal de punta a punta como lo haría el navegador: crea la sesión, autoriza en Meta y vuelve al callback. */
   connectChannel(tenant: TestTenant, input: { type: 'whatsapp' | 'messenger' | 'instagram'; name?: string; grant: Omit<MetaGrant, 'type'>; reconnectChannelId?: string }): Promise<ConnectedChannel>;
   /** Evento del webhook de Meta firmado con el App Secret (o con `signature` a mano; `null` = sin cabecera). */
@@ -212,6 +223,8 @@ export interface UploadFile {
 }
 
 export interface HarnessOptions {
+  /** `false`: sin `GEMINI_API_KEY` (el modelo no está disponible). Por omisión, el Gemini simulado está configurado. */
+  llm?: boolean;
   /** Arranca un Google simulado y configura el API para usarlo. */
   google?: boolean;
 }
@@ -330,6 +343,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   const { sim, server } = await startWompiSim();
   const googleSim = await startGoogleSim();
   const metaSim = await startMetaSim();
+  const llmSim = await startLlmSim();
   const files = createMemoryFileStorage('https://files.test');
   const pair = generateKeyPairSync('ed25519', {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -351,6 +365,10 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     META_VERIFY_TOKEN: metaSim.verifyToken,
     META_OAUTH_URL: metaSim.oauthUrl,
     META_GRAPH_URL: metaSim.url,
+    ...(options.llm === false ? {} : { GEMINI_API_KEY: llmSim.apiKey }),
+    GEMINI_BASE_URL: llmSim.url,
+    LLM_TIMEOUT_MS: '1500',
+    LLM_RETRIES: '0',
     WOMPI_SANDBOX_API_URL: sim.url,
     WOMPI_LIVE_API_URL: sim.url,
     JOBS_SECRET: 'j'.repeat(32),
@@ -381,13 +399,19 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   };
 
   let botResponderOn = false;
+  const botQueue: Array<() => Promise<void>> = [];
+  const events = createEventBus();
   const mails: SentMail[] = [];
   const pending: Array<Promise<void>> = [];
   const app = await composeApp(config, mongo, {
     clock,
     files,
+    events,
     silent: true,
     botResponder: { available: () => botResponderOn },
+    botScheduler: (run) => {
+      botQueue.push(run);
+    },
     background: (task) => {
       pending.push(task.catch(() => undefined));
     },
@@ -419,8 +443,23 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     google: googleSim,
     meta: metaSim,
     files,
+    events,
+    llm: llmSim,
     setBotResponder: (available) => {
       botResponderOn = available;
+    },
+    flushBot: async () => {
+      while (botQueue.length > 0) {
+        await Promise.all(botQueue.splice(0).map((run) => run()));
+      }
+    },
+    setAiUsage: async (tenantId, tokens) => {
+      const period = aiPeriodOf(clock.now());
+      await rawCollection(mongo.db, 'ai_usage').updateOne(
+        { tenantId, period },
+        { $set: { tokens, updatedAt: clock.now() }, $setOnInsert: { _id: `${tenantId}:${period}`, expiresAt: new Date(clock.now().getTime() + 400 * 86_400_000) } },
+        { upsert: true },
+      );
     },
 
     connectChannel: async (tenant, input) => {
@@ -693,6 +732,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await googleSim.stop();
       await metaSim.stop();
+      await llmSim.stop();
       await mongod.stop();
     },
   };

@@ -1,3 +1,4 @@
+import { createMongoCallbackStore } from '../infrastructure/mongoCallbackStore.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type ApiResult, type Harness, type Role, type TestTenant } from '../../../testing/harness.js';
 import { newId } from '../../../shared/ids.js';
@@ -24,7 +25,11 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
         findOrCreate: (tenantId, input) =>
           findOrCreateContact({ contacts: contactStore, clock: h.clock }, tenantId, { fullName: input.fullName, phone: input.phone, email: null, channel: input.channel === 'store_assistant' ? 'webchat' : input.channel }),
       },
-      bot: { isActive: async () => false },
+      bot: { isActive: async () => false, mode: async () => 'unavailable' },
+      // Estas pruebas usan los casos de uso sin bot: el turno del bot no corre y las devoluciones de llamada tienen su propio archivo.
+      botDispatch: { inbound: () => undefined },
+      callbacks: createMongoCallbackStore(h.mongo.db),
+      teamHours: { open: async () => true },
       media: {
         put: async (tenantId, extension, contentType, bytes) => {
           const key = `${tenantId}/media/${newId('att')}.${extension}`;
@@ -124,7 +129,7 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
 
     it('con el bot activo la conversación nace con el bot y sin respuesta pendiente de una persona', async () => {
       const t = await people();
-      const withBot: ConversationDeps = { ...deps, bot: { isActive: async () => true } };
+      const withBot: ConversationDeps = { ...deps, bot: { isActive: async () => true, mode: async () => 'active' } };
       seq += 1;
       const result = await receiveInbound(withBot, t.tenantId, { channel: 'webchat', phone: '+573009990000', name: 'Con bot', providerMessageId: `bot-${seq}`, text: 'Hola', receivedAt: h.clock.now() });
       const shown = await view(t, String(result.conversationId));

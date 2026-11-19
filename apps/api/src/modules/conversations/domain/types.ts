@@ -14,7 +14,10 @@ export type MessageType =
   | 'template'
   | 'order_event'
   | 'booking_event'
-  | 'waitlist_event';
+  | 'waitlist_event'
+  | 'bot_paused';
+/** Por qué una conversación pasó (o quedó pendiente de pasar) a una persona (el mismo catálogo del contrato). */
+export type HandoffReason = 'keyword' | 'repeated_failure' | 'complaint' | 'customer_request' | 'outside_hours' | 'bot_paused' | 'ai_unavailable' | 'agent_takeover';
 export type DeliveryStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 /** Una conversación por persona y canal mientras esté abierta; al cerrarla, un mensaje nuevo abre otra. */
@@ -40,6 +43,19 @@ export interface ConversationRecord {
   /** Fin de la ventana de 24 horas de WhatsApp (último mensaje entrante + 24 h). */
   whatsappWindowEndsAt: Date | null;
   tags: string[];
+  /** Registro del traspaso (B16): motivo y momento; `null` mientras nunca hubo uno. */
+  handoffReason: HandoffReason | null;
+  handoffRequestedAt: Date | null;
+  /** El cliente pidió una persona fuera del horario del equipo: la conversación sigue con el bot y queda pendiente para cuando abra el equipo. */
+  handoffDeferred: boolean;
+  /** Al diferir el traspaso, el negocio ofrecía devolución de llamada (`callbackEnabled` publicado en ese momento). */
+  callbackOffered: boolean;
+  callbackRequestedAt: Date | null;
+  callbackPreferredAt: Date | null;
+  /** Mensajes seguidos del cliente que el bot no pudo responder (respuesta de respaldo). */
+  botUnanswered: number;
+  /** Candado del bot: un solo turno a la vez por conversación; se vence solo si el proceso muere. */
+  botLockedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,5 +73,8 @@ export interface MessageRecord {
   failureCode: string | null;
   /** Id del mensaje en el proveedor; con él un reintento del webhook no duplica nada. */
   providerMessageId: string | null;
+  /** Solo en mensajes del bot: los datos reales de la tienda con que respondió y su confianza (0 a 100). */
+  sources?: Array<{ type: 'product' | 'policy'; id: string; label: string }>;
+  confidence?: number | null;
   createdAt: Date;
 }

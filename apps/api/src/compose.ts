@@ -54,14 +54,21 @@ import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
 import { applyDeliveryStatus, applyReadReceipt, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
 import { expireInboundMedia } from './modules/conversations/application/mediaRetention.js';
-import { MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
+import { BOT_RECOVER_AFTER_MINUTES, BOT_RECOVER_BATCH, MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
 import type { InboundExtrasDeps } from './modules/channels/application/inboundExtras.js';
 import type { ConversationDeps } from './modules/conversations/application/useCases.js';
 import { createBotRoutes } from './modules/bot/http/routes.js';
-import { isBotActive, type BotDeps } from './modules/bot/application/useCases.js';
+import { botMode, type BotDeps } from './modules/bot/application/useCases.js';
+import { isTeamAvailable, runBotForConversation } from './modules/bot/application/responder.js';
+import { createCatalogLookup } from './modules/bot/infrastructure/catalogLookup.js';
+import { createGeminiAdapter, createUnconfiguredLlm } from './infrastructure/llm/geminiAdapter.js';
+import type { LlmPort } from './shared/llm/llmPort.js';
+import { createMongoAiUsageStore, ensureAiUsageIndexes } from './modules/plans/infrastructure/mongoAiUsageStore.js';
+import { claimBotTurn, handoffByBot, loadBotContext, releaseBotTurn, replyAsBot } from './modules/conversations/application/handoff.js';
+import { createMongoCallbackStore, ensureCallbackIndexes } from './modules/conversations/infrastructure/mongoCallbackStore.js';
 import { createMongoBotStore, ensureBotIndexes } from './modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
-import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
+import { createEventBus, type EventBus } from './modules/conversations/infrastructure/eventBus.js';
 import { createConversationRoutes } from './modules/conversations/http/routes.js';
 import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
@@ -75,6 +82,7 @@ import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure
 import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { REFUND_RATE_LIMIT, WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
+import { BOT_SIMULATION_RATE_LIMIT } from './modules/bot/domain/rules.js';
 import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
 import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
@@ -121,8 +129,12 @@ export interface ComposeOverrides {
   /** Pruebas: cliente HTTP por proveedor (por ejemplo, con `fetch` apuntando a un servidor simulado). */
   http?: (provider: string) => HttpClient;
   silent?: boolean;
-  /** Quién responde por el bot. Sin esto (hasta B16) nadie responde: el estado del bot se guarda pero no atiende. */
+  /** Pruebas: apaga (o enciende) «hay quien responda por el bot» aunque el modelo esté configurado. Sin esto manda `LlmPort.available()`. */
   botResponder?: { available(): boolean };
+  /** Pruebas: bus de avisos en tiempo real propio, para comprobar lo que se publica. */
+  events?: EventBus;
+  /** Pruebas: ejecuta el turno del bot cuando la prueba lo pide (por omisión arranca de inmediato, en segundo plano). */
+  botScheduler?: (run: () => Promise<void>) => void;
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
 }
@@ -165,6 +177,19 @@ const selectGoogle = (config: AppConfig, httpFor: HttpFor, clock: Clock): Google
       })
     : createUnconfiguredGoogle();
 
+/** Sin `GEMINI_API_KEY` el modelo no está disponible y no se simula: el bot no responde y las conversaciones pasan a una persona. */
+const selectLlm = (config: AppConfig, httpFor: HttpFor): LlmPort =>
+  config.GEMINI_API_KEY
+    ? createGeminiAdapter({
+        apiKey: config.GEMINI_API_KEY,
+        baseUrl: config.GEMINI_BASE_URL,
+        model: config.GEMINI_MODEL,
+        timeoutMs: config.LLM_TIMEOUT_MS,
+        retries: config.LLM_RETRIES,
+        http: httpFor('Gemini'),
+      })
+    : createUnconfiguredLlm();
+
 /** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
 const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
   config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
@@ -202,6 +227,8 @@ export const composeApp = async (
   await ensureAppearanceIndexes(mongo.db);
   await ensureConversationIndexes(mongo.db);
   await ensureBotIndexes(mongo.db);
+  await ensureCallbackIndexes(mongo.db);
+  await ensureAiUsageIndexes(mongo.db);
   await ensureChannelIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
@@ -239,6 +266,7 @@ export const composeApp = async (
   const cipher = createFieldCipherFromConfig(config);
   const channelStore = createMongoChannelStore(mongo.db);
   const subscriptions = createMongoSubscriptionStore(mongo.db);
+  const aiUsage = createMongoAiUsageStore(mongo.db);
   const plansDeps: PlansDeps = {
     store: subscriptions,
     clock,
@@ -248,6 +276,8 @@ export const composeApp = async (
       current: async (tenantId, now) => ({
         seats: (await members.countActive(tenantId)) + (await invitations.countLivePending(tenantId, now)),
         channels: await channelStore.countQuota(tenantId),
+        // Tokens de IA del mes (bot, simulador y sugerencias): el cupo se reinicia el día 1 a las 00:00 de Bogotá.
+        ai_tokens: await aiUsage.used(tenantId, now),
       }),
     },
   };
@@ -369,7 +399,8 @@ export const composeApp = async (
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
-  const eventBus = createEventBus();
+  // Pruebas: pasan su propio bus para leer los avisos al panel (message.created, handoff.requested…).
+  const eventBus = overrides.events ?? createEventBus();
 
   // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
   // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
@@ -481,15 +512,41 @@ export const composeApp = async (
     http: httpFor('Meta'),
   });
   const conversationStore = createMongoConversationStore(mongo.db);
-  // Bot: configuración, estado y métricas. Hasta B16 (LlmPort) nadie responde, así que `isActive` es falso aunque el negocio lo active.
+  // Bot: configuración, estado, métricas y respuesta (B16). Responde solo con el modelo configurado (`LlmPort`); sin él, o con el bot en
+  // pausa, toda conversación pasa a una persona. El modelo, el catálogo y el cupo `ai_tokens` se conectan aquí por puertos.
+  const llm = selectLlm(config, httpFor);
   const botDeps: BotDeps = {
     store: createMongoBotStore(mongo.db),
     people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     activity: { between: (tenantId, from, to) => conversationStore.botActivity(tenantId, from, to) },
-    responder: overrides.botResponder ?? { available: () => false },
+    responder: { available: () => llm.available() && (overrides.botResponder?.available() ?? true) },
     gate: guards,
     clock,
+    llm,
+    catalog: createCatalogLookup(storefront),
+    meter: {
+      ensureBudget: async (tenantId) => guards.requireWithinLimit(tenantId, 'ai_tokens', await aiUsage.used(tenantId, clock.now())),
+      charge: (tenantId, tokens) => aiUsage.add(tenantId, tokens, clock.now()),
+    },
+    business: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    // El bot nunca toca los datos de las conversaciones: pide a ese módulo leer, responder y traspasar.
+    conversations: {
+      claim: (tenantId, id) => claimBotTurn(conversationDeps, tenantId, id),
+      release: (tenantId, id) => releaseBotTurn(conversationDeps, tenantId, id),
+      load: (tenantId, id) => loadBotContext(conversationDeps, tenantId, id),
+      reply: (tenantId, id, reply) => replyAsBot(conversationDeps, tenantId, id, reply),
+      handoff: (tenantId, id, handoff) => handoffByBot(conversationDeps, tenantId, id, handoff),
+    },
+    // Un solo limitador por IP/persona para el simulador: 429 con `Retry-After` si hay demasiadas pruebas seguidas.
+    simulationLimiter: { hit: (tenantId, userId) => enforceRateLimit(limiter, BOT_SIMULATION_RATE_LIMIT, `${tenantId}:${userId}`) },
+    maxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
   };
+  // El turno del bot corre en segundo plano: el mensaje del cliente ya está guardado y un fallo deja la conversación a una persona.
+  const scheduleBot =
+    overrides.botScheduler ??
+    ((run: () => Promise<void>) => {
+      run().catch(() => process.stderr.write('No se pudo procesar la respuesta del bot.\n'));
+    });
   const botRoutes = createBotRoutes(botDeps);
   const conversationDeps: ConversationDeps = {
     store: conversationStore,
@@ -509,7 +566,14 @@ export const composeApp = async (
           ...(input.resolveName ? { resolveName: input.resolveName } : {}),
         }),
     },
-    bot: { isActive: (tenantId) => isBotActive(botDeps, tenantId) },
+    bot: {
+      isActive: async (tenantId) => (await botMode(botDeps, tenantId)) === 'active',
+      mode: (tenantId) => botMode(botDeps, tenantId),
+    },
+    botDispatch: { inbound: (tenantId, conversationId) => scheduleBot(() => runBotForConversation(botDeps, tenantId, conversationId)) },
+    callbacks: createMongoCallbackStore(mongo.db),
+    // El horario del equipo es el publicado en la configuración del bot.
+    teamHours: { open: (tenantId, channel, at) => isTeamAvailable(botDeps, tenantId, channel, at) },
     // Adjuntos entrantes: carpeta privada `{tenantId}/media/`, una clave nueva por archivo; se ven con una dirección temporal.
     media: {
       put: async (tenantId, extension, contentType, bytes) => {
@@ -614,6 +678,13 @@ export const composeApp = async (
   jobs.registry.scheduled('conversations-expire-media', async () => ({
     ...(await expireInboundMedia({ files: storage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
   }));
+  // Bot: si un reinicio del servidor cortó el turno del bot (el mensaje del cliente ya estaba guardado), este trabajo lo retoma: responde o,
+  // si no puede, lo pasa a una persona. Así ningún mensaje queda esperando a un bot que ya no está.
+  jobs.registry.scheduled('bot-recover-unanswered', async () => {
+    const stale = await conversationStore.listStaleBotTurns(new Date(clock.now().getTime() - BOT_RECOVER_AFTER_MINUTES * 60_000), BOT_RECOVER_BATCH);
+    for (const item of stale) await runBotForConversation(botDeps, item.tenantId, item.id);
+    return { retaken: stale.length };
+  });
   // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
   jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));

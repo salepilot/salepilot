@@ -2467,13 +2467,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '502':
+          description: La IA no está configurada o no respondió (`provider_error`). No se descuenta nada del límite `ai_tokens`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /callbacks:
     post:
       summary: Agendar una devolución de llamada para una conversación diferida
       description: >
         Crea la solicitud para que el equipo contacte al cliente cuando vuelva a estar disponible. Solo aplica a
-        conversaciones con `handoffDeferred: true`; la conversación sigue con el bot.
+        conversaciones con `handoffDeferred: true` y `callbackAvailable: true`; la conversación sigue con el bot.
+        Es idempotente por conversación: repetir la misma solicitud (misma fecha) devuelve la que ya existe sin duplicarla;
+        otra fecha con una solicitud pendiente responde 409 `callback_exists`; sin devolución disponible, 409
+        `callback_not_available`. 422 si `preferredAt` ya pasó, está a más de 14 días o cae fuera del horario del equipo.
       operationId: requestCallback
       x-roles: [owner, admin, agent]
       requestBody:
@@ -2489,12 +2498,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CallbackRequest'
+        '402':
+          $ref: '#/components/responses/402Error'
         '403':
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
         '409':
           $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
   # MI TIENDA (PANEL) - PROPUESTA 0.2.0, aprobada 2026-11-18
@@ -8915,7 +8928,19 @@ components:
           example: inbound
         handoffReason:
           type: [string, "null"]
+          description: >
+            Por qué el cliente (o el bot) pidió una persona: `keyword` (usó una palabra de traspaso), `customer_request` y
+            `complaint` (lo detectó el bot) o `repeated_failure` (el bot no entendió `maxUnansweredMessages` veces seguidas).
+            `null` si nunca hubo traspaso o si el traspaso no fue por una petición: ver `handoffOrigin`.
           enum: [keyword, repeated_failure, complaint, customer_request]
+        handoffOrigin:
+          type: [string, "null"]
+          description: >
+            Cuando la conversación pasó a una persona sin que el cliente lo pidiera (`handoffReason` es `null`): `outside_hours`
+            (escribió fuera del horario del bot), `bot_paused` (el bot está en pausa), `ai_unavailable` (la IA no pudo responder:
+            sin servicio, sin cupo de `ai_tokens` o sin plan) o `agent_takeover` (una persona tomó una conversación que atendía
+            el bot). `null` en los demás casos. El servidor decide; el panel solo lo muestra.
+          enum: [outside_hours, bot_paused, ai_unavailable, agent_takeover]
         handoffDeferred:
           type: boolean
           description: >
@@ -9029,8 +9054,9 @@ components:
             cliente por el canal. El panel lo dibuja con `orderEvent` y su propio catálogo de textos; `content` es solo
             un respaldo legible para exportaciones y registros. `booking_event` es el equivalente para reservas
             (agenda): mismo trato, con `bookingEvent` como carga estructurada. `waitlist_event` es el de la lista de
-            espera, con `waitlistEvent`.
-          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template, order_event, booking_event, waitlist_event]
+            espera, con `waitlistEvent`. `bot_paused` es el aviso de sistema (`author: system`) que el servidor deja una sola
+            vez cuando llega un mensaje con el bot en pausa y la conversación pasa al equipo; nunca se envía al cliente.
+          enum: [text, image, audio, video, document, location, interactive_buttons, interactive_list, template, order_event, booking_event, waitlist_event, bot_paused]
           example: text
         content:
           type: string

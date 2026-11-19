@@ -13,6 +13,7 @@ import {
   type Actor,
   type ConversationDeps,
 } from '../application/useCases.js';
+import { requestCallback } from '../application/callbacks.js';
 
 const idParams = z.object({ id: z.string().min(1).max(200) });
 const listQuery = z.object({
@@ -78,6 +79,12 @@ export const createConversationRoutes =
       const { id } = idParams.parse(request.params);
       const body: JsonResponse<'releaseConversation', 200> = await releaseConversation(deps, actorOf(request.auth), id);
       return body;
+    });
+
+    // Idempotente por conversación: repetir la misma solicitud devuelve la existente (también 201, sin duplicar).
+    kit.define(app, 'requestCallback', async (request, reply) => {
+      const body: JsonResponse<'requestCallback', 201> = await requestCallback(deps, actorOf(request.auth), request.body);
+      return reply.code(201).send(body);
     });
 
     kit.define(app, 'closeConversation', async (request) => {

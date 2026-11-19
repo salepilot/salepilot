@@ -35,6 +35,8 @@ export const ERROR_CODES = {
   invalidTransition: 'invalid_transition',
   orderConflict: 'order_conflict',
   conversationConflict: 'conversation_conflict',
+  callbackExists: 'callback_exists',
+  callbackNotAvailable: 'callback_not_available',
   contactExists: 'contact_exists',
   alreadyPaid: 'already_paid',
   notRefundable: 'not_refundable',
@@ -223,6 +225,14 @@ export const conversationConflict = (currentStatus: string, assigneeId: string |
   new AppError(409, ERROR_CODES.conversationConflict, 'La conversación cambió mientras la atendías. Ábrela de nuevo para ver su estado.', { currentStatus, assigneeId });
 
 /** 422: WhatsApp solo permite texto libre dentro de las 24 horas siguientes al último mensaje del cliente. */
+/** 409: la conversación ya tiene una devolución de llamada pendiente con otra fecha. */
+export const callbackExists = (preferredAt: string): AppError =>
+  new AppError(409, ERROR_CODES.callbackExists, 'Esta conversación ya tiene una devolución de llamada pendiente.', { preferredAt });
+
+/** 409: la conversación no tiene un traspaso diferido con devolución de llamada disponible. */
+export const callbackNotAvailable = (): AppError =>
+  new AppError(409, ERROR_CODES.callbackNotAvailable, 'Esta conversación no admite una devolución de llamada.');
+
 export const outsideWindow = (): AppError =>
   new AppError(422, ERROR_CODES.validationFailed, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder con una plantilla aprobada.', {
     field: 'conversation',
@@ -285,6 +295,10 @@ export const paymentProviderError = (): AppError =>
 /** 502: el proveedor de canales (Meta) no está configurado o no respondió. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
 export const channelProviderError = (): AppError =>
   new AppError(502, ERROR_CODES.providerError, 'No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.');
+
+/** 502: el modelo de lenguaje no está configurado o no respondió. Nunca lleva el prompt, la respuesta ni datos del proveedor. */
+export const llmProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'La IA no respondió. Inténtalo de nuevo en unos minutos.');
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

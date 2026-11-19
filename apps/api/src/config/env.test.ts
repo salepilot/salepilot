@@ -25,6 +25,15 @@ describe('loadConfig', () => {
     expect(config.MONGODB_MAX_POOL_SIZE).toBe(5);
   });
 
+  it('el modelo de lenguaje es opcional, tiene valores por defecto y rechaza un nombre de modelo inválido', () => {
+    const config = loadConfig(VALID);
+    expect(config.GEMINI_API_KEY).toBeUndefined();
+    expect([config.GEMINI_MODEL, config.LLM_TIMEOUT_MS, config.LLM_RETRIES, config.LLM_MAX_OUTPUT_TOKENS]).toEqual(['gemini-2.5-flash', 20_000, 1, 1024]);
+    expect(loadConfig({ ...VALID, GEMINI_API_KEY: 'clave', GEMINI_MODEL: 'gemini-2.0-flash' }).GEMINI_API_KEY).toBe('clave');
+    expect(captureConfigError({ ...VALID, GEMINI_MODEL: 'modelo con espacios/../' }).invalidKeys).toEqual(['GEMINI_MODEL']);
+    expect(captureConfigError({ ...VALID, LLM_TIMEOUT_MS: '10' }).invalidKeys).toEqual(['LLM_TIMEOUT_MS']);
+  });
+
   it('falla rápido y nombra cada variable que falta', () => {
     const error = captureConfigError({});
     expect(error.invalidKeys).toEqual(expect.arrayContaining(['MONGODB_URI', 'MONGODB_DB_NAME']));

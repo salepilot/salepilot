@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord } from '../domain/types.js';
+import type { ConversationChannel, ConversationRecord, ConversationStatus, HandoffReason, MessageRecord } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -38,6 +38,13 @@ export interface ConversationChange {
   assigneeId?: string | null;
   unreadCount?: number;
   awaitingReplySince?: Date | null;
+  handoffReason?: HandoffReason | null;
+  handoffRequestedAt?: Date | null;
+  handoffDeferred?: boolean;
+  callbackOffered?: boolean;
+  callbackRequestedAt?: Date | null;
+  callbackPreferredAt?: Date | null;
+  botUnanswered?: number;
 }
 
 export interface TouchUpdate {
@@ -81,6 +88,44 @@ export interface ConversationStore {
   botActivity(tenantId: string, from: Date, to: Date): Promise<BotActivitySummary>;
   /** Conversación no cerrada más reciente del contacto con actividad desde `since`; `null` si no hay. */
   findLatestOpenOfContact(tenantId: string, contactId: string, since: Date): Promise<string | null>;
+  /** Toma el candado del bot (un turno a la vez); `false` si otro turno lo tiene y no ha vencido (`staleBefore`). */
+  claimBot(tenantId: string, id: string, now: Date, staleBefore: Date): Promise<boolean>;
+  releaseBot(tenantId: string, id: string): Promise<void>;
+  /**
+   * Conversaciones del bot cuyo último mensaje es del cliente y lleva esperando desde antes de `before` (entre todos los negocios, para el
+   * trabajo de recuperación: un reinicio del servidor pudo cortar el turno del bot).
+   */
+  listStaleBotTurns(before: Date, limit: number): Promise<Array<{ tenantId: string; id: string }>>;
+}
+
+/** Solicitudes de devolución de llamada (una pendiente por conversación). */
+export interface CallbackRecord {
+  id: string;
+  tenantId: string;
+  conversationId: string;
+  contactName: string;
+  contactPhone: string;
+  preferredAt: Date;
+  notes: string;
+  status: 'pending' | 'done' | 'cancelled';
+  createdById: string;
+  createdAt: Date;
+}
+
+export interface CallbackStore {
+  findPending(tenantId: string, conversationId: string): Promise<CallbackRecord | null>;
+  /** `duplicate` si ya hay una pendiente para la conversación (una carrera entre dos peticiones iguales). */
+  insert(callback: CallbackRecord): Promise<'created' | 'duplicate'>;
+}
+
+/** ¿Hay personas del equipo en ese instante por ese canal? Lo implementa el bot (horarios publicados) vía `compose.ts`. */
+export interface TeamHours {
+  open(tenantId: string, channel: string, at: Date): Promise<boolean>;
+}
+
+/** Pone al bot a responder lo que el cliente acaba de escribir; no espera ni lanza (un fallo deja la conversación a una persona). */
+export interface BotDispatch {
+  inbound(tenantId: string, conversationId: string): void;
 }
 
 /** Actividad del bot en un periodo, agregada sobre los mensajes. */
@@ -122,6 +167,8 @@ export interface ContactResolver {
  */
 export interface BotState {
   isActive(tenantId: string): Promise<boolean>;
+  /** `paused`: el negocio lo pausó; `unavailable`: activo pero sin modelo de lenguaje (nadie responde). */
+  mode(tenantId: string): Promise<'active' | 'paused' | 'unavailable'>;
 }
 
 /** Envía el mensaje al canal y devuelve el estado inicial de entrega. El adaptador de Meta llega con el resto de B14. */
@@ -135,6 +182,7 @@ export type PanelOrderData = components['schemas']['PanelOrderEvent'];
 export type PanelEvent =
   | { type: 'message.created'; tenantId: string; data: { conversationId: string; messageId: string } }
   | { type: 'conversation.updated'; tenantId: string; data: { conversationId: string } }
+  | { type: 'handoff.requested'; tenantId: string; data: { conversationId: string; reason: HandoffReason; deferred: boolean } }
   | { type: 'order.created' | 'order.status_changed' | 'payment.confirmed'; tenantId: string; data: PanelOrderData };
 
 /** Avisos en tiempo real al panel. */

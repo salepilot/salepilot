@@ -55,7 +55,8 @@ describe('canales: conexión con Meta, webhook, envío y avisos de pedidos (API 
     text: { body },
   });
   const conversationsOf = (t: TestTenant) => h.mongo.db.collection('conversations').find({ tenantId: t.tenantId }).toArray();
-  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId }).sort({ createdAt: 1, _id: 1 }).toArray();
+  // Sin el aviso `bot_paused` del sistema: estos tenants no activaron el bot, así que cada conversación nueva lo trae (B16).
+  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId, type: { $ne: 'bot_paused' } }).sort({ createdAt: 1, _id: 1 }).toArray();
 
   describe('conexión de un canal', () => {
     it('conecta WhatsApp: redirige al panel con el canal, lo lista sin token y guarda el token cifrado', async () => {

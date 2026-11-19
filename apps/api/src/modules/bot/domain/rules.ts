@@ -1,4 +1,5 @@
 import type { FieldError } from '../../../shared/errors.js';
+import type { RateLimitRule } from '../../../shared/rateLimit/rateLimiter.js';
 import type { BotConfigBody, HandoffChannelHours, MetricsRange, ScheduleException, WeeklyRange, WhatsappTemplate } from './types.js';
 
 /** PROPUESTA (ajustable): se conservan las últimas 10 versiones publicadas (igual que la apariencia de la tienda). */
@@ -311,3 +312,6 @@ export const parseIfMatch = (header: string | undefined): number | null => {
   const match = /^"?v?(\d{1,9})"?$/.exec(header.trim());
   return match?.[1] === undefined ? Number.NaN : Number(match[1]);
 };
+
+/** PROPUESTA (ajustable): máximo de pruebas del simulador por persona y minuto (cada una puede costar tokens de IA). */
+export const BOT_SIMULATION_RATE_LIMIT: RateLimitRule = { scope: 'bot-simulate', limit: 10, windowSeconds: 60 };

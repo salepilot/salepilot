@@ -21,6 +21,7 @@ import {
   type SubscriptionRecord,
   type SubscriptionView,
 } from '../domain/subscription.js';
+import { aiNextResetOf } from '../domain/aiPeriod.js';
 import type { Clock, SubscriptionStore, UsageSource } from './ports.js';
 
 export interface PlansDeps {
@@ -66,8 +67,8 @@ export const getEntitlementsView = async (deps: PlansDeps, tenantId: string): Pr
     bookings_month: measured['bookings_month'] ?? 0,
     'booking.professionals': measured['booking.professionals'] ?? 0,
   };
-  // Aún no hay contadores mensuales: sin ellos no existe una fecha de reinicio que prometer.
-  return { features: access.features, limits: access.limits, usage, usageResetsAt: null };
+  // El único contador mensual que se mide es ai_tokens (B16): se reinicia el día 1 a las 00:00 de Bogotá.
+  return { features: access.features, limits: access.limits, usage, usageResetsAt: aiNextResetOf(now).toISOString() };
 };
 
 const expiredError = (record: SubscriptionRecord, now: Date): AppError => {
