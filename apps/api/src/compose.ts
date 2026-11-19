@@ -17,6 +17,7 @@ import {
 import { createCpRoutes } from './modules/controlplane/http/routes.js';
 import { createCpAccessTokens } from './modules/controlplane/infrastructure/cpTokens.js';
 import { createMongoHealthProbe, createMongoMetricsStore } from './modules/controlplane/infrastructure/mongoMetricsStore.js';
+import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
 import {
   createMongoAuditStore,
   createMongoCpAccountStore,
@@ -360,7 +361,10 @@ export const composeApp = async (
     },
     people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
-    tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    tenants: {
+      nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null,
+      isSuspended: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.suspended === true,
+    },
     gate: guards,
     clock,
     publicUrlOf: (slug) =>
@@ -568,6 +572,7 @@ export const composeApp = async (
       audit: createMongoAuditStore(mongo.db),
       idempotency: createMongoIdempotencyStore(mongo.db),
       metrics: createMongoMetricsStore(mongo.db),
+      tenants: createMongoTenantStore(mongo.db),
       health: createMongoHealthProbe(mongo.ping),
       tokens: cpTokens,
       hasher: await createPasswordHasher(),

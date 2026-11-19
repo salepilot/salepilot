@@ -8,11 +8,13 @@ import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type
 import { createControlGuardFactory, requireCp, requireScope } from '../application/guard.js';
 import { requireIdempotencyKey, runIdempotent, type IdempotencyDeps } from '../application/idempotency.js';
 import { getMetricsOverview, type CpMetricsDeps } from '../application/metricsUseCases.js';
+import { activateTenant, getTenant, listTenants, suspendTenant, type CpTenantDeps } from '../application/tenantUseCases.js';
 import type { AuditFilter } from '../application/ports.js';
 import { isCalendarDate } from '../domain/metrics.js';
+import { CP_TENANTS_POLICY, TENANT_SORT_FIELDS } from '../domain/tenants.js';
 import type { AuditEntry } from '../domain/types.js';
 
-export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps;
+export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenantDeps;
 
 export interface CpHttpOptions {
   cookieSecure: boolean;
@@ -46,6 +48,21 @@ const metricsQuery = z.object({
   to: calendarDate,
   tenantId: z.string().min(1).max(64).optional(),
   status: z.enum(['active', 'trial', 'suspended']).optional(),
+});
+
+const tenantParams = z.object({ tenantId: z.string().min(1).max(64) });
+const reasonBody = z.object({ reason: z.string().max(CP_TENANTS_POLICY.reasonMaxLength * 2) });
+const tenantsQuery = z.object({
+  q: z
+    .string()
+    .max(CP_TENANTS_POLICY.maxSearchLength)
+    .transform((value) => value.trim())
+    .optional(),
+  status: z.enum(['active', 'trial', 'suspended']).optional(),
+  sort: z.enum(TENANT_SORT_FIELDS).default('createdAt'),
+  dir: z.enum(['asc', 'desc']).default('desc'),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(CP_TENANTS_POLICY.maxPageSize).default(CP_TENANTS_POLICY.defaultPageSize),
 });
 
 const toAuditView = (entry: AuditEntry): JsonResponse<'cpAuditList', 200>['items'][number] => ({
@@ -169,6 +186,56 @@ export const createCpRoutes =
       };
       return body;
     });
+    kit.defineControl(app, 'cpTenantsList', guardFor, async (request, reply) => {
+      const parsed = tenantsQuery.safeParse(request.query);
+      if (!parsed.success) {
+        throw validationFailed(parsed.error.issues.map((issue) => ({ field: issue.path.join('.'), error: issue.message })));
+      }
+      const { q, status, ...rest } = parsed.data;
+      reply.header('cache-control', 'private, no-store');
+      const body: JsonResponse<'cpTenantsList', 200> = await listTenants(deps, requireCp(request), {
+        ...rest,
+        q: q === undefined || q === '' ? null : q,
+        status: status ?? null,
+      });
+      return body;
+    });
+
+    kit.defineControl(app, 'cpTenantGet', guardFor, async (request, reply) => {
+      const { tenantId } = tenantParams.parse(request.params);
+      reply.header('cache-control', 'private, no-store');
+      const body: JsonResponse<'cpTenantGet', 200> = await getTenant(deps, requireCp(request), tenantId);
+      return body;
+    });
+
+    kit.defineControl(app, 'cpTenantSuspend', guardFor, async (request, reply) => {
+      const actor = requireCp(request);
+      const { tenantId } = tenantParams.parse(request.params);
+      const { reason } = reasonBody.parse(request.body);
+      const key = requireIdempotencyKey(request.headers['idempotency-key']);
+      const origin = originOf(request);
+      const result = await runIdempotent(deps, { accountId: actor.account.id, operation: 'cpTenantSuspend', key, payload: { tenantId, reason } }, async () => {
+        const body: JsonResponse<'cpTenantSuspend', 200> = await suspendTenant(deps, actor, tenantId, reason, origin);
+        return { statusCode: 200, body };
+      });
+      reply.header('cache-control', 'no-store');
+      return reply.code(result.statusCode).send(result.body);
+    });
+
+    kit.defineControl(app, 'cpTenantActivate', guardFor, async (request, reply) => {
+      const actor = requireCp(request);
+      const { tenantId } = tenantParams.parse(request.params);
+      const { reason } = reasonBody.parse(request.body);
+      const key = requireIdempotencyKey(request.headers['idempotency-key']);
+      const origin = originOf(request);
+      const result = await runIdempotent(deps, { accountId: actor.account.id, operation: 'cpTenantActivate', key, payload: { tenantId, reason } }, async () => {
+        const body: JsonResponse<'cpTenantActivate', 200> = await activateTenant(deps, actor, tenantId, reason, origin);
+        return { statusCode: 200, body };
+      });
+      reply.header('cache-control', 'no-store');
+      return reply.code(result.statusCode).send(result.body);
+    });
+
     kit.defineControl(app, 'cpMetricsOverview', guardFor, async (request, reply) => {
       const parsed = metricsQuery.safeParse(request.query);
       if (!parsed.success) {

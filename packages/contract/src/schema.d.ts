@@ -4069,7 +4069,15 @@ export interface components {
             plan: string;
             usersCount: number;
             /** Format: date-time */
-            suspendedAt?: string | null;
+            suspendedAt: string | null;
+            /** @description Motivo del último cambio a «suspendido» (10 a 500 caracteres). `null` si no está suspendido. */
+            suspendedReason: string | null;
+            /** @description Rol de la cuenta que suspendió (nunca su id ni su nombre). `null` si no está suspendido. */
+            suspendedByRole: components["schemas"]["CpRole"] | null;
+            /** @description Pedidos sin cerrar (por confirmar, confirmados, en preparación o enviados). Solo la cantidad, sin datos de personas. */
+            openOrdersCount: number;
+            /** @description Correo del propietario enmascarado (`m***@dominio`). El Control Plane no ofrece revelarlo en esta fase. */
+            ownerContactMasked: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -7725,6 +7733,54 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y
+         *     refresh) y todas las llamadas autenticadas del panel de ese negocio responden 403 `account_not_operational`.
+         *     No se borra ningún dato; el acceso vuelve al reactivar el negocio.
+         */
+        AccountNotOperationalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "account_not_operational",
+                 *       "message": "Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.",
+                 *       "requestId": "req_account_not_operational"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: TODO `/store/*` responde
+         *     503 `store_suspended` («temporalmente no disponible»). `details.seller` trae solo el canal de atención que el
+         *     vendedor ya publica (nombre, correo y teléfono de atención); nunca datos de personas. No hay compra, carrito ni
+         *     checkout mientras dure la suspensión. Los pedidos ya hechos conservan sus derechos (Ley 1480).
+         */
+        StoreSuspendedError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "store_suspended",
+                 *       "message": "Esta tienda está temporalmente no disponible.",
+                 *       "details": {
+                 *         "seller": {
+                 *           "name": "Tienda de Ejemplo",
+                 *           "supportEmail": "atencion@ejemplo.co",
+                 *           "phone": "+573001112233"
+                 *         }
+                 *       },
+                 *       "requestId": "req_store_suspended"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible». */
         StoreUnavailableError: {
             headers: {
@@ -8112,6 +8168,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            403: components["responses"]["AccountNotOperationalError"];
             422: components["responses"]["422Error"];
             429: components["responses"]["AuthRateLimitedError"];
         };
@@ -8862,6 +8919,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["AccountNotOperationalError"];
         };
     };
     authLogout: {
@@ -12924,6 +12982,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["StoreUnavailableError"];
+            503: components["responses"]["StoreSuspendedError"];
         };
     };
     listStoreCategories: {
@@ -14864,6 +14923,9 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: components["schemas"]["CpTenantStatus"];
+                /** @description PROPUESTA (ajustable). Orden en el servidor sobre todo el resultado, antes de paginar. */
+                sort?: "name" | "createdAt" | "usersCount" | "status";
+                dir?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;
             };
@@ -14889,6 +14951,7 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
         };
     };
     cpTenantGet: {
@@ -14946,6 +15009,7 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };
@@ -14979,6 +15043,7 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

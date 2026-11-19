@@ -18,12 +18,17 @@ describe('fechas y estados de las métricas', () => {
     expect(windowOfDays('2026-11-18', '2026-11-18').end.getTime() - startOfBogotaDay('2026-11-18').getTime()).toBe(86_400_000);
   });
 
-  it('deriva el estado del negocio de su suscripción', () => {
-    expect(tenantStatusOf(null)).toBe('trial');
-    expect(tenantStatusOf('trialing')).toBe('trial');
-    expect(tenantStatusOf('active')).toBe('active');
-    for (const status of ['past_due', 'canceled', 'trial_expired']) {
-      expect(tenantStatusOf(status)).toBe('suspended');
+  it('el estado es la suspensión explícita; sin ella, prueba o activo según la suscripción', () => {
+    expect(tenantStatusOf(false, null)).toBe('trial');
+    expect(tenantStatusOf(false, 'trialing')).toBe('trial');
+    expect(tenantStatusOf(false, 'trial_expired')).toBe('trial');
+    expect(tenantStatusOf(false, 'active')).toBe('active');
+    // Un pago vencido o una suscripción cancelada no suspenden: solo suspende la plataforma.
+    for (const status of ['past_due', 'canceled']) {
+      expect(tenantStatusOf(false, status)).toBe('active');
+    }
+    for (const status of [null, 'trialing', 'active', 'past_due']) {
+      expect(tenantStatusOf(true, status)).toBe('suspended');
     }
   });
 });
@@ -45,9 +50,10 @@ describe('GET /cp/metrics/overview (API completa, Mongo en memoria)', { timeout:
   beforeAll(async () => {
     h = await startHarness();
     today = bogotaDayOf(h.clock.now());
-    // Tres negocios: A activo, B en prueba, C con pago vencido.
+    // Tres negocios: A activo, B en prueba, C suspendido por la plataforma (con pago vencido, que por sí solo no suspende).
     for (const [id, status] of [['ten_a', 'active'], ['ten_b', 'trialing'], ['ten_c', 'past_due']] as const) {
-      await h.insertDoc('tenants', { _id: id, name: id, createdAt: at(-60) });
+      const suspension = id === 'ten_c' ? { at: at(-5), reason: 'Prueba de suspensión explícita', byAccountId: 'cpa_x', byRole: 'SUPER_ADMIN' } : null;
+      await h.insertDoc('tenants', { _id: id, name: id, createdAt: at(-60), suspension });
       await h.insertDoc('subscriptions', { _id: `sub_${id}`, tenantId: id, status });
     }
     const users: Array<[string, number]> = [['u1', 0], ['u2', 0], ['u3', -1], ['u4', -40]];

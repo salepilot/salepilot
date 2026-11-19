@@ -33,12 +33,16 @@ export interface DailyCount {
   count: number;
 }
 
-/** Estado del negocio según su suscripción. PROPUESTA (ajustable) mientras no exista una suspensión explícita. */
-export const tenantStatusOf = (subscriptionStatus: string | null): CpTenantStatus => {
-  if (subscriptionStatus === null || subscriptionStatus === 'trialing') {
-    return 'trial';
+/**
+ * Estado que ve el Control Plane: `suspended` si el negocio tiene una suspensión explícita; si no, `trial` o `active`
+ * según su suscripción. PROPUESTA (ajustable): sin suscripción, `trialing` y `trial_expired` cuentan como prueba; el
+ * resto (`active`, `past_due`, `canceled`) como activo. Un pago vencido no suspende: solo la plataforma suspende.
+ */
+export const tenantStatusOf = (suspended: boolean, subscriptionStatus: string | null): CpTenantStatus => {
+  if (suspended) {
+    return 'suspended';
   }
-  return subscriptionStatus === 'active' ? 'active' : 'suspended';
+  return subscriptionStatus === null || subscriptionStatus === 'trialing' || subscriptionStatus === 'trial_expired' ? 'trial' : 'active';
 };
 
 

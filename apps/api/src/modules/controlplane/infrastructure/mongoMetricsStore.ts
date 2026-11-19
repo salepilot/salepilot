@@ -22,6 +22,9 @@ const dayExpression = {
   $dateToString: { date: '$createdAt', format: DAY_FORMAT, timezone: CP_METRICS_POLICY.timeZone },
 } as const;
 
+/** El negocio está suspendido si su documento trae una suspensión explícita (decisión de la fase 5). */
+const isSuspended = (doc: Document): boolean => doc['suspension'] !== undefined && doc['suspension'] !== null;
+
 export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
   /** Ids de negocio que cumplen el filtro; `null` si no hay restricción. */
   const tenantIdsOf = async (filter: MetricsFilter): Promise<string[] | null> => {
@@ -39,11 +42,11 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
     const ids: string[] = [];
     const tenants = db.collection<{ _id: string }>('tenants').find(
       filter.tenantId === null ? {} : { _id: filter.tenantId },
-      { projection: { _id: 1 } },
+      { projection: { _id: 1, suspension: 1 } },
     );
     for await (const doc of tenants) {
       const id = String(doc['_id']);
-      if (tenantStatusOf(statuses.get(id) ?? null) === filter.status) {
+      if (tenantStatusOf(isSuspended(doc), statuses.get(id) ?? null) === filter.status) {
         ids.push(id);
       }
     }
@@ -112,10 +115,10 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
       const counts = { active: 0, trial: 0, suspended: 0 };
       const tenants = db.collection<{ _id: string }>('tenants').find(
         filter.tenantId === null ? {} : { _id: filter.tenantId },
-        { projection: { _id: 1 } },
+        { projection: { _id: 1, suspension: 1 } },
       );
       for await (const doc of tenants) {
-        const status = tenantStatusOf(statuses.get(String(doc['_id'])) ?? null);
+        const status = tenantStatusOf(isSuspended(doc), statuses.get(String(doc['_id'])) ?? null);
         if (filter.status === null || filter.status === status) {
           counts[status] += 1;
         }

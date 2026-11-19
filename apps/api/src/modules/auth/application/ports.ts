@@ -43,6 +43,8 @@ export interface AuthStore {
 export interface MembershipCheck {
   /** Rol actual, o `null` si ya no pertenece al negocio o está deshabilitada. */
   currentRole(tenantId: string, userId: string): Promise<Role | null>;
+  /** `true` si la plataforma suspendió el negocio: sus llamadas autenticadas responden `account_not_operational`. */
+  isTenantSuspended(tenantId: string): Promise<boolean>;
 }
 
 /** Contraseñas incorrectas recientes por correo; cuenta igual para correos con y sin cuenta. */

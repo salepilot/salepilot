@@ -146,6 +146,8 @@ export interface Harness {
   clock: TestClock;
   /** Cambia campos de un documento por `_id` (para montar estados que el flujo normal tarda en producir). */
   patchDoc(collection: string, id: string, set: Record<string, unknown>): Promise<void>;
+  /** Cuenta documentos de una colección que cumplen el filtro (solo para pruebas). */
+  countDocs(collection: string, filter?: Record<string, unknown>): Promise<number>;
   /** Correos que el sistema "envió" (códigos, restablecer, invitaciones), del más antiguo al más nuevo. */
   mails: SentMail[];
   /** Espera a que terminen los envíos en segundo plano. */
@@ -188,7 +190,7 @@ export interface Harness {
   /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
   placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
   /** Cuenta del Control Plane con segundo factor ya enrolado. `code()` da el código TOTP vigente según el reloj de la prueba. */
-  newCpAccount(options?: { role?: CpRole; email?: string; password?: string }): Promise<TestCpAccount>;
+  newCpAccount(options?: { role?: CpRole; email?: string; password?: string; scopes?: Array<{ kind: 'global' } | { kind: 'tenant'; tenantId: string }> }): Promise<TestCpAccount>;
   /** Completa el acceso al Control Plane (contraseña + TOTP) y devuelve el token de acceso y la cookie de refresh. */
   cpLogin(account: TestCpAccount, remoteAddress?: string): Promise<{ accessToken: string; refreshCookie: string; response: ApiResult }>;
   stop(): Promise<void>;
@@ -504,7 +506,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
         fullName: 'Cuenta de prueba',
         role: options.role ?? 'SUPER_ADMIN',
         extraPermissions: [],
-        scopes: [{ kind: 'global' }],
+        scopes: options.scopes ?? [{ kind: 'global' }],
         passwordHash: await hashPassword(password),
         totpSecretEnc: createFieldCipherFromConfig(config).encrypt(TOTP_FIELD, secret),
         lastTotpStep: 0,
@@ -529,6 +531,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     insertDoc: async (collection, doc) => {
       await rawCollection(mongo.db, collection).insertOne(doc);
     },
+
+    countDocs: async (collection, filter = {}) => rawCollection(mongo.db, collection).countDocuments(filter),
 
     patchDoc: async (collection, id, set) => {
       await rawCollection(mongo.db, collection).updateOne({ _id: id }, { $set: set });

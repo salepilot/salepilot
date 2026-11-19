@@ -18,6 +18,8 @@ export interface TenantRecord {
   id: string;
   name: string;
   onboardingStatus: OnboardingStatus;
+  /** Suspendido por la plataforma (Control Plane): no se abre sesión ni se opera hasta reactivarlo. */
+  suspended: boolean;
 }
 
 /** Pertenencia de una persona a un negocio, con el rol que tiene allí. */

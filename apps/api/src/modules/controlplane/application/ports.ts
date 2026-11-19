@@ -1,5 +1,6 @@
 import type { CpAccessClaims, CpPermission, CpRole } from '@salepilot/auth-rbac';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
+import type { CpTenantRecord, TenantListQuery, TenantSuspension } from '../domain/tenants.js';
 import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
 
 export interface CpAccountStore {
@@ -95,3 +96,19 @@ export interface CpHealthProbe {
 }
 
 export type { AuditInput };
+
+/**
+ * Negocios vistos desde el plano de control. Solo datos del negocio y agregados; la suspensión es un campo propio del
+ * documento del negocio (no se deriva de la suscripción). Reactivar limpia la suspensión: no se borra ningún dato.
+ */
+export interface CpTenantStore {
+  /** Búsqueda, filtro por estado, orden y paginación en el servidor. `total` cuenta todo el resultado, no la página. */
+  list(query: TenantListQuery): Promise<{ items: CpTenantRecord[]; total: number }>;
+  get(id: string): Promise<CpTenantRecord | null>;
+  /** Marca la suspensión solo si el negocio no la tenía (atómico); `conflict` si ya estaba suspendido. */
+  suspend(id: string, suspension: TenantSuspension): Promise<'ok' | 'conflict' | 'not_found'>;
+  /** Limpia la suspensión solo si la tenía (atómico); `conflict` si ya estaba activo. */
+  activate(id: string): Promise<'ok' | 'conflict' | 'not_found'>;
+  /** Revoca los refresh tokens del negocio (cierra sus sesiones). */
+  revokeSessions(tenantId: string, now: Date): Promise<void>;
+}
