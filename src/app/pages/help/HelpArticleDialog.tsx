@@ -68,11 +68,11 @@ export const HelpArticleDialog = ({ article, role, onClose }: HelpArticleDialogP
             {canOpen ? (
               <Button onClick={handleNavigate} fullWidth>
                 {t('help.action.openSection')}
-                <Icon name="ArrowRight" className="h-4 w-4" />
+                <Icon size="sm" name="ArrowRight" />
               </Button>
             ) : (
               <div className="flex items-start gap-3 rounded-xl bg-[var(--color-surface-subtle)] p-4">
-                <Icon name="Lock" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-text-muted)]" />
+                <Icon name="Lock" className="mt-0.5 shrink-0 text-[var(--color-text-muted)]" />
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--color-text)]">{t(restrictionKey)}</p>
                   <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">

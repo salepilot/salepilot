@@ -67,7 +67,7 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <Icon size={20} name="LoaderCircle" className="w-5 h-5 animate-spin" />
+            <Icon name="LoaderCircle" className="animate-spin" />
           </div>
         )}
       </Button>

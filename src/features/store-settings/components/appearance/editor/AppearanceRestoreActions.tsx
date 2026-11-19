@@ -50,14 +50,14 @@ export const useAppearanceRestore = ({ form, images, publishedAppearance }: Appe
       maxWidth="sm"
       dismissible={false}
     >
-      <div className="flex gap-2 pt-2">
-        <Button type="button" variant="danger" className="flex-1" onClick={confirm}>
-          <Icon name={pending === 'published' ? 'CloudDownload' : 'RotateCcw'} size={16} />
-          <span>{pending === 'published' ? t('storeSettings.appearance.revertConfirm') : t('storeSettings.appearance.resetConfirm')}</span>
-        </Button>
-        <Button type="button" variant="secondary" className="flex-1" onClick={() => setPending(null)}>
+      <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+        <Button type="button" variant="secondary" onClick={() => setPending(null)}>
           <Icon name="X" size={16} />
           <span>{t('storeSettings.appearance.cancel')}</span>
+        </Button>
+        <Button type="button" variant="danger" onClick={confirm}>
+          <Icon name={pending === 'published' ? 'CloudDownload' : 'RotateCcw'} size={16} />
+          <span>{pending === 'published' ? t('storeSettings.appearance.revertConfirm') : t('storeSettings.appearance.resetConfirm')}</span>
         </Button>
       </div>
     </Dialog>

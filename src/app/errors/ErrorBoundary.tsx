@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { t } from '@/shared/i18n';
 
 interface Props {
@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="max-w-md w-full bg-[var(--color-surface)] rounded-2xl p-8 border border-[var(--color-border)] text-center space-y-4">
           <h1 className="text-xl font-bold text-[var(--color-text)]">{t('errorPages.unexpected.title')}</h1>
           <p className="text-sm text-[var(--color-text-muted)]">{t('errorPages.unexpected.body')}</p>
-          <Button onClick={this.handleReload} className="w-full">
+          <Button onClick={this.handleReload} className="w-full"><Icon name="RefreshCw" size="sm" />
             {t('errorPages.unexpected.reload')}
           </Button>
         </div>

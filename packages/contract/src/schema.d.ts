@@ -13,7 +13,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar sesión con correo y contraseña */
+        /**
+         * Iniciar sesión con correo y contraseña
+         * @description PROPUESTA 0.4.2 (ajustable, aprobada 2026-11-18): tras 5 contraseñas incorrectas para un mismo correo en 15 minutos responde 429 `AUTH_RATE_LIMITED` con `Retry-After`. Se cuenta igual para correos con y sin cuenta, así que no revela si el correo existe. Entrar con código sigue disponible.
+         */
         post: operations["authLogin"];
         delete?: never;
         options?: never;
@@ -203,7 +206,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Completar registro y crear el primer negocio
+         * Completar registro y crear el primer negocio (o unirse por invitación)
          * @description El negocio y el owner se crean solo después de verificar el correo o validar una identidad Google nueva. En ambos casos se requiere aceptación explícita de términos. La cookie de registro se consume únicamente al completar el alta correctamente; la API debe evitar crear registros duplicados si se repite una solicitud con la misma sesión de alta.
          */
         post: operations["authCompleteSignup"];
@@ -220,7 +223,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Iniciar autenticación con Google */
+        /** Iniciar autenticación con Google (cookie de enlace del state, PROPUESTA 0.4.4, aprobada 2026-11-18) */
         get: operations["authGoogleStart"];
         put?: never;
         post?: never;
@@ -543,7 +546,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+         * Cambiar el estado de un pedido (PROPUESTA 0.2.0, aprobada 2026-11-18)
          * @description Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled; preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra transición responde 409 invalid_transition. Si el estado actual no es fromStatus, 409 order_conflict.
          */
         patch: operations["updateOrderStatus"];
@@ -559,7 +562,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya tiene guía responde 409 `shipment_exists`; un estado que no admite guía, 409 `order_not_eligible`. Sin transportadora conectada, 409 `integration_not_connected`. Si hay más de una, el cuerpo debe traer `integrationId` (422 si falta). Si la transportadora rechaza la solicitud (dirección no cubierta, datos incompletos) responde 422 `shipment_rejected` con el motivo en `message`.
          */
         post: operations["createOrderShipment"];
@@ -579,7 +582,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado responde 409 `invoice_exists`, salvo que su factura esté `rejected`: una factura rechazada no es una factura emitida y se reenvía con este mismo endpoint, una vez corregidos los datos (el intento rechazado queda en el historial del servidor); sin pago aprobado, 409 `order_not_eligible`; sin proveedor conectado, 409 `integration_not_connected`. Si el proveedor rechaza el documento (datos fiscales del comprador o del negocio incompletos) responde 422 `invoice_rejected` con el motivo en `message`. SalePilot no certifica la validez fiscal del documento: la emite y la valida el proveedor ante la autoridad tributaria.
          */
         post: operations["createOrderInvoice"];
@@ -599,7 +602,7 @@ export interface paths {
         /** Listar contactos */
         get: operations["listContacts"];
         put?: never;
-        /** Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Crear un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         post: operations["createContact"];
         delete?: never;
         options?: never;
@@ -621,7 +624,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         patch: operations["updateContact"];
         trace?: never;
     };
@@ -699,6 +702,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir a la pasarela el reembolso, total o parcial, de un pedido pagado en línea (PROPUESTA 0.4.9)
+         * @description Solo owner y admin. El pedido debe estar `paid` o `partially_refunded` y haberse pagado por la pasarela del negocio.
+         *     Sin `amountCop` se reembolsa todo lo que queda por devolver; con `amountCop`, esa parte (en pesos enteros, de 1 hasta
+         *     `refundableCop`). El servidor decide el tope: lo ya devuelto o en curso se descuenta de forma atómica, así que dos
+         *     peticiones a la vez no pueden devolver más de lo cobrado (409 `refund_exceeds_balance`, con `details.refundableCop`).
+         *     `reason` es obligatorio (queda en el historial para auditoría). `Idempotency-Key` es obligatoria: repetir la misma clave
+         *     con los mismos datos devuelve el mismo reembolso sin volver a llamar a la pasarela; la misma clave con otros datos es
+         *     409 `idempotency_key_reused`.
+         *
+         *     **El estado del pedido no cambia aquí.** El reembolso nace `requested`. Un reembolso total pasa a `confirmed` cuando la
+         *     pasarela confirma la anulación por su webhook (el servidor la confirma consultándola) y el pedido a `refunded`. Un
+         *     reembolso parcial no tiene un aviso verificable de la pasarela: queda `requested` hasta que el **owner** lo confirme en
+         *     `/orders/{id}/refunds/{refundId}/resolution` tras comprobarlo en el panel de la pasarela; entonces el pedido pasa a
+         *     `partially_refunded` (o `refunded` si ya se devolvió todo). Mientras está `requested` el monto sigue reservado.
+         *
+         *     Errores: 409 `not_refundable` (no se pagó en línea o ya está reembolsado por completo), 409 `refund_limit_reached` (tope de
+         *     reembolsos por pedido), 422 `refund_rejected` (la pasarela no aceptó anular ese medio de pago o ese monto),
+         *     422 `payment_not_configured`, 429, 502 `payment_provider_error` (la pasarela no respondió: el reembolso queda
+         *     `requested` sin saber si llegó; **no se reintenta solo**, el owner lo resuelve tras revisar la pasarela).
+         */
+        post: operations["requestOrderRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de reembolsos de un pedido y lo que aún se puede devolver (PROPUESTA 0.4.9)
+         * @description Solo owner y admin. `refundableCop` es lo que queda por devolver (cobrado menos lo confirmado y lo reservado por
+         *     reembolsos en curso); 0 si el pedido no se pagó en línea. Sin datos personales.
+         */
+        get: operations["listOrderRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/refunds/{refundId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * El owner confirma o descarta un reembolso en curso (PROPUESTA 0.4.9)
+         * @description Solo owner (el admin puede pedir el reembolso pero no cerrarlo: separación de funciones). `confirmed`: la persona
+         *     comprobó en el panel de la pasarela que el dinero se devolvió; el pedido pasa a `partially_refunded` o `refunded` y los
+         *     totales del contacto se recalculan. `rejected`: no se devolvió; el monto reservado se libera. Solo un reembolso
+         *     `requested` se puede resolver (409 `not_refundable` en otro caso); repetir el mismo resultado es idempotente.
+         */
+        post: operations["resolveOrderRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar incidentes de pago que requieren revisión (PROPUESTA 0.4.8)
+         * @description Dinero que llegó y no encaja con un pedido: un pedido cancelado que se pagó con un enlace que seguía vigente
+         *     (`paid_on_cancelled`), un segundo cobro de un pedido ya pagado (`duplicate_payment`), un evento con monto o moneda
+         *     distintos (`amount_mismatch`) o una transacción que la pasarela no confirmó (`unconfirmed`). Solo owner y admin.
+         *     No trae datos personales: solo ids, número de pedido, referencia e identificador de la transacción en la pasarela.
+         */
+        get: operations["listPaymentIncidents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/incidents/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir a la pasarela el reembolso de la transacción de un incidente (PROPUESTA 0.4.8)
+         * @description Solo owner y admin, y solo para `paid_on_cancelled` y `duplicate_payment` (409 `not_refundable` en otro caso o si ya
+         *     está resuelto). Pide a la pasarela anular esa transacción completa (se registra con el mismo historial y tope que los
+         *     reembolsos del pedido, así que no puede devolver más de lo cobrado) y marca el incidente `refund_requested`; responde
+         *     202 y es idempotente por incidente. Resolver el incidente de otra forma (por ejemplo, un reembolso hecho fuera de SalePilot) es
+         *     `/payments/incidents/{id}/resolve`.
+         */
+        post: operations["requestPaymentIncidentRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/incidents/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar un incidente de pago como resuelto (PROPUESTA 0.4.8)
+         * @description Solo owner y admin. Idempotente, un incidente ya resuelto se devuelve tal cual.
+         */
+        post: operations["resolvePaymentIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot-config": {
         parameters: {
             query?: never;
@@ -710,7 +861,7 @@ export interface paths {
         get: operations["getBotConfig"];
         /**
          * Actualizar configuración del bot
-         * @description Guarda la configuración del bot. Envía `If-Match` con la versión que la persona vio (`v3` o `"v3"`). Si otra persona guardó antes, el servidor responde 409 `version_conflict` y no aplica el cambio.
+         * @description Guarda y publica la configuración del bot de una vez (borrador y publicada quedan iguales y se crea una versión). Envía `If-Match` con la versión publicada que la persona vio (`v3` o `"v3"`). Si otra persona publicó antes, el servidor responde 409 `version_conflict` y no aplica el cambio. 422 con `details.fields` si la configuración no es válida o está incompleta. El estado de aprobación de las plantillas de WhatsApp lo fija el servidor: lo que llegue en `whatsappTemplates[].status` se ignora.
          */
         put: operations["updateBotConfig"];
         post?: never;
@@ -955,7 +1106,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Ver la copia del RUT (redirige a una dirección temporal)
+         * @description Añadido 2026-11-18 (decisión de ciberseguridad y Ley 1581): el RUT es un documento tributario y se guarda en una
+         *     carpeta privada. `rutFileUrl` apunta a esta operación, que exige sesión de propietario o administrador y responde
+         *     302 con una dirección firmada que vence en 5 minutos. 404 si el negocio no subió ninguno.
+         */
+        get: operations["downloadStoreRut"];
         put?: never;
         /**
          * Subir la copia del RUT (PDF, JPG o PNG, máximo 512 KB)
@@ -1419,6 +1576,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-settings/delivery-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener las opciones de entrega de la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Las define el negocio; ningún costo ni plazo se inventa (sin opciones, la
+         *     lista va vacía). El servidor aplica el envío gratis de `/store-settings/purchase-rules` sobre estos costos.
+         */
+        get: operations["getStoreDeliveryOptions"];
+        /**
+         * Guardar las opciones de entrega de la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Reemplaza la lista completa: hasta 5 opciones. Las que llegan sin `id` reciben
+         *     uno nuevo; conservar el `id` mantiene vigentes los borradores de checkout que ya la eligieron. Montos en pesos
+         *     enteros, de 0 a 100.000.000. Como el resto de `/store-settings`, escribir exige un plan vigente (402) y cada guardado
+         *     sube la versión de la configuración. La publicación exige al menos una opción activa (`delivery_method`).
+         */
+        put: operations["updateStoreDeliveryOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-settings/payments/manual": {
         parameters: {
             query?: never;
@@ -1756,6 +1941,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/connect/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibir el retorno de autorización del proveedor de un canal
+         * @description Dirección a la que el proveedor (Meta) devuelve a la persona tras autorizar. No usa sesión: se autentica con el parámetro state, aleatorio, de un solo uso y de 10 minutos, ligado al negocio y a la persona que inició la conexión con createChannelConnectSession. El servidor cambia code por el token, lo guarda cifrado por campo y redirige (302) al panel a /channels?connected={channelId}, o a /channels?error={code} con un valor de ChannelConnectErrorCode. Nunca agrega tokens, mensajes del proveedor ni datos personales a la dirección.
+         */
+        get: operations["completeChannelConnect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channels/{id}": {
         parameters: {
             query?: never;
@@ -1871,7 +2076,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+         * Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, aprobada 2026-11-18)
          * @description Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
          *     Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
          *     cifra por campo y nunca las devuelve. El contrato usa tres campos genéricos (`identifier`, `secret` y,
@@ -1950,11 +2155,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación) */
+        /** Listar invitaciones del equipo (PROPUESTA 0.2.0, aprobada 2026-11-18) */
         get: operations["listTeamInvitations"];
         put?: never;
         /** Invitar a un nuevo colaborador */
         post: operations["createTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar una invitación estando autenticado (PROPUESTA 0.4.1, aprobada 2026-11-18)
+         * @description Para una persona que ya tiene cuenta. El correo de la sesión debe ser el invitado. Una invitación desconocida, vencida, revocada, ya usada o de otro correo responde siempre 404 not_found, sin revelar cuál fue el caso. La persona pasa al negocio con POST /auth/switch-tenant. Quien no tiene cuenta se registra con `invitationToken` en POST /auth/signup/complete.
+         */
+        post: operations["acceptTeamInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1987,7 +2212,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0) */
+        /**
+         * Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
+         * @description Genera un enlace nuevo (el anterior deja de servir) y renueva la vigencia. Admite invitaciones vencidas; una invitación aceptada o revocada responde 409 invitation_not_pending. Reenviar una vencida vuelve a ocupar un cupo (402 plan_limit_reached). Espera mínima entre reenvíos: 429.
+         */
         post: operations["resendTeamInvitation"];
         delete?: never;
         options?: never;
@@ -2005,11 +2233,17 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Eliminar o desactivar integrante del equipo */
+        /**
+         * Eliminar o desactivar integrante del equipo
+         * @description Quita la pertenencia al negocio y cierra sus sesiones en él; la cuenta de la persona y su historial se conservan. Mismas reglas de jerarquía que la edición.
+         */
         delete: operations["deleteTeamMember"];
         options?: never;
         head?: never;
-        /** Actualizar rol, estado o disponibilidad de un integrante */
+        /**
+         * Actualizar rol, estado o disponibilidad de un integrante
+         * @description Envía al menos un campo (si no, 422). Un admin solo gestiona agentes y visualizadores; nadie asigna un rol mayor al propio ni cambia su propio rol o estado (409 self_modification). Reactivar a alguien ocupa un cupo (402 plan_limit_reached). Deshabilitar cierra sus sesiones en este negocio.
+         */
         patch: operations["updateTeamMember"];
         trace?: never;
     };
@@ -2339,7 +2573,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, pendiente de aprobación de negocio y técnica) */
+        /** Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, aprobada 2026-11-18) */
         get: operations["getOnboardingProfile"];
         /** Guardar el perfil inicial del negocio */
         put: operations["updateOnboardingProfile"];
@@ -2506,6 +2740,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/products/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subir una imagen de producto o categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description Se llama al guardar el producto o la categoría, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG
+         *     ni GIF), máximo 2 MB. El servidor valida el formato real del archivo, corrige la orientación, elimina los
+         *     metadatos (EXIF) y guarda la imagen en el almacenamiento de archivos del negocio. Devuelve la URL y las
+         *     dimensiones; el cliente las envía en `images` del producto o en `image` de la categoría, con su texto
+         *     alternativo. Archivo inválido: 422 con code `invalid_file`.
+         */
+        post: operations["uploadCatalogImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear categoría (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        post: operations["createCatalogCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description 409 `category_in_use` si todavía hay productos en la categoría; `details.productCount` dice cuántos.
+         */
+        delete: operations["deleteCatalogCategory"];
+        options?: never;
+        head?: never;
+        /** Actualizar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        patch: operations["updateCatalogCategory"];
+        trace?: never;
+    };
+    "/catalog/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear colección (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        post: operations["createCatalogCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+         * @description Los productos solo pierden la pertenencia a la colección; no se borran.
+         */
+        delete: operations["deleteCatalogCollection"];
+        options?: never;
+        head?: never;
+        /** Actualizar colección (PROPUESTA 0.4.3, aprobada 2026-11-18) */
+        patch: operations["updateCatalogCollection"];
+        trace?: never;
+    };
     "/store/products": {
         parameters: {
             query?: never;
@@ -2583,7 +2917,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crear un carrito de compras anónimo */
+        /**
+         * Crear un carrito de compras anónimo
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). El id del carrito es opaco y no adivinable (128 bits aleatorios) y queda
+         *     ligado a la tienda del host: con otro host responde 404 `not_found`. El carrito vence a los 30 días sin uso
+         *     (ajustable en el servidor). El servidor decide precios, impuestos y disponibilidad.
+         */
         post: operations["createCart"];
         delete?: never;
         options?: never;
@@ -2598,7 +2937,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener estado actual del carrito */
+        /**
+         * Obtener estado actual del carrito
+         * @description Usa el precio actual del catálogo y lo avisa en `warnings` (`price_changed`, `unavailable`, `insufficient_stock`);
+         *     el stock no bloquea la lectura. Las líneas no disponibles se muestran, pero no suman en los totales.
+         */
         get: operations["getCart"];
         put?: never;
         post?: never;
@@ -2675,7 +3018,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Iniciar borrador de checkout desde un carrito */
+        /**
+         * Iniciar borrador de checkout desde un carrito
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). El carrito debe tener al menos una línea disponible y su subtotal con
+         *     impuestos debe alcanzar la compra mínima de la tienda (422 `minimum_order_not_met`, con `details.minimumOrderCop`
+         *     y `details.subtotalCop`). Si el carrito ya tiene un borrador abierto, se devuelve ese. El borrador vence a las
+         *     2 horas del último cambio (ajustable en el servidor). Nunca se reciben datos de tarjeta.
+         */
         post: operations["createCheckoutDraft"];
         delete?: never;
         options?: never;
@@ -2696,7 +3045,16 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Actualizar borrador de checkout (contacto, dirección, método de entrega, pago) */
+        /**
+         * Actualizar borrador de checkout (contacto, dirección, método de entrega, pago)
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Cambios parciales: solo se actualiza lo que llega. Valida el correo, el
+         *     teléfono en formato internacional E.164 (`+573001234567`), el largo de la dirección, que la opción de entrega
+         *     esté activa y que el método de pago esté activo en la tienda (`bank_transfer` y `cash_on_delivery`;
+         *     `hosted_redirect` llega con la pasarela). Cada cambio vuelve a comprobar la compra mínima (422
+         *     `minimum_order_not_met`) y renueva las 2 horas de vigencia. `policiesVersion` se registra tal como llega; se valida
+         *     al completar el checkout. El costo de envío de una opción es 0 si el subtotal alcanza el envío gratis de la
+         *     tienda. Un borrador vencido responde 404 `not_found`.
+         */
         patch: operations["updateCheckoutDraft"];
         trace?: never;
     };
@@ -2707,7 +3065,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Obtener opciones de envío con costo y plazo */
+        /**
+         * Obtener opciones de envío con costo y plazo
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Solo las opciones activas que definió el negocio (`/store-settings/delivery-options`);
+         *     ningún costo se inventa. Si el subtotal con impuestos del carrito alcanza el envío gratis de la tienda, `costCop`
+         *     es 0 en todas.
+         */
         get: operations["getCheckoutDeliveryOptions"];
         put?: never;
         post?: never;
@@ -2724,7 +3087,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar métodos de pago disponibles para la tienda */
+        /**
+         * Listar métodos de pago disponibles para la tienda
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Hasta la pasarela (B13) solo `bank_transfer` y `cash_on_delivery`, y solo si
+         *     están activos en `/store-settings/payments/manual`. En la transferencia, `instructions` incluye banco, cuenta, titular
+         *     y el texto del negocio.
+         */
         get: operations["getCheckoutPaymentMethods"];
         put?: never;
         post?: never;
@@ -2743,7 +3111,16 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Completar checkout de forma idempotente */
+        /**
+         * Completar checkout de forma idempotente
+         * @description PROPUESTA 0.4.7 (aprobada 2026-11-18). Crea el pedido a partir del borrador y del carrito, con precios, impuestos,
+         *     envío y disponibilidad que decide el servidor. Es idempotente por checkout: repetir la llamada (con cualquier
+         *     `Idempotency-Key`) devuelve el mismo pedido. Valida que el borrador tenga contacto, dirección, entrega y pago,
+         *     que las dos aceptaciones sean `true` y que `policiesVersion` sea la vigente (409 `policies_changed`). El pedido
+         *     nace `pending_confirmation`; con transferencia el pago queda `pending` y con contra entrega `pay_on_delivery`:
+         *     el pago solo pasa a `paid` por la pasarela. `orderAccessToken` sirve para consultar el pedido sin cuenta
+         *     (`/store/orders/{id}/access-sessions`). Descuenta el inventario de los productos que lo controlan.
+         */
         post: operations["completeCheckout"];
         delete?: never;
         options?: never;
@@ -3169,6 +3546,19 @@ export interface components {
             name: string;
             productCount: number;
         };
+        CatalogImageUpload: {
+            /** @example https://cdn.ejemplo.co/ten_01/catalog/img_01.webp */
+            url: string;
+            width: number;
+            height: number;
+        };
+        CatalogCategoryInput: {
+            name: string;
+            image?: components["schemas"]["StoreCategoryImage"] | null;
+        };
+        CatalogCollectionInput: {
+            name: string;
+        };
         CatalogProductImage: {
             /** Format: uri */
             url: string;
@@ -3184,12 +3574,33 @@ export interface components {
             options: string[];
         };
         CatalogProductVariantInput: {
+            /**
+             * @description PROPUESTA 0.4.3, aprobada 2026-11-18. Al actualizar un producto, el `id` de una variante existente la
+             *     conserva (su identificador no cambia, así que el carrito y los ajustes de inventario siguen valiendo);
+             *     una variante sin `id` es nueva y las que no se envían se eliminan. Un `id` que no es del producto: 422.
+             */
+            id?: string;
             title: string;
             sku: string;
             priceCop: number;
             compareAtPriceCop: number | null;
             quantity: number;
             options: string[];
+        };
+        /**
+         * @description Impuesto del producto (PROPUESTA 0.4.5, aprobada 2026-11-18). Lo define la persona a mano para cada producto, porque
+         *     la norma tributaria decide si lleva IVA y a qué tarifa. El precio del catálogo es siempre el precio final con el
+         *     impuesto incluido. `kind` queda fijo en `iva`; otros países podrán sumar otros impuestos sin romper el contrato.
+         *     `applies: false` (producto excluido de IVA) fija la tarifa en 0; `applies: true` admite de 0 a 100 con hasta 2
+         *     decimales (0 es un producto exento).
+         */
+        CatalogProductTax: {
+            /** @enum {string} */
+            kind: "iva";
+            /** @description El producto lleva IVA. Si es false, la tarifa debe ser 0. */
+            applies: boolean;
+            /** @example 19 */
+            ratePercentage: number;
         };
         CatalogProductInput: {
             title: string;
@@ -3205,6 +3616,11 @@ export interface components {
             optionNames: string[];
             variants: components["schemas"]["CatalogProductVariantInput"][];
             trackInventory: boolean;
+            /**
+             * @description PROPUESTA 0.4.5. Un producto no puede pasar a `active` sin impuesto definido (422 en `tax`); los borradores pueden
+             *     no tenerlo. Si se omite al actualizar, se conserva el que tenía; `null` lo quita.
+             */
+            tax?: components["schemas"]["CatalogProductTax"] | null;
         };
         CatalogProduct: {
             id: string;
@@ -3221,6 +3637,8 @@ export interface components {
             optionNames: string[];
             variants: components["schemas"]["CatalogProductVariant"][];
             trackInventory: boolean;
+            /** @description Impuesto del producto (PROPUESTA 0.4.5); `null` si aún no se definió. Sin él, la tienda pública no lo muestra. */
+            tax: components["schemas"]["CatalogProductTax"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3324,6 +3742,34 @@ export interface components {
              * @example https://cdn.ejemplo.co/rut/RUT_2026.pdf
              */
             rutFileUrl?: string;
+            /**
+             * @description Añadido 2026-11-18 (derecho comercial; PROPUESTA ajustable). Países a los que el negocio acepta vender. Solo
+             *     existen los países con matriz normativa validada; si falta, equivale a `[CO]`. El servidor decide: rechaza un
+             *     país con campos legales pendientes (`422`, `details.missing`) y nunca acepta pedidos de un país no habilitado.
+             * @example [
+             *       "CO",
+             *       "PE"
+             *     ]
+             */
+            sellingCountries?: ("CO" | "MX" | "CL" | "PE" | "AR" | "EC")[];
+            /**
+             * Format: uri
+             * @description México (`MX`). Aviso de Privacidad Integral. Obligatorio para habilitar `MX`.
+             * @example https://modaestilo.mx/aviso-de-privacidad
+             */
+            privacyNoticeUrl?: string;
+            /**
+             * Format: uri
+             * @description Perú (`PE`). Libro de Reclamaciones Virtual, visible en la tienda. Obligatorio para habilitar `PE`.
+             * @example https://modaestilo.pe/libro-de-reclamaciones
+             */
+            complaintsBookUrl?: string;
+            /**
+             * Format: uri
+             * @description Argentina (`AR`). Botón de Arrepentimiento, visible en la tienda. Obligatorio para habilitar `AR`.
+             * @example https://modaestilo.com.ar/boton-de-arrepentimiento
+             */
+            withdrawalButtonUrl?: string;
         };
         StorePolicies: {
             terms: string;
@@ -3341,6 +3787,8 @@ export interface components {
                 /**
                  * @description `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
                  *     no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
+                 *     `delivery_method` (PROPUESTA 0.4.6, aprobada 2026-11-18) se cumple con al menos una opción de entrega
+                 *     activa en `/store-settings/delivery-options`.
                  * @enum {string}
                  */
                 key: "legal_data" | "legal_review" | "policies" | "delivery_method" | "payment_method" | "visible_product";
@@ -4061,6 +4509,11 @@ export interface components {
             type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event" | "waitlist_event";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
+            /**
+             * @description Adjunto entrante (foto, audio, video o PDF) guardado en la carpeta privada del negocio. Es una dirección
+             *     temporal (5 minutos) que se firma en cada lectura: no se guarda ni se comparte, se vuelve a pedir la lista.
+             *     `null` si el mensaje no trae archivo o si no se pudo descargar (el mensaje se conserva igual).
+             */
             mediaUrl?: string | null;
             /**
              * @example read
@@ -5098,6 +5551,17 @@ export interface components {
             /** @example 2026-10-22T15:05:00Z */
             paidAt?: string | null;
             /**
+             * @description PROPUESTA 0.4.9. Pesos ya devueltos y confirmados (0 si ninguno). Con `partially_refunded`, lo que aporta el pedido a
+             *     los totales del contacto es `totalCop - refundedCop`.
+             */
+            refundedCop?: number;
+            /**
+             * @description PROPUESTA 0.4.8. Solo en el detalle del panel (`GET /orders/{id}`): hay un incidente de pago sin resolver en este
+             *     pedido (se pagó estando cancelado, o se cobró dos veces) y alguien debe reembolsarlo. `null` u omitido si no hay.
+             * @enum {string|null}
+             */
+            paymentAlert?: "paid_on_cancelled" | "duplicate_payment" | null;
+            /**
              * Format: date-time
              * @description Fecha en que el comprador aceptó los términos y condiciones de compra.
              * @example 2026-10-22T15:00:00Z
@@ -5114,6 +5578,91 @@ export interface components {
              * @example 1
              */
             policiesVersion?: number | null;
+        };
+        /**
+         * @description `paid_on_cancelled`: se pagó un pedido cancelado o devuelto (reembolso). `duplicate_payment`: segundo cobro aprobado de un
+         *     pedido ya pagado (reembolso). `amount_mismatch`: un evento firmado con monto o moneda distintos al cobro. `unconfirmed`: la
+         *     pasarela no confirmó la transacción que decía el evento. Los dos últimos no mueven dinero en SalePilot: se revisan en la pasarela.
+         * @enum {string}
+         */
+        PaymentIncidentKind: "paid_on_cancelled" | "duplicate_payment" | "amount_mismatch" | "unconfirmed";
+        /** @enum {string} */
+        PaymentIncidentStatus: "open" | "refund_requested" | "resolved";
+        /** @description Dinero que no encaja con un pedido y necesita revisión. Sin datos personales. */
+        PaymentIncident: {
+            /** @example pin_01J9ZK3Q8M */
+            id: string;
+            /** @example ord_9001 */
+            orderId: string | null;
+            /** @example PED-000123 */
+            orderNumber: string | null;
+            kind: components["schemas"]["PaymentIncidentKind"];
+            status: components["schemas"]["PaymentIncidentStatus"];
+            /**
+             * @description Referencia del cobro en la pasarela.
+             * @example PED-000123-3fa9c01b
+             */
+            reference: string;
+            /**
+             * @description Identificador de la transacción en la pasarela, para buscarla en su panel.
+             * @example 11004-1700000000-12345
+             */
+            transactionId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+        };
+        OrderRefundInput: {
+            /**
+             * @description Pesos enteros por devolver. Sin este campo se devuelve todo lo que queda.
+             * @example 50000
+             */
+            amountCop?: number;
+            /**
+             * @description Motivo, obligatorio. Queda en el historial.
+             * @example Producto devuelto en mal estado
+             */
+            reason: string;
+        };
+        /**
+         * @description `requested`: pedido a la pasarela, aún sin confirmar (el monto sigue reservado). `confirmed`: devuelto.
+         *     `rejected`: no se devolvió (la pasarela lo rechazó o el owner lo descartó); el monto se libera.
+         * @enum {string}
+         */
+        OrderRefundStatus: "requested" | "confirmed" | "rejected";
+        /** @description Un reembolso de un pedido. Sin datos personales. */
+        OrderRefund: {
+            /** @example rfd_01J9ZK3Q8M */
+            id: string;
+            /** @example 50000 */
+            amountCop: number;
+            reason: string;
+            status: components["schemas"]["OrderRefundStatus"];
+            /** @description Devuelve todo lo que quedaba al pedirlo. */
+            isTotal: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+        };
+        /**
+         * @description El reembolso se pidió a la pasarela. El estado del pedido cambia solo cuando se confirma (ver
+         *     `POST /orders/{id}/refund`); hasta entonces el pedido sigue `paid` o `partially_refunded`.
+         */
+        PaymentRefundRequest: {
+            /** @example rfd_01J9ZK3Q8M */
+            refundId: string;
+            status: components["schemas"]["OrderRefundStatus"];
+            /** @example 50000 */
+            amountCop: number;
+            /**
+             * @description Lo que queda por devolver después de reservar este reembolso.
+             * @example 149000
+             */
+            refundableCop: number;
+            /** Format: date-time */
+            requestedAt: string;
         };
         /**
          * @description Enlace de pago alojado de un pedido, para ofrecerlo dentro del chat sin capturar datos de tarjeta.
@@ -6069,6 +6618,42 @@ export interface components {
         StoreExtensionPublicList: {
             items: components["schemas"]["StoreExtensionPublic"][];
         };
+        StoreDeliveryOption: {
+            /** @example del_01J9ZK3Q8M */
+            id: string;
+            /** @example Envío nacional */
+            name: string;
+            /**
+             * @description Pesos enteros. El envío gratis de las reglas de compra lo deja en 0 para el comprador.
+             * @example 12000
+             */
+            costCop: number;
+            /**
+             * @description Plazo en texto, tal como lo ve el comprador.
+             * @example 2 a 4 días hábiles
+             */
+            estimatedDays: string;
+            isEnabled: boolean;
+        };
+        StoreDeliveryOptions: {
+            items: components["schemas"]["StoreDeliveryOption"][];
+        };
+        StoreDeliveryOptionsInput: {
+            items: {
+                /**
+                 * @description Sin `id` se crea una opción nueva; con `id` se conserva la existente.
+                 * @example del_01J9ZK3Q8M
+                 */
+                id?: string;
+                /** @example Envío nacional */
+                name: string;
+                /** @example 12000 */
+                costCop: number;
+                /** @example 2 a 4 días hábiles */
+                estimatedDays: string;
+                isEnabled: boolean;
+            }[];
+        };
         StorePurchaseRules: {
             /**
              * @description Desde este subtotal (productos con impuestos, sin envío) el envío es gratis en todas las opciones de entrega.
@@ -6115,6 +6700,23 @@ export interface components {
                  * @enum {string}
                  */
                 taxRegime?: "no_responsible_iva" | "responsible_iva" | "simple_regime";
+                /** @description Países habilitados para comprar en la tienda (solo los que cumplen sus requisitos legales). */
+                sellingCountries?: ("CO" | "MX" | "CL" | "PE" | "AR" | "EC")[];
+                /**
+                 * Format: uri
+                 * @description México. Aviso de Privacidad Integral.
+                 */
+                privacyNoticeUrl?: string;
+                /**
+                 * Format: uri
+                 * @description Perú. Libro de Reclamaciones Virtual.
+                 */
+                complaintsBookUrl?: string;
+                /**
+                 * Format: uri
+                 * @description Argentina. Botón de Arrepentimiento.
+                 */
+                withdrawalButtonUrl?: string;
             };
             /** @example https://modaestilo.co/pqr */
             pqrChannelUrl: string;
@@ -6424,6 +7026,46 @@ export interface components {
                  *       "code": "store_unavailable",
                  *       "message": "Esta tienda aún no está disponible.",
                  *       "requestId": "req_store_unavailable"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description La tienda no está publicada (code `store_unavailable`) o el recurso no existe, venció o es de otra tienda
+         *     (code `not_found`). El mismo `not_found` se usa para un id que no es de esta tienda: nunca se revela si existe.
+         */
+        StoreNotFoundError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "not_found",
+                 *       "message": "No encontramos lo que buscas.",
+                 *       "requestId": "req_store_not_found"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Crear carritos y borradores de checkout se limita por IP (60 por hora, ajustable
+         *     en el servidor). Retry-After indica los segundos hasta poder reintentar.
+         */
+        StoreRateLimitedError: {
+            headers: {
+                /** @description Segundos antes de que se permita un nuevo intento. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "rate_limit_exceeded",
+                 *       "message": "Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.",
+                 *       "requestId": "req_store_rate_limited"
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];
@@ -6756,6 +7398,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
         };
     };
     authPasskeyOptions: {
@@ -7273,8 +7916,16 @@ export interface operations {
                 "application/json": {
                     /** @example Invitado */
                     fullName: string;
-                    /** @example Modas Medellín */
-                    businessName: string;
+                    /**
+                     * @description Obligatorio sin `invitationToken` (422 si falta); con él se ignora, porque no se crea negocio.
+                     * @example Modas Medellín
+                     */
+                    businessName?: string;
+                    /**
+                     * @description PROPUESTA 0.4.1, aprobada 2026-11-18. Valor opaco del correo de invitación. No crea negocio: crea la pertenencia con el rol invitado. El correo verificado debe ser el invitado; si no, 422 en este campo.
+                     * @example inv_token_abc123
+                     */
+                    invitationToken?: string;
                     /**
                      * @description Consentimiento explícito; la API registra la versión aceptada y su fecha.
                      * @example true
@@ -7335,6 +7986,8 @@ export interface operations {
             302: {
                 headers: {
                     Location?: string;
+                    /** @description PROPUESTA 0.4.4. Cookie `__Host-oauth_state` (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain, 10 minutos) que liga el `state` a este navegador; el callback la exige y la borra. Evita que otra persona inicie el flujo y haga que la víctima lo termine. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7678,6 +8331,8 @@ export interface operations {
             /** @description URL de autorización para navegar al proveedor; no es un token de SalePilot. */
             200: {
                 headers: {
+                    /** @description PROPUESTA 0.4.4. Misma cookie `__Host-oauth_state` que `/auth/google/start`. El navegador debe recibirla (fetch con credenciales) antes de navegar a `authorizationUrl`. */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -8287,6 +8942,202 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    requestOrderRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRefundInput"];
+            };
+        };
+        responses: {
+            /** @description Reembolso pedido a la pasarela; el resultado se confirma después */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRefundRequest"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
+            /** @description La pasarela no respondió (code payment_provider_error) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listOrderRefunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reembolsos del pedido, los más recientes primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example 150000 */
+                        refundableCop: number;
+                        items: components["schemas"]["OrderRefund"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    resolveOrderRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    outcome: "confirmed" | "rejected";
+                };
+            };
+        };
+        responses: {
+            /** @description Reembolso resuelto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderRefund"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    listPaymentIncidents: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PaymentIncidentStatus"];
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de incidentes, los más recientes primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PaymentIncident"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    requestPaymentIncidentRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reembolso pedido a la pasarela */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRefundRequest"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+            /** @description La pasarela no respondió (code payment_provider_error) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    resolvePaymentIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incidente resuelto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentIncident"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
     getBotConfig: {
         parameters: {
             query?: never;
@@ -8336,6 +9187,7 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getBotConfigDraft: {
@@ -8707,6 +9559,27 @@ export interface operations {
             403: components["responses"]["403Error"];
             409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    downloadStoreRut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirección a la dirección temporal del archivo */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
         };
     };
     uploadStoreRut: {
@@ -9338,6 +10211,54 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    getStoreDeliveryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opciones vigentes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOptions"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateStoreDeliveryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeliveryOptionsInput"];
+            };
+        };
+        responses: {
+            /** @description Opciones guardadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOptions"];
+                };
+            };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     updateManualPayments: {
         parameters: {
             query?: never;
@@ -9930,6 +10851,48 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
+            /** @description El proveedor de canales no está configurado o no respondió (code provider_error). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "provider_error",
+                     *       "message": "No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.",
+                     *       "requestId": "req_502"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    completeChannelConnect: {
+        parameters: {
+            query?: {
+                /** @description Código de autorización del proveedor; solo lo valida el API. */
+                code?: string;
+                /** @description State de la sesión creada por createChannelConnectSession. */
+                state?: string;
+                /** @description Error devuelto por el proveedor (por ejemplo, la persona canceló). */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirige al panel a /channels?connected={channelId} si el canal quedó conectado, o a /channels?error={code} (access_denied, provider_unavailable, state_mismatch, session_expired o plan_limit_reached). Nunca devuelve un cuerpo con detalles. */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     deleteChannel: {
@@ -10311,6 +11274,95 @@ export interface operations {
                     };
                 };
             };
+            /** @description El plan no admite más integrantes (code plan_limit_reached, details.metric seats). Cuentan los integrantes activos y las invitaciones pendientes vigentes. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "plan_limit_reached",
+                     *       "message": "Has alcanzado el límite de integrantes de tu plan actual.",
+                     *       "details": {
+                     *         "metric": "seats",
+                     *         "currentUsage": 5,
+                     *         "planLimit": 5
+                     *       },
+                     *       "requestId": "req_err_402_seats"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            /** @description El correo ya es integrante del negocio (already_member) o ya tiene una invitación vigente (invitation_pending). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invitation_pending",
+                     *       "message": "Ese correo ya tiene una invitación pendiente.",
+                     *       "requestId": "req_err_409_invitation"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
+        };
+    };
+    acceptTeamInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Valor opaco que viaja en el enlace del correo de invitación. */
+                    invitationToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Invitación aceptada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example ten_8811 */
+                        tenantId: string;
+                        /** @enum {string} */
+                        role: "admin" | "agent" | "viewer";
+                    };
+                };
+            };
+            404: components["responses"]["404Error"];
+            /** @description La persona ya es integrante de ese negocio (code already_member). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "already_member",
+                     *       "message": "Esa persona ya es integrante del equipo.",
+                     *       "requestId": "req_err_409_member"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
         };
     };
     revokeTeamInvitation: {
@@ -10332,6 +11384,22 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["404Error"];
+            /** @description La invitación ya no está pendiente (code invitation_not_pending). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invitation_not_pending",
+                     *       "message": "Esa invitación ya no está pendiente.",
+                     *       "requestId": "req_err_409_not_pending"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     resendTeamInvitation: {
@@ -10354,8 +11422,10 @@ export interface operations {
                     "application/json": components["schemas"]["TeamInvitation"];
                 };
             };
+            402: components["responses"]["402Error"];
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
+            429: components["responses"]["429Error"];
         };
     };
     deleteTeamMember: {
@@ -10379,6 +11449,24 @@ export interface operations {
                         /** @example Miembro eliminado del equipo. */
                         message: string;
                     };
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            /** @description Autoedición (self_modification) o último owner (last_owner). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "self_modification",
+                     *       "message": "No puedes cambiar ni quitar tu propio acceso.",
+                     *       "requestId": "req_err_409_self"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -10414,6 +11502,26 @@ export interface operations {
                     "application/json": components["schemas"]["TeamMember"];
                 };
             };
+            402: components["responses"]["402Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            /** @description Autoedición (self_modification) o último owner (last_owner). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "last_owner",
+                     *       "message": "El negocio debe conservar al menos un owner.",
+                     *       "requestId": "req_err_409_last_owner"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: components["responses"]["422Error"];
         };
     };
     getMetricsSummary: {
@@ -11342,6 +12450,188 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    uploadCatalogImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imagen recibida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImageUpload"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Categoría creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCategory"];
+                };
+            };
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    deleteCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categoría eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+        };
+    };
+    updateCatalogCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Categoría actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCategory"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    createCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description Colección creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCollection"];
+                };
+            };
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    deleteCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Colección eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateCatalogCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description Colección actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogCollection"];
+                };
+            };
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     listStoreProducts: {
         parameters: {
             query?: {
@@ -11506,6 +12796,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["StoreUnavailableError"];
+            429: components["responses"]["StoreRateLimitedError"];
         };
     };
     getCart: {
@@ -11570,8 +12861,36 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
-            /** @description El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla. */
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito no
+             *     existe (code `not_found`), o el producto no existe, está en borrador, archivado o sin impuesto definido
+             *     (code `not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que lo pedido (code
+             *     `insufficient_stock`, con `details.available` = unidades que se pueden comprar de esa variante).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description El producto tiene más de una variante y no se indicó variantId (code variant_required; el listado lleva a la
+             *     ficha para elegirla), o la cantidad está fuera de 1 a 99 (code validation_failed), o el carrito ya tiene el
+             *     máximo de líneas (code validation_failed en `quantity`/`productId`).
+             */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11603,7 +12922,7 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     updateCartItem: {
@@ -11634,7 +12953,39 @@ export interface operations {
                     "application/json": components["schemas"]["Cart"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito, la
+             *     línea o el producto no existen, venció o no se puede vender (code `not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /**
+             * @description PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que la cantidad pedida
+             *     (code `insufficient_stock`, con `details.available`).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description La cantidad está fuera de 1 a 99 (code validation_failed). Para quitar la línea se usa DELETE. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     listPublicStoreExtensions: {
@@ -11683,7 +13034,20 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
+            /**
+             * @description El carrito está vacío o no tiene líneas disponibles (code `validation_failed`), o el subtotal no alcanza la
+             *     compra mínima (code `minimum_order_not_met`).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: components["responses"]["StoreRateLimitedError"];
         };
     };
     updateCheckoutDraft: {
@@ -11745,7 +13109,19 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutDraft"];
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
+            /**
+             * @description Algún dato no es válido (code `validation_failed`, con `details.fields`) o el subtotal no alcanza la compra
+             *     mínima (code `minimum_order_not_met`).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     getCheckoutDeliveryOptions: {
@@ -11780,7 +13156,7 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     getCheckoutPaymentMethods: {
@@ -11817,7 +13193,7 @@ export interface operations {
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     completeCheckout: {
@@ -11841,15 +13217,33 @@ export interface operations {
                 content: {
                     "application/json": {
                         order: components["schemas"]["Order"];
+                        /**
+                         * @description Secreto para consultar este pedido sin cuenta. Es el mismo en cada repetición de la llamada.
+                         * @example oat_12345abcde
+                         */
+                        orderAccessToken: string;
                         /** @example https://pasarela.ejemplo.co/pay/ord_9001 */
                         paymentUrl?: string | null;
                         paymentInstructions?: string | null;
                     };
                 };
             };
-            404: components["responses"]["StoreUnavailableError"];
-            /** @description Conflicto de inventario, precio cambiado o cobertura no disponible */
+            404: components["responses"]["StoreNotFoundError"];
+            /**
+             * @description Conflicto con el catálogo de hoy: `price_changed` (el precio de una línea cambió; al tocar la línea del carrito
+             *     el comprador acepta el actual), `product_unavailable`, `insufficient_stock` / `out_of_stock` (con
+             *     `details.available`) o `policies_changed` (las políticas cambiaron; hay que volver a aceptarlas).
+             */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Faltan datos del borrador o aceptaciones (code validation_failed, con details.fields) o no se alcanza la compra mínima (code minimum_order_not_met). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

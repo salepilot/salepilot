@@ -28,5 +28,5 @@
     "exactOptionalPropertyTypes": false,
     "noImplicitOverride": true
   },
-  "exclude": ["dist", "src/mocks", "src/mocks/**/*"]
+  "exclude": ["dist", "apps", "packages", "src/mocks", "src/mocks/**/*"]
 }

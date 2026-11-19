@@ -23,7 +23,7 @@ export const HeroSection = () => {
         <div className="flex flex-col items-start text-left">
           {/* Eyebrow badge */}
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-primary)] shadow-2xs backdrop-blur-xs">
-            <Icon size={16} name="Sparkles" className="h-4 w-4" />
+            <Icon size="sm" name="Sparkles" />
             <span>{t('marketing.heroEyebrow')}</span>
           </div>
 
@@ -55,15 +55,15 @@ export const HeroSection = () => {
           {/* Proof Trust Bullet Row */}
           <div className="mt-8 flex flex-wrap items-center gap-4 pt-5 text-xs font-semibold text-[var(--color-text-muted)]">
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              <Icon size="sm" name="CircleCheck" className="text-[var(--color-success-text)]" />
               {t('marketing.heroTrustMultichannel')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              <Icon size="sm" name="CircleCheck" className="text-[var(--color-success-text)]" />
               {t('marketing.heroTrustNoCard')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Icon size={16} name="CircleCheck" className="h-4 w-4 text-[var(--color-success-text)]" />
+              <Icon size="sm" name="CircleCheck" className="text-[var(--color-success-text)]" />
               {t('marketing.heroTrustSetup')}
             </span>
           </div>

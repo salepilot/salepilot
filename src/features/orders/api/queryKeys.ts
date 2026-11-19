@@ -15,4 +15,11 @@ export const orderKeys = {
   detail: (id: string) => [...orderKeys.details(), id] as const,
   /** Integraciones conectadas que habilitan crear guías y emitir facturas desde el pedido. */
   integrations: () => [...orderKeys.all, 'integrations'] as const,
+  /** Historial de reembolsos de un pedido y lo que aún se puede devolver. */
+  refunds: (id: string) => [...orderKeys.all, 'refunds', id] as const,
+};
+
+export const paymentIncidentKeys = {
+  all: ['payment-incidents'] as const,
+  list: (status: string) => [...paymentIncidentKeys.all, 'list', status] as const,
 };

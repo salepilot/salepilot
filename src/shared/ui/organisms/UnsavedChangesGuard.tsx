@@ -53,7 +53,7 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
           className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:left-auto sm:right-8 z-40 bg-[var(--color-warning-bg)] border border-[var(--color-border)] p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg"
         >
           <div className="flex items-center gap-3 text-[var(--color-warning-text)] text-sm">
-            <Icon size={20} name="TriangleAlert" className="w-5 h-5 shrink-0" />
+            <Icon name="TriangleAlert" className="shrink-0" />
             <span className="font-medium">{t('ui.unsaved.message')}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
@@ -78,14 +78,14 @@ export const UnsavedChangesGuard: React.FC<UnsavedChangesGuardProps> = ({
         dismissible={false}
         showCloseButton={false}
       >
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => blocker.proceed?.()}>
-            <Icon name="LogOut" size={16} />
-            <span>{t('ui.unsaved.leave.confirm')}</span>
-          </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <Button type="button" variant="primary" onClick={() => blocker.reset?.()}>
             <Icon name="Pencil" size={16} />
             <span>{t('ui.unsaved.leave.stay')}</span>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => blocker.proceed?.()}>
+            <Icon name="LogOut" size={16} />
+            <span>{t('ui.unsaved.leave.confirm')}</span>
           </Button>
         </div>
       </Dialog>

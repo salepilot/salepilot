@@ -62,9 +62,9 @@ export const LandingHeader = () => {
               title={resolvedTheme === 'dark' ? t('marketing.themeToggleLight') : t('marketing.themeToggleDark')}
             >
               {resolvedTheme === 'dark' ? (
-                <Icon size={20} name="Sun" className="h-5 w-5 text-[var(--color-warning-text)]" />
+                <Icon name="Sun" className="text-[var(--color-warning-text)]" />
               ) : (
-                <Icon size={20} name="Moon" className="h-5 w-5 text-[var(--color-text-muted)]" />
+                <Icon name="Moon" className="text-[var(--color-text-muted)]" />
               )}
             </IconButton>
 
@@ -95,7 +95,7 @@ export const LandingHeader = () => {
               title={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
               className="lg:hidden"
             >
-              {mobileMenuOpen ? <Icon size={20} name="X" className="h-5 w-5" /> : <Icon size={20} name="Menu" className="h-5 w-5" />}
+              {mobileMenuOpen ? <Icon name="X" /> : <Icon name="Menu" />}
             </IconButton>
           </div>
         </div>

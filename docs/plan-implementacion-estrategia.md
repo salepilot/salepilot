@@ -20,7 +20,7 @@ Aplica a toda acción de panel y tienda. Los iconos nunca son decorativos: comun
 | **Móvil (360 px) con poco espacio** | Una acción con icono + texto puede mostrar solo icono por debajo de `lg` si conserva `aria-label`, tooltip y 44×44 px; nunca una destructiva sin confirmación | barras de acciones de tabla o cabecera |
 
 Reglas comunes:
-- Todo texto sale del catálogo i18n (`shared/ui/i18n`), nunca literal.
+- Todo texto sale del catálogo i18n (`shared/i18n`), nunca literal.
 - Ningún botón queda solo con texto: lleva `<Icon />` acompañante (`aria-hidden`) salvo enlaces dentro de un párrafo.
 - Un icono ambiguo no puede ir solo: si su significado no es inequívoco, se mantiene el texto.
 - Prohibido importar `lucide-react` fuera de `shared/ui` (lo impide ESLint). Las features usan `<Icon name="Search" />` (nombre en PascalCase) o `IconButton`.
@@ -37,7 +37,7 @@ Actúa como senior engineer del front. Consulta docs/plan-implementacion-estrate
 3. Sustituye iconos crudos/ad-hoc de lucide por <Icon /> (@/shared/ui), trazo 1.75 y tokens semánticos. Reutiliza shared/ui; no dupliques componentes ni añadas librerías visuales ni colores de marca nuevos.
 4. Accesibilidad WCAG 2.2 AA: todo control de solo icono con aria-label/title desde i18n y 44x44 px; iconos acompañantes con aria-hidden.
 5. Mantén los estados cargando, vacío, error, sin conexión y sin permiso. No toques lógica de negocio, endpoints ni contratos OpenAPI.
-6. Verifica: npm run typecheck && npm run lint && npm test (mostrar solo errores) y revisa la pantalla a 360, 640, 768, 1024, 1280 y 1536 px.
+6. Verifica al cierre, no durante el desarrollo: npm run typecheck && npm run lint (mostrar solo errores) y, de las pruebas, solo las que cubren lo cambiado (`npx vitest run <archivos>`), tras mostrar el resumen y recibir confirmación. No se corre la suite completa (`npm test`) sin autorización (ver CLAUDE.md). Revisa la pantalla a 360, 640, 768, 1024, 1280 y 1536 px.
 ```
 
 ---
@@ -146,7 +146,7 @@ Actúa como senior engineer del front. Consulta docs/plan-implementacion-estrate
 Antes de cerrar una parte:
 1. `npm run typecheck` sin errores.
 2. `npm run lint` sin advertencias ni violaciones de eslint/i18n (incluida la regla de lucide, tras la Parte 1B).
-3. `npm test` en verde.
+3. Las pruebas que cubren la parte en verde (`npx vitest run <archivos>`); la suite completa solo con autorización (ver CLAUDE.md).
 4. Todo control de solo icono tiene `aria-label` o `title` desde i18n, foco visible y feedback hover/focus/active.
 5. Área táctil mínima 44×44 px.
 6. Pantalla revisada a 360, 640, 768, 1024, 1280 y 1536 px.

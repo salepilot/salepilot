@@ -13,15 +13,17 @@ interface SignupDetailsStepProps {
   isSubmitting: boolean;
   /** Lo que ya se había escrito, para no perderlo al volver a corregir el correo. */
   initialDraft?: SignupDraft;
+  /** Se une a un negocio por invitación: no se pide el nombre del negocio (no se crea uno). */
+  joiningTeam?: boolean;
   onSubmit: (values: SignupDetailsValues) => void | Promise<void>;
   /** Vuelve al paso 1 para corregir el correo (hay que verificarlo otra vez) y entrega lo escrito. */
   onChangeEmail: (draft: SignupDraft) => void;
 }
 
-export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
+export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, joiningTeam = false, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
-  const schema = useMemo(() => createSignupDetailsSchema(t), [t]);
+  const schema = useMemo(() => createSignupDetailsSchema(t, { requireBusiness: !joiningTeam }), [t, joiningTeam]);
   const {
     register,
     handleSubmit,
@@ -50,16 +52,18 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit,
         <Input {...register('fullName')} type="text" placeholder={t('auth.fullNamePlaceholder')} autoComplete="name" />
       </FormField>
 
-      <FormField label={t('auth.companyName')} error={errors.businessName?.message} required>
-        <Input {...register('businessName')} type="text" placeholder={t('auth.companyNamePlaceholder')} autoComplete="organization" />
-      </FormField>
+      {!joiningTeam && (
+        <FormField label={t('auth.companyName')} error={errors.businessName?.message} required>
+          <Input {...register('businessName')} type="text" placeholder={t('auth.companyNamePlaceholder')} autoComplete="organization" />
+        </FormField>
+      )}
 
       <FormField
         label={t('auth.signup.passwordOptional')}
         error={errors.password?.message}
         hint={
           <span className="flex items-start gap-1 text-xs text-[var(--color-text-muted)]">
-            <Icon name="Check" className="w-3 h-3 mt-0.5 shrink-0 text-[var(--color-success-text)]" />
+            <Icon size={12} name="Check" className="mt-0.5 shrink-0 text-[var(--color-success-text)]" />
             <span>{t('auth.signup.passwordHint')}</span>
           </span>
         }
@@ -87,7 +91,7 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit,
       {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012); el texto lo aporta el equipo legal. */}
       <div role="note" className="rounded-xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-3 space-y-1">
         <p className="flex items-center gap-2 text-xs font-bold text-[var(--color-text)]">
-          <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-[var(--color-primary)]" />
+          <Icon size="sm" name="ShieldCheck" className="shrink-0 text-[var(--color-primary)]" />
           {t('auth.signup.termsNoticeTitle')}
         </p>
         <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
@@ -120,7 +124,7 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, onSubmit,
         )}
       </div>
 
-      <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit">
+      <Button variant="primary" fullWidth isLoading={isSubmitting} type="submit"><Icon name="UserPlus" size="sm" />
         {t('auth.signup.submit')}
       </Button>
     </form>

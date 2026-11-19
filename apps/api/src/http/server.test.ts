@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AppError } from '../shared/errors.js';
+import { buildServer } from './server.js';
+
+const build = (isReady: () => Promise<boolean> = async () => true) =>
+  buildServer({ config: { LOG_LEVEL: 'silent' }, isReady, silent: true });
+
+const REQUEST_ID = /^req_[0-9A-HJKMNP-TV-Z]{26}$/;
+
+describe('GET /health', () => {
+  it('responde 200 sin consultar las dependencias', async () => {
+    const isReady = vi.fn(async () => false);
+    const app = build(isReady);
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ok' });
+    expect(isReady).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /ready', () => {
+  it('responde 200 cuando las dependencias responden', async () => {
+    const response = await build(async () => true).inject({ method: 'GET', url: '/ready' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ready' });
+  });
+
+  it('responde 503 con ApiError cuando la base no responde', async () => {
+    const response = await build(async () => false).inject({ method: 'GET', url: '/ready' });
+    expect(response.statusCode).toBe(503);
+    const body = response.json();
+    expect(body).toMatchObject({ code: 'service_unavailable', requestId: expect.stringMatching(REQUEST_ID) });
+    expect(typeof body.message).toBe('string');
+  });
+});
+
+describe('requestId', () => {
+  it('es único por petición y coincide entre la cabecera y el cuerpo del error', async () => {
+    const app = build();
+    const first = await app.inject({ method: 'GET', url: '/no-existe' });
+    const second = await app.inject({ method: 'GET', url: '/no-existe' });
+    expect(first.headers['x-request-id']).toMatch(REQUEST_ID);
+    expect(first.json().requestId).toBe(first.headers['x-request-id']);
+    expect(first.headers['x-request-id']).not.toBe(second.headers['x-request-id']);
+  });
+
+  it('también va en la cabecera de las respuestas correctas', async () => {
+    const response = await build().inject({ method: 'GET', url: '/health' });
+    expect(response.headers['x-request-id']).toMatch(REQUEST_ID);
+  });
+});
+
+describe('errores', () => {
+  it('una ruta inexistente responde 404 con el cuerpo ApiError', async () => {
+    const response = await build().inject({ method: 'GET', url: '/no-existe' });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({ code: 'not_found', requestId: expect.stringMatching(REQUEST_ID) });
+  });
+
+  it('una excepción inesperada responde 500 sin exponer su mensaje', async () => {
+    const app = build();
+    app.get('/boom', async () => {
+      throw new Error('contraseña-de-la-base-123');
+    });
+    const response = await app.inject({ method: 'GET', url: '/boom' });
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toMatchObject({ code: 'internal_server_error', requestId: expect.stringMatching(REQUEST_ID) });
+    expect(response.body).not.toContain('contraseña-de-la-base-123');
+  });
+
+  it('un AppError conserva estado, código y detalles', async () => {
+    const app = build();
+    app.get('/limite', async () => {
+      throw new AppError(402, 'plan_limit_reached', 'Alcanzaste el límite.', { metric: 'messages_month' });
+    });
+    const response = await app.inject({ method: 'GET', url: '/limite' });
+    expect(response.statusCode).toBe(402);
+    expect(response.json()).toMatchObject({
+      code: 'plan_limit_reached',
+      message: 'Alcanzaste el límite.',
+      details: { metric: 'messages_month' },
+    });
+  });
+
+  it('un JSON mal formado responde 400 con bad_request y sin el detalle del analizador', async () => {
+    const app = build();
+    app.post('/eco', async (request) => request.body);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/eco',
+      headers: { 'content-type': 'application/json' },
+      payload: '{"roto":',
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ code: 'bad_request' });
+    expect(response.body).not.toMatch(/JSON|token|position/i);
+  });
+
+  it('un cuerpo mayor al límite se rechaza con 4xx y ApiError', async () => {
+    const app = build();
+    app.post('/eco', async (request) => request.body);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/eco',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({ texto: 'x'.repeat(1_100_000) }),
+    });
+    expect(response.statusCode).toBe(413);
+    expect(response.json()).toMatchObject({ code: 'bad_request' });
+  });
+});

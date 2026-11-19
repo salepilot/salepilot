@@ -46,6 +46,7 @@ const DS_NON_STORE_SECTION: Record<string, DsSectionId> = {
   BrandLogo: DS_SECTION_IDS.foundations,
   BrandIcons: DS_SECTION_IDS.foundations,
   SegmentedControl: DS_SECTION_IDS.actions,
+  ImageUploadField: DS_SECTION_IDS.actions,
   Chip: DS_SECTION_IDS.actions,
   ColorInput: DS_SECTION_IDS.actions,
   TextLink: DS_SECTION_IDS.actions,
@@ -143,6 +144,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'SectorSuggestion', layer: 'Organismo', usedIn: 'Configuración del bot (identidad) y apariencia de la tienda', status: 'En uso' },
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
   { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
+  { name: 'ImageUploadField', layer: 'Molécula', usedIn: 'Catálogo (imágenes del producto, con texto alternativo)', status: 'En uso' },
   { name: 'ViewModeToggle', layer: 'Molécula', usedIn: 'Catálogo, pedidos, contactos y conversaciones (tabla o tarjetas y columnas)', status: 'En uso' },
   { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
   { name: 'ColorInput', layer: 'Átomo', usedIn: 'Catálogo del Design System (átomos)', status: 'En uso' },
@@ -308,11 +310,14 @@ export const DS_SAMPLE = {
 } as const;
 
 export const DS_ICON_SIZES_LIST = [
+  { size: '2xs', label: '2xs (12px)' },
   { size: 'xs', label: 'xs (14px)' },
   { size: 'sm', label: 'sm (16px)' },
   { size: 'md', label: 'md (20px)' },
   { size: 'lg', label: 'lg (24px)' },
   { size: 'xl', label: 'xl (32px)' },
+  { size: '2xl', label: '2xl (40px)' },
+  { size: '3xl', label: '3xl (48px)' },
 ] as const;
 
 export const DS_ICON_VARIANTS_LIST = [

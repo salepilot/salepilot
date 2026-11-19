@@ -89,7 +89,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
                 </Link>
               ) : (
                 <div className="w-20 h-20 bg-[var(--color-surface-subtle)] rounded-xl flex items-center justify-center shrink-0 border">
-                  <Icon size={32} name="ShoppingBag" className="w-8 h-8 text-[var(--color-text-subtle)]" />
+                  <Icon size="xl" name="ShoppingBag" className="text-[var(--color-text-subtle)]" />
                 </div>
               )}
 

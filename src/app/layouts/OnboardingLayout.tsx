@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { authPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { BrandLogo, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '@/features/auth';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { AuthPageSkeleton } from '@/app/components/PageSkeletons';
 import { MAIN_CONTENT_ID } from '@/app/hooks/focus.constants';
 
 interface OnboardingLayoutProps {
@@ -65,7 +66,7 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
       </header>
 
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-10">
-        {children ?? <Outlet />}
+        <Suspense fallback={<AuthPageSkeleton />}>{children ?? <Outlet />}</Suspense>
       </main>
     </div>
   );

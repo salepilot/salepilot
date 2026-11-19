@@ -49,7 +49,7 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
           <EmptyState
             title={t('dashboard.emptyTitle')}
             description={t('dashboard.emptyDesc')}
-            icon={<Icon name="MessageSquare" className="w-6 h-6" />}
+            icon={<Icon size="lg" name="MessageSquare" />}
           />
           {/* Destino de navegación: enlace, no botón; `EmptyState` solo admite `onAction`. */}
           <div className="flex justify-center">

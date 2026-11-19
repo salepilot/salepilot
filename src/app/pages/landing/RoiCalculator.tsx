@@ -125,7 +125,7 @@ export const RoiCalculator = () => {
               </div>
 
               <p className="flex items-start gap-1.5 text-xs font-medium leading-relaxed text-[var(--color-text-muted)]">
-                <Icon size={14} name="Info" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+                <Icon size="xs" name="Info" className="mt-0.5 shrink-0 text-[var(--color-primary)]" />
                 <span>
                   {t('marketing.calcScenarioNote')} {t('marketing.metricsSourcePrefix')}{' '}
                   <TextLink href={METRICS_SOURCE_URL} external underline="always">

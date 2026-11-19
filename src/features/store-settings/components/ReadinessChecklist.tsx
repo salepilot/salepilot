@@ -37,9 +37,9 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
         className="p-3 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] flex items-center gap-2.5"
       >
         {item.isMet ? (
-          <Icon size={16} name="CircleCheck" className="w-4 h-4 text-[var(--color-success-text)] shrink-0" />
+          <Icon size="sm" name="CircleCheck" className="text-[var(--color-success-text)] shrink-0" />
         ) : (
-          <Icon size={16} name="Circle" className="w-4 h-4 text-[var(--color-warning-text)] shrink-0" />
+          <Icon size="sm" name="Circle" className="text-[var(--color-warning-text)] shrink-0" />
         )}
         <span className="flex-1 min-w-0">
           {content}

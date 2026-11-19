@@ -80,7 +80,7 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
         description={t('auth.methods.google.unlinkBody')}
         dismissible={false}
       >
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
           <Button type="button" variant="outline" onClick={() => setIsConfirming(false)}>
             <Icon name="X" size={16} />
             <span>{t('common.cancel')}</span>

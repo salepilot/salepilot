@@ -11,7 +11,7 @@ export const FinalCtaBanner = () => {
       <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 rounded-3xl bg-[var(--color-primary)] p-8 text-[var(--color-primary-contrast)] sm:p-12 md:flex-row md:items-center md:justify-between lg:p-16 shadow-2xl">
         <div className="max-w-2xl space-y-3">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.15em] opacity-90">
-            <Icon size={16} name="Sparkles" className="h-4 w-4" />
+            <Icon size="sm" name="Sparkles" />
             {t('marketing.finalEyebrow')}
           </p>
           <h2 id="final-cta-title" className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
@@ -25,7 +25,7 @@ export const FinalCtaBanner = () => {
         <div className="w-full shrink-0 md:w-auto">
           <LinkButton to={`${appUrl}/signup`} variant="secondary" size="lg" fullWidth className="md:w-auto">
             {t('marketing.finalCta')}
-            <Icon size={16} name="ArrowRight" className="h-4 w-4" />
+            <Icon size="sm" name="ArrowRight" />
           </LinkButton>
         </div>
       </div>

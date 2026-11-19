@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
 // @vitest-environment jsdom
+import { panelPath } from '@/shared/navigation';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isValidElement, Suspense, useState, type ReactNode } from 'react';
 import { fireEvent, render, screen, cleanup, waitFor } from '@testing-library/react';
@@ -196,7 +197,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       >
         <Routes>
           <Route path="/login" element={<GuestOnly><div>Login</div></GuestOnly>} />
-          <Route path="/" element={<div>Inicio del panel</div>} />
+          <Route path={panelPath.dashboard()} element={<div>Inicio del panel</div>} />
         </Routes>
       </MemoryRouter>
     );

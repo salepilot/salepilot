@@ -78,7 +78,7 @@ export const MetricsGrid = () => {
 
         {/* Source citation footnote */}
         <p className="mt-8 flex items-start justify-center gap-1.5 px-4 text-center text-xs font-medium leading-relaxed text-[var(--color-text-muted)]">
-          <Icon size={14} name="Info" className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]" />
+          <Icon size="xs" name="Info" className="shrink-0 text-[var(--color-primary)]" />
           <span>
             {t('marketing.metricsSourcePrefix')}{' '}
             <TextLink href={METRICS_SOURCE_URL} external underline="always">

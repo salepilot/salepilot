@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { LOCALE } from '@/shared/i18n/format.constants';
 import { usePolicyVersions, useRestorePolicyVersion } from '../api/useStoreSettings';
@@ -90,7 +90,7 @@ export const PolicyHistorySection: React.FC<PolicyHistorySectionProps> = ({ curr
                     size="sm"
                     isLoading={restore.isPending && restore.variables?.versionId === version.id}
                     onClick={() => restoreVersion(version.id)}
-                  >
+                  ><Icon name="History" size="sm" />
                     {t('storeSettings.form.policyRestore')}
                   </Button>
                 )}

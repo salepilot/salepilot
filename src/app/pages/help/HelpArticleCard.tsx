@@ -36,7 +36,7 @@ export const HelpArticleCard = ({ article, onOpen }: HelpArticleCardProps) => {
           aria-label={t('help.guides.openArticle', { title: t(article.titleKey) })}
         >
           {t('help.guides.open')}
-          <Icon name="ArrowRight" className="h-4 w-4" />
+          <Icon size="sm" name="ArrowRight" />
         </Button>
       </div>
     </Card>

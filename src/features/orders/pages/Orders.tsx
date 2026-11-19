@@ -1,6 +1,8 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Skeleton, EmptyState, ErrorState, Icon, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
+import { Button, Skeleton, EmptyState, ErrorState, Icon, LinkButton, ListToolbar, ViewModeToggle, PageHeader } from '@/shared/ui';
+import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useGridDensity, useListViewMode, useMediaQuery } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
@@ -13,7 +15,7 @@ import { OrderFilters, OrderTable, OrderCard } from '../components';
 import type { OrderViewModel } from '../api/mappers';
 import type { OrderListFilters } from '../api/queryKeys';
 import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES, type OrderView } from '../api/orders.constants';
-import { orderDetailPath } from './orders.paths';
+import { orderDetailPath, PAYMENT_INCIDENTS_PATH } from './orders.paths';
 
 const firstMatch = <T extends string>(values: readonly T[], candidate: string | null): T | undefined =>
   values.find((value) => value === candidate);
@@ -22,6 +24,8 @@ export const Orders: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useSession();
+  const canSeeIncidents = can(user?.role, 'payments:refund');
   const [searchParams, setSearchParams] = useSearchParams();
   const isTableAvailable = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
   const density = useGridDensity('orders');
@@ -91,6 +95,12 @@ export const Orders: React.FC = () => {
         description={t('orders.managementSubtitle')}
         actions={
           <>
+            {canSeeIncidents && (
+              <LinkButton to={PAYMENT_INCIDENTS_PATH} variant="outline" className="w-full sm:w-auto">
+                <Icon name="ShieldAlert" size={16} />
+                <span>{t('ordersUi.refund.openIncidents')}</span>
+              </LinkButton>
+            )}
             <ImportButton entity="orders" onCompleted={() => void queryClient.invalidateQueries({ queryKey: orderKeys.all })} className="w-full sm:w-auto" />
             <ExportButton entity="orders" filters={exportFilters} className="w-full sm:w-auto" />
           </>

@@ -31,6 +31,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   const isServerError = status !== undefined && status >= 500;
   const displayTitle = title || (!isOnline ? t('errors.offlineTitle') : isServerError ? t('errors.serverTitle') : t('errors.generic'));
   // El texto depende de la causa: sin conexión, servidor, permiso, límite o fallo de red.
+  const hasKnownCause = isServerError || status === 403 || status === 429;
   const causeMessage = isServerError
     ? t('errors.server')
     : status === 403
@@ -38,7 +39,8 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       : status === 429
         ? t('errors.rateLimited')
         : t('errors.network');
-  const displayMessage = !isOnline ? t('errors.offline') : message || causeMessage;
+  // Un `message` propio no oculta un 403, un 429 ni un 5xx: esas causas tienen su texto y su acción.
+  const displayMessage = !isOnline ? t('errors.offline') : hasKnownCause ? causeMessage : message || causeMessage;
   const displayRequestId = requestId ?? getRequestId(error);
 
   return (

@@ -1,7 +1,8 @@
 /* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 import createClient, { type Middleware } from 'openapi-fetch';
-import type { paths } from './schema';
+import type { paths } from '@salepilot/contract';
 import { apiEvents } from './events';
+import { isDevelopmentMode } from '@/shared/config/env';
 
 /** Cabecera anti-CSRF que exige el contrato 0.2 en toda mutación basada en cookie. */
 export const CSRF_HEADER_NAME = 'X-Requested-With';
@@ -52,10 +53,18 @@ const getApiOrigin = (): string => {
 
 export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
 
+/**
+ * Atiende la petición con los mocks en memoria. Solo en desarrollo y solo cuando el servidor de Vite
+ * respondió HTML o un 404 sin JSON (sin Service Worker, p. ej. IP LAN por HTTP). Nunca se usa ante un fallo
+ * de red: ese fallo debe verse como «sin conexión», también en pruebas.
+ */
 export async function fallbackMockFetch(
   input: RequestInfo | URL,
   init?: RequestInit
 ): Promise<Response | null> {
+  if (!isDevelopmentMode) {
+    return null;
+  }
   try {
     const { handlers } = await import('@/mocks/handlers');
     if (!Array.isArray(handlers) || handlers.length === 0) {
@@ -102,41 +111,32 @@ export const apiClient = createClient<paths>({
     const [input, init] = args as unknown as [RequestInfo | URL, RequestInit?];
     const fallbackInput = input instanceof Request ? input.clone() : input;
 
-    try {
-      const response = await globalThis.fetch(...args);
-      const contentType = response.headers.get('content-type');
-      const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
-      const isJsonResponse = Boolean(contentType && contentType.includes('json'));
-      // Solo el 404 del servidor de desarrollo (sin cuerpo JSON) se resuelve con los mocks: un 404 JSON es la respuesta real de la API.
-      const isDevServer404 = response.status === 404 && !isJsonResponse;
+    // Un fallo de red (`fetch` rechaza) se propaga tal cual: no se esconde con los mocks.
+    const response = await globalThis.fetch(...args);
+    const contentType = response.headers.get('content-type');
+    const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
+    const isJsonResponse = Boolean(contentType && contentType.includes('json'));
+    // Solo el 404 del servidor de desarrollo (sin cuerpo JSON) se resuelve con los mocks: un 404 JSON es la respuesta real de la API.
+    const isDevServer404 = response.status === 404 && !isJsonResponse;
 
-      if (isHtmlResponse || isDevServer404) {
-        const mockResponse = await fallbackMockFetch(fallbackInput, init);
-        if (mockResponse) {
-          return mockResponse;
-        }
+    if (isHtmlResponse || isDevServer404) {
+      const mockResponse = await fallbackMockFetch(fallbackInput, init);
+      if (mockResponse) {
+        return mockResponse;
+      }
 
-        if (isHtmlResponse) {
-          const text = await response.clone().text();
-          throw new ApiError(
-            response.status || 502,
-            'html_response_error',
-            'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
-            `req_${Math.random().toString(36).substring(2, 9)}`,
-            { previewHtml: text.substring(0, 100) }
-          );
-        }
+      if (isHtmlResponse) {
+        const text = await response.clone().text();
+        throw new ApiError(
+          response.status || 502,
+          'html_response_error',
+          'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
+          `req_${Math.random().toString(36).substring(2, 9)}`,
+          { previewHtml: text.substring(0, 100) }
+        );
       }
-      return response;
-    } catch (networkError) {
-      if (!(networkError instanceof ApiError)) {
-        const mockResponse = await fallbackMockFetch(fallbackInput, init);
-        if (mockResponse) {
-          return mockResponse;
-        }
-      }
-      throw networkError;
     }
+    return response;
   },
 });
 

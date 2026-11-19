@@ -243,7 +243,7 @@ export const ConversationDetail: React.FC = () => {
         description={t('conversations.confirm_close')}
         dismissible={false}
       >
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
           <Button variant="outline" onClick={() => setShowCloseConfirm(false)}>
             <Icon name="X" size={14} />
             <span>{t('conversations.actions.closeCancel')}</span>

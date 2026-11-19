@@ -67,7 +67,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
           role="status"
           aria-live="polite"
         >
-          <Icon size={24} name="CircleCheck" className="w-6 h-6 shrink-0" />
+          <Icon size="lg" name="CircleCheck" className="shrink-0" />
           <span>{t('auth.addedToCart')}</span>
         </span>
       }
@@ -84,7 +84,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               />
             ) : (
               <div className="w-20 h-20 bg-[var(--color-border)] rounded-xl flex items-center justify-center shrink-0">
-                <Icon size={32} name="ShoppingBag" className="w-8 h-8 text-[var(--color-text-subtle)]" />
+                <Icon size="xl" name="ShoppingBag" className="text-[var(--color-text-subtle)]" />
               </div>
             )}
 
@@ -133,7 +133,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
               <Icon name="ArrowRight" size={20} />
             </Button>
 
-            <Button variant="outline" size="lg" onClick={onClose} className="w-full">
+            <Button variant="outline" size="lg" onClick={onClose} className="w-full"><Icon name="ShoppingBag" size="sm" />
               {t('auth.keepShopping')}
             </Button>
           </div>

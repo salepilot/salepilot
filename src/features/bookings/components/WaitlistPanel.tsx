@@ -183,14 +183,14 @@ export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
                 {!(remove.error instanceof ApiError && remove.error.code === 'invalid_transition') && <p className="text-sm">{t('bookingsWaitlist.actionErrorDesc')}</p>}
               </AlertBanner>
             )}
-            <div className="flex gap-2">
-              <Button variant="danger" className="flex-1" isLoading={remove.isPending} onClick={() => void leave(confirming)}>
-                <Icon name="UserMinus" size={16} />
-                <span>{t('bookingsWaitlist.leave')}</span>
-              </Button>
-              <Button variant="secondary" className="flex-1" onClick={() => setConfirming(null)}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+              <Button variant="secondary" onClick={() => setConfirming(null)}>
                 <Icon name="X" size={16} />
                 <span>{t('bookingsWaitlist.keep')}</span>
+              </Button>
+              <Button variant="danger" isLoading={remove.isPending} onClick={() => void leave(confirming)}>
+                <Icon name="UserMinus" size={16} />
+                <span>{t('bookingsWaitlist.leave')}</span>
               </Button>
             </div>
           </div>

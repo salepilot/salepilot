@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@/shared/ui';
+import { Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 export const RESEND_COOLDOWN_SECONDS = 30;
@@ -39,7 +39,7 @@ export const ResendTimer = ({ onResend, cooldownSeconds = RESEND_COOLDOWN_SECOND
   }
 
   return (
-    <Button type="button" variant="ghost" onClick={() => void handleClick()} disabled={disabled} isLoading={isResending}>
+    <Button type="button" variant="ghost" onClick={() => void handleClick()} disabled={disabled} isLoading={isResending}><Icon name="RotateCw" size="sm" />
       {t('auth.signup.resend')}
     </Button>
   );

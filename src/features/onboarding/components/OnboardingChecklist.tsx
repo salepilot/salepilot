@@ -69,7 +69,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
             <h2 className="text-base font-bold text-[var(--color-text)]">{t('onboarding.title')}</h2>
             {isCompleted ? (
               <Badge variant="success" className="text-xs">
-                <Icon size={12} name="Check" className="w-3 h-3 mr-1" />
+                <Icon size={12} name="Check" className="mr-1" />
                 {t('onboarding.activated')}
               </Badge>
             ) : (
@@ -148,7 +148,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
                   className="inline-flex items-center justify-center gap-1 min-h-11 px-3 text-xs font-medium rounded-xl border border-[var(--color-border-strong)] text-[var(--color-text)] self-end sm:self-center shrink-0"
                 >
                   <span>{step.completed ? t('onboarding.viewConfig') : t('onboarding.configure')}</span>
-                  <Icon size={12} name="ArrowRight" className="w-3 h-3" />
+                  <Icon size={12} name="ArrowRight" />
                 </Link>
               </li>
             ))}
@@ -156,7 +156,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
 
           {isCompleted && (
             <p role="status" className="p-3.5 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-2xl flex items-center gap-3 text-xs">
-              <Icon size={20} name="ShieldCheck" className="w-5 h-5 shrink-0" />
+              <Icon name="ShieldCheck" className="shrink-0" />
               <span>
                 <strong>{t('onboarding.doneTitle')}</strong> {t('onboarding.doneBody')}
               </span>

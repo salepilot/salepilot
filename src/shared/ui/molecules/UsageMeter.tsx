@@ -97,7 +97,7 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-[var(--color-text-muted)]">{remainingLabel}</p>
         <Badge variant={toneStyles.badge} className="shrink-0">
-          <Icon name={toneStyles.icon} className="h-3.5 w-3.5 shrink-0" />
+          <Icon size="xs" name={toneStyles.icon} className="shrink-0" />
           <span>{percentage} %</span>
         </Badge>
       </div>

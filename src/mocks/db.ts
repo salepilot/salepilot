@@ -8,6 +8,7 @@ import {
   type StoreSettingsState,
 } from './fixtures/storeSettings';
 import { createBookingState, type BookingState } from './bookings/state';
+import { createPaymentIncidentsFixture } from './fixtures/paymentIncidents';
 import {
   tenantsFixture,
   productsFixture,
@@ -80,6 +81,11 @@ class MockDatabase {
   conversationMessages: Record<string, (typeof conversationMessagesFixture)[string]> = structuredClone(conversationMessagesFixture);
   opportunities = [...opportunitiesFixture];
   orders = [...ordersFixture];
+  /** Incidentes de pago (dinero que no encaja con un pedido) y el libro de reembolsos por pedido. */
+  paymentIncidents: components['schemas']['PaymentIncident'][] = createPaymentIncidentsFixture();
+  orderRefunds: Record<string, components['schemas']['OrderRefund'][]> = {};
+  /** Claves de idempotencia de reembolsos ya usadas: repetir con los mismos datos devuelve el mismo reembolso. */
+  refundKeys = new Map<string, { orderId: string; reason: string; requestedAmountCop: number | null; refundId: string }>();
   team = [...teamFixture];
   teamInvitations = [...teamInvitationsFixture];
   channels = [...channelsFixture];
@@ -134,6 +140,9 @@ class MockDatabase {
     this.conversationMessages = structuredClone(conversationMessagesFixture);
     this.opportunities = [...opportunitiesFixture];
     this.orders = [...ordersFixture];
+    this.paymentIncidents = createPaymentIncidentsFixture();
+    this.orderRefunds = {};
+    this.refundKeys.clear();
     this.team = [...teamFixture];
     this.teamInvitations = [...teamInvitationsFixture];
     this.channels = [...channelsFixture];

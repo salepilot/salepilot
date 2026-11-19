@@ -37,7 +37,7 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 
    */
   name?: IconName;
   /**
-   * Tamaño del icono: tokens predefinidos ('xs' | 'sm' | 'md' | 'lg' | 'xl') o número en píxeles.
+   * Tamaño del icono: tokens predefinidos ('2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl') o número en píxeles.
    * Por defecto: 'md' (20 px).
    */
   size?: IconSize;
@@ -69,7 +69,7 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 
  * Componente central de iconografía funcional para el Design System.
  *
  * Aplica los principios de Clean UI y minimalismo funcional:
- * 1. Proporciones consistentes ('xs' = 14px, 'sm' = 16px, 'md' = 20px, 'lg' = 24px, 'xl' = 32px).
+ * 1. Proporciones consistentes ('2xs' = 12px, 'xs' = 14px, 'sm' = 16px, 'md' = 20px, 'lg' = 24px, 'xl' = 32px, '2xl' = 40px, '3xl' = 48px).
  * 2. Grosor de trazo refinado (1.75 por defecto) que reduce la sobrecarga visual.
  * 3. Accesibilidad por diseño (WCAG 2.2 AA): oculta SVGs decorativos por defecto y
  *    habilita role="img" cuando se provee un `aria-label` o `title`.

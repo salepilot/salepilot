@@ -39,7 +39,7 @@ export const UpgradePrompt: React.FC = () => {
     <Dialog isOpen={details !== null} onClose={close} title={title} description={details?.message || t('entitlements.upgrade.defaultMessage')}>
       <div className="space-y-4 py-2">
         <div className="p-4 bg-[var(--color-primary-light)] rounded-2xl flex items-start gap-3">
-          <Icon name="Sparkles" className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
+          <Icon size="sm" name="Sparkles" className="text-[var(--color-primary)] shrink-0 mt-0.5" />
           <div className="text-xs text-[var(--color-text)] space-y-1">
             <p className="font-bold">{t('entitlements.upgrade.lead')}</p>
             <p className="text-[var(--color-text-muted)]">
@@ -55,12 +55,12 @@ export const UpgradePrompt: React.FC = () => {
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={close}>
+          <Button variant="outline" size="sm" onClick={close}><Icon name="X" size="sm" />
             {t('entitlements.upgrade.close')}
           </Button>
           <Button variant="primary" size="sm" onClick={goToPlans} className="flex items-center gap-1.5">
             <span>{t('entitlements.upgrade.viewPlans')}</span>
-            <Icon name="ArrowRight" className="w-3.5 h-3.5" />
+            <Icon size="xs" name="ArrowRight" />
           </Button>
         </div>
       </div>

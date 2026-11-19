@@ -159,14 +159,14 @@ export const DraftVersionsSheet: React.FC<DraftVersionsSheetProps> = ({ isOpen, 
         {restore.error !== null && restore.error !== undefined && (
           <ErrorState title={labels.restoreError} message={restoreMessage} error={restore.error} />
         )}
-        <div className="flex gap-2 pt-2">
-          <Button type="button" variant="danger" className="flex-1" isLoading={restore.isPending} disabled={!isOnline} onClick={() => void confirmRestore()}>
-            <Icon name="RotateCcw" size={16} />
-            <span>{labels.confirmAction}</span>
-          </Button>
-          <Button type="button" variant="secondary" className="flex-1" onClick={closeConfirm}>
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button type="button" variant="secondary" onClick={closeConfirm}>
             <Icon name="X" size={16} />
             <span>{labels.cancel}</span>
+          </Button>
+          <Button type="button" variant="danger" isLoading={restore.isPending} disabled={!isOnline} onClick={() => void confirmRestore()}>
+            <Icon name="RotateCcw" size={16} />
+            <span>{labels.confirmAction}</span>
           </Button>
         </div>
       </Dialog>

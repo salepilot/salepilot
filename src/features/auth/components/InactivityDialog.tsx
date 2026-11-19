@@ -1,4 +1,4 @@
-import { Dialog, Button } from '@/shared/ui';
+import { Dialog, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { COUNTDOWN_ANNOUNCE_STEP_S } from '../model/auth.session.constants';
 
@@ -41,10 +41,10 @@ export const InactivityDialog = ({ secondsLeft, onKeepWorking, onLogout }: Inact
         {t('session.inactivityCountdown', { time: toClock(announced) })}
       </p>
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-        <Button variant="outline" onClick={onLogout}>
+        <Button variant="outline" onClick={onLogout}><Icon name="LogOut" size="sm" />
           {t('session.logout')}
         </Button>
-        <Button variant="primary" onClick={onKeepWorking}>
+        <Button variant="primary" onClick={onKeepWorking}><Icon name="Check" size="sm" />
           {t('session.keepWorking')}
         </Button>
       </div>

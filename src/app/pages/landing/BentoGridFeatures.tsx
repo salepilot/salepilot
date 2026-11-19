@@ -28,7 +28,7 @@ const BentoCard = ({ icon, title, description, wide = false, badge, children }: 
     <div>
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-xs">
-          <Icon size={24} name={icon} className="h-6 w-6" />
+          <Icon size="lg" name={icon} />
         </span>
         {badge}
       </div>
@@ -88,7 +88,7 @@ export const BentoGridFeatures = () => {
             <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 sm:p-4 overflow-hidden w-full">
               <div className="flex flex-col gap-2.5 pb-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs font-bold text-[var(--color-text)] flex items-center gap-2 shrink-0">
-                  <Icon size={14} name="MessageSquare" className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                  <Icon size="xs" name="MessageSquare" className="text-[var(--color-primary)]" />
                   {t('marketing.previewInboxTitle')}
                 </span>
                 <div
@@ -144,7 +144,7 @@ export const BentoGridFeatures = () => {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--color-text-muted)]">
                 <span className="text-[var(--color-success-text)] font-semibold flex items-center gap-1 shrink-0">
-                  <Icon size={12} name="CircleCheck" className="h-3 w-3" />
+                  <Icon size={12} name="CircleCheck" />
                   {t('marketing.previewStockAvailable', { count: DEMO_PRODUCT.stock })}
                 </span>
                 <span className="bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 rounded text-[10px] shrink-0">
@@ -163,7 +163,7 @@ export const BentoGridFeatures = () => {
             {/* AI Guardrails Sub-widget */}
             <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 space-y-1.5 overflow-hidden">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
-                <Icon size={16} name="ShieldCheck" className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+                <Icon size="sm" name="ShieldCheck" className="shrink-0 text-[var(--color-primary)]" />
                 <span>{t('marketing.previewRulesTitle')}</span>
               </div>
               <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">{t('marketing.previewRulesBody')}</p>
@@ -206,7 +206,7 @@ export const BentoGridFeatures = () => {
                     {t('marketing.previewOrderGuide')}
                   </span>
                   <span className="font-bold text-[var(--color-primary)] text-[10px] sm:text-xs flex items-center justify-center gap-0.5 sm:gap-1 truncate">
-                    <Icon size={12} name="Sparkles" className="h-3 w-3 shrink-0" />
+                    <Icon size={12} name="Sparkles" className="shrink-0" />
                     {t('marketing.previewOrderGuideStatus')}
                   </span>
                 </div>

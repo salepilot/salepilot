@@ -95,7 +95,7 @@ export const ConversationOpportunityPanel: React.FC<ConversationOpportunityPanel
         description={t('opportunity.markLost.description')}
         dismissible={false}
       >
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
           <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={markLost.isPending}>
             <Icon name="X" size={14} />
             <span>{t('opportunity.markLost.cancel')}</span>

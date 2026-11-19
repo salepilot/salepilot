@@ -77,7 +77,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({ title, search, chips, 
         title={title}
         footer={
           <div className="flex flex-col gap-2 border-t border-[var(--color-border-subtle)] p-4">
-            <Button fullWidth onClick={close}>
+            <Button fullWidth onClick={close}><Icon name="Check" size="sm" />
               {t('ui.filterSheet.apply')}
             </Button>
             {activeCount > 0 && (

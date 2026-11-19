@@ -87,7 +87,7 @@ export const ChargeOrderDialog: React.FC<ChargeOrderDialogProps> = ({ isOpen, on
               />
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" size="sm" onClick={onClose}>
+              <Button variant="outline" size="sm" onClick={onClose}><Icon name="X" size="sm" />
                 {t('conversations.charge.close')}
               </Button>
               <Button variant="primary" size="sm" onClick={handleOpen} className="flex items-center gap-1.5">
@@ -98,7 +98,7 @@ export const ChargeOrderDialog: React.FC<ChargeOrderDialogProps> = ({ isOpen, on
           </div>
         ) : (
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" size="sm" onClick={onClose} disabled={mutation.isPending}>
+            <Button variant="outline" size="sm" onClick={onClose} disabled={mutation.isPending}><Icon name="X" size="sm" />
               {t('conversations.charge.cancel')}
             </Button>
             <Button variant="primary" size="sm" onClick={handleGenerate} isLoading={mutation.isPending} className="flex items-center gap-1.5">

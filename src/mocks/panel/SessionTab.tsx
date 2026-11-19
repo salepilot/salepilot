@@ -19,6 +19,8 @@ const ACTION_LABELS: Record<PermissionAction, string> = {
   'orders:read': 'Ver pedidos',
   'orders:write': 'Gestionar pedidos',
   'orders:invoice': 'Emitir facturas',
+  'payments:refund': 'Reembolsar e investigar incidentes de pago',
+  'payments:resolve': 'Confirmar o descartar reembolsos',
   'conversations:read': 'Ver conversaciones',
   'conversations:write': 'Responder conversaciones',
   'contacts:read': 'Ver contactos',

@@ -58,6 +58,10 @@ export interface OrderViewModel {
   invoice?: InvoiceViewModel | undefined;
   createdAt: Date;
   paidAt?: Date | undefined;
+  /** Pesos ya devueltos y confirmados; ausente u 0 si ninguno. */
+  refundedCop?: number | undefined;
+  /** Hay dinero por devolver sin resolver (se pagó cancelado o se cobró dos veces); solo llega en el detalle del panel. */
+  paymentAlert?: 'paid_on_cancelled' | 'duplicate_payment' | undefined;
   /** Evidencia de aceptación de políticas en el checkout; ausente en pedidos anteriores. */
   termsAcceptedAt?: Date | undefined;
   dataProcessingAcceptedAt?: Date | undefined;
@@ -116,6 +120,8 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
     : undefined,
   createdAt: new Date(dto.createdAt),
   paidAt: dto.paidAt ? new Date(dto.paidAt) : undefined,
+  refundedCop: dto.refundedCop ?? 0,
+  paymentAlert: dto.paymentAlert ?? undefined,
   termsAcceptedAt: dto.termsAcceptedAt ? new Date(dto.termsAcceptedAt) : undefined,
   dataProcessingAcceptedAt: dto.dataProcessingAcceptedAt ? new Date(dto.dataProcessingAcceptedAt) : undefined,
   policiesVersion: dto.policiesVersion ?? undefined,

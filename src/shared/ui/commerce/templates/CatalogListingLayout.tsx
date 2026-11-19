@@ -1,3 +1,4 @@
+import { Icon } from '../../atoms/Icon';
 import React, { useEffect, useRef, useState } from 'react';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '../../responsive.constants';
 import { Button } from '../../atoms/Button';
@@ -128,7 +129,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
             {title}
           </Heading>
           <div className="flex items-center justify-between gap-4 md:justify-end">
-            <Button variant="outline" className="lg:hidden" onClick={() => setIsMobileFiltersOpen(true)}>
+            <Button variant="outline" className="lg:hidden" onClick={() => setIsMobileFiltersOpen(true)}><Icon name="SlidersHorizontal" size="sm" />
               {t('storefront.catalog.filtersButton')}
             </Button>
             <SortSelect value={sort} onChange={onSortChange} />
@@ -159,7 +160,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
               <ProductGrid products={products} gridClassName={density.gridClass(RESPONSIVE_GRID.storeCatalog)} />
               {hasNextPage && (
                 <div className="flex justify-center mt-8">
-                  <Button variant="outline" onClick={onLoadMore} isLoading={isFetchingNextPage}>
+                  <Button variant="outline" onClick={onLoadMore} isLoading={isFetchingNextPage}><Icon name="ChevronDown" size="sm" />
                     {isFetchingNextPage ? t('storefront.catalog.loadingMore') : t('storefront.catalog.loadMore')}
                   </Button>
                 </div>

@@ -41,8 +41,22 @@ export function resolveSurface(
   const cleanHost = hostname.split(':')[0].trim().toLowerCase();
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
 
-  // Los documentos legales son públicos en la superficie de marketing, también en el host del panel.
-  if (normalizedPath === AUTH_ROUTE.terms || normalizedPath === AUTH_ROUTE.privacy) {
+  // Los documentos legales de la APP (términos y privacidad del SaaS) son públicos en la superficie de
+  // marketing, también en el host del panel. Nunca en el host de una tienda: ahí `/terminos` no es el
+  // contrato de SalePilot, y los textos de la tienda viven en `/politicas/:key` (ver docs/legal/README.md).
+  // El panel y marketing van antes que el comodín de tiendas (`app.salepilot.co` también encaja con `*.`).
+  const isStoreHost =
+    !config.panelHosts.some((h) => h.trim().toLowerCase() === cleanHost) &&
+    !config.marketingHosts.some((h) => h.trim().toLowerCase() === cleanHost) &&
+    config.storeHostPatterns.some((pattern) => {
+      const cleanPattern = pattern.trim().toLowerCase();
+      if (cleanPattern.startsWith('*.')) {
+        const suffix = cleanPattern.slice(1);
+        return cleanHost.endsWith(suffix) && cleanHost.length > suffix.length;
+      }
+      return cleanPattern === cleanHost;
+    });
+  if (!isStoreHost && (normalizedPath === AUTH_ROUTE.terms || normalizedPath === AUTH_ROUTE.privacy)) {
     return 'marketing';
   }
 

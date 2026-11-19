@@ -31,6 +31,8 @@ export const PANEL_ROUTE = {
   conversation: 'conversations/:id',
   orders: 'orders',
   order: 'orders/:id',
+  /** Dinero que llegó y no encaja con un pedido (solo owner y admin). Más específica que `orders/:id`. */
+  paymentIncidents: 'orders/payment-incidents',
   bookings: 'bookings',
   bookingNew: 'bookings/new',
   booking: 'bookings/:id',
@@ -68,6 +70,9 @@ export const PANEL_ROUTE = {
 /** Parámetro de búsqueda de las listas del panel (conversaciones, pedidos, contactos). */
 export const PANEL_QUERY_PARAM = 'q';
 
+/** Filtro por estado de las listas del panel (incidentes de pago). */
+export const PANEL_STATUS_PARAM = 'status';
+
 /** Filtro exacto por contacto de la lista de pedidos (evita mezclar homónimos al buscar por nombre). */
 export const PANEL_CONTACT_PARAM = 'contactId';
 
@@ -83,6 +88,7 @@ export const panelPath = {
   orders: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.orders), PANEL_QUERY_PARAM, query),
   ordersOfContact: (contactId: string): string => withQuery(fillPath(PANEL_ROUTE.orders), PANEL_CONTACT_PARAM, contactId),
   order: (id: string): string => fillPath(PANEL_ROUTE.order, { id }),
+  paymentIncidents: (status?: string): string => withQuery(fillPath(PANEL_ROUTE.paymentIncidents), PANEL_STATUS_PARAM, status),
   bookings: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.bookings), PANEL_QUERY_PARAM, query),
   /** Reservas de una sola persona (filtro exacto por contacto). */
   bookingsOfContact: (contactId: string): string => withQuery(fillPath(PANEL_ROUTE.bookings), PANEL_CONTACT_PARAM, contactId),

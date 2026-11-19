@@ -86,7 +86,7 @@ export const BotStatusCard: React.FC<BotStatusCardProps> = ({ canEdit }) => {
         title={t('botOverview.run.pauseConfirmTitle')}
         description={t('botOverview.run.pauseConfirmMessage')}
       >
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <Button variant="secondary" onClick={() => setConfirmingPause(false)} disabled={update.isPending}>
             <Icon name="X" size={16} /> <span>{t('common.cancel')}</span>
           </Button>

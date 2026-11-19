@@ -1,3 +1,4 @@
+import { Icon } from '../atoms/Icon';
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -36,7 +37,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           isLoading={isLoading}
           disabled={!hasMore || isLoading}
           onClick={onLoadMore}
-        >
+        ><Icon name="ChevronDown" size="sm" />
           {t('ui.loadMore')}
         </Button>
       </div>

@@ -42,17 +42,20 @@ const BookingPage = lazy(() => import('@/features/storefront/pages/BookingPage')
 const WaitlistPage = lazy(() => import('@/features/storefront/pages/WaitlistPage').then((m) => ({ default: m.WaitlistPage })));
 
 // Panel Feature pages
-const Dashboard = lazy(() => import('./pages').then((m) => ({ default: m.DashboardRoute })));
+/** Carga del inicio del panel: se comparte con la precarga del acceso para que el salto tras iniciar sesión sea inmediato. */
+const loadDashboard = () => import('./pages/DashboardRoute').then((m) => ({ default: m.DashboardRoute }));
+const Dashboard = lazy(loadDashboard);
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
 const ConversationDetail = lazy(() => import('@/features/conversations').then((m) => ({ default: m.ConversationDetail })));
 const NewLeadPage = lazy(() => import('@/features/conversations').then((m) => ({ default: m.NewLeadPage })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
-const BotEditorPage = lazy(() => import('./pages').then((m) => ({ default: m.BotEditorRoute })));
+const BotEditorPage = lazy(() => import('./pages/BotEditorRoute').then((m) => ({ default: m.BotEditorRoute })));
 const Catalog = lazy(() => import('@/features/orders').then((m) => ({ default: m.Catalog })));
 const CatalogProductDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductDetail })));
 const CatalogProductFormPage = lazy(() => import('@/features/orders').then((m) => ({ default: m.CatalogProductFormPage })));
 const Orders = lazy(() => import('@/features/orders').then((m) => ({ default: m.Orders })));
 const OrderDetail = lazy(() => import('@/features/orders').then((m) => ({ default: m.OrderDetail })));
+const PaymentIncidents = lazy(() => import('@/features/orders').then((m) => ({ default: m.PaymentIncidents })));
 const Bookings = lazy(() => import('@/features/bookings').then((m) => ({ default: m.Bookings })));
 const BookingDetail = lazy(() => import('@/features/bookings').then((m) => ({ default: m.BookingDetail })));
 const BookingNew = lazy(() => import('@/features/bookings').then((m) => ({ default: m.BookingNew })));
@@ -72,16 +75,16 @@ const AccessMethods = lazy(() => import('@/features/auth').then((m) => ({ defaul
 const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
-const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
+const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.AcceptInvitation })));
 
 // Panel App pages
-const HelpPage = lazy(() => import('./pages').then((m) => ({ default: m.HelpPage })));
-const TermsPage = lazy(() => import('./pages').then((m) => ({ default: m.TermsPage })));
-const PrivacyPage = lazy(() => import('./pages').then((m) => ({ default: m.PrivacyPage })));
+const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
+const TermsPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.PrivacyPage })));
 const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default: m.AppHealth })));
 const DesignSystemPreview = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemPreview })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
-const NotFoundPage = lazy(() => import('./pages').then((m) => ({ default: m.NotFoundPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const OnboardingPage = lazy(() =>
   import('@/features/onboarding').then((m) => ({ default: m.OnboardingPage })),
 );
@@ -99,9 +102,19 @@ const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
 const ADMIN_ROLES = ['owner', 'admin'] as const;
 /** Crear y cambiar reservas a mano: quienes atienden al público (el servidor vuelve a validar el rol). */
 const BOOKING_WRITE_ROLES = ['owner', 'admin', 'agent'] as const;
+/** Incidentes de pago y reembolsos: solo owner y admin (el servidor decide). */
+const PAYMENT_ADMIN_ROLES = ['owner', 'admin'] as const;
 const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
 /** `bot:read`: todos los roles que pueden consultar la configuración; editar sigue limitado a owner/admin. */
 const BOT_READ_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
+
+/** Precarga el inicio del panel mientras la persona escribe sus credenciales (el módulo queda en caché). */
+const PreloadPanelHome = ({ children }: { children: ReactNode }) => {
+  useEffect(() => {
+    void loadDashboard();
+  }, []);
+  return <>{children}</>;
+};
 
 const ProtectedPage = ({
   children,
@@ -159,7 +172,7 @@ export const panelRoutes = createRoutesFromElements(
     }
   >
     <Route element={<AuthLayout />}>
-      <Route path={AUTH_PATHS.login} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><Login /></GuestOnly></Suspense>} />
+      <Route path={AUTH_PATHS.login} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><PreloadPanelHome><Login /></PreloadPanelHome></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.signup} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><RegisterRoute /></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.forgotPassword} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><ForgotPassword /></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.accessReturn} element={<Suspense fallback={<AuthPageSkeleton />}><AccessReturn /></Suspense>} />
@@ -233,6 +246,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><NewLeadPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.paymentIncidents} element={<ProtectedPage allowedRoles={PAYMENT_ADMIN_ROLES}><PaymentIncidents /></ProtectedPage>} />
       <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bookings} element={<ProtectedPage allowedRoles={ALL_ROLES}><Bookings /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bookingNew} element={<ProtectedPage allowedRoles={BOOKING_WRITE_ROLES}><BookingNew /></ProtectedPage>} />

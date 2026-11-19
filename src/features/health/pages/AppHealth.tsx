@@ -127,7 +127,7 @@ export const AppHealth: React.FC = () => {
         <div className={RESPONSIVE_GRID.entity}>
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {isOnline ? <Icon name="Wifi" className="w-5 h-5" /> : <Icon name="WifiOff" className="w-5 h-5" />}
+              {isOnline ? <Icon name="Wifi" /> : <Icon name="WifiOff" />}
               <div>
                 <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.connection')}</h2>
                 <p className="font-bold text-[var(--color-text)]">{isOnline ? t('health.online') : t('health.offline')}</p>
@@ -138,7 +138,7 @@ export const AppHealth: React.FC = () => {
 
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Icon name="Radio" className="w-5 h-5" />
+              <Icon name="Radio" />
               <div>
                 <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.realtime')}</h2>
                 <p className="font-bold text-[var(--color-text)]">{t(REALTIME_LABELS[realtimeStatus])}</p>
@@ -150,7 +150,7 @@ export const AppHealth: React.FC = () => {
           </Card>
 
           <Card className="flex items-center gap-3">
-            <Icon name="Gauge" className="w-5 h-5" />
+            <Icon name="Gauge" />
             <div>
               <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.pageLoad')}</h2>
               <p className="font-bold text-[var(--color-text)]">{loadMs === null ? t('health.noData') : `${loadMs} ms`}</p>

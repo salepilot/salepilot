@@ -135,7 +135,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
                   ? t('storefront.assistant.added')
                   : t('storefront.assistant.addToCartLabel', { name: product.name })
               }
-            >
+            ><Icon name="ShoppingCart" size="sm" />
               {added ? t('storefront.assistant.added') : t('storefront.product.addToCart')}
             </Button>
           )}

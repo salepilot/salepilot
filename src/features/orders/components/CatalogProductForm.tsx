@@ -1,21 +1,26 @@
 import { useState } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CatalogCategory, CatalogCollection, CatalogProduct, CatalogProductInput } from '@/shared/api';
-import { catalogProductInputSchema } from '@/shared/commerce';
+import { createCatalogProductInputSchema } from '@/shared/commerce';
+import { isMockingEnabled } from '@/shared/config/env';
 import { ApiError, withRequestId } from '@/shared/api';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 import {
   emptyVariant,
   productFormSchema,
   slugify,
+  TAX_MODE,
+  TAX_RATE_LIST_ID,
+  TAX_RATE_SHORTCUTS,
   toFormValues,
   toProductInput,
   type ProductFormValues,
 } from '../model/productForm';
-import { Button, Checkbox, FormField, Icon, IconButton, Input, Select, Textarea } from '@/shared/ui';
+import { Button, Checkbox, FormField, Icon, IconButton, ImageUploadField, Input, Select, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { useUploadCatalogImage } from '../api/useCatalogApi';
 
 interface CatalogProductFormProps {
   product?: CatalogProduct | undefined;
@@ -26,6 +31,9 @@ interface CatalogProductFormProps {
   /** Texto del botón principal; por defecto, «Guardar». */
   submitLabel?: string;
 }
+
+/** Con mocks activos el servidor simulado devuelve las imágenes subidas como `data:` (no hay CDN); en producción solo http(s). */
+const productInputSchema = createCatalogProductInputSchema({ allowLocalImages: isMockingEnabled });
 
 /** Formulario único del producto: lo usan el alta, la edición y el editor rápido. */
 export const CatalogProductForm = ({
@@ -50,24 +58,57 @@ export const CatalogProductForm = ({
     resolver: zodResolver(productFormSchema),
     defaultValues: toFormValues(t('catalog.defaultVariantTitle'), product),
   });
-  const { fields, append, remove } = useFieldArray({ control, name: 'variants' });
+  // `keyName` distinto de `id`: el `id` de cada variante es el del servidor y debe viajar al guardar.
+  const { fields, append, remove } = useFieldArray({ control, name: 'variants', keyName: 'rowKey' });
+  const uploadImage = useUploadCatalogImage();
+  const productTitle = useWatch({ control, name: 'title' });
+  const taxMode = useWatch({ control, name: 'taxMode' });
   const hasSeoContent = Boolean(product?.seoTitle || product?.seoDescription);
   const titleField = register('title');
   const slugField = register('slug');
 
+  /**
+   * Sube las imágenes pendientes, una a una. Cada una que sube bien queda en el formulario con su URL definitiva:
+   * si otra falla, al reintentar no se vuelve a subir lo que ya está en el servidor.
+   */
+  const uploadPendingImages = async (images: ProductFormValues['images']): Promise<ProductFormValues['images']> => {
+    let current = images;
+    for (const item of images) {
+      if (!item.file) continue;
+      const uploaded = await uploadImage.mutateAsync(item.file);
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      current = current.map((candidate) =>
+        candidate.key === item.key ? { key: item.key, url: uploaded.url, altText: item.altText } : candidate,
+      );
+      setValue('images', current, { shouldDirty: true });
+    }
+    return current;
+  };
+
+  const describeSaveError = (error: unknown): string => {
+    if (error instanceof ApiError && error.code === 'invalid_file') return withRequestId(t('catalog.imageInvalid'), error, t('catalog.requestId'));
+    if (error instanceof ApiError) return withRequestId(error.message, error, t('catalog.requestId'));
+    return t('catalog.saveFailed');
+  };
+
   const submit = handleSubmit(async (values) => {
-    const parsed = catalogProductInputSchema.safeParse(toProductInput(values));
+    setSaveError('');
+    let images = values.images;
+    try {
+      images = await uploadPendingImages(values.images);
+    } catch (error) {
+      setSaveError(error instanceof ApiError && error.code !== 'invalid_file' ? t('catalog.imageUploadFailed') : describeSaveError(error));
+      return;
+    }
+    const parsed = productInputSchema.safeParse(toProductInput({ ...values, images }));
     if (!parsed.success) {
       setSaveError(t('catalog.validationProduct'));
       return;
     }
-    setSaveError('');
     try {
       await onSave(parsed.data);
     } catch (error) {
-      setSaveError(error instanceof ApiError
-        ? withRequestId(error.message, error, t('catalog.requestId'))
-        : t('catalog.saveFailed'));
+      setSaveError(describeSaveError(error));
     }
   });
 
@@ -117,6 +158,33 @@ export const CatalogProductForm = ({
         </FormField>
       </section>
 
+      <section className={RESPONSIVE_GRID.form} aria-label={t('catalog.taxSection')}>
+        <FormField
+          label={t('catalog.taxMode')}
+          hint={t('catalog.taxModeHint')}
+          error={errors.taxMode ? t('catalog.validationTaxRequired') : undefined}
+        >
+          <Select {...register('taxMode')}>
+            <option value={TAX_MODE.unset}>{t('catalog.taxUnset')}</option>
+            <option value={TAX_MODE.vat}>{t('catalog.taxVat')}</option>
+            <option value={TAX_MODE.noVat}>{t('catalog.taxNoVat')}</option>
+          </Select>
+        </FormField>
+        {taxMode === TAX_MODE.vat && (
+          <FormField
+            label={t('catalog.taxRate')}
+            hint={t('catalog.taxRateHint')}
+            error={errors.taxRate ? t('catalog.validationTaxRate') : undefined}
+            required
+          >
+            <Input type="text" inputMode="decimal" list={TAX_RATE_LIST_ID} autoComplete="off" {...register('taxRate')} />
+          </FormField>
+        )}
+        <datalist id={TAX_RATE_LIST_ID}>
+          {TAX_RATE_SHORTCUTS.map((rate) => <option key={rate} value={String(rate)} />)}
+        </datalist>
+      </section>
+
       <FormField label={t('catalog.description')} error={errors.descriptionHtml ? t('catalog.validationDescription') : undefined}>
         <Textarea {...register('descriptionHtml')} rows={5} />
       </FormField>
@@ -125,9 +193,23 @@ export const CatalogProductForm = ({
         <FormField label={t('catalog.tags')} hint={t('catalog.tagsHint')}>
           <Input {...register('tags')} />
         </FormField>
-        <FormField label={t('catalog.images')} hint={t('catalog.imagesHint')}>
-          <Textarea {...register('images')} rows={3} />
-        </FormField>
+        <fieldset className="space-y-2 sm:col-span-2">
+          <legend className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.images')}</legend>
+          <Controller
+            control={control}
+            name="images"
+            render={({ field }) => (
+              <ImageUploadField
+                label={t('catalog.images')}
+                items={field.value}
+                onChange={field.onChange}
+                defaultAlt={productTitle.trim()}
+                disabled={isSubmitting}
+                altError={Boolean(errors.images)}
+              />
+            )}
+          />
+        </fieldset>
         <fieldset className="space-y-2 sm:col-span-2">
           <legend className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.collections')}</legend>
           <div className="flex flex-wrap gap-3">
@@ -155,7 +237,7 @@ export const CatalogProductForm = ({
         </FormField>
         <Checkbox label={t('catalog.trackInventory')} {...register('trackInventory')} />
         {fields.map((field, index) => (
-          <fieldset key={field.id} className={`${RESPONSIVE_GRID.form} rounded-xl border border-[var(--color-border)] p-4`}>
+          <fieldset key={field.rowKey} className={`${RESPONSIVE_GRID.form} rounded-xl border border-[var(--color-border)] p-4`}>
             <legend className="px-1 text-xs font-semibold text-[var(--color-text-muted)]">
               {t('catalog.variantNumber', { number: index + 1 })}
             </legend>

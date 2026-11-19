@@ -118,7 +118,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
                   {editingReplyId && (
-                    <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={resetReplyDraft}>
+                    <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={resetReplyDraft}><Icon name="X" size="sm" />
                       {t('botForm.replies.cancelEdit')}
                     </Button>
                   )}
@@ -261,7 +261,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                 </FormField>
                 <div className="flex flex-wrap justify-end gap-2">
                   {editingTemplateId && (
-                    <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={resetTemplateDraft}>
+                    <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={resetTemplateDraft}><Icon name="X" size="sm" />
                       {t('botForm.replies.cancelEdit')}
                     </Button>
                   )}

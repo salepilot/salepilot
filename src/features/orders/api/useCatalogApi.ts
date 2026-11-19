@@ -3,6 +3,7 @@ import { apiClient } from '@/shared/api';
 import { catalogKeys } from './catalog.keys';
 import {
   CATALOG_EMPTY_RESPONSE_ERROR,
+  CATALOG_IMAGE_FORM_FIELD,
   CATALOG_PAGE_SIZE,
 } from './catalog.constants';
 import type { CatalogProduct } from '@/shared/api';
@@ -78,6 +79,24 @@ export const useSaveCatalogProduct = () => {
     onSettled: invalidateCatalog,
   });
 };
+
+/**
+ * Sube una imagen del catálogo. Se llama al guardar el producto (no al elegir el archivo); devuelve la URL definitiva
+ * y las dimensiones. Un archivo inválido responde 422 `invalid_file`.
+ */
+export const useUploadCatalogImage = () =>
+  useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append(CATALOG_IMAGE_FORM_FIELD, file);
+      const { data } = await apiClient.POST('/catalog/products/images', {
+        body: { file: '' },
+        bodySerializer: () => form,
+      });
+      if (!data) throw new Error(CATALOG_EMPTY_RESPONSE_ERROR);
+      return data;
+    },
+  });
 
 export const useDeleteCatalogProduct = () => {
   const invalidateCatalog = useInvalidateCatalog();

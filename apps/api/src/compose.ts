@@ -1,0 +1,622 @@
+import { newId } from './shared/ids.js';
+import type { FastifyInstance } from 'fastify';
+import type { AppConfig } from './config/env.js';
+import { loadContract } from './http/contract/loader.js';
+import { createRouteKit } from './http/contract/routeKit.js';
+import { buildServer } from './http/server.js';
+import type { MongoConnection } from './infrastructure/mongo/client.js';
+import type { CaptchaPort, MailPort } from './modules/auth/application/otpPorts.js';
+import type { Clock } from './modules/auth/application/ports.js';
+import { createAuthRoutes } from './modules/auth/http/routes.js';
+import {
+  createLogMailAdapter,
+  createOffCaptchaAdapter,
+  createResendMailAdapter,
+  createTurnstileAdapter,
+} from './modules/auth/infrastructure/adapters.js';
+import {
+  createAccessTokenService,
+  createPasswordHasher,
+  createRefreshTokenFactory,
+} from './modules/auth/infrastructure/crypto.js';
+import {
+  createMongoAuthStore,
+  createMongoMembershipCheck,
+  ensureAuthIndexes,
+} from './modules/auth/infrastructure/mongoAuthStore.js';
+import {
+  createMongoLoginAttemptStore,
+  ensureLoginAttemptIndexes,
+} from './modules/auth/infrastructure/mongoLoginAttemptStore.js';
+import { createMongoCodeStore, ensureCodeIndexes } from './modules/auth/infrastructure/mongoCodeStore.js';
+import { createMongoSignupStore, ensureSignupIndexes } from './modules/auth/infrastructure/mongoSignupStore.js';
+import { createCodeCrypto } from './modules/auth/infrastructure/otpCrypto.js';
+import type { GoogleIdentityPort } from './modules/auth/application/identityPorts.js';
+import { PASSKEY_POLICY } from './modules/auth/domain/identityPolicy.js';
+import { createGoogleIdentity, createUnconfiguredGoogle } from './modules/auth/infrastructure/googleIdentity.js';
+import { createIdentityCrypto } from './modules/auth/infrastructure/identityCrypto.js';
+import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/auth/infrastructure/mongoOAuthStateStore.js';
+import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
+import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
+import type { ChannelDeps } from './modules/channels/application/useCases.js';
+import type { MetaWebhookDeps } from './modules/channels/application/metaWebhook.js';
+import { sendThroughChannel } from './modules/channels/application/outbound.js';
+import { createChannelRoutes } from './modules/channels/http/routes.js';
+import { createMetaGraph } from './modules/channels/infrastructure/metaGraph.js';
+import { createMongoChannelStore, createMongoConnectSessionStore, ensureChannelIndexes } from './modules/channels/infrastructure/mongoChannelStore.js';
+import { createStoreRoutes } from './modules/store/http/routes.js';
+import { resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import type { CartDeps } from './modules/cart/application/cartUseCases.js';
+import { createCartRoutes } from './modules/cart/http/routes.js';
+import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastructure/mongoCartStore.js';
+import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
+import type { ContactDeps } from './modules/contacts/application/useCases.js';
+import { findOrCreateContact } from './modules/contacts/application/useCases.js';
+import { applyDeliveryStatus, applyReadReceipt, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
+import { expireInboundMedia } from './modules/conversations/application/mediaRetention.js';
+import { MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
+import type { InboundExtrasDeps } from './modules/channels/application/inboundExtras.js';
+import type { ConversationDeps } from './modules/conversations/application/useCases.js';
+import { createBotRoutes } from './modules/bot/http/routes.js';
+import { isBotActive, type BotDeps } from './modules/bot/application/useCases.js';
+import { createMongoBotStore, ensureBotIndexes } from './modules/bot/infrastructure/mongoBotStore.js';
+import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
+import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
+import { createConversationRoutes } from './modules/conversations/http/routes.js';
+import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
+import { createContactRoutes } from './modules/contacts/http/routes.js';
+import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
+import { applyOrderRefund, applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { createOrderRoutes } from './modules/orders/http/routes.js';
+import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
+import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
+import { createMongoStockLedger } from './modules/catalog/infrastructure/mongoStockLedger.js';
+import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure/rateLimit/mongoRateLimiter.js';
+import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
+import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
+import { REFUND_RATE_LIMIT, WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
+import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
+import { createPaymentRoutes } from './modules/payments/http/routes.js';
+import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
+import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
+import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
+import { notFound } from './shared/errors.js';
+import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
+import { createMongoAppearanceStore, ensureAppearanceIndexes } from './modules/store/infrastructure/mongoAppearanceStore.js';
+import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
+import { createInvitationGateway } from './modules/team/application/gateway.js';
+import { createTeamRoutes } from './modules/team/http/routes.js';
+import { createFetchHttpClient } from './infrastructure/http/fetchHttpClient.js';
+import { createR2FileStorage } from './infrastructure/files/r2FileStorage.js';
+import { ensureJobIndexes, createJobSystem } from './infrastructure/jobs/jobSystem.js';
+import { registerInternalRoutes } from './infrastructure/jobs/internalRoutes.js';
+import { createLocalFileStorage } from './infrastructure/files/localFileStorage.js';
+import { createImageUploader } from './infrastructure/files/imageUploader.js';
+import { registerLocalMediaRoute } from './infrastructure/files/mediaRoute.js';
+import type { FileStorage } from './shared/files/storage.js';
+import type { HttpClient } from './shared/http/httpClient.js';
+import { cleanupOrphanImages } from './modules/catalog/application/orphanImages.js';
+import { createCatalogRoutes } from './modules/catalog/http/routes.js';
+import { createHtmlSanitizer } from './modules/catalog/infrastructure/htmlSanitizer.js';
+import { createMongoImageReferences, createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
+import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
+import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
+import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
+import { createPlansRoutes } from './modules/plans/http/routes.js';
+import { createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { createInviteTokens } from './modules/team/infrastructure/crypto.js';
+import {
+  createMongoInvitationStore,
+  createMongoMemberStore,
+  ensureTeamIndexes,
+} from './modules/team/infrastructure/mongoTeamStore.js';
+
+/** Piezas sustituibles: las pruebas inyectan un reloj fijo y adaptadores que no salen a la red. */
+export interface ComposeOverrides {
+  mail?: MailPort;
+  captcha?: CaptchaPort;
+  clock?: Clock;
+  /** Pruebas: almacenamiento en memoria en lugar del disco. */
+  files?: FileStorage;
+  /** Pruebas: cliente HTTP por proveedor (por ejemplo, con `fetch` apuntando a un servidor simulado). */
+  http?: (provider: string) => HttpClient;
+  silent?: boolean;
+  /** Quién responde por el bot. Sin esto (hasta B16) nadie responde: el estado del bot se guarda pero no atiende. */
+  botResponder?: { available(): boolean };
+  /** Pruebas: espera a que terminen los envíos en segundo plano. */
+  background?: (task: Promise<void>) => void;
+}
+
+type HttpFor = (provider: string) => HttpClient;
+
+const selectMail = (config: AppConfig, httpFor: HttpFor): MailPort =>
+  config.MAIL_PROVIDER === 'resend' && config.RESEND_API_KEY
+    ? createResendMailAdapter({
+        apiKey: config.RESEND_API_KEY,
+        from: config.MAIL_FROM,
+        baseUrl: config.RESEND_BASE_URL,
+        http: httpFor('Resend'),
+      })
+    : createLogMailAdapter();
+
+const selectCaptcha = (config: AppConfig, httpFor: HttpFor): CaptchaPort =>
+  config.CAPTCHA_PROVIDER === 'turnstile' && config.TURNSTILE_SECRET_KEY
+    ? createTurnstileAdapter({
+        secret: config.TURNSTILE_SECRET_KEY,
+        verifyUrl: config.TURNSTILE_VERIFY_URL,
+        http: httpFor('Turnstile'),
+      })
+    : createOffCaptchaAdapter();
+
+/** Sin las tres credenciales (solo desarrollo y pruebas), Google responde 502 en lugar de simularse. */
+const selectGoogle = (config: AppConfig, httpFor: HttpFor, clock: Clock): GoogleIdentityPort =>
+  config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET && config.GOOGLE_REDIRECT_URI
+    ? createGoogleIdentity({
+        clientId: config.GOOGLE_CLIENT_ID,
+        clientSecret: config.GOOGLE_CLIENT_SECRET,
+        redirectUri: config.GOOGLE_REDIRECT_URI,
+        authUrl: config.GOOGLE_AUTH_URL,
+        tokenUrl: config.GOOGLE_TOKEN_URL,
+        jwksUrl: config.GOOGLE_JWKS_URL,
+        issuer: config.GOOGLE_ISSUER,
+        jwksCacheSeconds: config.GOOGLE_JWKS_CACHE_SECONDS,
+        http: httpFor('Google'),
+        clock,
+      })
+    : createUnconfiguredGoogle();
+
+/** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
+const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
+  config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
+    ? createR2FileStorage({
+        accessKeyId: config.R2_ACCESS_KEY_ID,
+        secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+        bucket: config.R2_BUCKET,
+        accountId: config.R2_ACCOUNT_ID,
+        endpoint: config.R2_ENDPOINT,
+        publicBaseUrl: config.FILE_PUBLIC_BASE_URL,
+        http: httpFor('R2'),
+      })
+    : createLocalFileStorage({
+        dir: config.FILE_LOCAL_DIR,
+        publicBaseUrl: config.FILE_PUBLIC_BASE_URL ?? `http://localhost:${config.PORT}/media`,
+      });
+
+/** Raíz de composición: único lugar que conoce las implementaciones concretas de cada puerto. */
+export const composeApp = async (
+  config: AppConfig,
+  mongo: MongoConnection,
+  overrides: ComposeOverrides = {},
+): Promise<FastifyInstance> => {
+  await ensureAuthIndexes(mongo.db);
+  await ensureCodeIndexes(mongo.db);
+  await ensureLoginAttemptIndexes(mongo.db);
+  await ensureSignupIndexes(mongo.db);
+  await ensureOAuthStateIndexes(mongo.db);
+  await ensurePasskeyIndexes(mongo.db);
+  await ensureTeamIndexes(mongo.db);
+  await ensurePlansIndexes(mongo.db);
+  await ensureCatalogProductIndexes(mongo.db);
+  await ensureCatalogTaxonomyIndexes(mongo.db);
+  await ensureStoreSettingsIndexes(mongo.db);
+  await ensureAppearanceIndexes(mongo.db);
+  await ensureConversationIndexes(mongo.db);
+  await ensureBotIndexes(mongo.db);
+  await ensureChannelIndexes(mongo.db);
+  await ensureContactIndexes(mongo.db);
+  await ensureOrderIndexes(mongo.db);
+  await ensureCartIndexes(mongo.db);
+  await ensureCheckoutIndexes(mongo.db);
+  await ensureRateLimitIndexes(mongo.db);
+  await ensurePaymentIndexes(mongo.db);
+  await ensureJobIndexes(mongo.db);
+
+  const accessTokens = await createAccessTokenService({
+    privateKeyPem: config.JWT_PRIVATE_KEY,
+    publicKeyPem: config.JWT_PUBLIC_KEY,
+    issuer: config.JWT_ISSUER,
+    ttlSeconds: config.ACCESS_TOKEN_TTL_SECONDS,
+  });
+
+  const clock = overrides.clock ?? { now: () => new Date() };
+  const httpFor: HttpFor =
+    overrides.http ??
+    ((provider) =>
+      createFetchHttpClient({ provider, defaultTimeoutMs: config.UPSTREAM_TIMEOUT_MS, defaultRetries: config.UPSTREAM_RETRIES }));
+  const mail = overrides.mail ?? selectMail(config, httpFor);
+  // Un envío fallido no lleva el cuerpo del correo; la persona ya recibió la respuesta de la petición.
+  const background =
+    overrides.background ??
+    ((task: Promise<void>) => {
+      task.catch(() => process.stderr.write('No se pudo enviar un correo.\n'));
+    });
+
+  const inviteTokens = createInviteTokens();
+  const invitations = createMongoInvitationStore(mongo.db);
+  const members = createMongoMemberStore(mongo.db);
+
+  // Cifrado por campo (llaves de pasarelas y tokens de canales) y canales conectados: el uso del plan los mide.
+  const cipher = createFieldCipherFromConfig(config);
+  const channelStore = createMongoChannelStore(mongo.db);
+  const subscriptions = createMongoSubscriptionStore(mongo.db);
+  const plansDeps: PlansDeps = {
+    store: subscriptions,
+    clock,
+    // Cada módulo que mide consumo se conecta aquí; lo que aún no se mide cuenta 0. Los puestos son los
+    // integrantes no deshabilitados más las invitaciones vigentes (la misma cuenta que usa el equipo).
+    usage: {
+      current: async (tenantId, now) => ({
+        seats: (await members.countActive(tenantId)) + (await invitations.countLivePending(tenantId, now)),
+        channels: await channelStore.countQuota(tenantId),
+      }),
+    },
+  };
+  const guards = createEntitlementGuards(plansDeps);
+  const plansRoutes = createPlansRoutes(plansDeps);
+
+  const codes = createMongoCodeStore(mongo.db);
+  // Tope diario de correos compartido: los códigos de acceso y las invitaciones salen por el mismo Resend.
+  const invitationMailsSince = (since: Date): Promise<number> => invitations.countSentSince(null, since);
+
+  const teamRoutes = createTeamRoutes({
+    members,
+    invitations,
+    mail,
+    mailBudget: {
+      limit: config.OTP_DAILY_BUDGET,
+      sentSince: async (since) => (await codes.sentSince(since)) + (await invitationMailsSince(since)),
+    },
+    seats: { limitFor: (tenantId) => guards.limitOf(tenantId, 'seats') },
+    tokens: inviteTokens,
+    clock,
+    policy: {
+      invitationTtlDays: config.TEAM_INVITATION_TTL_DAYS,
+      dailyInvitationLimit: config.TEAM_INVITATIONS_DAILY_LIMIT,
+      resendCooldownSeconds: config.TEAM_INVITATION_RESEND_COOLDOWN_SECONDS,
+    },
+    acceptBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
+    background,
+  });
+
+  const authStore = createMongoAuthStore(mongo.db);
+
+  const authRoutes = createAuthRoutes(
+    {
+      store: authStore,
+      accessTokens,
+      refreshTokens: createRefreshTokenFactory(),
+      hasher: await createPasswordHasher(),
+      clock,
+      policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
+      codes,
+      loginAttempts: createMongoLoginAttemptStore(mongo.db),
+      otherMailsSince: invitationMailsSince,
+      signups: createMongoSignupStore(mongo.db),
+      invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
+      subscriptions: createSubscriptionGateway({ store: subscriptions }),
+      termsVersion: config.TERMS_VERSION,
+      codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
+      mail,
+      captcha: overrides.captcha ?? selectCaptcha(config, httpFor),
+      resetBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''),
+      dailyBudget: config.OTP_DAILY_BUDGET,
+      background,
+      google: selectGoogle(config, httpFor, clock),
+      oauthStates: createMongoOAuthStateStore(mongo.db),
+      identityCrypto: createIdentityCrypto(),
+      passkeys: createMongoPasskeyStore(mongo.db),
+      challenges: createMongoChallengeStore(mongo.db),
+      webauthn: createSimpleWebAuthn({
+        rpId: config.WEBAUTHN_RP_ID ?? 'localhost',
+        rpName: config.WEBAUTHN_RP_NAME,
+        origins: config.WEBAUTHN_ORIGINS.length > 0 ? config.WEBAUTHN_ORIGINS : [new URL(config.APP_BASE_URL).origin],
+        userVerification: config.WEBAUTHN_USER_VERIFICATION,
+        timeoutMs: PASSKEY_POLICY.timeoutMs,
+      }),
+    },
+    { cookieSecure: config.COOKIE_SECURE, appBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') },
+  );
+
+  // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.
+  const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db));
+
+  // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
+  // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
+  const storage = overrides.files ?? selectStorage(config, httpFor);
+  const catalogRoutes = createCatalogRoutes({
+    products: createMongoProductStore(mongo.db),
+    taxonomy: createMongoTaxonomyStore(mongo.db),
+    images: createImageUploader(storage),
+    sanitizer: createHtmlSanitizer(),
+    gate: guards,
+    clock,
+  });
+
+  // Tienda: configuración del panel y lecturas públicas. El catálogo le entrega su lectura pública por un puerto;
+  // el nombre del negocio sale del módulo de acceso.
+  const storePort = new URL(config.APP_BASE_URL).port;
+  const storeDomains = [...(config.STORE_PUBLIC_DOMAIN ? [config.STORE_PUBLIC_DOMAIN] : []), config.STORE_LOCAL_DOMAIN];
+  const storefront = createMongoStorefrontReader(mongo.db);
+  // Pasarelas de cobro: el módulo de tienda solo lee su estado (sin llaves) por este puerto.
+  const providerStore = createMongoProviderStore(mongo.db);
+  const storeImages = createImageUploader(storage);
+  const storeDeps: StoreDeps = {
+    settings: createMongoStoreSettingsStore(mongo.db),
+    catalog: storefront,
+    appearance: createMongoAppearanceStore(mongo.db),
+    files: {
+      uploadImage: (tenantId, folder, bytes) => storeImages.upload(tenantId, folder, bytes),
+      isOwnImageUrl: (url) => storeImages.isOwnUrl(url),
+      // Archivos privados (RUT): clave nueva por archivo bajo el negocio; se leen solo con una dirección temporal.
+      putPrivate: async (tenantId, folder, extension, contentType, bytes) => {
+        const key = `${tenantId}/${folder}/${newId('rut')}.${extension}`;
+        await storage.put(key, bytes, contentType);
+        return key;
+      },
+      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+    },
+    people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
+    payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
+    tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    gate: guards,
+    clock,
+    publicUrlOf: (slug) =>
+      config.STORE_PUBLIC_DOMAIN
+        ? `https://${slug}.${config.STORE_PUBLIC_DOMAIN}`
+        : `http://${slug}.${config.STORE_LOCAL_DOMAIN}${storePort ? `:${storePort}` : ""}`,
+    apiPublicUrl: config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`,
+    storeDomains,
+  };
+  const storeRoutes = createStoreRoutes(storeDeps);
+
+  const eventBus = createEventBus();
+
+  // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
+  // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
+  const contactStore = createMongoContactStore(mongo.db);
+  const orderStore = createMongoOrderStore(mongo.db);
+  const contactDeps: ContactDeps = { contacts: contactStore, orders: orderStore, gate: guards, clock };
+  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP) para el carrito y el webhook de pagos.
+  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+  const orderDeps: OrderDeps = {
+    orders: orderStore,
+    // `paymentDeps` se declara más abajo: el cierre solo se ejecuta al cancelar un pedido, ya con todo armado.
+    payments: {
+      onCancelled: (tenantId, orderId) => closeOrderAttempts(paymentDeps, tenantId, orderId),
+      alertFor: (tenantId, orderId) => unresolvedPaymentAlert(paymentDeps, tenantId, orderId),
+    },
+    stock: createMongoStockLedger(mongo.db),
+    contacts: {
+      findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
+      setTotals: (tenantId, contactId, totals) => contactStore.setTotals(tenantId, contactId, totals),
+    },
+    // Avisos del pedido: evento en tiempo real y, si salió de una conversación, un mensaje del sistema en ella.
+    notices: {
+      notify: async (notice) => {
+        eventBus.publish({ type: notice.type, tenantId: notice.tenantId, data: notice.data });
+        if (notice.conversationId !== null) await postSystemNotice(conversationDeps, notice.tenantId, notice.conversationId, { type: 'order_event', text: notice.text });
+      },
+    },
+    // Cada compra se ata a la conversación abierta del contacto (`conversationDeps` se declara más abajo; el cierre corre ya armado).
+    origin: { originOf: (tenantId, contactId) => originConversationOf(conversationDeps, tenantId, contactId) },
+    access: createOrderAccess(config.CODE_HASH_SECRET),
+    shops: { resolve: async (host) => ({ tenantId: (await resolvePublishedStore(storeDeps, host)).tenantId }) },
+    gate: guards,
+    clock,
+  };
+
+  // Pagos en línea (Wompi por negocio). Pedidos y tienda se hablan por puertos: pagos no importa sus internos. Implementada,
+  // sin validar contra el proveedor.
+  const paymentDeps: PaymentDeps = {
+    providers: providerStore,
+    attempts: createMongoAttemptStore(mongo.db),
+    incidents: createMongoIncidentStore(mongo.db),
+    refunds: createMongoRefundStore(mongo.db),
+    refundLimiter: { hit: (tenantId) => enforceRateLimit(limiter, REFUND_RATE_LIMIT, tenantId) },
+    webhookLimiter: { hit: (ip) => enforceRateLimit(limiter, WEBHOOK_RATE_LIMIT, ip) },
+    wompi: createWompiGateway({ sandboxApiUrl: config.WOMPI_SANDBOX_API_URL, liveApiUrl: config.WOMPI_LIVE_API_URL, http: httpFor('Wompi') }),
+    orders: {
+      find: (tenantId, orderId) => getOrder(orderDeps, tenantId, orderId),
+      referenceOf: (tenantId, orderId) => getPaymentReference(orderDeps, tenantId, orderId),
+      applyRefund: (tenantId, orderId, amountCop) => applyOrderRefund(orderDeps, tenantId, orderId, amountCop),
+      apply: (tenantId, orderId, outcome) => applyPaymentOutcome(orderDeps, tenantId, orderId, outcome),
+    },
+    store: {
+      settings: (tenantId) => getPaymentSettings(storeDeps, tenantId),
+      revertIfNoPaymentMethod: (tenantId) => revertIfNoPaymentMethod(storeDeps, tenantId),
+      // La persona vuelve a la página de su pedido en la tienda (ruta `/order/:id` del front).
+      returnUrl: async (tenantId, orderId) => {
+        const record = await storeDeps.settings.findByTenant(tenantId);
+        if (!record) throw notFound();
+        return `${storeDeps.publicUrlOf(record.slug)}/order/${orderId}`;
+      },
+    },
+    cipher,
+    gate: guards,
+    clock,
+    checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,
+    confirmTransactions: config.WOMPI_CONFIRM_TRANSACTIONS,
+  };
+
+  // Carritos y borradores de checkout (tienda pública). Resuelven la tienda por el host con el caso de uso del módulo
+  // `store` y leen el catálogo por el mismo puerto de lectura pública; ninguno importa los internos del otro.
+  const cartDeps: CartDeps = {
+    shops: {
+      resolve: async (host) => {
+        const store = await resolvePublishedStore(storeDeps, host);
+        return {
+          tenantId: store.tenantId,
+          policiesVersion: store.policiesVersion,
+          purchaseRules: store.purchaseRules,
+          hostedPayment: await hasConnectedGateway(providerStore, store.tenantId),
+          deliveryOptions: store.deliveryOptions,
+          manualPayments: store.manualPayments,
+        };
+      },
+    },
+    catalog: storefront,
+    carts: createMongoCartStore(mongo.db),
+    checkouts: createMongoCheckoutStore(mongo.db),
+    // Solo el HMAC de la IP llega a la base; el secreto es el mismo que protege los códigos de acceso.
+    limiter,
+    orders: {
+      place: (order) => placeOrder(orderDeps, order),
+      findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),
+    },
+    payments: { urlFor: (tenantId, order) => hostedPaymentUrl(paymentDeps, tenantId, order) },
+    clock,
+  };
+  const cartRoutes = createCartRoutes(cartDeps);
+  const contactRoutes = createContactRoutes(contactDeps);
+  const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
+  const paymentRoutes = createPaymentRoutes(paymentDeps);
+
+  // Conversaciones y avisos en tiempo real.
+  const meta = createMetaGraph({
+    appId: config.META_APP_ID,
+    appSecret: config.META_APP_SECRET,
+    oauthUrl: config.META_OAUTH_URL,
+    graphUrl: config.META_GRAPH_URL,
+    redirectUri: config.META_REDIRECT_URI ?? `${(config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`).replace(/\/+$/, '')}/api/v1/channels/connect/callback`,
+    http: httpFor('Meta'),
+  });
+  const conversationStore = createMongoConversationStore(mongo.db);
+  // Bot: configuración, estado y métricas. Hasta B16 (LlmPort) nadie responde, así que `isActive` es falso aunque el negocio lo active.
+  const botDeps: BotDeps = {
+    store: createMongoBotStore(mongo.db),
+    people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
+    activity: { between: (tenantId, from, to) => conversationStore.botActivity(tenantId, from, to) },
+    responder: overrides.botResponder ?? { available: () => false },
+    gate: guards,
+    clock,
+  };
+  const botRoutes = createBotRoutes(botDeps);
+  const conversationDeps: ConversationDeps = {
+    store: conversationStore,
+    team: {
+      canHandle: async (tenantId, userId) => {
+        const member = await members.find(tenantId, userId);
+        return member !== null && member.status === 'active' && member.role !== 'viewer';
+      },
+    },
+    contacts: {
+      findOrCreate: (tenantId, input) =>
+        findOrCreateContact(contactDeps, tenantId, {
+          fullName: input.fullName,
+          phone: input.phone,
+          email: null,
+          channel: input.channel === 'store_assistant' ? 'webchat' : input.channel,
+          ...(input.resolveName ? { resolveName: input.resolveName } : {}),
+        }),
+    },
+    bot: { isActive: (tenantId) => isBotActive(botDeps, tenantId) },
+    // Adjuntos entrantes: carpeta privada `{tenantId}/media/`, una clave nueva por archivo; se ven con una dirección temporal.
+    media: {
+      put: async (tenantId, extension, contentType, bytes) => {
+        const key = `${tenantId}/${MEDIA_FOLDER}/${newId('att')}.${extension}`;
+        await storage.put(key, bytes, contentType);
+        return key;
+      },
+      remove: (key) => storage.remove(key),
+      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+    },
+    // Webchat y asistente de la tienda no salen a un proveedor; WhatsApp, Instagram y Messenger salen por Meta.
+    sender: {
+      send: async (conversation, message) =>
+        conversation.channel === 'webchat' || conversation.channel === 'store_assistant'
+          ? { status: 'sent', providerMessageId: null }
+          : sendThroughChannel(
+              { channels: channelStore, transport: meta, cipher, clock },
+              { tenantId: conversation.tenantId, channelType: conversation.channel, channelId: conversation.channelId, recipient: conversation.contactPhone, text: message.content },
+            ),
+    },
+    events: eventBus,
+    gate: guards,
+    clock,
+  };
+  const conversationRoutes = createConversationRoutes(conversationDeps);
+
+  // Canales: conexión con Meta (OAuth), webhook de entrada y estados de entrega. Implementada, sin validar contra el proveedor.
+  const channelDeps: ChannelDeps = {
+    channels: channelStore,
+    sessions: createMongoConnectSessionStore(mongo.db),
+    provider: meta,
+    cipher,
+    gate: guards,
+    clock,
+  };
+  // Archivos y nombre de perfil de los mensajes entrantes: usan el token del canal y el mismo cliente HTTP de Meta.
+  const extras: InboundExtrasDeps = { channels: channelStore, transport: meta, cipher };
+  const metaWebhookDeps: MetaWebhookDeps = {
+    channels: channelStore,
+    inbound: {
+      receive: async (tenantId, message) => {
+        await receiveInbound(conversationDeps, tenantId, {
+          channel: message.channelType,
+          channelId: message.channelId,
+          phone: message.contactKey,
+          name: message.contactName,
+          providerMessageId: message.providerMessageId,
+          text: message.text,
+          type: message.type,
+          receivedAt: message.receivedAt,
+          ...(message.attachment ? { attachment: message.attachment } : {}),
+          ...(message.resolveName ? { resolveName: message.resolveName } : {}),
+        });
+      },
+    },
+    delivery: {
+      update: async (tenantId, providerMessageId, status, failureCode) => {
+        await applyDeliveryStatus(conversationDeps, tenantId, providerMessageId, status, failureCode);
+      },
+      markRead: async (tenantId, receipt) => {
+        await applyReadReceipt(conversationDeps, tenantId, {
+          channel: receipt.channelType,
+          channelId: receipt.channelId,
+          contactPhone: receipt.contactKey,
+          watermark: receipt.watermark,
+          mid: receipt.mid,
+        });
+      },
+    },
+    extras,
+    appSecret: config.META_APP_SECRET,
+    verifyToken: config.META_VERIFY_TOKEN,
+    clock,
+  };
+  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') });
+  const panelEventsRoutes = createPanelEventsRoutes(eventBus);
+
+  const app = buildServer({
+    config,
+    silent: overrides.silent,
+    isReady: mongo.ping,
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes] },
+  });
+  if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
+    registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
+  }
+
+  // Trabajos: el cron de Railway llama `POST /internal/jobs/:name`; `queue` atiende la cola de reintentos.
+  const jobs = createJobSystem({ db: mongo.db, clock });
+  jobs.registry.scheduled('catalog-orphan-images', async () => {
+    const summary = await cleanupOrphanImages({
+      files: storage,
+      references: createMongoImageReferences(mongo.db),
+      state: jobs.state,
+      clock,
+      graceHours: config.FILE_ORPHAN_GRACE_HOURS,
+      maxScan: 5000,
+    });
+    return { ...summary };
+  });
+  // Conversaciones: los adjuntos entrantes viven lo mismo que los mensajes (90 días) y luego se borran.
+  jobs.registry.scheduled('conversations-expire-media', async () => ({
+    ...(await expireInboundMedia({ files: storage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
+  }));
+  // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
+  jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
+  jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));
+  registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
+  return app;
+};

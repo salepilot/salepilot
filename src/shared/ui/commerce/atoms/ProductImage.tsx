@@ -36,7 +36,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
       <div 
         className={`${ASPECT_RATIO_CLASSES[aspectRatio]} w-full bg-[var(--color-surface-subtle)] flex flex-col items-center justify-center p-4 text-center gap-2 ${className}`}
       >
-        <Icon size={28} name="ImageOff" className="w-7 h-7 opacity-50" />
+        <Icon size={28} name="ImageOff" className="opacity-50" />
         <span className="text-[10px] text-[var(--color-text-subtle)] font-medium truncate max-w-full px-2">
           {alt}
         </span>
