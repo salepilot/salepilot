@@ -7,12 +7,14 @@ import { AdminShell } from './layouts/AdminShell';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RequirePermission, RequireSession } from './router/guards';
-import { CP_PATHS, CP_SECTIONS } from './router/routes.constants';
+import { CP_PATHS, CP_SECTIONS, ROUTE_PERMISSIONS } from './router/routes.constants';
 
 const AccessPage = lazy(() => import('@/features/auth/pages/AccessPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
+const TenantsPage = lazy(() => import('@/features/tenants/pages/TenantsPage'));
+const TenantDetailPage = lazy(() => import('@/features/tenants/pages/TenantDetailPage'));
 
 /**
  * Rutas del Control Plane. Las rutas del panel y de la tienda no existen aquí, ni estas existen allí:
@@ -37,11 +39,20 @@ export const AppRoutes = () => (
             path={section.path}
             element={
               <RequirePermission permission={section.permission}>
-                {section.id === 'dashboard' ? <DashboardPage /> : <ComingSoonPage section={section} />}
+                {section.id === 'dashboard' ? <DashboardPage /> : section.id === 'tenants' ? <TenantsPage /> : <ComingSoonPage section={section} />}
               </RequirePermission>
             }
           />
         ))}
+        {/* La ficha hereda el permiso de /negocios (tenant:read) del mapa único; suspender exige además tenant:suspend en el servidor. */}
+        <Route
+          path={`${CP_PATHS.tenants}/:tenantId`}
+          element={
+            <RequirePermission permission={ROUTE_PERMISSIONS[CP_PATHS.tenants] ?? 'tenant:read'}>
+              <TenantDetailPage />
+            </RequirePermission>
+          }
+        />
         <Route path={CP_PATHS.forbidden} element={<ForbiddenPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

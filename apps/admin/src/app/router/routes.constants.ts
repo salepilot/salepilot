@@ -18,6 +18,9 @@ export const CP_PATHS = {
   forbidden: '/sin-permiso',
 } as const;
 
+/** Ficha de un negocio. El identificador va codificado: nunca se concatena crudo en la dirección. */
+export const tenantPath = (tenantId: string): string => `${CP_PATHS.tenants}/${encodeURIComponent(tenantId)}`;
+
 export type NavBlockId = 'operation' | 'platform' | 'design' | 'system';
 
 /** Orden de los bloques del menú. */

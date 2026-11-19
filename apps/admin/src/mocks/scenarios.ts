@@ -8,11 +8,14 @@
  *   revoked      el refresh responde 401 (sesión revocada)
  *   short-token  el access token dura 75 s para probar la renovación (60 s antes de vencer)
  *   server-error las peticiones responden 500 con requestId
- *   empty        el dashboard no tiene actividad en ningún rango
- *   forbidden    el dashboard responde 403
- *   slow         el dashboard tarda 2,5 s (para ver el esqueleto y la recarga)
+ *   empty        el dashboard no tiene actividad y el listado de negocios está vacío (la ficha responde 404)
+ *   forbidden    el dashboard y los negocios responden 403
+ *   slow         el dashboard y los negocios tardan 2,5 s (para ver el esqueleto y la recarga)
+ *   conflict     suspender o reactivar responde 409: otra persona cambió el estado mientras se revisaba la ficha
+ *   scoped       la cuenta está limitada a 3 negocios: el listado solo trae esos y los demás responden 403
+ * `rate-limit` también responde 429 con Retry-After en los negocios (con la sesión ya restaurada).
  */
-export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow'] as const;
+export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow', 'conflict', 'scoped'] as const;
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
 const active = new Set<ScenarioName>();

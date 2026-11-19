@@ -4,6 +4,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 import { setScenarios } from '@/mocks/scenarios';
+import { resetTenantsDb } from '@/mocks/tenantsDb';
+import { resetIdempotencyMemory } from '@/mocks/tenantsHandlers';
 import { setAccessToken } from '@/shared/api';
 
 /** jsdom no implementa ResizeObserver: sin él las gráficas no miden su ancho y no dibujan (la alternativa de tabla y el resumen sí se prueban). */
@@ -28,6 +30,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  resetTenantsDb();
+  resetIdempotencyMemory();
   setScenarios(null);
   setAccessToken(null);
   document.cookie = 'cp_refresh_mock=; path=/; max-age=0';

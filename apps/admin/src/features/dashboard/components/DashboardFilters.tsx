@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, FormField, Icon, Input, RESPONSIVE_GRID } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 import { todayBogota } from '@/shared/lib';
+import { SELECT_CLASSES } from '@/shared/ui';
 import { MAX_RANGE_DAYS, PRESET_DAYS, PRESET_OPTIONS, TENANT_STATUSES } from '../lib/dashboard.constants';
 import { presetOf, type DashboardParams } from '../lib/dashboardParams';
 import { presetRange, rangeProblem, type RangeProblem } from '../lib/dateRange';
@@ -14,9 +15,6 @@ export interface DashboardFiltersProps {
   onClear: () => void;
   isDirty: boolean;
 }
-
-const SELECT_CLASSES =
-  'min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-base text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]';
 
 const TENANT_PAUSE_MS = 300;
 
