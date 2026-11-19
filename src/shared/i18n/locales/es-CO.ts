@@ -68,6 +68,14 @@ export const esCO = {
     retryAfter: 'Puedes reintentar en {{seconds}} s.',
     requestId: 'Referencia: {{requestId}}',
   },
+  accountNotOperational: {
+    title: 'Tu cuenta no está operativa por ahora',
+    description:
+      'Suspendimos temporalmente el acceso de tu negocio. Tus datos se conservan y todo vuelve en cuanto se reactive. Escríbenos para revisar el estado.',
+    support: 'Escribir a soporte',
+    retry: 'Reintentar',
+    requestId: 'Referencia: {{requestId}}',
+  },
   consent: {
     footerLink: 'Preferencias de cookies',
     banner: {
@@ -3877,6 +3885,11 @@ export const esCO = {
       title: 'Esta tienda no está disponible',
       description: 'Por ahora no se puede visitar ni comprar aquí. Vuelve más tarde.',
     },
+    suspended: {
+      title: 'Esta tienda está temporalmente no disponible',
+      description:
+        'Por ahora no se pueden hacer compras aquí. Si ya tienes un pedido, tus derechos como consumidor siguen vigentes: escríbele al vendedor.',
+    },
     category: {
       title: 'Categoría: {{name}}',
       noProducts: 'No hay productos en esta categoría',
@@ -6136,6 +6149,7 @@ export const esCO = {
       openMiniCart: 'Abrir mini-carrito',
       miniCartView: 'Ir al carrito (demostración)',
       unavailableDescription: 'Tienda en borrador o suspendida. En la tienda reemplaza toda la pantalla; aquí se muestra en línea.',
+      suspendedDescription: 'Tienda suspendida por la plataforma: «temporalmente no disponible» con el canal de atención del vendedor.',
     },
   },
   errors: {

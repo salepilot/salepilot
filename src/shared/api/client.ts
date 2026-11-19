@@ -53,6 +53,10 @@ const getApiOrigin = (): string => {
 
 export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
 
+/** Códigos del contrato por suspensión del negocio (Control Plane, fase 5). */
+export const ACCOUNT_NOT_OPERATIONAL_CODE = 'account_not_operational';
+export const STORE_SUSPENDED_CODE = 'store_suspended';
+
 /**
  * Atiende la petición con los mocks en memoria. Solo en desarrollo y solo cuando el servidor de Vite
  * respondió HTML o un 404 sin JSON (sin Service Worker, p. ej. IP LAN por HTTP). Nunca se usa ante un fallo
@@ -140,6 +144,16 @@ export const apiClient = createClient<paths>({
   },
 });
 
+/** Código de error del cuerpo JSON de la API; `undefined` si no hay cuerpo válido. */
+const readErrorCode = async (response: Response): Promise<string | undefined> => {
+  try {
+    const body: unknown = await response.clone().json();
+    return typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string' ? body.code : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 let refreshPromise: Promise<string | null> | null = null;
 
 export async function attemptTokenRefresh(): Promise<string | null> {
@@ -175,6 +189,10 @@ export async function attemptTokenRefresh(): Promise<string | null> {
 
       if (!response.ok) {
         setAccessToken(null);
+        if (response.status === 403 && (await readErrorCode(response)) === ACCOUNT_NOT_OPERATIONAL_CODE) {
+          apiEvents.emit('account_not_operational', {});
+          return null;
+        }
         apiEvents.emit('unauthorized', { message: 'La sesión ha expirado.' });
         return null;
       }
@@ -266,19 +284,22 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('unauthorized', { message });
       } else if (response.status === 402) {
         apiEvents.emit('payment_required', { code, message, requestId, details });
+      } else if (response.status === 403 && code === ACCOUNT_NOT_OPERATIONAL_CODE) {
+        apiEvents.emit('account_not_operational', { requestId });
       } else if (response.status === 403) {
         apiEvents.emit('forbidden', { message, requestId, path: schemaPath });
       } else if (response.status === 429) {
         const retryAfterHeader = response.headers.get('Retry-After');
         const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || 30 : 30;
         apiEvents.emit('rate_limited', { retryAfterSeconds, message });
-      } else if (response.status >= 500) {
+      } else if (response.status >= 500 && code !== STORE_SUSPENDED_CODE) {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
       // El 503 es el estado de mantenimiento o servicio no disponible: la app lo trata como una
       // pantalla completa, no como un error de una consulta.
-      if (response.status === 503) {
+      // La tienda suspendida (`store_suspended`) también es 503, pero es un estado de la tienda, no un mantenimiento.
+      if (response.status === 503 && code !== STORE_SUSPENDED_CODE) {
         const retryAfterHeader = response.headers.get('Retry-After');
         const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || undefined : undefined;
         apiEvents.emit('maintenance', {
