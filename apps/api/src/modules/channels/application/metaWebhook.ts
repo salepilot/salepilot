@@ -2,9 +2,16 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES, unauthenticated } from '../../../shared/errors.js';
 import { channelTypeOfObject, e164Of, scopedContactKey, verifyMetaSignature, safeEqualText, failureCodeOfMeta } from '../domain/rules.js';
 import type { ChannelType, MetaChannelType } from '../domain/types.js';
+import { loadAttachment, lookupProfileName, type InboundExtrasDeps } from './inboundExtras.js';
 import type { ChannelStore, Clock } from './ports.js';
 
 export type InboundKind = 'text' | 'image' | 'audio' | 'video' | 'document' | 'location';
+
+/** Archivo del mensaje entrante. `load` lo descarga con el token del canal y solo se llama si el mensaje es nuevo; `null` = no se pudo. */
+export interface InboundAttachment {
+  kind: 'image' | 'audio' | 'video' | 'document';
+  load(): Promise<Uint8Array | null>;
+}
 
 /** Mensaje del cliente ya traducido al lenguaje de SalePilot. El módulo de conversaciones lo guarda. */
 export interface InboundMessage {
@@ -17,6 +24,9 @@ export interface InboundMessage {
   text: string;
   type: InboundKind;
   receivedAt: Date;
+  attachment?: InboundAttachment;
+  /** Pide el nombre del perfil a Meta. Solo se llama si la persona es un contacto nuevo; un fallo deja el nombre genérico. */
+  resolveName?: () => Promise<string | null>;
 }
 
 export type DeliveryUpdate = 'sent' | 'delivered' | 'read' | 'failed';
@@ -29,12 +39,24 @@ export interface InboundSink {
 /** Quién actualiza el estado de entrega de un mensaje que enviamos. */
 export interface DeliverySink {
   update(tenantId: string, providerMessageId: string, status: DeliveryUpdate, failureCode: string | null): Promise<void>;
+  /** La persona leyó lo que enviamos hasta `watermark` (hora) o hasta el mensaje `mid`. */
+  markRead(tenantId: string, receipt: ReadReceipt): Promise<void>;
+}
+
+export interface ReadReceipt {
+  channelId: string;
+  channelType: Exclude<MetaChannelType, 'whatsapp'>;
+  contactKey: string;
+  watermark: Date | null;
+  mid: string | null;
 }
 
 export interface MetaWebhookDeps {
   channels: ChannelStore;
   inbound: InboundSink;
   delivery: DeliverySink;
+  /** Archivos y nombre de perfil de los mensajes entrantes (mejor esfuerzo). */
+  extras: InboundExtrasDeps;
   /** App Secret de Meta: firma cada evento. Sin él nada se acepta. */
   appSecret: string | undefined;
   verifyToken: string | undefined;
@@ -61,7 +83,7 @@ export const answerChallenge = (
 
 const envelope = z.object({ object: z.string(), entry: z.array(z.unknown()).max(100) });
 
-const whatsappMedia = z.object({ caption: z.string().optional(), filename: z.string().optional() });
+const whatsappMedia = z.object({ id: z.string().min(1).max(200).optional(), caption: z.string().optional(), filename: z.string().optional() });
 const whatsappMessage = z.object({
   id: z.string().min(1).max(200),
   from: z.string().min(1).max(40),
@@ -75,6 +97,9 @@ const whatsappMessage = z.object({
   image: whatsappMedia.optional(),
   video: whatsappMedia.optional(),
   document: whatsappMedia.optional(),
+  audio: whatsappMedia.optional(),
+  voice: whatsappMedia.optional(),
+  sticker: whatsappMedia.optional(),
   location: z.object({ name: z.string().optional() }).optional(),
 });
 const whatsappStatus = z.object({
@@ -110,10 +135,11 @@ const messagingEntry = z.object({
             mid: z.string().min(1).max(300),
             text: z.string().optional(),
             is_echo: z.boolean().optional(),
-            attachments: z.array(z.object({ type: z.string() })).optional(),
+            attachments: z.array(z.object({ type: z.string(), payload: z.object({ url: z.string().max(2000).optional() }).optional() })).optional(),
           })
           .optional(),
         delivery: z.object({ mids: z.array(z.string()).max(100).optional() }).optional(),
+        read: z.object({ watermark: z.number().optional(), mid: z.string().min(1).max(300).optional() }).optional(),
       }),
     )
     .max(100)
@@ -138,7 +164,16 @@ const receivedAtOf = (seconds: number | null, clock: Clock): Date => {
 
 type WhatsappMessage = z.infer<typeof whatsappMessage>;
 
-const translateWhatsapp = (message: WhatsappMessage): { kind: InboundKind; text: string } | null => {
+interface Translated {
+  kind: InboundKind;
+  text: string;
+  /** Id del archivo en Meta, si el mensaje trae uno. */
+  mediaRef?: string;
+}
+
+const withRef = (kind: InboundKind, text: string, ref: string | undefined): Translated => (ref === undefined ? { kind, text } : { kind, text, mediaRef: ref });
+
+const translateWhatsapp = (message: WhatsappMessage): Translated | null => {
   switch (message.type) {
     case 'text':
       return message.text ? { kind: 'text', text: message.text.body } : null;
@@ -149,16 +184,17 @@ const translateWhatsapp = (message: WhatsappMessage): { kind: InboundKind; text:
       return title === undefined ? null : { kind: 'text', text: title };
     }
     case 'image':
-      return { kind: 'image', text: message.image?.caption ?? PLACEHOLDER.image };
+      return withRef('image', message.image?.caption ?? PLACEHOLDER.image, message.image?.id);
     case 'video':
-      return { kind: 'video', text: message.video?.caption ?? PLACEHOLDER.video };
+      return withRef('video', message.video?.caption ?? PLACEHOLDER.video, message.video?.id);
     case 'document':
-      return { kind: 'document', text: message.document?.caption ?? message.document?.filename ?? PLACEHOLDER.document };
+      return withRef('document', message.document?.caption ?? message.document?.filename ?? PLACEHOLDER.document, message.document?.id);
     case 'audio':
+      return withRef('audio', PLACEHOLDER.audio, message.audio?.id);
     case 'voice':
-      return { kind: 'audio', text: PLACEHOLDER.audio };
+      return withRef('audio', PLACEHOLDER.audio, message.voice?.id ?? message.audio?.id);
     case 'sticker':
-      return { kind: 'image', text: PLACEHOLDER.image };
+      return withRef('image', PLACEHOLDER.image, message.sticker?.id);
     case 'location':
       return { kind: 'location', text: message.location?.name ?? PLACEHOLDER.location };
     default:
@@ -167,7 +203,19 @@ const translateWhatsapp = (message: WhatsappMessage): { kind: InboundKind; text:
   }
 };
 
-const attachmentKind = (type: string): InboundKind => (type === 'image' || type === 'audio' || type === 'video' || type === 'location' ? type : 'document');
+/** El archivo solo se descarga si el mensaje es nuevo: quien guarda llama `load` después de descartar el reintento de Meta. */
+const attachmentOf = (
+  deps: MetaWebhookDeps,
+  channel: { id: string; tenantId: string; type: ChannelType },
+  kind: InboundKind,
+  ref: string | undefined,
+): { attachment?: InboundAttachment } => {
+  if (ref === undefined || kind === 'text' || kind === 'location' || channel.type === 'webchat') return {};
+  const type: MetaChannelType = channel.type;
+  return { attachment: { kind, load: () => loadAttachment(deps.extras, channel.tenantId, channel.id, type, ref) } };
+};
+
+const attachmentKind =(type: string): InboundKind => (type === 'image' || type === 'audio' || type === 'video' || type === 'location' ? type : 'document');
 
 const DELIVERY_STATUSES: ReadonlySet<string> = new Set(['sent', 'delivered', 'read', 'failed']);
 const isDeliveryUpdate = (value: string): value is DeliveryUpdate => DELIVERY_STATUSES.has(value);
@@ -234,6 +282,7 @@ const handleWhatsappEntry = async (deps: MetaWebhookDeps, rawEntry: unknown, sum
         text: translated.text,
         type: translated.kind,
         receivedAt: receivedAtOf(message.timestamp === undefined ? null : Number(message.timestamp), deps.clock),
+        ...attachmentOf(deps, channel, translated.kind, translated.mediaRef),
       });
       summary.messages += 1;
     }
@@ -265,17 +314,30 @@ const handleMessagingEntry = async (deps: MetaWebhookDeps, type: Exclude<MetaCha
         channelId: channel.id,
         channelType: type,
         contactKey: scopedContactKey(type, event.sender.id),
-        // Meta no entrega el nombre en el evento: se pide el perfil cuando se valide el canal real.
+        // Meta no entrega el nombre en el evento: se pide el perfil una sola vez (contacto nuevo) y, si falla, queda este nombre.
         contactName: type === 'instagram' ? 'Cliente de Instagram' : 'Cliente de Messenger',
         providerMessageId: message.mid,
         text,
         type: kind,
         receivedAt: receivedAtOf(event.timestamp === undefined ? null : event.timestamp / 1000, deps.clock),
+        ...attachmentOf(deps, channel, kind, attachment?.payload?.url),
+        resolveName: () => lookupProfileName(deps.extras, channel.tenantId, channel.id, type, event.sender.id),
       });
       summary.messages += 1;
     }
     for (const mid of event.delivery?.mids ?? []) {
       await deps.delivery.update(channel.tenantId, mid, 'delivered', null);
+      summary.statuses += 1;
+    }
+    const read = event.read;
+    if (read !== undefined && (read.watermark !== undefined || read.mid !== undefined)) {
+      await deps.delivery.markRead(channel.tenantId, {
+        channelId: channel.id,
+        channelType: type,
+        contactKey: scopedContactKey(type, event.sender.id),
+        watermark: read.watermark === undefined ? null : new Date(read.watermark),
+        mid: read.mid ?? null,
+      });
       summary.statuses += 1;
     }
   }

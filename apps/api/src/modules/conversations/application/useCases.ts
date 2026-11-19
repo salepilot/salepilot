@@ -2,7 +2,8 @@ import type { components } from '@salepilot/contract';
 import { conversationConflict, forbidden, notFound, outsideWindow, validationFailed } from '../../../shared/errors.js';
 import { DeliveryError } from '../../../shared/delivery.js';
 import { newId } from '../../../shared/ids.js';
-import { MESSAGE_TEXT_MAX, previewOf, responseDueAt, windowEndsAt } from '../domain/rules.js';
+import { INBOUND_MEDIA_MAX_BYTES, detectInboundMedia, type MediaKind } from '../../../shared/media.js';
+import { MEDIA_URL_SECONDS, MESSAGE_TEXT_MAX, ORDER_ORIGIN_WINDOW_DAYS, previewOf, responseDueAt, windowEndsAt } from '../domain/rules.js';
 import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord, MessageType } from '../domain/types.js';
 import type {
   BotState,
@@ -10,6 +11,7 @@ import type {
   ContactResolver,
   ConversationStore,
   EventPublisher,
+  MediaVault,
   OutboundSender,
   TeamDirectory,
   WriteGate,
@@ -20,6 +22,7 @@ export interface ConversationDeps {
   team: TeamDirectory;
   contacts: ContactResolver;
   bot: BotState;
+  media: MediaVault;
   sender: OutboundSender;
   events: EventPublisher;
   gate: WriteGate;
@@ -72,11 +75,23 @@ export const toMessageView = (record: MessageRecord): MessageView => ({
   author: record.author,
   type: record.type,
   content: record.content,
-  mediaUrl: record.mediaUrl,
+  // El archivo se ve por una dirección temporal (ver `presentMessage`); la clave de almacenamiento nunca sale.
+  mediaUrl: null,
   deliveryStatus: record.deliveryStatus,
   failureCode: record.failureCode,
   createdAt: record.createdAt.toISOString(),
 });
+
+/** Vista con la dirección temporal del adjunto, si lo hay. Un fallo al firmarla deja el mensaje sin archivo, no sin mensaje. */
+const presentMessage = async (deps: ConversationDeps, record: MessageRecord): Promise<MessageView> => {
+  const view = toMessageView(record);
+  if (record.mediaUrl === null || !record.mediaUrl.startsWith(`${record.tenantId}/media/`)) return view;
+  try {
+    return { ...view, mediaUrl: await deps.media.readUrl(record.mediaUrl, MEDIA_URL_SECONDS) };
+  } catch {
+    return view;
+  }
+};
 
 const requireConversation = async (deps: ConversationDeps, tenantId: string, id: string): Promise<ConversationRecord> => {
   const found = await deps.store.find(tenantId, id);
@@ -134,7 +149,7 @@ export const listMessages = async (
     limit: Math.min(Math.max(input.limit ?? 50, 1), 100),
     ...(input.cursor ? { cursor: input.cursor } : {}),
   });
-  return { items: page.items.map(toMessageView), nextCursor: page.next };
+  return { items: await Promise.all(page.items.map((message) => presentMessage(deps, message))), nextCursor: page.next };
 };
 
 // ---- Atención: tomar, asignar, liberar y cerrar ----
@@ -307,9 +322,31 @@ export interface InboundInput {
   providerMessageId: string;
   text: string;
   type?: MessageType;
-  mediaUrl?: string | null;
+  /** Archivo del mensaje. `load` se llama solo si el mensaje es nuevo; si no baja o no es de un tipo admitido, el mensaje se guarda sin archivo. */
+  attachment?: { kind: MediaKind; load(): Promise<Uint8Array | null> };
+  /** Nombre del perfil, pedido al proveedor solo cuando la persona es un contacto nuevo. */
+  resolveName?: () => Promise<string | null>;
   receivedAt: Date;
 }
+
+/**
+ * Descarga, comprueba por los bytes y guarda el adjunto en la carpeta privada. Cualquier fallo (descarga, tamaño, tipo, almacenamiento)
+ * devuelve `null`: el mensaje del cliente nunca se pierde por un archivo. El tipo sale de la firma, no de lo que declara el proveedor.
+ */
+const storeAttachment = async (deps: ConversationDeps, tenantId: string, attachment: NonNullable<InboundInput['attachment']>): Promise<{ key: string; kind: MediaKind } | null> => {
+  try {
+    const bytes = await attachment.load();
+    if (bytes === null || bytes.byteLength === 0 || bytes.byteLength > INBOUND_MEDIA_MAX_BYTES) return null;
+    const detected = detectInboundMedia(bytes);
+    if (detected === null) return null;
+    // Audio y video comparten contenedores (una nota de voz de Messenger llega como MP4): entre ellos se acepta lo que dicen los bytes.
+    const sameFamily = detected.kind === attachment.kind || (detected.kind !== 'image' && detected.kind !== 'document' && attachment.kind !== 'image' && attachment.kind !== 'document');
+    if (!sameFamily) return null;
+    return { key: await deps.media.put(tenantId, detected.extension, detected.contentType, Buffer.from(bytes)), kind: detected.kind };
+  } catch {
+    return null;
+  }
+};
 
 export interface InboundResult {
   conversationId: string | null;
@@ -325,7 +362,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
   if (await deps.store.hasProviderMessage(tenantId, input.providerMessageId)) {
     return { conversationId: null, messageId: null, duplicate: true };
   }
-  const contact = await deps.contacts.findOrCreate(tenantId, { fullName: input.name, phone: input.phone, channel: input.channel });
+  const contact = await deps.contacts.findOrCreate(tenantId, { fullName: input.name, phone: input.phone, channel: input.channel, ...(input.resolveName ? { resolveName: input.resolveName } : {}) });
   const botActive = await deps.bot.isActive(tenantId);
   const text = input.text.slice(0, MESSAGE_TEXT_MAX);
 
@@ -355,21 +392,24 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
     await deps.store.insert(conversation);
   }
 
+  const stored = input.attachment ? await storeAttachment(deps, tenantId, input.attachment) : null;
   const message: MessageRecord = {
     id: newId('msg'),
     tenantId,
     conversationId: conversation.id,
     direction: 'inbound',
     author: 'customer',
-    type: input.type ?? 'text',
+    type: stored?.kind ?? input.type ?? 'text',
     content: text,
-    mediaUrl: input.mediaUrl ?? null,
+    mediaUrl: stored?.key ?? null,
     deliveryStatus: null,
     failureCode: null,
     providerMessageId: input.providerMessageId,
     createdAt: input.receivedAt,
   };
   if ((await deps.store.insertMessage(message)) === 'duplicate') {
+    // Otro reintento ganó la carrera: el archivo que se acaba de guardar queda huérfano y se quita (mejor esfuerzo).
+    if (stored) await deps.media.remove(stored.key).catch(() => undefined);
     return { conversationId: conversation.id, messageId: null, duplicate: true };
   }
   const waitingForPerson = conversation.status !== 'bot_active';
@@ -400,6 +440,29 @@ export const applyDeliveryStatus = async (
   announce(deps, tenantId, changed.conversationId);
   return true;
 };
+
+/**
+ * La persona leyó lo que le enviamos hasta una hora (`watermark`) o hasta un mensaje (`mid`, Instagram). Solo avanza y nunca toca
+ * un mensaje fallido; repetirlo es inofensivo. Devuelve cuántas conversaciones cambiaron.
+ */
+export const applyReadReceipt = async (
+  deps: ConversationDeps,
+  tenantId: string,
+  receipt: { channel: ConversationChannel; channelId: string; contactPhone: string; watermark: Date | null; mid: string | null },
+): Promise<number> => {
+  const upTo = receipt.watermark ?? (receipt.mid === null ? null : await deps.store.findProviderMessageTime(tenantId, receipt.mid));
+  if (upTo === null || Number.isNaN(upTo.getTime())) return 0;
+  const changed = await deps.store.markReadThrough(tenantId, { channel: receipt.channel, channelId: receipt.channelId, contactPhone: receipt.contactPhone }, upTo);
+  for (const conversationId of changed) announce(deps, tenantId, conversationId);
+  return changed.length;
+};
+
+/**
+ * Conversación de origen de una compra: la abierta más reciente del contacto con actividad en los últimos días. `null` si no hay
+ * (una compra desde la tienda sin conversación sigue siendo normal). Sirve para atar el pedido a su hilo.
+ */
+export const originConversationOf = async (deps: ConversationDeps, tenantId: string, contactId: string): Promise<string | null> =>
+  deps.store.findLatestOpenOfContact(tenantId, contactId, new Date(deps.clock.now().getTime() - ORDER_ORIGIN_WINDOW_DAYS * 86_400_000));
 
 /**
  * Aviso del sistema en el hilo (por ejemplo, un cambio de un pedido). No se envía al cliente por el canal y no mueve la

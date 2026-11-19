@@ -861,7 +861,7 @@ export interface paths {
         get: operations["getBotConfig"];
         /**
          * Actualizar configuración del bot
-         * @description Guarda la configuración del bot. Envía `If-Match` con la versión que la persona vio (`v3` o `"v3"`). Si otra persona guardó antes, el servidor responde 409 `version_conflict` y no aplica el cambio.
+         * @description Guarda y publica la configuración del bot de una vez (borrador y publicada quedan iguales y se crea una versión). Envía `If-Match` con la versión publicada que la persona vio (`v3` o `"v3"`). Si otra persona publicó antes, el servidor responde 409 `version_conflict` y no aplica el cambio. 422 con `details.fields` si la configuración no es válida o está incompleta. El estado de aprobación de las plantillas de WhatsApp lo fija el servidor: lo que llegue en `whatsappTemplates[].status` se ignora.
          */
         put: operations["updateBotConfig"];
         post?: never;
@@ -4509,6 +4509,11 @@ export interface components {
             type: "text" | "image" | "audio" | "video" | "document" | "location" | "interactive_buttons" | "interactive_list" | "template" | "order_event" | "booking_event" | "waitlist_event";
             /** @example Hola, quiero saber más sobre la chaqueta de cuero negra. */
             content: string;
+            /**
+             * @description Adjunto entrante (foto, audio, video o PDF) guardado en la carpeta privada del negocio. Es una dirección
+             *     temporal (5 minutos) que se firma en cada lectura: no se guarda ni se comparte, se vuelve a pedir la lista.
+             *     `null` si el mensaje no trae archivo o si no se pudo descargar (el mensaje se conserva igual).
+             */
             mediaUrl?: string | null;
             /**
              * @example read
@@ -9182,6 +9187,7 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
     getBotConfigDraft: {

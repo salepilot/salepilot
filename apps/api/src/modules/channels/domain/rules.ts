@@ -91,5 +91,37 @@ export const toChannelView = (record: ChannelRecord): ChannelView => ({
 /** Teléfono de WhatsApp (solo dígitos, como lo manda Meta) en formato E.164. */
 export const e164Of = (digits: string): string => `+${digits.replace(/\D/g, '')}`;
 
+/** PROPUESTA (ajustable): dominios desde los que Meta entrega archivos y fotos de perfil. Cualquier otro host se rechaza (SSRF). */
+const TRUSTED_MEDIA_SUFFIXES: readonly string[] = ['.fbsbx.com', '.fbcdn.net', '.facebook.com', '.cdninstagram.com', '.whatsapp.net'];
+
+/**
+ * Una dirección de archivo que Meta entrega solo se visita si es `https` y de un dominio de Meta (o del host de la Graph API
+ * configurada, que en pruebas es local). El token del canal solo se envía a esos mismos hosts.
+ */
+export const isTrustedMediaUrl = (candidate: string, graphUrl: string): boolean => {
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return false;
+  }
+  if (url.username !== '' || url.password !== '') return false;
+  try {
+    if (url.origin === new URL(graphUrl).origin) return true;
+  } catch {
+    return false;
+  }
+  return url.protocol === 'https:' && TRUSTED_MEDIA_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix));
+};
+
+export const PROFILE_NAME_MAX = 80;
+
+/** Nombre del perfil de Meta limpio para guardarlo como nombre del contacto; `null` si no sirve. */
+export const cleanProfileName = (raw: string | null | undefined): string | null => {
+  if (raw === null || raw === undefined) return null;
+  const clean = raw.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, PROFILE_NAME_MAX).trim();
+  return clean === '' ? null : clean;
+};
+
 /** Identificador de la persona en Messenger o Instagram, guardado como «teléfono» del contacto con un prefijo que lo distingue. */
 export const scopedContactKey = (type: 'messenger' | 'instagram', scopedId: string): string => `${type === 'instagram' ? 'ig' : 'fb'}:${scopedId}`;

@@ -119,7 +119,15 @@ export const findOrCreateContact = async (
     if (!existing.email && input.email) await deps.contacts.fillEmail(tenantId, existing.id, input.email);
     return { id: existing.id, fullName: existing.fullName, phone: existing.phone };
   }
-  const record = newRecord(tenantId, input, deps.clock.now());
+  let resolved: string | null = null;
+  if (input.resolveName) {
+    try {
+      resolved = (await input.resolveName())?.trim() || null;
+    } catch {
+      resolved = null;
+    }
+  }
+  const record = newRecord(tenantId, resolved === null ? input : { ...input, fullName: resolved }, deps.clock.now());
   if ((await deps.contacts.insert(record)) === 'created') return { id: record.id, fullName: record.fullName, phone: record.phone };
   const raced = await deps.contacts.findByPhone(tenantId, input.phone);
   if (!raced) throw notFound();

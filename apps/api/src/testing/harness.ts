@@ -148,6 +148,8 @@ export interface Harness {
   flushMail(): Promise<void>;
   /** Meta simulado (OAuth, cuentas, suscripción y envío). */
   meta: MetaSim;
+  /** Enciende o apaga «hay quien responda por el bot» (hasta B16 no hay respondedor real: por omisión, apagado). */
+  setBotResponder(available: boolean): void;
   /** Conecta un canal de punta a punta como lo haría el navegador: crea la sesión, autoriza en Meta y vuelve al callback. */
   connectChannel(tenant: TestTenant, input: { type: 'whatsapp' | 'messenger' | 'instagram'; name?: string; grant: Omit<MetaGrant, 'type'>; reconnectChannelId?: string }): Promise<ConnectedChannel>;
   /** Evento del webhook de Meta firmado con el App Secret (o con `signature` a mano; `null` = sin cabecera). */
@@ -378,12 +380,14 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     },
   };
 
+  let botResponderOn = false;
   const mails: SentMail[] = [];
   const pending: Array<Promise<void>> = [];
   const app = await composeApp(config, mongo, {
     clock,
     files,
     silent: true,
+    botResponder: { available: () => botResponderOn },
     background: (task) => {
       pending.push(task.catch(() => undefined));
     },
@@ -415,6 +419,9 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     google: googleSim,
     meta: metaSim,
     files,
+    setBotResponder: (available) => {
+      botResponderOn = available;
+    },
 
     connectChannel: async (tenant, input) => {
       const session = await harness.api(tenant, 'owner', 'POST', '/channels/connect-sessions', {

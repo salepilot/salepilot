@@ -42,7 +42,7 @@ export interface FileStorage {
 }
 
 /** Clave válida: `{tenantId}/{carpeta}/{archivo}.{ext}`, sin `..` ni separadores raros. */
-export const STORAGE_KEY_PATTERN = /^[A-Za-z0-9_-]+\/[a-z0-9-]+\/[A-Za-z0-9_-]+\.(jpg|png|webp|pdf)$/;
+export const STORAGE_KEY_PATTERN = /^[A-Za-z0-9_-]+\/[a-z0-9-]+\/[A-Za-z0-9_-]+\.(jpg|png|webp|pdf|ogg|mp3|m4a|aac|amr|mp4|3gp|webm)$/;
 
 export const isValidStorageKey = (key: string): boolean => STORAGE_KEY_PATTERN.test(key);
 

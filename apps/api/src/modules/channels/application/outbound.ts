@@ -16,9 +16,22 @@ export class SendRejected extends Error {
   }
 }
 
+/** Archivo que Meta tiene guardado para un mensaje entrante. */
+export interface DownloadedMedia {
+  bytes: Uint8Array;
+}
+
 export interface MessageTransport {
   /** Un solo intento: un POST sin clave de idempotencia no se reintenta (repetirlo podría enviar dos veces). */
   send(input: { type: MetaChannelType; sendId: string; accessToken: string; recipient: string; text: string }): Promise<{ providerMessageId: string }>;
+  /**
+   * Descarga un adjunto entrante. En WhatsApp `ref` es el id del archivo (Meta responde su dirección y se descarga con el token);
+   * en Messenger e Instagram es la dirección que trae el evento. Lanza si el archivo supera `maxBytes`, si la dirección no es de
+   * Meta o si Meta falla.
+   */
+  downloadMedia(input: { type: MetaChannelType; accessToken: string; ref: string; maxBytes: number }): Promise<DownloadedMedia>;
+  /** Nombre del perfil de una persona de Messenger o Instagram; `null` si Meta no lo entrega. */
+  fetchProfileName(input: { type: 'messenger' | 'instagram'; accessToken: string; personId: string }): Promise<string | null>;
 }
 
 export interface OutboundDeps {
