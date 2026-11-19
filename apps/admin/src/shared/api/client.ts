@@ -49,5 +49,9 @@ const middleware: Middleware = {
   },
 };
 
-export const cpClient = createClient<paths>({ baseUrl: getApiBaseUrl() });
+/**
+ * `fetch` se resuelve en cada llamada (no al cargar el módulo): así el cliente usa siempre el `fetch` vigente, el mismo
+ * que el refresh y que el interceptor de los mocks. Capturarlo al importar dejaba al cliente con uno ya sustituido.
+ */
+export const cpClient = createClient<paths>({ baseUrl: getApiBaseUrl(), fetch: (request) => globalThis.fetch(request) });
 cpClient.use(middleware);

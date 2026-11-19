@@ -1,9 +1,18 @@
+import '@salepilot/ui/icons/admin';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 import { setScenarios } from '@/mocks/scenarios';
 import { setAccessToken } from '@/shared/api';
+
+/** jsdom no implementa ResizeObserver: sin él las gráficas no miden su ancho y no dibujan (la alternativa de tabla y el resumen sí se prueban). */
+class ResizeObserverStub {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+globalThis.ResizeObserver = ResizeObserverStub;
 
 beforeAll(() => {
   // jsdom no implementa el diálogo modal nativo.

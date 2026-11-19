@@ -12,6 +12,7 @@ import { CP_PATHS, CP_SECTIONS } from './router/routes.constants';
 const AccessPage = lazy(() => import('@/features/auth/pages/AccessPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 
 /**
  * Rutas del Control Plane. Las rutas del panel y de la tienda no existen aquí, ni estas existen allí:
@@ -36,7 +37,7 @@ export const AppRoutes = () => (
             path={section.path}
             element={
               <RequirePermission permission={section.permission}>
-                <ComingSoonPage section={section} />
+                {section.id === 'dashboard' ? <DashboardPage /> : <ComingSoonPage section={section} />}
               </RequirePermission>
             }
           />

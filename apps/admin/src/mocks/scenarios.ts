@@ -8,8 +8,11 @@
  *   revoked      el refresh responde 401 (sesión revocada)
  *   short-token  el access token dura 75 s para probar la renovación (60 s antes de vencer)
  *   server-error las peticiones responden 500 con requestId
+ *   empty        el dashboard no tiene actividad en ningún rango
+ *   forbidden    el dashboard responde 403
+ *   slow         el dashboard tarda 2,5 s (para ver el esqueleto y la recarga)
  */
-export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error'] as const;
+export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow'] as const;
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
 const active = new Set<ScenarioName>();
