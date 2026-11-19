@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type ApiResult, type Harness, type Role, type TestTenant } from '../../../testing/harness.js';
+import { newId } from '../../../shared/ids.js';
 import { findOrCreateContact } from '../../contacts/application/useCases.js';
 import { createMongoContactStore } from '../../contacts/infrastructure/mongoContactStore.js';
 import { receiveInbound, sendMessage, type Actor, type ConversationDeps, type InboundInput } from '../application/useCases.js';
@@ -24,6 +25,15 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
           findOrCreateContact({ contacts: contactStore, clock: h.clock }, tenantId, { fullName: input.fullName, phone: input.phone, email: null, channel: input.channel === 'store_assistant' ? 'webchat' : input.channel }),
       },
       bot: { isActive: async () => false },
+      media: {
+        put: async (tenantId, extension, contentType, bytes) => {
+          const key = `${tenantId}/media/${newId('att')}.${extension}`;
+          await h.files.put(key, bytes, contentType);
+          return key;
+        },
+        remove: (key) => h.files.remove(key),
+        readUrl: async (key) => `https://files.test/${key}?firma=1`,
+      },
       sender: { send: async (conversation) => ({ status: conversation.channel === 'webchat' ? 'sent' : 'pending', providerMessageId: null }) },
       events: createEventBus(),
       gate: { requireWritable: async () => undefined },

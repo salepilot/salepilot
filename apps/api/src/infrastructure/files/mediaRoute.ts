@@ -10,6 +10,14 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   png: 'image/png',
   webp: 'image/webp',
   pdf: 'application/pdf',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  amr: 'audio/amr',
+  mp4: 'video/mp4',
+  '3gp': 'video/3gpp',
+  webm: 'video/webm',
 };
 
 /**
@@ -21,8 +29,10 @@ export const registerLocalMediaRoute = (app: FastifyInstance, dir: string): void
   app.get('/media/*', async (request, reply) => {
     const params = wildcardParams.safeParse(request.params);
     const key = params.success ? params.data['*'] : '';
-    // La carpeta `rut` es privada: solo se lee por `GET /store-settings/rut` con sesión, nunca por esta ruta pública.
-    const path = key.split('/')[1] === 'rut' ? null : localPathFor(dir, key);
+    // Las carpetas `rut` (documento tributario) y `media` (adjuntos de clientes) son privadas: nunca salen por esta ruta pública.
+    // En producción se leen con una dirección temporal firmada del almacenamiento.
+    const folder = key.split('/')[1];
+    const path = folder === 'rut' || folder === 'media' ? null : localPathFor(dir, key);
     if (!path) {
       return reply.callNotFound();
     }

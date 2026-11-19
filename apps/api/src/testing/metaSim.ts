@@ -21,6 +21,15 @@ export interface MetaSimCall {
   body: string;
 }
 
+/** Archivo que Meta "tiene guardado" para un mensaje entrante. */
+export interface SimMedia {
+  bytes: Buffer;
+  /** Tamaño que Meta anuncia al pedir los datos del archivo (por omisión, el real). */
+  reportedSize?: number;
+  /** Respuesta del archivo: `ok`, caída (503) o un redireccionamiento a otro host. */
+  mode?: 'ok' | 'down' | 'redirect';
+}
+
 export type SendMode = 'ok' | 'down' | { rejectWithCode: number };
 
 /** Meta simulado por HTTP local: OAuth, descubrimiento de cuenta, suscripción y envío de mensajes. Nada sale a la red. */
@@ -36,6 +45,14 @@ export interface MetaSim {
   sendMode: SendMode;
   /** `true`: el intercambio de código responde 503. */
   oauthDown: boolean;
+  /** Archivos entrantes por id (WhatsApp: se piden los datos y luego la dirección) y por nombre (Messenger e Instagram: dirección directa). */
+  media: Map<string, SimMedia>;
+  /** Direcciones que Meta anuncia para un id de archivo y que se descargan de verdad; por omisión, la del propio simulador. */
+  mediaUrlOverride: Map<string, string>;
+  /** Nombres de perfil por id de persona (Messenger e Instagram); `null` = Meta responde un error. */
+  profiles: Map<string, { name?: string; first_name?: string; last_name?: string; username?: string } | null>;
+  /** Autorización con la que se pidió cada archivo (para comprobar que solo viaja el token donde corresponde). */
+  mediaAuthorizations: Array<{ path: string; authorization: string | null }>;
   /** Registra lo que se autorizará y devuelve el `code` que Meta entregaría al retorno. */
   grant(grant: MetaGrant): string;
   reset(): void;
@@ -62,6 +79,10 @@ export const startMetaSim = async (): Promise<MetaSim> => {
     sent: [],
     sendMode: 'ok',
     oauthDown: false,
+    media: new Map(),
+    mediaUrlOverride: new Map(),
+    profiles: new Map(),
+    mediaAuthorizations: [],
     grant: (grant) => {
       counter += 1;
       const code = `code_${counter}_${randomBytes(4).toString('hex')}`;
@@ -73,6 +94,10 @@ export const startMetaSim = async (): Promise<MetaSim> => {
       sim.sent.length = 0;
       sim.sendMode = 'ok';
       sim.oauthDown = false;
+      sim.media.clear();
+      sim.mediaUrlOverride.clear();
+      sim.profiles.clear();
+      sim.mediaAuthorizations.length = 0;
     },
     stop: () => new Promise((resolve) => server.close(() => resolve())),
   };
@@ -93,6 +118,25 @@ export const startMetaSim = async (): Promise<MetaSim> => {
       response.writeHead(status, { 'content-type': 'application/json' });
       response.end(JSON.stringify(payload));
     };
+    const sendBytes = (bytes: Buffer): void => {
+      response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': String(bytes.length) });
+      response.end(bytes);
+    };
+
+    // Archivos: la dirección real que Meta anuncia (con token en WhatsApp) y la directa de Messenger e Instagram (sin token).
+    const file = /^\/(mediafiles|cdn)\/([^/]+)$/.exec(path);
+    if (request.method === 'GET' && file?.[2] !== undefined) {
+      const id = decodeURIComponent(file[2]);
+      sim.mediaAuthorizations.push({ path, authorization });
+      const stored = sim.media.get(id);
+      if (!stored) return send(404, {});
+      if (stored.mode === 'down') return send(503, {});
+      if (stored.mode === 'redirect') {
+        response.writeHead(302, { location: 'https://attacker.example/steal' });
+        return response.end();
+      }
+      return sendBytes(stored.bytes);
+    }
 
     if (request.method === 'POST' && path === '/oauth/access_token') {
       if (sim.oauthDown) return send(503, {});
@@ -131,6 +175,20 @@ export const startMetaSim = async (): Promise<MetaSim> => {
       if (typeof sim.sendMode === 'object') return send(400, { error: { code: sim.sendMode.rejectWithCode, message: 'rechazado' } });
       const id = `wamid.${randomBytes(6).toString('hex')}`;
       return send(200, record['messaging_product'] === 'whatsapp' ? { messages: [{ id }] } : { recipient_id: '1', message_id: id });
+    }
+    // Datos de un archivo de WhatsApp (`GET /{id}`) o perfil de una persona (`GET /{id}?fields=…`).
+    const single = /^\/([^/]+)$/.exec(path);
+    if (request.method === 'GET' && single?.[1] !== undefined) {
+      const id = decodeURIComponent(single[1]);
+      const stored = sim.media.get(id);
+      if (stored) {
+        if (stored.mode === 'down') return send(503, {});
+        return send(200, { url: sim.mediaUrlOverride.get(id) ?? `${sim.url}/mediafiles/${encodeURIComponent(id)}`, mime_type: 'application/octet-stream', file_size: stored.reportedSize ?? stored.bytes.length });
+      }
+      if (sim.profiles.has(id)) {
+        const profile = sim.profiles.get(id);
+        return profile ? send(200, profile) : send(400, { error: { code: 100 } });
+      }
     }
     return send(404, {});
   });

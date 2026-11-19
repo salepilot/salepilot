@@ -64,8 +64,14 @@ import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastr
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
 import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
-import { applyDeliveryStatus, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
+import { applyDeliveryStatus, applyReadReceipt, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
+import { expireInboundMedia } from './modules/conversations/application/mediaRetention.js';
+import { MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
+import type { InboundExtrasDeps } from './modules/channels/application/inboundExtras.js';
 import type { ConversationDeps } from './modules/conversations/application/useCases.js';
+import { createBotRoutes } from './modules/bot/http/routes.js';
+import { isBotActive, type BotDeps } from './modules/bot/application/useCases.js';
+import { createMongoBotStore, ensureBotIndexes } from './modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
 import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
 import { createConversationRoutes } from './modules/conversations/http/routes.js';
@@ -127,6 +133,8 @@ export interface ComposeOverrides {
   /** Pruebas: cliente HTTP por proveedor (por ejemplo, con `fetch` apuntando a un servidor simulado). */
   http?: (provider: string) => HttpClient;
   silent?: boolean;
+  /** Quién responde por el bot. Sin esto (hasta B16) nadie responde: el estado del bot se guarda pero no atiende. */
+  botResponder?: { available(): boolean };
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
 }
@@ -205,6 +213,7 @@ export const composeApp = async (
   await ensureStoreSettingsIndexes(mongo.db);
   await ensureAppearanceIndexes(mongo.db);
   await ensureConversationIndexes(mongo.db);
+  await ensureBotIndexes(mongo.db);
   await ensureChannelIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
@@ -404,6 +413,8 @@ export const composeApp = async (
         if (notice.conversationId !== null) await postSystemNotice(conversationDeps, notice.tenantId, notice.conversationId, { type: 'order_event', text: notice.text });
       },
     },
+    // Cada compra se ata a la conversación abierta del contacto (`conversationDeps` se declara más abajo; el cierre corre ya armado).
+    origin: { originOf: (tenantId, contactId) => originConversationOf(conversationDeps, tenantId, contactId) },
     access: createOrderAccess(config.CODE_HASH_SECRET),
     shops: { resolve: async (host) => ({ tenantId: (await resolvePublishedStore(storeDeps, host)).tenantId }) },
     gate: guards,
@@ -476,7 +487,7 @@ export const composeApp = async (
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
   const paymentRoutes = createPaymentRoutes(paymentDeps);
 
-  // Conversaciones y avisos en tiempo real. Hasta B15 no hay bot: toda conversación espera a una persona.
+  // Conversaciones y avisos en tiempo real.
   const meta = createMetaGraph({
     appId: config.META_APP_ID,
     appSecret: config.META_APP_SECRET,
@@ -485,8 +496,19 @@ export const composeApp = async (
     redirectUri: config.META_REDIRECT_URI ?? `${(config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`).replace(/\/+$/, '')}/api/v1/channels/connect/callback`,
     http: httpFor('Meta'),
   });
+  const conversationStore = createMongoConversationStore(mongo.db);
+  // Bot: configuración, estado y métricas. Hasta B16 (LlmPort) nadie responde, así que `isActive` es falso aunque el negocio lo active.
+  const botDeps: BotDeps = {
+    store: createMongoBotStore(mongo.db),
+    people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
+    activity: { between: (tenantId, from, to) => conversationStore.botActivity(tenantId, from, to) },
+    responder: overrides.botResponder ?? { available: () => false },
+    gate: guards,
+    clock,
+  };
+  const botRoutes = createBotRoutes(botDeps);
   const conversationDeps: ConversationDeps = {
-    store: createMongoConversationStore(mongo.db),
+    store: conversationStore,
     team: {
       canHandle: async (tenantId, userId) => {
         const member = await members.find(tenantId, userId);
@@ -500,9 +522,20 @@ export const composeApp = async (
           phone: input.phone,
           email: null,
           channel: input.channel === 'store_assistant' ? 'webchat' : input.channel,
+          ...(input.resolveName ? { resolveName: input.resolveName } : {}),
         }),
     },
-    bot: { isActive: async () => false },
+    bot: { isActive: (tenantId) => isBotActive(botDeps, tenantId) },
+    // Adjuntos entrantes: carpeta privada `{tenantId}/media/`, una clave nueva por archivo; se ven con una dirección temporal.
+    media: {
+      put: async (tenantId, extension, contentType, bytes) => {
+        const key = `${tenantId}/${MEDIA_FOLDER}/${newId('att')}.${extension}`;
+        await storage.put(key, bytes, contentType);
+        return key;
+      },
+      remove: (key) => storage.remove(key),
+      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+    },
     // Webchat y asistente de la tienda no salen a un proveedor; WhatsApp, Instagram y Messenger salen por Meta.
     sender: {
       send: async (conversation, message) =>
@@ -528,6 +561,8 @@ export const composeApp = async (
     gate: guards,
     clock,
   };
+  // Archivos y nombre de perfil de los mensajes entrantes: usan el token del canal y el mismo cliente HTTP de Meta.
+  const extras: InboundExtrasDeps = { channels: channelStore, transport: meta, cipher };
   const metaWebhookDeps: MetaWebhookDeps = {
     channels: channelStore,
     inbound: {
@@ -541,6 +576,8 @@ export const composeApp = async (
           text: message.text,
           type: message.type,
           receivedAt: message.receivedAt,
+          ...(message.attachment ? { attachment: message.attachment } : {}),
+          ...(message.resolveName ? { resolveName: message.resolveName } : {}),
         });
       },
     },
@@ -548,7 +585,17 @@ export const composeApp = async (
       update: async (tenantId, providerMessageId, status, failureCode) => {
         await applyDeliveryStatus(conversationDeps, tenantId, providerMessageId, status, failureCode);
       },
+      markRead: async (tenantId, receipt) => {
+        await applyReadReceipt(conversationDeps, tenantId, {
+          channel: receipt.channelType,
+          channelId: receipt.channelId,
+          contactPhone: receipt.contactKey,
+          watermark: receipt.watermark,
+          mid: receipt.mid,
+        });
+      },
     },
+    extras,
     appSecret: config.META_APP_SECRET,
     verifyToken: config.META_VERIFY_TOKEN,
     clock,
@@ -591,7 +638,7 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, cpRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, cpRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
@@ -610,6 +657,10 @@ export const composeApp = async (
     });
     return { ...summary };
   });
+  // Conversaciones: los adjuntos entrantes viven lo mismo que los mensajes (90 días) y luego se borran.
+  jobs.registry.scheduled('conversations-expire-media', async () => ({
+    ...(await expireInboundMedia({ files: storage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
+  }));
   // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
   jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));

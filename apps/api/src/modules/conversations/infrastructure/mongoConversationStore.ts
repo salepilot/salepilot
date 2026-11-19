@@ -219,5 +219,74 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       );
       return doc ? { conversationId: doc.conversationId } : null;
     },
+
+    findProviderMessageTime: async (tenantId, providerMessageId) => {
+      const doc = await messages.findOne({ tenantId, providerMessageId }, { projection: { createdAt: 1 } });
+      return doc ? doc.createdAt : null;
+    },
+
+    markReadThrough: async (tenantId, target, upTo) => {
+      const owners = await conversations
+        .find({ tenantId, channel: target.channel, channelId: target.channelId, contactPhone: target.contactPhone }, { projection: { _id: 1 } })
+        .limit(20)
+        .toArray();
+      if (owners.length === 0) return [];
+      const pending = await messages
+        .find(
+          { tenantId, conversationId: { $in: owners.map((owner) => owner._id) }, direction: 'outbound', author: { $ne: 'system' }, deliveryStatus: { $in: ['pending', 'sent', 'delivered'] }, createdAt: { $lte: upTo } },
+          { projection: { _id: 1, conversationId: 1 } },
+        )
+        .limit(500)
+        .toArray();
+      if (pending.length === 0) return [];
+      await messages.updateMany({ tenantId, _id: { $in: pending.map((message) => message._id) } }, { $set: { deliveryStatus: 'read' } });
+      return [...new Set(pending.map((message) => message.conversationId))];
+    },
+
+    botActivity: async (tenantId, from, to) => {
+      const answered = { $and: [{ $ne: ['$firstBotReply', null] }, { $ne: ['$firstCustomer', null] }] };
+      const rows = await messages
+        .aggregate<{ handled: number; handedOff: number; responses: number; responseMs: number }>(
+          [
+            { $match: { tenantId, createdAt: { $gte: from, $lte: to }, author: { $in: ['customer', 'bot', 'agent'] } } },
+            {
+              $group: {
+                _id: '$conversationId',
+                firstCustomer: { $min: { $cond: [{ $eq: ['$author', 'customer'] }, '$createdAt', null] } },
+                botTimes: { $push: { $cond: [{ $eq: ['$author', 'bot'] }, '$createdAt', null] } },
+                hasBot: { $max: { $cond: [{ $eq: ['$author', 'bot'] }, 1, 0] } },
+                hasAgent: { $max: { $cond: [{ $eq: ['$author', 'agent'] }, 1, 0] } },
+              },
+            },
+            { $match: { hasBot: 1 } },
+            {
+              $addFields: {
+                firstBotReply: { $min: { $filter: { input: '$botTimes', as: 'at', cond: { $and: [{ $ne: ['$$at', null] }, { $gte: ['$$at', '$firstCustomer'] }] } } } },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                handled: { $sum: 1 },
+                handedOff: { $sum: '$hasAgent' },
+                responses: { $sum: { $cond: [answered, 1, 0] } },
+                responseMs: { $sum: { $cond: [answered, { $subtract: ['$firstBotReply', '$firstCustomer'] }, 0] } },
+              },
+            },
+          ],
+          { allowDiskUse: true },
+        )
+        .toArray();
+      const row = rows[0];
+      return row ? { handled: row.handled, handedOff: row.handedOff, responses: row.responses, responseSecondsTotal: row.responseMs / 1000 } : { handled: 0, handedOff: 0, responses: 0, responseSecondsTotal: 0 };
+    },
+
+    findLatestOpenOfContact: async (tenantId, contactId, since) => {
+      const doc = await conversations.findOne(
+        { tenantId, contactId, status: { $ne: 'closed' }, lastMessageAt: { $gte: since } },
+        { sort: { lastMessageAt: -1 }, projection: { _id: 1 } },
+      );
+      return doc ? doc._id : null;
+    },
   };
 };

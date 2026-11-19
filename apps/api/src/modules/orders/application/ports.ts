@@ -122,6 +122,12 @@ export interface ContactGateway {
   setTotals(tenantId: string, contactId: string, totals: { count: number; spentCop: number }): Promise<void>;
 }
 
+/** Conversación de origen de una compra (la implementa el módulo `conversations` vía `compose.ts`). */
+export interface ConversationOrigin {
+  /** Id de la conversación abierta más reciente del contacto, o `null` si no hay. */
+  originOf(tenantId: string, contactId: string): Promise<string | null>;
+}
+
 /** Acceso de quien compra sin cuenta: token del pedido y sesión corta en cookie. Sin estado: se deriva de un secreto. */
 export interface OrderAccess {
   tokenFor(orderId: string): string;

@@ -12,7 +12,7 @@ import { newId } from '../../../shared/ids.js';
 import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind } from '../domain/types.js';
 import { orderNoticeOf, type NoticeChange } from '../domain/notices.js';
-import type { Clock, ContactGateway, OrderAccess, OrderNotifier, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
+import type { Clock, ContactGateway, ConversationOrigin, OrderAccess, OrderNotifier, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
 
 export interface OrderDeps {
   orders: OrderStore;
@@ -23,6 +23,8 @@ export interface OrderDeps {
   shops: ShopTenant;
   gate: WriteGate;
   notices: OrderNotifier;
+  /** Conversación de origen del pedido (conversaciones, vía `compose.ts`). */
+  origin: ConversationOrigin;
   clock: Clock;
 }
 
@@ -113,6 +115,9 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     email: input.contact.email,
   });
 
+  // La compra se ata a la conversación abierta del contacto si la hay. Un fallo aquí nunca frena una venta.
+  const conversationId = await deps.origin.originOf(input.tenantId, contact.id).catch(() => null);
+
   const stockLines = input.items.filter((item) => item.tracked).map((item) => ({ productId: item.productId, variantId: item.variantId, quantity: item.quantity }));
   if (stockLines.length > 0) {
     const reserved = await deps.stock.reserve(input.tenantId, stockLines);
@@ -131,7 +136,7 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     orderNumber: formatOrderNumber(await deps.orders.nextSequence(input.tenantId)),
     checkoutId: input.checkoutId,
     contactId: contact.id,
-    conversationId: null,
+    conversationId,
     contactName: contact.fullName,
     contactPhone: contact.phone,
     orderStatus: 'pending_confirmation',

@@ -70,6 +70,37 @@ export interface ConversationStore {
    * un aviso tardío o repetido no retrocede nada. Devuelve la conversación si el mensaje cambió; null si no existe o no avanza.
    */
   setDeliveryByProvider(tenantId: string, providerMessageId: string, status: 'sent' | 'delivered' | 'read' | 'failed', failureCode: string | null): Promise<{ conversationId: string } | null>;
+  /** Hora de un mensaje por su id del proveedor (para la marca de lectura por `mid`); `null` si no existe. */
+  findProviderMessageTime(tenantId: string, providerMessageId: string): Promise<Date | null>;
+  /**
+   * Marca `read` lo que enviamos a esa persona por ese canal hasta `upTo` (`pending`, `sent` o `delivered`; nunca `failed`).
+   * Devuelve las conversaciones donde algo cambió.
+   */
+  markReadThrough(tenantId: string, target: { channel: ConversationChannel; channelId: string; contactPhone: string }, upTo: Date): Promise<string[]>;
+  /** Actividad del bot entre dos fechas (para las métricas del bot). */
+  botActivity(tenantId: string, from: Date, to: Date): Promise<BotActivitySummary>;
+  /** Conversación no cerrada más reciente del contacto con actividad desde `since`; `null` si no hay. */
+  findLatestOpenOfContact(tenantId: string, contactId: string, since: Date): Promise<string | null>;
+}
+
+/** Actividad del bot en un periodo, agregada sobre los mensajes. */
+export interface BotActivitySummary {
+  /** Conversaciones donde el bot respondió. */
+  handled: number;
+  /** De ellas, las que además atendió una persona del equipo. */
+  handedOff: number;
+  /** Conversaciones donde el bot respondió a un mensaje del cliente, y la suma de segundos de su primera respuesta. */
+  responses: number;
+  responseSecondsTotal: number;
+}
+
+/** Archivos entrantes (carpeta privada `{tenantId}/media/`). Los implementa el almacenamiento en `compose.ts`. */
+export interface MediaVault {
+  /** Guarda el archivo bajo una clave nueva y devuelve la clave. */
+  put(tenantId: string, extension: string, contentType: string, bytes: Buffer): Promise<string>;
+  remove(key: string): Promise<void>;
+  /** Dirección temporal para verlo. */
+  readUrl(key: string, expiresSeconds: number): Promise<string>;
 }
 
 /** Integrantes que pueden atender conversaciones (activos y con rol de escritura). Lo implementa el equipo vía `compose.ts`. */
@@ -79,10 +110,16 @@ export interface TeamDirectory {
 
 /** Busca o crea el contacto por teléfono. Lo implementa el módulo de contactos vía `compose.ts`. */
 export interface ContactResolver {
-  findOrCreate(tenantId: string, input: { fullName: string; phone: string; channel: ConversationChannel }): Promise<{ id: string; fullName: string; phone: string }>;
+  findOrCreate(
+    tenantId: string,
+    input: { fullName: string; phone: string; channel: ConversationChannel; resolveName?: () => Promise<string | null> },
+  ): Promise<{ id: string; fullName: string; phone: string }>;
 }
 
-/** Estado del bot del negocio. Hasta B15 no hay bot: nada responde solo y toda conversación espera a una persona. */
+/**
+ * Estado del bot del negocio (lo implementa el módulo `bot` vía `compose.ts`): `true` solo si el negocio lo tiene activo y hay
+ * quien responda. Con `false`, toda conversación espera a una persona y ningún mensaje queda sin atender.
+ */
 export interface BotState {
   isActive(tenantId: string): Promise<boolean>;
 }

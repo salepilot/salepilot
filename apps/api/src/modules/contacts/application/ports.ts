@@ -39,4 +39,9 @@ export interface FindOrCreateInput {
   phone: string;
   email: string | null;
   channel: ContactChannel;
+  /**
+   * Nombre real de la persona, que se pide solo si el contacto es nuevo (una vez por contacto). Si falla o no trae nada, el
+   * contacto queda con `fullName`.
+   */
+  resolveName?: () => Promise<string | null>;
 }

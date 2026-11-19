@@ -19,12 +19,16 @@ export interface HttpRequest {
    * idempotencia o efecto repetible). `GET`, `PUT` y `DELETE` ya lo son.
    */
   idempotent?: boolean;
+  /** Tope del cuerpo de la respuesta: al pasarlo se corta la lectura y falla con `UpstreamError` de tipo `too_large`. */
+  maxBytes?: number;
 }
 
 export interface HttpResponse {
   status: number;
   ok: boolean;
   headers: Readonly<Record<string, string>>;
+  /** Cuerpo sin interpretar (archivos). */
+  bytes(): Uint8Array;
   /** Cuerpo como texto. */
   text(): string;
   /** Cuerpo como JSON; `UpstreamError` de tipo `invalid_response` si no lo es. */
@@ -36,7 +40,7 @@ export interface HttpClient {
   request(request: HttpRequest): Promise<HttpResponse>;
 }
 
-export type UpstreamErrorKind = 'timeout' | 'network' | 'status' | 'invalid_response';
+export type UpstreamErrorKind = 'timeout' | 'network' | 'status' | 'invalid_response' | 'too_large';
 
 /**
  * Fallo al hablar con un proveedor. Solo lleva el nombre del proveedor, el tipo y el estado HTTP: nunca la

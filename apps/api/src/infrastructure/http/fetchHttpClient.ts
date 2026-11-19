@@ -24,12 +24,47 @@ const retryAfterMs = (headers: Readonly<Record<string, string>>): number | null 
   return Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds * 1000, MAX_DELAY_MS) : null;
 };
 
+/** El cuerpo superó `maxBytes`: se deja de leer y no se reintenta. */
+class BodyTooLarge extends Error {}
+
+/** Lee el cuerpo; con `maxBytes` corta en cuanto lo supera (por `content-length` o por lo ya leído) sin cargarlo entero. */
+const readBody = async (response: Response, maxBytes: number | undefined): Promise<Uint8Array> => {
+  if (maxBytes === undefined) return new Uint8Array(await response.arrayBuffer());
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new BodyTooLarge();
+  }
+  if (response.body === null) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new BodyTooLarge();
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+};
+
 const toResponse = (provider: string, status: number, headers: Record<string, string>, bytes: Uint8Array): HttpResponse => {
   const text = (): string => new TextDecoder().decode(bytes);
   return {
     status,
     ok: status >= 200 && status < 300,
     headers,
+    bytes: () => bytes,
     text,
     json: () => {
       try {
@@ -64,8 +99,9 @@ export const createFetchHttpClient = (options: FetchHttpClientOptions): HttpClie
       response.headers.forEach((value, key) => {
         headers[key.toLowerCase()] = value;
       });
-      return toResponse(options.provider, response.status, headers, new Uint8Array(await response.arrayBuffer()));
+      return toResponse(options.provider, response.status, headers, await readBody(response, request.maxBytes));
     } catch (error) {
+      if (error instanceof BodyTooLarge) throw new UpstreamError(options.provider, 'too_large');
       const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       throw new UpstreamError(options.provider, timedOut ? 'timeout' : 'network');
     }
@@ -86,7 +122,7 @@ export const createFetchHttpClient = (options: FetchHttpClientOptions): HttpClie
         if (response && !(RETRYABLE_STATUS.has(response.status) && !last)) {
           return response;
         }
-        if (failure && last) {
+        if (failure && (last || failure.kind === 'too_large')) {
           throw failure;
         }
         const backoff = Math.min(BASE_DELAY_MS * 2 ** tries, MAX_DELAY_MS);

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { UpstreamError, type HttpClient, type HttpResponse } from '../../../shared/http/httpClient.js';
 import { SendRejected, type MessageTransport } from '../application/outbound.js';
 import { ProviderRejected, ProviderUnavailable, type ChannelProvider } from '../application/ports.js';
-import { META_SCOPES } from '../domain/rules.js';
+import { META_SCOPES, isTrustedMediaUrl } from '../domain/rules.js';
 import type { DiscoveredAccount } from '../domain/types.js';
 
 export interface MetaGraphOptions {
@@ -34,6 +34,13 @@ const phonesResponse = z.object({ data: z.array(z.object({ id: z.string(), displ
 const whatsappSent = z.object({ messages: z.array(z.object({ id: z.string() })).min(1) });
 const messengerSent = z.object({ message_id: z.string() });
 const errorBody = z.object({ error: z.object({ code: z.number().optional() }).optional() });
+const mediaInfo = z.object({ url: z.string().min(1), file_size: z.number().optional() });
+const profileResponse = z.object({
+  name: z.string().optional(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  username: z.string().optional(),
+});
 
 const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });
 
@@ -150,6 +157,26 @@ export const createMetaGraph = (options: MetaGraphOptions): ChannelProvider & Me
       } catch {
         // Mejor esfuerzo.
       }
+    },
+
+    downloadMedia: async ({ type, accessToken, ref, maxBytes }) => {
+      let url = ref;
+      if (type === 'whatsapp') {
+        const info = parse(mediaInfo, await call({ method: 'GET', url: `${graph}/${encodeURIComponent(ref)}`, headers: bearer(accessToken), retries: 1 }));
+        if (info.file_size !== undefined && info.file_size > maxBytes) throw new ProviderRejected();
+        url = info.url;
+      }
+      // La dirección sale de un evento o de una respuesta de Meta: solo se visita si es de un dominio de Meta, y solo allí viaja el token.
+      if (!isTrustedMediaUrl(url, options.graphUrl)) throw new ProviderRejected();
+      const response = await call({ method: 'GET', url, headers: type === 'whatsapp' ? bearer(accessToken) : {}, retries: 1, maxBytes });
+      return { bytes: response.bytes() };
+    },
+
+    fetchProfileName: async ({ type, accessToken, personId }) => {
+      const fields = type === 'instagram' ? 'name,username' : 'name,first_name,last_name';
+      const profile = parse(profileResponse, await call({ method: 'GET', url: `${graph}/${encodeURIComponent(personId)}?fields=${fields}`, headers: bearer(accessToken), retries: 0 }));
+      const joined = [profile.first_name, profile.last_name].filter((part): part is string => part !== undefined && part !== '').join(' ');
+      return profile.name ?? (joined === '' ? null : joined) ?? profile.username ?? null;
     },
 
     send: async ({ type, sendId, accessToken, recipient, text }) => {

@@ -11,9 +11,10 @@ describe('ruta local de medios (solo desarrollo)', () => {
 
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'salepilot-media-'));
-    for (const folder of ['catalog', 'store', 'rut']) await mkdir(join(dir, 'ten_1', folder), { recursive: true });
+    for (const folder of ['catalog', 'store', 'rut', 'media']) await mkdir(join(dir, 'ten_1', folder), { recursive: true });
     await writeFile(join(dir, 'ten_1', 'store', 'logo.png'), Buffer.from('png'));
     await writeFile(join(dir, 'ten_1', 'rut', 'copia.pdf'), Buffer.from('%PDF-1.4'));
+    await writeFile(join(dir, 'ten_1', 'media', 'att_1.ogg'), Buffer.from('OggS'));
     app = Fastify();
     registerLocalMediaRoute(app, dir);
     await app.ready();
@@ -33,6 +34,11 @@ describe('ruta local de medios (solo desarrollo)', () => {
 
   it('nunca sirve la carpeta privada del RUT: 404 aunque el archivo exista', async () => {
     const response = await app.inject({ method: 'GET', url: '/media/ten_1/rut/copia.pdf' });
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('nunca sirve la carpeta privada de adjuntos de clientes: 404 aunque el archivo exista', async () => {
+    const response = await app.inject({ method: 'GET', url: '/media/ten_1/media/att_1.ogg' });
     expect(response.statusCode).toBe(404);
   });
 
