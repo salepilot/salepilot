@@ -133,7 +133,7 @@ describe('La tienda aplica su apariencia publicada', () => {
     expect(root).toHaveClass('force-light-theme');
 
     // Sin esa clase, --color-primary se calcularía en :root y no vería el color fijado en el raíz de la tienda.
-    const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8');
+    const css = readFileSync(resolve(__dirname, '../../packages/ui/src/tokens.css'), 'utf8');
     const block = css.slice(css.indexOf('.force-light-theme {'));
     const declarations = block.slice(0, block.indexOf('}'));
     expect(declarations).toContain('--color-primary: var(--primary-color);');

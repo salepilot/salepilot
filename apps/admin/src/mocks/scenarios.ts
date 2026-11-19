@@ -1,0 +1,27 @@
+/**
+ * Escenarios de los mocks del Control Plane (solo desarrollo). Se eligen con `?mock=a,b` en la URL de la app
+ * (se leen una vez al arrancar el worker; no se guardan en ningún almacenamiento del navegador).
+ *   rate-limit   login y código responden 429 con Retry-After
+ *   offline      las peticiones fallan como si no hubiera red
+ *   mfa-wrong    todo código TOTP se rechaza (401)
+ *   unauthorized login y refresh responden 401
+ *   revoked      el refresh responde 401 (sesión revocada)
+ *   short-token  el access token dura 75 s para probar la renovación (60 s antes de vencer)
+ *   server-error las peticiones responden 500 con requestId
+ */
+export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error'] as const;
+export type ScenarioName = (typeof SCENARIO_NAMES)[number];
+
+const active = new Set<ScenarioName>();
+
+const isScenario = (value: string): value is ScenarioName => SCENARIO_NAMES.some((name) => name === value);
+
+export const setScenarios = (raw: string | null | undefined): void => {
+  active.clear();
+  for (const part of (raw ?? '').split(',')) {
+    const name = part.trim();
+    if (isScenario(name)) active.add(name);
+  }
+};
+
+export const hasScenario = (name: ScenarioName): boolean => active.has(name);

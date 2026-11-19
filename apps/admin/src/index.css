@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "../../../packages/ui/src/tokens.css";
+/* Los componentes de @salepilot/ui viven fuera de esta app: Tailwind debe leer sus clases. */
+@source "../../../packages/ui/src";

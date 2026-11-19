@@ -119,6 +119,25 @@ export default typescriptEslint.config(
     },
   },
   {
+    // Frontera de seguridad del Control Plane (regla 2026-11-18): el panel y la tienda (src/**) nunca importan de
+    // apps/admin ni de @salepilot/auth-rbac (roles y permisos del plano privilegiado). La regla inversa vive en
+    // apps/admin/eslint.config.js. Aplica también a pruebas y mocks.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@salepilot/auth-rbac', '@salepilot/auth-rbac/*', '@salepilot/admin', '@salepilot/admin/*', '**/apps/admin', '**/apps/admin/**'],
+              message: 'El panel y la tienda no importan del Control Plane (apps/admin) ni de @salepilot/auth-rbac.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Regla de etiquetas (docs/decisiones.md, 1B): fuera de shared/ui los iconos se usan con <Icon name="..." />
     // o <IconButton>, nunca importando lucide-react. Los tipos se permiten.
     files: ['src/**/*.{ts,tsx}'],

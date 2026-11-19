@@ -1,0 +1,53 @@
+import createClient, { type Middleware } from 'openapi-fetch';
+import type { paths } from '@salepilot/contract';
+import { getApiBaseUrl } from './baseUrl';
+import { apiErrorFromResponse } from './errors';
+import { getAccessToken } from './tokenStore';
+import { refreshAccessToken } from './refresh';
+
+/** Rutas sin sesión: no llevan Authorization ni reintento tras 401 (un 401 aquí es una credencial o un código erróneo). */
+export const PUBLIC_PATHS: readonly string[] = ['/cp/auth/login', '/cp/auth/mfa/verify', '/cp/auth/refresh'];
+/** Rutas que envían o fijan la cookie de refresh (HttpOnly, SameSite=Strict). */
+const COOKIE_PATHS: readonly string[] = [...PUBLIC_PATHS, '/cp/auth/logout'];
+
+/** Copia de la petición original por id: el cuerpo de un POST se consume al enviarlo y el reintento necesita una copia. */
+const pending = new Map<string, Request>();
+
+const middleware: Middleware = {
+  onRequest({ request, schemaPath, id }) {
+    if (!PUBLIC_PATHS.includes(schemaPath)) {
+      pending.set(id, request.clone());
+      const token = getAccessToken();
+      if (token) request.headers.set('Authorization', `Bearer ${token}`);
+    }
+    return COOKIE_PATHS.includes(schemaPath) ? new Request(request, { credentials: 'include' }) : request;
+  },
+
+  async onResponse({ response, schemaPath, id }) {
+    const original = pending.get(id);
+    pending.delete(id);
+    let final = response;
+
+    // Un único refresh y un único reintento tras 401; si falla, la sesión se cierra (lo decide quien llamó a configureSessionLoss).
+    if (response.status === 401 && !PUBLIC_PATHS.includes(schemaPath) && original) {
+      const token = await refreshAccessToken();
+      if (token) {
+        const retry = original.clone();
+        retry.headers.set('Authorization', `Bearer ${token}`);
+        final = await globalThis.fetch(retry);
+      }
+    }
+
+    if (!final.ok) {
+      throw await apiErrorFromResponse(final);
+    }
+    return final === response ? undefined : final;
+  },
+
+  onError({ id }) {
+    pending.delete(id);
+  },
+};
+
+export const cpClient = createClient<paths>({ baseUrl: getApiBaseUrl() });
+cpClient.use(middleware);
