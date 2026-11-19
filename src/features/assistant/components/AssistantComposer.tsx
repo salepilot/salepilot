@@ -78,6 +78,10 @@ export const AssistantComposer: React.FC<AssistantComposerProps> = ({
         </Button>
       </form>
       )}
+
+      <p className={`text-xs text-[var(--color-text-muted)] ${isModern ? 'px-4 pb-2' : 'px-4 pb-3'}`}>
+        {t('storefront.assistant.privacyNotice')}
+      </p>
     </div>
   );
 };

@@ -1,3 +1,5 @@
+> **Reemplazada** por `terminos-saas-v3-borrador.md`, ya publicada en `legalDocs` (2026-11-18). Se conserva solo como histórico (v2.1, Bogotá D.C.).
+
 # CONTRATO DE TÉRMINOS Y CONDICIONES DEL SERVICIO SAAS - SALEPILOT
 
 **Última actualización:** 29 de octubre de 2026  
