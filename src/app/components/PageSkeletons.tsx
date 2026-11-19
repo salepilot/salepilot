@@ -346,6 +346,31 @@ export const LegalDocumentSkeleton = () => {
   );
 };
 
+/** Centro legal: cabecera, dos documentos y la rejilla de países (`form`, 1→2) con sus alturas finales. */
+export const LegalCenterSkeleton = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-6 pb-8" role="status" aria-busy="true">
+      <span className="sr-only">{t('common.loading')}</span>
+      <header className="space-y-2">
+        <Skeleton className="h-8 w-1/2 rounded-lg" />
+        <Skeleton className="h-4 w-full rounded" />
+      </header>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {Array.from({ length: 2 }, (_, index) => (
+          <Skeleton key={index} className="h-32 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-44 rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export const StorefrontPageSkeleton = () => {
   const { t } = useTranslation();
 

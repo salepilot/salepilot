@@ -18,6 +18,7 @@ export const AUTH_ROUTE = {
   /** Documentos legales públicos: viven en la superficie de marketing, no en el panel. */
   terms: '/terminos',
   privacy: '/privacidad',
+  legal: '/legal',
 } as const;
 
 export const PANEL_ROUTE = {
@@ -130,4 +131,5 @@ export const authPath = {
   accessReturn: (query?: string): string => (query ? `${AUTH_ROUTE.accessReturn}?${query}` : AUTH_ROUTE.accessReturn),
   terms: (): string => AUTH_ROUTE.terms,
   privacy: (): string => AUTH_ROUTE.privacy,
+  legal: (): string => AUTH_ROUTE.legal,
 } as const;

@@ -36,6 +36,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [authPath.accessReturn()]: 'routeTitles.accessReturn',
   [authPath.terms()]: 'routeTitles.terms',
   [authPath.privacy()]: 'routeTitles.privacy',
+  [authPath.legal()]: 'routeTitles.legal',
 };
 
 const routeTitle = (pathname: string): string | undefined => {

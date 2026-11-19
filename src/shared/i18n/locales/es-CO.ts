@@ -212,6 +212,7 @@ export const esCO = {
     finalDescription: 'Equipa tu operación con una plataforma moderna, fluida y pensada para crecer al ritmo de tu negocio.',
     finalCta: 'Crear cuenta',
     footerDescription: 'Herramientas para gestionar ventas conversacionales.',
+    legal: 'Legal',
     terms: 'Términos',
     privacy: 'Privacidad',
     flowStep0Title: 'Lead entrante',
@@ -286,6 +287,53 @@ export const esCO = {
     footerCopyright: '© SalePilot. Todos los derechos reservados.',
     previewCustomerInitials: 'SG',
     calcChatsUnit: 'conversaciones',
+  },
+  legalCenter: {
+    title: 'Centro legal',
+    description: 'Los documentos de SalePilot y las normas y autoridades de cada país donde operan las tiendas.',
+    documentsTitle: 'Documentos de SalePilot',
+    documentsDescription: 'Regulan el uso de la plataforma entre SalePilot y cada comerciante.',
+    termsLink: 'Leer los términos del servicio',
+    privacyLink: 'Leer la política de datos',
+    countriesTitle: 'Países y autoridades',
+    countriesDescription: 'Normas de consumo y de datos personales de cada mercado, con el enlace a su autoridad.',
+    lawsLabel: 'Normas',
+    authorityLink: 'Ir al sitio de la autoridad',
+    storesNoticeTitle: 'Los textos de cada tienda son de su negocio',
+    storesNotice: 'Los términos de compra, el retracto, la garantía y las demás políticas de una tienda los publica su negocio en su propio sitio. Estos documentos no los reemplazan.',
+    lastUpdate: 'Última actualización: 18 de noviembre de 2026',
+    countries: {
+      CO: {
+        name: 'Colombia',
+        laws: 'Ley 1480 de 2011 (consumidor) y Ley 1581 de 2012 (datos personales).',
+        authority: 'Superintendencia de Industria y Comercio (SIC)',
+      },
+      MX: {
+        name: 'México',
+        laws: 'Ley Federal de Protección al Consumidor y Ley Federal de Protección de Datos Personales en Posesión de los Particulares.',
+        authority: 'Procuraduría Federal del Consumidor (PROFECO)',
+      },
+      CL: {
+        name: 'Chile',
+        laws: 'Ley 19.496 (consumidor) y Ley 19.628 (datos personales).',
+        authority: 'Servicio Nacional del Consumidor (SERNAC)',
+      },
+      PE: {
+        name: 'Perú',
+        laws: 'Ley 29571 (Código de Protección y Defensa del Consumidor) y Ley 29733 (datos personales).',
+        authority: 'Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual (INDECOPI)',
+      },
+      AR: {
+        name: 'Argentina',
+        laws: 'Ley 24.240 (defensa del consumidor) y Ley 25.326 (datos personales).',
+        authority: 'Defensa del Consumidor',
+      },
+      EC: {
+        name: 'Ecuador',
+        laws: 'Ley Orgánica de Defensa del Consumidor y Ley Orgánica de Protección de Datos Personales.',
+        authority: 'Defensoría del Pueblo',
+      },
+    },
   },
   legalDocs: {
     devNoticeTitle: 'Aviso Legal — Términos del Servicio y Política de Privacidad SaaS SalePilot',
@@ -5570,6 +5618,7 @@ export const esCO = {
     accessReturn: 'Acceso con Google',
     terms: 'Términos y Condiciones',
     privacy: 'Política de Tratamiento de Datos',
+    legal: 'Centro legal',
   },
   designSystem: {
     imageEditor: {

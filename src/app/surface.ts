@@ -56,7 +56,10 @@ export function resolveSurface(
       }
       return cleanPattern === cleanHost;
     });
-  if (!isStoreHost && (normalizedPath === AUTH_ROUTE.terms || normalizedPath === AUTH_ROUTE.privacy)) {
+  if (
+    !isStoreHost &&
+    (normalizedPath === AUTH_ROUTE.terms || normalizedPath === AUTH_ROUTE.privacy || normalizedPath === AUTH_ROUTE.legal)
+  ) {
     return 'marketing';
   }
 

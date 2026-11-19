@@ -16,7 +16,7 @@ describe('Documentos legales públicos', () => {
   const panelPaths = collectPaths(panelRoutes);
   const publicPaths = collectPaths(marketingRoutes);
 
-  it.each([AUTH_ROUTE.terms, AUTH_ROUTE.privacy])('%s vive en la web pública, no en el panel', (path) => {
+  it.each([AUTH_ROUTE.terms, AUTH_ROUTE.privacy, AUTH_ROUTE.legal])('%s vive en la web pública, no en el panel', (path) => {
     expect(publicPaths).toContain(path);
     expect(panelPaths).not.toContain(path);
   });

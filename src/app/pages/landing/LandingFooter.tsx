@@ -9,8 +9,7 @@ export const LandingFooter = () => {
   const { openPreferences } = useConsent();
 
   const legalLinks = [
-    { href: authPath.terms(), label: t('marketing.terms') },
-    { href: authPath.privacy(), label: t('marketing.privacy') },
+    { href: authPath.legal(), label: t('marketing.legal') },
   ];
 
   return (
