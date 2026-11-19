@@ -119,4 +119,3 @@ Si el proyecto tiene decisiones propias (por ejemplo `docs/decisiones.md`) o tex
 - **Plantilla:** documento con variables `{{...}}` + JSON de variables.
 - Idioma: español, con la terminología del país de cada sección.
 - No incluyas datos personales de clientes reales ni pidas datos de tarjeta.
-- Cierra siempre con: **«Borrador de criterio, sujeto a revisión legal humana antes de producción. No sustituye la asesoría de un abogado.»**

@@ -1,6 +1,5 @@
 # Documentos legales: dos conjuntos separados
 
-> Borrador de criterio, sujeto a revisión legal humana antes de producción.
 
 SalePilot maneja **dos conjuntos de documentos legales distintos**. No se mezclan: tienen partes, leyes, dueño y lugar de publicación diferentes.
 

@@ -219,7 +219,7 @@ export const isSalesCountry = (value: string): value is SalesCountry =>
 /**
  * Elementos visibles que la ley de cada país exige en la tienda, además de los datos base.
  * Colombia usa el enlace fijo a la SIC (`CONSUMER_AUTHORITY_URL`), por eso no pide campo.
- * PROPUESTA (ajustable): borrador de criterio, sujeto a revisión legal humana.
+ * PROPUESTA (ajustable).
  */
 export const COUNTRY_REQUIRED_LINKS: Record<SalesCountry, ReadonlyArray<keyof SellerLegalData>> = {
   CO: [],

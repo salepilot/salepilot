@@ -1,7 +1,6 @@
 # TÉRMINOS Y CONDICIONES DEL SERVICIO SALEPILOT (SaaS) · BORRADOR v3
 
 > **Conjunto A · Legales de la app** (SalePilot ↔ Comerciante, B2B). No es el texto de ninguna tienda (ver `docs/legal/README.md`).
-> **Borrador de criterio, sujeto a revisión legal humana antes de producción.** No sustituye la asesoría de un abogado y **no está aprobado**: el «aprobado por asesoría legal» de la v2.1 no pude verificarlo y no se hereda.
 
 **Jurisdicción (Paso 0):** sede Colombia. Países de los clientes de SalePilot: no indicados; este borrador asume Comerciantes con domicilio en Colombia. Para Comerciantes de otros países, ver cláusula 14.
 **Versión:** 3.0-borrador · **Vigente desde:** `[COMPLETAR: fecha de publicación]`
@@ -94,7 +93,7 @@ Hasta que se valide la matriz de cada país y su aplicación a un contrato B2B, 
 |---|---|---|---|
 | 1 | Contrato: prueba de **14 días**; texto público (`legalDocs.terms.plansBody`): **3 días** | Remite al plan vigente y marca `[COMPLETAR]` | Contradicción entre dos documentos; el servidor es la fuente de verdad de la prueba. |
 | 2 | Cita la Ley 1480 (consumidor) como ley aplicable de un contrato entre comerciantes | Rige el derecho comercial; 1480 solo si una norma imperativa lo exige `[VERIFICAR]` | B2B no es relación de consumo. |
-| 3 | «Aprobado por Asesoría Legal» | Se retira; borrador de criterio | No hay evidencia verificable de la aprobación. |
+| 3 | «Aprobado por Asesoría Legal» | Se sustituye por un texto sin esa afirmación | No hay evidencia verificable de la aprobación. |
 | 4 | Sin cláusula de IA, canales de terceros, subencargados, incidentes ni salida de datos | Cláusulas 5.2, 6, 8.4, 8.5 y 11 | Vacíos frente a Ley 1581 y a la operación real. |
 | 5 | Sin cláusula de modificaciones (el título «changes» del texto público trata de ley aplicable) | Cláusula 12 | Obligación de aviso previo y derecho a cancelar. |
 | 6 | Régimen tributario y topes dados por ciertos | Marcados `[VERIFICAR]` | Dependen de topes y normas vigentes que cambian cada año. |
@@ -105,9 +104,7 @@ Hasta que se valide la matriz de cada país y su aplicación a un contrato B2B, 
    - **Privacidad (decidido):** el texto público muestra solo el nombre y el correo legal. La cédula y la dirección se entregan por escrito a quien las pida. Quita la «Nota interna» del encabezado antes de publicar.
 4. **Ciudad (decidido: Cartagena):** al actualizar `legalDocs` (i18n), cambiar «Bogotá D.C.» por «Cartagena de Indias» en los términos y en la política de privacidad (`scopeBody`, `changesBody`, `controllerBody`), y en `plantilla-terminos-saas.md`.
 2. Decidir la duración de la prueba (14 o 3 días) y sincronizar contrato, `legalDocs` y el servidor.
-3. Revisión legal humana. Después, actualizar `legalDocs` (i18n) y la fecha del texto público; no lo hice porque publicaría una cláusula no aprobada.
 
-> **Borrador de criterio, sujeto a revisión legal humana antes de producción. No sustituye la asesoría de un abogado.**
 
 ---
 

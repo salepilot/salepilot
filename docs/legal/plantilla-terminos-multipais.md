@@ -1,6 +1,5 @@
 # Plantilla multi-tenant: Términos y condiciones de uso y venta (Hispanoamérica)
 
-> Borrador de criterio, sujeto a revisión legal humana antes de producción. No sustituye la asesoría de un abogado.
 
 ## Supuestos del Paso 0 (ajustables)
 
@@ -135,7 +134,6 @@ Guatemala, Honduras, El Salvador, Nicaragua, Costa Rica, Panamá, Venezuela, Bol
 
 ---
 
-> Borrador de criterio, sujeto a revisión legal humana antes de producción. No sustituye la asesoría de un abogado.
 
 ---
 
@@ -203,4 +201,3 @@ Esto es experiencia en el front; el servidor decide si se acepta un pedido (pend
 2. Investigar los países del anexo «otros» antes de habilitarlos para venta.
 3. Decidir el motor de plantillas: la sintaxis `{{#SI ...}}` es propia y requiere un intérprete simple y seguro. No debe ejecutar código ni HTML.
 
-> Borrador de criterio, sujeto a revisión legal humana antes de producción. No sustituye la asesoría de un abogado.
