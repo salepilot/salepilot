@@ -239,6 +239,8 @@ export interface WebhookSink {
 }
 
 export interface HarnessOptions {
+  /** `'real'`: Wompi apunta a su sandbox y producción reales (validación manual con llaves de prueba); por omisión, el Wompi simulado. */
+  wompi?: 'real';
   /** `false`: sin `GEMINI_API_KEY` (el modelo no está disponible). Por omisión, el Gemini simulado está configurado. */
   llm?: boolean;
   /** Arranca un Google simulado y configura el API para usarlo. */
@@ -411,11 +413,10 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     INTERRAPIDISIMO_API_URL: `${providerSim.url}/interrapidisimo`,
     LLM_TIMEOUT_MS: '1500',
     LLM_RETRIES: '0',
-    WOMPI_SANDBOX_API_URL: sim.url,
-    WOMPI_LIVE_API_URL: sim.url,
+    ...(options.wompi === 'real' ? {} : { WOMPI_SANDBOX_API_URL: sim.url, WOMPI_LIVE_API_URL: sim.url }),
     JOBS_SECRET: 'j'.repeat(32),
     UPSTREAM_RETRIES: '0',
-    UPSTREAM_TIMEOUT_MS: '3000',
+    UPSTREAM_TIMEOUT_MS: options.wompi === 'real' ? '15000' : '3000',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGINS: 'http://localhost:5173',
     ...(options.google === true
