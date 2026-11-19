@@ -1,4 +1,5 @@
 import type { CpAccessClaims, CpPermission, CpRole } from '@salepilot/auth-rbac';
+import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
 import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
 
 export interface CpAccountStore {
@@ -68,6 +69,29 @@ export interface IdempotencyStore {
 export interface CpAccessTokens {
   issue(account: { id: string; role: CpRole }): Promise<{ token: string; expiresIn: number }>;
   verify(token: string): Promise<CpAccessClaims | null>;
+}
+
+/**
+ * Lectura de agregados para el dashboard. Devuelve solo conteos por día o totales: el puerto no expone filas de personas.
+ * La implementación respeta el filtro (`tenantId`, `status`) en todos los métodos.
+ */
+export interface CpMetricsStore {
+  /** Personas distintas con sesión iniciada o renovada cada día de la ventana (los días sin actividad pueden faltar). */
+  activeUsersByDay(window: TimeWindow, filter: MetricsFilter): Promise<DailyCount[]>;
+  /** Personas distintas con actividad en la ventana. */
+  distinctActiveUsers(window: TimeWindow, filter: MetricsFilter): Promise<number>;
+  /** De las personas activas en `base`, cuántas lo fueron también en `later`. */
+  retainedUsers(base: TimeWindow, later: TimeWindow, filter: MetricsFilter): Promise<{ base: number; retained: number }>;
+  signupsByDay(window: TimeWindow, filter: MetricsFilter): Promise<DailyCount[]>;
+  messagesByDay(window: TimeWindow, filter: MetricsFilter): Promise<DailyCount[]>;
+  ordersCount(window: TimeWindow, filter: MetricsFilter): Promise<number>;
+  /** Negocios por estado, ya filtrados. */
+  tenantCounts(filter: MetricsFilter): Promise<{ active: number; trial: number; suspended: number }>;
+}
+
+/** Estado de las dependencias del servicio para el indicador `health`. */
+export interface CpHealthProbe {
+  check(): Promise<CpHealth>;
 }
 
 export type { AuditInput };

@@ -1,16 +1,18 @@
-import { cpPermissionSchema, cpRoleSchema } from '@salepilot/auth-rbac';
+import { cpPermissionSchema, cpRoleSchema, GLOBAL_SCOPE } from '@salepilot/auth-rbac';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { validationFailed } from '../../../shared/errors.js';
 import { setAccountRole, listAccounts } from '../application/accountUseCases.js';
 import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type RequestOrigin } from '../application/authUseCases.js';
-import { createControlGuardFactory, requireCp } from '../application/guard.js';
+import { createControlGuardFactory, requireCp, requireScope } from '../application/guard.js';
 import { requireIdempotencyKey, runIdempotent, type IdempotencyDeps } from '../application/idempotency.js';
+import { getMetricsOverview, type CpMetricsDeps } from '../application/metricsUseCases.js';
 import type { AuditFilter } from '../application/ports.js';
+import { isCalendarDate } from '../domain/metrics.js';
 import type { AuditEntry } from '../domain/types.js';
 
-export type CpRouteDeps = CpAuthDeps & IdempotencyDeps;
+export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps;
 
 export interface CpHttpOptions {
   cookieSecure: boolean;
@@ -36,6 +38,14 @@ const auditQuery = z.object({
   to: z.coerce.date().optional(),
   cursor: z.string().regex(/^\d{1,12}$/).optional(),
   limit: z.coerce.number().int().min(1).max(AUDIT_MAX_LIMIT).default(50),
+});
+
+const calendarDate = z.string().refine(isCalendarDate, { message: 'Usa una fecha válida con el formato AAAA-MM-DD.' });
+const metricsQuery = z.object({
+  from: calendarDate,
+  to: calendarDate,
+  tenantId: z.string().min(1).max(64).optional(),
+  status: z.enum(['active', 'trial', 'suspended']).optional(),
 });
 
 const toAuditView = (entry: AuditEntry): JsonResponse<'cpAuditList', 200>['items'][number] => ({
@@ -157,6 +167,29 @@ export const createCpRoutes =
         items: page.map(toAuditView),
         nextCursor: rows.length > limit && last ? String(last.seq) : null,
       };
+      return body;
+    });
+    kit.defineControl(app, 'cpMetricsOverview', guardFor, async (request, reply) => {
+      const parsed = metricsQuery.safeParse(request.query);
+      if (!parsed.success) {
+        throw validationFailed(parsed.error.issues.map((issue) => ({ field: issue.path.join('.'), error: issue.message })));
+      }
+      const { tenantId, status, from, to } = parsed.data;
+      const context = requireCp(request);
+      // Sin negocio, se piden agregados de toda la plataforma (alcance global); con negocio, hace falta además poder verlo (tenant:read).
+      if (tenantId === undefined) {
+        requireScope(context, 'metrics:read_aggregate', GLOBAL_SCOPE);
+      } else {
+        requireScope(context, 'metrics:read_aggregate', { kind: 'tenant', tenantId });
+        requireScope(context, 'tenant:read', { kind: 'tenant', tenantId });
+      }
+      reply.header('cache-control', 'private, no-store');
+      const body: JsonResponse<'cpMetricsOverview', 200> = await getMetricsOverview(deps, {
+        from,
+        to,
+        tenantId: tenantId ?? null,
+        status: status ?? null,
+      });
       return body;
     });
   };
