@@ -36,7 +36,7 @@ const toRecord = (doc: OrderDoc): OrderRecord => {
   void _unusedId;
   void _unusedSearch;
   // Los pedidos anteriores a B13 no traen la referencia de pago.
-  return { ...record, paymentReference: record.paymentReference ?? null, refundedCop: record.refundedCop ?? 0 };
+  return { ...record, paymentReference: record.paymentReference ?? null, refundedCop: record.refundedCop ?? 0, shipment: record.shipment ?? null, invoice: record.invoice ?? null };
 };
 
 const encodeCursor = (at: Date, id: string): string => Buffer.from(JSON.stringify({ at: at.toISOString(), id })).toString('base64url');
@@ -118,6 +118,24 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       // Devuelto por completo: `refundedCop` toma el total del propio documento (aggregation pipeline, sin JavaScript).
       const update = patch.refundedToTotal ? [{ $set: { ...set, refundedCop: '$totalCop' } }] : { $set: set };
       const doc = await orders.findOneAndUpdate(filter, update, { returnDocument: 'after' });
+      return doc ? toRecord(doc) : null;
+    },
+
+    setShipment: async (tenantId, id, shipment, statuses) => {
+      const doc = await orders.findOneAndUpdate(
+        { _id: id, tenantId, orderStatus: { $in: [...statuses] }, $or: [{ shipment: null }, { shipment: { $exists: false } }] },
+        { $set: { shipment } },
+        { returnDocument: 'after' },
+      );
+      return doc ? toRecord(doc) : null;
+    },
+
+    setInvoice: async (tenantId, id, invoice) => {
+      const doc = await orders.findOneAndUpdate(
+        { _id: id, tenantId, paymentStatus: 'paid', $or: [{ invoice: null }, { invoice: { $exists: false } }, { 'invoice.status': 'rejected' }] },
+        { $set: { invoice }, $push: { invoiceAttempts: invoice } },
+        { returnDocument: 'after' },
+      );
       return doc ? toRecord(doc) : null;
     },
 

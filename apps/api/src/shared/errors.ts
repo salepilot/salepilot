@@ -36,6 +36,12 @@ export const ERROR_CODES = {
   orderConflict: 'order_conflict',
   conversationConflict: 'conversation_conflict',
   callbackExists: 'callback_exists',
+  shipmentExists: 'shipment_exists',
+  invoiceExists: 'invoice_exists',
+  integrationNotConnected: 'integration_not_connected',
+  shipmentRejected: 'shipment_rejected',
+  invoiceRejected: 'invoice_rejected',
+  invalidWebhookUrl: 'invalid_webhook_url',
   callbackNotAvailable: 'callback_not_available',
   contactExists: 'contact_exists',
   alreadyPaid: 'already_paid',
@@ -233,6 +239,21 @@ export const callbackExists = (preferredAt: string): AppError =>
 export const callbackNotAvailable = (): AppError =>
   new AppError(409, ERROR_CODES.callbackNotAvailable, 'Esta conversación no admite una devolución de llamada.');
 
+/** 502: un proveedor de envío o facturación no está configurado en este entorno o no respondió. Nunca lleva dirección, cabeceras ni cuerpo. */
+export const providerUnavailable = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'El proveedor no respondió. Inténtalo de nuevo en unos minutos.');
+
+export const shipmentExists = (): AppError => new AppError(409, ERROR_CODES.shipmentExists, 'Este pedido ya tiene una guía de envío.');
+export const invoiceExists = (): AppError => new AppError(409, ERROR_CODES.invoiceExists, 'Este pedido ya tiene una factura.');
+export const integrationNotConnected = (kind: 'shipping' | 'invoicing'): AppError =>
+  new AppError(409, ERROR_CODES.integrationNotConnected, kind === 'shipping' ? 'Conecta una transportadora para crear la guía.' : 'Conecta un proveedor de facturación para emitir la factura.');
+/** 422: el proveedor rechazó la solicitud; `reason` ya viene en lenguaje claro (nunca el texto crudo del proveedor). */
+export const shipmentRejected = (reason: string): AppError => new AppError(422, ERROR_CODES.shipmentRejected, reason);
+export const invoiceRejected = (reason: string): AppError => new AppError(422, ERROR_CODES.invoiceRejected, reason);
+/** 422: la dirección del webhook no es pública y segura (protección contra SSRF). */
+export const invalidWebhookUrl = (): AppError =>
+  new AppError(422, ERROR_CODES.invalidWebhookUrl, 'La dirección debe ser https y pública. No se aceptan direcciones locales ni privadas.');
+
 export const outsideWindow = (): AppError =>
   new AppError(422, ERROR_CODES.validationFailed, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder con una plantilla aprobada.', {
     field: 'conversation',
@@ -279,6 +300,14 @@ export const refundRejected = (): AppError =>
 /** 422: la pasarela rechazó las llaves o no tienen el formato esperado. `details.fields` dice cuáles; nunca el valor. */
 export const invalidCredentials = (fields: readonly FieldError[]): AppError =>
   new AppError(422, ERROR_CODES.invalidCredentials, 'La pasarela no aceptó las credenciales. Revísalas e inténtalo de nuevo.', {
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
+/** 422: el proveedor (transportadora o facturación) rechazó las credenciales. `details.fields` dice cuáles; nunca el valor. */
+export const invalidProviderCredentials = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.invalidCredentials, 'El proveedor no aceptó las credenciales. Revísalas e inténtalo de nuevo.', {
     field: fields[0]?.field ?? '',
     error: fields[0]?.error ?? '',
     fields,

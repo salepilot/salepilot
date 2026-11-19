@@ -1,4 +1,4 @@
-import type { OrderFilter, OrderRecord, OrderStatus, PaymentMethodKind, PaymentStatus } from '../domain/types.js';
+import type { InvoiceRecord, OrderFilter, OrderRecord, OrderStatus, PaymentMethodKind, PaymentStatus, ShipmentRecord } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -57,6 +57,13 @@ export interface OrderStore {
    * supera lo cobrado. Pasa a `refunded` si ya se devolvió todo, o a `partially_refunded`. `null` si no lo admite.
    */
   applyRefund(tenantId: string, id: string, amountCop: number): Promise<OrderRecord | null>;
+  /** Guarda la guía solo si el pedido sigue sin ella y en uno de los estados `statuses`; `null` si ya no cumple (carrera). */
+  setShipment(tenantId: string, id: string, shipment: ShipmentRecord, statuses: readonly OrderStatus[]): Promise<OrderRecord | null>;
+  /**
+   * Guarda la factura solo si el pedido está pagado y no tiene una emitida o pendiente (una `rejected` se reemplaza). Todo intento queda en
+   * el historial del pedido. `null` si ya no cumple.
+   */
+  setInvoice(tenantId: string, id: string, invoice: InvoiceRecord): Promise<OrderRecord | null>;
   /** Marca que el inventario del pedido ya se devolvió (una sola vez). `false` si ya estaba devuelto. */
   markStockReleased(tenantId: string, id: string): Promise<boolean>;
   /** Pedidos del contacto que cuentan para sus totales (5C): cantidad y suma. */

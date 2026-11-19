@@ -11044,6 +11044,15 @@ export interface operations {
             };
             403: components["responses"]["403Error"];
             422: components["responses"]["422Error"];
+            /** @description La conexión con ese proveedor (OAuth) aún no está disponible en este entorno (`provider_error`): necesita las aplicaciones de SalePilot registradas en el proveedor. No crea nada ni gasta cupo. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     createCustomWebhookIntegration: {

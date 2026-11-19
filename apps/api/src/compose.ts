@@ -66,6 +66,13 @@ import type { LlmPort } from './shared/llm/llmPort.js';
 import { createMongoAiUsageStore, ensureAiUsageIndexes } from './modules/plans/infrastructure/mongoAiUsageStore.js';
 import { claimBotTurn, handoffByBot, loadBotContext, releaseBotTurn, replyAsBot } from './modules/conversations/application/handoff.js';
 import { createMongoCallbackStore, ensureCallbackIndexes } from './modules/conversations/infrastructure/mongoCallbackStore.js';
+import { createIntegrationRoutes } from './modules/integrations/http/routes.js';
+import type { FulfilmentDeps } from './modules/integrations/application/fulfilment.js';
+import { dispatchWebhookEvent, type WebhookDeps } from './modules/integrations/application/webhookDispatch.js';
+import type { HostResolver } from './modules/integrations/application/ports.js';
+import { createMongoFulfilmentClaims, createMongoIntegrationStore, ensureIntegrationIndexes } from './modules/integrations/infrastructure/mongoIntegrationStore.js';
+import { createProviderGateways } from './modules/integrations/infrastructure/providerGateways.js';
+import { createDnsResolver, createWebhookTransport } from './modules/integrations/infrastructure/network.js';
 import { createMongoBotStore, ensureBotIndexes } from './modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
 import { createEventBus, type EventBus } from './modules/conversations/infrastructure/eventBus.js';
@@ -73,7 +80,7 @@ import { createConversationRoutes } from './modules/conversations/http/routes.js
 import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { applyOrderRefund, applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyOrderRefund, applyPaymentOutcome, attachInvoice, attachShipment, findOrderByCheckout, findOrderRecord, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
@@ -131,6 +138,10 @@ export interface ComposeOverrides {
   silent?: boolean;
   /** Pruebas: apaga (o enciende) «hay quien responda por el bot» aunque el modelo esté configurado. Sin esto manda `LlmPort.available()`. */
   botResponder?: { available(): boolean };
+  /** Pruebas: resolución de nombres de los webhooks propios (por omisión, el DNS del sistema). */
+  hostResolver?: HostResolver;
+  /** Pruebas: cliente HTTP de los envíos a webhooks propios (por omisión, el cliente común de red). */
+  webhookHttp?: HttpClient;
   /** Pruebas: bus de avisos en tiempo real propio, para comprobar lo que se publica. */
   events?: EventBus;
   /** Pruebas: ejecuta el turno del bot cuando la prueba lo pide (por omisión arranca de inmediato, en segundo plano). */
@@ -229,6 +240,7 @@ export const composeApp = async (
   await ensureBotIndexes(mongo.db);
   await ensureCallbackIndexes(mongo.db);
   await ensureAiUsageIndexes(mongo.db);
+  await ensureIntegrationIndexes(mongo.db);
   await ensureChannelIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
@@ -267,6 +279,7 @@ export const composeApp = async (
   const channelStore = createMongoChannelStore(mongo.db);
   const subscriptions = createMongoSubscriptionStore(mongo.db);
   const aiUsage = createMongoAiUsageStore(mongo.db);
+  const integrationStore = createMongoIntegrationStore(mongo.db);
   const plansDeps: PlansDeps = {
     store: subscriptions,
     clock,
@@ -278,6 +291,8 @@ export const composeApp = async (
         channels: await channelStore.countQuota(tenantId),
         // Tokens de IA del mes (bot, simulador y sugerencias): el cupo se reinicia el día 1 a las 00:00 de Bogotá.
         ai_tokens: await aiUsage.used(tenantId, now),
+        // Integraciones del negocio (B17): las desconectadas no gastan cupo.
+        connectors: await integrationStore.countActive(tenantId),
       }),
     },
   };
@@ -402,6 +417,17 @@ export const composeApp = async (
   // Pruebas: pasan su propio bus para leer los avisos al panel (message.created, handoff.requested…).
   const eventBus = overrides.events ?? createEventBus();
 
+  // Integraciones del negocio (B17): credenciales cifradas por campo, proveedores de envío y facturación por el cliente HTTP único, y
+  // webhooks propios firmados con protección contra SSRF. Implementadas, sin validar contra el proveedor.
+  const hostResolver = overrides.hostResolver ?? createDnsResolver();
+  const webhookDeps: WebhookDeps = {
+    store: integrationStore,
+    cipher,
+    resolver: hostResolver,
+    transport: createWebhookTransport(overrides.webhookHttp ?? httpFor('Webhook')),
+    clock,
+  };
+
   // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
   // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
   const contactStore = createMongoContactStore(mongo.db);
@@ -425,6 +451,8 @@ export const composeApp = async (
     notices: {
       notify: async (notice) => {
         eventBus.publish({ type: notice.type, tenantId: notice.tenantId, data: notice.data });
+        // Webhooks propios del negocio: en segundo plano y firmados; un fallo marca la conexión y nunca revierte el pedido.
+        background(dispatchWebhookEvent(webhookDeps, { type: notice.type, tenantId: notice.tenantId, data: notice.data }).then(() => undefined));
         if (notice.conversationId !== null) await postSystemNotice(conversationDeps, notice.tenantId, notice.conversationId, { type: 'order_event', text: notice.text });
       },
     },
@@ -497,6 +525,48 @@ export const composeApp = async (
     payments: { urlFor: (tenantId, order) => hostedPaymentUrl(paymentDeps, tenantId, order) },
     clock,
   };
+  // Guía y factura: el módulo de integraciones pide el pedido y guarda el resultado por este puerto; no importa los internos de pedidos.
+  const integrationDeps: FulfilmentDeps = {
+    store: integrationStore,
+    cipher,
+    gateways: createProviderGateways({
+      alegraUrl: config.ALEGRA_API_URL,
+      siigoUrl: config.SIIGO_API_URL,
+      siigoPartnerId: config.SIIGO_PARTNER_ID,
+      carrierUrls: { servientrega: config.SERVIENTREGA_API_URL, coordinadora: config.COORDINADORA_API_URL, interrapidisimo: config.INTERRAPIDISIMO_API_URL },
+      http: httpFor('Proveedor'),
+    }),
+    resolver: hostResolver,
+    plan: guards,
+    clock,
+    claims: createMongoFulfilmentClaims(mongo.db),
+    orders: {
+      find: async (tenantId, orderId) => {
+        const order = await findOrderRecord(orderDeps, tenantId, orderId);
+        return order
+          ? {
+              id: order.id,
+              orderNumber: order.orderNumber,
+              orderStatus: order.orderStatus,
+              paymentStatus: order.paymentStatus,
+              contactName: order.contactName,
+              contactPhone: order.contactPhone,
+              shippingAddress: order.shippingAddress,
+              items: order.items,
+              subtotalCop: order.subtotalCop,
+              taxAmountCop: order.taxAmountCop,
+              shippingCostCop: order.shippingCostCop,
+              totalCop: order.totalCop,
+              shipmentExists: order.shipment !== null,
+              invoiceStatus: order.invoice?.status ?? null,
+            }
+          : null;
+      },
+      saveShipment: (tenantId, orderId, shipment) => attachShipment(orderDeps, tenantId, orderId, shipment),
+      saveInvoice: (tenantId, orderId, invoice) => attachInvoice(orderDeps, tenantId, orderId, invoice),
+    },
+  };
+  const integrationRoutes = createIntegrationRoutes(integrationDeps);
   const cartRoutes = createCartRoutes(cartDeps);
   const contactRoutes = createContactRoutes(contactDeps);
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
@@ -655,7 +725,7 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

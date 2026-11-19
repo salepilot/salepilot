@@ -15,6 +15,8 @@ import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructu
 import { startGoogleSim, type GoogleSim } from './googleSim.js';
 import { startMetaSim, type MetaGrant, type MetaSim } from './metaSim.js';
 import { startLlmSim, type LlmSim } from './llmSim.js';
+import { startProviderSim, type ProviderSim } from './providerSim.js';
+import { UpstreamError, type HttpClient } from '../shared/http/httpClient.js';
 import { aiPeriodOf } from '../modules/plans/domain/aiPeriod.js';
 import { createEventBus, type EventBus } from '../modules/conversations/infrastructure/eventBus.js';
 
@@ -153,6 +155,10 @@ export interface Harness {
   meta: MetaSim;
   /** Avisos en tiempo real al panel (`since(tenantId, 0)` lista lo publicado). */
   events: EventBus;
+  /** Transportadoras, Alegra y Siigo simulados. */
+  providers: ProviderSim;
+  /** Webhooks propios de los negocios: lo enviado, el estado que responden y cómo resuelven sus nombres. */
+  webhooks: WebhookSink;
   /** Gemini simulado (`generateContent`): se encolan respuestas y se leen las llamadas recibidas. */
   llm: LlmSim;
   /** Enciende o apaga «hay quien responda por el bot» aunque el modelo simulado esté configurado (por omisión, apagado). */
@@ -220,6 +226,16 @@ export interface UploadFile {
   contentType: string;
   /** Nombre del campo del archivo (por omisión `file`). */
   field?: string;
+}
+
+/** Receptor simulado de los webhooks propios: no hay red; el nombre se resuelve con `addresses`. */
+export interface WebhookSink {
+  sent: Array<{ url: string; headers: Record<string, string>; body: string }>;
+  /** Estado HTTP que responde el negocio; `'down'` = sin conexión. */
+  respond: number | 'down';
+  /** Direcciones a las que resuelve cada nombre; sin entrada, una pública. `null` = el nombre no resuelve. */
+  addresses: Map<string, string[] | null>;
+  reset(): void;
 }
 
 export interface HarnessOptions {
@@ -344,6 +360,26 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   const googleSim = await startGoogleSim();
   const metaSim = await startMetaSim();
   const llmSim = await startLlmSim();
+  const providerSim = await startProviderSim();
+  const webhooks: WebhookSink = {
+    sent: [],
+    respond: 200,
+    addresses: new Map(),
+    reset: () => {
+      webhooks.sent.length = 0;
+      webhooks.respond = 200;
+      webhooks.addresses.clear();
+    },
+  };
+  const webhookHttp: HttpClient = {
+    request: async (request) => {
+      const headers: Record<string, string> = { ...(request.headers ?? {}) };
+      webhooks.sent.push({ url: request.url, headers, body: typeof request.body === 'string' ? request.body : '' });
+      if (webhooks.respond === 'down') throw new UpstreamError('Webhook', 'network');
+      const status = webhooks.respond;
+      return { status, ok: status >= 200 && status < 300, headers: {}, bytes: () => new Uint8Array(), text: () => '', json: () => ({}) };
+    },
+  };
   const files = createMemoryFileStorage('https://files.test');
   const pair = generateKeyPairSync('ed25519', {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -367,6 +403,12 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     META_GRAPH_URL: metaSim.url,
     ...(options.llm === false ? {} : { GEMINI_API_KEY: llmSim.apiKey }),
     GEMINI_BASE_URL: llmSim.url,
+    ALEGRA_API_URL: `${providerSim.url}/alegra`,
+    SIIGO_API_URL: `${providerSim.url}/siigo`,
+    SIIGO_PARTNER_ID: providerSim.partnerId,
+    SERVIENTREGA_API_URL: `${providerSim.url}/servientrega`,
+    COORDINADORA_API_URL: `${providerSim.url}/coordinadora`,
+    INTERRAPIDISIMO_API_URL: `${providerSim.url}/interrapidisimo`,
     LLM_TIMEOUT_MS: '1500',
     LLM_RETRIES: '0',
     WOMPI_SANDBOX_API_URL: sim.url,
@@ -407,6 +449,14 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     clock,
     files,
     events,
+    webhookHttp,
+    hostResolver: {
+      addresses: async (host) => {
+        const configured = webhooks.addresses.get(host);
+        if (configured === null) throw new Error('El nombre no resuelve.');
+        return configured ?? ['93.184.216.34'];
+      },
+    },
     silent: true,
     botResponder: { available: () => botResponderOn },
     botScheduler: (run) => {
@@ -444,6 +494,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     meta: metaSim,
     files,
     events,
+    providers: providerSim,
+    webhooks,
     llm: llmSim,
     setBotResponder: (available) => {
       botResponderOn = available;
@@ -733,6 +785,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       await googleSim.stop();
       await metaSim.stop();
       await llmSim.stop();
+      await providerSim.stop();
       await mongod.stop();
     },
   };

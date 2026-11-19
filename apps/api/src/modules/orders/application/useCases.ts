@@ -10,7 +10,7 @@ import {
 } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
 import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
-import type { OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind } from '../domain/types.js';
+import type { InvoiceRecord, OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind, ShipmentRecord } from '../domain/types.js';
 import { orderNoticeOf, type NoticeChange } from '../domain/notices.js';
 import type { Clock, ContactGateway, ConversationOrigin, OrderAccess, OrderNotifier, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
 
@@ -46,8 +46,8 @@ export const toOrderView = (order: OrderRecord): OrderView => ({
   paymentMethodKind: order.paymentMethodKind,
   trackingNumber: order.trackingNumber,
   carrier: order.carrier,
-  shipment: null,
-  invoice: null,
+  shipment: order.shipment ? { ...order.shipment, createdAt: order.shipment.createdAt.toISOString() } : null,
+  invoice: order.invoice ? { ...order.invoice, createdAt: order.invoice.createdAt.toISOString() } : null,
   createdAt: order.createdAt.toISOString(),
   paidAt: order.paidAt ? order.paidAt.toISOString() : null,
   refundedCop: order.refundedCop,
@@ -160,6 +160,8 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     paidAt: null,
     paymentReference: null,
     refundedCop: 0,
+    shipment: null,
+    invoice: null,
   };
 
   try {
@@ -203,6 +205,26 @@ export const getOrder = async (deps: OrderDeps, tenantId: string, id: string): P
   const order = await deps.orders.findById(tenantId, id);
   if (!order) throw notFound();
   return { ...toOrderView(order), paymentAlert: await deps.payments.alertFor(tenantId, id) };
+};
+
+/** Pedido tal como está guardado (la guía y la factura de B17 lo leen); `null` si no es de este negocio. */
+export const findOrderRecord = (deps: OrderDeps, tenantId: string, id: string): Promise<OrderRecord | null> => deps.orders.findById(tenantId, id);
+
+/** Guarda la guía creada con una transportadora (solo con el pedido confirmado o en preparación y sin otra guía). `conflict` si ya no cumple. */
+export const attachShipment = async (
+  deps: OrderDeps,
+  tenantId: string,
+  id: string,
+  shipment: Omit<ShipmentRecord, 'status'>,
+): Promise<OrderView | 'conflict'> => {
+  const updated = await deps.orders.setShipment(tenantId, id, { ...shipment, status: 'created' }, ['confirmed', 'preparing']);
+  return updated ? getOrder(deps, tenantId, id) : 'conflict';
+};
+
+/** Guarda el resultado de la factura (emitida, pendiente o rechazada). `conflict` si el pedido ya no está pagado o ya tiene una vigente. */
+export const attachInvoice = async (deps: OrderDeps, tenantId: string, id: string, invoice: InvoiceRecord): Promise<OrderView | 'conflict'> => {
+  const updated = await deps.orders.setInvoice(tenantId, id, invoice);
+  return updated ? getOrder(deps, tenantId, id) : 'conflict';
 };
 
 /** Referencia del cobro en la pasarela que pagó el pedido; `null` si no se pagó en línea. */

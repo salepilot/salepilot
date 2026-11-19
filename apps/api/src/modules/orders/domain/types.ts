@@ -5,6 +5,27 @@ export type OrderStatus = OrderView['orderStatus'];
 export type PaymentStatus = OrderView['paymentStatus'];
 export type PaymentMethodKind = OrderView['paymentMethodKind'];
 
+/** Guía creada con una transportadora conectada (B17). */
+export interface ShipmentRecord {
+  integrationId: string;
+  carrier: 'servientrega' | 'coordinadora' | 'interrapidisimo';
+  trackingNumber: string;
+  trackingUrl: string | null;
+  status: 'created' | 'in_transit' | 'delivered' | 'incident';
+  createdAt: Date;
+}
+
+/** Factura electrónica con el proveedor conectado (B17). `rejected` no es una factura emitida: se reenvía. */
+export interface InvoiceRecord {
+  integrationId: string;
+  provider: 'siigo' | 'alegra';
+  number: string | null;
+  status: 'pending' | 'issued' | 'rejected';
+  documentUrl: string | null;
+  rejectionReason: string | null;
+  createdAt: Date;
+}
+
 export interface OrderItem {
   /** Id del producto (el nombre ya lleva la variante). */
   id: string;
@@ -59,6 +80,9 @@ export interface OrderRecord {
   paymentReference: string | null;
   /** Pesos ya devueltos y confirmados. Con `partially_refunded` aportan a los totales del contacto `totalCop - refundedCop`. */
   refundedCop: number;
+  /** Guía y factura (B17); `null` mientras no existan. */
+  shipment: ShipmentRecord | null;
+  invoice: InvoiceRecord | null;
 }
 
 export interface OrderFilter {

@@ -134,6 +134,18 @@ const envSchema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
   LLM_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
   LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(1024),
+  // Integraciones del negocio (B17): facturación y transportadoras. Las credenciales son de cada negocio (cifradas en la base); aquí solo van
+  // las direcciones del proveedor y el identificador de aliado de SalePilot. Implementadas, sin validar contra el proveedor.
+  ALEGRA_API_URL: z.string().url().default('https://api.alegra.com/api/v1'),
+  SIIGO_API_URL: z.string().url().default('https://api.siigo.com'),
+  // `Partner-Id` de Siigo: nombre de la aplicación integrada (3 a 100 caracteres alfanuméricos, sin espacios), único para todos los negocios.
+  // Sin él, conectar o emitir con Siigo responde 502 `provider_error`.
+  SIIGO_PARTNER_ID: z.string().regex(/^[A-Za-z0-9]{3,100}$/).optional(),
+  // Transportadoras: no hay documentación oficial pública. Cada una se conecta por la dirección de su adaptador (el protocolo genérico
+  // de SalePilot, hasta tener el manual de cada transportadora). Sin dirección, la transportadora responde 502 `provider_error`.
+  SERVIENTREGA_API_URL: z.string().url().optional(),
+  COORDINADORA_API_URL: z.string().url().optional(),
+  INTERRAPIDISIMO_API_URL: z.string().url().optional(),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z
