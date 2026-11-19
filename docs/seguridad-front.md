@@ -111,3 +111,15 @@ require-trusted-types-for 'script';
 - Cada extensión se pinta en un `iframe` con `sandbox="allow-scripts"` (nunca `allow-same-origin`, `allow-top-navigation`, `allow-forms`, `allow-popups` ni `allow-modals`), `referrerpolicy="no-referrer"`, altura fija y solo `https`. La extensión no puede leer cookies, almacenamiento ni el DOM de la tienda, ni abrir otras páginas.
 - La CSP de la tienda debe incluir en `frame-src` **solo el dominio exacto** de cada extensión que SalePilot haya revisado y el propietario pueda activar; un dominio nuevo no se activa hasta que se agregue. No hay espacios en el checkout ni en el pago.
 - Los logos de marcas y aliados salen del mismo CDN de imágenes de la tienda: agregar ese origen a `img-src`, nunca un `https:` genérico.
+
+---
+
+## 6. Host del Control Plane (`admin.salepilot.co`, 2026-11-18)
+
+Única definición: `apps/admin/security/headers.ts`. En producción el servidor web o el CDN deben enviar **exactamente** estas cabeceras (`frame-ancestors` solo vale como cabecera: en un `<meta>` el navegador lo ignora, por eso el `index.html` compilado no lo lleva).
+
+- `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'sha256-<arranque del tema>'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'`. El hash del script en línea se calcula en la compilación (`vite.config.ts`). En desarrollo se relaja a `unsafe-inline` y `ws:` (HMR y MSW); nunca fuera de `npm run dev:admin`.
+- `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` sin cámara, micrófono, geolocalización ni pagos.
+- Sin indexación: `X-Robots-Tag: noindex, nofollow, noarchive` y `<meta name="robots">`.
+- Cookie de refresh `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict): el front nunca la lee. El API y el front deben servirse bajo el mismo sitio (proxy `/api` en el host admin).
+- Navegador: solo `app_theme_mode`. Ni tokens, ni contraseñas, ni códigos, ni datos de la cuenta, ni el `mfaToken` (vive en el estado del componente).

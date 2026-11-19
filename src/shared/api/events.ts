@@ -17,6 +17,8 @@ export interface PaymentRequiredDetails {
 export interface ApiGlobalEvents {
   unauthorized: { message?: string };
   forbidden: { message?: string; requestId?: string; path?: string };
+  /** El negocio está suspendido por la plataforma (403 `account_not_operational`): el panel muestra su pantalla propia. */
+  account_not_operational: { requestId?: string };
   rate_limited: { retryAfterSeconds: number; message?: string };
   server_error: { status: number; message: string; requestId: string };
   maintenance: { requestId?: string; retryAfterSeconds?: number };

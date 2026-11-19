@@ -299,6 +299,13 @@ export const DS_BREADCRUMBS = [
   { label: 'Torre de aros' },
 ];
 
+/** Canal de atención de ejemplo del estado «temporalmente no disponible» (datos de muestra, sin personas reales). */
+export const DS_SUSPENDED_SELLER = {
+  name: 'Tienda de ejemplo',
+  supportEmail: 'atencion@ejemplo.co',
+  phone: '+573001112233',
+} as const;
+
 export const DS_SAMPLE = {
   requestId: 'req_8f93a021b',
   searchQuery: 'tractr',

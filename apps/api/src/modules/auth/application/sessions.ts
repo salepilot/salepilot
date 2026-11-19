@@ -1,5 +1,5 @@
 import { newId } from '../../../shared/ids.js';
-import { unauthenticated } from '../../../shared/errors.js';
+import { accountNotOperational, unauthenticated } from '../../../shared/errors.js';
 import type { MembershipRecord, UserRecord } from '../domain/types.js';
 import type { AccessTokenService, AuthStore, Clock, RefreshTokenFactory } from './ports.js';
 
@@ -22,13 +22,21 @@ export interface IssuedSession {
   refreshExpiresAt: Date;
 }
 
-/** Emite el access token y un refresh token nuevo. `familyId` solo se pasa al rotar. */
+/**
+ * Emite el access token y un refresh token nuevo. `familyId` solo se pasa al rotar.
+ * Punto único de toda apertura de sesión (contraseña, código, Google, passkey, cambio de negocio y refresh): si la
+ * plataforma suspendió el negocio, no se emite nada y responde 403 `account_not_operational`.
+ */
 export const issueSession = async (
   deps: SessionDeps,
   user: UserRecord,
   membership: MembershipRecord,
   familyId: string = newId('fam'),
 ): Promise<IssuedSession> => {
+  const [tenant] = await deps.store.findTenants([membership.tenantId]);
+  if (tenant?.suspended === true) {
+    throw accountNotOperational();
+  }
   const access = await deps.accessTokens.issue({
     userId: user.id,
     tenantId: membership.tenantId,

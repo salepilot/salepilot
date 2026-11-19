@@ -14,6 +14,18 @@ import {
   createResendMailAdapter,
   createTurnstileAdapter,
 } from './modules/auth/infrastructure/adapters.js';
+import { createCpRoutes } from './modules/controlplane/http/routes.js';
+import { createCpAccessTokens } from './modules/controlplane/infrastructure/cpTokens.js';
+import { createMongoHealthProbe, createMongoMetricsStore } from './modules/controlplane/infrastructure/mongoMetricsStore.js';
+import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
+import {
+  createMongoAuditStore,
+  createMongoCpAccountStore,
+  createMongoCpSessionStore,
+  createMongoIdempotencyStore,
+  createMongoMfaChallengeStore,
+  ensureControlPlaneIndexes,
+} from './modules/controlplane/infrastructure/mongoControlPlaneStore.js';
 import {
   createAccessTokenService,
   createPasswordHasher,
@@ -210,6 +222,7 @@ export const composeApp = async (
   await ensureRateLimitIndexes(mongo.db);
   await ensurePaymentIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
+  await ensureControlPlaneIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -357,7 +370,10 @@ export const composeApp = async (
     },
     people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
-    tenants: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    tenants: {
+      nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null,
+      isSuspended: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.suspended === true,
+    },
     gate: guards,
     clock,
     publicUrlOf: (slug) =>
@@ -587,11 +603,42 @@ export const composeApp = async (
   const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') });
   const panelEventsRoutes = createPanelEventsRoutes(eventBus);
 
+  // Control Plane (superadministración): sesión con segundo factor, guard de permisos, Audit Log e idempotencia.
+  const cpAccounts = createMongoCpAccountStore(mongo.db);
+  const cpTokens = await createCpAccessTokens({
+    privateKeyPem: config.JWT_PRIVATE_KEY,
+    publicKeyPem: config.JWT_PUBLIC_KEY,
+    issuer: config.JWT_ISSUER,
+    ttlSeconds: config.CP_ACCESS_TOKEN_TTL_SECONDS,
+  });
+  const cpRoutes = createCpRoutes(
+    {
+      accounts: cpAccounts,
+      sessions: createMongoCpSessionStore(mongo.db),
+      challenges: createMongoMfaChallengeStore(mongo.db),
+      audit: createMongoAuditStore(mongo.db),
+      idempotency: createMongoIdempotencyStore(mongo.db),
+      metrics: createMongoMetricsStore(mongo.db),
+      tenants: createMongoTenantStore(mongo.db),
+      health: createMongoHealthProbe(mongo.ping),
+      tokens: cpTokens,
+      hasher: await createPasswordHasher(),
+      refreshTokens: createRefreshTokenFactory(),
+      mfaTokens: createRefreshTokenFactory(),
+      cipher,
+      limiter,
+      clock,
+      policy: { refreshTtlHours: config.CP_REFRESH_TTL_HOURS },
+    },
+    { tokens: cpTokens, accounts: cpAccounts },
+    { cookieSecure: config.COOKIE_SECURE },
+  );
+
   const app = buildServer({
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, cpRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);

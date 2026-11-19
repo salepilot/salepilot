@@ -11,6 +11,7 @@ import { useSubscriptionRestriction } from '@/shared/entitlements';
 import { ErrorBoundary } from '@/app/errors';
 import { apiEvents, loadSurfaceConfig } from '@/shared/api';
 import { MaintenancePage } from './pages/MaintenancePage';
+import { AccountNotOperationalPage } from './pages/AccountNotOperationalPage';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { resolveSurface, SurfaceConfig, DEFAULT_SURFACE_CONFIG } from './surface';
@@ -347,6 +348,8 @@ const storeRouter = createBrowserRouter(
 export default function App() {
   const [config, setConfig] = useState<SurfaceConfig>(DEFAULT_SURFACE_CONFIG);
   const [maintenanceIncident, setMaintenanceIncident] = useState<{ requestId?: string; retryAfterSeconds?: number } | null>(null);
+  // La plataforma suspendió el negocio: el panel no opera hasta que se reactive (403 `account_not_operational`).
+  const [accountBlocked, setAccountBlocked] = useState<{ requestId?: string } | null>(null);
 
   useEffect(() => {
     loadSurfaceConfig().then((data) => {
@@ -362,6 +365,7 @@ export default function App() {
   }, []);
 
   useEffect(() => apiEvents.on('maintenance', (detail) => setMaintenanceIncident(detail)), []);
+  useEffect(() => apiEvents.on('account_not_operational', (detail) => setAccountBlocked(detail)), []);
 
   const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
   const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
@@ -400,6 +404,11 @@ export default function App() {
     >
       {maintenance?.active ? (
         <MaintenancePage maintenance={maintenance} onRetry={() => window.location.reload()} />
+      ) : accountBlocked ? (
+        <AccountNotOperationalPage
+          {...(accountBlocked.requestId ? { requestId: accountBlocked.requestId } : {})}
+          onRetry={() => window.location.reload()}
+        />
       ) : maintenanceIncident ? (
         <MaintenancePage
           requestId={maintenanceIncident.requestId}

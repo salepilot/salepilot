@@ -1,0 +1,29 @@
+{
+  "name": "@salepilot/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Control Plane de SalePilot (superadministración): tercera superficie, host admin.salepilot.co. No importa código del panel ni de la tienda.",
+  "scripts": {
+    "dev": "vite --port=3001 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --port=3001",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --max-warnings 0",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^6.0.0",
+    "@salepilot/auth-rbac": "*",
+    "@salepilot/contract": "*",
+    "@salepilot/ui": "*",
+    "clsx": "^2.1.1",
+    "msw": "^3.0.3",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "react-hook-form": "^7.90.0",
+    "react-router-dom": "^7.18.4",
+    "zod": "^4.6.7"
+  }
+}

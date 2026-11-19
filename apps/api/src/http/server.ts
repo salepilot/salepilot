@@ -49,6 +49,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
   // Subida de archivos: un solo archivo por petición y tope de tamaño antes de leerlo completo.
   void app.register(multipart, { limits: { fileSize: IMAGE_MAX_BYTES, files: 1, fields: 4, parts: 6 } });
   app.decorateRequest('auth', null);
+  app.decorateRequest('cp', null);
 
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);

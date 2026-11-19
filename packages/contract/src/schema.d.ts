@@ -3530,10 +3530,733 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, primer paso de acceso (correo y contraseña) */
+        post: operations["cpAuthLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, segundo factor TOTP */
+        post: operations["cpAuthMfaVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, rotar el refresh y renovar el access token */
+        post: operations["cpAuthRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, cerrar sesión y revocar el refresh */
+        post: operations["cpAuthLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, cuenta autenticada y sus permisos efectivos */
+        get: operations["cpAuthMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, cuentas con acceso al Control Plane */
+        get: operations["cpAccountsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/accounts/{accountId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar el rol de una cuenta del Control Plane */
+        put: operations["cpAccountRoleSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/metrics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, KPIs globales y serie temporal */
+        get: operations["cpMetricsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, listar negocios */
+        get: operations["cpTenantsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, ficha de un negocio */
+        get: operations["cpTenantGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, suspender un negocio */
+        post: operations["cpTenantSuspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, reactivar un negocio suspendido */
+        post: operations["cpTenantActivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, listar usuarios globales */
+        get: operations["cpUsersList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/users/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar el rol de un usuario en un negocio */
+        put: operations["cpUserRoleChange"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/users/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, invitar a un usuario a un negocio */
+        post: operations["cpUserInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/users/{userId}/reset-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, restablecer el acceso de un usuario */
+        post: operations["cpUserResetAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/impersonation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, iniciar una suplantación */
+        post: operations["cpImpersonationStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/impersonation/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, estado de la suplantación en curso */
+        get: operations["cpImpersonationCurrent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/impersonation/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, terminar la suplantación y restaurar la sesión administrativa */
+        post: operations["cpImpersonationEnd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, feature flags y su configuración */
+        get: operations["cpFlagsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/flags/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar una bandera */
+        put: operations["cpFlagSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, Audit Log */
+        get: operations["cpAuditList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/sandbox/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, health checks del sistema */
+        get: operations["cpSandboxHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/sandbox/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, escenarios de prueba activos de la cuenta */
+        get: operations["cpSandboxScenariosGet"];
+        /** Control Plane, activar escenarios de prueba */
+        put: operations["cpSandboxScenariosSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/design/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, versión de diseño publicada */
+        get: operations["cpDesignActive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/design/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, borrador de diseño de la cuenta */
+        get: operations["cpDesignDraftGet"];
+        /** Control Plane, guardar el borrador de diseño */
+        put: operations["cpDesignDraftPut"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/design/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, publicar el borrador de diseño */
+        post: operations["cpDesignPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/design/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, historial de versiones de diseño */
+        get: operations["cpDesignVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/design/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, volver a una versión de diseño anterior */
+        post: operations["cpDesignRollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        CpRole: "SUPER_ADMIN" | "OPS_ADMIN" | "SUPPORT_ADMIN" | "UI_QA_ADMIN" | "DEVELOPER" | "DESIGN_ADMIN";
+        /** @enum {string} */
+        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage";
+        CpAccount: {
+            /** @example cpa_01 */
+            id: string;
+            /** Format: email */
+            email: string;
+            fullName: string;
+            role: components["schemas"]["CpRole"];
+            /** @description Permisos efectivos (rol más extras concedibles). El servidor aplica estos; la UI solo los refleja. */
+            permissions: components["schemas"]["CpPermission"][];
+            mfaEnabled: boolean;
+        };
+        CpSession: {
+            /** @description Token de corta vida con audiencia `cp`. Solo en memoria. */
+            accessToken: string;
+            /**
+             * @description Segundos de vigencia. PROPUESTA (ajustable) 600.
+             * @example 600
+             */
+            expiresIn: number;
+            account: components["schemas"]["CpAccount"];
+        };
+        CpReasonBody: {
+            reason: string;
+        };
+        /** @enum {string} */
+        CpTenantStatus: "active" | "trial" | "suspended";
+        CpTenant: {
+            /** @example ten_8811 */
+            id: string;
+            name: string;
+            slug: string;
+            status: components["schemas"]["CpTenantStatus"];
+            /** @example pro */
+            plan: string;
+            usersCount: number;
+            /** Format: date-time */
+            suspendedAt: string | null;
+            /** @description Motivo del último cambio a «suspendido» (10 a 500 caracteres). `null` si no está suspendido. */
+            suspendedReason: string | null;
+            /** @description Rol de la cuenta que suspendió (nunca su id ni su nombre). `null` si no está suspendido. */
+            suspendedByRole: components["schemas"]["CpRole"] | null;
+            /** @description Pedidos sin cerrar (por confirmar, confirmados, en preparación o enviados). Solo la cantidad, sin datos de personas. */
+            openOrdersCount: number;
+            /** @description Correo del propietario enmascarado (`m***@dominio`). El Control Plane no ofrece revelarlo en esta fase. */
+            ownerContactMasked: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        CpUserStatus: "active" | "invited" | "suspended";
+        CpUser: {
+            id: string;
+            /** @example m***@ejemplo.co */
+            emailMasked: string;
+            fullName: string;
+            status: components["schemas"]["CpUserStatus"];
+            memberships: {
+                tenantId: string;
+                tenantName: string;
+                /** @enum {string} */
+                role: "owner" | "admin" | "agent" | "viewer";
+            }[];
+            /** Format: date-time */
+            lastActiveAt?: string | null;
+        };
+        CpImpersonation: {
+            id: string;
+            userId: string;
+            tenantId: string;
+            actor: {
+                accountId: string;
+                role: components["schemas"]["CpRole"];
+            };
+            reason: string;
+            /** @enum {string} */
+            mode: "read_only" | "read_write";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description Token del usuario suplantado (claim `act`). Solo viene al iniciar; solo en memoria. */
+            accessToken?: string;
+        };
+        CpMetricsOverview: {
+            range: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+            };
+            kpis: {
+                dailyActiveUsers: number;
+                monthlyActiveUsers: number;
+                newSignups: number;
+                retentionRate: number;
+                activeTenants: number;
+                suspendedTenants: number;
+                usage: {
+                    messages: number;
+                    orders: number;
+                };
+            };
+            series: {
+                /** Format: date */
+                date: string;
+                activeUsers: number;
+                signups: number;
+                messages: number;
+            }[];
+            /** @enum {string} */
+            health: "ok" | "degraded" | "down";
+        };
+        CpFlagOverride: {
+            scope: {
+                /** @enum {string} */
+                kind: "tenant" | "segment";
+                id: string;
+            };
+            enabled: boolean;
+        };
+        CpFlag: {
+            /** @example store.templates.showcase */
+            key: string;
+            description: string;
+            enabled: boolean;
+            overrides: components["schemas"]["CpFlagOverride"][];
+            /** @description Versión para If-Match. */
+            version: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        CpAuditEntry: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            actor: {
+                accountId: string;
+                role: components["schemas"]["CpRole"];
+            };
+            /** @example tenant.suspend */
+            action: string;
+            resource: {
+                type: string;
+                id: string;
+                tenantId?: string | null;
+            };
+            origin: {
+                ip: string;
+                userAgent: string;
+            };
+            impersonationId?: string | null;
+            reason?: string | null;
+            /** @description Resumen legible del cambio, sin datos personales ni secretos. */
+            summary: string;
+            /** @description Hash del registro anterior; la cadena detecta alteraciones. */
+            prevHash: string;
+            hash: string;
+        };
+        CpSandboxScenarios: {
+            emptyState: boolean;
+            forceError: boolean;
+            latencyMs: number;
+            quotaExceeded: boolean;
+            flagOverrides: {
+                [key: string]: boolean;
+            };
+        };
+        /** @description Conjunto cerrado de tokens editables. Nunca CSS libre; el servidor valida valores, formato y contraste AA. */
+        CpDesignTokens: {
+            palette: {
+                primary: components["schemas"]["CpHexColor"];
+                accent: components["schemas"]["CpHexColor"];
+                success: components["schemas"]["CpHexColor"];
+                warning: components["schemas"]["CpHexColor"];
+                danger: components["schemas"]["CpHexColor"];
+            };
+            /**
+             * @description Par tipográfico de una lista cerrada y autoalojada.
+             * @enum {string}
+             */
+            fontPair: "system" | "inter-inter" | "manrope-inter" | "sora-inter";
+            /** @enum {string} */
+            spacing: "compact" | "comfortable" | "spacious";
+            /** @enum {string} */
+            radius: "none" | "sm" | "md" | "lg" | "xl";
+            /** @enum {string} */
+            shadow: "none" | "soft" | "medium";
+            /** @enum {string} */
+            density: "compact" | "comfortable";
+            components: {
+                button?: components["schemas"]["CpComponentVariant"];
+                input?: components["schemas"]["CpComponentVariant"];
+                table?: components["schemas"]["CpComponentVariant"];
+                card?: components["schemas"]["CpComponentVariant"];
+            };
+        };
+        /** @example #4f46e5 */
+        CpHexColor: string;
+        CpComponentVariant: {
+            /** @enum {string} */
+            radius?: "inherit" | "none" | "sm" | "md" | "lg" | "xl";
+            /** @enum {string} */
+            density?: "inherit" | "compact" | "comfortable";
+        };
+        CpDesignDraft: {
+            tokens: components["schemas"]["CpDesignTokens"];
+            /** @description Versión para If-Match. */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Versión publicada sobre la que se editó. */
+            baseVersionId: string | null;
+        };
+        CpDesignVersion: {
+            id: string;
+            tokens: components["schemas"]["CpDesignTokens"];
+            note: string;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy?: string | null;
+            active: boolean;
+            /** @description Verdadero si es el valor por defecto compilado (no hay versión publicada). */
+            isDefault: boolean;
+        };
         /** @enum {string} */
         CatalogProductStatus: "draft" | "active" | "archived";
         CatalogCategory: {
@@ -7015,6 +7738,54 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y
+         *     refresh) y todas las llamadas autenticadas del panel de ese negocio responden 403 `account_not_operational`.
+         *     No se borra ningún dato; el acceso vuelve al reactivar el negocio.
+         */
+        AccountNotOperationalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "account_not_operational",
+                 *       "message": "Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.",
+                 *       "requestId": "req_account_not_operational"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /**
+         * @description PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: TODO `/store/*` responde
+         *     503 `store_suspended` («temporalmente no disponible»). `details.seller` trae solo el canal de atención que el
+         *     vendedor ya publica (nombre, correo y teléfono de atención); nunca datos de personas. No hay compra, carrito ni
+         *     checkout mientras dure la suspensión. Los pedidos ya hechos conservan sus derechos (Ley 1480).
+         */
+        StoreSuspendedError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "store_suspended",
+                 *       "message": "Esta tienda está temporalmente no disponible.",
+                 *       "details": {
+                 *         "seller": {
+                 *           "name": "Tienda de Ejemplo",
+                 *           "supportEmail": "atencion@ejemplo.co",
+                 *           "phone": "+573001112233"
+                 *         }
+                 *       },
+                 *       "requestId": "req_store_suspended"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible». */
         StoreUnavailableError: {
             headers: {
@@ -7337,7 +8108,12 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+        CpIdempotencyKey: string;
+        /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+        CpIfMatch: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -7397,6 +8173,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            403: components["responses"]["AccountNotOperationalError"];
             422: components["responses"]["422Error"];
             429: components["responses"]["AuthRateLimitedError"];
         };
@@ -8147,6 +8924,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["AccountNotOperationalError"];
         };
     };
     authLogout: {
@@ -12210,6 +12988,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["StoreUnavailableError"];
+            503: components["responses"]["StoreSuspendedError"];
         };
     };
     listStoreCategories: {
@@ -13925,6 +14704,922 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
+        };
+    };
+    cpAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Credenciales correctas; falta el segundo factor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Token de un solo uso, solo válido para `/cp/auth/mfa/verify`. */
+                        mfaToken: string;
+                        /**
+                         * @description Segundos de vigencia del `mfaToken`.
+                         * @example 300
+                         */
+                        expiresIn: number;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
+        };
+    };
+    cpAuthMfaVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mfaToken: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión del Control Plane iniciada. El refresh viaja en la cookie `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSession"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            429: components["responses"]["429Error"];
+        };
+    };
+    cpAuthRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión renovada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSession"];
+                };
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    cpAuthLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión cerrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    cpAuthMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuenta del Control Plane. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAccount"];
+                };
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    cpAccountsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuentas del Control Plane. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpAccount"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpAccountRoleSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    role: components["schemas"]["CpRole"];
+                    /** @description Solo permisos concedibles (el servidor rechaza `cprole:manage`, `tenant:suspend`, `billing:write`, `flags:write` y `user:role_grant_admin`). */
+                    extraPermissions?: components["schemas"]["CpPermission"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Cuenta actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAccount"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpMetricsOverview: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tenantId?: string;
+                status?: components["schemas"]["CpTenantStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Métricas del rango pedido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMetricsOverview"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantsList: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CpTenantStatus"];
+                /** @description PROPUESTA (ajustable). Orden en el servidor sobre todo el resultado, antes de paginar. */
+                sort?: "name" | "createdAt" | "usersCount" | "status";
+                dir?: "asc" | "desc";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de negocios. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpTenant"][];
+                        page: number;
+                        pageSize: number;
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Negocio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    cpTenantSuspend: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Negocio suspendido (si ya lo estaba, misma respuesta con la misma clave). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantActivate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Negocio activo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpUsersList: {
+        parameters: {
+            query?: {
+                q?: string;
+                tenantId?: string;
+                status?: components["schemas"]["CpUserStatus"];
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de usuarios. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpUser"][];
+                        page: number;
+                        pageSize: number;
+                        total: number;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpUserRoleChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tenantId: string;
+                    /** @enum {string} */
+                    role: "owner" | "admin" | "agent" | "viewer";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Usuario actualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpUser"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpUserInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tenantId: string;
+                    /** Format: email */
+                    email: string;
+                    /** @enum {string} */
+                    role: "owner" | "admin" | "agent" | "viewer";
+                };
+            };
+        };
+        responses: {
+            /** @description Invitación en curso. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invitationId: string;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpUserResetAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Restablecimiento en curso. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpImpersonationStart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    userId: string;
+                    tenantId: string;
+                    reason: string;
+                    /**
+                     * @description El modo `read_write` solo lo admite SUPER_ADMIN.
+                     * @default read_only
+                     * @enum {string}
+                     */
+                    mode?: "read_only" | "read_write";
+                };
+            };
+        };
+        responses: {
+            /** @description Suplantación iniciada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpImpersonation"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpImpersonationCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suplantación en curso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpImpersonation"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    cpImpersonationEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suplantación terminada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    cpFlagsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Banderas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpFlag"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpFlagSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                    overrides?: components["schemas"]["CpFlagOverride"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Bandera actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpFlag"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpAuditList: {
+        parameters: {
+            query?: {
+                actorId?: string;
+                action?: string;
+                resourceType?: string;
+                tenantId?: string;
+                from?: string;
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Registros, del más reciente al más antiguo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpAuditEntry"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpSandboxHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado de cada componente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "degraded" | "down";
+                        /** @enum {string} */
+                        environment: "production" | "staging" | "sandbox";
+                        checks: {
+                            name: string;
+                            /** @enum {string} */
+                            status: "ok" | "degraded" | "down";
+                            latencyMs: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpSandboxScenariosGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Escenarios activos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSandboxScenarios"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpSandboxScenariosSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSandboxScenarios"];
+            };
+        };
+        responses: {
+            /** @description Escenarios aplicados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSandboxScenarios"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpDesignActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versión activa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpDesignVersion"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpDesignDraftGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrador. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpDesignDraft"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    cpDesignDraftPut: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpDesignTokens"];
+            };
+        };
+        responses: {
+            /** @description Borrador guardado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpDesignDraft"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpDesignPublish: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Versión publicada y activa. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpDesignVersion"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpDesignVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versiones publicadas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpDesignVersion"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpDesignRollback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    versionId: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Versión reactivada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpDesignVersion"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
         };
     };
 }

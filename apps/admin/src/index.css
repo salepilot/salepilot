@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@import "../../../packages/ui/src/tokens.css";
+/* Los componentes de @salepilot/ui viven fuera de esta app: Tailwind debe leer sus clases. */
+@source "../../../packages/ui/src";
+
+/* Colores de las series de las gráficas: alias de los tokens semánticos (claro y oscuro los reasignan).
+   Contraste de gráficos ≥ 3:1 sobre la tarjeta (WCAG 1.4.11); además cada serie va en su propia gráfica con título. */
+:root {
+  --chart-1: var(--color-primary);
+  --chart-2: var(--color-info);
+  --chart-3: var(--color-success);
+  --chart-1-soft: color-mix(in srgb, var(--chart-1) 14%, transparent);
+  --chart-2-soft: color-mix(in srgb, var(--chart-2) 14%, transparent);
+  --chart-3-soft: color-mix(in srgb, var(--chart-3) 14%, transparent);
+}

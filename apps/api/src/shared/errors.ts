@@ -22,6 +22,9 @@ export const ERROR_CODES = {
   passkeyLimitReached: 'passkey_limit_reached',
   captchaFailed: 'CAPTCHA_FAILED',
   storeUnavailable: 'store_unavailable',
+  storeSuspended: 'store_suspended',
+  accountNotOperational: 'account_not_operational',
+  tenantStateConflict: 'tenant_state_conflict',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
   appearanceContrast: 'appearance_contrast',
@@ -172,6 +175,28 @@ export const passkeyLimitReached = (limit: number): AppError =>
 /** 404 de la tienda pública: no existe, está en borrador o suspendida. Nunca dice cuál de los casos es. */
 export const storeUnavailable = (): AppError =>
   new AppError(404, ERROR_CODES.storeUnavailable, 'Esta tienda aún no está disponible.');
+
+/** 503: el negocio está suspendido por la plataforma. `seller` es solo el canal de atención que el vendedor ya publica. */
+export interface StoreSuspendedSeller {
+  name: string;
+  supportEmail: string;
+  phone: string;
+}
+
+export const storeSuspended = (seller: StoreSuspendedSeller): AppError =>
+  new AppError(503, ERROR_CODES.storeSuspended, 'Esta tienda está temporalmente no disponible.', { seller: { ...seller } });
+
+/** 403: el negocio está suspendido por la plataforma; el panel no opera hasta que se reactive. Sin motivo ni datos del cambio. */
+export const accountNotOperational = (): AppError =>
+  new AppError(
+    403,
+    ERROR_CODES.accountNotOperational,
+    'Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.',
+  );
+
+/** 409: el estado del negocio ya cambió (otra persona lo suspendió o reactivó); hay que recargar la ficha. */
+export const tenantStateConflict = (): AppError =>
+  new AppError(409, ERROR_CODES.tenantStateConflict, 'El estado del negocio cambió mientras lo revisabas. Recarga la ficha para ver el estado actual.');
 
 /** 422 al publicar: `details.missing` lista las claves de los requisitos pendientes. */
 export const storeNotReady = (missing: readonly string[]): AppError =>

@@ -2,6 +2,8 @@ import React, { useRef } from 'react';
 import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart, usePreviewMode } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
+import { STORE_SUSPENDED_CODE } from '@/shared/api/client';
+import { readSuspendedSeller } from '../lib/suspendedSeller';
 import { StoreUnavailable } from './StoreUnavailable';
 import { firstParagraph, policyPath } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
@@ -44,6 +46,11 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   // Tienda en borrador o suspendida: no se muestra nada de ella.
   if (configError instanceof ApiError && configError.code === 'store_unavailable') {
     return <StoreUnavailable />;
+  }
+  // Suspendida por la plataforma: «temporalmente no disponible», sin compra, y con el canal de atención del vendedor.
+  if (configError instanceof ApiError && configError.code === STORE_SUSPENDED_CODE) {
+    const seller = readSuspendedSeller(configError.details);
+    return <StoreUnavailable {...(seller ? { seller } : {})} />;
   }
 
   return (

@@ -3,6 +3,10 @@ import { createServer, type Server } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import type { Collection, Db } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import type { CpRole } from '@salepilot/auth-rbac';
+import { createFieldCipherFromConfig } from '../infrastructure/crypto/cipherFromConfig.js';
+import { TOTP_FIELD } from '../modules/controlplane/application/authUseCases.js';
+import { generateTotpSecret, totpCodeAt } from '../modules/controlplane/domain/totp.js';
 import { composeApp } from '../compose.js';
 import { loadConfig } from '../config/env.js';
 import { connectMongo, type MongoConnection } from '../infrastructure/mongo/client.js';
@@ -142,6 +146,8 @@ export interface Harness {
   clock: TestClock;
   /** Cambia campos de un documento por `_id` (para montar estados que el flujo normal tarda en producir). */
   patchDoc(collection: string, id: string, set: Record<string, unknown>): Promise<void>;
+  /** Cuenta documentos de una colección que cumplen el filtro (solo para pruebas). */
+  countDocs(collection: string, filter?: Record<string, unknown>): Promise<number>;
   /** Correos que el sistema "envió" (códigos, restablecer, invitaciones), del más antiguo al más nuevo. */
   mails: SentMail[];
   /** Espera a que terminen los envíos en segundo plano. */
@@ -185,7 +191,19 @@ export interface Harness {
   shop(store: TestStore, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>, remoteAddress?: string): Promise<ApiResult>;
   /** Carrito con una línea, borrador completo y pedido creado por el checkout (contra entrega o transferencia). */
   placeOrder(store: TestStore, input?: PlaceOrderInput): Promise<PlacedOrder>;
+  /** Cuenta del Control Plane con segundo factor ya enrolado. `code()` da el código TOTP vigente según el reloj de la prueba. */
+  newCpAccount(options?: { role?: CpRole; email?: string; password?: string; scopes?: Array<{ kind: 'global' } | { kind: 'tenant'; tenantId: string }> }): Promise<TestCpAccount>;
+  /** Completa el acceso al Control Plane (contraseña + TOTP) y devuelve el token de acceso y la cookie de refresh. */
+  cpLogin(account: TestCpAccount, remoteAddress?: string): Promise<{ accessToken: string; refreshCookie: string; response: ApiResult }>;
   stop(): Promise<void>;
+}
+
+export interface TestCpAccount {
+  id: string;
+  email: string;
+  password: string;
+  secret: string;
+  code(): string;
 }
 
 export interface ConnectedChannel {
@@ -483,11 +501,45 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       return toResult(response.statusCode, response.body, response.headers);
     },
 
+    newCpAccount: async (options = {}) => {
+      const id = newId('cpa');
+      const email = options.email ?? `${id.toLowerCase()}@cp.test`;
+      const password = options.password ?? 'ClaveDelControl2026';
+      const secret = generateTotpSecret();
+      await rawCollection(mongo.db, 'cp_accounts').insertOne({
+        _id: id,
+        id,
+        email,
+        fullName: 'Cuenta de prueba',
+        role: options.role ?? 'SUPER_ADMIN',
+        extraPermissions: [],
+        scopes: options.scopes ?? [{ kind: 'global' }],
+        passwordHash: await hashPassword(password),
+        totpSecretEnc: createFieldCipherFromConfig(config).encrypt(TOTP_FIELD, secret),
+        lastTotpStep: 0,
+        disabled: false,
+        createdAt: new Date(),
+      });
+      return { id, email, password, secret, code: () => totpCodeAt(secret, clock.now()) ?? '' };
+    },
+
+    cpLogin: async (account, remoteAddress) => {
+      const first = await harness.call('POST', '/cp/auth/login', { email: account.email, password: account.password }, {}, remoteAddress);
+      const second = await harness.call('POST', '/cp/auth/mfa/verify', { mfaToken: first.body['mfaToken'], code: account.code() }, {}, remoteAddress);
+      return {
+        accessToken: String(second.body['accessToken']),
+        refreshCookie: /cp_refresh=([^;]+)/.exec(second.headers['set-cookie'] ?? '')?.[1] ?? '',
+        response: second,
+      };
+    },
+
     tokenFor: async (tenantId, userId, role) => (await tokens.issue({ userId, tenantId, role })).token,
 
     insertDoc: async (collection, doc) => {
       await rawCollection(mongo.db, collection).insertOne(doc);
     },
+
+    countDocs: async (collection, filter = {}) => rawCollection(mongo.db, collection).countDocuments(filter),
 
     patchDoc: async (collection, id, set) => {
       await rawCollection(mongo.db, collection).updateOne({ _id: id }, { $set: set });
