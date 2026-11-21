@@ -42,6 +42,14 @@ export const STATUS_LABEL: Record<SubscriptionViewModel['status'], TranslationKe
   free: 'billing.status.free',
 };
 
+/** Mensaje de la tarjeta «Tu plan» para los estados sin fecha de renovación (el servidor decide el estado). */
+export const STATE_MESSAGE = {
+  past_due: 'billing.stateMessage.past_due',
+  trial_expired: 'billing.stateMessage.trial_expired',
+  canceled: 'billing.stateMessage.canceled',
+  free: 'billing.stateMessage.free',
+} as const satisfies Record<string, TranslationKey>;
+
 export const FEATURE_LABEL: Record<string, TranslationKey> = {
   'channels.instagram': 'billing.featureLabel.channels_instagram',
   'bot.simulator': 'billing.featureLabel.bot_simulator',
@@ -61,11 +69,6 @@ export const LIMIT_LABEL: Record<string, TranslationKey> = {
   connectors: 'billing.limitLabel.connectors',
   ai_tokens: 'billing.limitLabel.ai_tokens',
 };
-
-/** Vista guardada del historial de consumo (preferencia de pantalla, no un dato personal). */
-export const USAGE_VIEW_STORAGE_KEY = 'salepilot.ui.billing.usage-history.view';
-export const USAGE_VIEW_MODES = ['chart', 'table'] as const;
-export const USAGE_VIEW_DEFAULT = 'chart' as const;
 
 /** Periodo de cobro. El valor viaja al contrato (`interval` del checkout). */
 export const INTERVAL = { month: 'month', year: 'year' } as const;

@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { panelPath } from '@/shared/navigation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
-import { Card, Button, Badge, ErrorState, Skeleton, Icon, DetailHeader, LinkButton } from '@/shared/ui';
+import { Card, Button, Badge, ErrorState, Skeleton, Icon, DetailHeader, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -19,7 +19,6 @@ export const ContactDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { goBack } = useBackNavigation();
   const { user } = useSession();
   const channelLabel = useContactChannelLabel();
   const { data: contact, isLoading, error, refetch } = useContact(id);
@@ -59,14 +58,8 @@ export const ContactDetail: React.FC = () => {
 
     return (
       <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
-        <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {title}
-        </h1>
-        <ErrorState message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
-        <Button variant="outline" onClick={() => goBack(CONTACTS_PATH)}>
-          <Icon name="ArrowLeft" size={16} />
-          <span>{t('contacts.detail.back')}</span>
-        </Button>
+        <DetailHeader title={title} headingRef={h1Ref} backFallback={CONTACTS_PATH} backLabel={t('contacts.detail.back')} />
+        <ErrorState {...(isNotFound ? { title: t('errors.notFound') } : {})} message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
       </div>
     );
   }
@@ -91,7 +84,7 @@ export const ContactDetail: React.FC = () => {
         actions={
           <>
             <LinkButton
-              to={panelPath.conversations(contact.phone || contact.name)}
+              to={panelPath.conversationsOfContact(contact.id)}
               variant="primary"
               size="md"
               className="text-sm"
@@ -187,7 +180,9 @@ export const ContactDetail: React.FC = () => {
               </div>
               <div>
                 <dt className="text-xs text-[var(--color-text-muted)] font-medium">{t('contacts.detail.totalSpent')}</dt>
-                <dd className="text-lg font-bold text-[var(--color-primary)]">{contact.totalSpent.formatted}</dd>
+                <dd className="text-[var(--color-primary)]">
+                  <MoneyText amount={contact.totalSpent.amount} mode="exact" size="lg" className="font-bold" />
+                </dd>
               </div>
             </dl>
 

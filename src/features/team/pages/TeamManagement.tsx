@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertBanner, Button, LinkButton, Skeleton, ErrorState, EmptyState, useToast, Icon, PageHeader } from '@/shared/ui';
+import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
@@ -43,24 +44,21 @@ export const TeamManagement = () => {
     showError(withRequestId(t('team.mutationError'), error, t('errors.requestId')));
   };
 
-  const handleUpdateRole = (id: string, role: InvitableRole) => {
+  // Rechazan si el servidor falla: MemberList mantiene el diálogo abierto y muestra el error dentro.
+  const handleUpdateRole = async (id: string, role: InvitableRole) => {
     const name = members.find((m) => m.id === id)?.name ?? '';
-    updateRoleMutation.mutate(
-      { id, role },
-      { onSuccess: () => showSuccess(t('team.members.roleChanged', { name })), onError: reportError },
-    );
+    await updateRoleMutation.mutateAsync({ id, role });
+    showSuccess(t('team.members.roleChanged', { name }));
   };
 
   const handleUpdateAvailability = (id: string, availability: MemberAvailability) => {
     updateAvailabilityMutation.mutate({ id, availability }, { onError: reportError });
   };
 
-  const handleRemoveMember = (id: string) => {
+  const handleRemoveMember = async (id: string) => {
     const name = members.find((m) => m.id === id)?.name ?? '';
-    removeMemberMutation.mutate(id, {
-      onSuccess: () => showSuccess(t('team.members.removed', { name })),
-      onError: reportError,
-    });
+    await removeMemberMutation.mutateAsync(id);
+    showSuccess(t('team.members.removed', { name }));
   };
 
   const handleResend = (invitation: TeamInvitationViewModel) => {
@@ -87,21 +85,16 @@ export const TeamManagement = () => {
 
   if (!canRead) {
     return (
-      <div>
-        <div role="alert" className="flex flex-col items-center justify-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
-          <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-full mb-3">
-            <Icon name="ShieldAlert" size={28} />
-          </div>
-          <h1 className="text-lg font-bold text-[var(--color-text)]">{t('team.forbiddenTitle')}</h1>
-          <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">{t('team.forbiddenDesc')}</p>
-        </div>
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
+        <PageHeader title={t('team.title')} description={t('team.subtitle')} />
+        <ErrorState title={t('team.forbiddenTitle')} message={t('team.forbiddenDesc')} />
       </div>
     );
   }
 
   if (membersQuery.isLoading) {
     return (
-      <div role="status" aria-busy="true" className="space-y-6">
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.wide} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
         <PageHeader title={t('team.title')} description={t('team.subtitle')} />
         <div className="space-y-2">
@@ -115,7 +108,7 @@ export const TeamManagement = () => {
 
   if (membersQuery.error) {
     return (
-      <div className="space-y-4">
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
         <PageHeader title={t('team.title')} description={t('team.subtitle')} />
         <ErrorState
           error={membersQuery.error}
@@ -128,7 +121,7 @@ export const TeamManagement = () => {
   }
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-20`}>
       {revokeTarget && (
         <RevokeInvitationDialog
           isOpen

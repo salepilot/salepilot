@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { CatalogProductInput } from '@/shared/api';
 import { ApiError } from '@/shared/api';
-import { ErrorState, BackButton, DetailHeader, Skeleton } from '@/shared/ui';
+import { ErrorState, BackButton, DetailHeader, Icon, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
+import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useCatalogProduct, useCatalogTaxonomy, useSaveCatalogProduct } from '../api/useCatalogApi';
@@ -19,14 +20,17 @@ export const CatalogProductFormPage = () => {
   const taxonomyQuery = useCatalogTaxonomy();
   const saveProduct = useSaveCatalogProduct();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const canEdit = useRBAC().checkPermission('edit_catalog').allowed;
+  const [isDirty, setIsDirty] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   const isLoading = taxonomyQuery.isLoading || (isEdit && productQuery.isLoading);
   const loadError = taxonomyQuery.error ?? (isEdit ? productQuery.error : null);
   const fallback = id ? catalogProductPath(id) : CATALOG_PATH;
 
   useEffect(() => {
-    if (!isLoading) headingRef.current?.focus({ preventScroll: true });
-  }, [isLoading]);
+    if (!isLoading || !canEdit) headingRef.current?.focus({ preventScroll: true });
+  }, [isLoading, canEdit]);
 
   useEffect(() => {
     document.title = `${t(isEdit ? 'catalog.modalEditTitle' : 'catalog.newProduct')} · ${t('common.appName')}`;
@@ -34,8 +38,26 @@ export const CatalogProductFormPage = () => {
 
   const handleSave = async (product: CatalogProductInput) => {
     const saved = await saveProduct.mutateAsync({ ...(id ? { id } : {}), product });
-    navigate(catalogProductPath(saved.id), { replace: true });
+    // La navegación ocurre en un efecto: así la guarda ya ve el formulario sin cambios pendientes.
+    setSavedId(saved.id);
   };
+
+  useEffect(() => {
+    if (savedId) navigate(catalogProductPath(savedId), { replace: true });
+  }, [savedId, navigate]);
+
+  if (!canEdit) {
+    return (
+      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
+        <div role="alert" className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-8 text-center">
+          <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)]" />
+          <h1 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-[var(--color-text)] outline-none">{t('catalog.noPermissionTitle')}</h1>
+          <p className="max-w-md text-sm text-[var(--color-text-muted)]">{t('catalog.noPermissionDesc')}</p>
+        </div>
+        <BackButton fallback={CATALOG_PATH} label={t('catalog.backToCatalog')} />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -85,7 +107,9 @@ export const CatalogProductFormPage = () => {
         onSave={handleSave}
         onCancel={() => navigate(fallback)}
         submitLabel={t(isEdit ? 'catalog.saveChanges' : 'catalog.createProduct')}
+        onDirtyChange={setIsDirty}
       />
+      <UnsavedChangesGuard isDirty={isDirty && savedId === null} onDiscard={() => navigate(fallback)} showBanner={false} />
     </div>
   );
 };

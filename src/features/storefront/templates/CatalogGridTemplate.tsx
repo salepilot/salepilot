@@ -45,7 +45,7 @@ export const CatalogGridTemplate: React.FC = () => {
       : listing.facets;
 
   useEffect(() => {
-    document.title = `${config?.businessName || t('storefront.header.title')} - ${title}`;
+    document.title = `${title} | ${config?.businessName || t('storefront.header.title')}`;
   }, [config?.businessName, t, title]);
 
   const renderSection: Partial<Record<StoreSectionKey, () => React.ReactNode>> = {

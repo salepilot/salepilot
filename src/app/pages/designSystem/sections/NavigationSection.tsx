@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AuthCardHeader,
   BackButton,
   Badge,
   Button,
@@ -79,6 +80,13 @@ export const NavigationSection: React.FC = () => {
                 <Icon name="Pencil" size={16} /> <span>{t('designSystem.molecules.detailHeaderAction')}</span>
               </Button>
             }
+          />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.authCardHeader')} description={t('designSystem.molecules.authCardHeaderDescription')}>
+          <AuthCardHeader
+            progress={t('designSystem.molecules.authCardHeaderProgress')}
+            title={t('designSystem.molecules.authCardHeaderTitle')}
+            subtitle={t('designSystem.molecules.authCardHeaderSubtitle')}
           />
         </DsSample>
         <DsSample title={t('designSystem.molecules.sectionHeader')}>

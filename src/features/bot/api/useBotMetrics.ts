@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiClient, type components } from '@/shared/api';
 import { botKeys } from './queryKeys';
 import { EMPTY_METRICS_ERROR } from './bot.constants';
@@ -15,4 +15,6 @@ export const useBotMetrics = (range: BotMetricsRange) =>
       if (!data) throw new Error(EMPTY_METRICS_ERROR);
       return data;
     },
+    // Cambiar el periodo no vuelve al esqueleto: se atenúan las cifras vigentes.
+    placeholderData: keepPreviousData,
   });

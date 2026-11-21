@@ -227,7 +227,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                   >
                     <span className="font-medium capitalize">{formatWeekday(day)}</span>
                     <span className="text-base font-bold">{formatDayNumber(day)}</span>
-                    <span className="text-[10px]">{items.length}</span>
+                    <span className="text-xs">{items.length}</span>
                   </button>
                 );
               })}
@@ -273,7 +273,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                     <p className={`text-lg font-bold ${isToday ? 'text-[var(--color-primary)]' : 'text-[var(--color-text)]'}`} aria-current={isToday ? 'date' : undefined}>
                       {formatDayNumber(day)}
                     </p>
-                    <span className="text-[10px] text-[var(--color-text-muted)]">
+                    <span className="text-xs text-[var(--color-text-muted)]">
                       {t(items.length === 1 ? 'bookingsCalendar.dayCount_one' : 'bookingsCalendar.dayCount_other', { count: items.length })}
                     </span>
                   </div>
@@ -283,7 +283,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
             <ol aria-label={range}>
               {hours.map((hour) => (
                 <li key={hour} className="grid grid-cols-8 border-b border-[var(--color-border-subtle)] last:border-b-0">
-                  <div className="flex min-h-12 items-start justify-end px-2 py-1 text-[10px] text-[var(--color-text-muted)]">
+                  <div className="flex min-h-12 items-start justify-end px-2 py-1 text-xs text-[var(--color-text-muted)]">
                     <time>{formatHour(hour)}</time>
                   </div>
                   {days.map((day) => (

@@ -32,7 +32,7 @@ export const InvoiceList: React.FC = () => {
               <MoneyText amount={invoice.amount.amount} currency={invoice.amount.currency} mode="exact" className="font-semibold text-[var(--color-text)]" />
               <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'failed' ? 'danger' : 'info'}>{t(INVOICE_STATUS_LABEL[invoice.status])}</Badge>
               {invoice.documentUrl && (
-                <TextLink href={invoice.documentUrl} external underline="always">
+                <TextLink href={invoice.documentUrl} external underline="always" aria-label={t('billing.invoices.downloadFor', { date: formatDate(invoice.issuedAt) })}>
                   {t('billing.invoices.download')}
                 </TextLink>
               )}

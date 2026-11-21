@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
@@ -28,6 +28,8 @@ export const useCatalogListing = (params: ListingParams, analyticsProps: Record<
   const query = useInfiniteQuery({
     queryKey: commerceKeys.listing(params),
     enabled: !isPreview,
+    // Un filtro u orden nuevo conserva el listado anterior mientras llega el nuevo: sin esqueleto ni foco perdido (R10-TI-02).
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const { data } = await apiClient.GET('/store/products', {
@@ -61,6 +63,8 @@ export const useCatalogListing = (params: ListingParams, analyticsProps: Record<
     fetchNextPage: query.fetchNextPage,
     isLoading: isPreview ? previewProducts.isLoading : query.isLoading,
     isFetchingNextPage: isPreview ? false : query.isFetchingNextPage,
+    /** Recarga con datos visibles (filtro, orden): el listado se atenúa, no se reemplaza. */
+    isRefreshing: isPreview ? false : query.isFetching && !query.isFetchingNextPage && !query.isLoading,
     error: isPreview ? previewProducts.error : query.error,
     refetch: isPreview ? previewProducts.refetch : query.refetch,
   };

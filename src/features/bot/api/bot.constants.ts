@@ -18,9 +18,6 @@ export const INITIAL_VERSION = 1;
 
 export const EMPTY_CONFIG_ERROR = 'empty_bot_config';
 
-/** Roles que pueden modificar la configuración del bot (el servidor valida). */
-export const EDIT_ROLES = ['owner', 'admin'] as const;
-
 /** Pestañas del formulario (identificadores, no texto visible). */
 export const BOT_TABS = { identity: 'identity', rules: 'rules', handoff: 'handoff', replies: 'replies', guardrails: 'guardrails' } as const;
 

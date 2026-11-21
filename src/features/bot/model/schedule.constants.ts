@@ -33,6 +33,16 @@ export const HANDOFF_CHANNELS: readonly { value: HandoffChannel; label: Translat
   { value: 'webchat', label: 'botOverview.channelWebChat' },
 ];
 
+export const BOT_LANGUAGES: readonly { value: string; label: TranslationKey }[] = [
+  { value: 'es-CO', label: 'botForm.identity.langCo' },
+  { value: 'es-MX', label: 'botForm.identity.langMx' },
+  { value: 'es-ES', label: 'botForm.identity.langEs' },
+];
+
+/** Etiqueta del catálogo para un valor técnico (idioma o zona); `undefined` si no está en la lista. */
+export const findOptionLabel = (options: readonly { value: string; label: TranslationKey }[], value: string): TranslationKey | undefined =>
+  options.find((option) => option.value === value)?.label;
+
 export const BOT_TIMEZONES: readonly { value: string; label: TranslationKey }[] = [
   { value: 'America/Bogota', label: 'botForm.rules.tzBogota' },
   { value: 'America/Mexico_City', label: 'botForm.rules.tzMexico' },

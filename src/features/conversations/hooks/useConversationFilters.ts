@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useUrlFilters } from '@/app/hooks/useUrlFilters';
 import { useRBAC } from '@/shared/entitlements';
 import { useListViewMode } from '@/shared/hooks';
 import { useConversationsList } from '../api/useConversations';
 import { parseConversationSort, parseStatusFilter } from '../api/queryKeys';
 import {
+  CONTACT_FILTER_MAX_PAGES,
+  CONTACT_PARAM,
   LAYOUT_PARAM,
   SORT_PARAM,
   STATUS_PARAM,
@@ -26,6 +28,8 @@ export const useConversationFilters = (enabled = true) => {
   const view = parseConversationView(getParam(VIEW_PARAM));
   const sort = parseConversationSort(getParam(SORT_PARAM));
   const unreplied = getParam(UNREPLIED_PARAM) === 'true';
+  /** Id opaco del contacto (viene de «Ir al chat»); nunca se guarda teléfono ni nombre en la dirección. */
+  const contactId = getParam(CONTACT_PARAM);
   const [layout, rememberLayout] = useListViewMode('conversations', getParam(LAYOUT_PARAM));
 
   const listQuery = useConversationsList(
@@ -38,7 +42,18 @@ export const useConversationFilters = (enabled = true) => {
     },
     enabled && (view !== 'mine' || Boolean(user?.id)),
   );
-  const conversations = useMemo(() => listQuery.data?.pages.flatMap((page) => page.items) ?? [], [listQuery.data]);
+  const loadedPages = listQuery.data?.pages.length ?? 0;
+  const conversations = useMemo(() => {
+    const all = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
+    return contactId ? all.filter((conversation) => conversation.contactId === contactId) : all;
+  }, [listQuery.data, contactId]);
 
-  return { ...urlFilters, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser: view === 'mine' && !user?.id };
+  // El contrato aún no filtra por contacto en el servidor: se recorren las páginas hasta el tope.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = listQuery;
+  useEffect(() => {
+    if (contactId && hasNextPage && !isFetchingNextPage && loadedPages < CONTACT_FILTER_MAX_PAGES) void fetchNextPage();
+  }, [contactId, hasNextPage, isFetchingNextPage, loadedPages, fetchNextPage]);
+  const isSearchingContact = Boolean(contactId) && Boolean(hasNextPage) && loadedPages < CONTACT_FILTER_MAX_PAGES;
+
+  return { ...urlFilters, statusFilter, view, sort, unreplied, contactId, layout, rememberLayout, listQuery, conversations, isSearchingContact, isWaitingForUser: view === 'mine' && !user?.id };
 };

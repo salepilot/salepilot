@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Card, Badge, Icon } from '@/shared/ui';
+import { Card, Badge, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import type { TeamInvitationViewModel } from '../api/mappers';
@@ -83,26 +83,26 @@ export const InvitationList: React.FC<InvitationListProps> = ({
 
                 {canManage && !isClosed && (
                   <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <Button
+                    <IconButton
                       variant="outline"
-                      size="sm"
                       onClick={() => onResend(inv)}
                       isLoading={isResending}
                       disabled={isResending || isRevoking}
                       aria-label={t('team.invitations.resendAria', { email: inv.email })}
+                      title={t('team.invitations.resend')}
                     >
-                      <Icon name="RefreshCw" size={13} className="mr-1.5" /> {t('team.invitations.resend')}
-                    </Button>
-                    <Button
+                      <Icon name="RefreshCw" size={16} />
+                    </IconButton>
+                    <IconButton
                       variant="ghost"
-                      size="sm"
                       onClick={() => onRevoke(inv)}
                       disabled={isRevoking || isResending}
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.invitations.revokeAria', { email: inv.email })}
+                      title={t('team.invitations.revoke')}
                     >
-                      <Icon name="Trash" size={13} className="mr-1.5" /> {t('team.invitations.revoke')}
-                    </Button>
+                      <Icon name="Trash" size={16} />
+                    </IconButton>
                   </div>
                 )}
               </Card>

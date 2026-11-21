@@ -243,6 +243,10 @@ export const enUS: TranslationDictionary = {
       termsPendingBody: 'Subscription governed by the laws of the Republic of Colombia.',
       termsPendingInstruction: 'Please refer to our full terms of service and privacy policy.',
     },
+    recover: {
+      codeCheckedOnSave: 'The code is checked when you save the password. If it is not correct, we will ask you for a new one.',
+    },
+    cancelCode: 'Cancel',
   },
   dashboard: {
     title: 'Main Panel',
@@ -580,6 +584,8 @@ export const enUS: TranslationDictionary = {
     stock: 'Stock',
     category: 'Category',
     empty: 'No products found in the catalog',
+    noPermissionTitle: 'You can\'t edit the catalog',
+    noPermissionDesc: 'Your role can view products but cannot create or change them. Ask your administrator to adjust your role.',
   },
   billing: {
     title: 'Plans and Billing',
@@ -592,6 +598,21 @@ export const enUS: TranslationDictionary = {
     featureLabel: {
       assistant_citations: 'Assistant sources and confidence',
     },
+    change: {
+      losesTitle: 'By switching you will lose',
+      losesLimit: '{{limit}}: from {{from}} to {{to}}',
+      losesNothing: 'You keep all the features and limits of your current plan.',
+    },
+    invoices: {
+      downloadFor: 'Download receipt from {{date}}',
+    },
+    stateMessage: {
+      past_due: 'We couldn\'t charge your last payment. Update your payment method to avoid interrupting your channels.',
+      trial_expired: 'Your free trial has ended. Choose a paid plan to edit again; your data is kept.',
+      canceled: 'Your subscription is canceled. Your data is kept: reactivate it or choose a plan whenever you want.',
+      free: 'You are on the free plan. Choose a paid plan when you need more capacity.',
+    },
+    offlineDesc: 'You can view your plan, but you can\'t change or cancel it until you are back online.',
   },
   contacts: {
     detail: {
@@ -626,6 +647,7 @@ export const enUS: TranslationDictionary = {
       noDescription: 'No additional description available.',
       addedToCart: 'Product added!',
       selectVariantError: 'Please select an option before adding to cart.',
+      addErrorPrice: 'The price of this product changed. Refresh the page to see the current price.',
     },
     cart: {
       title: 'Shopping cart',
@@ -694,6 +716,15 @@ export const enUS: TranslationDictionary = {
       orderNumber: 'Order #{{number}}',
       initError: 'We could not start the payment process.',
       initErrorDesc: 'Check the availability of your products and try again.',
+      sellerTitle: 'Who sells and how to contact them',
+      sellerMissing: 'This business has not published its contact details yet. Check the legal center before paying.',
+      totalSyncError: 'We couldn\'t confirm the total with the selected shipping',
+      totalSyncPending: 'Confirming the total with the selected shipping...',
+      totalSyncBlocked: 'Confirm the total to place the order.',
+      offlineNotice: 'No Internet connection. Reconnect to place the order.',
+    },
+    config: {
+      loadError: 'We couldn\'t load the store data',
     },
   },
   storeSettings: {
@@ -914,5 +945,33 @@ export const enUS: TranslationDictionary = {
     network: 'Could not connect to the server.',
     notFound: 'Page not found.',
     requestId: 'Request ID',
+  },
+  bookings: {
+    createBooking: 'Create booking',
+  },
+  ui: {
+    passwordInput: {
+      show: 'Show password',
+      hide: 'Hide password',
+    },
+  },
+  designSystem: {
+    molecules: {
+      formAlert: 'Form alert',
+      formAlertDescription: 'Compact variant of AlertBanner for the result of a submission: error, confirmation or note. It has an icon, a role matching the severity and an id for aria-describedby.',
+      formAlertDanger: 'The code is not correct. Check the 6 digits and try again.',
+      formAlertSuccess: 'We sent you a new code.',
+      formAlertAction: 'Request a new link',
+      passwordInput: 'Password field',
+      passwordInputDescription: 'Field with a show/hide button (icon only, 44×44, aria-pressed). Used by sign-in, sign-up, password reset and Access methods.',
+      passwordInputLabel: 'Password',
+      passwordInputDisabledLabel: 'Password (disabled)',
+      passwordInputDisabledValue: 'example-password',
+      authCardHeader: 'Access card header',
+      authCardHeaderDescription: 'Centered title, progress and subtitle for access cards, with a single typography.',
+      authCardHeaderProgress: 'Step 2 of 3',
+      authCardHeaderTitle: 'Verify your email',
+      authCardHeaderSubtitle: 'Enter the code we sent to your email.',
+    },
   },
 };

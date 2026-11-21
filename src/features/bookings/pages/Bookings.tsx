@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Icon, LinkButton, Tabs, type TabItem, PageHeader } from '@/shared/ui';
+import { Icon, LinkButton, Skeleton, Tabs, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { Gate, useSubscription } from '@/shared/entitlements';
 import { addDaysToKey, isDateKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
@@ -31,7 +31,7 @@ const CALENDAR_VIEW: View = 'calendar';
 export const Bookings: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useSession();
-  const { entitlements, hasFeature } = useSubscription();
+  const { entitlements, hasFeature, isLoading: isPlanLoading } = useSubscription();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get(AGENDA_PARAMS.tab);
   const activeTab: Tab = Object.values(TABS).find((candidate) => candidate === tabParam) ?? TABS.bookings;
@@ -101,7 +101,7 @@ export const Bookings: React.FC = () => {
               }
             />
           ) : (
-            <BookingsList viewToggle={viewToggle} />
+            <BookingsList viewToggle={viewToggle} canCreate={canEditBookings} />
           )}
         </div>
       ),
@@ -111,6 +111,18 @@ export const Bookings: React.FC = () => {
     { id: TABS.services, label: t('bookingsTabs.services'), icon: <Icon name="ConciergeBell" size={16} />, content: <ServicesPanel canEdit={canEditSetup} /> },
     { id: TABS.settings, label: t('bookingsTabs.settings'), icon: <Icon name="Settings" size={16} />, content: <SettingsPanel canEdit={canEditSetup} /> },
   ];
+
+  // Hasta confirmar el plan no se monta la agenda (evita consultas y el salto a la puerta de plan).
+  if (isPlanLoading) {
+    return (
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`} role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        <PageHeader title={t('bookings.title')} description={t('bookings.subtitle')} />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   // Si el plan no incluye reservas, el servidor también lo bloqueará; se evita ofrecer una agenda vacía.
   if (entitlements !== null && !hasFeature(BOOKING_FEATURE)) {
@@ -131,7 +143,7 @@ export const Bookings: React.FC = () => {
           canEditBookings && (
             <LinkButton to={panelPath.bookingNew()} variant="primary" className="w-full sm:w-auto">
               <Icon name="Plus" size={16} />
-              <span>{t('bookingsNew.title')}</span>
+              <span>{t('bookings.createBooking')}</span>
             </LinkButton>
           )
         }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Dialog, Icon } from '@/shared/ui';
+import { Button, Dialog, FormAlert, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import type { TeamMemberViewModel } from '../api/mappers';
@@ -10,6 +10,10 @@ interface ChangeRoleDialogProps {
   isOpen: boolean;
   member: TeamMemberViewModel;
   newRole: DialogRole;
+  /** Hay un cambio en curso: el diálogo no se cierra hasta la respuesta del servidor. */
+  isLoading?: boolean;
+  /** Error del último intento (ya con el id de solicitud). */
+  error?: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -27,6 +31,8 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
   isOpen,
   member,
   newRole,
+  isLoading = false,
+  error = null,
   onClose,
   onConfirm,
 }) => {
@@ -38,6 +44,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="md"
+      dismissible={!isLoading}
       title={
         <span className="flex items-center gap-3">
           <span className="p-3 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-xl shrink-0">
@@ -49,6 +56,7 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
       description={t('teamDialogs.changeRoleSubtitle')}
     >
       <div className="space-y-3">
+        {error && <FormAlert message={error} />}
         <p className="text-sm text-[var(--color-text)]">
           {t('teamDialogs.changeRoleQuestion', { name: member.name, email: member.email })}
         </p>
@@ -67,11 +75,11 @@ export const ChangeRoleDialog: React.FC<ChangeRoleDialogProps> = ({
       </div>
 
       <div className="flex flex-col gap-2 pt-4 mt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center sm:justify-end">
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={onClose} disabled={isLoading}>
           <Icon name="X" size={14} />
           <span>{t('teamDialogs.cancel')}</span>
         </Button>
-        <Button variant="primary" onClick={onConfirm}>
+        <Button variant="primary" onClick={onConfirm} isLoading={isLoading}>
           <Icon name="ShieldCheck" size={14} />
           <span>{t('teamDialogs.changeRoleTitle')}</span>
         </Button>

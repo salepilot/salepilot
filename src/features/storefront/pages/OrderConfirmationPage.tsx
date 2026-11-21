@@ -10,6 +10,8 @@ import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { orderKeys } from '../hooks/queryKeys';
+import { ORDER_POLL_INTERVAL_MS, ORDER_POLL_MAX_UPDATES } from '../hooks/store.constants';
+import { CheckoutSellerInfo } from '../components/checkout/CheckoutSellerInfo';
 
 type PaymentStatus = components['schemas']['Order']['paymentStatus'];
 
@@ -25,6 +27,12 @@ export const OrderConfirmationPage: React.FC = () => {
       return data;
     },
     enabled: !!id,
+    // Tras volver de la pasarela el pago puede seguir pendiente: se consulta de nuevo hasta que el servidor lo resuelva (tope de intentos).
+    refetchInterval: (query) => {
+      const status = query.state.data?.paymentStatus;
+      const isOpen = status === 'pending' || status === 'authorized';
+      return isOpen && query.state.dataUpdateCount < ORDER_POLL_MAX_UPDATES ? ORDER_POLL_INTERVAL_MS : false;
+    },
   });
 
   const { data: config } = useStoreConfig();
@@ -61,6 +69,7 @@ export const OrderConfirmationPage: React.FC = () => {
       <div className="space-y-6">
         {isLoading ? (
           <div role="status" aria-busy="true" className="space-y-3">
+            <span className="sr-only">{t('common.loading')}</span>
             <Skeleton className="h-9 w-72 max-w-full rounded-lg" />
             <Skeleton className="h-5 w-40 rounded" />
             <Skeleton className="h-32 w-full rounded-xl" />
@@ -102,6 +111,8 @@ export const OrderConfirmationPage: React.FC = () => {
               paymentStatusLabel={paymentLabel(order.paymentStatus)}
               shippingAddress={order.shippingAddress}
             />
+
+            <CheckoutSellerInfo config={config} />
 
             <TextLink to={storePath.home()} standalone trailingIcon="ArrowRight" className="text-sm">
               {t('storefront.checkout.backToStore')}

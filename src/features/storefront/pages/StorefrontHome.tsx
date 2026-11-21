@@ -47,12 +47,20 @@ const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ ap
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
 
+  const configBusinessName = config?.businessName;
   useEffect(() => {
-    document.title = `${config?.businessName || t('storefront.header.title')} - ${t('storefront.home.heroTitle')}`;
-    if (isPreview) return;
+    document.title = `${t('storefront.home.heroTitle')} | ${configBusinessName || t('storefront.header.title')}`;
+  }, [configBusinessName, t]);
+
+  // El h1 no existe mientras hay esqueleto: el foco llega cuando termina la carga, no con cada cambio de configuración.
+  useEffect(() => {
+    if (isPreview || isLoading) return;
     h1Ref.current?.focus({ preventScroll: true });
-    analytics.track(STORE_EVENTS.viewItemList, { list_name: HOME_LIST_NAME });
-  }, [config, isPreview, t]);
+  }, [isPreview, isLoading]);
+
+  useEffect(() => {
+    if (!isPreview) analytics.track(STORE_EVENTS.viewItemList, { list_name: HOME_LIST_NAME });
+  }, [isPreview]);
 
   const presentation = appearance.layoutId ? STORE_HOME_PRESENTATION[appearance.layoutId] : undefined;
   const heroVariant =

@@ -14,6 +14,10 @@ interface AlertBannerProps {
   children?: React.ReactNode;
   onDismiss?: () => void;
   dismissLabel?: string;
+  /** Id del aviso, para `aria-describedby` de los campos que explica. */
+  id?: string;
+  /** Variante de formulario (`FormAlert`): menos relleno y texto de 12 px, sin animación de entrada. */
+  compact?: boolean;
   className?: string;
 }
 
@@ -39,6 +43,8 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
   children,
   onDismiss,
   dismissLabel,
+  id,
+  compact = false,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -47,13 +53,14 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
 
   return (
     <div
+      id={id}
       role={role}
-      className={`border-l-4 p-4 rounded-xl space-y-2 animate-slide-down ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`border-l-4 rounded-xl space-y-2 ${compact ? 'p-3' : 'p-4 animate-slide-down'} ${VARIANT_CLASSES[variant]} ${className}`}
     >
       <div className="flex items-start gap-2">
         <Icon aria-hidden="true" className="w-5 h-5 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0 space-y-1">
-          <p className="font-bold text-base">{title}</p>
+          <p className={compact ? 'font-semibold text-xs' : 'font-bold text-base'}>{title}</p>
           {description && <p className="text-xs">{description}</p>}
         </div>
         {onDismiss && (

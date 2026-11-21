@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BackButton, DetailHeader, Card } from '@/shared/ui';
+import { DetailHeader, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
@@ -32,10 +32,7 @@ export const ChannelsConnectPage = () => {
   if (!canManage) {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-          {t('settings.noPermission')}
-        </h1>
-        <BackButton fallback={backPath} label={t('settings.connect.back')} />
+        <DetailHeader headingRef={headingRef} title={t('settings.noPermission')} backFallback={backPath} backLabel={t('settings.connect.back')} />
       </div>
     );
   }

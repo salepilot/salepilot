@@ -62,6 +62,18 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
       expect(screen.queryByRole('button', { name: /cargar más contactos/i })).toBeNull();
     });
 
+    it('links «Ir al chat» by opaque contact id and never puts the phone or name in the URL', async () => {
+      renderAt('/contacts');
+      await screen.findAllByText('Laura Gómez');
+      const chatLinks = screen.getAllByRole('link', { name: /buscar la conversación con/i });
+      expect(chatLinks.length).toBeGreaterThan(0);
+      chatLinks.forEach((link) => {
+        const href = link.getAttribute('href') ?? '';
+        expect(href).toMatch(/^\/conversations\?contactId=con_\d+$/);
+        expect(href).not.toMatch(/q=|%2B|\+57|Laura/);
+      });
+    });
+
     it('filters on the server with the q parameter', async () => {
       renderAt('/contacts?q=Laura');
       await waitFor(() => expect(screen.getByText(/mostrando 2 contactos/i)).toBeInTheDocument());
@@ -124,7 +136,7 @@ describe('Feature: Contactos', { timeout: 20_000 }, () => {
     it('links each contact to its routed detail page', async () => {
       renderAt('/contacts');
       await screen.findAllByText('Laura Gómez');
-      const links = screen.getAllByRole('link', { name: /ver el detalle de laura gómez$/i });
+      const links = screen.getAllByRole('link', { name: 'Laura Gómez' });
       expect(links[0]).toHaveAttribute('href', `/contacts/${FIRST_ID}`);
     });
   });

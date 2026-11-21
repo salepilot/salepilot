@@ -6,13 +6,14 @@ import { useAssistantContext } from '../model/AssistantContext';
 import { AssistantPanel as PanelUI } from '@/shared/ui/commerce/organisms/AssistantPanel';
 import { useStoreConfig } from '@/shared/commerce';
 import { useMediaQuery } from '@/shared/hooks';
+import { MD_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useAssistantChatController } from '../hooks/useAssistantChatController';
 import type { AssistantProfile } from '../model/assistantProfile';
 import { AssistantChatView } from './AssistantChat';
 import { AssistantChatSheet } from './AssistantChatSheet';
 
-const DESKTOP_PANEL_QUERY = '(min-width: 768px)';
+const DESKTOP_PANEL_QUERY = MD_MEDIA_QUERY;
 
 /** Botón flotante y panel del asesor (hoja en móvil, panel en escritorio). La cabecera es un acceso secundario. */
 export const AssistantPanelConnector: React.FC = () => {

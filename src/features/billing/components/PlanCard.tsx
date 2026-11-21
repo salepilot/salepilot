@@ -19,9 +19,13 @@ interface PlanCardProps {
   interval: BillingInterval;
   /** Fin del periodo actual: el diálogo de una bajada lo usa para explicar cuándo rige. */
   currentPeriodEnd: Date | null;
+  /** Plan actual de la suscripción: el diálogo de una bajada lo compara para decir qué se pierde. */
+  currentPlan?: PlanViewModel | undefined;
+  /** Sin conexión: el cambio de plan queda deshabilitado. */
+  isOffline?: boolean;
 }
 
-export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, changeEffect, canManageBilling, changeMode, interval, currentPeriodEnd }) => {
+export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, changeEffect, canManageBilling, changeMode, interval, currentPeriodEnd, currentPlan, isOffline = false }) => {
   const { t } = useTranslation();
   const limits = Object.entries(plan.limits).filter(([metric]) => LIMIT_LABEL[metric]);
   const features = Object.keys(FEATURE_LABEL).map((feature) => ({ feature, included: plan.features[feature] === true }));
@@ -64,7 +68,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, changeEffec
 
       {canManageBilling && changeEffect && (
         <div className="mt-auto pt-6">
-          <ChangePlanButton target={plan} interval={interval} mode={changeMode} effect={changeEffect} currentPeriodEnd={currentPeriodEnd} />
+          <ChangePlanButton target={plan} interval={interval} mode={changeMode} effect={changeEffect} currentPeriodEnd={currentPeriodEnd} currentPlan={currentPlan} disabled={isOffline} />
         </div>
       )}
     </Card>

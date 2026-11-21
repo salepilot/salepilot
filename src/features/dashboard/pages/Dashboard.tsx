@@ -61,7 +61,8 @@ export const Dashboard = ({ onboardingSlot, attentionSlot }: DashboardProps) => 
         </>
       ) : null}
 
-      {!error && (
+      {/* Sin actividad el vacío es la única señal: los KPIs en cero no se muestran. */}
+      {!error && !isEmpty && (
         <>
           <h2 className="sr-only">{t('dashboard.metrics.sectionTitle')}</h2>
           <div className={RESPONSIVE_GRID.metrics}>

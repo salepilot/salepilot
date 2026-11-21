@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { conversationKeys, type ConversationListFilters } from './queryKeys';
 import {
@@ -43,6 +43,8 @@ export const useConversationsList = (filters: ConversationListFilters = {}, enab
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 15_000,
+    // Un filtro nuevo no vuelve al esqueleto: se atenúa la lista vigente hasta que llegue la nueva.
+    placeholderData: keepPreviousData,
     enabled,
   });
 

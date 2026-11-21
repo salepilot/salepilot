@@ -71,7 +71,7 @@ export const AccessReturn = () => {
 
   if (failure) {
     return (
-      <Card className="w-full p-6 sm:p-8 text-center space-y-4">
+      <Card className="w-full p-surface text-center space-y-4 shadow-xl">
           <Icon size="2xl" name="CircleAlert" className="mx-auto text-[var(--color-danger-text)]" />
           <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
             {t('auth.access.returnErrorTitle')}

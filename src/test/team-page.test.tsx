@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
@@ -37,11 +37,10 @@ const renderInvitePage = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/team/invite']}>
-        <ToastProvider>
-          <TeamInvitePage />
-        </ToastProvider>
-      </MemoryRouter>
+      <ToastProvider>
+        {/* La guarda de cambios sin guardar usa useBlocker: necesita un enrutador de datos. */}
+        <RouterProvider router={createMemoryRouter([{ path: '/team/invite', element: <TeamInvitePage /> }, { path: '/team', element: <p>team</p> }], { initialEntries: ['/team/invite'] })} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 };
@@ -79,7 +78,8 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
   it('shows the forbidden state when the role is unknown', async () => {
     rbac.role = undefined;
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: /no tienes acceso al equipo/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /equipo y accesos/i })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/no tienes acceso al equipo/i);
   });
 
   it('hides management actions for a viewer', async () => {
@@ -120,6 +120,14 @@ describe('Feature: Equipo y accesos', { timeout: 20_000 }, () => {
     fireEvent.change(screen.getByPlaceholderText('colaborador@ejemplo.co'), { target: { value: 'nuevo@ejemplo.co' } });
     fireEvent.click(screen.getByRole('button', { name: /enviar invitación/i }));
     await waitFor(() => expect(db.teamInvitations.some((inv) => inv.email === 'nuevo@ejemplo.co')).toBe(true));
+  });
+
+  it('pide confirmar antes de salir del alta con el correo escrito (UnsavedChangesGuard)', async () => {
+    renderInvitePage();
+    await screen.findByRole('heading', { level: 1, name: /invitar colaborador/i });
+    fireEvent.change(screen.getByPlaceholderText('colaborador@ejemplo.co'), { target: { value: 'borrador@ejemplo.co' } });
+    fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
+    expect(await screen.findByText(/tienes cambios sin guardar. si sales ahora se perderán/i)).toBeInTheDocument();
   });
 
   it('shows the error message and request id when an action fails', async () => {

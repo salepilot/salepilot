@@ -159,19 +159,6 @@ export const Catalog = () => {
   const categoryName = (categoryId: string | null) =>
     categories.find((category) => category.id === categoryId)?.name ?? t('catalog.noCategory');
 
-  if (isLoading) {
-    return (
-      <div role="status" aria-busy="true" className="space-y-6 pb-20">
-        <span className="sr-only">{t('catalog.loading')}</span>
-        <div className="space-y-2"><Skeleton width="14rem" height="2rem" /><Skeleton width="22rem" height="1rem" /></div>
-        <Skeleton height="5rem" />
-        <div className={RESPONSIVE_GRID.catalog}>
-          {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="18rem" />)}
-        </div>
-      </div>
-    );
-  }
-
   if (isError) {
     return (
       <ErrorState
@@ -281,7 +268,7 @@ export const Catalog = () => {
         onClear={clearFilters}
       />
 
-      <ListToolbar summary={t('catalog.showingOf', { count: products.length, total })}>
+      <ListToolbar isLoading={isLoading} summary={t('catalog.showingOf', { count: products.length, total })}>
         {canEdit && selectedIds.length > 0 && (
           <div role="group" className="flex flex-wrap items-center gap-2" aria-label={t('catalog.bulkAction')}>
             <span className="text-sm font-semibold text-[var(--color-text)]">{t('catalog.selectedCount', { count: selectedIds.length })}</span>
@@ -304,7 +291,14 @@ export const Catalog = () => {
         />
       </ListToolbar>
 
-      {products.length === 0 ? (
+      {isLoading ? (
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t('catalog.loading')}</span>
+          <div className={density.gridClass(RESPONSIVE_GRID.catalog)}>
+            {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="18rem" />)}
+          </div>
+        </div>
+      ) : products.length === 0 ? (
         hasFilters ? (
           <EmptyState
             headingLevel="h2"

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { catalogKeys } from './catalog.keys';
 import {
@@ -37,6 +37,7 @@ export const useCatalogProducts = (filters: CatalogProductFilters) =>
       return data;
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 
 export const useCatalogProduct = (id: string | undefined) =>

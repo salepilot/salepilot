@@ -1,4 +1,5 @@
 export * from './ForgotPasswordForm';
+export * from './AccessOfflineNotice';
 export * from './ResetPasswordForm';
 export * from './OtpInput';
 export * from './ResendTimer';

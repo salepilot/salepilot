@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card, Button, Badge, Skeleton, Icon, TextLink } from '@/shared/ui';
+import { Card, Badge, ErrorState, Skeleton, Icon, TextLink } from '@/shared/ui';
 import { useTranslation, formatDateTime } from '@/shared/i18n';
 import { useConversationsList } from '../api/useConversations';
 import { CHANNEL_LABEL, CONVERSATIONS_PATH, conversationPath } from '../api/conversations.constants';
@@ -27,13 +27,7 @@ export const AttentionList = () => {
     return (
       <Card className="p-6">
         <h2 className="font-bold text-[var(--color-text)] mb-4">{t('dashboard.attention.title')}</h2>
-        <div role="alert" className="text-center py-6 space-y-3">
-          <Icon name="CircleAlert" className="mx-auto text-[var(--color-danger)]" size={32} />
-          <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.attention.errorLoading')}</p>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}><Icon name="RefreshCw" size="sm" />
-            {t('common.retry')}
-          </Button>
-        </div>
+        <ErrorState error={error} message={t('dashboard.attention.errorLoading')} onRetry={() => void refetch()} />
       </Card>
     );
   }

@@ -6,7 +6,7 @@ import {
   defaultSectionsFor,
   defaultSectionsForLayout,
   previewAppearanceDocumentSchema,
-  previewAppearanceSchema,
+  storeAppearanceSchema,
   validateAppearance,
   validateAppearanceDocumentTemplates,
 } from '@/shared/storefront-theme';
@@ -490,7 +490,7 @@ export const storeSettingsHandlers = [
       );
     }
 
-    const parsed = previewAppearanceSchema.safeParse(body.appearance);
+    const parsed = storeAppearanceSchema.safeParse(body.appearance);
     const invalid = parsed.success ? validateAppearance(parsed.data).map((issue) => issue.field) : ['appearance'];
     invalid.push(...validateDocument(body.appearance.document));
     if (invalid.length > 0) return validationError(invalid);
@@ -526,7 +526,7 @@ export const storeSettingsHandlers = [
         (key) => body.policies[key] !== db.storeSettings.policies[key],
       );
     if (body.appearance) {
-      const parsed = previewAppearanceSchema.safeParse(body.appearance);
+      const parsed = storeAppearanceSchema.safeParse(body.appearance);
       if (!parsed.success) invalid.push('appearance');
       else invalid.push(...validateAppearance(parsed.data).map((issue) => issue.field));
       invalid.push(...validateDocument(body.appearance.document));

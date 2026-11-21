@@ -12,6 +12,7 @@ import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnoun
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
 import { Link, matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
+import { ErrorState } from '@/shared/ui';
 import { StoreCheckoutHeader } from './StoreCheckoutHeader';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useStoreAppearance } from '@/shared/storefront-theme';
@@ -26,7 +27,7 @@ interface StorefrontRootProps {
 
 export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
   const { t } = useTranslation();
-  const { data: config, error: configError } = useStoreConfig();
+  const { data: config, error: configError, refetch: refetchConfig } = useStoreConfig();
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
   const navigate = useNavigate();
@@ -95,6 +96,13 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
               }
             }}
           />
+        )}
+
+        {/* Fallo al cargar la configuración (red o servidor): aviso con reintento y requestId, sin ocultar la tienda (R10-TI-05). */}
+        {configError && !config && (
+          <div className={`${APP_CONTAINER_CLASSES} pt-4`}>
+            <ErrorState title={t('storefront.config.loadError')} error={configError} onRetry={() => void refetchConfig()} />
+          </div>
         )}
 
         {/* Main Content */}

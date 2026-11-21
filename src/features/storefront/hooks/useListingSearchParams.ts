@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
-import { NON_FILTER_PARAMS, SORT_VALUES, STORE_SEARCH_PARAMS, type SortValue } from './store.constants';
+import { isNonFilterParam, SORT_VALUES, STORE_SEARCH_PARAMS, type SortValue } from './store.constants';
 import { useStoreAppearanceConfig } from './useStoreAppearanceConfig';
 
 const parseSort = (value: string | null, fallback: SortValue): SortValue => SORT_VALUES.find((sort) => sort === value) ?? fallback;
@@ -19,7 +19,7 @@ export const useListingSearchParams = () => {
   const filters = useMemo(() => {
     const active: Record<string, string[]> = {};
     searchParams.forEach((value, key) => {
-      if (NON_FILTER_PARAMS.includes(key)) return;
+      if (isNonFilterParam(key)) return;
       (active[key] ??= []).push(value);
     });
     return active;

@@ -1,18 +1,19 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createResetPasswordSchema, type ResetPasswordFormValues } from '../model/validation';
-import { FormField, Input, Button, Icon, IconButton } from '@/shared/ui';
+import { FormAlert, FormField, PasswordInput, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 interface ResetPasswordFormProps {
   onSubmit: (data: ResetPasswordFormValues) => void;
   isLoading: boolean;
+  /** Nota breve sobre el paso (por ejemplo, que el código se comprueba al guardar). */
+  hint?: string;
 }
 
-export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProps) => {
+export const ResetPasswordForm = ({ onSubmit, isLoading, hint }: ResetPasswordFormProps) => {
   const { t } = useTranslation();
-  const [showPassword, setShowPassword] = useState(false);
   const schema = useMemo(() => createResetPasswordSchema(t), [t]);
   
   const {
@@ -25,29 +26,18 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {hint && <FormAlert variant="info" message={hint} />}
+
       <FormField 
         label={t('auth.password')} 
         error={errors.password?.message}
         required
       >
-        <Input
+        <PasswordInput
           {...register('password')}
-          type={showPassword ? 'text' : 'password'}
           placeholder={t('auth.passwordPlaceholder')}
           autoComplete="new-password"
           aria-invalid={!!errors.password}
-          endIcon={
-            <IconButton
-              variant="ghost"
-              onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto"
-              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-pressed={showPassword}
-            >
-              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
-            </IconButton>
-          }
         />
       </FormField>
 
@@ -56,9 +46,8 @@ export const ResetPasswordForm = ({ onSubmit, isLoading }: ResetPasswordFormProp
         error={errors.confirmPassword?.message}
         required
       >
-        <Input
+        <PasswordInput
           {...register('confirmPassword')}
-          type={showPassword ? 'text' : 'password'}
           placeholder={t('auth.passwordPlaceholder')}
           autoComplete="new-password"
           aria-invalid={!!errors.confirmPassword}

@@ -32,7 +32,7 @@ describe('Feature: Resumen del bot', () => {
 
     const channels = await screen.findByRole('region', { name: /canales donde atiende/i }).catch(() => null);
     expect(channels ?? screen.getByRole('heading', { name: /canales donde atiende/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /configurar bot/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /configurar bot/i })).toBeInTheDocument();
   });
 
   it('does not show invented metrics, fake connect actions or placeholder channels', async () => {

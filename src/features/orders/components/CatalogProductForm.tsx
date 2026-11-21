@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CatalogCategory, CatalogCollection, CatalogProduct, CatalogProductInput } from '@/shared/api';
@@ -30,6 +30,8 @@ interface CatalogProductFormProps {
   onCancel: () => void;
   /** Texto del botón principal; por defecto, «Guardar». */
   submitLabel?: string;
+  /** Avisa a la pantalla si hay cambios sin guardar (la guarda de salida vive en la página). */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
 /** Con mocks activos el servidor simulado devuelve las imágenes subidas como `data:` (no hay CDN); en producción solo http(s). */
@@ -43,11 +45,11 @@ export const CatalogProductForm = ({
   onSave,
   onCancel,
   submitLabel,
+  onDirtyChange,
 }: CatalogProductFormProps) => {
   const { t } = useTranslation();
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const [saveError, setSaveError] = useState('');
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const {
     register,
     handleSubmit,
@@ -61,6 +63,9 @@ export const CatalogProductForm = ({
   // `keyName` distinto de `id`: el `id` de cada variante es el del servidor y debe viajar al guardar.
   const { fields, append, remove } = useFieldArray({ control, name: 'variants', keyName: 'rowKey' });
   const uploadImage = useUploadCatalogImage();
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
   const productTitle = useWatch({ control, name: 'title' });
   const taxMode = useWatch({ control, name: 'taxMode' });
   const hasSeoContent = Boolean(product?.seoTitle || product?.seoDescription);
@@ -112,13 +117,6 @@ export const CatalogProductForm = ({
     }
   });
 
-  const handleCancel = () => {
-    if (isDirty && !confirmingDiscard) {
-      setConfirmingDiscard(true);
-      return;
-    }
-    onCancel();
-  };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
@@ -298,27 +296,12 @@ export const CatalogProductForm = ({
             <span>{saveError}</span>
           </p>
         )}
-        {confirmingDiscard && (
-          <div role="alert" className="flex flex-col gap-3 rounded-xl bg-[var(--color-warning-bg)] p-3 text-sm text-[var(--color-warning-text)]">
-            <span className="font-medium">{t('catalog.discardMessage')}</span>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-                <Icon name="Undo2" size={14} />
-                <span>{t('catalog.discardConfirm')}</span>
-              </Button>
-              <Button type="button" variant="primary" size="sm" onClick={() => setConfirmingDiscard(false)}>
-                <Icon name="Pencil" size={14} />
-                <span>{t('catalog.discardKeep')}</span>
-              </Button>
-            </div>
-          </div>
-        )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <Button type="submit" variant="primary" isLoading={isSubmitting} className="sm:flex-1">
             <Icon name="Save" size={16} />
             <span>{submitLabel ?? t('catalog.save')}</span>
           </Button>
-          <Button type="button" variant="secondary" onClick={handleCancel} disabled={isSubmitting} className="sm:flex-1">
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting} className="sm:flex-1">
             <Icon name="X" size={16} />
             <span>{t('catalog.cancel')}</span>
           </Button>

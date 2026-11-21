@@ -6,6 +6,9 @@ import type { ConversationViewModel } from './mappers';
 export const CONVERSATIONS_PAGE_SIZE = 20;
 export const MESSAGES_PAGE_SIZE = 30;
 
+/** Raíz de la clave de caché de Contactos (la feature Contactos es dueña de las subclaves). */
+export const CONTACTS_QUERY_ROOT = ['contacts'] as const;
+
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 export const EMPTY_CONVERSATION_ERROR = 'Respuesta vacía del servidor (conversaciones)';
 
@@ -42,6 +45,10 @@ export const HANDOFF_REASON_LABEL: Record<NonNullable<ConversationViewModel['han
 export const STATUS_PARAM = 'status';
 export const VIEW_PARAM = 'view';
 export const SORT_PARAM = 'sort';
+/** Filtro por id opaco de contacto (viene de «Ir al chat»; reemplaza al teléfono en la dirección). */
+export const CONTACT_PARAM = 'contactId';
+/** Tope de páginas que se piden para encontrar las conversaciones de un contacto. */
+export const CONTACT_FILTER_MAX_PAGES = 25;
 export const UNREPLIED_PARAM = 'unreplied';
 export const CONVERSATION_VIEWS = ['all', 'mine', 'unassigned'] as const;
 export type ConversationView = (typeof CONVERSATION_VIEWS)[number];

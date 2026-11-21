@@ -1,19 +1,22 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { TestDataRouter } from './TestDataRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { CatalogProductFormPage } from '@/features/orders';
 
+const session = vi.hoisted(() => ({ canEdit: true }));
+
 vi.mock('@/shared/entitlements', () => ({
   useRBAC: () => ({
     user: { id: 'usr_12345', role: 'owner' },
     role: 'owner',
     isAuthenticated: true,
-    checkPermission: () => ({ allowed: true }),
+    checkPermission: () => ({ allowed: session.canEdit }),
   }),
 }));
 
@@ -22,7 +25,7 @@ const Where = () => <output data-testid="where">{useLocation().pathname}</output
 const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestDataRouter initialEntries={[path]}>
         <Routes>
           <Route path="/catalog" element={<p>Listado</p>} />
           <Route path="/catalog/new" element={<CatalogProductFormPage />} />
@@ -30,7 +33,7 @@ const renderAt = (path: string) =>
           <Route path="/catalog/:id/edit" element={<CatalogProductFormPage />} />
         </Routes>
         <Where />
-      </MemoryRouter>
+      </TestDataRouter>
     </QueryClientProvider>,
   );
 
@@ -40,6 +43,7 @@ const apiError = (status: number, requestId: string) => HttpResponse.json({ code
 describe('Catálogo: alta y edición como página propia', { timeout: 30_000 }, () => {
   beforeEach(() => {
     db.reset();
+    session.canEdit = true;
   });
 
   it('shows one loading status, then the new-product form with the focus on the title', async () => {
@@ -105,5 +109,27 @@ describe('Catálogo: alta y edición como página propia', { timeout: 30_000 }, 
     fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Nuevo Producto' })).toBeInTheDocument();
+  });
+
+  it('shows the no-permission state, with a way back, to a role that cannot edit the catalog (R10-CO-02)', async () => {
+    session.canEdit = false;
+    renderAt('/catalog/new');
+
+    const heading = await screen.findByRole('heading', { level: 1, name: /no puedes editar el catálogo/i });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.queryByRole('button', { name: /crear producto/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /volver al catálogo/i })).toBeInTheDocument();
+  });
+
+  it('asks before leaving a dirty form and lets the person keep editing (R10-CO-05)', async () => {
+    renderAt('/catalog/new');
+    await screen.findByRole('heading', { level: 1, name: 'Nuevo Producto' });
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'Borrador sin guardar' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^cancelar$/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /seguir editando/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('where')).toHaveTextContent('/catalog/new');
   });
 });

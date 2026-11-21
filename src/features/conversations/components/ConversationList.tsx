@@ -18,6 +18,8 @@ interface ConversationListProps {
   viewMode: 'table' | 'cards';
   density: GridDensity;
   isLoading: boolean;
+  /** Hay datos visibles y se pide otra consulta: se atenúa en lugar de mostrar esqueleto. */
+  isRefreshing?: boolean;
   error: Error | null;
   onRetry: () => void;
   /** Dirección de la ficha de cada conversación, con los filtros de la lista. */
@@ -40,6 +42,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   viewMode,
   density,
   isLoading,
+  isRefreshing = false,
   error,
   onRetry,
   getHref,
@@ -82,7 +85,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   }
 
   return (
-    <section aria-label={t('conversations.list.label')} className="space-y-4">
+    <section aria-label={t('conversations.list.label')} aria-busy={isRefreshing} className={`space-y-4 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
       {viewMode === 'table' ? (
         <ConversationTable conversations={conversations} opportunities={opportunities} getHref={getHref} />
       ) : (

@@ -1,4 +1,5 @@
 import { formatDate } from '@/shared/i18n';
+import { dateKeyToBogotaDate } from './chartDate';
 
 interface TooltipEntry {
   name?: string | number;
@@ -15,7 +16,7 @@ interface ChartTooltipProps {
 /** Tooltip con clases de tema en lugar de estilos en línea. */
 export const ChartTooltip = ({ active, label, payload }: ChartTooltipProps) => {
   if (!active || !payload || payload.length === 0) return null;
-  const date = typeof label === 'string' ? formatDate(new Date(`${label}T12:00:00`)) : label;
+  const date = typeof label === 'string' ? formatDate(dateKeyToBogotaDate(label)) : label;
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-md text-xs">
       <p className="font-bold text-[var(--color-text)] mb-1">{date}</p>

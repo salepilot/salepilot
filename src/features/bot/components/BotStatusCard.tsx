@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Badge, Button, Card, Dialog, ErrorState, Icon, Skeleton, Switch, useToast } from '@/shared/ui';
+import { withRequestId } from '@/shared/api';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import { useBotStatus, useUpdateBotStatus, type BotRunState } from '../api';
 
@@ -18,8 +19,7 @@ export const BotStatusCard: React.FC<BotStatusCardProps> = ({ canEdit }) => {
 
   if (status.isLoading) {
     return (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <div aria-hidden="true">
         <Skeleton className="h-40 w-full rounded-2xl" />
       </div>
     );
@@ -44,7 +44,7 @@ export const BotStatusCard: React.FC<BotStatusCardProps> = ({ canEdit }) => {
         setConfirmingPause(false);
         showSuccess(t(next === 'paused' ? 'botOverview.run.pausedToast' : 'botOverview.run.resumedToast'));
       },
-      onError: () => showError(t('botOverview.run.updateError')),
+      onError: (error) => showError(withRequestId(t('botOverview.run.updateError'), error, t('errors.requestId'))),
     });
   };
 

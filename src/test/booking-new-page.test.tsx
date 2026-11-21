@@ -270,3 +270,18 @@ describe('Agenda: crear una reserva a mano', { timeout: 40_000 }, () => {
     });
   });
 });
+
+describe('Alta de reserva: salida con cambios sin guardar (R10-CO-05)', { timeout: 30_000 }, () => {
+  beforeEach(() => db.reset());
+
+  it('pide confirmación al volver atrás con datos escritos y deja seguir editando', async () => {
+    renderNew();
+    await choose(services[0]!);
+    fireEvent.click(await screen.findByRole('button', { name: /volver a la agenda/i }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /seguir editando/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('where')).toHaveTextContent('/bookings/new');
+  });
+});

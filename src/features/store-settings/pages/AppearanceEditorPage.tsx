@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { previewAppearanceSchema, storeAppearanceSchema } from '@/shared/storefront-theme';
-import { isMockingEnabled } from '@/shared/config/env';
+import { storeAppearanceSchema } from '@/shared/storefront-theme';
 import {
   AlertBanner,
   Badge,
@@ -229,7 +228,7 @@ const AppearanceEditorContent: React.FC<AppearanceEditorContentProps> = ({ setti
 
   // Si lo publicado no valida, la tienda pública muestra el diseño base: la persona debe enterarse.
   const publishedInvalidNotice =
-    settings.status === 'published' && !(isMockingEnabled ? previewAppearanceSchema : storeAppearanceSchema).safeParse(settings.publishedAppearance).success ? (
+    settings.status === 'published' && !storeAppearanceSchema.safeParse(settings.publishedAppearance).success ? (
       <AlertBanner
         variant="warning"
         title={t('storeSettings.appearance.publishedInvalidTitle')}

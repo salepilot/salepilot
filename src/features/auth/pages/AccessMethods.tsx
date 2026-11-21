@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ErrorState, Skeleton, useToast } from '@/shared/ui';
+import { ErrorState, PageHeader, Skeleton, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useAccessMethods } from '../api/useAuthApi';
+import { AccessOfflineNotice } from '../components/AccessOfflineNotice';
 import { GoogleMethodCard } from '../components/GoogleMethodCard';
 import { PasswordMethodCard } from '../components/PasswordMethodCard';
 import { PasskeysCard } from '../components/PasskeysCard';
@@ -24,12 +25,7 @@ export const AccessMethods = () => {
   const { showSuccess } = useToast();
   const location = useLocation();
   const { data: methods, isLoading, isError, error, refetch } = useAccessMethods();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
   const announcedRef = useRef(false);
-
-  useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
-  }, []);
 
   // Al volver de Google con la vinculación hecha, se avisa una sola vez.
   useEffect(() => {
@@ -40,15 +36,13 @@ export const AccessMethods = () => {
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-stack-lg`}>
-      <div className="space-y-stack-sm">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">
-          {t('auth.methods.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.methods.subtitle')}</p>
-      </div>
+      <PageHeader title={t('auth.methods.title')} description={t('auth.methods.subtitle')} />
+
+      <AccessOfflineNotice />
 
       {isLoading && (
-        <div role="status" className="space-y-4">
+        <div role="status" aria-busy="true" className="space-y-4">
+          <span className="sr-only">{t('common.loading')}</span>
           <Skeleton height={176} className="w-full rounded-2xl" />
           <Skeleton height={112} className="w-full rounded-2xl" />
         </div>

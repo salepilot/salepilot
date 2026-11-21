@@ -227,15 +227,17 @@ export const Settings: React.FC = () => {
 
   if (channelsQuery.isLoading || integrationsQuery.isLoading) {
     return (
-      <div className="space-y-6 pb-20" role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <div className="space-y-6 pb-20">
         {heading}
-        <Skeleton className="h-11 w-full rounded-xl sm:w-80" />
-        <ListToolbar isLoading summary="" />
-        <div className={RESPONSIVE_GRID.entity}>
-          {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-            <Skeleton key={index} className="h-44 w-full rounded-2xl" />
-          ))}
+        <div role="status" aria-busy="true" className="space-y-6">
+          <span className="sr-only">{t('common.loading')}</span>
+          <Skeleton className="h-11 w-full rounded-xl sm:w-80" />
+          <ListToolbar isLoading summary="" />
+          <div className={RESPONSIVE_GRID.entity}>
+            {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+              <Skeleton key={index} className="h-44 w-full rounded-2xl" />
+            ))}
+          </div>
         </div>
       </div>
     );

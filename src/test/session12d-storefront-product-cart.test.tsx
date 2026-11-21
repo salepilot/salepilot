@@ -352,7 +352,8 @@ describe('Sesión 12D - Ficha de Producto y Carrito', () => {
     );
 
     expect(await screen.findByText('No pudimos cargar tu carrito.')).toBeDefined();
-    expect(screen.getByRole('button', { name: /reintentar|intentar de nuevo/i })).toBeDefined();
+    // Con todo fallando también hay aviso de configuración de la tienda (R10-TI-05): hay al menos un reintento.
+    expect(screen.getAllByRole('button', { name: /reintentar|intentar de nuevo/i }).length).toBeGreaterThan(0);
     expect(localStorage.getItem('store_cart_id:localhost')).not.toBeNull();
   });
 

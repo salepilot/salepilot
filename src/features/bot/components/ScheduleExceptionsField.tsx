@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Button, FormField, Icon, IconButton, Input } from '@/shared/ui';
+import { Button, Checkbox, FormField, Icon, IconButton, Input } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -117,17 +117,9 @@ export const ScheduleExceptionsField: React.FC<ScheduleExceptionsFieldProps> = (
               />
             </FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--color-text)]">
-            <input
-              type="checkbox"
-              checked={closed}
-              onChange={(event) => setClosed(event.target.checked)}
-              className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-primary)]"
-            />
-            {t('botForm.exceptions.closed')}
-          </label>
+          <Checkbox checked={closed} onChange={(event) => setClosed(event.target.checked)} label={t('botForm.exceptions.closed')} />
           {!closed && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className={RESPONSIVE_GRID.form}>
               <FormField label={t('botForm.exceptions.start')}>
                 <Input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="text-xs" />
               </FormField>

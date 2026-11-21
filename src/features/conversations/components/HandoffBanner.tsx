@@ -1,6 +1,5 @@
-/* eslint-disable i18next/no-literal-string -- clases de Tailwind calculadas, nunca texto visible */
 import React from 'react';
-import { useTranslation } from '@/shared/i18n';
+import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { Button, Select, Icon } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import type { components } from '@/shared/api';
@@ -93,6 +92,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   ) : null;
 
   const bannerClass = BANNER_BAR_CLASS;
+  // eslint-disable-next-line i18next/no-literal-string -- clases de Tailwind, nunca texto visible
   const controlsClass = 'ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto';
 
   if (conversation.status === 'closed') {
@@ -135,7 +135,7 @@ export const HandoffBanner: React.FC<HandoffBannerProps> = ({
   const isWaiting = conversation.status === 'waiting_agent';
   const isDeferred = conversation.status === 'bot_active' && conversation.handoffDeferred;
   const callbackDate = conversation.callbackPreferredAt
-    ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(conversation.callbackPreferredAt)
+    ? formatDateTime(conversation.callbackPreferredAt)
     : null;
 
   return (

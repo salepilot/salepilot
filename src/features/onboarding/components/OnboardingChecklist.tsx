@@ -19,13 +19,21 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ compac
   const [updateFailed, setUpdateFailed] = useState(false);
 
   if (isLoading) {
-    return (
+    // En el panel (compact) el contenedor del dashboard ya anuncia «Cargando»; en /onboarding lo anuncia la propia tarjeta.
+    const placeholder = (
       <Card className={`p-5 space-y-3 ${className}`} aria-hidden="true">
         <Skeleton className="h-6 w-48 rounded-lg" />
         <Skeleton className="h-4 w-72 max-w-full rounded-md" />
         <Skeleton className="h-12 w-full rounded-xl" />
         <Skeleton className="h-12 w-full rounded-xl" />
       </Card>
+    );
+    if (compact) return placeholder;
+    return (
+      <div role="status" aria-busy="true">
+        <span className="sr-only">{t('common.loading')}</span>
+        {placeholder}
+      </div>
     );
   }
 

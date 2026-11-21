@@ -89,6 +89,15 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await waitFor(() => expect(screen.getAllByRole('link', { name: /abrir la conversación con/i }).length).toBeGreaterThan(20));
     });
 
+    it('filters by the opaque contactId of «Ir al chat» and keeps the phone out of the search box', async () => {
+      const target = db.conversations.find((conversation) => conversation.id === MINE);
+      expect(target).toBeDefined();
+      const sameContact = db.conversations.filter((conversation) => conversation.contactId === target?.contactId).length;
+      renderAt(`/conversations?contactId=${target?.contactId}`);
+      await waitFor(() => expect(screen.getByText(new RegExp(`mostrando ${sameContact} conversaci`, 'i'))).toBeInTheDocument());
+      expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('');
+    });
+
     it('filters by status through the URL', async () => {
       renderAt('/conversations?status=waiting_agent');
       await screen.findAllByRole('link', { name: /abrir la conversación con/i });
@@ -421,7 +430,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
     it('shows not found with a way back for an unknown conversation', async () => {
       renderAt('/conversations/conv_nope');
       expect(await screen.findByRole('heading', { level: 1, name: /no encontramos esta conversación/i })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /volver a la lista/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /volver a la lista/i })).toBeInTheDocument();
     });
 
     it('has no detectable accessibility violations in the chat', async () => {
@@ -449,7 +458,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       expect(screen.getByText(/escribe un teléfono válido/i)).toBeInTheDocument();
     });
 
-    it('creates the contact on the server and searches the inbox by its phone', async () => {
+    it('creates the contact on the server and opens the inbox filtered by its opaque id, not its phone', async () => {
       await openPage();
       fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Lucía Prado' } });
       fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+57 300 777 1122' } });
@@ -457,7 +466,10 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
 
       await waitFor(() => expect(db.contacts.some((c) => c.fullName === 'Lucía Prado' && c.phone === '+573007771122')).toBe(true));
       expect(await screen.findByText(/contacto guardado/i)).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('+573007771122'));
+      // La dirección lleva el id del contacto; el teléfono no queda en el buscador ni en la URL.
+      await waitFor(() => expect(screen.getByTestId('location-search').textContent).toMatch(/^\?contactId=con_\d+$/));
+      expect(screen.getByTestId('location-search').textContent).not.toMatch(/573007771122|Luc/);
+      expect(screen.getByRole('searchbox', { name: /buscar conversaciones/i })).toHaveValue('');
     });
 
     it('explains a duplicated phone and stays on the form', async () => {

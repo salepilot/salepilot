@@ -1,4 +1,5 @@
 import React from 'react';
+import { Checkbox, Input } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, WEEK_DAYS, type ScheduleInterval } from '../model/schedule.constants';
@@ -56,31 +57,27 @@ export const WeeklyScheduleField: React.FC<WeeklyScheduleFieldProps> = ({
           const rowError = rowErrorForDay?.(day.value);
           return (
             <li key={day.value} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl bg-[var(--color-surface)] px-3 py-2">
-              <label className="flex min-w-0 items-center gap-2 text-xs text-[var(--color-text)]">
-                <input
-                  type="checkbox"
-                  checked={isOpen}
-                  onChange={(event) => toggleDay(day.value, event.target.checked)}
-                  disabled={readOnly}
-                  className="h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-primary)]"
-                />
-                <span className="truncate">{t(day.label)}</span>
-              </label>
-              <input
+              <Checkbox
+                checked={isOpen}
+                onChange={(event) => toggleDay(day.value, event.target.checked)}
+                disabled={readOnly}
+                label={t(day.label)}
+              />
+              <Input
                 type="time"
                 value={interval?.startTime ?? ''}
                 onChange={(event) => updateDay(day.value, { startTime: event.target.value })}
                 disabled={readOnly || !isOpen}
                 aria-label={t(startAriaKey, { day: t(day.label) })}
-                className="min-h-[36px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs text-[var(--color-text)] disabled:opacity-50"
+                className="w-28 text-xs"
               />
-              <input
+              <Input
                 type="time"
                 value={interval?.endTime ?? ''}
                 onChange={(event) => updateDay(day.value, { endTime: event.target.value })}
                 disabled={readOnly || !isOpen}
-                aria-label={t(endAriaKey, { day: t(day.short) })}
-                className="min-h-[36px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs text-[var(--color-text)] disabled:opacity-50"
+                aria-label={t(endAriaKey, { day: t(day.label) })}
+                className="w-28 text-xs"
               />
               {rowError && (
                 <p role="alert" className="col-span-full text-xs font-medium text-[var(--color-danger)]">

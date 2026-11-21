@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertBanner, Button, FormField, Icon, Input, Select } from '@/shared/ui';
+import { Button, FormAlert, FormField, Icon, Input, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { INVITABLE_ROLES, INVITE_ROLE_LABEL, type InvitableRole } from '../api/team.constants';
 
@@ -19,12 +19,14 @@ interface InviteMemberFormProps {
   disabled?: boolean;
   /** Error del servidor con acción concreta (correo ya invitado, cupo del plan…). */
   errorMessage?: string | null;
+  /** Avisa si el formulario tiene cambios sin enviar (para `UnsavedChangesGuard`). */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
 const DEFAULT_VALUES: InviteFormData = { email: '', role: 'agent' };
 
 /** Formulario compartido por el alta de equipo en página y el editor rápido. */
-export const InviteMemberForm = ({ onInvite, onCancel, isLoading, disabled = false, errorMessage }: InviteMemberFormProps) => {
+export const InviteMemberForm = ({ onInvite, onCancel, isLoading, disabled = false, errorMessage, onDirtyChange }: InviteMemberFormProps) => {
   const { t } = useTranslation();
 
   const schema = useMemo(
@@ -39,17 +41,19 @@ export const InviteMemberForm = ({ onInvite, onCancel, isLoading, disabled = fal
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<InviteFormData>({
     resolver: zodResolver(schema),
     defaultValues: DEFAULT_VALUES,
   });
 
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
   return (
     <form onSubmit={handleSubmit((data) => onInvite(data))} noValidate className="space-y-4">
-      {errorMessage && (
-        <AlertBanner variant="danger" title={t('errors.generic')} description={errorMessage} />
-      )}
+      {errorMessage && <FormAlert message={errorMessage} />}
 
       <FormField label={t('teamDialogs.inviteEmail')} error={errors.email?.message} required>
         <Input

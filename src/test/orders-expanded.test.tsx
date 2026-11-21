@@ -197,27 +197,20 @@ describe('Feature: Orders Expanded Tests', () => {
       expect(screen.getByDisplayValue('ZAP-01')).toBeInTheDocument();
     });
 
-    it('asks before discarding typed data and cancels straight away when untouched', async () => {
+    it('delegates cancelling to the page and reports unsaved changes (the leave guard lives in the page)', async () => {
       const onCancel = vi.fn();
-      render(withQueryClient(<CatalogProductForm onSave={vi.fn()} onCancel={onCancel} categories={[]} collections={[]} />));
+      const onDirtyChange = vi.fn();
+      render(withQueryClient(<CatalogProductForm onSave={vi.fn()} onCancel={onCancel} onDirtyChange={onDirtyChange} categories={[]} collections={[]} />));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-      expect(onCancel).toHaveBeenCalledTimes(1);
-
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false);
       fireEvent.change(
         within(screen.getByRole('region', { name: 'Información del producto' })).getByLabelText(/Nombre/),
         { target: { value: 'Bufanda' } },
       );
+      await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
       expect(onCancel).toHaveBeenCalledTimes(1);
-      expect(await screen.findByText(/cambios sin guardar en el producto/i)).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
-      expect(screen.queryByText(/cambios sin guardar en el producto/i)).toBeNull();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
-      expect(onCancel).toHaveBeenCalledTimes(2);
     });
 
     it('validates required fields and saves a valid product', async () => {

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { contactKeys, type ContactListFilters } from './queryKeys';
 import { mapContactDtoToViewModel, type ContactViewModel } from './mappers';
@@ -28,6 +28,8 @@ export const useContactsList = (filters: ContactListFilters = {}) =>
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 60_000,
+    // Una búsqueda nueva no vuelve al esqueleto: se atenúa la lista vigente.
+    placeholderData: keepPreviousData,
   });
 
 export const useContact = (id: string | undefined) =>

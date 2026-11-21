@@ -5,7 +5,7 @@ import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useFeature, useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
-import { Dialog, Button, ErrorState, LinkButton, useToast, Icon } from '@/shared/ui';
+import { Dialog, Button, DetailHeader, ErrorState, useToast, Icon } from '@/shared/ui';
 import { can } from '@/shared/permissions';
 import { CallbackRequestDialog, ConversationDetailSkeleton, ChatView } from '../components';
 import { useConversationFilters } from '../hooks';
@@ -85,8 +85,10 @@ export const ConversationDetail: React.FC = () => {
 
   const contactName = conversation?.contactName;
   useEffect(() => {
-    if (!contactName) return;
-    document.title = t('conversations.detail.documentTitle', { name: contactName, app: t('common.appName') });
+    // Título propio también en carga y error (sin nombre aún, el de la sección).
+    document.title = contactName
+      ? t('conversations.detail.documentTitle', { name: contactName, app: t('common.appName') })
+      : t('conversations.documentTitle', { app: t('common.appName') });
   }, [contactName, t]);
 
   const backHref = `${CONVERSATIONS_PATH}${search}`;
@@ -163,18 +165,13 @@ export const ConversationDetail: React.FC = () => {
         : t('conversations.detail.loadError');
     return (
       <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {title}
-        </h1>
+        <DetailHeader title={title} headingRef={headingRef} backFallback={CONVERSATIONS_PATH} backLabel={t('conversations.detail.backAria')} />
         <ErrorState
           error={detailQuery.error}
-          title={title}
+          {...(isNotFound ? { title: t('errors.notFound') } : {})}
           message={isNotFound ? t('conversations.detail.notFoundDesc') : t('conversations.detail.loadErrorDesc')}
           {...(!isNotFound && !isForbidden ? { onRetry: () => void detailQuery.refetch() } : {})}
         />
-        <LinkButton to={backHref} variant="outline" size="md" aria-label={t('conversations.detail.backAria')} title={t('conversations.detail.backAria')}>
-          <Icon name="ArrowLeft" size={18} />
-        </LinkButton>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useDraftAutosave, useDraftHistory } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
+import { can } from '@/shared/permissions';
 import { useFeature } from '@/shared/entitlements';
 import { panelPath } from '@/shared/navigation';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -28,7 +29,7 @@ import {
 } from '../api/useBotConfigDraft';
 import { useBotGuidance, useUpdateBotGuidance } from '../api/useBotAssist';
 import { useSimulateBotReply } from '../api/useSimulateBotReply';
-import { AI_SIMULATOR_FEATURE, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
+import { AI_SIMULATOR_FEATURE, FOCUSABLE_SELECTOR } from '../api/bot.constants';
 import type { SimulatorChatSlots } from '../components/BotSimulator';
 import { BotSuggestionsSheet } from '../components/BotSuggestionsSheet';
 import { BotEditorCanvas } from '../components/editor/BotEditorCanvas';
@@ -363,7 +364,8 @@ export const BotEditorPage: React.FC<BotEditorPageProps> = ({ chatSlots }) => {
   const { t } = useTranslation();
   useRouteFocusAndTitle();
   const { user } = useSession();
-  const canEdit = EDIT_ROLES.some((role) => role === user?.role);
+  // Misma fuente que el resumen del bot: la matriz de permisos (el servidor decide de todos modos).
+  const canEdit = can(user?.role, 'bot:write');
   const { data: state, isLoading, error, refetch } = useBotConfigDraft();
 
   if (isLoading) {

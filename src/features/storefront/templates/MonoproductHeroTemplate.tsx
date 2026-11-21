@@ -33,7 +33,7 @@ export const MonoproductHeroTemplate: React.FC = () => {
     data?.items.find((item) => item.isAvailable) ?? data?.items[0];
 
   useEffect(() => {
-    document.title = `${config?.businessName || t('storefront.header.title')} - ${product?.name || t('storefront.home.heroTitle')}`;
+    document.title = `${product?.name || t('storefront.home.heroTitle')} | ${config?.businessName || t('storefront.header.title')}`;
     if (!isPreview && !isLoading && product) headingRef.current?.focus({ preventScroll: true });
   }, [config?.businessName, isLoading, isPreview, product, t]);
 

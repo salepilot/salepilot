@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { forwardRef, useRef } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 
 import { CLIPBOARD_TEXT_FORMAT } from '../model/auth.constants';
@@ -22,7 +22,7 @@ interface OtpInputProps {
 }
 
 /** Seis casillas numéricas: acepta pegar los 6 dígitos, autocompletado del SO y navegación con teclado. */
-export const OtpInput = ({ value, onChange, onComplete, groupLabel, digitLabel, disabled = false, invalid = false, describedBy }: OtpInputProps) => {
+export const OtpInput = forwardRef<HTMLDivElement, OtpInputProps>(({ value, onChange, onComplete, groupLabel, digitLabel, disabled = false, invalid = false, describedBy }, ref) => {
   const fieldRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const focusField = (index: number) => {
@@ -71,7 +71,7 @@ export const OtpInput = ({ value, onChange, onComplete, groupLabel, digitLabel, 
   };
 
   return (
-    <div role="group" aria-label={groupLabel} className="flex justify-center gap-2">
+    <div ref={ref} role="group" aria-label={groupLabel} className="flex justify-center gap-2">
       {Array.from({ length: OTP_LENGTH }, (_, index) => (
         <input
           key={index}
@@ -92,7 +92,7 @@ export const OtpInput = ({ value, onChange, onComplete, groupLabel, digitLabel, 
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
           onFocus={(event) => event.target.select()}
-          className={`h-12 w-11 rounded-xl border bg-[var(--color-surface)] text-center text-xl font-semibold text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${
+          className={`h-12 w-full min-w-0 max-w-11 flex-1 rounded-xl border bg-[var(--color-surface)] text-center text-xl font-semibold text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 ${
             invalid
               ? 'border-[var(--color-danger)] focus-visible:ring-[var(--color-danger)]'
               : 'border-[var(--color-border)] focus-visible:ring-[var(--color-primary)]'
@@ -101,4 +101,4 @@ export const OtpInput = ({ value, onChange, onComplete, groupLabel, digitLabel, 
       ))}
     </div>
   );
-};
+});

@@ -290,10 +290,6 @@ export const CatalogProductDetail = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[var(--color-text-muted)]">{t('catalog.status')}</span>
-                <Badge variant={catalogStatusBadgeVariant(product.status)}>{statusLabel(product.status)}</Badge>
-              </div>
-              <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--color-text-muted)]">{t('catalog.createdAt')}</span>
                 <span className="text-[var(--color-text)]">{formatDate(product.createdAt)}</span>
               </div>

@@ -114,6 +114,19 @@ describe('Catálogo: listado (estados, selección y acciones)', { timeout: 30_00
       expect(await screen.findByRole('link', { name: firstProduct().name })).toBeInTheDocument();
     });
 
+    it('keeps the header and the search box mounted while a new search loads (R10-CO-01)', async () => {
+      renderCatalog();
+      const search = await screen.findByPlaceholderText(/buscar por nombre o sku/i);
+      await screen.findByRole('link', { name: firstProduct().name });
+
+      fireEvent.change(search, { target: { value: 'zzz-no-existe' } });
+
+      // Recarga con datos visibles: el buscador y el título siguen siendo los mismos nodos, sin esqueleto de página.
+      expect(screen.getByPlaceholderText(/buscar por nombre o sku/i)).toBe(search);
+      expect(screen.getByRole('heading', { level: 1, name: /catálogo/i })).toBeInTheDocument();
+      expect(await screen.findByText(/ningún producto coincide con tu búsqueda/i)).toBeInTheDocument();
+    });
+
     it('warns when the URL carries filters that are not valid and ignores them', async () => {
       renderCatalog('/catalog?status=inventado');
 

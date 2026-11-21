@@ -29,3 +29,6 @@ export * from './ChatSurface';
 export * from './ChatComposer';
 export * from './SectorPicker';
 export * from './ImageUploadField';
+export * from './PasswordInput';
+export * from './FormAlert';
+export * from './AuthCardHeader';

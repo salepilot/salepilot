@@ -104,7 +104,7 @@ describe('Feature: Dashboard', { timeout: 30_000 }, () => {
       http.get('/api/v1/metrics/summary', () =>
         HttpResponse.json({
           ...emptyMetrics,
-          kpis: { ...emptyMetrics.kpis, avgResponseTimeSeconds: { current: 42, previous: 55, changePercentage: -23.6 } },
+          kpis: { ...emptyMetrics.kpis, totalConversations: { current: 10, previous: 8, changePercentage: 25 }, avgResponseTimeSeconds: { current: 42, previous: 55, changePercentage: -23.6 } },
         }),
       ),
     );

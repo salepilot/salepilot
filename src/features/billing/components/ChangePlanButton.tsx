@@ -1,11 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Button, Dialog, MoneyText, PaymentCheckoutModal, useToast, Icon } from '@/shared/ui';
 import { newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
-import { useTranslation, formatDate } from '@/shared/i18n';
+import { useTranslation, formatDate, formatNumber } from '@/shared/i18n';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
-import { CHANGE_MODE, PAID_PLAN_ID, type ChangeMode, type PlanChangeEffect } from '../api/billing.constants';
+import { CHANGE_MODE, FEATURE_LABEL, LIMIT_LABEL, PAID_PLAN_ID, type ChangeMode, type PlanChangeEffect } from '../api/billing.constants';
 import { planPricing } from '../api/planPricing';
+import { planLosses } from '../api/planLosses';
 import { useChangePlan } from '../api/useBilling';
 
 interface ChangePlanButtonProps {
@@ -19,11 +20,16 @@ interface ChangePlanButtonProps {
   effect: PlanChangeEffect;
   /** Fin del periodo actual: cuándo rige una bajada. */
   currentPeriodEnd: Date | null;
+  /** Plan actual: sirve para decir qué se pierde en una bajada (se compara por capacidades, no por nombre). */
+  currentPlan?: PlanViewModel | undefined;
+  /** Sin conexión no se ofrecen escrituras que van a fallar. */
+  disabled?: boolean;
 }
 
-export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, effect, currentPeriodEnd }) => {
+export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, effect, currentPeriodEnd, currentPlan, disabled = false }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useToast();
+  const lossesTitleId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const changePlan = useChangePlan();
   /** Mismo intento = misma clave; se renueva cada vez que se abre el diálogo. */
@@ -31,6 +37,7 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
   const planId = target.id === 'business' ? PAID_PLAN_ID.business : PAID_PLAN_ID.pro;
   const { price, regularPrice, isYearly, hasPriceChange } = planPricing(target, interval);
   const isUpgrade = effect === 'immediate';
+  const losses = isUpgrade ? null : planLosses(currentPlan, target);
 
   const whenText = isUpgrade
     ? t('billing.change.whenUp')
@@ -75,6 +82,31 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
             )}
             <p className="text-xs text-[var(--color-text-muted)]">{t('billing.change.sameInterval', { period: t(isYearly ? 'billing.periodYear' : 'billing.periodMonth') })}</p>
           </div>
+          {losses && (
+            <section aria-labelledby={lossesTitleId} className="mt-3 space-y-2 rounded-xl border border-[var(--color-border)] p-3">
+              <h3 id={lossesTitleId} className="text-sm font-bold text-[var(--color-text)]">
+                {t('billing.change.losesTitle')}
+              </h3>
+              {losses.features.length === 0 && losses.limits.length === 0 ? (
+                <p className="text-xs text-[var(--color-text-muted)]">{t('billing.change.losesNothing')}</p>
+              ) : (
+                <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
+                  {losses.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-2">
+                      <Icon name="Minus" size={14} className="shrink-0" />
+                      <span>{t(FEATURE_LABEL[feature])}</span>
+                    </li>
+                  ))}
+                  {losses.limits.map(({ metric, from, to }) => (
+                    <li key={metric} className="flex items-center gap-2">
+                      <Icon name="Minus" size={14} className="shrink-0" />
+                      <span>{t('billing.change.losesLimit', { limit: t(LIMIT_LABEL[metric]), from: formatNumber(from), to: formatNumber(to) })}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setIsOpen(false)} disabled={changePlan.isPending}>
               <Icon name="ArrowLeft" size={16} />
@@ -87,7 +119,7 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
           </div>
         </Dialog>
       )}
-      <Button variant="primary" size="sm" onClick={open} className="w-full sm:w-auto text-xs">
+      <Button variant="primary" size="sm" onClick={open} disabled={disabled} className="w-full sm:w-auto text-xs">
         <Icon name="Sparkles" size={14} className="mr-1.5" /> {t('billing.changePlanTo', { plan: target.name })}
       </Button>
     </>

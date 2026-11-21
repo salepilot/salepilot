@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Icon, ListToolbar, PageHeader, TextLink, ViewModeToggle } from '@/shared/ui';
+import { Badge, Card, EmptyState, ErrorState, Skeleton, Icon, LinkButton, ListToolbar, PageHeader, TextLink, ViewModeToggle } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useGridDensity } from '@/shared/hooks';
@@ -11,6 +11,7 @@ import { useBotConfig } from '../api/useBotConfig';
 import { useBotChannels, type BotChannel } from '../api/useBotChannels';
 import type { BotConfigViewModel } from '../api/mappers';
 import { BOT_TABS } from '../api/bot.constants';
+import { BOT_LANGUAGES, BOT_TIMEZONES, findOptionLabel } from '../model/schedule.constants';
 import { BotMetricsSection } from '../components/BotMetricsSection';
 import { BotStatusCard } from '../components/BotStatusCard';
 import { BOT_CONFIG_PATH, CHANNELS_PATH, CHANNELS_VIEW_TOGGLE_MIN, botConfigTabPath } from './bots.constants';
@@ -70,9 +71,9 @@ export const Bots: React.FC = () => {
       description={t('botOverview.subtitle')}
       actions={
         <>
-          <Button variant="primary" onClick={() => navigate(BOT_CONFIG_PATH)} className="w-full sm:w-auto">
+          <LinkButton to={BOT_CONFIG_PATH} variant="primary" className="w-full sm:w-auto">
             <Icon name="Settings2" size={16} /> <span>{t('botOverview.configure')}</span>
-          </Button>
+          </LinkButton>
         </>
       }
     />
@@ -89,16 +90,18 @@ export const Bots: React.FC = () => {
     return (
       <div className="space-y-6 pb-20">
         {heading}
+        {/* Un solo anuncio de carga para toda la pantalla; los esqueletos son decorativos. */}
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t('common.loading')}</span>
+        </div>
         <div className={RESPONSIVE_GRID.form}>
-          <div key="identity-loading" role="status" aria-busy="true">
-            <span className="sr-only">{t('common.loading')}</span>
+          <div key="identity-loading" aria-hidden="true">
             <Skeleton className="h-40 w-full rounded-2xl" />
           </div>
           <BotStatusCard canEdit={canEditBot} />
         </div>
         <BotMetricsSection />
-        <div key="rest-loading" role="status" aria-busy="true" className="space-y-6">
-          <span className="sr-only">{t('common.loading')}</span>
+        <div key="rest-loading" aria-hidden="true" className="space-y-6">
           <div className={RESPONSIVE_GRID.form}>
             <Skeleton className="h-32 w-full rounded-2xl" />
             <Skeleton className="h-32 w-full rounded-2xl" />
@@ -135,6 +138,10 @@ export const Bots: React.FC = () => {
 
 
   const bot = config.data;
+  const optionText = (options: typeof BOT_LANGUAGES, value: string) => {
+    const label = findOptionLabel(options, value);
+    return label ? t(label) : value;
+  };
   const channelList = channels.data ?? [];
   const channelSummary: ChannelSummary = channelList.some((channel) => channel.status === 'connected')
     ? 'active'
@@ -170,7 +177,7 @@ export const Bots: React.FC = () => {
               <div className="min-w-0">
                 <h2 className="font-bold text-base text-[var(--color-text)] truncate">{bot.botName}</h2>
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  {t('botOverview.toneAndLanguage', { tone: t(TONE_KEYS[bot.tone]), language: bot.language })}
+                  {t('botOverview.toneAndLanguage', { tone: t(TONE_KEYS[bot.tone]), language: optionText(BOT_LANGUAGES, bot.language) })}
                 </p>
               </div>
             </div>
@@ -233,7 +240,7 @@ export const Bots: React.FC = () => {
           </Badge>
           {bot.businessHours.enabled && (
             <div className="space-y-1">
-              <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.timezone', { zone: bot.businessHours.timezone })}</p>
+              <p className="text-sm text-[var(--color-text-muted)]">{t('botOverview.timezone', { zone: optionText(BOT_TIMEZONES, bot.businessHours.timezone) })}</p>
               <p className="text-sm text-[var(--color-text-muted)]">
                 {scheduleSummary ? t('botOverview.schedule', { hours: scheduleSummary }) : t('botOverview.scheduleEmpty')}
               </p>

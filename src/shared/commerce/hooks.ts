@@ -143,6 +143,18 @@ export const useProduct = (slug: string) => {
   return { ...query, prefetchProduct };
 };
 
+/**
+ * Prefetch de la ficha bajo demanda (hover, foco o toque) sin suscribirse a la consulta (R10-TI-01).
+ * Una tarjeta de listado lo usa en lugar de `useProduct`, que monta un `useQuery` activo por tarjeta.
+ */
+export const useProductPrefetch = (slug: string) => {
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    if (!slug) return;
+    await queryClient.prefetchQuery({ ...productQueryOptions(slug), staleTime: 1000 * 60 * 5 });
+  }, [slug, queryClient]);
+};
+
 /** Opciones de consulta para hidratar un producto cuando solo se conoce su id (asistente). */
 export const productByIdQueryOptions = (id: string) => ({
   queryKey: commerceKeys.productById(id),

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
@@ -13,6 +13,7 @@ import { useConversationFilters } from '../hooks';
 import { useOpportunitiesByConversation } from '../api/useConversationOpportunity';
 import {
   ACTIVE_PARAM,
+  CONTACT_PARAM,
   LAYOUT_PARAM,
   SORT_PARAM,
   STATUS_PARAM,
@@ -31,11 +32,11 @@ export const Conversations: React.FC = () => {
   const { user } = useRBAC();
   useRealtimeSync();
 
-  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser } =
+  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, contactId, layout, rememberLayout, listQuery, conversations, isSearchingContact, isWaitingForUser } =
     useConversationFilters();
   const opportunities = useOpportunitiesByConversation();
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
-  const hasFilters = Boolean(query) || statusFilter !== 'all' || unreplied || view !== 'all';
+  const hasFilters = Boolean(query) || statusFilter !== 'all' || unreplied || view !== 'all' || Boolean(contactId);
   const isTableAvailable = useMediaQuery(XL_MEDIA_QUERY);
   const density = useGridDensity('conversations');
   /** La tabla solo se muestra cuando cabe; si no, mandan las tarjetas. */
@@ -46,9 +47,7 @@ export const Conversations: React.FC = () => {
     setParam(LAYOUT_PARAM, next === 'table' ? null : next);
   };
 
-  useEffect(() => {
-    document.title = t('conversations.documentTitle', { app: t('common.appName') });
-  }, [t]);
+  // El título del documento lo fija el mapa de rutas (useRouteFocusAndTitle).
 
   const clearFilters = () => {
     setMultipleParams({
@@ -57,8 +56,11 @@ export const Conversations: React.FC = () => {
       [UNREPLIED_PARAM]: null,
       [VIEW_PARAM]: null,
       [QUERY_PARAM]: null,
+      [CONTACT_PARAM]: null,
     });
   };
+
+  const isListLoading = listQuery.isLoading || isWaitingForUser || isSearchingContact;
 
   const countLabel = t(conversations.length === 1 ? 'conversations.list.count_one' : 'conversations.list.count_other', {
     count: conversations.length,
@@ -94,7 +96,7 @@ export const Conversations: React.FC = () => {
         onClearFilters={clearFilters}
       />
 
-      <ListToolbar isLoading={listQuery.isLoading} summary={countLabel}>
+      <ListToolbar isLoading={isListLoading} summary={countLabel}>
         <ViewModeToggle
           mode={listLayout}
           onModeChange={setLayout}
@@ -108,7 +110,8 @@ export const Conversations: React.FC = () => {
         opportunities={opportunities.data}
         viewMode={listLayout}
         density={density}
-        isLoading={listQuery.isLoading || isWaitingForUser}
+        isLoading={isListLoading}
+        isRefreshing={listQuery.isPlaceholderData}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
         getHref={(id) => `${conversationPath(id)}${search}`}

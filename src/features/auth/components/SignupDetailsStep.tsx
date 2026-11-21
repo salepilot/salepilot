@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { authPath, marketingOrigin } from '@/shared/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Checkbox, FormField, Input, Icon, IconButton, TextLink } from '@/shared/ui';
+import { Button, Checkbox, FormField, Input, PasswordInput, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createSignupDetailsSchema, type SignupDetailsValues, type SignupDraft } from '../model/signupValidation';
 import { EmailChip } from './EmailChip';
@@ -22,7 +22,6 @@ interface SignupDetailsStepProps {
 
 export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, joiningTeam = false, onSubmit, onChangeEmail }: SignupDetailsStepProps) => {
   const { t } = useTranslation();
-  const [showPassword, setShowPassword] = useState(false);
   const schema = useMemo(() => createSignupDetailsSchema(t, { requireBusiness: !joiningTeam }), [t, joiningTeam]);
   const {
     register,
@@ -35,7 +34,6 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, joiningTe
     defaultValues: { fullName: initialDraft?.fullName ?? '', businessName: initialDraft?.businessName ?? '', password: '', acceptTerms: false },
   });
   const legalBase = marketingOrigin();
-  const passwordLabel = showPassword ? t('auth.hidePassword') : t('auth.showPassword');
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -68,24 +66,7 @@ export const SignupDetailsStep = ({ email, isSubmitting, initialDraft, joiningTe
           </span>
         }
       >
-        <Input
-          {...register('password')}
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="new-password"
-          endIcon={
-            <IconButton
-              variant="ghost"
-              onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto"
-              aria-label={passwordLabel}
-              title={passwordLabel}
-              aria-pressed={showPassword}
-              disabled={isSubmitting}
-            >
-              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
-            </IconButton>
-          }
-        />
+        <PasswordInput {...register('password')} autoComplete="new-password" />
       </FormField>
 
       {/* Información legal de suscripción SaaS y Protección de Datos (Ley 1581 de 2012); el texto lo aporta el equipo legal. */}

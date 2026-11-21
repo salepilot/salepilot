@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Card, Icon } from '@/shared/ui';
+import { Avatar, Badge, Card, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import type { OpportunityDto } from '../api/opportunity.constants';
@@ -33,12 +33,9 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
       className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-primary)]"
     >
       <Card className="flex h-full gap-3 transition group-hover:border-[var(--color-border-strong)] group-hover:bg-[var(--color-surface-hover)] group-focus-visible:border-[var(--color-primary)]">
-        <div
-          aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]"
-        >
-          {conversation.contactName.charAt(0)}
-        </div>
+        <span aria-hidden="true" className="shrink-0">
+          <Avatar name={conversation.contactName} size="lg" />
+        </span>
 
         <div className="flex-1 min-w-0">
           <div className="mb-1 flex items-center justify-between gap-2">
@@ -58,9 +55,9 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5 flex-wrap">
-              <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
+              <Badge variant="neutral" size="sm">
                 {t(CHANNEL_LABEL[conversation.channel])}
-              </span>
+              </Badge>
               <Badge variant={CONVERSATION_STATUS_VARIANT[conversation.status]} size="sm">
                 {t(CONVERSATION_STATUS_LABEL[conversation.status])}
               </Badge>

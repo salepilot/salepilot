@@ -32,9 +32,11 @@ const dateParam = (value: string | null): string | undefined => (value && isDate
 interface BookingsListProps {
   /** Selector lista/calendario: se pinta en la barra de la lista. */
   viewToggle: React.ReactNode;
+  /** Con permiso de crear, el vacío sin filtros ofrece «Crear reserva» en lugar del catálogo. */
+  canCreate?: boolean;
 }
 
-export const BookingsList: React.FC<BookingsListProps> = ({ viewToggle }) => {
+export const BookingsList: React.FC<BookingsListProps> = ({ viewToggle, canCreate = false }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -126,11 +128,21 @@ export const BookingsList: React.FC<BookingsListProps> = ({ viewToggle }) => {
       </ListToolbar>
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className="space-y-3">
+        <div role="status" aria-busy="true">
           <span className="sr-only">{t('common.loading')}</span>
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-14 w-full rounded-xl" />
-          ))}
+          {isTableAvailable ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-14 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <div className={RESPONSIVE_GRID.entity}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-40 w-full rounded-2xl" />
+              ))}
+            </div>
+          )}
         </div>
       ) : isError ? (
         <ErrorState error={error} title={t('bookings.loadError')} message={t('bookings.loadErrorDesc')} onRetry={() => void refetch()} />
@@ -176,9 +188,9 @@ export const BookingsList: React.FC<BookingsListProps> = ({ viewToggle }) => {
             headingLevel="h3"
             title={t('bookings.emptyTitle')}
             description={t('bookings.emptyDesc')}
-            actionLabel={t('bookings.emptyAction')}
-            actionIcon={<Icon name="Package" size={14} />}
-            onAction={() => navigate(panelPath.catalog())}
+            actionLabel={t(canCreate ? 'bookings.createBooking' : 'bookings.emptyAction')}
+            actionIcon={<Icon name={canCreate ? 'Plus' : 'Package'} size={14} />}
+            onAction={() => navigate(canCreate ? panelPath.bookingNew() : panelPath.catalog())}
           />
         )
       ) : (

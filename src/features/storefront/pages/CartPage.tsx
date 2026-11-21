@@ -2,9 +2,9 @@ import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { Icon, ErrorState, MoneyText } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { ApiError } from '@/shared/api';
-import { CART_ERROR_CODES, CHECKOUT_ERROR_CODES } from '../hooks/store.constants';
+import { CHECKOUT_ERROR_CODES, UNDO_REMOVE_WINDOW_MS } from '../hooks/store.constants';
+import { classifyCartError, type CartErrorKind } from '../model/cartConflict';
 import { useStartCheckout } from '../hooks/useCheckout';
-import { readErrorInfo } from '../hooks/errorInfo';
 import { CartSuggestions } from '../components/CartSuggestions';
 import { CartPurchaseRules } from '../components/CartPurchaseRules';
 import { ExtensionSlot } from '../components/ExtensionSlot';
@@ -26,6 +26,7 @@ import { useStorePageTemplate } from '../hooks/useStorePageTemplate';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
+import { useOnlineStatus } from '@/shared/hooks';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 const CartBody: React.FC = () => {
@@ -57,11 +58,12 @@ const CartBody: React.FC = () => {
 
   // 409 Conflict alerts state
   const [conflictNotice, setConflictNotice] = useState<{
-    type: 'out_of_stock' | 'price_changed' | 'expired';
+    type: CartErrorKind | 'minimum';
     message: string;
     details?: string;
   } | null>(null);
 
+  const isOnline = useOnlineStatus();
   const startCheckout = useStartCheckout();
   const isProcessingCheckout = startCheckout.isPending;
 
@@ -85,34 +87,28 @@ const CartBody: React.FC = () => {
     };
   }, [removedUndoItem]);
 
+  // El aviso depende de la causa: stock, precio, red o servidor; el texto de red solo para fallos de red.
+  const noticeFor = (kind: CartErrorKind, message?: string) => {
+    switch (kind) {
+      case 'stock':
+        return { type: kind, message: t('storefront.cart.errorStock'), details: t('storefront.cart.errorStockDesc') };
+      case 'price':
+        return { type: kind, message: t('storefront.cart.errorPrice'), details: t('storefront.cart.errorPriceDesc') };
+      case 'network':
+        return { type: kind, message: message ?? t('errors.generic'), details: t('errors.network') };
+      case 'server':
+        return { type: kind, message: message ?? t('errors.generic'), details: t('errors.server') };
+      default:
+        return { type: kind, message: message ?? t('errors.generic') };
+    }
+  };
+
   const handleQuantityChange = async (lineId: string, newQuantity: number) => {
     try {
       setConflictNotice(null);
       await updateQuantity({ itemId: lineId, quantity: newQuantity });
     } catch (err: unknown) {
-      const { status, code } = readErrorInfo(err);
-      const isOutOfStock = status === 409 || code === CART_ERROR_CODES.outOfStock;
-      const isPriceChanged = code === CART_ERROR_CODES.priceChanged;
-
-      if (isOutOfStock) {
-        setConflictNotice({
-          type: 'out_of_stock',
-          message: t('storefront.cart.errorStock'),
-          details: t('storefront.cart.errorStockDesc'),
-        });
-      } else if (isPriceChanged) {
-        setConflictNotice({
-          type: 'price_changed',
-          message: t('storefront.cart.errorPrice'),
-          details: t('storefront.cart.errorPriceDesc'),
-        });
-      } else {
-        setConflictNotice({
-          type: 'out_of_stock',
-          message: t('errors.generic'),
-          details: t('errors.network'),
-        });
-      }
+      setConflictNotice(noticeFor(classifyCartError(err)));
     }
   };
 
@@ -130,10 +126,10 @@ const CartBody: React.FC = () => {
         clearTimeout(removedUndoItem.timerId);
       }
 
-      // Set 5-second undo option
+      // Ventana para deshacer (PROPUESTA ajustable en store.constants)
       const timer = setTimeout(() => {
         setRemovedUndoItem(null);
-      }, 5000);
+      }, UNDO_REMOVE_WINDOW_MS);
 
       setRemovedUndoItem({
         line: {
@@ -151,8 +147,8 @@ const CartBody: React.FC = () => {
         },
         timerId: timer,
       });
-    } catch {
-      setConflictNotice({ type: 'out_of_stock', message: t('storefront.cart.removeError'), details: t('errors.network') });
+    } catch (err: unknown) {
+      setConflictNotice(noticeFor(classifyCartError(err), t('storefront.cart.removeError')));
     }
   };
 
@@ -168,28 +164,33 @@ const CartBody: React.FC = () => {
         variantId: line.variantId || undefined,
         quantity: line.quantity,
       });
-    } catch {
-      setConflictNotice({ type: 'out_of_stock', message: t('storefront.cart.undoError'), details: t('errors.network') });
+    } catch (err: unknown) {
+      setConflictNotice(noticeFor(classifyCartError(err), t('storefront.cart.undoError')));
     }
   };
 
   // Las reglas las define el propietario y las aplica el servidor; aquí solo se explican y se evita un intento inútil.
   const rulesStatus = evaluatePurchaseRules(cart?.totalCop ?? 0, config?.purchaseRules);
-  const blockedReason = rulesStatus.belowMinimum ? t('storefront.cart.minimumBlocked') : undefined;
+  // Sin conexión no se inicia el pago: se dice por qué (R10-TI-04).
+  const blockedReason = rulesStatus.belowMinimum
+    ? t('storefront.cart.minimumBlocked')
+    : !isOnline
+      ? t('storefront.checkout.offlineNotice')
+      : undefined;
 
   const handleGoToCheckout = async () => {
-    if (!cartId || !cart?.lines?.length || rulesStatus.belowMinimum) return;
+    if (!cartId || !cart?.lines?.length || rulesStatus.belowMinimum || !isOnline) return;
     setConflictNotice(null);
     try {
       const checkout = await startCheckout.mutateAsync(cartId);
       navigate(storePath.checkout(checkout.id));
     } catch (error) {
       const belowMinimum = error instanceof ApiError && error.code === CHECKOUT_ERROR_CODES.minimumOrderNotMet;
-      setConflictNotice({
-        type: 'out_of_stock',
-        message: belowMinimum ? t('storefront.cart.minimumTitle') : t('storefront.checkout.initError'),
-        details: belowMinimum ? t('storefront.cart.minimumBlocked') : t('storefront.checkout.initErrorDesc'),
-      });
+      setConflictNotice(
+        belowMinimum
+          ? { type: 'minimum', message: t('storefront.cart.minimumTitle'), details: t('storefront.cart.minimumBlocked') }
+          : { type: classifyCartError(error), message: t('storefront.checkout.initError'), details: t('storefront.checkout.initErrorDesc') },
+      );
     }
   };
 
@@ -269,6 +270,8 @@ const CartBody: React.FC = () => {
           <span>{t('storefront.cart.keepShopping')}</span>
         </Button>
       </div>
+
+      {!isOnline && <AlertBanner variant="warning" title={t('storefront.checkout.offlineNotice')} />}
 
       {/* Conflict / Alert Banners */}
       {conflictNotice && (
@@ -350,7 +353,7 @@ const CartBody: React.FC = () => {
           variant="primary"
           size="lg"
           onClick={handleGoToCheckout}
-          disabled={isProcessingCheckout || lines.length === 0 || rulesStatus.belowMinimum}
+          disabled={isProcessingCheckout || lines.length === 0 || rulesStatus.belowMinimum || !isOnline}
           aria-busy={isProcessingCheckout}
           {...(blockedReason ? { title: blockedReason } : {})}
           className="flex-1 max-w-[220px] py-3.5 font-bold flex items-center justify-center gap-2 shadow-md"

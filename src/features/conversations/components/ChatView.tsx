@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Button, ChatSurface, Skeleton, ErrorState, Icon } from '@/shared/ui';
+import { Avatar, Badge, Button, ChatSurface, Skeleton, ErrorState, Icon } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useFeature, useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
@@ -174,9 +174,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-subtle)]">
       <div className="z-20 flex min-w-0 items-center gap-3 bg-[var(--color-surface)] px-3 py-2 sm:px-4">
-        <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-primary-light)] font-bold uppercase text-[var(--color-primary)]">
-          {conversation.contactName.charAt(0)}
-        </div>
+        <span aria-hidden="true" className="shrink-0">
+          <Avatar name={conversation.contactName} size="lg" />
+        </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h1 ref={headingRef} tabIndex={-1} className="break-words text-sm font-bold leading-tight text-[var(--color-text)] outline-none sm:text-base">{conversation.contactName}</h1>

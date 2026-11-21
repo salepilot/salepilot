@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +7,7 @@ import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
 import { Button, EmptyState, ErrorState, Icon, MoneyText, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
-import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
+import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
@@ -15,6 +15,7 @@ import { useCheckout } from '../hooks/useCheckout';
 import { municipalitiesOf } from '../hooks/colombia';
 import { CheckoutConsentFields } from '../components/checkout/CheckoutConsentFields';
 import { CheckoutContactAddressFields } from '../components/checkout/CheckoutContactAddressFields';
+import { CheckoutSellerInfo } from '../components/checkout/CheckoutSellerInfo';
 import { CheckoutErrorSummary } from '../components/checkout/CheckoutErrorSummary';
 import { CheckoutSkeleton } from '../components/checkout/CheckoutSkeleton';
 import { createCheckoutSchema, FIELD_ORDER, type CheckoutFormValues } from '../model/checkoutForm';
@@ -24,7 +25,7 @@ import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyK
 import { CheckoutSummary } from '@/shared/ui/commerce/organisms/CheckoutSummary';
 import { OptionCardGroup, type OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useOnlineStatus } from '@/shared/hooks';
 
 const MOBILE_SUMMARY_PREFIX = 'checkout-mobile';
 const DESKTOP_SUMMARY_PREFIX = 'checkout-desktop';
@@ -54,6 +55,8 @@ export const CheckoutPage: React.FC = () => {
 
   const [serverTotal, setServerTotal] = useState<{ deliveryOptionId: string; totalCop: number } | null>(null);
   const [submitError, setSubmitError] = useState<unknown>(null);
+  /** Envío cuyo total no se pudo confirmar; se limpia al lograrlo. */
+  const [failedDeliveryId, setFailedDeliveryId] = useState<string | null>(null);
   /** Tras completar, la persona sale a la pasarela o al pedido: el botón no se reactiva para no duplicar el envío. */
   const [isLeaving, setIsLeaving] = useState(false);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
@@ -72,6 +75,8 @@ export const CheckoutPage: React.FC = () => {
     formState: { errors, submitCount },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(schema),
+    // Valida al salir de cada campo: un correo o teléfono mal escrito se descubre al instante, no al final (R10-TI-08).
+    mode: 'onTouched',
     defaultValues: { acceptTerms: false, acceptDataProcessing: false },
   });
 
@@ -89,13 +94,30 @@ export const CheckoutPage: React.FC = () => {
 
   // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
   const { mutate: syncDelivery } = selectDelivery;
+  const requestTotal = useCallback(
+    (deliveryOptionId: string) => {
+      syncDelivery(deliveryOptionId, {
+        onSuccess: (draft) => {
+          setServerTotal(draft ? { deliveryOptionId, totalCop: draft.totalCop } : null);
+          setFailedDeliveryId(draft ? null : deliveryOptionId);
+        },
+        onError: () => {
+          setServerTotal(null);
+          setFailedDeliveryId(deliveryOptionId);
+        },
+      });
+    },
+    [syncDelivery],
+  );
   useEffect(() => {
-    if (!selectedDeliveryId) return;
-    syncDelivery(selectedDeliveryId, {
-      onSuccess: (draft) =>
-        setServerTotal(draft ? { deliveryOptionId: selectedDeliveryId, totalCop: draft.totalCop } : null),
-    });
-  }, [selectedDeliveryId, syncDelivery]);
+    if (selectedDeliveryId) requestTotal(selectedDeliveryId);
+  }, [selectedDeliveryId, requestTotal]);
+
+  // Nunca se pide el pedido sin haber visto el total que confirmó el servidor (R10-TI-03).
+  const totalSyncFailed = selectedDelivery !== undefined && failedDeliveryId === selectedDelivery.id && !selectDelivery.isPending;
+  const isTotalUnconfirmed = selectedDelivery !== undefined && serverTotalForSelectedDelivery === null;
+  const isOnline = useOnlineStatus();
+  const isPlaceOrderBlocked = isTotalUnconfirmed || !isOnline;
 
   const errorFields = FIELD_ORDER.filter(({ name }) => errors[name]);
   // Solo se lleva el foco al resumen en un nuevo intento de envío. Al corregir un campo la lista
@@ -114,6 +136,7 @@ export const CheckoutPage: React.FC = () => {
   }, [isCartLoading]);
 
   const onSubmit = async (values: CheckoutFormValues) => {
+    if (isPlaceOrderBlocked) return;
     setSubmitError(null);
     try {
       await updateCheckout.mutateAsync({
@@ -146,6 +169,17 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
+  // Una sola opción real de envío o de pago no exige un clic: se selecciona sola (no hay alternativa que perjudicar).
+  useEffect(() => {
+    const only = deliveryOptions.length === 1 ? deliveryOptions[0] : undefined;
+    if (only && !selectedDeliveryId) setValue('deliveryOptionId', only.id);
+  }, [deliveryOptions, selectedDeliveryId, setValue]);
+  const selectedPaymentKind = useWatch({ control, name: 'paymentMethodKind' });
+  useEffect(() => {
+    const only = paymentMethods.length === 1 ? paymentMethods[0] : undefined;
+    if (only && !selectedPaymentKind) setValue('paymentMethodKind', only.kind);
+  }, [paymentMethods, selectedPaymentKind, setValue]);
+
   const deliveryCards: OptionCard[] = deliveryOptions.map((option) => ({
     id: option.id,
     value: option.id,
@@ -164,7 +198,6 @@ export const CheckoutPage: React.FC = () => {
   const privacyUrl = safeExternalUrl(config?.privacyUrl);
   const hasTermsPage = Boolean(config?.policies.terms?.trim());
   const hasPrivacyPage = Boolean(config?.policies.privacy?.trim());
-  const hasWithdrawalPolicy = Boolean(config?.policies.rightOfWithdrawal);
 
   const heading = (
     <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] mb-6 outline-none">
@@ -230,7 +263,6 @@ export const CheckoutPage: React.FC = () => {
                   shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
                   totalCop={serverTotalForSelectedDelivery}
                   deliveryEta={selectedDelivery?.estimatedDays}
-                  withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
                 />
               </div>
             )}
@@ -282,9 +314,10 @@ export const CheckoutPage: React.FC = () => {
               shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
               totalCop={serverTotalForSelectedDelivery}
               deliveryEta={selectedDelivery?.estimatedDays}
-              withdrawalHref={hasWithdrawalPolicy ? policyPath('withdrawal') : undefined}
             />
           )}
+
+          <CheckoutSellerInfo config={config} />
 
           <CheckoutConsentFields
             register={register}
@@ -310,7 +343,32 @@ export const CheckoutPage: React.FC = () => {
             </div>
           )}
 
-          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={completeCheckout.isPending || updateCheckout.isPending || isLeaving}>
+          {totalSyncFailed && selectedDelivery && (
+            <ErrorState
+              title={t('storefront.checkout.totalSyncError')}
+              error={selectDelivery.error}
+              onRetry={() => requestTotal(selectedDelivery.id)}
+            />
+          )}
+          {!isOnline && (
+            <p role="alert" className="text-sm font-medium text-[var(--color-danger-text)]">
+              {t('storefront.checkout.offlineNotice')}
+            </p>
+          )}
+          {isOnline && isTotalUnconfirmed && !totalSyncFailed && (
+            <p role="status" className="text-sm text-[var(--color-text-muted)]">
+              {selectDelivery.isPending ? t('storefront.checkout.totalSyncPending') : t('storefront.checkout.totalSyncBlocked')}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isPlaceOrderBlocked}
+            isLoading={completeCheckout.isPending || updateCheckout.isPending || isLeaving}
+          >
             <Icon name="Lock" size={18} />
             <span>{completeCheckout.isPending || isLeaving ? t('storefront.checkout.placing') : t('storefront.checkout.placeOrder')}</span>
           </Button>

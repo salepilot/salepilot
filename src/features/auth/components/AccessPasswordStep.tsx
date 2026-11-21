@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { authPath } from '@/shared/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MethodIcon } from './MethodIcon';
 import { EmailChip } from './EmailChip';
-import { Button, FormField, Input, Icon, IconButton, TextLink } from '@/shared/ui';
+import { Button, FormField, PasswordInput, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { createAccessPasswordSchema, type AccessPasswordValues } from '../model/validation';
 
@@ -22,7 +22,6 @@ interface AccessPasswordStepProps {
 /** Paso 2: idéntico para cualquier correo (contraseña, código o recuperación). */
 export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequestingCode, onSubmit, onRequestCode, onChangeEmail }: AccessPasswordStepProps) => {
   const { t } = useTranslation();
-  const [showPassword, setShowPassword] = useState(false);
   const schema = useMemo(() => createAccessPasswordSchema(t), [t]);
   const {
     register,
@@ -38,25 +37,11 @@ export const AccessPasswordStep = ({ email, isSubmitting, canRequestCode, isRequ
       <EmailChip email={email} status="entered" onChange={onChangeEmail} disabled={isBusy} />
 
       <FormField label={t('auth.password')} error={errors.password?.message} required>
-        <Input
+        <PasswordInput
           {...register('password')}
-          type={showPassword ? 'text' : 'password'}
           placeholder={t('auth.passwordPlaceholder')}
           autoComplete="current-password"
           disabled={isRequestingCode}
-          endIcon={
-            <IconButton
-              variant="ghost"
-              onClick={() => setShowPassword(!showPassword)}
-              className="pointer-events-auto"
-              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-pressed={showPassword}
-              disabled={isBusy}
-            >
-              {showPassword ? <Icon name="EyeOff" size={18} /> : <Icon name="Eye" size={18} />}
-            </IconButton>
-          }
         />
       </FormField>
 

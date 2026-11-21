@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { Skeleton, ErrorState, EmptyState, Icon, PageHeader } from '@/shared/ui';
+import { AlertBanner, Button, Skeleton, ErrorState, EmptyState, Icon, PageHeader } from '@/shared/ui';
+import { useOnlineStatus } from '@/shared/hooks';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
@@ -16,6 +17,7 @@ export const SubscriptionPage = () => {
   const canRead = role ? can(role, 'billing:read') : false;
   const canManageBilling = role ? can(role, 'billing:manage') : false;
   const plansTitleId = useId();
+  const isOnline = useOnlineStatus();
   const [interval, setInterval] = useState<BillingInterval>(DEFAULT_INTERVAL);
 
   const subscriptionQuery = useSubscription();
@@ -29,12 +31,9 @@ export const SubscriptionPage = () => {
 
   if (!canRead) {
     return (
-      <div className={PAGE_WIDTH_CLASSES.wide}>
-        <div role="alert" className="flex flex-col items-center text-center p-8 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)]">
-          <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)] mb-3" />
-          <h1 className="text-lg font-bold text-[var(--color-text)]">{t('billing.restrictedAccess')}</h1>
-          <p className="text-sm text-[var(--color-text-muted)] mt-1 max-w-md">{t('billing.noPermissionDesc')}</p>
-        </div>
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
+        <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
+        <ErrorState title={t('billing.restrictedAccess')} message={t('billing.noPermissionDesc')} />
       </div>
     );
   }
@@ -43,7 +42,7 @@ export const SubscriptionPage = () => {
     return (
       <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.wide} space-y-6`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-10 w-full max-w-72" />
+        <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
         <div className={RESPONSIVE_GRID.plans}>
           <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-96 rounded-2xl" />
@@ -85,7 +84,24 @@ export const SubscriptionPage = () => {
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
 
-      {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} />}
+      {!isOnline && (
+        <AlertBanner variant="warning" title={t('errors.offlineTitle')} description={t('billing.offlineDesc')}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void subscriptionQuery.refetch();
+              void entitlementsQuery.refetch();
+              void plansQuery.refetch();
+            }}
+          >
+            <Icon name="RefreshCw" size={14} />
+            <span>{t('common.retry')}</span>
+          </Button>
+        </AlertBanner>
+      )}
+
+      {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} isOffline={!isOnline} />}
 
       <section aria-labelledby={plansTitleId} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -118,6 +134,8 @@ export const SubscriptionPage = () => {
                   changeMode={changeMode}
                   interval={shownInterval}
                   currentPeriodEnd={subscription.currentPeriodEnd}
+                  currentPlan={currentPlan}
+                  isOffline={!isOnline}
                 />
               </li>
             ))}

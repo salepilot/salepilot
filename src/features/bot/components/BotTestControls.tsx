@@ -5,6 +5,7 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import type { BotConfigFormValues } from '../model/validation';
 import type { SimulatorChat } from '../model/useSimulatorChat';
 import { SIMULATOR_SCENARIOS } from '../model/simulatorScenarios';
+import { BOT_LANGUAGES, findOptionLabel } from '../model/schedule.constants';
 
 const TONE_LABEL: Record<BotConfigFormValues['tone'], TranslationKey> = {
   formal: 'botForm.simulator.toneLabels.formal',
@@ -23,6 +24,7 @@ interface BotTestControlsProps {
  */
 export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }) => {
   const { t } = useTranslation();
+  const languageLabel = findOptionLabel(BOT_LANGUAGES, config.language);
   const botName = config.botName.trim() || t('botForm.simulator.botFallbackName');
 
   return (
@@ -41,7 +43,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
             </p>
             <h2 className="truncate text-sm font-bold text-[var(--color-text)]" title={botName}>{botName}</h2>
             <p className="text-xs text-[var(--color-text-muted)]">
-              {t('botTest.toneAndLanguage', { tone: t(TONE_LABEL[config.tone]), language: config.language })}
+              {t('botTest.toneAndLanguage', { tone: t(TONE_LABEL[config.tone]), language: languageLabel ? t(languageLabel) : config.language })}
             </p>
           </div>
         </div>

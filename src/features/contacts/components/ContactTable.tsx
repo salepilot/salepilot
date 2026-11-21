@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Checkbox, Tooltip, SortableTableHead } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Checkbox, Tooltip, SortableTableHead, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { useTableSort } from '@/shared/hooks';
@@ -109,7 +109,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({
               </div>
             </TableCell>
             <TableCell>
-              <span className="block font-bold text-[var(--color-text)]">{contact.totalSpent.formatted}</span>
+              <MoneyText amount={contact.totalSpent.amount} mode="compact" size="md" className="font-bold" />
               <span className="block text-[11px] text-[var(--color-text-muted)]">
                 {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', {
                   count: contact.totalOrders,
@@ -120,22 +120,12 @@ export const ContactTable: React.FC<ContactTableProps> = ({
               <div className="flex items-center justify-end gap-2">
                 <Tooltip content={t('contacts.table.searchChatAria', { name: contact.name })}>
                   <LinkButton
-                    to={panelPath.conversations(contact.phone || contact.name)}
+                    to={panelPath.conversationsOfContact(contact.id)}
                     variant="outline"
                     size="md"
                     aria-label={t('contacts.table.searchChatAria', { name: contact.name })}
                   >
                     <Icon name="MessageSquare" size={16} />
-                  </LinkButton>
-                </Tooltip>
-                <Tooltip content={t('contacts.table.viewDetailAria', { name: contact.name })}>
-                  <LinkButton
-                    to={contactDetailPath(contact.id)}
-                    variant="outline"
-                    size="md"
-                    aria-label={t('contacts.table.viewDetailAria', { name: contact.name })}
-                  >
-                    <Icon name="Eye" size={16} />
                   </LinkButton>
                 </Tooltip>
               </div>

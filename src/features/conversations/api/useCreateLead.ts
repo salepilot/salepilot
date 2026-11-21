@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api';
 import { conversationKeys } from './queryKeys';
-import { EMPTY_CONVERSATION_ERROR, type LeadChannel } from './conversations.constants';
+import { CONTACTS_QUERY_ROOT, EMPTY_CONVERSATION_ERROR, type LeadChannel } from './conversations.constants';
 
 
 export interface CreateLeadInput {
@@ -24,6 +24,8 @@ export const useCreateLead = () => {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
+      // El contacto nuevo debe aparecer al volver a Contactos (esta feature no importa de Contactos: raíz de la clave).
+      void queryClient.invalidateQueries({ queryKey: CONTACTS_QUERY_ROOT });
     },
   });
 };

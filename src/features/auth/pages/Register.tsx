@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { authPath, panelPath } from '@/shared/navigation';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Card, Icon, TextLink } from '@/shared/ui';
+import { AuthCardHeader, Card, FormAlert, Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
 import { analytics } from '@/shared/analytics';
 import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
-import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
+import { AccessOfflineNotice, SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
 import { useAuth } from '../model/AuthContext';
 import { AUTH_EVENTS, INVITATION_DETAILS_TEXT, SIGNUP_STEP_TEXT } from '../model/auth.constants';
 import { toSessionUser } from '../model/sessionUser';
@@ -133,16 +133,15 @@ export const Register = () => {
   const stepText = invitationToken && state.step === 'details' ? INVITATION_DETAILS_TEXT : SIGNUP_STEP_TEXT[state.step];
 
   return (
-    <Card className="w-full p-surface space-y-stack-md">
-        <div className="text-center space-y-stack-sm">
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
-          </p>
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] tracking-tight outline-none">
-            {t(stepText.title)}
-          </h1>
-          {stepText.subtitle && <p className="text-sm text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
-        </div>
+    <Card className="w-full p-surface space-y-stack-md shadow-xl">
+        <AuthCardHeader
+          headingRef={h1Ref}
+          progress={t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
+          title={t(stepText.title)}
+          subtitle={stepText.subtitle ? t(stepText.subtitle) : undefined}
+        />
+
+        <AccessOfflineNotice />
 
         {invitationToken && (
           <p role="note" className="flex items-center gap-2 rounded-xl bg-[var(--color-primary)]/5 p-3 text-xs text-[var(--color-text-muted)]">
@@ -151,19 +150,9 @@ export const Register = () => {
           </p>
         )}
 
-        {error && (
-          <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
-            <Icon size="sm" name="CircleAlert" className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <FormAlert id={ERROR_ID} message={error} />}
 
-        {notice && !error && (
-          <p role="status" className="flex items-center gap-2 rounded-xl bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success-text)]">
-            <Icon size="sm" name="CircleCheck" className="shrink-0" />
-            <span>{notice}</span>
-          </p>
-        )}
+        {notice && !error && <FormAlert variant="success" message={notice} />}
 
         {state.step === 'email' && (
           <SignupEmailStep

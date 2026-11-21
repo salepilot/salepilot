@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authPath, panelPath } from '@/shared/navigation';
-import { Button, Card, Icon, Skeleton } from '@/shared/ui';
+import { AuthCardHeader, Button, Card, FormAlert, Icon, Skeleton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
@@ -76,7 +76,7 @@ export const AcceptInvitation = () => {
 
   if (isLoadingSession) {
     return (
-      <Card className="w-full space-y-stack-md p-surface">
+      <Card className="w-full space-y-stack-md p-surface shadow-xl">
         <div role="status" aria-busy="true" className="space-y-3">
           <span className="sr-only">{t('common.loading')}</span>
           <Skeleton className="mx-auto h-7 w-3/4" />
@@ -89,7 +89,7 @@ export const AcceptInvitation = () => {
 
   if (!token) {
     return (
-      <Card className="w-full space-y-stack-md p-surface text-center">
+      <Card className="w-full space-y-stack-md p-surface text-center shadow-xl">
         <Icon size="2xl" name="CircleAlert" className="mx-auto text-[var(--color-danger-text)]" />
         <h1 ref={h1Ref} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
           {t('auth.invitation.missingTitle')}
@@ -115,23 +115,15 @@ export const AcceptInvitation = () => {
           : null;
 
   return (
-    <Card className="w-full space-y-stack-md p-surface">
-      <div className="space-y-stack-sm text-center">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold tracking-tight text-[var(--color-text)] outline-none">
-          {t('auth.invitation.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.invitation.description')}</p>
-        <p className="text-xs text-[var(--color-text-muted)]">
+    <Card className="w-full space-y-stack-md p-surface shadow-xl">
+      <div className="space-y-stack-sm">
+        <AuthCardHeader headingRef={h1Ref} title={t('auth.invitation.title')} subtitle={t('auth.invitation.description')} />
+        <p className="text-center text-xs text-[var(--color-text-muted)]">
           {isAuthenticated && user ? t('auth.invitation.signedInAs', { email: user.email }) : t('auth.invitation.guestHint')}
         </p>
       </div>
 
-      {message && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl bg-[var(--color-danger-bg)] p-3 text-xs text-[var(--color-danger-text)]">
-          <Icon size="sm" name="CircleAlert" className="shrink-0" />
-          <span>{message}</span>
-        </div>
-      )}
+      {message && <FormAlert message={message} />}
 
       {isAuthenticated ? (
         outcome === 'alreadyMember' ? (

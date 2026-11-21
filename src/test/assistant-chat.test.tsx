@@ -161,7 +161,7 @@ describe('Component: AssistantChat', () => {
     renderChat();
     await ask('hola');
     await screen.findByText(/qué estás buscando/i);
-    const stored = sessionStorage.getItem('assistant-conversation') ?? '';
+    const stored = sessionStorage.getItem('salepilot.assistant-conversation') ?? '';
     expect(stored).toMatch(/^conv_store_\d+\|\d+$/);
     expect(localStorage.length).toBe(0);
   });

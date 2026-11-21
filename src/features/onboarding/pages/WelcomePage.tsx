@@ -58,7 +58,7 @@ export const WelcomePage = () => {
   // Sin esperar el estado el formulario aparecería y desaparecería de golpe; si la consulta falla, se muestra igual.
   if (isLoadingStatus) {
     return (
-      <div role="status" className={`${PAGE_WIDTH_CLASSES.form} py-4`}>
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.form} py-4`}>
         <span className="sr-only">{t('common.loading')}</span>
         <Skeleton height={420} className="w-full rounded-2xl" />
       </div>

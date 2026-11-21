@@ -5,7 +5,7 @@ import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
-import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
+import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, UnsavedChangesGuard, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
@@ -60,11 +60,13 @@ export const BookingNew: React.FC = () => {
   const [serviceError, setServiceError] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => uuidv4());
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
   const schema = useMemo(() => createSchema(t), [t]);
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: DEFAULTS });
   const { errors } = form.formState;
   useWatch({ control: form.control });
+  const hasUnsavedChanges = (form.formState.isDirty || productId !== '' || selected !== null) && createdId === null;
 
   const service = services.data?.find((candidate) => candidate.productId === productId);
   const servicePros = (professionals.data ?? []).filter((professional) => professional.isActive && (service?.professionalIds ?? []).includes(professional.id));
@@ -82,6 +84,10 @@ export const BookingNew: React.FC = () => {
     document.title = t('bookingsNew.documentTitle', { app: t('common.appName') });
     heading?.focus({ preventScroll: true });
   }, [heading, t]);
+
+  useEffect(() => {
+    if (createdId) navigate(panelPath.booking(createdId));
+  }, [createdId, navigate]);
 
   const changeService = (value: string) => {
     setProductId(value);
@@ -109,7 +115,8 @@ export const BookingNew: React.FC = () => {
           notes: values.notes === '' ? null : values.notes,
         },
       });
-      navigate(panelPath.booking(created.id));
+      // La navegación va en un efecto: así la guarda ya ve el formulario sin cambios pendientes.
+      setCreatedId(created.id);
     } catch (error) {
       // Un rechazo definitivo del servidor no se reintenta con la misma clave; un fallo de red sí.
       if (error instanceof ApiError) {
@@ -200,6 +207,7 @@ export const BookingNew: React.FC = () => {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className={`${PAGE_WIDTH_CLASSES.form} space-y-6 pb-20`}>
       {header}
+      <UnsavedChangesGuard isDirty={hasUnsavedChanges} onDiscard={() => navigate(panelPath.bookings())} showBanner={false} />
 
       <Card className="space-y-4 p-5">
         <h2 className="text-base font-semibold text-[var(--color-text)]">{t('bookingsNew.serviceSection')}</h2>

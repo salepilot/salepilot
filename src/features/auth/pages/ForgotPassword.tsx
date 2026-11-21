@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
-import { Card, Icon, TextLink } from '@/shared/ui';
+import { AuthCardHeader, Card, FormAlert, Icon, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -8,6 +8,7 @@ import { ForgotPasswordForm } from '../components/ForgotPasswordForm';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
 import { ResetPasswordDone } from '../components/ResetPasswordDone';
 import { EmailCodeStep } from '../components/EmailCodeStep';
+import { AccessOfflineNotice } from '../components/AccessOfflineNotice';
 import { useForgotPasswordMutation, useResetPasswordMutation } from '../api/useAuthApi';
 import { describeAccessError } from '../model/accessErrors';
 import { FORGOT_PASSWORD_ACTION, RECOVER_STEP_TEXT } from '../model/auth.constants';
@@ -85,16 +86,11 @@ export const ForgotPassword = () => {
 
   return (
     <Card className="w-full p-surface space-y-stack-md shadow-xl">
-        <div className="text-center space-y-stack-sm">
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>
-        </div>
+        <AuthCardHeader headingRef={h1Ref} title={t(stepText.title)} subtitle={t(stepText.subtitle)} />
 
-        {error && (
-          <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
-            {error}
-          </div>
-        )}
+        <AccessOfflineNotice />
+
+        {error && <FormAlert id={ERROR_ID} message={error} />}
 
         {state.step === 'email' && <ForgotPasswordForm onSubmit={handleEmail} isLoading={forgotPasswordMutation.isPending} />}
 
@@ -121,7 +117,7 @@ export const ForgotPassword = () => {
           />
         )}
 
-        {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} />}
+        {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} hint={t('auth.recover.codeCheckedOnSave')} />}
 
         <div className="text-center">
           <TextLink to={authPath.login()} standalone tone="inherit" underline="hover" className="text-xs">

@@ -9,7 +9,7 @@ import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { panelPath } from '@/shared/navigation';
-import { BackButton, DetailHeader, Button, Card, FormField, Icon, Input, Select, useToast } from '@/shared/ui';
+import { DetailHeader, Button, Card, FormField, Icon, Input, Select, useToast } from '@/shared/ui';
 import { useCreateLead } from '../api/useCreateLead';
 import { CHANNEL_LABEL, CONVERSATIONS_PATH, LEAD_CHANNELS, type LeadChannel } from '../api/conversations.constants';
 
@@ -68,8 +68,8 @@ export const NewLeadPage = () => {
     try {
       const contact = await createLead.mutateAsync(data);
       showSuccess(t('conversations.newLead.saved'));
-      // Si el contacto ya escribió, su conversación aparece al buscar por teléfono.
-      navigate(panelPath.conversations(contact.phone), { replace: true });
+      // Si el contacto ya escribió, su conversación aparece al filtrar por su id (no por teléfono).
+      navigate(panelPath.conversationsOfContact(contact.id), { replace: true });
     } catch (error) {
       const base = error instanceof ApiError && error.status === HTTP_CONFLICT
         ? t('conversations.newLead.duplicate')
@@ -81,13 +81,10 @@ export const NewLeadPage = () => {
   if (!canCreate) {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-          {t('conversations.newLead.forbiddenTitle')}
-        </h1>
+        <DetailHeader headingRef={headingRef} title={t('conversations.newLead.forbiddenTitle')} backFallback={CONVERSATIONS_PATH} backLabel={t('conversations.detail.backAria')} />
         <p role="alert" className="rounded-xl border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] p-4 text-sm text-[var(--color-warning-text)]">
           {t('conversations.newLead.forbiddenDesc')}
         </p>
-        <BackButton fallback={CONVERSATIONS_PATH} label={t('conversations.detail.backAria')} />
       </div>
     );
   }

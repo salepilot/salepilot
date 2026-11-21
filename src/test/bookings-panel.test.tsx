@@ -255,16 +255,16 @@ describe('Panel: nueva reserva', () => {
     stubDesktop(false);
   });
 
-  it('el botón «Nueva reserva» aparece a quien puede crear', async () => {
+  it('el botón «Crear reserva» aparece a quien puede crear', async () => {
     renderAgenda('/bookings');
-    expect(await screen.findByRole('link', { name: /nueva reserva/i })).toHaveAttribute('href', '/bookings/new');
+    expect(await screen.findByRole('link', { name: /crear reserva/i })).toHaveAttribute('href', '/bookings/new');
   });
 
   it('con el rol de solo lectura no se ofrece crear', async () => {
     currentRole = 'viewer';
     renderAgenda('/bookings');
     await screen.findByRole('heading', { level: 1, name: /agenda/i });
-    expect(screen.queryByRole('link', { name: /nueva reserva/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /crear reserva/i })).not.toBeInTheDocument();
   });
 
   it('muestra los errores en español antes de enviar nada', async () => {

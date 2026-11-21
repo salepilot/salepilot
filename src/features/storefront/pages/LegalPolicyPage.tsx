@@ -5,7 +5,7 @@ import { Button, EmptyState, ErrorState, Icon, Skeleton, TextLink } from '@/shar
 import { useStoreConfig } from '@/shared/commerce';
 import { CONSUMER_AUTHORITY_URL, getPolicyText, isPolicyKey, POLICY_KEYS, policyVersionLabel } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { LOCALE } from '@/shared/i18n/format.constants';
+import { formatDate } from '@/shared/i18n/formatters';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { POLICY_TITLE_KEYS } from './legalPolicies.constants';
 
@@ -13,7 +13,7 @@ const formatUpdatedAt = (value: string | null | undefined): string | null => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  return formatDate(date, { dateStyle: 'long' });
 };
 
 /** Muestra el texto de una política tal como lo aportó el negocio; no se genera ni se completa aquí. */
@@ -27,9 +27,9 @@ export const LegalPolicyPage: React.FC = () => {
   const title = policyKey ? t(POLICY_TITLE_KEYS[policyKey]) : t('storefront.legal.unavailableTitle');
 
   useEffect(() => {
-    document.title = title;
+    document.title = `${title} | ${config?.businessName || t('storefront.header.title')}`;
     h1Ref.current?.focus({ preventScroll: true });
-  }, [title, isLoading]);
+  }, [title, isLoading, config?.businessName, t]);
 
   if (!policyKey) {
     return (
@@ -98,6 +98,7 @@ export const LegalPolicyPage: React.FC = () => {
 
       {isLoading ? (
         <div role="status" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t('common.loading')}</span>
           <Skeleton className="h-4 w-full rounded" />
           <Skeleton className="h-4 w-11/12 rounded" />
           <Skeleton className="h-4 w-10/12 rounded" />

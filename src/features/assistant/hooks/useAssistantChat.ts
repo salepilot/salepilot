@@ -8,7 +8,7 @@ export interface ChatMessage {
 }
 
 /** Solo se guarda el id opaco de la conversación, con caducidad (nunca mensajes). */
-const CONVERSATION_KEY = 'assistant-conversation';
+const CONVERSATION_KEY = 'salepilot.assistant-conversation';
 const CONVERSATION_TTL_MS = 2 * 60 * 60 * 1000;
 
 const readConversationId = (): string | null => {

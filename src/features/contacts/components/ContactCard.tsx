@@ -1,7 +1,7 @@
 import React from 'react';
 import { panelPath } from '@/shared/navigation';
 import { Link } from 'react-router-dom';
-import { Card, Badge, Icon, LinkButton, Checkbox } from '@/shared/ui';
+import { Card, Badge, Icon, LinkButton, Checkbox, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import type { ContactViewModel } from '../api/mappers';
@@ -29,7 +29,6 @@ export const ContactCard: React.FC<ContactCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const channelLabel = useContactChannelLabel();
-  const detailLabel = t('contacts.table.viewDetailAria', { name: contact.name });
   const chatLabel = t('contacts.table.searchChatAria', { name: contact.name });
 
   return (
@@ -79,8 +78,9 @@ export const ContactCard: React.FC<ContactCardProps> = ({
       </dl>
 
       {contact.tags.length > 0 && (
-        <ul className="flex flex-wrap gap-1 items-center" aria-label={t('contacts.tags.title')}>
-          <Icon name="Tag" size={12} className="text-[var(--color-text-subtle)]" />
+        <div className="flex flex-wrap items-center gap-1">
+          <Icon name="Tag" size={12} className="text-[var(--color-text-subtle)]" aria-hidden />
+          <ul className="flex flex-wrap gap-1 items-center" aria-label={t('contacts.tags.title')}>
           {contact.tags.map((tag) => (
             <li key={tag}>
               <Badge variant="neutral" className="text-[11px] font-normal">
@@ -88,22 +88,19 @@ export const ContactCard: React.FC<ContactCardProps> = ({
               </Badge>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
 
       <div className="space-y-2 pt-3">
         <div className="min-w-0">
           <span className="block text-[11px] text-[var(--color-text-muted)]">{t('contacts.card.spent')}</span>
-          <span className="block font-bold text-sm text-[var(--color-text)]">{contact.totalSpent.formatted}</span>
+          <MoneyText amount={contact.totalSpent.amount} mode="compact" size="md" className="font-bold" />
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <LinkButton to={panelPath.conversations(contact.phone || contact.name)} variant="outline" size="md" aria-label={chatLabel} title={chatLabel}>
+          <LinkButton to={panelPath.conversationsOfContact(contact.id)} variant="outline" size="md" aria-label={chatLabel} title={chatLabel}>
             <Icon name="MessageSquare" size={16} />
-          </LinkButton>
-
-          <LinkButton to={contactDetailPath(contact.id)} variant="outline" size="md" aria-label={detailLabel} title={detailLabel}>
-            <Icon name="Eye" size={16} />
           </LinkButton>
         </div>
       </div>

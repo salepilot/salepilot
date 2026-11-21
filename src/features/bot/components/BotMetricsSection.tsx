@@ -40,8 +40,7 @@ export const BotMetricsSection: React.FC = () => {
   let body: React.ReactNode;
   if (metrics.isLoading) {
     body = (
-      <div className={RESPONSIVE_GRID.metrics} role="status" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
+      <div className={RESPONSIVE_GRID.metrics} aria-hidden="true">
         <StatCard label="" isLoading />
         <StatCard label="" isLoading />
         <StatCard label="" isLoading />
@@ -70,7 +69,7 @@ export const BotMetricsSection: React.FC = () => {
   } else {
     const { conversationsHandled, handoffs, resolutionRate, avgResponseSeconds } = metrics.data;
     body = (
-      <div className={RESPONSIVE_GRID.metrics}>
+      <div className={`${RESPONSIVE_GRID.metrics} transition-opacity ${metrics.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={metrics.isPlaceholderData}>
         <StatCard label={t('botOverview.metrics.handled')} metric={toMetricNumber(conversationsHandled)} icon={<Icon name="MessagesSquare" size={18} />} />
         <StatCard label={t('botOverview.metrics.handoffs')} metric={toMetricNumber(handoffs)} icon={<Icon name="Headset" size={18} />} />
         <StatCard label={t('botOverview.metrics.resolution')} value={formatPercent(resolutionRate)} icon={<Icon name="CircleCheck" size={18} />} />

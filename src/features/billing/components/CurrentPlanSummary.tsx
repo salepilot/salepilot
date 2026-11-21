@@ -1,10 +1,11 @@
 import React, { useId } from 'react';
-import { Badge, Card } from '@/shared/ui';
+import { Badge, type BadgeProps, Card } from '@/shared/ui';
+import type { TranslationKey } from '@/shared/i18n/types';
 import { LimitMeter } from '@/shared/entitlements';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import type { EntitlementsViewModel, PlanViewModel, SubscriptionViewModel } from '../api/mappers';
-import { INTERVAL, LIMIT_LABEL, LIMIT_UNIT, PLAN_LABEL, STATUS_LABEL } from '../api/billing.constants';
+import { INTERVAL, LIMIT_LABEL, STATE_MESSAGE, LIMIT_UNIT, PLAN_LABEL, STATUS_LABEL } from '../api/billing.constants';
 import { SubscriptionActions } from './SubscriptionActions';
 
 interface CurrentPlanSummaryProps {
@@ -12,22 +13,44 @@ interface CurrentPlanSummaryProps {
   subscription: SubscriptionViewModel;
   entitlements: EntitlementsViewModel;
   canManageBilling: boolean;
+  /** Sin conexión las acciones de la suscripción quedan deshabilitadas. */
+  isOffline?: boolean;
 }
 
+/** Variante de la insignia según el estado: lo que pide atención va en advertencia. */
+const STATUS_BADGE: Record<SubscriptionViewModel['status'], NonNullable<BadgeProps['variant']>> = {
+  trialing: 'success',
+  active: 'info',
+  free: 'info',
+  past_due: 'warning',
+  trial_expired: 'warning',
+  canceled: 'neutral',
+};
+
+/** Texto de la tarjeta según el estado de la suscripción; la fecha de renovación solo aplica a una suscripción activa. */
+type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
+
+const describeStatus = (subscription: SubscriptionViewModel, t: Translate): string => {
+  switch (subscription.status) {
+    case 'trialing':
+      return subscription.trialEndsAt ? t('billing.trialDescription', { date: formatDate(subscription.trialEndsAt) }) : t('billing.trialDescriptionNoDate');
+    case 'active':
+      return subscription.currentPeriodEnd ? t('billing.renewal', { date: formatDate(subscription.currentPeriodEnd) }) : t('billing.renewalUnknown');
+    case 'past_due':
+    case 'trial_expired':
+    case 'canceled':
+    case 'free':
+      return t(STATE_MESSAGE[subscription.status]);
+  }
+};
+
 /** «Tu plan»: estado, cobro, consumo y acciones en un solo lugar, antes de comparar planes. */
-export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, subscription, entitlements, canManageBilling }) => {
+export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, subscription, entitlements, canManageBilling, isOffline = false }) => {
   const { t } = useTranslation();
   const titleId = useId();
-  const isTrial = subscription.status === 'trialing';
-  const period = t(subscription.billingInterval === INTERVAL.year ? 'billing.periodYear' : 'billing.periodMonth');
+    const period = t(subscription.billingInterval === INTERVAL.year ? 'billing.periodYear' : 'billing.periodMonth');
 
-  const description = isTrial
-    ? subscription.trialEndsAt
-      ? t('billing.trialDescription', { date: formatDate(subscription.trialEndsAt) })
-      : t('billing.trialDescriptionNoDate')
-    : subscription.currentPeriodEnd
-      ? t('billing.renewal', { date: formatDate(subscription.currentPeriodEnd) })
-      : t('billing.renewalUnknown');
+  const description = describeStatus(subscription, t);
 
   const limits = Object.entries(plan.limits).filter(([metric]) => LIMIT_LABEL[metric]);
 
@@ -40,7 +63,7 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, su
           </h2>
           <p className="text-sm text-[var(--color-text-muted)]">{description}</p>
         </div>
-        <Badge variant={isTrial ? 'success' : 'info'}>{t(STATUS_LABEL[subscription.status])}</Badge>
+        <Badge variant={STATUS_BADGE[subscription.status]}>{t(STATUS_LABEL[subscription.status])}</Badge>
       </div>
 
       <div className="space-y-1">
@@ -75,7 +98,7 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, su
         </div>
       </section>
 
-      {canManageBilling ? <SubscriptionActions subscription={subscription} /> : <p className="text-xs text-[var(--color-text-muted)]">{t('billing.managersOnly')}</p>}
+      {canManageBilling ? <SubscriptionActions subscription={subscription} disabled={isOffline} /> : <p className="text-xs text-[var(--color-text-muted)]">{t('billing.managersOnly')}</p>}
     </Card>
   );
 };

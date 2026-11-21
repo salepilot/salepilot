@@ -81,7 +81,9 @@ type PasskeyRegistrationPublicKeyOptions = {
 
 /** Convierte la aserción del navegador al formato del contrato (buffers binarios en base64url). */
 const serializeCredential = (credential: PublicKeyCredential): PasskeyCredential => {
-  const response = credential.response as AuthenticatorAssertionResponse;
+  const { response } = credential;
+  // Guarda de tipo en lugar de aserción: una respuesta de otro tipo es un fallo de la ceremonia.
+  if (!(response instanceof AuthenticatorAssertionResponse)) throw new PasskeyError('failed');
   const attachment = credential.authenticatorAttachment;
   return {
     id: credential.id,
@@ -135,7 +137,8 @@ const toCreationOptions = (publicKey: PasskeyRegistrationPublicKeyOptions): Publ
 
 /** Convierte la atestación del navegador al formato del contrato. */
 const serializeAttestation = (credential: PublicKeyCredential): PasskeyAttestationCredential => {
-  const response = credential.response as AuthenticatorAttestationResponse;
+  const { response } = credential;
+  if (!(response instanceof AuthenticatorAttestationResponse)) throw new PasskeyError('failed');
   const attachment = credential.authenticatorAttachment;
   return {
     id: credential.id,

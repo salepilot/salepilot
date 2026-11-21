@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Card, TextLink } from '@/shared/ui';
+import { AuthCardHeader, Card, FormAlert, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
-import { AccessEmailStep, AccessPasswordStep, EmailCodeStep } from '../components';
+import { AccessEmailStep, AccessOfflineNotice, AccessPasswordStep, EmailCodeStep } from '../components';
 import { useRequestLoginCodeMutation, useVerifyLoginCodeMutation } from '../api/useAuthApi';
 import { useAuth } from '../model/AuthContext';
 import { describeAccessError } from '../model/accessErrors';
@@ -112,22 +112,13 @@ export const Login = () => {
 
   return (
     <Card className="w-full p-surface space-y-stack-md shadow-xl">
-        <div className="text-center space-y-stack-sm">
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t(stepText.title)}</h1>
-          {stepText.subtitle && <p className="text-xs text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
-        </div>
+        <AuthCardHeader headingRef={h1Ref} title={t(stepText.title)} subtitle={stepText.subtitle ? t(stepText.subtitle) : undefined} />
 
-        {sessionEndedByInactivity && !error && (
-          <div role="status" className="p-3 bg-[var(--color-surface-subtle)] text-[var(--color-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-border)]">
-            {t('session.endedByInactivity')}
-          </div>
-        )}
+        <AccessOfflineNotice />
 
-        {error && (
-          <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
-            {error}
-          </div>
-        )}
+        {sessionEndedByInactivity && !error && <FormAlert variant="info" message={t('session.endedByInactivity')} />}
+
+        {error && <FormAlert id={ERROR_ID} message={error} />}
 
         {state.step === 'email' && (
           <AccessEmailStep

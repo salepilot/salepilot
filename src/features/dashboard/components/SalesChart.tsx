@@ -1,9 +1,10 @@
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { useSearchParams } from 'react-router-dom';
-import { Card, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Icon, IconButton } from '@/shared/ui';
+import { Card, Skeleton, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SegmentedControl, type SegmentedOption } from '@/shared/ui';
 import { useTranslation, formatCurrencyCOP, formatDate } from '@/shared/i18n';
-import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS, CHART_VIEW_PARAM, CHART_VIEWS, parseChartView } from './chart.constants';
+import { GRID_DASH, CHART_COLORS, CHART_GRADIENT_IDS, CHART_VIEW_PARAM, CHART_VIEWS, CHART_TABLE_CONTAINER_CLASS, parseChartView } from './chart.constants';
 import { ChartTooltip } from './ChartTooltip';
+import { dateKeyToBogotaDate } from './chartDate';
 
 interface DailyData {
   date: string;
@@ -18,7 +19,7 @@ interface SalesChartProps {
 }
 
 const formatAxisDate = (value: string): string =>
-  formatDate(new Date(`${value}T12:00:00`), { dateStyle: undefined, day: '2-digit', month: '2-digit' });
+  formatDate(dateKeyToBogotaDate(value), { dateStyle: undefined, day: '2-digit', month: '2-digit' });
 
 export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
   const { t } = useTranslation();
@@ -40,6 +41,11 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
       { replace: true },
     );
 
+  const viewOptions: SegmentedOption<(typeof CHART_VIEWS)[number]>[] = [
+    { value: 'chart', label: t('dashboard.chart.toggleChart') },
+    { value: 'table', label: t('dashboard.chart.toggleTable') },
+  ];
+
   if (isLoading) {
     return (
       <Card className="p-6 min-h-96" aria-hidden="true">
@@ -57,14 +63,13 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
           <p className="text-xs text-[var(--color-text-muted)]">{t('dashboard.chart.dailySummary')}</p>
         </div>
 
-        <div role="group" aria-label={t('dashboard.chart.performanceTitle')} className="flex items-center gap-2 bg-[var(--color-surface-subtle)] p-1 rounded-lg border border-[var(--color-border-subtle)]">
-          <IconButton variant={view === 'chart' ? 'primary' : 'ghost'} aria-pressed={view === 'chart'} onClick={() => setView('chart')} aria-label={t('dashboard.chart.toggleChart')} title={t('dashboard.chart.toggleChart')}>
-            <Icon name="ChartBar" size={16} />
-          </IconButton>
-          <IconButton variant={view === 'table' ? 'primary' : 'ghost'} aria-pressed={view === 'table'} onClick={() => setView('table')} aria-label={t('dashboard.chart.toggleTable')} title={t('dashboard.chart.toggleTable')}>
-            <Icon name="Table" size={16} />
-          </IconButton>
-        </div>
+        <SegmentedControl
+          label={t('dashboard.chart.performanceTitle')}
+          semantics="pressed"
+          options={viewOptions}
+          value={view}
+          onChange={setView}
+        />
       </div>
 
       {data.length === 0 ? (
@@ -106,8 +111,7 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
           </div>
         </>
       ) : (
-        <div className="overflow-auto scrollbar-thin max-h-80">
-          <Table bare>
+        <Table bare containerClassName={CHART_TABLE_CONTAINER_CLASS}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('dashboard.chart.date')}</TableHead>
@@ -119,15 +123,14 @@ export const SalesChart = ({ data, isLoading }: SalesChartProps) => {
             <TableBody>
               {[...data].reverse().map((day) => (
                 <TableRow key={day.date}>
-                  <TableCell className="font-medium">{formatDate(new Date(`${day.date}T12:00:00`))}</TableCell>
+                  <TableCell className="font-medium">{formatDate(dateKeyToBogotaDate(day.date))}</TableCell>
                   <TableCell className="text-right">{day.sales}</TableCell>
                   <TableCell className="text-right">{day.conversations}</TableCell>
                   <TableCell className="text-right font-bold">{formatCurrencyCOP(day.revenueCop)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        </div>
+        </Table>
       )}
     </Card>
   );

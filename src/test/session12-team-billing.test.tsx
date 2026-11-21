@@ -17,7 +17,6 @@ import { AgentAvailabilityToggle } from '@/features/team/components/AgentAvailab
 import { PlanCard } from '@/features/billing/components/PlanCard';
 import { CurrentPlanSummary } from '@/features/billing/components/CurrentPlanSummary';
 import { UsageBar } from '@/features/billing/components/UsageBar';
-import { UsageHistoryChart } from '@/features/billing/components/UsageHistoryChart';
 import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/team/api/mappers';
 import type { SubscriptionViewModel, PlanViewModel } from '@/features/billing/api/mappers';
 import { createMoney } from '@/shared/api/money';
@@ -419,46 +418,17 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(screen.getByText(/tus mensajes no se pierden/i)).toBeInTheDocument();
   });
 
-  // 9. Gráfica con alternativa en tabla
-  it('9. UsageHistoryChart provides chart and table alternative views', () => {
-    render(
-      <UsageHistoryChart
-        items={[
-          { date: '2026-10-23', metric: 'messages_month', count: 450 },
-          { date: '2026-10-24', metric: 'messages_month', count: 520 },
-        ]}
-      />
-    );
-
-    expect(screen.getByText(/historial de consumo diario/i)).toBeInTheDocument();
-    expect(screen.getByText('450')).toBeInTheDocument();
-
-    // Switch to table view
-    const tableBtn = screen.getByRole('button', { name: /Tabla/i });
-    fireEvent.click(tableBtn);
-
-    expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('23/10/2026')).toBeInTheDocument();
-    expect(screen.getByText('520')).toBeInTheDocument();
-
-    // Switch back to chart view
-    const chartBtn = screen.getByRole('button', { name: /Gráfica/i });
-    fireEvent.click(chartBtn);
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
+  // 9. (R10-CU-19) El historial de consumo sin pantalla se retiró con su clave de almacenamiento.
 
   // 10. El estado "sin datos" y el estado de error están cubiertos
   it('10. Covers empty states ("sin datos") gracefully', () => {
     render(
       <div>
         <InvitationList canManage invitations={[]} onResend={vi.fn()} onRevoke={vi.fn()} />
-        <UsageHistoryChart items={[]} />
       </div>
     );
 
     expect(screen.getByText(/No hay invitaciones en este momento/i)).toBeInTheDocument();
-    expect(screen.getByText(/sin datos de consumo/i)).toBeInTheDocument();
-    expect(screen.getByText(/todavía no hay registros de consumo/i)).toBeInTheDocument();
   });
 
   // 11. «Tu plan» muestra el precio vigente y el cambio programado; PlanCard, el precio del periodo y el cambio de plan

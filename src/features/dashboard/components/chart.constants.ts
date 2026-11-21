@@ -17,3 +17,6 @@ export type ChartView = (typeof CHART_VIEWS)[number];
 
 export const parseChartView = (value: string | null | undefined): ChartView =>
   CHART_VIEWS.find((view) => view === value) ?? 'chart';
+
+/** Altura máxima de la tabla alternativa; el desplazamiento lo gestiona la propia `Table`. */
+export const CHART_TABLE_CONTAINER_CLASS = 'max-h-80 overflow-y-auto';

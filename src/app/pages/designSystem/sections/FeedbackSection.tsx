@@ -5,6 +5,7 @@ import {
   Dialog,
   EmptyState,
   ErrorState,
+  FormAlert,
   FormField,
   Icon,
   Input,
@@ -88,6 +89,18 @@ export const FeedbackSection: React.FC = () => {
                 {t('designSystem.commerce.alertRefresh')}
               </Button>
             </AlertBanner>
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.formAlert')} description={t('designSystem.molecules.formAlertDescription')}>
+          <div className="space-y-3">
+            <FormAlert message={t('designSystem.molecules.formAlertDanger')} />
+            <FormAlert variant="warning" message={t('errors.offline')} />
+            <FormAlert variant="success" message={t('designSystem.molecules.formAlertSuccess')} />
+            <FormAlert variant="info" message={t('designSystem.molecules.formAlertDescription')}>
+              <Button size="sm" variant="outline" onClick={() => showInfo(t('designSystem.commerce.alertRefreshed'))}>
+                {t('designSystem.molecules.formAlertAction')}
+              </Button>
+            </FormAlert>
           </div>
         </DsSample>
         <DsSample title={t('designSystem.molecules.noticeBar')} description={t('designSystem.molecules.noticeBarDescription')}>

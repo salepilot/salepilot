@@ -7,10 +7,12 @@ import { useCancelSubscription, useReactivateSubscription } from '../api/useBill
 
 interface SubscriptionActionsProps {
   subscription: SubscriptionViewModel;
+  /** Sin conexión las acciones de escritura quedan deshabilitadas. */
+  disabled?: boolean;
 }
 
 /** Acciones de la suscripción. El servidor decide si proceden; aquí solo se ofrecen. */
-export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscription }) => {
+export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscription, disabled = false }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useToast();
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -31,6 +33,7 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
           variant="outline"
           size="sm"
           isLoading={reactivate.isPending}
+          disabled={disabled}
           onClick={() => reactivate.mutate(undefined, { onSuccess: () => showSuccess(t('billing.actions.reactivated')), onError: fail })}
         >
           <Icon name="RotateCcw" size={16} />
@@ -38,7 +41,7 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
         </Button>
       )}
       {canCancel && (
-        <Button variant="ghost" size="sm" className="text-[var(--color-danger-text)]" onClick={() => setConfirmCancel(true)}>
+        <Button variant="ghost" size="sm" className="text-[var(--color-danger-text)]" disabled={disabled} onClick={() => setConfirmCancel(true)}>
           <Icon name="CircleX" size={16} />
           {t('billing.actions.cancel')}
         </Button>

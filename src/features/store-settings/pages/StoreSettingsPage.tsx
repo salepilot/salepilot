@@ -16,8 +16,7 @@ import {
   PageHeader,
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useSession } from '@/shared/session';
-import { useCanEditStore } from '../hooks/useCanEditStore';
+import { useCanEditStore, useIsStoreOwner } from '../hooks/useCanEditStore';
 import { panelPath } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { AppearanceAccessCard } from '../components/appearance/AppearanceAccessCard';
@@ -87,7 +86,7 @@ interface StoreSettingsContentProps {
 
 const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, onReload }) => {
   const { t } = useTranslation();
-  const { user } = useSession();
+  const isOwner = useIsStoreOwner();
   const [searchParams, setSearchParams] = useSearchParams();
   const publish = usePublishStore();
   const unpublish = useUnpublishStore();
@@ -158,14 +157,14 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     ),
     legal: formPanel(<LegalSection form={state.form} rut={state.rut} rutInputRef={state.rutInputRef} canEdit={canEdit} />),
     policies: <PoliciesSection state={state} settings={settings} canEdit={canEdit} onReload={onReload} />,
-    payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
+    payments: <PaymentsSection canManageProviders={isOwner} canEditManual={canEdit} />,
     purchase: (
       <div className="space-y-6">
-        <PurchaseRulesSection canEdit={user?.role === 'owner'} />
+        <PurchaseRulesSection canEdit={isOwner} />
         {formPanel(<StoreAssistantSection form={state.form} />)}
       </div>
     ),
-    extensions: <ExtensionsSection canEdit={user?.role === 'owner'} />,
+    extensions: <ExtensionsSection canEdit={isOwner} />,
   };
 
   const tabItems: TabItem[] = STORE_TAB_ORDER.map((tab) => ({
@@ -245,10 +244,13 @@ export const StoreSettingsPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`} role="status" aria-busy="true">
+      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-6 pb-20`}>
         <PageHeading />
-        <Skeleton className="h-11 w-full rounded-xl sm:w-96" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
+        <div role="status" aria-busy="true" className="space-y-6">
+          <span className="sr-only">{t('common.loading')}</span>
+          <Skeleton className="h-11 w-full rounded-xl sm:w-96" />
+          <Skeleton className="h-96 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }

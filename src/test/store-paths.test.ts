@@ -54,6 +54,10 @@ describe('Rutas del panel y de autenticación (única fuente)', () => {
     expect(panelPath.contacts('PED-1')).toBe('/contacts?q=PED-1');
   });
 
+  it('«Ir al chat» enlaza por id opaco del contacto, nunca por teléfono ni nombre (R10-PC-01)', () => {
+    expect(panelPath.conversationsOfContact('con_5000')).toBe('/conversations?contactId=con_5000');
+  });
+
   it('las rutas de autenticación son absolutas y coinciden con el router', () => {
     expect(authPath.login()).toBe('/login');
     expect(authPath.accessReturn()).toBe('/acceso/retorno');

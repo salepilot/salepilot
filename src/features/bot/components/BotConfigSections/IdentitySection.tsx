@@ -3,6 +3,7 @@ import type { UseFormRegister, FieldErrors, UseFormWatch } from 'react-hook-form
 import type { BotConfigFormValues } from '../../model/validation';
 import { BOT_LIMITS } from '../../model/validation';
 import { BOT_TONES } from '../../api/bot.constants';
+import { BOT_LANGUAGES } from '../../model/schedule.constants';
 import { FormField, Input, Textarea, Select, SectorSuggestion } from '@/shared/ui';
 import { SECTOR_PRESETS, useBusinessSector } from '@/shared/sectors';
 import { useTranslation } from '@/shared/i18n';
@@ -25,12 +26,6 @@ const TONE_LABEL: Record<(typeof BOT_TONES)[number], TranslationKey> = {
   formal: 'botForm.identity.toneFormal',
   neutro: 'botForm.identity.toneNeutral',
 };
-
-const LANGUAGES: readonly { value: string; label: TranslationKey }[] = [
-  { value: 'es-CO', label: 'botForm.identity.langCo' },
-  { value: 'es-MX', label: 'botForm.identity.langMx' },
-  { value: 'es-ES', label: 'botForm.identity.langEs' },
-];
 
 export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, errors, watch, readOnly = false, onApplySector }) => {
   const { t } = useTranslation();
@@ -72,7 +67,7 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
 
         <FormField label={t('botForm.identity.language')} error={errors.language?.message} hint={t('botForm.identity.languageHint')}>
           <Select {...register('language')} disabled={readOnly}>
-            {LANGUAGES.map((language) => (
+            {BOT_LANGUAGES.map((language) => (
               <option key={language.value} value={language.value}>
                 {t(language.label)}
               </option>

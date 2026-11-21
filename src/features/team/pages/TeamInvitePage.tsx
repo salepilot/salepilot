@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BackButton, DetailHeader, Card, useToast } from '@/shared/ui';
+import { AlertBanner, DetailHeader, Card, ErrorState, UnsavedChangesGuard, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -20,9 +20,16 @@ export const TeamInvitePage = () => {
   const isOnline = useOnlineStatus();
   const inviteMutation = useInviteTeamMember();
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [isSent, setIsSent] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const canManageTeam = user?.role ? can(user.role, 'team:manage') : false;
+
+  // Se sale a la lista solo tras renderizar sin cambios pendientes: así la guarda no frena una invitación ya enviada.
+  useEffect(() => {
+    if (isSent) navigate(TEAM_PATH, { replace: true });
+  }, [isSent, navigate]);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -40,7 +47,7 @@ export const TeamInvitePage = () => {
     try {
       await inviteMutation.mutateAsync(data);
       showSuccess(t('team.invitations.sent'));
-      navigate(TEAM_PATH, { replace: true });
+      setIsSent(true);
     } catch (error) {
       setInviteError(describeInviteError(error));
     }
@@ -49,13 +56,13 @@ export const TeamInvitePage = () => {
   if (!canManageTeam) {
     return (
       <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] outline-none">
-          {t('team.forbiddenTitle')}
-        </h1>
-        <p role="alert" className="rounded-xl border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] p-4 text-sm text-[var(--color-warning-text)]">
-          {t('team.forbiddenDesc')}
-        </p>
-        <BackButton fallback={TEAM_PATH} label={t('team.inviteBack')} />
+        <DetailHeader
+          headingRef={headingRef}
+          title={t('teamDialogs.inviteTitle')}
+          backFallback={TEAM_PATH}
+          backLabel={t('team.inviteBack')}
+        />
+        <ErrorState title={t('team.forbiddenTitle')} message={t('team.forbiddenDesc')} />
       </div>
     );
   }
@@ -71,10 +78,10 @@ export const TeamInvitePage = () => {
       />
 
       {!isOnline && (
-        <p role="status" className="rounded-xl border border-[var(--color-warning-text)]/30 bg-[var(--color-warning-bg)] p-3 text-sm text-[var(--color-warning-text)]">
-          {t('team.offlineDesc')}
-        </p>
+        <AlertBanner variant="warning" title={t('team.offlineTitle')} description={t('team.offlineDesc')} />
       )}
+
+      <UnsavedChangesGuard isDirty={isDirty && !isSent} onDiscard={() => navigate(TEAM_PATH)} showBanner={false} />
 
       <Card className="p-5">
         <InviteMemberForm
@@ -83,6 +90,7 @@ export const TeamInvitePage = () => {
           isLoading={inviteMutation.isPending}
           disabled={!isOnline}
           errorMessage={inviteError}
+          onDirtyChange={setIsDirty}
         />
       </Card>
     </div>

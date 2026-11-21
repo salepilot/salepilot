@@ -12,7 +12,7 @@ import {
   type PolicyKey,
 } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { LOCALE } from '@/shared/i18n/format.constants';
+import { formatDate } from '@/shared/i18n/formatters';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { POLICY_DESCRIPTION_KEYS, POLICY_ICONS, POLICY_TITLE_KEYS } from './legalPolicies.constants';
 
@@ -20,7 +20,7 @@ const formatUpdatedAt = (value: string | null | undefined): string | null => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  return formatDate(date, { dateStyle: 'long' });
 };
 
 const externalPolicyUrl = (config: NonNullable<ReturnType<typeof useStoreConfig>['data']>, key: PolicyKey): string | undefined => {
@@ -66,10 +66,13 @@ export const LegalPoliciesPage: React.FC = () => {
       </header>
 
       {isLoading ? (
-        <div role="status" aria-busy="true" className={RESPONSIVE_GRID.plans}>
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t('common.loading')}</span>
+          <div className={RESPONSIVE_GRID.plans}>
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-44 rounded-2xl" />
           ))}
+          </div>
         </div>
       ) : error ? (
         <div role="alert" className="rounded-2xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] p-4 text-sm text-[var(--color-danger-text)]">

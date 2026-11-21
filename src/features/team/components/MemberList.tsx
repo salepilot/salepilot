@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Avatar,
   Badge,
-  Button,
   Card,
   Icon,
   IconButton,
@@ -15,6 +14,7 @@ import {
   TableRow,
 } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { withRequestId } from '@/shared/api/errors';
 import { formatDate } from '@/shared/i18n/formatters';
 import { useMediaQuery, useTableSort } from '@/shared/hooks';
 import { DESKTOP_NAV_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
@@ -32,8 +32,9 @@ interface MemberListProps {
   canManage: boolean;
   /** Integrante cuyo cambio de disponibilidad está en curso. */
   pendingAvailabilityId?: string | undefined;
-  onUpdateRole: (id: string, role: InvitableRole) => void;
-  onRemove: (id: string) => void;
+  /** Resuelve cuando el servidor confirma y rechaza si falla: el diálogo se cierra solo con la respuesta. */
+  onUpdateRole: (id: string, role: InvitableRole) => void | Promise<void>;
+  onRemove: (id: string) => void | Promise<void>;
   onUpdateAvailability: (id: string, availability: MemberAvailability) => void;
 }
 
@@ -54,6 +55,31 @@ export const MemberList: React.FC<MemberListProps> = ({
   const { toggleSort, ariaSort, sortRows } = useTableSort();
   const [memberToRemove, setMemberToRemove] = useState<TeamMemberViewModel | null>(null);
   const [roleChangePending, setRoleChangePending] = useState<{ member: TeamMemberViewModel; newRole: InvitableRole } | null>(null);
+
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const closeDialogs = () => {
+    if (isConfirming) return;
+    setConfirmError(null);
+    setMemberToRemove(null);
+    setRoleChangePending(null);
+  };
+
+  /** Ejecuta la acción confirmada y cierra el diálogo solo cuando el servidor responde bien; si falla, el error queda dentro. */
+  const confirmAction = async (action: () => void | Promise<void>) => {
+    setConfirmError(null);
+    setIsConfirming(true);
+    try {
+      await action();
+      setMemberToRemove(null);
+      setRoleChangePending(null);
+    } catch (error: unknown) {
+      setConfirmError(withRequestId(t('team.mutationError'), error, t('errors.requestId')));
+    } finally {
+      setIsConfirming(false);
+    }
+  };
 
   const ownersCount = members.filter((m) => m.role === 'owner').length;
 
@@ -121,11 +147,10 @@ export const MemberList: React.FC<MemberListProps> = ({
           isLastOwner={memberToRemove.role === 'owner' && ownersCount <= 1}
           isSelf={memberToRemove.id === currentUserId}
           isOwner={memberToRemove.role === 'owner'}
-          onClose={() => setMemberToRemove(null)}
-          onConfirm={() => {
-            onRemove(memberToRemove.id);
-            setMemberToRemove(null);
-          }}
+          isLoading={isConfirming}
+          error={confirmError}
+          onClose={closeDialogs}
+          onConfirm={() => void confirmAction(() => onRemove(memberToRemove.id))}
         />
       )}
 
@@ -134,11 +159,10 @@ export const MemberList: React.FC<MemberListProps> = ({
           isOpen
           member={roleChangePending.member}
           newRole={roleChangePending.newRole}
-          onClose={() => setRoleChangePending(null)}
-          onConfirm={() => {
-            onUpdateRole(roleChangePending.member.id, roleChangePending.newRole);
-            setRoleChangePending(null);
-          }}
+          isLoading={isConfirming}
+          error={confirmError}
+          onClose={closeDialogs}
+          onConfirm={() => void confirmAction(() => onUpdateRole(roleChangePending.member.id, roleChangePending.newRole))}
         />
       )}
 
@@ -211,16 +235,15 @@ export const MemberList: React.FC<MemberListProps> = ({
                 </div>
                 {canManage && (
                   <div className="flex justify-end pt-2">
-                    <Button
+                    <IconButton
                       variant="ghost"
-                      size="sm"
                       onClick={() => setMemberToRemove(member)}
                       className="text-[var(--color-danger)]"
                       aria-label={t('team.members.removeAria', { name: member.name })}
+                      title={t('team.members.removeAria', { name: member.name })}
                     >
-                      <Icon name="UserX" size={14} />
-                      <span>{t('team.members.remove')}</span>
-                    </Button>
+                      <Icon name="UserX" size={16} />
+                    </IconButton>
                   </div>
                 )}
               </Card>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Dialog, FormField, Input, Icon } from '@/shared/ui';
+import { Button, Dialog, FormAlert, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TeamMemberViewModel } from '../api/mappers';
 
@@ -10,6 +10,10 @@ interface RemoveMemberDialogProps {
   isSelf: boolean;
   /** El propietario no se elimina desde el panel, aunque haya más de uno. */
   isOwner?: boolean;
+  /** Hay una eliminación en curso: el diálogo no se cierra hasta la respuesta del servidor. */
+  isLoading?: boolean;
+  /** Error de la última eliminación (ya con el id de solicitud). */
+  error?: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -20,6 +24,8 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
   isLastOwner,
   isSelf,
   isOwner = false,
+  isLoading = false,
+  error = null,
   onClose,
   onConfirm,
 }) => {
@@ -69,21 +75,24 @@ export const RemoveMemberDialog: React.FC<RemoveMemberDialogProps> = ({
             {t('teamDialogs.removeQuestion', { email: member.email })}
           </p>
 
+          {error && <FormAlert message={error} />}
+
           <FormField label={t('teamDialogs.removeTypePrompt', { keyword })}>
             <Input
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={keyword}
               autoComplete="off"
+              disabled={isLoading}
             />
           </FormField>
 
           <div className="flex flex-col gap-2 pt-4 border-t border-[var(--color-border)] sm:flex-row sm:items-center sm:justify-end">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" onClick={onClose} disabled={isLoading}>
               <Icon name="X" size={14} />
               <span>{t('teamDialogs.cancel')}</span>
             </Button>
-            <Button variant="danger" onClick={onConfirm} disabled={confirmText !== keyword}>
+            <Button variant="danger" onClick={onConfirm} isLoading={isLoading} disabled={confirmText !== keyword || isLoading}>
               <Icon name="Trash" size={14} />
               <span>{t('teamDialogs.removeConfirm')}</span>
             </Button>

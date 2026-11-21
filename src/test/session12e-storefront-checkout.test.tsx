@@ -172,12 +172,47 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i }));
+      // El pedido solo se habilita cuando el servidor confirmó el total.
+      await waitFor(() => expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeEnabled());
       fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
 
       expect(await screen.findByText(/uno de los productos se agotó/i)).toBeInTheDocument();
       expect(screen.getByText(/req_stock_77/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: /volver al carrito/i }));
       expect(await screen.findByText('Pantalla del carrito')).toBeInTheDocument();
+    });
+
+    it('blocks the order and offers a retry with the request id when the server total cannot be confirmed (R10-TI-03)', async () => {
+      const { checkoutId } = await seedCheckout();
+      let failTotal = true;
+      server.use(
+        http.patch('/api/v1/store/checkouts/:id', async ({ request }) => {
+          const body = (await request.clone().json().catch(() => null)) as { deliveryOptionId?: string } | null;
+          if (failTotal && body?.deliveryOptionId && Object.keys(body).length === 1) {
+            return HttpResponse.json({ code: 'server_error', message: 'boom', requestId: 'req_total_55' }, { status: 500 });
+          }
+          return undefined;
+        }),
+      );
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      fireEvent.change(await screen.findByLabelText(/nombre completo/i), { target: { value: 'María Torres' } });
+      fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'maria@correo.com' } });
+      fireEvent.change(screen.getByLabelText(/teléfono celular/i), { target: { value: '3001234567' } });
+      fireEvent.change(screen.getByLabelText(/^dirección/i, { selector: 'input' }), { target: { value: 'Calle 100 # 15-20' } });
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Bogotá D.C.' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
+      fireEvent.change(screen.getByLabelText(/municipio/i), { target: { value: 'Bogotá D.C.' } });
+      fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
+
+      expect(await screen.findByText(/no pudimos confirmar el total/i)).toBeInTheDocument();
+      expect(screen.getByText(/req_total_55/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeDisabled();
+
+      failTotal = false;
+      fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeEnabled());
+      expect(screen.queryByText(/no pudimos confirmar el total/i)).toBeNull();
     });
 
     it('the municipality is chosen from the selected department: disabled before, filtered after', async () => {

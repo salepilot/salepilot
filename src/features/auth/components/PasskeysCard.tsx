@@ -7,6 +7,7 @@ import {
   Card,
   Dialog,
   ErrorState,
+  FormAlert,
   FormField,
   Icon,
   IconButton,
@@ -68,11 +69,7 @@ const PasskeyNameDialog = ({
       dismissible={!isSubmitting}
     >
       <form onSubmit={handleSubmit(({ name }) => onSubmit(name.trim()))} className="space-y-4" noValidate>
-        {error && (
-          <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold">
-            {error}
-          </div>
-        )}
+        {error && <FormAlert message={error} />}
         <FormField label={t('auth.methods.passkeys.nameLabel')} error={errors.name?.message} required>
           <Input
             {...register('name')}
@@ -167,11 +164,7 @@ export const PasskeysCard = () => {
         : t('auth.methods.passkeys.deviceUnknown');
 
   const isSupported = isPasskeySupported();
-  const errorBox = errorMessage ? (
-    <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold">
-      {errorMessage}
-    </div>
-  ) : null;
+  const errorBox = errorMessage ? <FormAlert message={errorMessage} /> : null;
 
   return (
     <Card className="p-5 space-y-4">
@@ -184,7 +177,8 @@ export const PasskeysCard = () => {
       </div>
 
       {isLoading && (
-        <div role="status" className="space-y-3">
+        <div role="status" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t('common.loading')}</span>
           <Skeleton height={64} className="w-full rounded-xl" />
           <Skeleton height={40} className="w-40 rounded-xl" />
         </div>
@@ -318,7 +312,7 @@ export const PasskeysCard = () => {
         maxWidth="sm"
         title={t('auth.methods.passkeys.deleteTitle')}
         description={t('auth.methods.passkeys.deleteBody')}
-        dismissible={!deletePasskey.isPending}
+        dismissible={false}
       >
         <div className="space-y-4">
           {errorBox}

@@ -12,6 +12,7 @@ import {
   type ImageUploadItem,
   Input,
   LinkButton,
+  PasswordInput,
   SectorPicker,
   SectorSuggestion,
   Select,
@@ -171,6 +172,12 @@ export const ActionsSection: React.FC = () => {
           </FormField>
           <FormField label={t('designSystem.atoms.forms.textareaLabel')}>
             <Textarea placeholder={t('designSystem.atoms.forms.textareaPlaceholder')} rows={3} />
+          </FormField>
+          <FormField label={t('designSystem.molecules.passwordInputLabel')} hint={t('designSystem.molecules.passwordInputDescription')}>
+            <PasswordInput autoComplete="new-password" />
+          </FormField>
+          <FormField label={t('designSystem.molecules.passwordInputDisabledLabel')}>
+            <PasswordInput autoComplete="new-password" disabled defaultValue={t('designSystem.molecules.passwordInputDisabledValue')} />
           </FormField>
           <div className="space-y-3">
             <Checkbox

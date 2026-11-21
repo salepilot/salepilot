@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Card, FormField, Icon, Input, useToast } from '@/shared/ui';
+import { Button, Card, FormAlert, FormField, Icon, PasswordInput, useToast } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
@@ -108,22 +108,18 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
         </p>
       </div>
 
-      {error && (
-        <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold">
-          {error}
-        </div>
-      )}
+      {error && <FormAlert id={ERROR_ID} message={error} />}
 
       {hasPassword && (
         <form onSubmit={handleSubmit(handleChange)} className="space-y-4" noValidate aria-label={t('auth.methods.password.changeTitle')}>
           <FormField label={t('auth.methods.password.current')} error={errors.currentPassword?.message} required>
-            <Input {...register('currentPassword')} type="password" autoComplete="current-password" />
+            <PasswordInput {...register('currentPassword')} autoComplete="current-password" />
           </FormField>
           <FormField label={t('auth.methods.password.new')} error={errors.newPassword?.message} required>
-            <Input {...register('newPassword')} type="password" autoComplete="new-password" />
+            <PasswordInput {...register('newPassword')} autoComplete="new-password" />
           </FormField>
           <FormField label={t('auth.confirmPassword')} error={errors.confirmPassword?.message} required>
-            <Input {...register('confirmPassword')} type="password" autoComplete="new-password" />
+            <PasswordInput {...register('confirmPassword')} autoComplete="new-password" />
           </FormField>
           <Button type="submit" variant="primary" isLoading={setPassword.isPending}>
             <Icon name="Save" size={16} />
@@ -155,6 +151,7 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
           onResend={async () => {
             await requestCode();
           }}
+          changeLabel={t('auth.cancelCode')}
           onChangeEmail={() => {
             setError(null);
             setFlow({ step: 'idle' });
@@ -162,7 +159,7 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
         />
       )}
 
-      {!hasPassword && flow.step === 'password' && <ResetPasswordForm onSubmit={handleSet} isLoading={setPassword.isPending} />}
+      {!hasPassword && flow.step === 'password' && <ResetPasswordForm onSubmit={handleSet} isLoading={setPassword.isPending} hint={t('auth.recover.codeCheckedOnSave')} />}
     </Card>
   );
 };

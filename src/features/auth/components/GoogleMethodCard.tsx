@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Dialog, Icon, useToast } from '@/shared/ui';
+import { Button, Card, Dialog, FormAlert, Icon, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
 import { useLinkGoogleMutation, useUnlinkIdentityMutation } from '../api/useAuthApi';
@@ -54,11 +54,7 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
         </p>
       </div>
 
-      {error && (
-        <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold">
-          {error}
-        </div>
-      )}
+      {error && <FormAlert message={error} />}
 
       {identityId ? (
         <Button type="button" variant="outline" onClick={() => setIsConfirming(true)}>

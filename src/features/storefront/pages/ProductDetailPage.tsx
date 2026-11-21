@@ -2,8 +2,8 @@ import { ASSISTANT_ANALYTICS_SOURCE, STORE_EVENTS } from '@/shared/analytics/eve
 import { Icon } from '@/shared/ui';
 import { storePath, useBackNavigation } from '@/shared/navigation';
 import { firstParagraph } from '@/shared/commerce/policies';
-import { CART_ERROR_CODES, STORE_SEARCH_PARAMS } from '../hooks/store.constants';
-import { readErrorInfo } from '../hooks/errorInfo';
+import { STORE_SEARCH_PARAMS } from '../hooks/store.constants';
+import { classifyCartError } from '../model/cartConflict';
 import { useStoreAppearanceConfig } from '../hooks/useStoreAppearanceConfig';
 import { useStoreProductTemplate } from '../hooks/useStoreProductTemplate';
 import { useIsInView } from '../hooks/useIsInView';
@@ -22,7 +22,7 @@ import { useAssistantUi } from '@/shared/commerce/assistantUi';
 import { AddToCartButton } from '@/shared/ui/commerce/molecules/AddToCartButton';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { ProductCard } from '@/shared/ui/commerce/organisms/ProductCard';
+import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { MiniCartDrawer } from '@/shared/ui/commerce/organisms/MiniCartDrawer';
 import { Button } from '@/shared/ui/atoms/Button';
 import { JsonLd } from '@/shared/ui/commerce/atoms/JsonLd';
@@ -33,7 +33,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { ApiError } from '@/shared/api';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
-import { POLICY_ICONS, PRODUCT_POLICY_KEYS } from './productDetail.constants';
+import { POLICY_ICONS, PRODUCT_POLICY_KEYS, STOCK_FALLBACK_MAX_QUANTITY } from './productDetail.constants';
 import { SECTION_TYPES, TemplateRenderer } from '@/shared/storefront-theme';
 import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 
@@ -91,9 +91,11 @@ export const ProductDetailPage: React.FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isSubmittingRef = useRef<boolean>(false);
 
+  // Mientras carga no se marca «no encontrado»; el formato es siempre «X | Negocio».
+  const businessLabel = config?.businessName || t('storefront.header.title');
   const title = product
-    ? `${product.seoTitle || product.name} | ${config?.businessName || t('storefront.header.title')}`
-    : t('storefront.product.notFound');
+    ? `${product.seoTitle || product.name} | ${businessLabel}`
+    : `${isLoading ? t('common.loading') : t('storefront.product.notFound')} | ${businessLabel}`;
   useRouteFocusAndTitle(title, headingRef);
 
   useProductSeoDescription(product?.seoDescription);
@@ -125,7 +127,7 @@ export const ProductDetailPage: React.FC = () => {
   const currentPriceMoney = mapToMoney(currentPriceAmount);
   const previousPriceMoney = previousPriceAmount ? mapToMoney(previousPriceAmount) : undefined;
 
-  const maxStock = activeVariant ? activeVariant.stock : product?.stock ?? 99;
+  const maxStock = activeVariant ? activeVariant.stock : product?.stock ?? STOCK_FALLBACK_MAX_QUANTITY;
   // Al cambiar de variante la cantidad nunca supera el inventario de la elegida.
   const quantity = Math.max(1, Math.min(requestedQuantity, maxStock));
 
@@ -178,8 +180,9 @@ export const ProductDetailPage: React.FC = () => {
 
       setIsMiniCartOpen(true);
     } catch (error: unknown) {
-      const { status, code } = readErrorInfo(error);
-      setAddError(status === 409 || code === CART_ERROR_CODES.outOfStock ? 'storefront.product.addErrorStock' : 'storefront.product.addError');
+      // Un 409 de precio no es falta de inventario (R10-TI-09).
+      const kind = classifyCartError(error);
+      setAddError(kind === 'stock' ? 'storefront.product.addErrorStock' : kind === 'price' ? 'storefront.product.addErrorPrice' : 'storefront.product.addError');
     } finally {
       isSubmittingRef.current = false;
     }
@@ -354,11 +357,7 @@ export const ProductDetailPage: React.FC = () => {
       {appearance.product.showRelated && relatedProducts.length > 0 && (
         <div className="space-y-6 pt-10">
           <h2 className="text-xl font-bold text-[var(--color-text)]">{t('storefront.product.relatedProducts')}</h2>
-          <div className={RESPONSIVE_GRID.storeCatalog}>
-            {relatedProducts.map((relProd) => (
-              <ProductCard key={relProd.id} product={relProd} />
-            ))}
-          </div>
+          <ProductGrid products={relatedProducts} />
         </div>
       )}
 

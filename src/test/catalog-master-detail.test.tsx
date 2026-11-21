@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import { TestDataRouter } from './TestDataRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { db } from '@/mocks/db';
 import { Catalog, CatalogProductDetail, CatalogProductFormPage } from '@/features/orders';
@@ -20,14 +21,14 @@ const makeClient = () => new QueryClient({ defaultOptions: { queries: { retry: f
 const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={makeClient()}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestDataRouter initialEntries={[path]}>
         <Routes>
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/catalog/new" element={<CatalogProductFormPage />} />
           <Route path="/catalog/:id" element={<CatalogProductDetail />} />
           <Route path="/catalog/:id/edit" element={<CatalogProductFormPage />} />
         </Routes>
-      </MemoryRouter>
+      </TestDataRouter>
     </QueryClientProvider>,
   );
 

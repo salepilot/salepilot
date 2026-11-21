@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Dialog, FormField, Icon, Input, Textarea } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { LOCALE, TIME_ZONE } from '@/shared/i18n/format.constants';
 import { withRequestId } from '@/shared/api/errors';
 import { useRequestCallback } from '../api/useConversationMutations';
 
@@ -10,10 +11,21 @@ interface CallbackRequestDialogProps {
   onClose: () => void;
 }
 
+/** Colombia no tiene horario de verano: America/Bogota es UTC-5 todo el año. */
+const BOGOTA_UTC_OFFSET = '-05:00';
+
+/** Próxima hora en punto, en hora de Bogotá, con el formato de `datetime-local`. */
 const nextHour = (): string => {
-  const date = new Date(Date.now() + 60 * 60 * 1000);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:00`;
+  const parts = new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(Date.now() + 60 * 60 * 1000));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? '00';
+  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:00`;
 };
 
 /** Agenda una devolución de llamada para una conversación con traspaso diferido. */
@@ -30,7 +42,8 @@ export const CallbackRequestDialog: React.FC<CallbackRequestDialogProps> = ({ co
   };
 
   const submit = () => {
-    const date = new Date(preferredAt);
+    // El campo es hora de Bogotá; se envía con su desfase explícito.
+    const date = new Date(`${preferredAt}${BOGOTA_UTC_OFFSET}`);
     if (Number.isNaN(date.getTime())) return;
     request.mutate({ conversationId, preferredAt: date.toISOString(), notes: notes.trim() });
   };

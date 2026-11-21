@@ -1,4 +1,3 @@
-/* eslint-disable i18next/no-literal-string -- claves de preferencia y nombres de componente, nunca texto visible */
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
@@ -42,7 +41,7 @@ export const Contacts: React.FC = () => {
   };
 
   const query = searchParams.get(CONTACT_PARAMS.query) || undefined;
-  const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useContactsList({ q: query });
+  const { data, isLoading, isPlaceholderData, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useContactsList({ q: query });
   const allContacts = data?.pages.flatMap((page) => page.items) ?? [];
   const canEdit = can(user?.role, 'contacts:write');
   const canConnectChannel = can(user?.role, 'channels:write');
@@ -84,6 +83,7 @@ export const Contacts: React.FC = () => {
     });
 
   const selectedContacts = allContacts.filter((contact) => selectedIds.includes(contact.id));
+    // eslint-disable-next-line i18next/no-literal-string -- código de idioma para ordenar, no texto visible
   const suggestions = [...new Set(allContacts.flatMap((contact) => contact.tags))].sort((a, b) => a.localeCompare(b, 'es'));
   const selectionLabel = t(selectedIds.length === 1 ? 'contacts.bulk.selected_one' : 'contacts.bulk.selected_other', {
     count: selectedIds.length,
@@ -217,7 +217,7 @@ export const Contacts: React.FC = () => {
           />
         )
       ) : (
-        <div key="contacts-list" className="space-y-4">
+        <div key="contacts-list" aria-busy={isPlaceholderData} className={`space-y-4 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
           {isTableAvailable && viewMode === 'table' ? (
             <ContactTable
               contacts={allContacts}

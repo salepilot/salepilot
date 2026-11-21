@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authPath } from '@/shared/navigation';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Icon, TextLink } from '@/shared/ui';
+import { AuthCardHeader, Card, Button, FormAlert, Icon, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { ResetPasswordForm } from '../components/ResetPasswordForm';
@@ -49,7 +49,7 @@ export const ResetPassword = () => {
 
   if (!token) {
     return (
-      <Card className="w-full p-6 sm:p-8 text-center space-y-5 shadow-xl">
+      <Card className="w-full p-surface text-center space-y-5 shadow-xl">
           <div className="mx-auto w-16 h-16 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-2xl flex items-center justify-center">
             <Icon size="xl" name="KeyRound" />
           </div>
@@ -66,19 +66,15 @@ export const ResetPassword = () => {
   }
 
   return (
-    <Card className="w-full p-6 sm:p-8 space-y-5 shadow-xl">
-        <div className="text-center space-y-1">
-          <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">{t('auth.resetPasswordTitle')}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">{t('auth.resetPasswordInstructions')}</p>
-        </div>
+    <Card className="w-full p-surface space-y-stack-md shadow-xl">
+        <AuthCardHeader headingRef={h1Ref} title={t('auth.resetPasswordTitle')} subtitle={t('auth.resetPasswordInstructions')} />
 
         {error && (
-          <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs font-semibold text-center border border-[var(--color-danger)]/20">
-            <p>{error}</p>
-            <TextLink to={authPath.forgotPassword()} standalone tone="inherit" underline="always" className="mt-1 justify-center">
+          <FormAlert message={error}>
+            <TextLink to={authPath.forgotPassword()} standalone tone="inherit" underline="always">
               {t('auth.requestNewLink')}
             </TextLink>
-          </div>
+          </FormAlert>
         )}
 
         <ResetPasswordForm onSubmit={handleResetPassword} isLoading={resetPasswordMutation.isPending} />

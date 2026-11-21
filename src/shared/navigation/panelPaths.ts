@@ -83,6 +83,8 @@ export const panelPath = {
   welcome: (): string => fillPath(PANEL_ROUTE.welcome),
   accessMethods: (): string => fillPath(PANEL_ROUTE.accessMethods),
   conversations: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.conversations), PANEL_QUERY_PARAM, query),
+  /** Bandeja filtrada por id opaco del contacto (nunca por teléfono ni nombre: no deben quedar en la dirección). */
+  conversationsOfContact: (contactId: string): string => withQuery(fillPath(PANEL_ROUTE.conversations), PANEL_CONTACT_PARAM, contactId),
   conversationNew: (): string => fillPath(PANEL_ROUTE.conversationNew),
   conversation: (id: string): string => fillPath(PANEL_ROUTE.conversation, { id }),
   orders: (query?: string): string => withQuery(fillPath(PANEL_ROUTE.orders), PANEL_QUERY_PARAM, query),

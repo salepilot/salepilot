@@ -23,21 +23,13 @@ const REALTIME_LABELS = {
   disconnected: 'health.realtimeDisconnected',
 } as const satisfies Record<string, TranslationKey>;
 
-const NAVIGATION_ENTRY = 'navigation';
 const VARIANT = { neutral: 'neutral', danger: 'danger', warning: 'warning', success: 'success' } as const;
-
-/** Tiempo que tardó en cargar esta pestaña, según el navegador (no es una estimación). */
-const pageLoadMs = (): number | null => {
-  const [navigation] = performance.getEntriesByType(NAVIGATION_ENTRY);
-  return navigation ? Math.round(navigation.duration) : null;
-};
 
 export const AppHealth: React.FC = () => {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
   const { status: realtimeStatus } = useRealtime();
   const { results, isRunning, lastCheckedAt, rerun } = useHealthChecks();
-  const loadMs = pageLoadMs();
 
   const describe = (state: HealthState) => {
     if (state.status === 'checking') return { label: t('health.checking'), variant: VARIANT.neutral };
@@ -113,7 +105,7 @@ export const AppHealth: React.FC = () => {
               <h2 className="text-sm font-bold text-[var(--color-text)]">{summary.title}</h2>
               <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{summary.description}</p>
               {lastCheckedAt && (
-                <p className="text-[11px] text-[var(--color-text-muted)] mt-1">
+                <p className="text-xs text-[var(--color-text-muted)] mt-1">
                   {t('health.lastChecked', {
                     time: formatDateTime(lastCheckedAt, { dateStyle: undefined, timeStyle: 'short' }),
                   })}
@@ -127,17 +119,6 @@ export const AppHealth: React.FC = () => {
         <div className={RESPONSIVE_GRID.entity}>
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {isOnline ? <Icon name="Wifi" /> : <Icon name="WifiOff" />}
-              <div>
-                <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.connection')}</h2>
-                <p className="font-bold text-[var(--color-text)]">{isOnline ? t('health.online') : t('health.offline')}</p>
-              </div>
-            </div>
-            <Badge variant={isOnline ? 'success' : 'danger'}>{isOnline ? t('health.operational') : t('health.unavailable')}</Badge>
-          </Card>
-
-          <Card className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
               <Icon name="Radio" />
               <div>
                 <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.realtime')}</h2>
@@ -149,13 +130,6 @@ export const AppHealth: React.FC = () => {
             </Badge>
           </Card>
 
-          <Card className="flex items-center gap-3">
-            <Icon name="Gauge" />
-            <div>
-              <h2 className="text-xs font-semibold text-[var(--color-text-muted)]">{t('health.pageLoad')}</h2>
-              <p className="font-bold text-[var(--color-text)]">{loadMs === null ? t('health.noData') : `${loadMs} ms`}</p>
-            </div>
-          </Card>
         </div>
 
         <div className="space-y-3">
@@ -192,7 +166,7 @@ export const AppHealth: React.FC = () => {
                     <TableCell>
                       <Badge variant={info.variant}>{info.label}</Badge>
                       {state.status === 'error' && state.requestId && (
-                        <span className="block mt-1 font-mono text-[10px] text-[var(--color-text-muted)]">
+                        <span className="block mt-1 font-mono text-xs text-[var(--color-text-muted)]">
                           {t('errors.requestId')}: {state.requestId}
                         </span>
                       )}

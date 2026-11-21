@@ -179,11 +179,14 @@ export const CONNECT_ERROR_MESSAGES: Record<z.infer<typeof connectErrorCodeSchem
   plan_limit_reached: 'settings.connect.errors.plan_limit_reached',
 };
 
+/** Una sola tinta neutra para la identidad del canal o proveedor: el color queda reservado para el estado (una señal, un significado). */
+const IDENTITY_TINT = 'text-[var(--color-primary)] bg-[var(--color-primary-light)]';
+
 export const CHANNEL_OPTIONS = [
-  { id: CHANNEL_TYPES.whatsapp, label: 'settings.connect.options.whatsapp', hint: 'settings.connect.requirements.whatsapp', steps: ['settings.connect.steps.whatsapp1', 'settings.connect.steps.whatsapp2', 'settings.connect.steps.whatsapp3', 'settings.connect.steps.whatsapp4'], notice: 'settings.connect.notices.whatsappCost', color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
-  { id: CHANNEL_TYPES.instagram, label: 'settings.connect.options.instagram', hint: 'settings.connect.requirements.instagram', steps: ['settings.connect.steps.instagram1', 'settings.connect.steps.instagram2', 'settings.connect.steps.instagram3', 'settings.connect.steps.instagram4'], color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
-  { id: CHANNEL_TYPES.messenger, label: 'settings.connect.options.messenger', hint: 'settings.connect.requirements.messenger', steps: ['settings.connect.steps.messenger1', 'settings.connect.steps.messenger2', 'settings.connect.steps.messenger3'], color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
-  { id: CHANNEL_TYPES.webchat, label: 'settings.connect.options.webchat', hint: 'settings.connect.requirements.webchat', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
+  { id: CHANNEL_TYPES.whatsapp, label: 'settings.connect.options.whatsapp', hint: 'settings.connect.requirements.whatsapp', steps: ['settings.connect.steps.whatsapp1', 'settings.connect.steps.whatsapp2', 'settings.connect.steps.whatsapp3', 'settings.connect.steps.whatsapp4'], notice: 'settings.connect.notices.whatsappCost', color: IDENTITY_TINT },
+  { id: CHANNEL_TYPES.instagram, label: 'settings.connect.options.instagram', hint: 'settings.connect.requirements.instagram', steps: ['settings.connect.steps.instagram1', 'settings.connect.steps.instagram2', 'settings.connect.steps.instagram3', 'settings.connect.steps.instagram4'], color: IDENTITY_TINT },
+  { id: CHANNEL_TYPES.messenger, label: 'settings.connect.options.messenger', hint: 'settings.connect.requirements.messenger', steps: ['settings.connect.steps.messenger1', 'settings.connect.steps.messenger2', 'settings.connect.steps.messenger3'], color: IDENTITY_TINT },
+  { id: CHANNEL_TYPES.webchat, label: 'settings.connect.options.webchat', hint: 'settings.connect.requirements.webchat', color: IDENTITY_TINT },
 ] as const;
 
 /**
@@ -193,16 +196,16 @@ export const CHANNEL_OPTIONS = [
 export const CONNECTABLE_CHANNEL_OPTIONS = CHANNEL_OPTIONS.filter((option) => option.id !== CHANNEL_TYPES.webchat);
 
 export const INTEGRATION_OPTIONS = [
-  { id: INTEGRATION_PROVIDERS.shopify, group: 'store', hint: 'settings.connect.integrationHints.shopify', label: 'settings.integrationCard.providerShopify', color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
-  { id: INTEGRATION_PROVIDERS.woocommerce, group: 'store', hint: 'settings.connect.integrationHints.woocommerce', label: 'settings.integrationCard.providerWoo', color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
-  { id: INTEGRATION_PROVIDERS.customWebhook, group: 'custom', hint: 'settings.connect.integrationHints.custom_webhook', label: 'settings.integrationCard.providerWebhook', color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
-  { id: INTEGRATION_PROVIDERS.servientrega, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerServientrega', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
-  { id: INTEGRATION_PROVIDERS.coordinadora, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerCoordinadora', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
-  { id: INTEGRATION_PROVIDERS.interrapidisimo, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerInterrapidisimo', color: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)]' },
-  { id: INTEGRATION_PROVIDERS.siigo, group: 'invoicing', hint: 'settings.connect.integrationHints.invoicing', label: 'settings.integrationCard.providerSiigo', color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
-  { id: INTEGRATION_PROVIDERS.alegra, group: 'invoicing', hint: 'settings.connect.integrationHints.invoicing', label: 'settings.integrationCard.providerAlegra', color: 'text-[var(--color-info-text)] bg-[var(--color-info-bg)]' },
-  { id: INTEGRATION_PROVIDERS.metaCatalog, group: 'catalog', hint: 'settings.connect.integrationHints.meta_catalog', label: 'settings.integrationCard.providerMetaCatalog', color: 'text-[var(--color-primary)] bg-[var(--color-primary-light)]' },
-  { id: INTEGRATION_PROVIDERS.googleMerchant, group: 'catalog', hint: 'settings.connect.integrationHints.google_merchant', label: 'settings.integrationCard.providerGoogleMerchant', color: 'text-[var(--color-success-text)] bg-[var(--color-success-bg)]' },
+  { id: INTEGRATION_PROVIDERS.shopify, group: 'store', hint: 'settings.connect.integrationHints.shopify', label: 'settings.integrationCard.providerShopify', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.woocommerce, group: 'store', hint: 'settings.connect.integrationHints.woocommerce', label: 'settings.integrationCard.providerWoo', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.customWebhook, group: 'custom', hint: 'settings.connect.integrationHints.custom_webhook', label: 'settings.integrationCard.providerWebhook', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.servientrega, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerServientrega', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.coordinadora, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerCoordinadora', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.interrapidisimo, group: 'shipping', hint: 'settings.connect.integrationHints.shipping', label: 'settings.integrationCard.providerInterrapidisimo', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.siigo, group: 'invoicing', hint: 'settings.connect.integrationHints.invoicing', label: 'settings.integrationCard.providerSiigo', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.alegra, group: 'invoicing', hint: 'settings.connect.integrationHints.invoicing', label: 'settings.integrationCard.providerAlegra', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.metaCatalog, group: 'catalog', hint: 'settings.connect.integrationHints.meta_catalog', label: 'settings.integrationCard.providerMetaCatalog', color: IDENTITY_TINT },
+  { id: INTEGRATION_PROVIDERS.googleMerchant, group: 'catalog', hint: 'settings.connect.integrationHints.google_merchant', label: 'settings.integrationCard.providerGoogleMerchant', color: IDENTITY_TINT },
 ] as const;
 
 /** Sale hacia la dirección de autorización del servidor (solo https o esta misma app). Vive en shared/navigation. */

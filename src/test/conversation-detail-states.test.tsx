@@ -51,7 +51,7 @@ describe('ConversationDetail: estados de error y acciones fallidas', { timeout: 
     renderDetail('conv_inexistente');
     expect(await screen.findByRole('heading', { level: 1, name: 'No encontramos esta conversación' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reintentar/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Volver a la lista de conversaciones' })).toHaveAttribute('href', '/conversations');
+    expect(screen.getByRole('button', { name: 'Volver a la lista de conversaciones' })).toBeInTheDocument();
   });
 
   it('sin permiso (403) lo dice y no ofrece reintentar', async () => {
