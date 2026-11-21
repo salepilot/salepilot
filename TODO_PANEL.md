@@ -1,5 +1,7 @@
 # TODO del panel administrativo
 
+> Fuente única de pendientes: [`docs/pendientes.md`](docs/pendientes.md). Este archivo es un registro histórico de módulos y no se actualiza (R9/H-16).
+
 Registro de módulos administrativos requeridos para cerrar el panel de SalePilot.
 Fuente de verdad del contrato: [`api/openapi.yaml`](api/openapi.yaml). Decisiones de producto y
 front: [`docs/decisiones.md`](docs/decisiones.md). Reglas de trabajo: [`CLAUDE.md`](CLAUDE.md).

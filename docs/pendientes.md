@@ -46,7 +46,7 @@ Estado de partida (2026-11-10): `npm run typecheck` y `npm run lint` sin errores
 - Anuncio de carga de `UsageSummary` y `AttentionList` (39).
 - Roles desconocidos sin etiqueta (OC10).
 - Aviso de React Compiler por `watch()` en `BusinessRulesSection` y `GuardrailsSection` (19).
-- Deuda técnica posiblemente vigente: `mocks/validator.ts` con `@ts-nocheck`, `any` en `mocks/browser.ts`, `openapi.yaml` antiguo en la raíz, `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes` apagados, placeholders de CLAUDE.md (17, 18). Verificar antes de actuar.
+- Deuda técnica (verificada 2026-11-21, R9): ya no hay `@ts-nocheck` en `src/mocks/validator.ts` ni `any` en `src/mocks/browser.ts`, y no existe `openapi.yaml` en la raíz (el contrato está en `api/openapi.yaml`). Siguen apagados `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes` (86 errores cada uno; ver decisiones R9/H-15).
 - i18n `en-US`: faltan `designSystem`, `dataTransfer`, `banner`, `trialStatus`, `dashboard.chart.summary`, `rangeLabel`, offline y onboarding (39, 40, 23, 20).
 
 ## A2. Recorrido de anchos sin hacer
