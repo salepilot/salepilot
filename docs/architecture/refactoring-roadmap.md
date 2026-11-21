@@ -25,5 +25,5 @@ Fase 5 = R1…R9 en ese orden, un commit por tarea al cerrar su plan. Fase 6 = `
 ## Estado de la Fase 5
 | ID | Estado | Nota |
 |---|---|---|
-| R1 | Hecho (2026-11-21), commit `a5d0272` | Typecheck y lint del API en verde. La prueba `tenantIsolation.test.ts` y las existentes de cada módulo **no se pudieron correr**: `mongod` no arranca en este equipo (falta el runtime de Visual C++). Pendiente de ejecutar. Decisión: `docs/backend/decisiones.md`, «R1». |
+| R1 | Hecho (2026-11-21), commits `a5d0272` y el de pruebas | Typecheck y lint del API en verde. `tenantIsolation.test.ts`: 56/56 en verde contra Atlas (`TEST_MONGODB_URI`, base temporal). Las pruebas HTTP existentes de cada módulo **siguen sin correrse** (`mongod` local sin `vcruntime140_1.dll`); pendiente antes de R3. Decisión: `docs/backend/decisiones.md`, «R1». |
 | R2 | Hecho (2026-11-21) | `apps/admin` y `packages/auth-rbac` con umbral = valor medido. `apps/api` con cobertura publicada y umbral 0 hasta medir en CI. Decisión: `docs/backend/decisiones.md`, «R2». |
