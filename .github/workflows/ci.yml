@@ -58,6 +58,14 @@ jobs:
       - name: Unit & Component Tests with Coverage Thresholds
         run: npx vitest run --coverage
 
+      # Cobertura de apps/* y packages/*: cada workspace mide con su propio umbral (docs/backend/decisiones.md, R2).
+      # packages/contract (tipos generados) y packages/ui (sin pruebas propias; se cubre desde el front) quedan fuera.
+      - name: Cobertura del control plane (apps/admin)
+        run: npm -w apps/admin run test -- --coverage
+
+      - name: Cobertura de auth-rbac (packages/auth-rbac)
+        run: npm -w packages/auth-rbac run test -- --coverage
+
       # Los E2E (3 navegadores, 2 tamaños) son lentos: solo corren al fusionar a main, no en cada push de una PR.
       - name: Install Playwright Browsers
         if: github.event_name == 'push'
@@ -92,5 +100,5 @@ jobs:
       - name: Lint del API
         run: npm -w apps/api run lint
 
-      - name: Pruebas del API
-        run: npm -w apps/api run test
+      - name: Pruebas del API con cobertura
+        run: npm -w apps/api run test -- --coverage

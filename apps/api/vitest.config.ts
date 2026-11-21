@@ -8,5 +8,14 @@ export default defineConfig({
   test: {
     hookTimeout: 120_000,
     testTimeout: 60_000,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['src/**'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/testing/**'],
+      // PROPUESTA (ajustable): el umbral se fija con el primer valor medido en CI (docs/backend/decisiones.md, R2);
+      // no se pudo medir en el equipo de la refactorización (mongod no arranca). Hasta entonces, sin mínimo.
+      thresholds: { statements: 0, branches: 0, functions: 0, lines: 0 },
+    },
   },
 });

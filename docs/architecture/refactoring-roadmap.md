@@ -21,3 +21,9 @@ Ids `H-n` = hallazgos de `audit-report.md`. Cada tarea es incremental y compatib
 
 ## Fases posteriores
 Fase 5 = R1…R9 en ese orden, un commit por tarea al cerrar su plan. Fase 6 = `refactoring-validation.md` con typecheck, lint, pruebas por módulo y la suite completa (con autorización).
+
+## Estado de la Fase 5
+| ID | Estado | Nota |
+|---|---|---|
+| R1 | Hecho (2026-11-21), commit `a5d0272` | Typecheck y lint del API en verde. La prueba `tenantIsolation.test.ts` y las existentes de cada módulo **no se pudieron correr**: `mongod` no arranca en este equipo (falta el runtime de Visual C++). Pendiente de ejecutar. Decisión: `docs/backend/decisiones.md`, «R1». |
+| R2 | Hecho (2026-11-21) | `apps/admin` y `packages/auth-rbac` con umbral = valor medido. `apps/api` con cobertura publicada y umbral 0 hasta medir en CI. Decisión: `docs/backend/decisiones.md`, «R2». |
