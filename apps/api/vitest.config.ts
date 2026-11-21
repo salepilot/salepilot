@@ -36,9 +36,9 @@ export default defineConfig({
       reporter: ['text', 'json-summary'],
       include: ['src/**'],
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/testing/**'],
-      // PROPUESTA (ajustable): el umbral se fija con el primer valor medido en CI (docs/backend/decisiones.md, R2);
-      // no se pudo medir en el equipo de la refactorización (mongod no arranca). Hasta entonces, sin mínimo.
-      thresholds: { statements: 0, branches: 0, functions: 0, lines: 0 },
+      // PROPUESTA (ajustable): umbral inicial = valor medido el 2026-11-21 con la suite completa, redondeado hacia abajo
+      // (docs/backend/decisiones.md, R2). Medido: 88,55 / 77,23 / 92,12 / 90,25.
+      thresholds: { statements: 88, branches: 77, functions: 92, lines: 90 },
     },
   },
 });

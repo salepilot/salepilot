@@ -676,7 +676,7 @@ Sin cambios de esquema ni de contrato. Implementa la decisión de `docs/architec
 Hallazgo H-2. Sin cambios de código de producto.
 - **Qué mide el CI ahora (arquitectura).** Además del front (sin cambios), el job `test` corre `apps/admin` y `packages/auth-rbac` con `--coverage`, y el job `api` corre las pruebas del API con `--coverage`. Cada workspace declara su cobertura (v8, `text` y `json-summary`) en su `vitest.config.ts`. `apps/admin` no se ejecutaba en el CI hasta ahora. `packages/contract` (tipos generados) y `packages/ui` (sin pruebas propias) quedan fuera.
 - **Umbrales iniciales (PROPUESTA (ajustable)), iguales al valor medido el 2026-11-21 y redondeados hacia abajo.** `apps/admin`: sentencias 83, ramas 70, funciones 77, líneas 88 (medido 83,99 / 70,68 / 77,13 / 88,95). `packages/auth-rbac`: 94 / 95 / 83 / 97 (medido 94,73 / 95 / 83,33 / 97,22). Se suben cuando el equipo lo decida; nunca se bajan sin registrar el motivo.
-- **`apps/api`: umbral pendiente de medir.** Las pruebas del API usan Mongo en memoria y `mongod` no arranca en el equipo donde se hizo la refactorización (salida 3221225781: falta el runtime de Visual C++). Por eso el umbral queda en 0 y el CI ya publica el resumen; al primer valor medido en CI se fija el umbral con el mismo criterio.
+- **`apps/api`: umbral fijado (2026-11-21).** Medido con la suite completa (39 archivos, 646 pruebas, contra `TEST_MONGODB_URI`): sentencias 88,55, ramas 77,23, funciones 92,12, líneas 90,25. Umbral: 88 / 77 / 92 / 90 en `apps/api/vitest.config.ts`.
 
 ## Refactorización R3: fronteras por lint en apps/api (2026-11-21)
 Hallazgo H-3. Sin cambios de comportamiento, de esquema ni de contrato.
