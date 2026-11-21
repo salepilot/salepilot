@@ -1,10 +1,10 @@
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defaultBotConfig } from '../../modules/bot/domain/defaults.js';
 import { createMongoBotStore } from '../../modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoCartStore } from '../../modules/cart/infrastructure/mongoCartStore.js';
+import { startTestMongo, type TestMongo } from '../../testing/testMongo.js';
 import { GLOBAL_COLLECTIONS, TenantScopeError, globalCollection, tenantCollection } from './tenantCollection.js';
 
 /**
@@ -36,25 +36,18 @@ const A = 'tnt_a';
 const B = 'tnt_b';
 
 describe('aislamiento por tenant (Mongo en memoria)', { timeout: 120_000 }, () => {
-  let server: MongoMemoryServer | undefined;
+  let server: TestMongo | undefined;
+  const dbName = `salepilot_isolation_${Date.now()}`;
   let client: MongoClient | undefined;
   let db: Db;
 
-  // Con TEST_MONGODB_URI se usa ese servidor (p. ej. donde no arranca mongod) con una base temporal que se borra al terminar.
-  const externalUri = process.env['TEST_MONGODB_URI'];
-
   beforeAll(async () => {
-    if (externalUri) {
-      client = await MongoClient.connect(externalUri);
-      db = client.db(`salepilot_isolation_${Date.now()}`);
-      return;
-    }
-    server = await MongoMemoryServer.create();
-    client = await MongoClient.connect(server.getUri());
-    db = client.db('isolation');
+    server = await startTestMongo();
+    client = await MongoClient.connect(server.uri);
+    db = client.db(dbName);
   });
   afterAll(async () => {
-    if (externalUri) await db?.dropDatabase();
+    await db?.dropDatabase();
     await client?.close();
     await server?.stop();
   });

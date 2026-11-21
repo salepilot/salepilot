@@ -1,13 +1,13 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../config/env.js';
+import { startTestMongo, type TestMongo } from '../../testing/testMongo.js';
 import { connectMongo } from './client.js';
 
 describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
-  let server: MongoMemoryServer;
+  let server: TestMongo;
 
   beforeAll(async () => {
-    server = await MongoMemoryServer.create();
+    server = await startTestMongo();
   });
 
   afterAll(async () => {
@@ -15,7 +15,7 @@ describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
   });
 
   const configFor = () =>
-    loadConfig({ MONGODB_URI: server.getUri(),
+    loadConfig({ MONGODB_URI: server.uri,
       MONGODB_DB_NAME: 'salepilot_test',
       MONGODB_TIMEOUT_MS: '1000',
       JWT_PRIVATE_KEY: 'x',

@@ -90,7 +90,11 @@ const isInsertOf = <T extends Document>(value: unknown): value is OptionalUnless
 const isUpdateOf = <T extends Document>(value: unknown): value is UpdateFilter<T> => typeof value === 'object' && value !== null;
 
 const scopedFilter = <T extends Document>(tenantId: string, filter: Filter<T>): Filter<T> => {
-  const combined: Document = { $and: [{ tenantId: assertTenantId(tenantId) }, filter] };
+  assertTenantId(tenantId);
+  const existing: unknown = filter['tenantId'];
+  // Sin `tenantId` propio (o con el mismo) se fusiona: un upsert no puede deducir el documento si el campo aparece dos veces.
+  // Con otro valor se encadena con `$and`: el filtro del llamador no puede sustituir el alcance y no encuentra nada.
+  const combined: Document = existing === undefined || existing === tenantId ? { ...filter, tenantId } : { $and: [{ tenantId }, filter] };
   if (!isFilterOf<T>(combined)) throw new TenantScopeError('Filtro inválido.');
   return combined;
 };

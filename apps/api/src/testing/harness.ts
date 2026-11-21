@@ -2,7 +2,6 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import type { Collection, Db } from 'mongodb';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { CpRole } from '@salepilot/auth-rbac';
 import { createFieldCipherFromConfig } from '../infrastructure/crypto/cipherFromConfig.js';
 import { TOTP_FIELD } from '../modules/controlplane/application/authUseCases.js';
@@ -16,6 +15,7 @@ import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mo
 import { signMetaBody } from '../modules/channels/domain/rules.js';
 import { signEvent } from '../modules/payments/domain/rules.js';
 import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
+import { startTestMongo } from './testMongo.js';
 import { startGoogleSim, type GoogleSim } from './googleSim.js';
 import { startMetaSim, type MetaGrant, type MetaSim } from './metaSim.js';
 
@@ -344,7 +344,8 @@ const multipartBody = (boundary: string, file: UploadFile | null, fields: Record
 };
 
 export const startHarness = async (options: HarnessOptions = {}): Promise<Harness> => {
-  const mongod = await MongoMemoryServer.create();
+  const testMongo = await startTestMongo();
+  const dbName = `pagos_${randomBytes(4).toString('hex')}`;
   const { sim, server } = await startWompiSim();
   const googleSim = await startGoogleSim();
   const metaSim = await startMetaSim();
@@ -356,8 +357,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   const config = loadConfig({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
-    MONGODB_URI: mongod.getUri(),
-    MONGODB_DB_NAME: `pagos_${randomBytes(4).toString('hex')}`,
+    MONGODB_URI: testMongo.uri,
+    MONGODB_DB_NAME: dbName,
     MONGODB_TIMEOUT_MS: '5000',
     JWT_PRIVATE_KEY: pair.privateKey,
     JWT_PUBLIC_KEY: pair.publicKey,
@@ -745,7 +746,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await googleSim.stop();
       await metaSim.stop();
-      await mongod.stop();
+      await testMongo.dropDatabase(dbName);
+      await testMongo.stop();
     },
   };
   return harness;
