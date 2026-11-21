@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { Binary, MongoServerError, type Collection, type Db } from 'mongodb';
 import type {
   ChallengeKind,
@@ -36,9 +37,9 @@ const DUPLICATE_KEY = 11000;
  * credencial (al iniciar sesión) o por la persona (al listar). Los desafíos vencen solos por TTL.
  */
 export const ensurePasskeyIndexes = async (db: Db): Promise<void> => {
-  await db.collection(COLLECTIONS.passkeys).createIndex({ credentialId: 1 }, { unique: true });
-  await db.collection(COLLECTIONS.passkeys).createIndex({ userId: 1, createdAt: 1 });
-  await db.collection(COLLECTIONS.challenges).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await globalCollection(db, COLLECTIONS.passkeys).createIndex({ credentialId: 1 }, { unique: true });
+  await globalCollection(db, COLLECTIONS.passkeys).createIndex({ userId: 1, createdAt: 1 });
+  await globalCollection(db, COLLECTIONS.challenges).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const toRecord = (doc: PasskeyDoc): PasskeyRecord => ({
@@ -55,7 +56,7 @@ const toRecord = (doc: PasskeyDoc): PasskeyRecord => ({
 });
 
 export const createMongoPasskeyStore = (db: Db): PasskeyStore => {
-  const passkeys: Collection<PasskeyDoc> = db.collection(COLLECTIONS.passkeys);
+  const passkeys: Collection<PasskeyDoc> = globalCollection(db, COLLECTIONS.passkeys);
   return {
     listByUser: async (userId) => (await passkeys.find({ userId }).sort({ createdAt: 1, _id: 1 }).toArray()).map(toRecord),
 
@@ -105,7 +106,7 @@ export const createMongoPasskeyStore = (db: Db): PasskeyStore => {
 };
 
 export const createMongoChallengeStore = (db: Db): ChallengeStore => {
-  const challenges: Collection<ChallengeDoc> = db.collection(COLLECTIONS.challenges);
+  const challenges: Collection<ChallengeDoc> = globalCollection(db, COLLECTIONS.challenges);
   return {
     save: async (record) => {
       await challenges.insertOne({

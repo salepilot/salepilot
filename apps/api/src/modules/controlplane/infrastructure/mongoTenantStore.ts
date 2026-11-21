@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { Db, Document } from 'mongodb';
 import type { CpTenantStore } from '../application/ports.js';
 import { CP_TENANTS_POLICY, type CpTenantRecord, type TenantListQuery, type TenantSortField } from '../domain/tenants.js';
@@ -112,7 +113,7 @@ const toRecord = (doc: Document): CpTenantRecord => {
 };
 
 export const createMongoTenantStore = (db: Db): CpTenantStore => {
-  const tenants = db.collection<{ _id: string; suspension?: Document | null }>('tenants');
+  const tenants = globalCollection<{ _id: string; suspension?: Document | null }>(db, 'tenants');
 
   return {
     list: async (query: TenantListQuery) => {
@@ -177,7 +178,7 @@ export const createMongoTenantStore = (db: Db): CpTenantStore => {
 
     revokeSessions: async (tenantId, now) => {
       // Cierra todas las sesiones del negocio. No borra nada: solo marca los refresh como revocados.
-      await db.collection('refresh_tokens').updateMany({ tenantId, revokedAt: null }, { $set: { revokedAt: now } });
+      await globalCollection(db, 'refresh_tokens').updateMany({ tenantId, revokedAt: null }, { $set: { revokedAt: now } });
     },
   };
 };

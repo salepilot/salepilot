@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db } from 'mongodb';
+import { MongoServerError, type Db } from 'mongodb';
+import { globalCollection, tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { newId } from '../../../shared/ids.js';
 import type { InvitationStore, MemberPatch, MemberStore } from '../application/ports.js';
 import type {
@@ -76,20 +77,20 @@ const PURGE_AFTER_MS = 90 * 86_400_000;
 const LIST_LIMIT = 200;
 
 export const ensureTeamIndexes = async (db: Db): Promise<void> => {
-  const invitations = db.collection(COLLECTIONS.invitations);
+  const invitations = tenantCollection(db, COLLECTIONS.invitations);
   // Una sola invitación pendiente por correo y negocio.
-  await invitations.createIndex(
+  await invitations.ensureIndex(
     { tenantId: 1, email: 1 },
     { unique: true, partialFilterExpression: { status: 'pending' } },
   );
-  await invitations.createIndex({ tenantId: 1, createdAt: -1 });
-  await invitations.createIndex({ tenantId: 1, lastSentAt: -1 });
+  await invitations.ensureIndex({ tenantId: 1, createdAt: -1 });
+  await invitations.ensureIndex({ tenantId: 1, lastSentAt: -1 });
   // Excepción documentada: el tope global de correos al día cuenta los envíos de todos los negocios.
-  await invitations.createIndex({ lastSentAt: -1 });
+  await invitations.ensureIndex({ lastSentAt: -1 });
   // Excepciones a «todo índice empieza por tenantId», como `refresh_tokens`: el enlace es la credencial
   // y se busca sin conocer el negocio; el TTL exige un índice de un solo campo.
-  await invitations.createIndex({ tokenHash: 1 }, { unique: true });
-  await invitations.createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+  await invitations.ensureIndex({ tokenHash: 1 }, { unique: true });
+  await invitations.ensureIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const purgeAtFor = (expiresAt: Date): Date => new Date(expiresAt.getTime() + PURGE_AFTER_MS);
@@ -120,10 +121,10 @@ const toInvitation = (doc: InvitationDoc): InvitationRecord => ({
 });
 
 export const createMongoMemberStore = (db: Db): MemberStore => {
-  const memberships: Collection<MembershipDoc> = db.collection(COLLECTIONS.memberships);
-  const users: Collection<UserDoc> = db.collection(COLLECTIONS.users);
-  const tenants: Collection<TenantDoc> = db.collection(COLLECTIONS.tenants);
-  const refreshTokens: Collection<RefreshTokenDoc> = db.collection(COLLECTIONS.refreshTokens);
+  const memberships = tenantCollection<MembershipDoc>(db, COLLECTIONS.memberships);
+  const users = globalCollection<UserDoc>(db, COLLECTIONS.users);
+  const tenants = globalCollection<TenantDoc>(db, COLLECTIONS.tenants);
+  const refreshTokens = tenantCollection<RefreshTokenDoc>(db, COLLECTIONS.refreshTokens);
 
   const withUser = async (membership: MembershipDoc | null): Promise<MemberRecord | null> => {
     if (!membership) {
@@ -135,7 +136,7 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
 
   return {
     list: async (tenantId) => {
-      const docs = await memberships.find({ tenantId }).sort({ createdAt: 1 }).toArray();
+      const docs = await memberships.forTenant(tenantId).find({ tenantId }).sort({ createdAt: 1 }).toArray();
       const found = await users.find({ _id: { $in: docs.map((doc) => doc.userId) } }).toArray();
       const byId = new Map(found.map((user) => [user._id, user]));
       return docs.flatMap((doc) => {
@@ -144,16 +145,16 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
       });
     },
 
-    find: async (tenantId, userId) => withUser(await memberships.findOne({ tenantId, userId })),
+    find: async (tenantId, userId) => withUser(await memberships.forTenant(tenantId).findOne({ tenantId, userId })),
 
     findByEmail: async (tenantId, email) => {
       const user = await users.findOne({ email });
-      return user ? withUser(await memberships.findOne({ tenantId, userId: user._id })) : null;
+      return user ? withUser(await memberships.forTenant(tenantId).findOne({ tenantId, userId: user._id })) : null;
     },
 
-    countActive: (tenantId) => memberships.countDocuments({ tenantId, status: { $ne: 'disabled' } }),
+    countActive: (tenantId) => memberships.forTenant(tenantId).countDocuments({ tenantId, status: { $ne: 'disabled' } }),
 
-    countActiveOwners: (tenantId) => memberships.countDocuments({ tenantId, role: 'owner', status: { $ne: 'disabled' } }),
+    countActiveOwners: (tenantId) => memberships.forTenant(tenantId).countDocuments({ tenantId, role: 'owner', status: { $ne: 'disabled' } }),
 
     update: async (tenantId, userId, patch: MemberPatch) => {
       // Solo se copian las claves conocidas: el cuerpo de la petición nunca llega entero a Mongo.
@@ -167,13 +168,13 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
       if (patch.availability !== undefined) {
         set.availability = patch.availability;
       }
-      await memberships.updateOne({ tenantId, userId }, { $set: set });
+      await memberships.forTenant(tenantId).updateOne({ tenantId, userId }, { $set: set });
     },
 
-    remove: async (tenantId, userId) => (await memberships.deleteOne({ tenantId, userId })).deletedCount === 1,
+    remove: async (tenantId, userId) => (await memberships.forTenant(tenantId).deleteOne({ tenantId, userId })).deletedCount === 1,
 
     restore: async (tenantId, member) => {
-      await memberships.updateOne(
+      await memberships.forTenant(tenantId).updateOne(
         { tenantId, userId: member.id },
         {
           $set: { role: member.role, status: member.status, availability: member.availability },
@@ -185,7 +186,7 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
 
     add: async ({ tenantId, userId, role, now }) => {
       try {
-        await memberships.insertOne({
+        await memberships.forTenant(tenantId).insertOne({
           _id: newId('mem'),
           tenantId,
           userId,
@@ -204,7 +205,7 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
     },
 
     revokeSessions: async (tenantId, userId, now) => {
-      await refreshTokens.updateMany({ tenantId, userId, revokedAt: null }, { $set: { revokedAt: now } });
+      await refreshTokens.forTenant(tenantId).updateMany({ tenantId, userId, revokedAt: null }, { $set: { revokedAt: now } });
     },
 
     tenantName: async (tenantId) => (await tenants.findOne({ _id: tenantId }))?.name ?? null,
@@ -217,22 +218,24 @@ export const createMongoMemberStore = (db: Db): MemberStore => {
 };
 
 export const createMongoInvitationStore = (db: Db): InvitationStore => {
-  const invitations: Collection<InvitationDoc> = db.collection(COLLECTIONS.invitations);
+  const invitations = tenantCollection<InvitationDoc>(db, COLLECTIONS.invitations);
+  // El enlace de invitación es la credencial y se resuelve sin conocer el negocio: estas operaciones no se acotan por tenant.
+  const byToken = globalCollection<InvitationDoc>(db, COLLECTIONS.invitations);
 
   return {
     list: async (tenantId) =>
-      (await invitations.find({ tenantId }).sort({ createdAt: -1 }).limit(LIST_LIMIT).toArray()).map(toInvitation),
+      (await invitations.forTenant(tenantId).find({ tenantId }).sort({ createdAt: -1 }).limit(LIST_LIMIT).toArray()).map(toInvitation),
 
     find: async (tenantId, id) => {
-      const doc = await invitations.findOne({ tenantId, _id: id });
+      const doc = await invitations.forTenant(tenantId).findOne({ tenantId, _id: id });
       return doc ? toInvitation(doc) : null;
     },
 
     countLivePending: (tenantId, now) =>
-      invitations.countDocuments({ tenantId, status: 'pending', expiresAt: { $gt: now } }),
+      invitations.forTenant(tenantId).countDocuments({ tenantId, status: 'pending', expiresAt: { $gt: now } }),
 
     revokeExpiredFor: async (tenantId, email, now) => {
-      await invitations.updateMany(
+      await invitations.forTenant(tenantId).updateMany(
         { tenantId, email, status: 'pending', expiresAt: { $lte: now } },
         { $set: { status: 'revoked' } },
       );
@@ -240,7 +243,7 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
 
     insert: async (record) => {
       try {
-        await invitations.insertOne({
+        await invitations.forTenant(record.tenantId).insertOne({
           _id: record.id,
           tenantId: record.tenantId,
           email: record.email,
@@ -266,11 +269,11 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
     },
 
     revoke: async (tenantId, id) =>
-      (await invitations.updateOne({ tenantId, _id: id, status: 'pending' }, { $set: { status: 'revoked' } }))
+      (await invitations.forTenant(tenantId).updateOne({ tenantId, _id: id, status: 'pending' }, { $set: { status: 'revoked' } }))
         .modifiedCount === 1,
 
     renew: async (tenantId, id, input) => {
-      const doc = await invitations.findOneAndUpdate(
+      const doc = await invitations.forTenant(tenantId).findOneAndUpdate(
         { tenantId, _id: id, status: 'pending' },
         {
           $set: {
@@ -286,12 +289,12 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
     },
 
     findByTokenHash: async (tokenHash) => {
-      const doc = await invitations.findOne({ tokenHash });
+      const doc = await byToken.findOne({ tokenHash });
       return doc ? toInvitation(doc) : null;
     },
 
     claim: async (id, userId, now) => {
-      const doc = await invitations.findOneAndUpdate(
+      const doc = await byToken.findOneAndUpdate(
         {
           _id: id,
           $or: [
@@ -305,13 +308,13 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
     },
 
     release: async (id, userId) => {
-      await invitations.updateOne(
+      await byToken.updateOne(
         { _id: id, status: 'accepted', acceptedByUserId: userId },
         { $set: { status: 'pending', acceptedByUserId: null, acceptedAt: null } },
       );
     },
 
     countSentSince: (tenantId, since) =>
-      invitations.countDocuments(tenantId === null ? { lastSentAt: { $gte: since } } : { tenantId, lastSentAt: { $gte: since } }),
+      tenantId === null ? byToken.countDocuments({ lastSentAt: { $gte: since } }) : invitations.forTenant(tenantId).countDocuments({ lastSentAt: { $gte: since } }),
   };
 };

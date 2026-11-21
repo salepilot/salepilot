@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
+import { MongoServerError, type Db, type Filter } from 'mongodb';
+import { globalCollection, tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { OrderStore } from '../application/ports.js';
 import { countsForTotals, spentOf } from '../domain/rules.js';
 import type { OrderFilter, OrderRecord } from '../domain/types.js';
@@ -14,12 +15,12 @@ const COUNTERS = 'counters';
 const DUPLICATE_KEY = 11000;
 
 export const ensureOrderIndexes = async (db: Db): Promise<void> => {
-  const orders = db.collection(COLLECTION);
-  await orders.createIndex({ tenantId: 1, checkoutId: 1 }, { unique: true });
-  await orders.createIndex({ tenantId: 1, orderNumber: 1 }, { unique: true });
-  await orders.createIndex({ tenantId: 1, createdAt: -1, _id: -1 });
-  await orders.createIndex({ tenantId: 1, contactId: 1, createdAt: -1 });
-  await orders.createIndex({ tenantId: 1, orderStatus: 1, createdAt: -1 });
+  const orders = tenantCollection(db, COLLECTION);
+  await orders.ensureIndex({ tenantId: 1, checkoutId: 1 }, { unique: true });
+  await orders.ensureIndex({ tenantId: 1, orderNumber: 1 }, { unique: true });
+  await orders.ensureIndex({ tenantId: 1, createdAt: -1, _id: -1 });
+  await orders.ensureIndex({ tenantId: 1, contactId: 1, createdAt: -1 });
+  await orders.ensureIndex({ tenantId: 1, orderStatus: 1, createdAt: -1 });
 };
 
 const normalize = (value: string): string =>
@@ -55,13 +56,13 @@ const decodeCursor = (raw: string | undefined): { at: Date; id: string } | null 
 };
 
 export const createMongoOrderStore = (db: Db): OrderStore => {
-  const orders: Collection<OrderDoc> = db.collection(COLLECTION);
-  const counters: Collection<{ _id: string; seq: number }> = db.collection(COUNTERS);
+  const orders = tenantCollection<OrderDoc>(db, COLLECTION);
+  const counters = globalCollection<{ _id: string; seq: number }>(db, COUNTERS);
 
   return {
     insert: async (order) => {
       try {
-        await orders.insertOne({ ...order, _id: order.id, searchText: normalize(`${order.orderNumber} ${order.contactName} ${order.contactPhone}`) });
+        await orders.forTenant(order.tenantId).insertOne({ ...order, _id: order.id, searchText: normalize(`${order.orderNumber} ${order.contactName} ${order.contactPhone}`) });
         return 'created';
       } catch (error) {
         if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return 'exists';
@@ -76,12 +77,12 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
     },
 
     findById: async (tenantId, id) => {
-      const doc = await orders.findOne({ _id: id, tenantId });
+      const doc = await orders.forTenant(tenantId).findOne({ _id: id, tenantId });
       return doc ? toRecord(doc) : null;
     },
 
     findByCheckout: async (tenantId, checkoutId) => {
-      const doc = await orders.findOne({ tenantId, checkoutId });
+      const doc = await orders.forTenant(tenantId).findOne({ tenantId, checkoutId });
       return doc ? toRecord(doc) : null;
     },
 
@@ -93,7 +94,7 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       if (filter.text) mongoFilter.searchText = { $regex: escapeRegex(normalize(filter.text)) };
       const cursor = decodeCursor(query.cursor);
       if (cursor) mongoFilter.$or = [{ createdAt: { $lt: cursor.at } }, { createdAt: cursor.at, _id: { $lt: cursor.id } }];
-      const docs = await orders.find(mongoFilter).sort({ createdAt: -1, _id: -1 }).limit(query.limit + 1).toArray();
+      const docs = await orders.forTenant(tenantId).find(mongoFilter).sort({ createdAt: -1, _id: -1 }).limit(query.limit + 1).toArray();
       const page = docs.slice(0, query.limit);
       const last = page.at(-1);
       return { items: page.map(toRecord), next: docs.length > query.limit && last ? encodeCursor(last.createdAt, last._id) : null };
@@ -104,7 +105,7 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       if (patch.cancelReason !== undefined) set.cancelReason = patch.cancelReason;
       if (patch.trackingNumber !== undefined) set.trackingNumber = patch.trackingNumber;
       if (patch.carrier !== undefined) set.carrier = patch.carrier;
-      const doc = await orders.findOneAndUpdate({ _id: id, tenantId, orderStatus: from }, { $set: set }, { returnDocument: 'after' });
+      const doc = await orders.forTenant(tenantId).findOneAndUpdate({ _id: id, tenantId, orderStatus: from }, { $set: set }, { returnDocument: 'after' });
       return doc ? toRecord(doc) : null;
     },
 
@@ -117,13 +118,13 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       if (patch.paymentMethodKind !== undefined) set.paymentMethodKind = patch.paymentMethodKind;
       // Devuelto por completo: `refundedCop` toma el total del propio documento (aggregation pipeline, sin JavaScript).
       const update = patch.refundedToTotal ? [{ $set: { ...set, refundedCop: '$totalCop' } }] : { $set: set };
-      const doc = await orders.findOneAndUpdate(filter, update, { returnDocument: 'after' });
+      const doc = await orders.forTenant(tenantId).findOneAndUpdate(filter, update, { returnDocument: 'after' });
       return doc ? toRecord(doc) : null;
     },
 
     // Suma el reembolso y decide el estado en una sola operación atómica, y no deja devolver más de lo cobrado.
     applyRefund: async (tenantId, id, amountCop) => {
-      const doc = await orders.findOneAndUpdate(
+      const doc = await orders.forTenant(tenantId).findOneAndUpdate(
         {
           _id: id,
           tenantId,
@@ -140,19 +141,19 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
     },
 
     markStockReleased: async (tenantId, id) => {
-      const result = await orders.updateOne({ _id: id, tenantId, stockReleased: false }, { $set: { stockReleased: true } });
+      const result = await orders.forTenant(tenantId).updateOne({ _id: id, tenantId, stockReleased: false }, { $set: { stockReleased: true } });
       return result.modifiedCount === 1;
     },
 
     // Agregación sobre los pedidos del contacto: se recalcula completo, nunca se incrementa (decisiones 5C).
     totalsFor: async (tenantId, contactId) => {
-      const docs = await orders.find({ tenantId, contactId }, { projection: { orderStatus: 1, paymentStatus: 1, totalCop: 1, refundedCop: 1 } }).toArray();
+      const docs = await orders.forTenant(tenantId).find({ tenantId, contactId }, { projection: { orderStatus: 1, paymentStatus: 1, totalCop: 1, refundedCop: 1 } }).toArray();
       const counted = docs.filter((doc) => countsForTotals(doc));
       return { count: counted.length, spentCop: counted.reduce((sum, doc) => sum + spentOf(doc), 0) };
     },
 
     anonymizeContact: async (tenantId, contactId) => {
-      await orders.updateMany(
+      await orders.forTenant(tenantId).updateMany(
         { tenantId, contactId },
         {
           $set: {

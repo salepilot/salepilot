@@ -1,4 +1,5 @@
-import type { Collection, Db } from 'mongodb';
+import type { Db } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { CartStore } from '../application/ports.js';
 import type { CartLine, CartRecord } from '../domain/types.js';
 
@@ -21,7 +22,7 @@ const COLLECTION = 'carts';
  * vencido solo; el código además descarta los vencidos por reloj, porque ese borrado tarda hasta un minuto.
  */
 export const ensureCartIndexes = async (db: Db): Promise<void> => {
-  await db.collection(COLLECTION).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await tenantCollection(db, COLLECTION).ensureIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const toRecord = (doc: CartDoc): CartRecord => ({
@@ -35,11 +36,11 @@ const toRecord = (doc: CartDoc): CartRecord => ({
 });
 
 export const createMongoCartStore = (db: Db): CartStore => {
-  const carts: Collection<CartDoc> = db.collection(COLLECTION);
+  const carts = tenantCollection<CartDoc>(db, COLLECTION);
 
   return {
     insert: async (cart) => {
-      await carts.insertOne({
+      await carts.forTenant(cart.tenantId).insertOne({
         _id: cart.id,
         tenantId: cart.tenantId,
         rev: cart.rev,
@@ -51,12 +52,12 @@ export const createMongoCartStore = (db: Db): CartStore => {
     },
 
     find: async (tenantId, id, now) => {
-      const doc = await carts.findOne({ _id: id, tenantId, expiresAt: { $gt: now } });
+      const doc = await carts.forTenant(tenantId).findOne({ _id: id, tenantId, expiresAt: { $gt: now } });
       return doc ? toRecord(doc) : null;
     },
 
     touch: async (tenantId, id, now, expiresAt) => {
-      const doc = await carts.findOneAndUpdate(
+      const doc = await carts.forTenant(tenantId).findOneAndUpdate(
         { _id: id, tenantId, expiresAt: { $gt: now } },
         { $set: { updatedAt: now, expiresAt } },
         { returnDocument: 'after' },
@@ -65,14 +66,14 @@ export const createMongoCartStore = (db: Db): CartStore => {
     },
 
     saveLines: async (tenantId, id, expectedRev, lines, now, expiresAt) => {
-      const doc = await carts.findOneAndUpdate(
+      const doc = await carts.forTenant(tenantId).findOneAndUpdate(
         { _id: id, tenantId, rev: expectedRev, expiresAt: { $gt: now } },
         { $set: { lines, updatedAt: now, expiresAt }, $inc: { rev: 1 } },
         { returnDocument: 'after' },
       );
       if (doc) return toRecord(doc);
       // No se aplicó: o cambió la revisión (otra petición escribió) o el carrito ya no existe.
-      const stillThere = await carts.findOne({ _id: id, tenantId, expiresAt: { $gt: now } }, { projection: { _id: 1 } });
+      const stillThere = await carts.forTenant(tenantId).findOne({ _id: id, tenantId, expiresAt: { $gt: now } }, { projection: { _id: 1 } });
       return stillThere ? 'conflict' : 'gone';
     },
   };

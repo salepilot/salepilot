@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { Collection, Db } from 'mongodb';
 import type { OAuthIntent, OAuthStateStore } from '../application/identityPorts.js';
 
@@ -16,11 +17,11 @@ const COLLECTION = 'oauth_states';
 
 /** Identidad global de la persona (no pertenece a un negocio): no lleva `tenantId`. Mongo borra lo vencido. */
 export const ensureOAuthStateIndexes = async (db: Db): Promise<void> => {
-  await db.collection(COLLECTION).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await globalCollection(db, COLLECTION).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 export const createMongoOAuthStateStore = (db: Db): OAuthStateStore => {
-  const states: Collection<OAuthStateDoc> = db.collection(COLLECTION);
+  const states: Collection<OAuthStateDoc> = globalCollection(db, COLLECTION);
   return {
     save: async (record, now) => {
       await states.insertOne({

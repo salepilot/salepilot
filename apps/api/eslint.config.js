@@ -31,4 +31,20 @@ export default typescriptEslint.config(
       ],
     },
   },
+  {
+    // Aislamiento por tenant estructural (R1): el acceso a una colección pasa por `tenantCollection` (negocio) o por
+    // `globalCollection` (lista cerrada de colecciones globales). `db.collection(...)` directo queda prohibido.
+    files: ['src/**/*.ts'],
+    ignores: ['src/infrastructure/mongo/tenantCollection.ts', 'src/**/*.test.ts', 'src/testing/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='collection']",
+          message:
+            'Use tenantCollection(db, nombre) para datos de negocio o globalCollection(db, nombre) para las colecciones globales declaradas (infrastructure/mongo/tenantCollection.ts).',
+        },
+      ],
+    },
+  },
 );

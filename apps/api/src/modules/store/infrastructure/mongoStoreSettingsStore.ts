@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db } from 'mongodb';
+import { MongoServerError, type Db } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { StoreSettingsStore } from '../application/ports.js';
 import type {
   StoreAppearance,
@@ -48,8 +49,8 @@ const DUPLICATE_KEY = 11000;
 
 export const ensureStoreSettingsIndexes = async (db: Db): Promise<void> => {
   // El slug es global (es el subdominio de la tienda pública); por negocio basta el `_id`, que es el `tenantId`.
-  await db.collection(COLLECTION).createIndex({ slug: 1 }, { unique: true });
-  await db.collection(COLLECTION).createIndex({ tenantId: 1 }, { unique: true });
+  await tenantCollection(db, COLLECTION).ensureIndex({ slug: 1 }, { unique: true });
+  await tenantCollection(db, COLLECTION).ensureIndex({ tenantId: 1 }, { unique: true });
 };
 
 export const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
@@ -82,22 +83,22 @@ const policiesChanged = (a: StorePolicies, b: StorePolicies): boolean =>
   (Object.keys(a) as Array<keyof StorePolicies>).some((key) => a[key] !== b[key]);
 
 export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
-  const settings: Collection<StoreSettingsDoc> = db.collection(COLLECTION);
+  const settings = tenantCollection<StoreSettingsDoc>(db, COLLECTION);
 
   return {
     findByTenant: async (tenantId) => {
-      const doc = await settings.findOne({ tenantId });
+      const doc = await settings.forTenant(tenantId).findOne({ tenantId });
       return doc ? toRecord(doc) : null;
     },
 
     findBySlug: async (slug) => {
-      const doc = await settings.findOne({ slug });
+      const doc = await settings.crossTenantRead('Tienda pública: el slug del host identifica al negocio').findOne({ slug });
       return doc ? toRecord(doc) : null;
     },
 
     insert: async (record) => {
       try {
-        await settings.insertOne({ _id: record.tenantId, ...record });
+        await settings.forTenant(record.tenantId).insertOne({ _id: record.tenantId, ...record });
         return 'created';
       } catch (error) {
         if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
@@ -110,11 +111,11 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
     },
 
     applyChange: async (tenantId, change, now) => {
-      const current = await settings.findOne({ tenantId });
+      const current = await settings.forTenant(tenantId).findOne({ tenantId });
       if (!current) return 'missing';
       const changedPolicies = policiesChanged(current.policies, change.policies);
       // La versión del filtro es el control de concurrencia: si otra persona guardó entre medias, no se aplica.
-      const updated = await settings.findOneAndUpdate(
+      const updated = await settings.forTenant(tenantId).findOneAndUpdate(
         { tenantId, version: change.version },
         {
           $set: {
@@ -136,7 +137,7 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
     },
 
     setPurchaseRules: async (tenantId, rules, now) => {
-      const updated = await settings.findOneAndUpdate(
+      const updated = await settings.forTenant(tenantId).findOneAndUpdate(
         { tenantId },
         { $set: { purchaseRules: rules, updatedAt: now }, $inc: { version: 1 } },
         { returnDocument: 'after' },
@@ -145,7 +146,7 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
     },
 
     setManualPayments: async (tenantId, payments, now) => {
-      const updated = await settings.findOneAndUpdate(
+      const updated = await settings.forTenant(tenantId).findOneAndUpdate(
         { tenantId },
         { $set: { manualPayments: payments, updatedAt: now }, $inc: { version: 1 } },
         { returnDocument: 'after' },
@@ -154,7 +155,7 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
     },
 
     setDeliveryOptions: async (tenantId, options, now) => {
-      const updated = await settings.findOneAndUpdate(
+      const updated = await settings.forTenant(tenantId).findOneAndUpdate(
         { tenantId },
         { $set: { deliveryOptions: options, updatedAt: now }, $inc: { version: 1 } },
         { returnDocument: 'after' },
@@ -163,9 +164,9 @@ export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
     },
 
     setStatus: async (tenantId, status, now) => {
-      const current = await settings.findOne({ tenantId });
+      const current = await settings.forTenant(tenantId).findOne({ tenantId });
       if (!current) return 'missing';
-      const updated = await settings.findOneAndUpdate(
+      const updated = await settings.forTenant(tenantId).findOneAndUpdate(
         { tenantId },
         {
           $set: {

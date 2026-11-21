@@ -1,4 +1,5 @@
-import type { Collection, Db, Filter } from 'mongodb';
+import type { Db, Filter } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { z } from 'zod';
 import type {
   StorefrontCategory,
@@ -101,8 +102,8 @@ const slugKey = (value: string): string =>
  * (índices `{ tenantId, status, … }`); la búsqueda de texto se acota primero por negocio, como en el panel.
  */
 export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
-  const products: Collection<ProductDoc> = db.collection(PRODUCTS);
-  const categories: Collection<CategoryDoc> = db.collection(CATEGORIES);
+  const products = tenantCollection<ProductDoc>(db, PRODUCTS);
+  const categories = tenantCollection<CategoryDoc>(db, CATEGORIES);
 
   const baseFilter = (tenantId: string, query: Pick<StorefrontQuery, 'text' | 'categoryId'>): Filter<ProductDoc> => ({
     tenantId,
@@ -114,6 +115,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
 
   const counts = async (tenantId: string): Promise<Map<string, number>> => {
     const grouped = await products
+      .forTenant(tenantId)
       .aggregate<{ _id: string; count: number }>([
         { $match: { tenantId, status: 'active', tax: HAS_TAX, categoryId: { $ne: null } } },
         { $group: { _id: '$categoryId', count: { $sum: 1 } } },
@@ -152,7 +154,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
         }
       }
 
-      const docs = await products.find(filter).sort(sort).limit(query.limit + 1).toArray();
+      const docs = await products.forTenant(tenantId).find(filter).sort(sort).limit(query.limit + 1).toArray();
       const page = docs.slice(0, query.limit);
       const last = page.at(-1);
       const hasMore = docs.length > query.limit && last !== undefined;
@@ -164,6 +166,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
 
     priceRange: async (tenantId, query) => {
       const [row] = await products
+        .forTenant(tenantId)
         .aggregate<{ min: number; max: number }>([
           { $match: baseFilter(tenantId, query) },
           { $group: { _id: null, min: { $min: '$minPriceCop' }, max: { $max: '$minPriceCop' } } },
@@ -175,6 +178,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
     facets: async (tenantId, query) => {
       // Un valor se cuenta una vez por producto aunque lo tengan varias de sus variantes (`$setUnion`).
       const rows = await products
+        .forTenant(tenantId)
         .aggregate<{ _id: { name: string; value: string }; count: number }>([
           { $match: baseFilter(tenantId, query) },
           {
@@ -212,18 +216,18 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
     },
 
     findBySlug: async (tenantId, slug) => {
-      const doc = await products.findOne({ tenantId, status: 'active', tax: HAS_TAX, slug });
+      const doc = await products.forTenant(tenantId).findOne({ tenantId, status: 'active', tax: HAS_TAX, slug });
       return doc ? toProduct(doc) : null;
     },
 
     findById: async (tenantId, id) => {
-      const doc = await products.findOne({ tenantId, status: 'active', tax: HAS_TAX, _id: id });
+      const doc = await products.forTenant(tenantId).findOne({ tenantId, status: 'active', tax: HAS_TAX, _id: id });
       return doc ? toProduct(doc) : null;
     },
 
     findByIds: async (tenantId, ids) => {
       if (ids.length === 0) return [];
-      const docs = await products.find({ tenantId, status: 'active', tax: HAS_TAX, _id: { $in: [...ids] } }).toArray();
+      const docs = await products.forTenant(tenantId).find({ tenantId, status: 'active', tax: HAS_TAX, _id: { $in: [...ids] } }).toArray();
       return docs.map(toProduct);
     },
 
@@ -235,13 +239,13 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
         _id: { $ne: product.id },
         ...(product.categoryId ? { categoryId: product.categoryId } : {}),
       };
-      const docs = await products.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
+      const docs = await products.forTenant(tenantId).find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
       return docs.map(toProduct);
     },
 
     categories: async (tenantId) => {
       const [docs, count] = await Promise.all([
-        categories.find({ tenantId }).sort({ nameKey: 1 }).toArray(),
+        categories.forTenant(tenantId).find({ tenantId }).sort({ nameKey: 1 }).toArray(),
         counts(tenantId),
       ]);
       return docs.map((doc) => toCategory(doc, count));
@@ -250,11 +254,12 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
     suggest: async (tenantId, text, limit) => {
       const [productDocs, categoryDocs, count] = await Promise.all([
         products
+          .forTenant(tenantId)
           .find(baseFilter(tenantId, { text }))
           .sort({ createdAt: -1, _id: -1 })
           .limit(limit)
           .toArray(),
-        categories.find({ tenantId, nameKey: { $regex: escapeRegex(text) } }).sort({ nameKey: 1 }).limit(limit).toArray(),
+        categories.forTenant(tenantId).find({ tenantId, nameKey: { $regex: escapeRegex(text) } }).sort({ nameKey: 1 }).limit(limit).toArray(),
         counts(tenantId),
       ]);
       return {
@@ -265,7 +270,7 @@ export const createMongoStorefrontReader = (db: Db): StorefrontReader => {
     },
 
     hasVisibleProduct: async (tenantId) => {
-      const doc = await products.findOne(
+      const doc = await products.forTenant(tenantId).findOne(
         { tenantId, status: 'active', tax: HAS_TAX, $or: [{ trackInventory: false }, { 'variants.quantity': { $gt: 0 } }] },
         { projection: { _id: 1 } },
       );

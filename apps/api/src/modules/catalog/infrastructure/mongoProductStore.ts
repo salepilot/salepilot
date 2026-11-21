@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
+import { MongoServerError, type Db, type Filter } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { newId } from '../../../shared/ids.js';
 import type { ImageReferences, ProductFilters, ProductStore } from '../application/ports.js';
 import { buildSearchText, collectImageKeys, skuKeysOf } from '../domain/rules.js';
@@ -55,21 +56,21 @@ const INVENTORY_EVENT_RETENTION_MS = 400 * 86_400_000;
 const SORT_NEWEST = { createdAt: -1, _id: -1 } as const;
 
 export const ensureCatalogProductIndexes = async (db: Db): Promise<void> => {
-  const products = db.collection(COLLECTIONS.products);
+  const products = tenantCollection(db, COLLECTIONS.products);
   // Todos empiezan por tenantId. Los de listado terminan en el orden del cursor (createdAt, _id): sin `sort` en memoria.
-  await products.createIndex({ tenantId: 1, slug: 1 }, { unique: true });
-  await products.createIndex({ tenantId: 1, skuKeys: 1 }, { unique: true, partialFilterExpression: { skuKeys: { $exists: true } } });
-  await products.createIndex({ tenantId: 1, createdAt: -1, _id: -1 });
-  await products.createIndex({ tenantId: 1, status: 1, createdAt: -1, _id: -1 });
-  await products.createIndex({ tenantId: 1, categoryId: 1, createdAt: -1, _id: -1 });
+  await products.ensureIndex({ tenantId: 1, slug: 1 }, { unique: true });
+  await products.ensureIndex({ tenantId: 1, skuKeys: 1 }, { unique: true, partialFilterExpression: { skuKeys: { $exists: true } } });
+  await products.ensureIndex({ tenantId: 1, createdAt: -1, _id: -1 });
+  await products.ensureIndex({ tenantId: 1, status: 1, createdAt: -1, _id: -1 });
+  await products.ensureIndex({ tenantId: 1, categoryId: 1, createdAt: -1, _id: -1 });
   // Tienda pública: orden por precio dentro de los productos activos.
-  await products.createIndex({ tenantId: 1, status: 1, minPriceCop: 1, _id: 1 });
-  await products.createIndex({ tenantId: 1, collectionIds: 1, createdAt: -1, _id: -1 });
-  await products.createIndex({ tenantId: 1, imageKeys: 1 });
+  await products.ensureIndex({ tenantId: 1, status: 1, minPriceCop: 1, _id: 1 });
+  await products.ensureIndex({ tenantId: 1, collectionIds: 1, createdAt: -1, _id: -1 });
+  await products.ensureIndex({ tenantId: 1, imageKeys: 1 });
 
-  const events = db.collection(COLLECTIONS.inventoryEvents);
-  await events.createIndex({ tenantId: 1, productId: 1, at: -1 });
-  await events.createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+  const events = tenantCollection(db, COLLECTIONS.inventoryEvents);
+  await events.ensureIndex({ tenantId: 1, productId: 1, at: -1 });
+  await events.ensureIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const toRecord = (doc: ProductDoc): ProductRecord => ({
@@ -141,14 +142,14 @@ const filterFor = (tenantId: string, filters: ProductFilters): Filter<ProductDoc
 });
 
 export const createMongoProductStore = (db: Db): ProductStore => {
-  const products: Collection<ProductDoc> = db.collection(COLLECTIONS.products);
-  const events: Collection<InventoryEventDoc> = db.collection(COLLECTIONS.inventoryEvents);
+  const products = tenantCollection<ProductDoc>(db, COLLECTIONS.products);
+  const events = tenantCollection<InventoryEventDoc>(db, COLLECTIONS.inventoryEvents);
 
   return {
     insert: async (record) => {
       const skuKeys = skuKeysOf(record);
       try {
-        await products.insertOne({
+        await products.forTenant(record.tenantId).insertOne({
           _id: record.id,
           tenantId: record.tenantId,
           ...contentOf(record),
@@ -166,14 +167,14 @@ export const createMongoProductStore = (db: Db): ProductStore => {
     },
 
     find: async (tenantId, id) => {
-      const doc = await products.findOne({ tenantId, _id: id });
+      const doc = await products.forTenant(tenantId).findOne({ tenantId, _id: id });
       return doc ? toRecord(doc) : null;
     },
 
     replace: async (record) => {
       const skuKeys = skuKeysOf(record);
       try {
-        const result = await products.updateOne(
+        const result = await products.forTenant(record.tenantId).updateOne(
           { tenantId: record.tenantId, _id: record.id },
           skuKeys.length > 0 ? { $set: { ...contentOf(record), skuKeys } } : { $set: contentOf(record), $unset: { skuKeys: '' } },
         );
@@ -187,7 +188,7 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       }
     },
 
-    remove: async (tenantId, id) => (await products.deleteOne({ tenantId, _id: id })).deletedCount === 1,
+    remove: async (tenantId, id) => (await products.forTenant(tenantId).deleteOne({ tenantId, _id: id })).deletedCount === 1,
 
     list: async (tenantId, filters, limit, cursor) => {
       const base = filterFor(tenantId, filters);
@@ -201,7 +202,7 @@ export const createMongoProductStore = (db: Db): ProductStore => {
           }
         : base;
       // Se pide uno de más para saber si hay otra página sin contar todo.
-      const docs = await products.find(query).sort(SORT_NEWEST).limit(limit + 1).toArray();
+      const docs = await products.forTenant(tenantId).find(query).sort(SORT_NEWEST).limit(limit + 1).toArray();
       const page = docs.slice(0, limit);
       const last = page.at(-1);
       return {
@@ -210,11 +211,11 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       };
     },
 
-    count: (tenantId, filters) => products.countDocuments(filterFor(tenantId, filters)),
+    count: (tenantId, filters) => products.forTenant(tenantId).countDocuments(filterFor(tenantId, filters)),
 
     setStatus: async (tenantId, ids, status, now, options) =>
       (
-        await products.updateMany(
+        await products.forTenant(tenantId).updateMany(
           {
             tenantId,
             _id: { $in: [...ids] },
@@ -230,7 +231,7 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       // dos ajustes simultáneos nunca dejan el inventario por debajo de 0.
       const minBefore = Math.max(0, -input.delta);
       const maxBefore = input.maxQuantity - input.delta;
-      const updated = await products.findOneAndUpdate(
+      const updated = await products.forTenant(input.tenantId).findOneAndUpdate(
         {
           tenantId: input.tenantId,
           _id: input.productId,
@@ -240,14 +241,14 @@ export const createMongoProductStore = (db: Db): ProductStore => {
         { returnDocument: 'after' },
       );
       if (!updated) {
-        const current = await products.findOne({ tenantId: input.tenantId, _id: input.productId }, { projection: { variants: 1 } });
+        const current = await products.forTenant(input.tenantId).findOne({ tenantId: input.tenantId, _id: input.productId }, { projection: { variants: 1 } });
         if (!current) {
           return 'product_missing';
         }
         return current.variants.some((variant) => variant.id === input.variantId) ? 'rejected' : 'variant_missing';
       }
       const after = updated.variants.find((variant) => variant.id === input.variantId);
-      await events.insertOne({
+      await events.forTenant(input.tenantId).insertOne({
         _id: newId('ive'),
         tenantId: input.tenantId,
         productId: input.productId,
@@ -262,16 +263,16 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       return toRecord(updated);
     },
 
-    countByCategory: (tenantId, categoryId) => products.countDocuments({ tenantId, categoryId }),
+    countByCategory: (tenantId, categoryId) => products.forTenant(tenantId).countDocuments({ tenantId, categoryId }),
 
     removeCollectionFromProducts: async (tenantId, collectionId, now) => {
-      await products.updateMany({ tenantId, collectionIds: collectionId }, { $pull: { collectionIds: collectionId }, $set: { updatedAt: now } });
+      await products.forTenant(tenantId).updateMany({ tenantId, collectionIds: collectionId }, { $pull: { collectionIds: collectionId }, $set: { updatedAt: now } });
     },
 
     collectionCounts: async (tenantId) => {
       const rows = await products
+        .forTenant(tenantId)
         .aggregate<{ _id: string; count: number }>([
-          { $match: { tenantId } },
           { $unwind: '$collectionIds' },
           { $group: { _id: '$collectionIds', count: { $sum: 1 } } },
         ])
@@ -283,16 +284,16 @@ export const createMongoProductStore = (db: Db): ProductStore => {
 
 /** ¿Siguen en uso unos archivos subidos? Mira la galería y la descripción de los productos y la imagen de las categorías. */
 export const createMongoImageReferences = (db: Db): ImageReferences => {
-  const products: Collection<ProductDoc> = db.collection(COLLECTIONS.products);
-  const categories = db.collection<{ tenantId: string; imageKey?: string }>('catalog_categories');
+  const products = tenantCollection<ProductDoc>(db, COLLECTIONS.products);
+  const categories = tenantCollection<{ tenantId: string; imageKey?: string }>(db, 'catalog_categories');
   return {
     referencedKeys: async (tenantId, keys) => {
       const used = new Set<string>();
-      const inProducts = await products.find({ tenantId, imageKeys: { $in: [...keys] } }, { projection: { imageKeys: 1 } }).toArray();
+      const inProducts = await products.forTenant(tenantId).find({ tenantId, imageKeys: { $in: [...keys] } }, { projection: { imageKeys: 1 } }).toArray();
       for (const doc of inProducts) {
         doc.imageKeys.forEach((key) => used.add(key));
       }
-      const inCategories = await categories.find({ tenantId, imageKey: { $in: [...keys] } }, { projection: { imageKey: 1 } }).toArray();
+      const inCategories = await categories.forTenant(tenantId).find({ tenantId, imageKey: { $in: [...keys] } }, { projection: { imageKey: 1 } }).toArray();
       for (const doc of inCategories) {
         if (doc.imageKey) {
           used.add(doc.imageKey);

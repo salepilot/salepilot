@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
+import { MongoServerError, type Db, type Filter } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { ContactStore } from '../application/ports.js';
 import { normalizeText, searchTextOf } from '../domain/rules.js';
 import type { ContactChannel, ContactRecord } from '../domain/types.js';
@@ -25,9 +26,9 @@ const COLLECTION = 'contacts';
 const DUPLICATE_KEY = 11000;
 
 export const ensureContactIndexes = async (db: Db): Promise<void> => {
-  const contacts = db.collection(COLLECTION);
-  await contacts.createIndex({ tenantId: 1, phoneKey: 1 }, { unique: true, partialFilterExpression: { phoneKey: { $type: 'string' } } });
-  await contacts.createIndex({ tenantId: 1, createdAt: -1, _id: -1 });
+  const contacts = tenantCollection(db, COLLECTION);
+  await contacts.ensureIndex({ tenantId: 1, phoneKey: 1 }, { unique: true, partialFilterExpression: { phoneKey: { $type: 'string' } } });
+  await contacts.ensureIndex({ tenantId: 1, createdAt: -1, _id: -1 });
 };
 
 const toRecord = (doc: ContactDoc): ContactRecord => ({
@@ -63,12 +64,12 @@ const decodeCursor = (raw: string | undefined): { at: Date; id: string } | null 
 };
 
 export const createMongoContactStore = (db: Db): ContactStore => {
-  const contacts: Collection<ContactDoc> = db.collection(COLLECTION);
+  const contacts = tenantCollection<ContactDoc>(db, COLLECTION);
 
   return {
     insert: async (contact) => {
       try {
-        await contacts.insertOne({
+        await contacts.forTenant(contact.tenantId).insertOne({
           _id: contact.id,
           tenantId: contact.tenantId,
           fullName: contact.fullName,
@@ -92,12 +93,12 @@ export const createMongoContactStore = (db: Db): ContactStore => {
     },
 
     findById: async (tenantId, id) => {
-      const doc = await contacts.findOne({ _id: id, tenantId });
+      const doc = await contacts.forTenant(tenantId).findOne({ _id: id, tenantId });
       return doc ? toRecord(doc) : null;
     },
 
     findByPhone: async (tenantId, phone) => {
-      const doc = await contacts.findOne({ tenantId, phoneKey: phone });
+      const doc = await contacts.forTenant(tenantId).findOne({ tenantId, phoneKey: phone });
       return doc ? toRecord(doc) : null;
     },
 
@@ -106,7 +107,7 @@ export const createMongoContactStore = (db: Db): ContactStore => {
       if (query.text) filter.searchText = { $regex: escapeRegex(normalizeText(query.text)) };
       const cursor = decodeCursor(query.cursor);
       if (cursor) filter.$or = [{ createdAt: { $lt: cursor.at } }, { createdAt: cursor.at, _id: { $lt: cursor.id } }];
-      const docs = await contacts.find(filter).sort({ createdAt: -1, _id: -1 }).limit(query.limit + 1).toArray();
+      const docs = await contacts.forTenant(tenantId).find(filter).sort({ createdAt: -1, _id: -1 }).limit(query.limit + 1).toArray();
       const page = docs.slice(0, query.limit);
       const last = page.at(-1);
       return { items: page.map(toRecord), next: docs.length > query.limit && last ? encodeCursor(last.createdAt, last._id) : null };
@@ -118,21 +119,21 @@ export const createMongoContactStore = (db: Db): ContactStore => {
       if (changes.notes !== undefined) set.notes = changes.notes;
       const doc =
         Object.keys(set).length > 0
-          ? await contacts.findOneAndUpdate({ _id: id, tenantId }, { $set: set }, { returnDocument: 'after' })
-          : await contacts.findOne({ _id: id, tenantId });
+          ? await contacts.forTenant(tenantId).findOneAndUpdate({ _id: id, tenantId }, { $set: set }, { returnDocument: 'after' })
+          : await contacts.forTenant(tenantId).findOne({ _id: id, tenantId });
       return doc ? toRecord(doc) : null;
     },
 
     fillEmail: async (tenantId, id, email) => {
-      await contacts.updateOne({ _id: id, tenantId, email: null }, { $set: { email } });
+      await contacts.forTenant(tenantId).updateOne({ _id: id, tenantId, email: null }, { $set: { email } });
     },
 
     setTotals: async (tenantId, id, totals) => {
-      await contacts.updateOne({ _id: id, tenantId }, { $set: { totalOrdersCount: totals.count, totalSpentCop: totals.spentCop } });
+      await contacts.forTenant(tenantId).updateOne({ _id: id, tenantId }, { $set: { totalOrdersCount: totals.count, totalSpentCop: totals.spentCop } });
     },
 
     erase: async (tenantId, id, now) => {
-      const doc = await contacts.findOneAndUpdate(
+      const doc = await contacts.forTenant(tenantId).findOneAndUpdate(
         { _id: id, tenantId },
         {
           $set: { fullName: 'Contacto suprimido', phone: '', email: null, notes: null, tags: [], searchText: '', erasedAt: now },

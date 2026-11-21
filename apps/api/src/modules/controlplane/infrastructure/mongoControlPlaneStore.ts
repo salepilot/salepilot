@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
 import type {
   AuditFilter,
@@ -23,28 +24,28 @@ const fromDoc = <T>(doc: WithId<T>): T => doc;
  * colecciones (`cp_*`) son globales y solo las lee el plano de control.
  */
 export const ensureControlPlaneIndexes = async (db: Db): Promise<void> => {
-  await db.collection('cp_accounts').createIndex({ email: 1 }, { unique: true });
-  const sessions = db.collection('cp_sessions');
+  await globalCollection(db, 'cp_accounts').createIndex({ email: 1 }, { unique: true });
+  const sessions = globalCollection(db, 'cp_sessions');
   await sessions.createIndex({ tokenHash: 1 }, { unique: true });
   await sessions.createIndex({ familyId: 1 });
   await sessions.createIndex({ accountId: 1 });
   // Mongo borra la sesión al vencer su familia; una sesión vencida ya no se puede usar de todos modos.
   await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
-  const challenges = db.collection('cp_mfa_challenges');
+  const challenges = globalCollection(db, 'cp_mfa_challenges');
   await challenges.createIndex({ tokenHash: 1 }, { unique: true });
   await challenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
-  const audit = db.collection('cp_audit');
+  const audit = globalCollection(db, 'cp_audit');
   // `seq` único: es lo que serializa la cadena. Nunca se define un índice TTL en la auditoría.
   await audit.createIndex({ seq: 1 }, { unique: true });
   await audit.createIndex({ 'actor.accountId': 1, seq: -1 });
   await audit.createIndex({ action: 1, seq: -1 });
   await audit.createIndex({ 'resource.tenantId': 1, seq: -1 });
   await audit.createIndex({ at: -1 });
-  await db.collection('cp_idempotency').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await globalCollection(db, 'cp_idempotency').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 export const createMongoCpAccountStore = (db: Db): CpAccountStore => {
-  const accounts: Collection<WithId<CpAccountRecord>> = db.collection('cp_accounts');
+  const accounts: Collection<WithId<CpAccountRecord>> = globalCollection(db, 'cp_accounts');
   return {
     findByEmail: async (email) => {
       const doc = await accounts.findOne({ email });
@@ -75,7 +76,7 @@ export const createMongoCpAccountStore = (db: Db): CpAccountStore => {
 };
 
 export const createMongoCpSessionStore = (db: Db): CpSessionStore => {
-  const sessions: Collection<WithId<CpSessionRecord>> = db.collection('cp_sessions');
+  const sessions: Collection<WithId<CpSessionRecord>> = globalCollection(db, 'cp_sessions');
   return {
     insert: async (session) => {
       await sessions.insertOne(toDoc(session));
@@ -98,7 +99,7 @@ export const createMongoCpSessionStore = (db: Db): CpSessionStore => {
 };
 
 export const createMongoMfaChallengeStore = (db: Db): MfaChallengeStore => {
-  const challenges: Collection<WithId<MfaChallengeRecord>> = db.collection('cp_mfa_challenges');
+  const challenges: Collection<WithId<MfaChallengeRecord>> = globalCollection(db, 'cp_mfa_challenges');
   return {
     insert: async (challenge) => {
       await challenges.insertOne(toDoc(challenge));
@@ -119,7 +120,7 @@ export const createMongoMfaChallengeStore = (db: Db): MfaChallengeStore => {
 };
 
 export const createMongoAuditStore = (db: Db): AuditStore => {
-  const audit: Collection<WithId<AuditEntry>> = db.collection('cp_audit');
+  const audit: Collection<WithId<AuditEntry>> = globalCollection(db, 'cp_audit');
   const filterOf = (filter: AuditFilter, beforeSeq: number | null): Filter<WithId<AuditEntry>> => {
     const query: Filter<WithId<AuditEntry>> = {};
     if (filter.actorId) query['actor.accountId'] = filter.actorId;
@@ -163,7 +164,7 @@ interface IdempotencyDoc {
 }
 
 export const createMongoIdempotencyStore = (db: Db): IdempotencyStore => {
-  const entries: Collection<IdempotencyDoc> = db.collection('cp_idempotency');
+  const entries: Collection<IdempotencyDoc> = globalCollection(db, 'cp_idempotency');
   return {
     begin: async (key, requestHash, _now, expiresAt) => {
       try {

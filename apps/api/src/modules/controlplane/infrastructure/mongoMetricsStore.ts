@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { Db, Document } from 'mongodb';
 import type { CpHealthProbe, CpMetricsStore } from '../application/ports.js';
 import {
@@ -35,12 +36,12 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
       return filter.tenantId === null ? null : [filter.tenantId];
     }
     const statuses = new Map<string, string>();
-    const subscriptions = db.collection('subscriptions').find({}, { projection: { tenantId: 1, status: 1 } });
+    const subscriptions = globalCollection(db, 'subscriptions').find({}, { projection: { tenantId: 1, status: 1 } });
     for await (const doc of subscriptions) {
       statuses.set(String(doc['tenantId']), String(doc['status']));
     }
     const ids: string[] = [];
-    const tenants = db.collection<{ _id: string }>('tenants').find(
+    const tenants = globalCollection<{ _id: string }>(db, 'tenants').find(
       filter.tenantId === null ? {} : { _id: filter.tenantId },
       { projection: { _id: 1, suspension: 1 } },
     );
@@ -68,12 +69,12 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
         { $group: { _id: '$_id.day', count: { $sum: 1 } } },
       );
     }
-    const rows = await db.collection(collection).aggregate<{ _id: string; count: number }>(pipeline).toArray();
+    const rows = await globalCollection(db, collection).aggregate<{ _id: string; count: number }>(pipeline).toArray();
     return rows.map((row) => ({ date: row._id, count: row.count }));
   };
 
   const distinctUsers = async (window: TimeWindow, tenantIds: string[] | null): Promise<string[]> => {
-    const values = await db.collection('refresh_tokens').distinct('userId', inWindow(window, tenantIds));
+    const values = await globalCollection(db, 'refresh_tokens').distinct('userId', inWindow(window, tenantIds));
     return values.map(String);
   };
 
@@ -89,8 +90,7 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
       if (baseUsers.length === 0) {
         return { base: 0, retained: 0 };
       }
-      const retained = await db
-        .collection('refresh_tokens')
+      const retained = await globalCollection(db, 'refresh_tokens')
         .distinct('userId', { ...inWindow(later, tenantIds), userId: { $in: baseUsers } });
       return { base: baseUsers.length, retained: retained.length };
     },
@@ -104,16 +104,16 @@ export const createMongoMetricsStore = (db: Db): CpMetricsStore => {
 
     messagesByDay: async (window, filter) => countsByDay('messages', inWindow(window, await tenantIdsOf(filter)), null),
 
-    ordersCount: async (window, filter) => db.collection('orders').countDocuments(inWindow(window, await tenantIdsOf(filter))),
+    ordersCount: async (window, filter) => globalCollection(db, 'orders').countDocuments(inWindow(window, await tenantIdsOf(filter))),
 
     tenantCounts: async (filter) => {
       const statuses = new Map<string, string>();
-      const subscriptions = db.collection('subscriptions').find({}, { projection: { tenantId: 1, status: 1 } });
+      const subscriptions = globalCollection(db, 'subscriptions').find({}, { projection: { tenantId: 1, status: 1 } });
       for await (const doc of subscriptions) {
         statuses.set(String(doc['tenantId']), String(doc['status']));
       }
       const counts = { active: 0, trial: 0, suspended: 0 };
-      const tenants = db.collection<{ _id: string }>('tenants').find(
+      const tenants = globalCollection<{ _id: string }>(db, 'tenants').find(
         filter.tenantId === null ? {} : { _id: filter.tenantId },
         { projection: { _id: 1, suspension: 1 } },
       );

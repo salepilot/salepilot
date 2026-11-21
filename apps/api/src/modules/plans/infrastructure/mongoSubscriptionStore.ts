@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db } from 'mongodb';
+import { MongoServerError, type Db } from 'mongodb';
+import { globalCollection, tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { newId } from '../../../shared/ids.js';
 import type { PaidTier, PlanId } from '../domain/catalog.js';
 import {
@@ -35,7 +36,7 @@ const DUPLICATE_KEY = 11000;
 
 export const ensurePlansIndexes = async (db: Db): Promise<void> => {
   // Una suscripción por negocio.
-  await db.collection(COLLECTIONS.subscriptions).createIndex({ tenantId: 1 }, { unique: true });
+  await tenantCollection(db, COLLECTIONS.subscriptions).ensureIndex({ tenantId: 1 }, { unique: true });
 };
 
 const toRecord = (doc: SubscriptionDoc): SubscriptionRecord => ({
@@ -54,11 +55,11 @@ const toRecord = (doc: SubscriptionDoc): SubscriptionRecord => ({
 });
 
 export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
-  const subscriptions: Collection<SubscriptionDoc> = db.collection(COLLECTIONS.subscriptions);
-  const tenants: Collection<TenantDoc> = db.collection(COLLECTIONS.tenants);
+  const subscriptions = tenantCollection<SubscriptionDoc>(db, COLLECTIONS.subscriptions);
+  const tenants = globalCollection<TenantDoc>(db, COLLECTIONS.tenants);
 
   const find = async (tenantId: string): Promise<SubscriptionRecord | null> => {
-    const doc = await subscriptions.findOne({ tenantId });
+    const doc = await subscriptions.forTenant(tenantId).findOne({ tenantId });
     return doc ? toRecord(doc) : null;
   };
 
@@ -80,7 +81,7 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
         createdAt: startedAt,
       };
       try {
-        const doc = await subscriptions.findOneAndUpdate(
+        const doc = await subscriptions.forTenant(tenantId).findOneAndUpdate(
           { tenantId },
           { $setOnInsert: { ...insert, tenantId } },
           { upsert: true, returnDocument: 'after' },
@@ -104,7 +105,7 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
     tenantCreatedAt: async (tenantId) => (await tenants.findOne({ _id: tenantId }))?.createdAt ?? null,
 
     setCancelAtPeriodEnd: async (tenantId, value) => {
-      await subscriptions.updateOne({ tenantId }, { $set: { cancelAtPeriodEnd: value } });
+      await subscriptions.forTenant(tenantId).updateOne({ tenantId }, { $set: { cancelAtPeriodEnd: value } });
     },
   };
 };

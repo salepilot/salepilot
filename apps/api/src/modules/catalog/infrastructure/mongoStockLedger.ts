@@ -1,4 +1,5 @@
-import type { Collection, Db } from 'mongodb';
+import type { Db } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { StockLedger, StockLine } from '../application/stock.js';
 
 /**
@@ -14,10 +15,10 @@ interface ProductStockDoc {
 }
 
 export const createMongoStockLedger = (db: Db): StockLedger => {
-  const products: Collection<ProductStockDoc> = db.collection('catalog_products');
+  const products = tenantCollection<ProductStockDoc>(db, 'catalog_products');
 
   const take = async (tenantId: string, line: StockLine): Promise<boolean> => {
-    const result = await products.updateOne(
+    const result = await products.forTenant(tenantId).updateOne(
       { _id: line.productId, tenantId, status: 'active', variants: { $elemMatch: { id: line.variantId, quantity: { $gte: line.quantity } } } },
       { $inc: { 'variants.$.quantity': -line.quantity } },
     );
@@ -25,7 +26,7 @@ export const createMongoStockLedger = (db: Db): StockLedger => {
   };
 
   const give = async (tenantId: string, line: StockLine): Promise<void> => {
-    await products.updateOne(
+    await products.forTenant(tenantId).updateOne(
       { _id: line.productId, tenantId, 'variants.id': line.variantId },
       { $inc: { 'variants.$.quantity': line.quantity } },
     );
@@ -40,7 +41,7 @@ export const createMongoStockLedger = (db: Db): StockLedger => {
           continue;
         }
         for (const done of taken) await give(tenantId, done);
-        const doc = await products.findOne({ _id: line.productId, tenantId }, { projection: { variants: 1 } });
+        const doc = await products.forTenant(tenantId).findOne({ _id: line.productId, tenantId }, { projection: { variants: 1 } });
         const available = doc?.variants.find((variant) => variant.id === line.variantId)?.quantity ?? 0;
         return { ok: false, productId: line.productId, available: Math.max(0, available) };
       }

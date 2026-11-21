@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { Collection, Db } from 'mongodb';
 import type { CodeStore } from '../application/otpPorts.js';
 import type { CodePurpose, CodeRecord } from '../domain/otpPolicy.js';
@@ -26,12 +27,12 @@ const COLLECTIONS = { codes: 'auth_codes', requests: 'auth_code_requests' } as c
 const REQUEST_RETENTION_SECONDS = 86_400;
 
 export const ensureCodeIndexes = async (db: Db): Promise<void> => {
-  const codes = db.collection(COLLECTIONS.codes);
+  const codes = globalCollection(db, COLLECTIONS.codes);
   await codes.createIndex({ email: 1, purpose: 1, createdAt: -1 });
   await codes.createIndex({ resetTokenHash: 1 }, { sparse: true });
   // El código no sirve después de vencer; Mongo lo borra una hora más tarde.
   await codes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
-  const requests = db.collection(COLLECTIONS.requests);
+  const requests = globalCollection(db, COLLECTIONS.requests);
   await requests.createIndex({ email: 1, at: 1 });
   await requests.createIndex({ at: 1 }, { expireAfterSeconds: REQUEST_RETENTION_SECONDS });
 };
@@ -47,8 +48,8 @@ const toRecord = (doc: CodeDoc): CodeRecord => ({
 });
 
 export const createMongoCodeStore = (db: Db): CodeStore => {
-  const codes: Collection<CodeDoc> = db.collection(COLLECTIONS.codes);
-  const requests: Collection<RequestDoc> = db.collection(COLLECTIONS.requests);
+  const codes: Collection<CodeDoc> = globalCollection(db, COLLECTIONS.codes);
+  const requests: Collection<RequestDoc> = globalCollection(db, COLLECTIONS.requests);
 
   return {
     requestsSince: async (email, since) => {

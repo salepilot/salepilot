@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import type { AuthStore, MembershipCheck } from '../application/ports.js';
 import type { MembershipRecord, OnboardingStatus, RefreshTokenRecord, Role, UserRecord } from '../domain/types.js';
@@ -55,19 +56,18 @@ const COLLECTIONS = {
  * de búsqueda real; `users` es identidad global (no pertenece a un negocio) y se busca por correo.
  */
 export const ensureAuthIndexes = async (db: Db): Promise<void> => {
-  await db.collection(COLLECTIONS.users).createIndex({ email: 1 }, { unique: true });
+  await globalCollection(db, COLLECTIONS.users).createIndex({ email: 1 }, { unique: true });
   // Una identidad del proveedor pertenece a una sola persona. Parcial: las cuentas sin identidades no entran.
-  await db
-    .collection(COLLECTIONS.users)
+  await globalCollection(db, COLLECTIONS.users)
     .createIndex(
       { 'identities.provider': 1, 'identities.subject': 1 },
       { unique: true, partialFilterExpression: { 'identities.subject': { $exists: true } } },
     );
-  await db.collection(COLLECTIONS.memberships).createIndex({ tenantId: 1, userId: 1 }, { unique: true });
-  await db.collection(COLLECTIONS.memberships).createIndex({ userId: 1, createdAt: 1 });
-  await db.collection(COLLECTIONS.refreshTokens).createIndex({ familyId: 1 });
+  await globalCollection(db, COLLECTIONS.memberships).createIndex({ tenantId: 1, userId: 1 }, { unique: true });
+  await globalCollection(db, COLLECTIONS.memberships).createIndex({ userId: 1, createdAt: 1 });
+  await globalCollection(db, COLLECTIONS.refreshTokens).createIndex({ familyId: 1 });
   // Mongo borra el documento cuando vence; la retención del refresh token no depende de ningún trabajo.
-  await db.collection(COLLECTIONS.refreshTokens).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await globalCollection(db, COLLECTIONS.refreshTokens).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const toUser = (doc: UserDoc): UserRecord => ({
@@ -81,24 +81,24 @@ const toUser = (doc: UserDoc): UserRecord => ({
 
 /** Una lectura por petición autenticada, por el índice único `{ tenantId, userId }`. */
 export const createMongoMembershipCheck = (db: Db): MembershipCheck => {
-  const memberships: Collection<MembershipDoc> = db.collection(COLLECTIONS.memberships);
+  const memberships: Collection<MembershipDoc> = globalCollection(db, COLLECTIONS.memberships);
   return {
     currentRole: async (tenantId, userId) => {
       const doc = await memberships.findOne({ tenantId, userId }, { projection: { role: 1, status: 1 } });
       return doc && doc.status !== 'disabled' ? doc.role : null;
     },
     isTenantSuspended: async (tenantId) => {
-      const doc = await db.collection<TenantDoc>(COLLECTIONS.tenants).findOne({ _id: tenantId }, { projection: { suspension: 1 } });
+      const doc = await globalCollection<TenantDoc>(db, COLLECTIONS.tenants).findOne({ _id: tenantId }, { projection: { suspension: 1 } });
       return doc?.suspension != null;
     },
   };
 };
 
 export const createMongoAuthStore = (db: Db): AuthStore => {
-  const users: Collection<UserDoc> = db.collection(COLLECTIONS.users);
-  const tenants: Collection<TenantDoc> = db.collection(COLLECTIONS.tenants);
-  const memberships: Collection<MembershipDoc> = db.collection(COLLECTIONS.memberships);
-  const refreshTokens: Collection<RefreshTokenDoc> = db.collection(COLLECTIONS.refreshTokens);
+  const users: Collection<UserDoc> = globalCollection(db, COLLECTIONS.users);
+  const tenants: Collection<TenantDoc> = globalCollection(db, COLLECTIONS.tenants);
+  const memberships: Collection<MembershipDoc> = globalCollection(db, COLLECTIONS.memberships);
+  const refreshTokens: Collection<RefreshTokenDoc> = globalCollection(db, COLLECTIONS.refreshTokens);
 
   return {
     findUserByEmail: async (email) => {

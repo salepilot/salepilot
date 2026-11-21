@@ -1,3 +1,4 @@
+import { globalCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import type { SignupSessionRecord, SignupStore } from '../application/signupPorts.js';
 
@@ -28,8 +29,8 @@ const DUPLICATE_KEY = 11000;
 
 export const ensureSignupIndexes = async (db: Db): Promise<void> => {
   // La sesión de alta no sirve después de vencer; Mongo la borra una hora más tarde.
-  await db.collection(COLLECTIONS.sessions).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
-  await db.collection(COLLECTIONS.terms).createIndex({ userId: 1, acceptedAt: -1 });
+  await globalCollection(db, COLLECTIONS.sessions).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
+  await globalCollection(db, COLLECTIONS.terms).createIndex({ userId: 1, acceptedAt: -1 });
 };
 
 const toRecord = (doc: SignupSessionDoc): SignupSessionRecord => ({
@@ -43,11 +44,11 @@ const toRecord = (doc: SignupSessionDoc): SignupSessionRecord => ({
 });
 
 export const createMongoSignupStore = (db: Db): SignupStore => {
-  const sessions: Collection<SignupSessionDoc> = db.collection(COLLECTIONS.sessions);
-  const users: Collection<IdDoc> = db.collection(COLLECTIONS.users);
-  const tenants: Collection<IdDoc> = db.collection(COLLECTIONS.tenants);
-  const memberships: Collection<IdDoc> = db.collection(COLLECTIONS.memberships);
-  const terms: Collection<IdDoc> = db.collection(COLLECTIONS.terms);
+  const sessions: Collection<SignupSessionDoc> = globalCollection(db, COLLECTIONS.sessions);
+  const users: Collection<IdDoc> = globalCollection(db, COLLECTIONS.users);
+  const tenants: Collection<IdDoc> = globalCollection(db, COLLECTIONS.tenants);
+  const memberships: Collection<IdDoc> = globalCollection(db, COLLECTIONS.memberships);
+  const terms: Collection<IdDoc> = globalCollection(db, COLLECTIONS.terms);
 
   return {
     createSession: async (record, now) => {

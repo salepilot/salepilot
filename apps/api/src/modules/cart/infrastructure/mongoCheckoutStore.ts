@@ -1,4 +1,5 @@
-import { MongoServerError, type Collection, type Db, type UpdateFilter } from 'mongodb';
+import { MongoServerError, type Db, type UpdateFilter } from 'mongodb';
+import { tenantCollection } from '../../../infrastructure/mongo/tenantCollection.js';
 import type { CheckoutStore } from '../application/ports.js';
 import type { CheckoutAddress, CheckoutChanges, CheckoutContact, CheckoutRecord, PaymentKind } from '../domain/types.js';
 
@@ -29,11 +30,11 @@ const COLLECTION = 'checkouts';
 const DUPLICATE_KEY = 11000;
 
 export const ensureCheckoutIndexes = async (db: Db): Promise<void> => {
-  const checkouts = db.collection(COLLECTION);
+  const checkouts = tenantCollection(db, COLLECTION);
   // Un solo borrador abierto por carrito (empieza por tenantId, como todo índice de negocio).
-  await checkouts.createIndex({ tenantId: 1, cartId: 1 }, { unique: true, partialFilterExpression: { status: 'open' } });
+  await checkouts.ensureIndex({ tenantId: 1, cartId: 1 }, { unique: true, partialFilterExpression: { status: 'open' } });
   // Excepción documentada: el TTL solo puede ser de un campo. El código descarta los vencidos por reloj sin esperar a Mongo.
-  await checkouts.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await checkouts.ensureIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 const toRecord = (doc: CheckoutDoc): CheckoutRecord => ({
@@ -76,12 +77,12 @@ const setOf = (changes: CheckoutChanges, now: Date, expiresAt: Date): Record<str
 };
 
 export const createMongoCheckoutStore = (db: Db): CheckoutStore => {
-  const checkouts: Collection<CheckoutDoc> = db.collection(COLLECTION);
+  const checkouts = tenantCollection<CheckoutDoc>(db, COLLECTION);
 
   return {
     insert: async (checkout) => {
       try {
-        await checkouts.insertOne({
+        await checkouts.forTenant(checkout.tenantId).insertOne({
           _id: checkout.id,
           tenantId: checkout.tenantId,
           cartId: checkout.cartId,
@@ -105,21 +106,21 @@ export const createMongoCheckoutStore = (db: Db): CheckoutStore => {
     },
 
     find: async (tenantId, id, now) => {
-      const doc = await checkouts.findOne({ _id: id, tenantId, expiresAt: { $gt: now } });
+      const doc = await checkouts.forTenant(tenantId).findOne({ _id: id, tenantId, expiresAt: { $gt: now } });
       return doc ? toRecord(doc) : null;
     },
 
     findOpenByCart: async (tenantId, cartId, now) => {
-      const doc = await checkouts.findOne({ tenantId, cartId, status: 'open', expiresAt: { $gt: now } });
+      const doc = await checkouts.forTenant(tenantId).findOne({ tenantId, cartId, status: 'open', expiresAt: { $gt: now } });
       return doc ? toRecord(doc) : null;
     },
 
     removeExpiredForCart: async (tenantId, cartId, now) => {
-      await checkouts.deleteMany({ tenantId, cartId, status: 'open', expiresAt: { $lte: now } });
+      await checkouts.forTenant(tenantId).deleteMany({ tenantId, cartId, status: 'open', expiresAt: { $lte: now } });
     },
 
     complete: async (tenantId, id, orderId, now, expiresAt) => {
-      await checkouts.updateOne(
+      await checkouts.forTenant(tenantId).updateOne(
         { _id: id, tenantId, status: 'open' },
         { $set: { status: 'completed', orderId, updatedAt: now, expiresAt } },
       );
@@ -127,7 +128,7 @@ export const createMongoCheckoutStore = (db: Db): CheckoutStore => {
 
     update: async (tenantId, id, changes, now, expiresAt) => {
       const update: UpdateFilter<CheckoutDoc> = { $set: setOf(changes, now, expiresAt) };
-      const doc = await checkouts.findOneAndUpdate(
+      const doc = await checkouts.forTenant(tenantId).findOneAndUpdate(
         { _id: id, tenantId, status: 'open', expiresAt: { $gt: now } },
         update,
         { returnDocument: 'after' },

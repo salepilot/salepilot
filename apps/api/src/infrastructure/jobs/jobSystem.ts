@@ -1,3 +1,4 @@
+import { globalCollection } from '../mongo/tenantCollection.js';
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import { AppError } from '../../shared/errors.js';
 import { newId } from '../../shared/ids.js';
@@ -75,7 +76,7 @@ const errorCodeOf = (error: unknown): string => {
 };
 
 export const ensureJobIndexes = async (db: Db): Promise<void> => {
-  const jobs = db.collection(COLLECTIONS.jobs);
+  const jobs = globalCollection(db, COLLECTIONS.jobs);
   // Excepciones documentadas a «todo índice empieza por tenantId»: la cola es global (un solo consumidor reclama
   // lo vencido de todos los negocios) y `tenantId` es solo un dato del trabajo.
   await jobs.createIndex({ status: 1, runAt: 1 });
@@ -85,9 +86,9 @@ export const ensureJobIndexes = async (db: Db): Promise<void> => {
 };
 
 export const createJobSystem = (options: { db: Db; clock: { now(): Date } }): JobSystem => {
-  const jobs: Collection<JobDoc> = options.db.collection(COLLECTIONS.jobs);
-  const locks: Collection<LockDoc> = options.db.collection(COLLECTIONS.locks);
-  const stateCollection: Collection<StateDoc> = options.db.collection(COLLECTIONS.state);
+  const jobs: Collection<JobDoc> = globalCollection(options.db, COLLECTIONS.jobs);
+  const locks: Collection<LockDoc> = globalCollection(options.db, COLLECTIONS.locks);
+  const stateCollection: Collection<StateDoc> = globalCollection(options.db, COLLECTIONS.state);
   const queuedHandlers = new Map<string, QueuedHandler>();
   const scheduledHandlers = new Map<string, ScheduledHandler>();
 

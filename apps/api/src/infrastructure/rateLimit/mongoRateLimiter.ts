@@ -1,3 +1,4 @@
+import { globalCollection } from '../mongo/tenantCollection.js';
 import { createHmac } from 'node:crypto';
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import type { RateLimiter } from '../../shared/rateLimit/rateLimiter.js';
@@ -19,7 +20,7 @@ const EXPIRY_MARGIN_MS = 60_000;
  * contador solo, al terminar su ventana; no depende de ningún trabajo.
  */
 export const ensureRateLimitIndexes = async (db: Db): Promise<void> => {
-  await db.collection(COLLECTION).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await globalCollection(db, COLLECTION).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
 export interface MongoRateLimiterDeps {
@@ -34,7 +35,7 @@ export interface MongoRateLimiterDeps {
  * ventana, así que cuesta poco en el plan gratuito. Admite hasta el doble del límite en el cambio de ventana.
  */
 export const createMongoRateLimiter = ({ db, clock, secret }: MongoRateLimiterDeps): RateLimiter => {
-  const counters: Collection<RateLimitDoc> = db.collection(COLLECTION);
+  const counters: Collection<RateLimitDoc> = globalCollection(db, COLLECTION);
 
   const increment = async (id: string, expiresAt: Date): Promise<number> => {
     const doc = await counters.findOneAndUpdate(
