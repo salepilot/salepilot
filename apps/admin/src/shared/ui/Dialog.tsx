@@ -32,7 +32,8 @@ export const Dialog = ({ open, onClose, title, description, dismissible = true, 
     }
     if (!open && dialog.open) {
       dialog.close();
-      trigger.current?.focus({ preventScroll: true });
+      // Si el botón que abrió el diálogo ya no existe (p. ej. «Suspender» pasó a «Reactivar»), la pantalla decide el foco.
+      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
       trigger.current = null;
     }
     return undefined;

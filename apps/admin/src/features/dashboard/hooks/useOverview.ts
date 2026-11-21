@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { nowMs } from '@/shared/lib';
 import { fetchOverview } from '../api/metricsApi';
 import type { Overview } from '../api/overviewSchema';
 import { REVALIDATE_AFTER_MS } from '../lib/dashboard.constants';
@@ -42,8 +43,8 @@ export const useOverview = (params: DashboardParams, enabled: boolean): Overview
       .then((result) => {
         if (controller.signal.aborted) return;
         setData(result);
-        setUpdatedAt(new Date());
-        lastLoad.current = Date.now();
+        setUpdatedAt(new Date(nowMs()));
+        lastLoad.current = nowMs();
         setSettled({ key, error: null });
       })
       .catch((failure: unknown) => {
@@ -58,7 +59,7 @@ export const useOverview = (params: DashboardParams, enabled: boolean): Overview
   useEffect(() => {
     if (!enabled) return undefined;
     const onVisible = (): void => {
-      if (document.visibilityState === 'visible' && Date.now() - lastLoad.current >= REVALIDATE_AFTER_MS) refresh();
+      if (document.visibilityState === 'visible' && nowMs() - lastLoad.current >= REVALIDATE_AFTER_MS) refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);

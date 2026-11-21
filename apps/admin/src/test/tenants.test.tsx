@@ -117,6 +117,21 @@ describe('pantalla Negocios (/negocios)', () => {
     expect(screen.queryByRole('button', { name: /revelar|copiar/i })).not.toBeInTheDocument();
   });
 
+  it('por debajo de xl hay selector de orden (sin tabla) y el orden viaja en la URL', async () => {
+    await openAt('super@salepilot.test', '/negocios');
+    await screen.findByText('Mostrando 25 de 40');
+    await type(screen.getByLabelText('Ordenar por'), 'name:asc');
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toContain('sort=name&dir=asc'));
+  });
+
+  it('la fecha de alta sale en America/Bogota, igual que en la ficha', async () => {
+    await openAt('super@salepilot.test', '/negocios');
+    await screen.findByText('Mostrando 25 de 40');
+    const first = allTenants().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const expected = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', dateStyle: 'medium' }).format(new Date(first?.createdAt ?? ''));
+    expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
+  });
+
   it('la búsqueda espera 300 ms, lanza UNA petición por cambio y queda en la URL con replace', async () => {
     await openAt('super@salepilot.test', '/negocios');
     await screen.findByText('Mostrando 25 de 40');
@@ -238,6 +253,15 @@ describe('ficha de un negocio (/negocios/:tenantId)', () => {
     expect(screen.getByText('Último cambio de estado')).toBeInTheDocument();
     expect(screen.getByText(REASON)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reactivar' })).toBeInTheDocument();
+    // El botón «Suspender» ya no existe: el foco pasa al título y no se pierde en el body.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: FIRST?.name })));
+  });
+
+  it('la ficha enlaza al panel con el id opaco del negocio, sin pegarlo a mano', async () => {
+    await openAt('super@salepilot.test', `/negocios/${FIRST?.id}`);
+    await screen.findByRole('heading', { level: 1, name: FIRST?.name });
+    const link = await screen.findByRole('link', { name: 'Ver métricas de este negocio' });
+    expect(link.getAttribute('href')).toBe(`/panel?tenantId=${encodeURIComponent(FIRST?.id ?? '')}`);
   });
 
   it('suspender es destructivo: Escape no cierra el diálogo; reactivar sí se puede descartar', async () => {

@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon, IconButton, RESPONSIVE_GRID } from '@salepilot/ui';
 import { tenantPath } from '@/app/router/routes.constants';
-import { formatCalendarDate, formatNumber, t } from '@/shared/i18n';
+import { formatNumber, t } from '@/shared/i18n';
 import type { Tenant } from '../api/tenantSchema';
-import { planLabel } from '../lib/tenantFormat';
+import { formatTenantCreatedAt, planLabel } from '../lib/tenantFormat';
 import { TenantStatusBadge } from './TenantStatusBadge';
 
 /**
@@ -38,6 +38,7 @@ export const TenantCards = ({ tenants }: { tenants: readonly Tenant[] }) => {
               <IconButton
                 aria-label={t('tenants.openDetail', { name: tenant.name })}
                 variant="ghost"
+                tabIndex={-1}
                 className="-mr-2 -mt-2 shrink-0"
                 icon={<Icon name="ChevronRight" size="sm" />}
                 onClick={() => navigate(tenantPath(tenant.id), { state: { from } })}
@@ -61,7 +62,7 @@ export const TenantCards = ({ tenants }: { tenants: readonly Tenant[] }) => {
               </div>
               <div className="min-w-0">
                 <dt className="text-xs text-[var(--color-text-muted)]">{t('tenants.columns.createdAt')}</dt>
-                <dd className="truncate">{formatCalendarDate(tenant.createdAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}</dd>
+                <dd className="truncate">{formatTenantCreatedAt(tenant.createdAt)}</dd>
               </div>
             </dl>
           </article>

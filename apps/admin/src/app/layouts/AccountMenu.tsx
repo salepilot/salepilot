@@ -22,7 +22,7 @@ export const AccountMenu = () => {
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  useDismiss(containerRef, open, () => setOpen(false));
+  useDismiss(containerRef, open, () => setOpen(false), triggerRef);
 
   if (!account) return null;
   const displayName = account.fullName.trim() || t('common.unnamedAccount');

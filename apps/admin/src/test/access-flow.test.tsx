@@ -66,10 +66,22 @@ describe('acceso y shell del Control Plane', () => {
 
   it('muestra «Sin permiso» al entrar por URL directa a una sección que el rol no incluye', async () => {
     const user = makeUser();
-    renderAt('/acceso?volver=%2Fcuentas');
-    await signIn(user, 'ops@salepilot.test');
+    renderAt('/acceso?volver=%2Fnegocios');
+    await signIn(user, 'design@salepilot.test');
     expect(await screen.findByRole('heading', { level: 1, name: 'Sin permiso' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Cuentas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Negocios' })).not.toBeInTheDocument();
+  });
+
+  it('fuera de desarrollo una sección de fase futura no existe: ni en el menú ni por URL directa (404)', async () => {
+    const user = makeUser();
+    renderAt('/acceso?volver=%2Fcuentas');
+    await signIn(user, 'super@salepilot.test');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument();
+    for (const name of ['Cuentas', 'Usuarios', 'Auditoría', 'Flags', 'Pruebas']) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('Solo desarrollo')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Negocios' }).length).toBeGreaterThan(0);
   });
 
   it('el menú muestra solo lo permitido por el rol', async () => {
@@ -77,7 +89,8 @@ describe('acceso y shell del Control Plane', () => {
     renderAt('/acceso');
     await signIn(user, 'design@salepilot.test');
     await screen.findByRole('heading', { level: 1, name: 'Inicio' });
-    expect(screen.getAllByRole('link', { name: 'Design Admin' }).length).toBeGreaterThan(0);
+    // Design Admin es de una fase futura: fuera de desarrollo no se ofrece, y Negocios no lo permite su rol.
+    expect(screen.queryByRole('link', { name: 'Design Admin' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Negocios' })).not.toBeInTheDocument();
   });
 

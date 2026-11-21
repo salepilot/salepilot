@@ -11,6 +11,7 @@ import {
 import { nowMs } from '@/shared/lib';
 import { requestLogout } from '../api/authApi';
 import {
+  ACTIVITY_BROADCAST_MS,
   ACTIVITY_EVENTS,
   ACTIVITY_THROTTLE_MS,
   INACTIVITY_LIMIT_SECONDS,
@@ -71,6 +72,7 @@ export const createSessionStore = (): SessionStore => {
   let stopActivity: (() => void) | null = null;
   let lastActivity = 0;
   let warningVisible = false;
+  let lastBroadcast = 0;
 
   const emit = (patch: Partial<SessionSnapshot>): void => {
     snapshot = { ...snapshot, ...patch };
@@ -95,7 +97,23 @@ export const createSessionStore = (): SessionStore => {
     );
   };
 
+  /** Avisa a las otras pestañas (sin datos) de que hubo actividad, como máximo una vez cada pocos segundos. */
+  const broadcastActivity = (now: number): void => {
+    if (now - lastBroadcast < ACTIVITY_BROADCAST_MS) return;
+    lastBroadcast = now;
+    announce('activity');
+  };
+
   const resetActivity = (): void => {
+    lastActivity = nowMs();
+    warningVisible = false;
+    broadcastActivity(lastActivity);
+    if (snapshot.inactivityRemaining !== null) emit({ inactivityRemaining: null });
+  };
+
+  /** Actividad en otra pestaña: la persona sigue trabajando, así que esta tampoco vence (ni conserva el aviso). */
+  const registerForeignActivity = (): void => {
+    if (snapshot.status !== 'authenticated') return;
     lastActivity = nowMs();
     warningVisible = false;
     if (snapshot.inactivityRemaining !== null) emit({ inactivityRemaining: null });
@@ -141,6 +159,7 @@ export const createSessionStore = (): SessionStore => {
       if (warningVisible || now - lastRead < ACTIVITY_THROTTLE_MS) return;
       lastRead = now;
       lastActivity = now;
+      broadcastActivity(now);
     };
     for (const name of ACTIVITY_EVENTS) window.addEventListener(name, onActivity, { passive: true });
     stopActivity = () => {
@@ -195,6 +214,7 @@ export const createSessionStore = (): SessionStore => {
       // Otra pestaña cerró la sesión: esta también, sin llamar al servidor otra vez.
       const stopSignals = listenSignals((signal) => {
         if (signal === 'signed-out' && snapshot.status === 'authenticated') endLocally('signed_out');
+        if (signal === 'activity') registerForeignActivity();
       });
       restore();
       return () => {

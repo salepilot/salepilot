@@ -1,11 +1,18 @@
 import { useEffect, type RefObject } from 'react';
 
-/** Cierra un menú desplegable con Escape o un clic/toque fuera de él. */
-export const useDismiss = (containerRef: RefObject<HTMLElement | null>, open: boolean, onClose: () => void): void => {
+/** Cierra un menú desplegable con Escape o un clic/toque fuera de él. Con Escape, el foco vuelve al disparador (`returnFocusRef`). */
+export const useDismiss = (
+  containerRef: RefObject<HTMLElement | null>,
+  open: boolean,
+  onClose: () => void,
+  returnFocusRef?: RefObject<HTMLElement | null>,
+): void => {
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      onClose();
+      returnFocusRef?.current?.focus({ preventScroll: true });
     };
     const onPointerDown = (event: PointerEvent) => {
       if (containerRef.current && event.target instanceof Node && !containerRef.current.contains(event.target)) onClose();
@@ -16,5 +23,5 @@ export const useDismiss = (containerRef: RefObject<HTMLElement | null>, open: bo
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [containerRef, open, onClose]);
+  }, [containerRef, open, onClose, returnFocusRef]);
 };

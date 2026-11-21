@@ -53,7 +53,7 @@ export const SortableTableHead = ({ sort, onToggle, align = 'left', className = 
     <button
       type="button"
       onClick={onToggle}
-      className={`inline-flex min-h-6 items-center gap-1 rounded text-xs font-bold uppercase tracking-wider text-[var(--color-text)] transition-colors hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${align === 'right' ? 'justify-end' : 'text-left'}`}
+      className={`inline-flex min-h-11 items-center gap-1 rounded text-xs font-bold uppercase tracking-wider text-[var(--color-text)] transition-colors hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${align === 'right' ? 'justify-end' : 'text-left'}`}
     >
       <span>{children}</span>
       <Icon aria-hidden="true" name={sort === 'ascending' ? 'ArrowUp' : sort === 'descending' ? 'ArrowDown' : 'ArrowUpDown'} size={12} className={sort === 'none' ? 'opacity-40' : ''} />

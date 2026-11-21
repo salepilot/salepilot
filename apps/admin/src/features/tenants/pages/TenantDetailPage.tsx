@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { Button, EmptyState, Icon, RESPONSIVE_GRID } from '@salepilot/ui';
 import { PAGE_WIDTH_CLASSES } from '@salepilot/ui';
@@ -16,7 +16,7 @@ import { TenantStatusBadge } from '../components/TenantStatusBadge';
 import { TenantTransitionDialog } from '../components/TenantTransitionDialog';
 import { useTenant } from '../hooks/useTenant';
 import { useTenantTransition } from '../hooks/useTenantTransition';
-import { planLabel } from '../lib/tenantFormat';
+import { formatTenantCreatedAt, planLabel } from '../lib/tenantFormat';
 
 /** El retorno solo acepta una dirección interna del listado (con su búsqueda, filtros y página); cualquier otra cosa vuelve a `/negocios`. */
 const originSchema = z.object({ from: z.string().startsWith(CP_PATHS.tenants).max(300) });
@@ -43,6 +43,7 @@ const TenantDetailPage = () => {
   const canChangeState = can('tenant:suspend');
   const { data, error, isLoading, isRefreshing, refresh, apply, reload: fetchFresh } = useTenant(tenantId, canRead);
   const [notice, setNotice] = useState<string | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const origin = originSchema.safeParse(location.state);
@@ -52,6 +53,8 @@ const TenantDetailPage = () => {
     (tenant: Tenant, transition: TenantTransition): void => {
       apply(tenant);
       setNotice(transition === 'suspend' ? t('tenants.detail.success.suspended') : t('tenants.detail.success.activated'));
+      // El botón que abrió el diálogo desaparece al cambiar el estado: el foco pasa al título (el aviso lo anuncia).
+      setFocusTick((tick) => tick + 1);
     },
     [apply],
   );
@@ -83,6 +86,10 @@ const TenantDetailPage = () => {
       headingRef.current?.focus({ preventScroll: true });
     }
   }, [data]);
+
+  useEffect(() => {
+    if (focusTick > 0) headingRef.current?.focus({ preventScroll: true });
+  }, [focusTick]);
 
   const kind = error === null ? null : classifyError(error, online);
   const forbidden = !canRead || kind === 'forbidden';
@@ -147,14 +154,26 @@ const TenantDetailPage = () => {
           ) : null}
 
           <section aria-labelledby="tenant-data-title" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
-            <h2 id="tenant-data-title" className="mb-4 text-base font-semibold">
-              {t('tenants.detail.data.title')}
-            </h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="tenant-data-title" className="text-base font-semibold">
+                {t('tenants.detail.data.title')}
+              </h2>
+              {/* Enlace al panel con el id opaco ya puesto: nadie tiene que copiarlo. El permiso real lo impone el servidor. */}
+              {can('metrics:read_aggregate') ? (
+                <Link
+                  to={`${CP_PATHS.dashboard}?tenantId=${encodeURIComponent(data.id)}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium text-[var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                >
+                  <Icon name="ChartLine" size="sm" />
+                  {t('tenants.detail.viewMetrics')}
+                </Link>
+              ) : null}
+            </div>
             <dl className={RESPONSIVE_GRID.form}>
               <Fact label={t('tenants.detail.data.plan')}>{planLabel(data.plan)}</Fact>
               <Fact label={t('tenants.detail.data.users')}>{formatNumber(data.usersCount)}</Fact>
               <Fact label={t('tenants.detail.data.openOrders')}>{formatNumber(data.openOrdersCount)}</Fact>
-              <Fact label={t('tenants.detail.data.createdAt')}>{formatDateTime(data.createdAt, { timeStyle: undefined })}</Fact>
+              <Fact label={t('tenants.detail.data.createdAt')}>{formatTenantCreatedAt(data.createdAt)}</Fact>
               <Fact label={t('tenants.detail.data.slug')}>{data.slug === '' ? t('tenants.detail.none') : data.slug}</Fact>
               {/* Solo la versión enmascarada: el catálogo de permisos del Control Plane no tiene `see_full_pii`, así que no hay revelar ni copiar. */}
               <Fact label={t('tenants.detail.data.owner')}>{data.ownerContactMasked ?? t('tenants.detail.none')}</Fact>

@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { Icon, IconButton, Tooltip } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
+import { DevOnlyBadge } from '@/shared/ui';
 import { CP_PATHS } from '../router/routes.constants';
 import { sidebarLinkClasses } from './navigation.constants';
 import type { NavGroup } from './useVisibleSections';
@@ -40,7 +41,11 @@ export const SidebarNav = ({ groups, collapsed, onToggle }: SidebarNavProps) => 
           <ul className="flex flex-col gap-1">
             {group.sections.map((section) => (
               <li key={section.id}>
-                <NavItem to={section.path} icon={section.icon} label={t(section.navKey)} collapsed={collapsed} />
+                {section.phase === 'future' ? (
+                  <DisabledNavItem icon={section.icon} label={t(section.navKey)} collapsed={collapsed} />
+                ) : (
+                  <NavItem to={section.path} icon={section.icon} label={t(section.navKey)} collapsed={collapsed} />
+                )}
               </li>
             ))}
           </ul>
@@ -67,6 +72,21 @@ interface NavItemProps {
   collapsed: boolean;
   end?: boolean;
 }
+
+/** Sección de fase futura (solo desarrollo): no navega; rotulada «Solo desarrollo» y desactivada. */
+const DisabledNavItem = ({ icon, label, collapsed }: Pick<NavItemProps, 'icon' | 'label' | 'collapsed'>) => (
+  <Tooltip content={`${label} · ${t('nav.devOnly')}`} position="right" disabled={!collapsed}>
+    <span
+      role="link"
+      aria-disabled="true"
+      className={`flex min-h-11 cursor-not-allowed items-center gap-3 rounded-xl px-3 text-sm font-medium text-[var(--color-text-subtle)] ${collapsed ? 'justify-center' : ''}`}
+    >
+      <Icon name={icon} />
+      <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{label}</span>
+      {collapsed ? <span className="sr-only">{t('nav.devOnly')}</span> : <DevOnlyBadge />}
+    </span>
+  </Tooltip>
+);
 
 const NavItem = ({ to, icon, label, collapsed, end = false }: NavItemProps) => (
   <Tooltip content={label} position="right" disabled={!collapsed}>

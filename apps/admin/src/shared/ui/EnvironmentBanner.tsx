@@ -12,7 +12,6 @@ const ENVIRONMENT_STYLES: Record<CpEnvironment, string> = {
 /** Banner fijo y discreto con el entorno leído de la configuración (`VITE_CP_ENVIRONMENT`). */
 export const EnvironmentBanner = ({ environment = cpEnvironment }: { environment?: CpEnvironment }) => (
   <div
-    role="status"
     data-environment={environment}
     className={`flex min-h-6 items-center justify-center gap-1.5 border-b px-3 py-0.5 text-center text-xs font-medium ${ENVIRONMENT_STYLES[environment]}`}
   >

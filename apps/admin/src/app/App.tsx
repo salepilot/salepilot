@@ -7,7 +7,7 @@ import { AdminShell } from './layouts/AdminShell';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RequirePermission, RequireSession } from './router/guards';
-import { CP_PATHS, CP_SECTIONS, ROUTE_PERMISSIONS } from './router/routes.constants';
+import { CP_PATHS, CP_SECTIONS, isSectionAvailable, ROUTE_PERMISSIONS } from './router/routes.constants';
 
 const AccessPage = lazy(() => import('@/features/auth/pages/AccessPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -33,7 +33,8 @@ export const AppRoutes = () => (
     <Route element={<RequireSession />}>
       <Route element={<AdminShell />}>
         <Route index element={<HomePage />} />
-        {CP_SECTIONS.map((section) => (
+        {/* Regla «Modo desarrollo»: las secciones de fase futura solo se registran en desarrollo; fuera de él caen en 404. */}
+        {CP_SECTIONS.filter((section) => isSectionAvailable(section)).map((section) => (
           <Route
             key={section.id}
             path={section.path}

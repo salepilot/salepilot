@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, FormField, Icon, Input, RESPONSIVE_GRID } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 import { SELECT_CLASSES } from '@/shared/ui';
-import { SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, TENANT_STATUSES } from '../lib/tenants.constants';
+import { SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, SORT_OPTIONS, TENANT_STATUSES } from '../lib/tenants.constants';
 import type { TenantsParams } from '../lib/tenantsParams';
 
 export interface TenantsFiltersProps {
@@ -10,13 +10,15 @@ export interface TenantsFiltersProps {
   onChange: (next: Partial<TenantsParams>) => void;
   onClear: () => void;
   isDirty: boolean;
+  /** Mientras no hay tabla (sin cabeceras ordenables) se ofrece un selector de orden. */
+  showSort?: boolean;
 }
 
 /**
  * Barra de filtros del listado: búsqueda y estado. La búsqueda se aplica tras 300 ms de pausa (no una consulta por
  * letra) y todo cambio vuelve a la página 1 (lo hace la pantalla, con `replace`, sin apilar historial).
  */
-export const TenantsFilters = ({ params, onChange, onClear, isDirty }: TenantsFiltersProps) => {
+export const TenantsFilters = ({ params, onChange, onClear, isDirty, showSort = false }: TenantsFiltersProps) => {
   // Borrador de la búsqueda: solo existe mientras difiere de la URL (texto a medio escribir).
   const [queryEdit, setQueryEdit] = useState<string | null>(null);
   const queryDraft = queryEdit ?? params.q;
@@ -68,6 +70,24 @@ export const TenantsFilters = ({ params, onChange, onClear, isDirty }: TenantsFi
           ))}
         </select>
       </FormField>
+      {showSort ? (
+        <FormField label={t('tenants.filters.sort')}>
+          <select
+            className={SELECT_CLASSES}
+            value={`${params.sort}:${params.dir}`}
+            onChange={(event) => {
+              const option = SORT_OPTIONS.find((candidate) => `${candidate.sort}:${candidate.dir}` === event.target.value);
+              if (option) onChange({ sort: option.sort, dir: option.dir, page: 1 });
+            }}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={`${option.sort}:${option.dir}`} value={`${option.sort}:${option.dir}`}>
+                {t(option.labelKey)}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      ) : null}
       {isDirty ? (
         <div className="flex items-end">
           <Button type="button" variant="outline" size="md" onClick={handleClear}>

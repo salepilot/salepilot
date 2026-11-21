@@ -74,7 +74,7 @@ export const TrendChart = ({ title, seriesKey, points, strokeClass, fillClass, s
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-[var(--color-border-subtle)]" strokeWidth={1} />
-                <text x={PAD.left - 6} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-[var(--color-text-muted)] text-[11px]">
+                <text x={PAD.left - 6} y={y(tick)} textAnchor="end" dominantBaseline="middle" className="fill-[var(--color-text-muted)] text-xs">
                   {formatNumber(Math.round(tick))}
                 </text>
               </g>
@@ -90,7 +90,7 @@ export const TrendChart = ({ title, seriesKey, points, strokeClass, fillClass, s
                 x={x(index)}
                 y={HEIGHT - 6}
                 textAnchor={index === 0 ? 'start' : index === values.length - 1 ? 'end' : 'middle'}
-                className="fill-[var(--color-text-muted)] text-[11px]"
+                className="fill-[var(--color-text-muted)] text-xs"
               >
                 {formatCalendarDate(points[index]?.date ?? '')}
               </text>

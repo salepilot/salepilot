@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Icon } from '@salepilot/ui';
 import { useDismiss } from '@/shared/hooks';
 import { t } from '@/shared/i18n';
+import { DevOnlyBadge } from '@/shared/ui';
 import type { CpSection } from '../router/routes.constants';
 import { buildMobileItems, mobileMoreLinkClasses, mobileTabClasses } from './navigation.constants';
 
@@ -11,7 +12,8 @@ export const MobileNav = ({ sections }: { sections: readonly CpSection[] }) => {
   const [moreOpen, setMoreOpen] = useState(false);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
-  useDismiss(containerRef, moreOpen, () => setMoreOpen(false));
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  useDismiss(containerRef, moreOpen, () => setMoreOpen(false), moreButtonRef);
 
   const { bar, rest } = buildMobileItems(sections);
   const needsMore = rest.length > 0;
@@ -26,15 +28,27 @@ export const MobileNav = ({ sections }: { sections: readonly CpSection[] }) => {
           <ul className="grid grid-cols-2 gap-2">
             {rest.map((item) => (
               <li key={item.key}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setMoreOpen(false)}
-                  className={({ isActive }) => mobileMoreLinkClasses(isActive)}
-                >
-                  <Icon name={item.icon} />
-                  <span className="min-w-0 truncate">{t(item.navKey)}</span>
-                </NavLink>
+                {item.disabled ? (
+                  <span
+                    role="link"
+                    aria-disabled="true"
+                    className="flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-[var(--color-border)] px-3 text-sm font-medium text-[var(--color-text-subtle)]"
+                  >
+                    <Icon name={item.icon} />
+                    <span className="min-w-0 flex-1 truncate">{t(item.navKey)}</span>
+                    <DevOnlyBadge />
+                  </span>
+                ) : (
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setMoreOpen(false)}
+                    className={({ isActive }) => mobileMoreLinkClasses(isActive)}
+                  >
+                    <Icon name={item.icon} />
+                    <span className="min-w-0 truncate">{t(item.navKey)}</span>
+                  </NavLink>
+                )}
               </li>
             ))}
           </ul>
@@ -44,15 +58,24 @@ export const MobileNav = ({ sections }: { sections: readonly CpSection[] }) => {
         <ul className="flex items-stretch">
           {bar.map((item) => (
             <li key={item.key} className="flex min-w-0 flex-1">
-              <NavLink to={item.to} end={item.end} className={({ isActive }) => `${mobileTabClasses(isActive)} w-full`}>
-                <Icon name={item.icon} />
-                <span className="max-w-full truncate">{t(item.navKey)}</span>
-              </NavLink>
+              {item.disabled ? (
+                <span role="link" aria-disabled="true" className={`${mobileTabClasses(false)} w-full cursor-not-allowed opacity-60`}>
+                  <Icon name={item.icon} />
+                  <span className="max-w-full truncate">{t(item.navKey)}</span>
+                  <span className="sr-only">{t('nav.devOnly')}</span>
+                </span>
+              ) : (
+                <NavLink to={item.to} end={item.end} className={({ isActive }) => `${mobileTabClasses(isActive)} w-full`}>
+                  <Icon name={item.icon} />
+                  <span className="max-w-full truncate">{t(item.navKey)}</span>
+                </NavLink>
+              )}
             </li>
           ))}
           {needsMore ? (
             <li className="flex min-w-0 flex-1">
               <button
+                ref={moreButtonRef}
                 type="button"
                 aria-expanded={moreOpen}
                 aria-controls={panelId}

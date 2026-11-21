@@ -1,10 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon, IconButton } from '@salepilot/ui';
 import { tenantPath } from '@/app/router/routes.constants';
-import { formatCalendarDate, formatNumber, t } from '@/shared/i18n';
+import { formatNumber, t } from '@/shared/i18n';
 import { SortableTableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/shared/ui';
 import type { Tenant } from '../api/tenantSchema';
-import { planLabel } from '../lib/tenantFormat';
+import { formatTenantCreatedAt, planLabel } from '../lib/tenantFormat';
 import type { TenantSortField } from '../lib/tenants.constants';
 import type { TenantsParams } from '../lib/tenantsParams';
 import { TenantStatusBadge } from './TenantStatusBadge';
@@ -28,7 +28,7 @@ export const TenantsTable = ({ tenants, params, onSort }: TenantsTableProps) => 
   const navigate = useNavigate();
   const from = `${location.pathname}${location.search}`;
   return (
-    <Table aria-label={t('tenants.columns.name')}>
+    <Table aria-label={t('tenants.tableLabel')}>
       <colgroup>
         <col className="w-[28%]" />
         <col className="w-[9%]" />
@@ -81,11 +81,12 @@ export const TenantsTable = ({ tenants, params, onSort }: TenantsTableProps) => 
             </TableCell>
             <TableCell className="text-right tabular-nums">{formatNumber(tenant.usersCount)}</TableCell>
             <TableCell className="text-right tabular-nums">{formatNumber(tenant.openOrdersCount)}</TableCell>
-            <TableCell className="truncate">{formatCalendarDate(tenant.createdAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}</TableCell>
+            <TableCell className="truncate">{formatTenantCreatedAt(tenant.createdAt)}</TableCell>
             <TableCell className="text-right">
               <IconButton
                 aria-label={t('tenants.openDetail', { name: tenant.name })}
                 variant="ghost"
+                tabIndex={-1}
                 icon={<Icon name="ChevronRight" size="sm" />}
                 onClick={() => navigate(tenantPath(tenant.id), { state: { from } })}
               />

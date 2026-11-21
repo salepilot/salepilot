@@ -12,7 +12,7 @@ export const ForbiddenPage = () => {
     <div className="flex flex-col gap-6">
       <PageHeader title={t('forbidden.title')} />
       <EmptyState
-        title={t('forbidden.title')}
+        title={t('forbidden.emptyTitle')}
         description={t('forbidden.body')}
         icon={<Icon name="Lock" size="lg" />}
         actionLabel={t('forbidden.action')}

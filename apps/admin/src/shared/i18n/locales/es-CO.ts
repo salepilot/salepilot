@@ -47,6 +47,8 @@ export const esCO = {
     mobileLabel: 'Navegación móvil',
     moreLabel: 'Más',
     openMore: 'Abrir más secciones',
+    devOnly: 'Solo desarrollo',
+    devOnlyDisabled: '{{section}}: sección de una fase futura, solo visible en desarrollo',
     collapse: 'Contraer menú',
     expand: 'Expandir menú',
     blocks: {
@@ -93,6 +95,7 @@ export const esCO = {
   },
   forbidden: {
     title: 'Sin permiso',
+    emptyTitle: 'No tienes acceso a esta sección',
     body: 'Tu rol no incluye esta sección. Si la necesitas, pide a un superadministrador que revise tus permisos.',
     action: 'Volver al inicio',
   },
@@ -191,7 +194,19 @@ export const esCO = {
       status: 'Estado',
       allStatuses: 'Todos los estados',
       clear: 'Limpiar filtros',
+      sort: 'Ordenar por',
     },
+    sortOptions: {
+      createdAtDesc: 'Más recientes primero',
+      createdAtAsc: 'Más antiguos primero',
+      nameAsc: 'Nombre (A a Z)',
+      nameDesc: 'Nombre (Z a A)',
+      usersDesc: 'Más usuarios primero',
+      usersAsc: 'Menos usuarios primero',
+      statusAsc: 'Estado (A a Z)',
+      statusDesc: 'Estado (Z a A)',
+    },
+    tableLabel: 'Listado de negocios',
     status: {
       label: 'Estado',
       active: 'Activo',
@@ -200,7 +215,6 @@ export const esCO = {
     },
     summary: 'Mostrando {{shown}} de {{total}}',
     updating: 'Actualizando la lista',
-    updated: 'Lista actualizada: {{total}} resultados',
     columns: {
       name: 'Negocio',
       plan: 'Plan',
@@ -236,6 +250,7 @@ export const esCO = {
         slug: 'Dirección de la tienda',
         createdAt: 'Fecha de alta',
       },
+      viewMetrics: 'Ver métricas de este negocio',
       lastChange: {
         title: 'Último cambio de estado',
         reason: 'Motivo',
@@ -316,6 +331,8 @@ export const esCO = {
     continuing: 'Verificando',
     mfaTitle: 'Verificación en dos pasos',
     mfaHint: 'Ingresa el código de 6 dígitos de tu aplicación de autenticación.',
+    mfaHelp:
+      '¿No tienes acceso a tu aplicación de autenticación? Desde aquí no se puede saltar este paso: pide a quien administra la plataforma que revise el segundo factor de tu cuenta.',
     mfaFor: 'Cuenta: {{email}}',
     codeLabel: 'Código de verificación',
     verify: 'Verificar y entrar',

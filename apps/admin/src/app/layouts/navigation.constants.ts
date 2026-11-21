@@ -32,13 +32,18 @@ export interface BarItem {
   icon: IconName;
   navKey: TranslationKey;
   end: boolean;
+  /** Sección de fase futura (solo desarrollo): se muestra desactivada y rotulada. */
+  disabled: boolean;
 }
 
 /** Elementos de la barra móvil: Inicio y las secciones permitidas; los que no caben pasan a «Más». */
 export const buildMobileItems = (sections: readonly CpSection[]): { bar: BarItem[]; rest: BarItem[] } => {
   const items: BarItem[] = [
-    { key: 'home', to: CP_PATHS.home, icon: 'House', navKey: 'nav.items.home', end: true },
-    ...sections.map((section) => ({ key: section.id, to: section.path, icon: section.icon, navKey: section.navKey, end: false })),
+    { key: 'home', to: CP_PATHS.home, icon: 'House', navKey: 'nav.items.home', end: true, disabled: false },
+    // Las de fase futura van al final para que la barra inferior conserve las reales.
+    ...[...sections]
+      .sort((a, b) => Number(a.phase === 'future') - Number(b.phase === 'future'))
+      .map((section) => ({ key: section.id, to: section.path, icon: section.icon, navKey: section.navKey, end: false, disabled: section.phase === 'future' })),
   ];
   const needsMore = items.length > MOBILE_BAR_VISIBLE + 1;
   return needsMore ? { bar: items.slice(0, MOBILE_BAR_VISIBLE), rest: items.slice(MOBILE_BAR_VISIBLE) } : { bar: items, rest: [] };

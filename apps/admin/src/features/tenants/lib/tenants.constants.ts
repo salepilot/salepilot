@@ -14,6 +14,18 @@ export type SortDirection = 'asc' | 'desc';
 /** Orden por defecto del servidor: los negocios más nuevos primero. */
 export const DEFAULT_SORT: { sort: TenantSortField; dir: SortDirection } = { sort: 'createdAt', dir: 'desc' };
 
+/** Opciones del selector de orden (visible mientras no hay tabla): los mismos campos y direcciones que las cabeceras. */
+export const SORT_OPTIONS = [
+  { sort: 'createdAt', dir: 'desc', labelKey: 'tenants.sortOptions.createdAtDesc' },
+  { sort: 'createdAt', dir: 'asc', labelKey: 'tenants.sortOptions.createdAtAsc' },
+  { sort: 'name', dir: 'asc', labelKey: 'tenants.sortOptions.nameAsc' },
+  { sort: 'name', dir: 'desc', labelKey: 'tenants.sortOptions.nameDesc' },
+  { sort: 'usersCount', dir: 'desc', labelKey: 'tenants.sortOptions.usersDesc' },
+  { sort: 'usersCount', dir: 'asc', labelKey: 'tenants.sortOptions.usersAsc' },
+  { sort: 'status', dir: 'asc', labelKey: 'tenants.sortOptions.statusAsc' },
+  { sort: 'status', dir: 'desc', labelKey: 'tenants.sortOptions.statusDesc' },
+] as const;
+
 export const PAGE_SIZE = 25;
 export const SEARCH_MAX_LENGTH = 100;
 /** Pausa antes de pedir una búsqueda: no se lanza una consulta por cada letra (CLAUDE.md: 300 ms). */

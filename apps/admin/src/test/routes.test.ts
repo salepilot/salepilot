@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CP_ROLES, permissionsOf } from '@salepilot/auth-rbac';
-import { CP_SECTIONS, ROUTE_PERMISSIONS } from '@/app/router/routes.constants';
+import { CP_SECTIONS, isSectionAvailable, ROUTE_PERMISSIONS } from '@/app/router/routes.constants';
 import { securityHeaders } from '../../security/headers';
 
 describe('mapa ruta → permiso', () => {
@@ -15,6 +15,19 @@ describe('mapa ruta → permiso', () => {
     expect(visible('SUPER_ADMIN')).toContain('accounts');
     for (const role of CP_ROLES.filter((r) => r !== 'SUPER_ADMIN')) expect(visible(role)).not.toContain('accounts');
     expect(visible('DESIGN_ADMIN')).toEqual(['uiLab', 'designAdmin']);
+  });
+});
+
+describe('regla «Modo desarrollo»', () => {
+  it('solo el panel y los negocios tienen pantalla; el resto es de fase futura', () => {
+    expect(CP_SECTIONS.filter((section) => section.phase === 'ready').map((section) => section.id)).toEqual(['dashboard', 'tenants']);
+  });
+
+  it('las secciones de fase futura solo están disponibles en desarrollo', () => {
+    for (const section of CP_SECTIONS) {
+      expect(isSectionAvailable(section, false)).toBe(section.phase === 'ready');
+      expect(isSectionAvailable(section, true)).toBe(true);
+    }
   });
 });
 

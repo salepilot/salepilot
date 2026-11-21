@@ -67,13 +67,13 @@ const TenantsPage = () => {
         <EmptyState title={t('tenants.forbiddenTitle')} description={t('forbidden.body')} icon={<Icon name="Lock" size="lg" />} />
       ) : (
         <>
-          <TenantsFilters params={params} onChange={update} onClear={clear} isDirty={isDirty} />
+          <TenantsFilters params={params} onChange={update} onClear={clear} isDirty={isDirty} showSort={!isTable} />
           <ListToolbar
             isLoading={isLoading}
             summary={data ? t('tenants.summary', { shown: formatNumber(data.items.length), total: formatNumber(data.total) }) : null}
           />
           <p role="status" aria-live="polite" className="sr-only">
-            {isRefreshing ? t('tenants.updating') : data && !isLoading ? t('tenants.updated', { total: formatNumber(data.total) }) : ''}
+            {isRefreshing ? t('tenants.updating') : ''}
           </p>
           {isLoading ? <TenantsSkeleton /> : null}
           {error !== null && !isLoading && !isRefreshing ? (

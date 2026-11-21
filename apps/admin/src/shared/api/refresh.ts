@@ -8,7 +8,8 @@ const REFRESH_LOCK = 'salepilot-cp-refresh';
 /** Canal entre pestañas. Solo viajan señales sin datos: ninguna pestaña recibe tokens ni cuentas de otra. */
 const CHANNEL_NAME = 'salepilot-cp-session';
 
-export type SessionSignal = 'refreshed' | 'signed-out';
+/** `activity`: hubo actividad humana en otra pestaña (sin datos): evita cerrar por inactividad a quien trabaja en otra. */
+export type SessionSignal = 'refreshed' | 'signed-out' | 'activity';
 
 type SessionLostListener = () => void;
 type SessionRenewedListener = (session: CpSession) => void;
@@ -36,7 +37,7 @@ export const announce = (signal: SessionSignal): void => {
 export const listenSignals = (listener: (signal: SessionSignal) => void): (() => void) => {
   if (!channel) return () => undefined;
   const handler = (event: MessageEvent): void => {
-    if (event.data === 'refreshed' || event.data === 'signed-out') listener(event.data);
+    if (event.data === 'refreshed' || event.data === 'signed-out' || event.data === 'activity') listener(event.data);
   };
   channel.addEventListener('message', handler);
   return () => channel.removeEventListener('message', handler);

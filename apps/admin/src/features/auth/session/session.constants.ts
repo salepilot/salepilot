@@ -16,6 +16,8 @@ export const INACTIVITY_WARNING_SECONDS = 2 * 60;
 export const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 /** Mínimo entre dos lecturas de actividad, para no trabajar en cada tecla. */
 export const ACTIVITY_THROTTLE_MS = 1000;
+/** Mínimo entre dos señales de actividad enviadas a las otras pestañas (señal sin datos). */
+export const ACTIVITY_BROADCAST_MS = 5000;
 
 /** Intentos del código TOTP por `mfaToken`. Espejo de `CP_POLICY.mfaMaxAttempts` del servidor, que es quien lo impone. */
 export const MFA_MAX_ATTEMPTS = 5;

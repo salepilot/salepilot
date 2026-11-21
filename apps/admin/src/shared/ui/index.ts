@@ -8,3 +8,4 @@ export * from './ListToolbar';
 export * from './Pagination';
 export * from './Dialog';
 export * from './selectClasses';
+export { DevOnlyBadge } from './DevOnlyBadge';

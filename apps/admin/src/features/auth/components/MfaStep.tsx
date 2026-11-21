@@ -73,6 +73,7 @@ export const MfaStep = ({ challenge, onRestart }: MfaStepProps) => {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <p className="break-all text-sm text-[var(--color-text-muted)]">{t('access.mfaFor', { email: challenge.email })}</p>
       <p className="text-sm text-[var(--color-text-muted)]">{t('access.mfaHint')}</p>
+      <p className="text-xs text-[var(--color-text-muted)]">{t('access.mfaHelp')}</p>
 
       {message ? (
         <p role="alert" className="rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger-text)]">
