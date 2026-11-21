@@ -13,7 +13,7 @@ const derive = (password: string, salt: Buffer): Promise<Buffer> =>
     scrypt(password, salt, KEY_LENGTH, { N: 1024 }, (error, key) => (error ? reject(error) : resolve(key)));
   });
 
-export const hash = async (password: string, _options?: unknown): Promise<string> => {
+export const hash = async (password: string): Promise<string> => {
   const salt = randomBytes(16);
   const key = await derive(password, salt);
   return `${PREFIX}${salt.toString('base64')}$${key.toString('base64')}`;

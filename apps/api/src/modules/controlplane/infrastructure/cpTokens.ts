@@ -1,7 +1,6 @@
 import { cpAccessClaimsSchema } from '@salepilot/auth-rbac';
 import { importPKCS8, importSPKI, jwtVerify, SignJWT } from 'jose';
 import { newId } from '../../../shared/ids.js';
-import type { AccessTokenConfig } from '../../auth/infrastructure/crypto.js';
 import type { CpAccessTokens } from '../application/ports.js';
 
 const normalizePem = (pem: string): string => pem.replace(/\\n/g, '\n');
@@ -11,7 +10,14 @@ const normalizePem = (pem: string): string => pem.replace(/\\n/g, '\n');
  * Un token del panel no pasa aquí (otro emisor y sin `aud`) y uno de aquí no pasa en el panel (otro emisor y sin `tid`).
  * Solo se emite tras el segundo factor, por eso `mfa: true` va siempre.
  */
-export const createCpAccessTokens = async (config: AccessTokenConfig & { ttlSeconds: number }): Promise<CpAccessTokens> => {
+export interface CpTokenConfig {
+  privateKeyPem: string;
+  publicKeyPem: string;
+  issuer: string;
+  ttlSeconds: number;
+}
+
+export const createCpAccessTokens = async (config: CpTokenConfig): Promise<CpAccessTokens> => {
   const privateKey = await importPKCS8(normalizePem(config.privateKeyPem), 'EdDSA');
   const publicKey = await importSPKI(normalizePem(config.publicKeyPem), 'EdDSA');
   const issuer = `${config.issuer}:cp`;

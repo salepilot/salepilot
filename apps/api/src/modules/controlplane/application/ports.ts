@@ -112,3 +112,17 @@ export interface CpTenantStore {
   /** Revoca los refresh tokens del negocio (cierra sus sesiones). */
   revokeSessions(tenantId: string, now: Date): Promise<void>;
 }
+
+/** Hash de contraseñas (lo implementa el módulo de acceso vía `compose.ts`). */
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  verify(hash: string, password: string): Promise<boolean>;
+  /** Verifica contra un hash falso para que el tiempo no revele si el correo existe. */
+  verifyAgainstDummy(password: string): Promise<void>;
+}
+
+/** Token opaco con su hash (lo implementa el módulo de acceso vía `compose.ts`). */
+export interface RefreshTokenFactory {
+  create(): { token: string; tokenHash: string };
+  hash(token: string): string;
+}

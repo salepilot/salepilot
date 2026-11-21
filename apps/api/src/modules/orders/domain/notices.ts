@@ -1,5 +1,4 @@
-import type { OrderNotice } from '../application/ports.js';
-import type { OrderRecord, OrderStatus, PaymentStatus } from './types.js';
+import type { OrderNotice, OrderRecord, OrderStatus, PaymentStatus } from './types.js';
 
 export type NoticeChange = 'created' | 'status' | 'paid' | 'payment';
 

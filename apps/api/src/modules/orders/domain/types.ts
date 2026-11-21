@@ -67,3 +67,25 @@ export interface OrderFilter {
   contactId?: string;
   text?: string;
 }
+
+/**
+ * Aviso de un cambio del pedido para el panel (lo implementa conversaciones vía compose.ts): el evento en tiempo real y, si el
+ * pedido salió de una conversación, un mensaje del sistema en ella. Un fallo del aviso nunca revierte el cambio del pedido.
+ */
+export interface OrderNotice {
+  type: 'order.created' | 'order.status_changed' | 'payment.confirmed';
+  tenantId: string;
+  conversationId: string | null;
+  /** Sin datos personales del cliente. */
+  data: {
+    orderId: string;
+    orderNumber: string;
+    contactId: string;
+    conversationId: string | null;
+    kind: 'created' | 'status_changed' | 'payment_changed';
+    orderStatus: OrderStatus;
+    paymentStatus: PaymentStatus;
+    occurredAt: string;
+  };
+  text: string;
+}

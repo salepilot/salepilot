@@ -1,6 +1,6 @@
-import type { JsonResponse } from '../../../http/contract/routeKit.js';
+import type { JsonResponse } from '../../../shared/contractTypes.js';
 import { validationFailed } from '../../../shared/errors.js';
-import type { Clock } from '../../auth/application/ports.js';
+import type { Clock } from '../../../shared/clock.js';
 import {
   addDays,
   bogotaDayOf,

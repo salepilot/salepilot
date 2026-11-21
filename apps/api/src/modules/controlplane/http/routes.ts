@@ -5,7 +5,8 @@ import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.
 import { validationFailed } from '../../../shared/errors.js';
 import { setAccountRole, listAccounts } from '../application/accountUseCases.js';
 import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type RequestOrigin } from '../application/authUseCases.js';
-import { createControlGuardFactory, requireCp, requireScope } from '../application/guard.js';
+import { requireScope } from '../application/scope.js';
+import { createControlGuardFactory, requireCp } from './guard.js';
 import { requireIdempotencyKey, runIdempotent, type IdempotencyDeps } from '../application/idempotency.js';
 import { getMetricsOverview, type CpMetricsDeps } from '../application/metricsUseCases.js';
 import { activateTenant, getTenant, listTenants, suspendTenant, type CpTenantDeps } from '../application/tenantUseCases.js';

@@ -1,12 +1,12 @@
 import type { Scope } from '@salepilot/auth-rbac';
-import type { JsonResponse } from '../../../http/contract/routeKit.js';
+import type { JsonResponse } from '../../../shared/contractTypes.js';
 import { notFound, tenantStateConflict, validationFailed } from '../../../shared/errors.js';
-import type { Clock } from '../../auth/application/ports.js';
+import type { Clock } from '../../../shared/clock.js';
 import { tenantStatusOf } from '../domain/metrics.js';
 import { CP_TENANTS_POLICY, maskEmail, type CpTenantRecord, type TenantListQuery } from '../domain/tenants.js';
 import type { CpRequestContext } from '../domain/types.js';
 import { recordAudit } from './audit.js';
-import { requireScope } from './guard.js';
+import { requireScope } from './scope.js';
 import type { AuditStore, CpTenantStore } from './ports.js';
 
 export interface CpTenantDeps {

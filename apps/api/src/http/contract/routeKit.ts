@@ -1,5 +1,6 @@
 import type { operations } from '@salepilot/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler, preValidationAsyncHookHandler } from 'fastify';
+import type { OperationId } from '../../shared/contractTypes.js';
 import { accountNotOperational, forbidden, unauthenticated } from '../../shared/errors.js';
 import type { AccessTokenService, MembershipCheck } from '../../modules/auth/application/ports.js';
 import type { AuthContext } from '../../modules/auth/domain/types.js';
@@ -14,7 +15,7 @@ declare module 'fastify' {
   }
 }
 
-export type OperationId = keyof operations;
+export type { JsonResponse, OperationId } from '../../shared/contractTypes.js';
 
 /** Cuerpo JSON de la petición, tal como lo declara el contrato (`unknown` si la operación no tiene cuerpo). */
 export type RequestBody<Id extends OperationId> = operations[Id] extends {
@@ -22,13 +23,6 @@ export type RequestBody<Id extends OperationId> = operations[Id] extends {
 }
   ? Body
   : unknown;
-
-/** Cuerpo JSON de la respuesta con el estado indicado, tal como lo declara el contrato. */
-export type JsonResponse<Id extends OperationId, Status extends number> = operations[Id]['responses'] extends {
-  [Key in Status]: { content: { 'application/json': infer Body } };
-}
-  ? Body
-  : never;
 
 export type OperationHandler<Id extends OperationId> = (
   request: FastifyRequest<{ Body: RequestBody<Id> }>,

@@ -1,9 +1,9 @@
-import { authorize, cpPermissionSchema, permissionsOf, type CpPermission, type Scope } from '@salepilot/auth-rbac';
+import { cpPermissionSchema, permissionsOf, type CpPermission } from '@salepilot/auth-rbac';
 import type { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import type { ControlGuardFactory } from '../../../http/contract/routeKit.js';
 import { forbidden, unauthenticated } from '../../../shared/errors.js';
 import type { CpRequestContext } from '../domain/types.js';
-import type { CpAccessTokens, CpAccountStore } from './ports.js';
+import type { CpAccessTokens, CpAccountStore } from '../application/ports.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -74,11 +74,4 @@ export const requireCp = (request: FastifyRequest): CpRequestContext => {
     throw unauthenticated();
   }
   return request.cp;
-};
-
-/** RBAC + ABAC sobre un recurso con alcance (por ejemplo un negocio): 403 si el permiso o el alcance no alcanzan. */
-export const requireScope = (context: CpRequestContext, permission: CpPermission, target: Scope): void => {
-  if (!authorize(context.principal, permission, target).allowed) {
-    throw forbidden();
-  }
 };

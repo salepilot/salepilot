@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { AppError, idempotencyKeyReused, validationFailed } from '../../../shared/errors.js';
-import type { Clock } from '../../auth/application/ports.js';
+import type { Clock } from '../../../shared/clock.js';
 import { CP_POLICY, IDEMPOTENCY_KEY_PATTERN } from '../domain/policy.js';
 import type { IdempotencyStore } from './ports.js';
 

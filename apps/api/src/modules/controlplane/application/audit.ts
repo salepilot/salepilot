@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { newId } from '../../../shared/ids.js';
-import type { Clock } from '../../auth/application/ports.js';
+import type { Clock } from '../../../shared/clock.js';
 import type { AuditEntry, AuditInput } from '../domain/types.js';
 import type { AuditStore } from './ports.js';
 

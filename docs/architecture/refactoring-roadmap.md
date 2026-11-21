@@ -25,5 +25,7 @@ Fase 5 = R1…R9 en ese orden, un commit por tarea al cerrar su plan. Fase 6 = `
 ## Estado de la Fase 5
 | ID | Estado | Nota |
 |---|---|---|
-| R1 | Hecho (2026-11-21), commits `a5d0272` y el de pruebas | Typecheck y lint del API en verde. `tenantIsolation.test.ts`: 56/56 en verde contra Atlas (`TEST_MONGODB_URI`, base temporal). Las pruebas HTTP existentes de cada módulo **siguen sin correrse** (`mongod` local sin `vcruntime140_1.dll`); pendiente antes de R3. Decisión: `docs/backend/decisiones.md`, «R1». |
+| R1 | Hecho (2026-11-21), commits `a5d0272`, `d8b94fb` y `91944c7` | `tenantIsolation.test.ts` 56/56 y la suite completa de la API (34 archivos, 605 pruebas) en verde contra Atlas tras corregir el filtro de los upserts. Las pruebas usan `TEST_MONGODB_URI` (o `MONGODB_URI` del `.env`) y, si el binario nativo de argon2 no carga, un sustituto de `node:crypto` solo en pruebas. Decisión: `docs/backend/decisiones.md`, «R1». |
 | R2 | Hecho (2026-11-21) | `apps/admin` y `packages/auth-rbac` con umbral = valor medido. `apps/api` con cobertura publicada y umbral 0 hasta medir en CI. Decisión: `docs/backend/decisiones.md`, «R2». |
+| R3 | Hecho (2026-11-21) | 15 violaciones reales corregidas; reglas y excepción aceptada en `docs/backend/decisiones.md`, «R3». Pruebas de los módulos tocados en verde (188). |
+| Pendiente transversal | Umbral de cobertura de `apps/api` | Se mide una vez, en el árbol final tras R4 (`npx vitest run --coverage` en `apps/api`), y se fija en `apps/api/vitest.config.ts`. |

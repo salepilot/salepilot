@@ -141,3 +141,19 @@ export type PanelEvent =
 export interface EventPublisher {
   publish(event: PanelEvent): void;
 }
+
+export interface StoredEvent {
+  /** Creciente por negocio: con `Last-Event-ID` el panel reanuda sin perder ni repetir. */
+  id: number;
+  type: PanelEvent['type'];
+  data: PanelEvent['data'];
+}
+
+export type Listener = (event: StoredEvent) => void;
+
+export interface EventBus extends EventPublisher {
+  /** Se suscribe a los eventos de un negocio; devuelve la función para cancelar. */
+  subscribe(tenantId: string, listener: Listener): () => void;
+  /** Eventos retenidos del negocio con id mayor a `afterId`, del más antiguo al más nuevo. */
+  since(tenantId: string, afterId: number): StoredEvent[];
+}

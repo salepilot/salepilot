@@ -79,6 +79,4 @@ export interface RefreshTokenFactory {
   hash(token: string): string;
 }
 
-export interface Clock {
-  now(): Date;
-}
+export type { Clock } from '../../../shared/clock.js';

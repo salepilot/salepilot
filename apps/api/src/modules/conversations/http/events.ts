@@ -1,6 +1,6 @@
 import type { RouteModule } from '../../../http/contract/routeKit.js';
 import { unauthenticated } from '../../../shared/errors.js';
-import type { EventBus, StoredEvent } from '../infrastructure/eventBus.js';
+import type { EventBus, StoredEvent } from '../application/ports.js';
 
 /** PROPUESTA (ajustable): un latido cada 25 s mantiene viva la conexión detrás de proxies que cortan las inactivas. */
 export const HEARTBEAT_MS = 25_000;
