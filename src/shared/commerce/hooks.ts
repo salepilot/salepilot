@@ -8,7 +8,11 @@ import { apiClient } from '../api/client';
 import { mapProductSummary, mapProductDetail, mapCart } from './mappers';
 import { analytics } from '../analytics';
 
-const CART_STORAGE_KEY = 'store_cart_id';
+import { SURFACE_DOMAIN_DEFAULTS } from '../config/surface.defaults';
+
+const CART_STORAGE_PREFIX = 'store_cart_id';
+/** Clave anterior, sin distinguir la tienda: solo se lee para migrar y se borra. */
+const LEGACY_CART_STORAGE_KEY = CART_STORAGE_PREFIX;
 const CART_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const NO_HOST_TENANT_KEY = 'server';
 
@@ -27,12 +31,29 @@ const subscribeCartId = (listener: () => void): (() => void) => {
   };
 };
 
-/** Id del carrito guardado y vigente; null si no hay, venció o el valor es antiguo/inválido. */
-const readStoredCartId = (): string | null => {
-  if (typeof window === 'undefined') return null;
+/**
+ * Slug de la tienda según el host: subdominio de `salepilot.co` o `localhost`; en un dominio propio, el hostname completo.
+ * Separa los carritos de tiendas distintas que comparten navegador (patrón Tenant-aware client storage).
+ */
+export const storeSlugFromHost = (host: string): string => {
+  const hostname = host.toLowerCase().split(':')[0] ?? '';
+  for (const domain of [SURFACE_DOMAIN_DEFAULTS.publicDomain, SURFACE_DOMAIN_DEFAULTS.localDomain]) {
+    const suffix = `.${domain}`;
+    if (hostname.endsWith(suffix) && hostname.length > suffix.length) {
+      return hostname.slice(0, -suffix.length);
+    }
+  }
+  return hostname || NO_HOST_TENANT_KEY;
+};
+
+/** Clave del carrito de la tienda actual: `store_cart_id:<slug>`. */
+export const cartStorageKey = (): string =>
+  `${CART_STORAGE_PREFIX}:${storeSlugFromHost(typeof window !== 'undefined' ? window.location?.host ?? '' : '')}`;
+
+/** Lee `{ id, expiresAt }` vigente de un valor guardado; null si falta, venció o es inválido. */
+const parseStoredCart = (stored: string | null): { id: string; expiresAt: number } | null => {
+  if (!stored) return null;
   try {
-    const stored = localStorage.getItem(CART_STORAGE_KEY);
-    if (!stored) return null;
     const parsed: unknown = JSON.parse(stored);
     if (
       typeof parsed !== 'object' || parsed === null ||
@@ -42,14 +63,37 @@ const readStoredCartId = (): string | null => {
     ) {
       return null;
     }
-    return parsed.id;
+    return { id: parsed.id, expiresAt: parsed.expiresAt };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Id del carrito guardado y vigente de ESTA tienda; null si no hay, venció o el valor es inválido.
+ * Migración expand-and-contract: si falta la clave nueva y existe la antigua (sin tienda), se copia a la nueva
+ * con su caducidad original y se borra la antigua. Solo se adopta el carrito antiguo en la primera tienda que lo lee.
+ */
+const readStoredCartId = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const key = cartStorageKey();
+    const current = localStorage.getItem(key);
+    if (current !== null) return parseStoredCart(current)?.id ?? null;
+    const legacyRaw = localStorage.getItem(LEGACY_CART_STORAGE_KEY);
+    if (legacyRaw === null) return null;
+    localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
+    const legacy = parseStoredCart(legacyRaw);
+    if (!legacy) return null;
+    localStorage.setItem(key, JSON.stringify(legacy));
+    return legacy.id;
   } catch {
     return null;
   }
 };
 
 const clearStoredCartId = (): void => {
-  localStorage.removeItem(CART_STORAGE_KEY);
+  localStorage.removeItem(cartStorageKey());
   notifyCartId();
 };
 
@@ -161,7 +205,7 @@ export const useCart = () => {
   // Otras pestañas: el evento storage solo llega desde ellas.
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === CART_STORAGE_KEY) {
+      if (e.key === cartStorageKey() || e.key === LEGACY_CART_STORAGE_KEY) {
         notifyCartId();
         queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
       }
@@ -193,7 +237,7 @@ export const useCart = () => {
       id,
       expiresAt: Date.now() + CART_EXPIRY_MS,
     };
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartData));
+    localStorage.setItem(cartStorageKey(), JSON.stringify(cartData));
     notifyCartId();
   };
 
