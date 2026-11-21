@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { db } from './db';
 import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
-import { billingInvoicesFixture } from './fixtures/billing';
+import { billingInvoicesFixture, mockSubscriptionCapabilities } from './fixtures/billing';
 import { validateContactsCsv, validateOrdersCsv, type ImportValidation } from './importValidation';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
@@ -163,14 +163,14 @@ export const handlers = [
   // 33. GET /billing/subscription
   http.get('/api/v1/billing/subscription', () => {
     const state = getDevState();
-    return HttpResponse.json({
+    const current = {
       ...db.billingSubscription,
       status: state.subscriptionStatus,
       ...(state.subscriptionStatus === 'canceled'
         ? { currentPeriodEnd: new Date(Date.now() + state.serverTimeOffsetMs + state.canceledDaysLeft * 86400000).toISOString(), cancelAtPeriodEnd: true }
         : {}),
-      serverTime: getServerTime(),
-    });
+    };
+    return HttpResponse.json({ ...current, capabilities: mockSubscriptionCapabilities(current), serverTime: getServerTime() });
   }),
 
   // 34. GET /billing/entitlements
@@ -212,9 +212,13 @@ export const handlers = [
   }),
 
   // GET /billing/invoices
-  // El plan Gratuito (y su prueba) no genera cobros: las facturas de ejemplo son de un plan de pago.
+  // Sin plan de pago vigente (modo `checkout` de las capacidades) no hay cobros: las facturas de ejemplo son de un plan de pago.
   http.get('/api/v1/billing/invoices', () =>
-    HttpResponse.json(db.billingSubscription.plan === 'free' ? { items: [], nextCursor: null } : billingInvoicesFixture),
+    HttpResponse.json(
+      mockSubscriptionCapabilities({ ...db.billingSubscription, status: getDevState().subscriptionStatus }).planChange.mode === 'checkout'
+        ? { items: [], nextCursor: null }
+        : billingInvoicesFixture,
+    ),
   ),
 
   // POST /billing/subscription/change-plan: la subida rige ya; la bajada, al final del periodo.
@@ -222,8 +226,10 @@ export const handlers = [
     const body = (await request.json()) as { planId?: string };
     const target = body.planId === 'plan_business' ? 'business' : 'pro';
     const periodEnd = new Date(Date.now() + 9 * 86400000).toISOString();
-    if (target === 'pro' && db.billingSubscription.plan === 'business') {
-      db.billingSubscription = { ...db.billingSubscription, pendingPlan: 'pro', pendingChangeAt: periodEnd };
+    // Cuándo rige lo decide la misma regla que publica `capabilities.planChange` (no el nombre del plan).
+    const { targets } = mockSubscriptionCapabilities({ ...db.billingSubscription, status: getDevState().subscriptionStatus }).planChange;
+    if (targets.find((item) => item.plan === target)?.effect === 'period_end') {
+      db.billingSubscription = { ...db.billingSubscription, pendingPlan: target, pendingChangeAt: periodEnd };
       return HttpResponse.json({ mode: 'period_end', effectiveAt: periodEnd });
     }
     db.billingSubscription = { ...db.billingSubscription, plan: target, pendingPlan: null, pendingChangeAt: null };

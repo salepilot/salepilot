@@ -3,7 +3,7 @@ import { apiClient } from '@/shared/api';
 import { useSubscription } from './SubscriptionContext';
 import { PLAN_CATALOG_QUERY_KEY } from './entitlements.constants';
 import { useRBAC } from './entitlementsContext';
-import type { LimitCheckResult, FeatureAccessResult, PermissionAction, AccessCheckResult } from './types';
+import type { LimitCheckResult, FeatureAccessResult, PermissionAction, AccessCheckResult, SubscriptionCapabilities } from './types';
 
 const EMPTY_PLANS_ERROR = 'Respuesta vacía del servidor (planes)';
 
@@ -20,6 +20,9 @@ export const useEntitlements = () => {
     refetch,
   };
 };
+
+/** Qué puede hacer el negocio con su suscripción (cancelar, reactivar, cambiar de plan): lo decide el servidor. */
+export const useSubscriptionCapabilities = (): SubscriptionCapabilities | null => useSubscription().capabilities;
 
 export const useTrial = () => {
   const { status, isTrialActive, trialDaysRemaining, periodDaysRemaining, subscription, accessLevel } = useSubscription();

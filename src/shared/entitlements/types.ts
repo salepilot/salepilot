@@ -1,6 +1,7 @@
 /**
  * Tipos de suscripción y entitlements. El servidor es la fuente de verdad: el front solo refleja.
  */
+import type { components } from '@/shared/api';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired' | 'free';
@@ -11,27 +12,14 @@ export type AccessLevel = 'full' | 'limited' | 'read_only' | 'blocked';
 
 export type UserRole = 'owner' | 'admin' | 'manager' | 'agent' | 'viewer';
 
-export interface PlanLimits {
-  messages_month: number;
-  channels: number;
-  seats: number;
-  connectors: number;
-  ai_tokens: number;
-  [key: string]: number;
-}
+/** Límites del plan: se derivan del contrato (`Entitlements.limits`). */
+export type PlanLimits = components['schemas']['Entitlements']['limits'];
 
-export interface PlanFeatures {
-  bookings?: boolean;
-  'channels.instagram'?: boolean;
-  'bot.simulator'?: boolean;
-  'bot.simulator.ai'?: boolean;
-  'analytics.export'?: boolean;
-  'store.assistant'?: boolean;
-  'assistant.citations'?: boolean;
-  'payments.in_chat'?: boolean;
-  'crm.pipeline'?: boolean;
-  [key: string]: boolean | undefined;
-}
+/** Funciones habilitadas: se deriva del contrato (`Entitlements.features`), nunca a mano. */
+export type PlanFeatures = components['schemas']['Entitlements']['features'];
+
+/** Qué puede hacer el negocio con su suscripción hoy: lo decide el servidor (`Subscription.capabilities`). */
+export type SubscriptionCapabilities = components['schemas']['SubscriptionCapabilities'];
 
 export interface SubscriptionData {
   plan: PlanId | string;
@@ -41,6 +29,7 @@ export interface SubscriptionData {
   cancelAtPeriodEnd: boolean;
   gracePeriodEndsAt?: string | null;
   dataRetentionEndsAt?: string | null;
+  capabilities?: SubscriptionCapabilities;
   serverTime: string;
 }
 

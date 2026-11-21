@@ -4751,7 +4751,7 @@ export interface components {
             /** @enum {integer} */
             schemaVersion: 1;
             tokens: components["schemas"]["StoreAppearanceTokens"];
-            /** @description Plantilla por tipo de página. En esta fase se publican `home` y `product`. */
+            /** @description Plantilla por tipo de página. En esta fase se publican `home`, `product`, `collection` y `search`. */
             templates: {
                 [key: string]: components["schemas"]["StoreTemplateDocument"];
             };
@@ -7112,8 +7112,45 @@ export interface components {
             pendingPlan?: "pro" | "business" | null;
             /** @description Fecha en que rige `pendingPlan`. */
             pendingChangeAt?: string | null;
+            capabilities?: components["schemas"]["SubscriptionCapabilities"];
             /** @example 2026-10-22T12:00:00Z */
             serverTime: string;
+        };
+        /**
+         * @description Lo que el negocio puede hacer hoy con su suscripción, decidido por el servidor. El cliente solo lo refleja:
+         *     nunca deduce estas acciones del nombre del plan, del estado ni del reloj. Si falta, el cliente no ofrece ninguna.
+         *     La acción se valida de nuevo al ejecutarse (402 con `code`).
+         */
+        SubscriptionCapabilities: {
+            /**
+             * @description Hay una suscripción de pago vigente que se puede cancelar al final del periodo.
+             * @example true
+             */
+            canCancel: boolean;
+            /**
+             * @description Hay una cancelación programada que se puede revertir.
+             * @example false
+             */
+            canReactivate: boolean;
+            planChange: {
+                /**
+                 * @description `checkout`: sin plan de pago vigente; se elige plan y periodo y se paga en la pasarela.
+                 *     `in_place`: ya paga un plan; el cambio se aplica sin un nuevo checkout (`changeSubscriptionPlan`).
+                 * @example in_place
+                 * @enum {string}
+                 */
+                mode: "checkout" | "in_place";
+                /** @description Planes de pago a los que puede pasar desde hoy, con cuándo rige el cambio. */
+                targets: {
+                    /** @enum {string} */
+                    plan: "pro" | "business";
+                    /**
+                     * @description `immediate` rige ya; `period_end` rige al terminar el periodo actual (bajada).
+                     * @enum {string}
+                     */
+                    effect: "immediate" | "period_end";
+                }[];
+            };
         };
         /**
          * @example catalog_products
@@ -7198,6 +7235,7 @@ export interface components {
              */
             usageResetsAt?: string | null;
             /**
+             * @description Funciones habilitadas hoy. Las claves conocidas se tipan; el servidor puede añadir otras.
              * @example {
              *       "channels.instagram": true,
              *       "bot.simulator": true,
@@ -7207,6 +7245,20 @@ export interface components {
              *     }
              */
             features: {
+                "channels.instagram"?: boolean;
+                "bot.simulator"?: boolean;
+                "bot.simulator.ai"?: boolean;
+                "analytics.export"?: boolean;
+                "store.assistant"?: boolean;
+                "assistant.citations"?: boolean;
+                "payments.in_chat"?: boolean;
+                bookings?: boolean;
+                "bookings.recurrence"?: boolean;
+                "bookings.waitlist"?: boolean;
+                "bookings.deposits"?: boolean;
+                "crm.pipeline"?: boolean;
+                "connectors.custom_webhook"?: boolean;
+            } & {
                 [key: string]: boolean;
             };
             /**

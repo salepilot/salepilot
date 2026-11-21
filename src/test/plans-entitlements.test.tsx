@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { mockSubscriptionCapabilities } from '@/mocks/fixtures/billing';
 import { resetDevState, updateDevState } from '@/mocks/devState';
 import { ToastProvider } from '@/shared/ui';
 import { TrialBanner } from '@/shared/ui/organisms/TrialManagerBanner';
@@ -398,7 +399,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
 
   it('says on which date the access ends before cancelling', async () => {
     db.billingSubscription = { ...db.billingSubscription, status: 'active', currentPeriodEnd: '2026-12-15T00:00:00Z' };
-    server.use(http.get('/api/v1/billing/subscription', () => HttpResponse.json({ ...db.billingSubscription, status: 'active', serverTime: new Date().toISOString() })));
+    server.use(http.get('/api/v1/billing/subscription', () => HttpResponse.json({ ...db.billingSubscription, status: 'active', capabilities: mockSubscriptionCapabilities({ ...db.billingSubscription, status: 'active' }), serverTime: new Date().toISOString() })));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /^cancelar suscripción$/i }));
     const dialog = await screen.findByRole('dialog');
@@ -448,7 +449,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
 
   it('asks for confirmation before scheduling the cancellation', async () => {
     db.billingSubscription = { ...db.billingSubscription, status: 'active' };
-    server.use(http.get('/api/v1/billing/subscription', () => HttpResponse.json({ ...db.billingSubscription, status: 'active', serverTime: new Date().toISOString() })));
+    server.use(http.get('/api/v1/billing/subscription', () => HttpResponse.json({ ...db.billingSubscription, status: 'active', capabilities: mockSubscriptionCapabilities({ ...db.billingSubscription, status: 'active' }), serverTime: new Date().toISOString() })));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /^cancelar suscripción$/i }));
     const dialog = await screen.findByRole('dialog');

@@ -11,6 +11,7 @@ import {
   type Features,
   type Limits,
   type PaidTier,
+  PAID_TIERS,
   type PlanId,
   type PlanTier,
 } from './catalog.js';
@@ -100,7 +101,24 @@ export interface SubscriptionView {
   priceChangesAt: string | null;
   pendingPlan: PaidTier | null;
   pendingChangeAt: string | null;
+  capabilities: SubscriptionCapabilities;
   serverTime: string;
+}
+
+export type PlanChangeEffect = 'immediate' | 'period_end';
+
+/**
+ * Qué puede hacer el negocio con su suscripción hoy. Ningún cliente lo deduce del nombre del plan, del estado ni
+ * del reloj: el servidor lo decide aquí y vuelve a validar al ejecutar la acción.
+ */
+export interface SubscriptionCapabilities {
+  canCancel: boolean;
+  canReactivate: boolean;
+  planChange: {
+    /** `checkout`: sin plan de pago vigente, se paga en la pasarela. `in_place`: ya paga, el cambio no pasa por un checkout. */
+    mode: 'checkout' | 'in_place';
+    targets: { plan: PaidTier; effect: PlanChangeEffect }[];
+  };
 }
 
 interface PriceView {
@@ -129,6 +147,33 @@ const priceOf = (record: SubscriptionRecord, now: Date): PriceView => {
     : { priceCop: regularPriceCopYear(plan), nextPriceCop: null, priceChangesAt: null };
 };
 
+/** Una suscripción de pago vigente es la única que se puede cancelar, reactivar o cambiar sin checkout. */
+export const isPaid = (record: SubscriptionRecord): boolean =>
+  (record.status === 'active' || record.status === 'past_due') && record.billingInterval !== null;
+
+export const capabilitiesOf = (record: SubscriptionRecord): SubscriptionCapabilities => {
+  if (!isPaid(record)) {
+    return {
+      canCancel: false,
+      canReactivate: false,
+      planChange: { mode: 'checkout', targets: PAID_TIERS.map((plan) => ({ plan, effect: 'immediate' })) },
+    };
+  }
+  const current = TIER_OF[record.planId];
+  const rank = (tier: PlanTier): number => (tier === 'free' ? 0 : PAID_TIERS.indexOf(tier) + 1);
+  return {
+    canCancel: !record.cancelAtPeriodEnd,
+    canReactivate: record.cancelAtPeriodEnd,
+    planChange: {
+      mode: 'in_place',
+      targets: PAID_TIERS.filter((plan) => plan !== current).map((plan) => ({
+        plan,
+        effect: rank(plan) > rank(current) ? 'immediate' : 'period_end',
+      })),
+    },
+  };
+};
+
 export const toSubscriptionView = (record: SubscriptionRecord, now: Date): SubscriptionView => {
   const status = effectiveStatus(record, now);
   const retentionEnds =
@@ -147,10 +192,8 @@ export const toSubscriptionView = (record: SubscriptionRecord, now: Date): Subsc
     ...priceOf(record, now),
     pendingPlan: record.pendingPlan,
     pendingChangeAt: iso(record.pendingChangeAt),
+    capabilities: capabilitiesOf(record),
     serverTime: now.toISOString(),
   };
 };
 
-/** Una suscripción de pago vigente es la única que se puede cancelar o reactivar. */
-export const isPaid = (record: SubscriptionRecord): boolean =>
-  (record.status === 'active' || record.status === 'past_due') && record.billingInterval !== null;

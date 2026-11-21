@@ -81,6 +81,7 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     dataRetentionEndsAt: null,
     pendingPlan: null,
     pendingChangeAt: null,
+    capabilities: { canCancel: true, canReactivate: false, planChange: { mode: 'in_place', targets: [{ plan: 'business', effect: 'immediate' }] } },
     serverTime: new Date(),
   };
 
@@ -477,11 +478,10 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
       <PlanCard
         plan={mockPlan}
         isCurrent={isCurrent}
-        upgradeTarget={!isCurrent}
+        changeEffect={isCurrent ? null : 'immediate'}
         canManageBilling={true}
         changeMode="checkout"
         interval={interval}
-        currentPlan="free"
         currentPeriodEnd={null}
       />
     );

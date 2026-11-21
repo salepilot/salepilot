@@ -115,3 +115,36 @@ export const billingUsageFixture = {
   ],
   nextCursor: null,
 };
+
+const MOCK_PAID_TIERS = ['pro', 'business'] as const;
+type MockPaidTier = (typeof MOCK_PAID_TIERS)[number];
+const isMockPaidTier = (plan: string): plan is MockPaidTier => MOCK_PAID_TIERS.some((tier) => tier === plan);
+
+/**
+ * Capacidades de la suscripción del mock: refleja la regla del servidor (`capabilitiesOf` en apps/api) para que
+ * el front reciba del contrato, y no de su propio criterio, qué acciones ofrecer. Un plan de pago activo o en mora
+ * se cancela, reactiva y cambia sin checkout; sin él se elige plan en la pasarela.
+ */
+export const mockSubscriptionCapabilities = (subscription: {
+  plan: string;
+  status: string;
+  cancelAtPeriodEnd: boolean;
+}): {
+  canCancel: boolean;
+  canReactivate: boolean;
+  planChange: { mode: 'checkout' | 'in_place'; targets: { plan: MockPaidTier; effect: 'immediate' | 'period_end' }[] };
+} => {
+  const paying = isMockPaidTier(subscription.plan) && (subscription.status === 'active' || subscription.status === 'past_due');
+  const current = MOCK_PAID_TIERS.findIndex((tier) => tier === subscription.plan);
+  return {
+    canCancel: paying && !subscription.cancelAtPeriodEnd,
+    // La cancelación programada (también el escenario «cancelada» del mock) se puede revertir dentro del periodo.
+    canReactivate: subscription.cancelAtPeriodEnd || subscription.status === 'canceled',
+    planChange: paying
+      ? {
+          mode: 'in_place',
+          targets: MOCK_PAID_TIERS.flatMap((plan, index) => (index === current ? [] : [{ plan, effect: index > current ? ('immediate' as const) : ('period_end' as const) }])),
+        }
+      : { mode: 'checkout', targets: MOCK_PAID_TIERS.map((plan) => ({ plan, effect: 'immediate' as const })) },
+  };
+};

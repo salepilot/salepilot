@@ -20,8 +20,9 @@ export const LIMIT_UNIT: Record<string, TranslationKey> = {
 export const PLAN_LABEL = { free: 'Gratuito', pro: 'Pro', business: 'Business' } as const;
 
 /** Cómo se cambia de plan: primer pago en la pasarela o cambio aplicado por el servidor. */
-export const CHANGE_MODE = { checkout: 'checkout', change: 'change' } as const;
+export const CHANGE_MODE = { checkout: 'checkout', change: 'in_place' } as const;
 export type ChangeMode = (typeof CHANGE_MODE)[keyof typeof CHANGE_MODE];
+/** Cuándo rige un cambio de plan (lo decide el servidor): ya o al final del periodo. */export type PlanChangeEffect = 'immediate' | 'period_end';
 
 /** Clave corta → identificador del contrato para los planes de pago. */
 export const PAID_PLAN_ID = { pro: 'plan_pro', business: 'plan_business' } as const;
@@ -66,13 +67,6 @@ export const USAGE_VIEW_STORAGE_KEY = 'salepilot.ui.billing.usage-history.view';
 export const USAGE_VIEW_MODES = ['chart', 'table'] as const;
 export const USAGE_VIEW_DEFAULT = 'chart' as const;
 
-/** Planes a los que se puede pasar desde cada plan (el servidor valida el cambio). Desde la prueba se elige cualquiera de pago. */
-export const UPGRADE_TARGETS: Partial<Record<SubscriptionViewModel['plan'], readonly SubscriptionViewModel['plan'][]>> = {
-  free: ['pro', 'business'],
-  pro: ['business'],
-  business: ['pro'],
-};
-
 /** Periodo de cobro. El valor viaja al contrato (`interval` del checkout). */
 export const INTERVAL = { month: 'month', year: 'year' } as const;
 export const DEFAULT_INTERVAL: BillingInterval = INTERVAL.month;
@@ -81,5 +75,3 @@ export const INTERVAL_OPTIONS: readonly { value: BillingInterval; label: Transla
   { value: INTERVAL.year, label: 'billing.interval.year' },
 ];
 
-/** Orden de los planes: sirve para saber si un cambio sube (rige ya) o baja (rige al final del periodo). */
-export const PLAN_RANK: Record<SubscriptionViewModel['plan'], number> = { free: 0, pro: 1, business: 2 };

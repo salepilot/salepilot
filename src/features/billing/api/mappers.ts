@@ -5,6 +5,7 @@ import { PLAN_KEY } from './billing.constants';
 type PlanDto = components['schemas']['Plan'];
 type SubscriptionDto = components['schemas']['Subscription'];
 type EntitlementsDto = components['schemas']['Entitlements'];
+type CapabilitiesDto = components['schemas']['SubscriptionCapabilities'];
 type InvoiceDto = components['schemas']['Invoice'];
 export type BillingInterval = 'month' | 'year';
 
@@ -40,6 +41,8 @@ export interface SubscriptionViewModel {
   /** Bajada programada: plan al que pasará y desde cuándo. */
   pendingPlan: SubscriptionDto['plan'] | null;
   pendingChangeAt: Date | null;
+  /** Lo que el servidor habilita hoy (cancelar, reactivar, cambiar de plan); la interfaz no lo deduce del plan ni del estado. */
+  capabilities: CapabilitiesDto;
   serverTime: Date;
 }
 
@@ -64,6 +67,9 @@ export interface UsageItemViewModel {
   metric: string;
   count: number;
 }
+
+/** Sin respuesta del servidor sobre capacidades no se ofrece ninguna acción (mínimo privilegio). */
+export const NO_CAPABILITIES: CapabilitiesDto = { canCancel: false, canReactivate: false, planChange: { mode: 'checkout', targets: [] } };
 
 const toDate = (value: string | null | undefined): Date | null => (value ? new Date(value) : null);
 
@@ -96,6 +102,7 @@ export const mapSubscriptionDtoToViewModel = (dto: SubscriptionDto): Subscriptio
   dataRetentionEndsAt: toDate(dto.dataRetentionEndsAt),
   pendingPlan: dto.pendingPlan ?? null,
   pendingChangeAt: toDate(dto.pendingChangeAt),
+  capabilities: dto.capabilities ?? NO_CAPABILITIES,
   serverTime: new Date(dto.serverTime),
 });
 

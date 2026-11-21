@@ -6,7 +6,7 @@ import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
-import { CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
+import { CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL } from '../api/billing.constants';
 import { BillingIntervalToggle, CurrentPlanSummary, InvoiceList, PlanCard } from '../components';
 
 export const SubscriptionPage = () => {
@@ -72,12 +72,13 @@ export const SubscriptionPage = () => {
   }
 
   const plans = plansQuery.data ?? [];
-  const changeMode = subscription.plan !== 'free' && subscription.status === 'active' ? CHANGE_MODE.change : CHANGE_MODE.checkout;
+  // El servidor decide cómo se cambia de plan y a cuáles; aquí solo se refleja.
+  const { planChange } = subscription.capabilities;
+  const changeMode = planChange.mode;
   // El cambio entre planes de pago conserva el periodo de cobro de la suscripción: el contrato no permite cambiarlo ahí.
   const isChange = changeMode === CHANGE_MODE.change;
   const shownInterval = isChange ? (subscription.billingInterval ?? DEFAULT_INTERVAL) : interval;
   const currentPlan = plans.find((plan) => plan.id === subscription.plan);
-  const upgradeTargets = UPGRADE_TARGETS[subscription.plan] ?? [];
   const paidPlans = plans.filter((plan) => plan.priceMonthly.amount > 0);
 
   return (
@@ -112,11 +113,10 @@ export const SubscriptionPage = () => {
                 <PlanCard
                   plan={plan}
                   isCurrent={subscription.plan === plan.id}
-                  upgradeTarget={upgradeTargets.includes(plan.id)}
+                  changeEffect={planChange.targets.find((target) => target.plan === plan.id)?.effect ?? null}
                   canManageBilling={canManageBilling}
                   changeMode={changeMode}
                   interval={shownInterval}
-                  currentPlan={subscription.plan}
                   currentPeriodEnd={subscription.currentPeriodEnd}
                 />
               </li>

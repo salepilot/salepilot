@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Card, Icon } from '@/shared/ui';
 import { useTranslation, formatNumber } from '@/shared/i18n';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
-import { type ChangeMode, FEATURE_LABEL, LIMIT_LABEL } from '../api/billing.constants';
+import { type ChangeMode, type PlanChangeEffect, FEATURE_LABEL, LIMIT_LABEL } from '../api/billing.constants';
 import { ChangePlanButton } from './ChangePlanButton';
 import { PlanPrice } from './PlanPrice';
 
@@ -10,19 +10,18 @@ interface PlanCardProps {
   plan: PlanViewModel;
   /** El plan actual se marca; su estado y consumo viven en `CurrentPlanSummary`. */
   isCurrent: boolean;
-  /** Plan al que el usuario puede pasar desde esta tarjeta; el servidor valida el cambio. */
-  upgradeTarget: boolean;
+  /** Cuándo rige el cambio a este plan; null si el servidor no lo ofrece desde el plan actual. */
+  changeEffect: PlanChangeEffect | null;
   canManageBilling: boolean;
   /** Cómo se cambia de plan desde esta tarjeta (ver `ChangePlanButton`). */
   changeMode: ChangeMode;
   /** Periodo de cobro que se está mirando (el servidor aplica el descuento anual). */
   interval: BillingInterval;
-  /** Plan actual y fin del periodo: el diálogo de cambio los usa para explicar cuándo rige. */
-  currentPlan: PlanViewModel['id'];
+  /** Fin del periodo actual: el diálogo de una bajada lo usa para explicar cuándo rige. */
   currentPeriodEnd: Date | null;
 }
 
-export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarget, canManageBilling, changeMode, interval, currentPlan, currentPeriodEnd }) => {
+export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, changeEffect, canManageBilling, changeMode, interval, currentPeriodEnd }) => {
   const { t } = useTranslation();
   const limits = Object.entries(plan.limits).filter(([metric]) => LIMIT_LABEL[metric]);
   const features = Object.keys(FEATURE_LABEL).map((feature) => ({ feature, included: plan.features[feature] === true }));
@@ -63,9 +62,9 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarg
         ))}
       </ul>
 
-      {canManageBilling && upgradeTarget && (
+      {canManageBilling && changeEffect && (
         <div className="mt-auto pt-6">
-          <ChangePlanButton target={plan} interval={interval} mode={changeMode} currentPlan={currentPlan} currentPeriodEnd={currentPeriodEnd} />
+          <ChangePlanButton target={plan} interval={interval} mode={changeMode} effect={changeEffect} currentPeriodEnd={currentPeriodEnd} />
         </div>
       )}
     </Card>

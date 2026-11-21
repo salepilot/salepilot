@@ -4,7 +4,7 @@ import { newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
-import { CHANGE_MODE, PAID_PLAN_ID, PLAN_RANK, type ChangeMode } from '../api/billing.constants';
+import { CHANGE_MODE, PAID_PLAN_ID, type ChangeMode, type PlanChangeEffect } from '../api/billing.constants';
 import { planPricing } from '../api/planPricing';
 import { useChangePlan } from '../api/useBilling';
 
@@ -15,12 +15,13 @@ interface ChangePlanButtonProps {
   interval: BillingInterval;
   /** `checkout`: primer pago en la pasarela alojada. `change`: ya tiene un plan de pago; el servidor aplica el cambio. */
   mode: ChangeMode;
-  currentPlan: PlanViewModel['id'];
+  /** Cuándo rige el cambio: lo decide el servidor (`immediate` sube ya; `period_end` baja al final del periodo). */
+  effect: PlanChangeEffect;
   /** Fin del periodo actual: cuándo rige una bajada. */
   currentPeriodEnd: Date | null;
 }
 
-export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, currentPlan, currentPeriodEnd }) => {
+export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, effect, currentPeriodEnd }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -29,7 +30,7 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
   const idempotencyKey = useRef(newIdempotencyKey());
   const planId = target.id === 'business' ? PAID_PLAN_ID.business : PAID_PLAN_ID.pro;
   const { price, regularPrice, isYearly, hasPriceChange } = planPricing(target, interval);
-  const isUpgrade = PLAN_RANK[target.id] > PLAN_RANK[currentPlan];
+  const isUpgrade = effect === 'immediate';
 
   const whenText = isUpgrade
     ? t('billing.change.whenUp')

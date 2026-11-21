@@ -19,8 +19,8 @@ export const SubscriptionActions: React.FC<SubscriptionActionsProps> = ({ subscr
 
   const fail = (error: unknown) => showError(withRequestId(t('billing.actions.error'), error, t('errors.requestId')));
 
-  const canCancel = subscription.status === 'active' && !subscription.cancelAtPeriodEnd;
-  const canReactivate = subscription.cancelAtPeriodEnd || subscription.status === 'canceled';
+  // Lo habilita el servidor; no se deduce del plan ni del estado.
+  const { canCancel, canReactivate } = subscription.capabilities;
 
   if (!canCancel && !canReactivate) return null;
 

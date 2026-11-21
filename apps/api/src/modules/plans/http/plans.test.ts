@@ -147,6 +147,26 @@ describe('planes, prueba gratuita y accesos (API completa, Mongo en memoria)', {
       expect((await subscriptionDoc(t))?.['cancelAtPeriodEnd']).toBe(false);
     });
 
+    it('capacidades: el servidor dice qué puede hacer el negocio (cancelar, reactivar, cambiar de plan)', async () => {
+      const t = await h.newTenant();
+      const trial = (await subscription(t)).body['capabilities'];
+      expect(trial).toEqual({
+        canCancel: false,
+        canReactivate: false,
+        planChange: { mode: 'checkout', targets: [{ plan: 'pro', effect: 'immediate' }, { plan: 'business', effect: 'immediate' }] },
+      });
+
+      await makePaid(t, 'plan_business');
+      expect((await subscription(t)).body['capabilities']).toEqual({
+        canCancel: true,
+        canReactivate: false,
+        planChange: { mode: 'in_place', targets: [{ plan: 'pro', effect: 'period_end' }] },
+      });
+
+      await h.api(t, 'owner', 'POST', '/billing/subscription/cancel');
+      expect((await subscription(t)).body['capabilities']).toMatchObject({ canCancel: false, canReactivate: true });
+    });
+
     it('los cobros con la pasarela aún no existen: 503 claro, sin simular, y solo owner y admin llegan a ellos', async () => {
       const t = await h.newTenant();
       for (const path of ['/billing/checkout-sessions', '/billing/portal-sessions', '/billing/subscription/change-plan']) {

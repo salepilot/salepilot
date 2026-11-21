@@ -13098,9 +13098,53 @@ components:
         pendingChangeAt:
           type: [string, "null"]
           description: Fecha en que rige `pendingPlan`.
+        capabilities:
+          $ref: '#/components/schemas/SubscriptionCapabilities'
         serverTime:
           type: string
           example: "2026-10-22T12:00:00Z"
+
+    SubscriptionCapabilities:
+      type: object
+      description: |
+        Lo que el negocio puede hacer hoy con su suscripción, decidido por el servidor. El cliente solo lo refleja:
+        nunca deduce estas acciones del nombre del plan, del estado ni del reloj. Si falta, el cliente no ofrece ninguna.
+        La acción se valida de nuevo al ejecutarse (402 con `code`).
+      required: [canCancel, canReactivate, planChange]
+      properties:
+        canCancel:
+          type: boolean
+          description: Hay una suscripción de pago vigente que se puede cancelar al final del periodo.
+          example: true
+        canReactivate:
+          type: boolean
+          description: Hay una cancelación programada que se puede revertir.
+          example: false
+        planChange:
+          type: object
+          required: [mode, targets]
+          properties:
+            mode:
+              type: string
+              enum: [checkout, in_place]
+              description: |
+                `checkout`: sin plan de pago vigente; se elige plan y periodo y se paga en la pasarela.
+                `in_place`: ya paga un plan; el cambio se aplica sin un nuevo checkout (`changeSubscriptionPlan`).
+              example: in_place
+            targets:
+              type: array
+              description: Planes de pago a los que puede pasar desde hoy, con cuándo rige el cambio.
+              items:
+                type: object
+                required: [plan, effect]
+                properties:
+                  plan:
+                    type: string
+                    enum: [pro, business]
+                  effect:
+                    type: string
+                    enum: [immediate, period_end]
+                    description: "`immediate` rige ya; `period_end` rige al terminar el periodo actual (bajada)."
 
     TransferEntity:
       type: string
@@ -13226,6 +13270,34 @@ components:
           example: "2026-11-22T00:00:00Z"
         features:
           type: object
+          description: Funciones habilitadas hoy. Las claves conocidas se tipan; el servidor puede añadir otras.
+          properties:
+            channels.instagram:
+              type: boolean
+            bot.simulator:
+              type: boolean
+            bot.simulator.ai:
+              type: boolean
+            analytics.export:
+              type: boolean
+            store.assistant:
+              type: boolean
+            assistant.citations:
+              type: boolean
+            payments.in_chat:
+              type: boolean
+            bookings:
+              type: boolean
+            bookings.recurrence:
+              type: boolean
+            bookings.waitlist:
+              type: boolean
+            bookings.deposits:
+              type: boolean
+            crm.pipeline:
+              type: boolean
+            connectors.custom_webhook:
+              type: boolean
           additionalProperties:
             type: boolean
           example:

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, apiEvents } from '@/shared/api';
-import type { SubscriptionStatus, SubscriptionData, EntitlementsData, PlanFeatures, PlanFeature, PlanLimits, LimitCheckResult, FeatureAccessResult, AccessLevel } from './types';
+import type { SubscriptionStatus, SubscriptionData, EntitlementsData, PlanFeature, SubscriptionCapabilities, LimitCheckResult, FeatureAccessResult, AccessLevel } from './types';
 import { calculateRemainingDays, getAccessLevel, checkUsageLimit, isFeatureGranted } from './pureCalculations';
 import { BILLING_QUERY_KEY, BILLING_STALE_MS, ENTITLEMENTS_QUERY_KEY, REQUIRED_PLAN, SUBSCRIPTION_QUERY_KEY } from './entitlements.constants';
 
@@ -15,6 +15,8 @@ export interface SubscriptionContextValue {
   /** null mientras el servidor no responde: no se asume ningún plan ni estado. */
   status: SubscriptionStatus | null;
   plan: string | null;
+  /** Acciones de suscripción que el servidor habilita hoy; null mientras no responde (no se ofrece ninguna). */
+  capabilities: SubscriptionCapabilities | null;
   isTrialActive: boolean;
   trialDaysRemaining: number;
   /** Días que quedan del periodo pagado (solo para mostrar, p. ej. suscripción cancelada). */
@@ -97,13 +99,13 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode; enabled
 
   const features = entitlements?.features;
   const hasFeature = React.useCallback(
-    (featureKey: PlanFeature): boolean => isFeatureGranted(features as PlanFeatures | undefined, String(featureKey)),
+    (featureKey: PlanFeature): boolean => isFeatureGranted(features, String(featureKey)),
     [features],
   );
 
   const getLimit = React.useCallback(
     (metricKey: string): LimitCheckResult | null => {
-      const limit = (entitlements?.limits as PlanLimits | undefined)?.[metricKey];
+      const limit = entitlements?.limits[metricKey];
       if (limit === undefined) return null;
       return checkUsageLimit(entitlements?.usage?.[metricKey] ?? 0, limit, metricKey);
     },
@@ -129,6 +131,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode; enabled
       entitlements,
       status,
       plan: subscription?.plan ?? null,
+      capabilities: subscription?.capabilities ?? null,
       isTrialActive,
       trialDaysRemaining,
       periodDaysRemaining,
@@ -155,6 +158,7 @@ const UNPROVIDED: SubscriptionContextValue = {
   entitlements: null,
   status: null,
   plan: null,
+  capabilities: null,
   isTrialActive: false,
   trialDaysRemaining: 0,
   periodDaysRemaining: 0,

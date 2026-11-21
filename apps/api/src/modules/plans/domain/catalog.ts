@@ -9,6 +9,8 @@ export type PlanId = (typeof PLAN_IDS)[number];
 /** Nombre corto del plan en `Subscription.plan`. */
 export type PlanTier = 'free' | 'pro' | 'business';
 export type PaidTier = 'pro' | 'business';
+/** De menor a mayor: el orden decide si un cambio sube (rige ya) o baja (rige al final del periodo). */
+export const PAID_TIERS: readonly PaidTier[] = ['pro', 'business'];
 
 export const TIER_OF: Readonly<Record<PlanId, PlanTier>> = {
   plan_free: 'free',
