@@ -1,0 +1,52 @@
+import type { MongoConnection } from '../infrastructure/mongo/client.js';
+import { ensureControlPlaneIndexes } from '../modules/controlplane/infrastructure/mongoControlPlaneStore.js';
+import { ensureAuthIndexes } from '../modules/auth/infrastructure/mongoAuthStore.js';
+import { ensureLoginAttemptIndexes } from '../modules/auth/infrastructure/mongoLoginAttemptStore.js';
+import { ensureCodeIndexes } from '../modules/auth/infrastructure/mongoCodeStore.js';
+import { ensureSignupIndexes } from '../modules/auth/infrastructure/mongoSignupStore.js';
+import { ensureOAuthStateIndexes } from '../modules/auth/infrastructure/mongoOAuthStateStore.js';
+import { ensurePasskeyIndexes } from '../modules/auth/infrastructure/mongoPasskeyStore.js';
+import { ensureChannelIndexes } from '../modules/channels/infrastructure/mongoChannelStore.js';
+import { ensureCartIndexes } from '../modules/cart/infrastructure/mongoCartStore.js';
+import { ensureCheckoutIndexes } from '../modules/cart/infrastructure/mongoCheckoutStore.js';
+import { ensureBotIndexes } from '../modules/bot/infrastructure/mongoBotStore.js';
+import { ensureConversationIndexes } from '../modules/conversations/infrastructure/mongoConversationStore.js';
+import { ensureContactIndexes } from '../modules/contacts/infrastructure/mongoContactStore.js';
+import { ensureOrderIndexes } from '../modules/orders/infrastructure/mongoOrderStore.js';
+import { ensureRateLimitIndexes } from '../infrastructure/rateLimit/mongoRateLimiter.js';
+import { ensurePaymentIndexes } from '../modules/payments/infrastructure/mongoPaymentStore.js';
+import { ensureStoreSettingsIndexes } from '../modules/store/infrastructure/mongoStoreSettingsStore.js';
+import { ensureAppearanceIndexes } from '../modules/store/infrastructure/mongoAppearanceStore.js';
+import { ensureJobIndexes } from '../infrastructure/jobs/jobSystem.js';
+import { ensureCatalogProductIndexes } from '../modules/catalog/infrastructure/mongoProductStore.js';
+import { ensureCatalogTaxonomyIndexes } from '../modules/catalog/infrastructure/mongoTaxonomyStore.js';
+import { ensurePlansIndexes } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { ensureTeamIndexes } from '../modules/team/infrastructure/mongoTeamStore.js';
+
+
+/** Crea los índices de todos los módulos al arrancar. */
+export const ensureAllIndexes = async (mongo: MongoConnection): Promise<void> => {
+  await ensureAuthIndexes(mongo.db);
+  await ensureCodeIndexes(mongo.db);
+  await ensureLoginAttemptIndexes(mongo.db);
+  await ensureSignupIndexes(mongo.db);
+  await ensureOAuthStateIndexes(mongo.db);
+  await ensurePasskeyIndexes(mongo.db);
+  await ensureTeamIndexes(mongo.db);
+  await ensurePlansIndexes(mongo.db);
+  await ensureCatalogProductIndexes(mongo.db);
+  await ensureCatalogTaxonomyIndexes(mongo.db);
+  await ensureStoreSettingsIndexes(mongo.db);
+  await ensureAppearanceIndexes(mongo.db);
+  await ensureConversationIndexes(mongo.db);
+  await ensureBotIndexes(mongo.db);
+  await ensureChannelIndexes(mongo.db);
+  await ensureContactIndexes(mongo.db);
+  await ensureOrderIndexes(mongo.db);
+  await ensureCartIndexes(mongo.db);
+  await ensureCheckoutIndexes(mongo.db);
+  await ensureRateLimitIndexes(mongo.db);
+  await ensurePaymentIndexes(mongo.db);
+  await ensureJobIndexes(mongo.db);
+  await ensureControlPlaneIndexes(mongo.db);
+};
