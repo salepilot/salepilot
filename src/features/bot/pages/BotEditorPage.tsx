@@ -10,21 +10,14 @@ import { useFeature } from '@/shared/entitlements';
 import { panelPath } from '@/shared/navigation';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import {
-  Badge,
-  Button,
   DraftVersionsSheet,
   EditorTour,
   EditorLoadError,
   EditorShell,
   EditorSkeleton,
-  EditorTaskPanel,
   EditorWorkspace,
-  ErrorState,
-  Icon,
-  IconButton,
   UnsavedChangesGuard,
 } from '@/shared/ui';
-import type { DraftVersionsLabels, EditorTourLabels } from '@/shared/ui';
 import {
   useBotConfigDraft,
   useBotConfigVersions,
@@ -36,27 +29,28 @@ import {
 import { useBotGuidance, useUpdateBotGuidance } from '../api/useBotAssist';
 import { useSimulateBotReply } from '../api/useSimulateBotReply';
 import { AI_SIMULATOR_FEATURE, EDIT_ROLES, FOCUSABLE_SELECTOR } from '../api/bot.constants';
-import { BotSimulator, type SimulatorChatSlots } from '../components/BotSimulator';
+import type { SimulatorChatSlots } from '../components/BotSimulator';
 import { BotSuggestionsSheet } from '../components/BotSuggestionsSheet';
-import { BotTestControls } from '../components/BotTestControls';
+import { BotEditorCanvas } from '../components/editor/BotEditorCanvas';
+import { BotEditorErrorNotice } from '../components/editor/BotEditorErrorNotice';
+import { BotEditorPanel } from '../components/editor/BotEditorPanel';
+import { BotEditorStatus } from '../components/editor/BotEditorStatus';
+import { BotEditorToolbar } from '../components/editor/BotEditorToolbar';
 import { BusinessRulesSection } from '../components/BotConfigSections/BusinessRulesSection';
 import { GuardrailsSection } from '../components/BotConfigSections/GuardrailsSection';
 import { HandoffSection } from '../components/BotConfigSections/HandoffSection';
 import { IdentitySection } from '../components/BotConfigSections/IdentitySection';
 import { QuickRepliesSection } from '../components/BotConfigSections/QuickRepliesSection';
 import { areBotValuesEqual } from '../model/botValues';
-import { BOT_EDITOR_TASKS, BOT_EDITOR_TASK_PARAM, parseBotEditorTask, type BotEditorTaskId } from '../model/botEditorTasks.constants';
-import { BOT_TOUR_STEPS, BOT_TOUR_TARGETS, botTourTarget } from '../model/botEditorTour.constants';
+import { BOT_EDITOR_TASK_PARAM, parseBotEditorTask, type BotEditorTaskId } from '../model/botEditorTasks.constants';
+import { BOT_TOUR_TARGETS, botTourTarget } from '../model/botEditorTour.constants';
 import { BOT_FIELD_ATTRIBUTE, BOT_FIELD_TAB, BOT_FORM_FIELD_TAB, type BotFieldKey } from '../model/botFields.constants';
 import { toFormValues } from '../model/formValues';
+import { useBotEditorLabels } from '../model/useBotEditorLabels';
 import { useSimulatorChat } from '../model/useSimulatorChat';
 import { createBotConfigSchema, type BotConfigFormValues } from '../model/validation';
 
-const STATUS_ID = 'bot-editor-status';
 const CONFLICT_CODE = 'version_conflict';
-/** Atajos de teclado (valores de ARIA, no texto visible). */
-const UNDO_SHORTCUT = 'Control+Z Meta+Z';
-const REDO_SHORTCUT = 'Control+Shift+Z Meta+Shift+Z';
 
 interface BotEditorContentProps {
   state: BotDraftState;
@@ -138,17 +132,7 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
     setTourDismissed(true);
     if (guidance.data?.tourCompleted === false) updateGuidance.mutate({ tourCompleted: true });
   };
-  const tourLabels = useMemo<EditorTourLabels>(
-    () => ({
-      progress: (current, total) => t('botEditor.tour.progress', { current, total }),
-      skip: t('botEditor.tour.skip'),
-      previous: t('botEditor.tour.previous'),
-      next: t('botEditor.tour.next'),
-      finish: t('botEditor.tour.finish'),
-    }),
-    [t],
-  );
-  const tourSteps = useMemo(() => BOT_TOUR_STEPS.map((step) => ({ ...step, title: t(step.title), body: t(step.body) })), [t]);
+  const { tourLabels, tourSteps, versionLabels } = useBotEditorLabels();
   const openTask = parseBotEditorTask(searchParams.get(BOT_EDITOR_TASK_PARAM));
   const setTask = useCallback(
     (task: BotEditorTaskId | null) =>
@@ -235,70 +219,9 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
   );
 
   const hasUnpublished = state.hasUnpublished;
-  const isPublishedStatus = !isDirty && !hasUnpublished;
-  const statusBadge = isDirty
-    ? t('botEditor.statusBadgeDirty')
-    : hasUnpublished
-      ? t('botEditor.statusBadgePending')
-      : t('botEditor.statusBadgePublished');
-  const justPublished = publishedNotice && !isDirty && !hasUnpublished;
-  const statusCopy = save.isPending
-    ? t('botEditor.statusSaving')
-    : justPublished
-      ? t('botEditor.publishedNotice')
-      : restoredNotice && !isDirty
-        ? t('botEditor.restoredNotice')
-        : isDirty
-          ? t('botEditor.statusDirty')
-          : hasUnpublished
-            ? t('botEditor.statusPending')
-            : t('botEditor.statusPublished');
 
-  const actionError = save.error ?? publish.error;
-  const errorNotice = actionError ? (
-    <ErrorState
-      title={
-        save.error
-          ? isConflict
-            ? t('botEditor.conflictTitle')
-            : t('botEditor.saveError')
-          : t('botEditor.publishError')
-      }
-      message={
-        save.error
-          ? isConflict
-            ? t('botEditor.conflictMessage')
-            : t('botEditor.saveErrorMessage')
-          : t('botEditor.publishErrorMessage')
-      }
-      error={actionError}
-      {...(isConflict ? { onRetry: onReload } : {})}
-    />
-  ) : null;
-
-  const versionLabels = useMemo<DraftVersionsLabels>(
-    () => ({
-      title: t('botEditor.versions.title'),
-      description: t('botEditor.versions.description'),
-      offline: t('botEditor.versions.offline'),
-      loading: t('botEditor.versions.loading'),
-      errorTitle: t('botEditor.versions.errorTitle'),
-      errorMessage: t('botEditor.versions.errorMessage'),
-      emptyTitle: t('botEditor.versions.emptyTitle'),
-      emptyMessage: t('botEditor.versions.emptyMessage'),
-      current: t('botEditor.versions.current'),
-      publishedBy: (name) => t('botEditor.versions.publishedBy', { name }),
-      restoreFrom: (date) => t('botEditor.versions.restoreFrom', { date }),
-      confirmTitle: t('botEditor.versions.confirmTitle'),
-      confirmMessage: (date) => t('botEditor.versions.confirmMessage', { date }),
-      confirmAction: t('botEditor.versions.confirmAction'),
-      cancel: t('botEditor.versions.cancel'),
-      restoreError: t('botEditor.versions.restoreError'),
-      restoreConflictMessage: t('botEditor.versions.restoreConflictMessage'),
-      restoreNotFoundMessage: t('botEditor.versions.restoreNotFoundMessage'),
-      restoreErrorMessage: t('botEditor.versions.restoreErrorMessage'),
-    }),
-    [t],
+  const errorNotice = (
+    <BotEditorErrorNotice saveError={save.error} publishError={publish.error} isConflict={isConflict} onReload={onReload} />
   );
 
   const readOnly = !canEdit;
@@ -321,80 +244,21 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
     }
   };
 
-  const panel = (isDesktop: boolean) => {
-    const openDefinition = BOT_EDITOR_TASKS.find((task) => task.id === openTask);
-    return (
-      <div className="space-y-4 p-4 sm:p-6">
-        {readOnly && (
-          <p role="status" className="flex items-center gap-2.5 rounded-xl bg-[var(--color-primary-light)] p-3 text-xs text-[var(--color-text)]">
-            <Icon name="UserCheck" size={16} className="shrink-0 text-[var(--color-primary)]" />
-            <span>{t('botEditor.readOnly')}</span>
-          </p>
-        )}
-        {invalidNotice && Object.keys(errors).length > 0 && (
-          <p role="alert" className="rounded-xl border border-[var(--color-danger-text)]/20 bg-[var(--color-danger-bg)] p-3 text-xs font-medium text-[var(--color-danger-text)]">
-            {t('botEditor.invalid')}
-          </p>
-        )}
-        {errorNotice}
-        {openDefinition ? (
-          <EditorTaskPanel
-            taskId={openDefinition.id}
-            title={t(openDefinition.title)}
-            hint={t(openDefinition.hint)}
-            backLabel={t('botEditor.backToTasks')}
-            doneLabel={t('botEditor.done')}
-            previewLabel={t('botEditor.previewOpen')}
-            headingLevel="h2"
-            onClose={() => setTask(null)}
-            {...(!isDesktop ? { onPreview: () => setPreviewOpen(true) } : {})}
-          >
-            {renderSection(openDefinition.id)}
-          </EditorTaskPanel>
-        ) : (
-          <section aria-labelledby="bot-editor-tasks" className="space-y-2" {...botTourTarget(BOT_TOUR_TARGETS.tasks)}>
-            <h2 id="bot-editor-tasks" className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              {t('botEditor.tasksTitle')}
-            </h2>
-            <ul className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-              {BOT_EDITOR_TASKS.map((task) => (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    onClick={() => setTask(task.id)}
-                    className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-[var(--color-surface-subtle)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-primary)]"
-                  >
-                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-light)] text-[var(--color-text)]">
-                      <Icon name={task.icon} size={18} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[var(--color-text)]">{t(task.title)}</span>
-                      <span className="block truncate text-xs text-[var(--color-text-muted)]">{t(task.hint)}</span>
-                    </span>
-                    {tasksWithErrors.has(task.id) && <Badge variant="danger">{t('botEditor.hasErrors')}</Badge>}
-                    <Icon name="ChevronRight" size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    );
-  };
-
-  // Lienzo de prueba: el chat y, a su izquierda desde 2xl, los casos y condiciones. Por debajo de 2xl los casos van
-  // dentro del propio chat.
-  const canvas = () => (
-    <div className="flex h-full min-h-0 gap-4">
-      <aside className="scroll-thin hidden min-h-0 w-72 shrink-0 overflow-y-auto 2xl:block">
-        <BotTestControls config={values} chat={chat} />
-      </aside>
-      <div className="min-h-0 min-w-0 flex-1">
-        <BotSimulator variant="screen" config={values} chat={chat} slots={chatSlots} onEditField={handleEditField} />
-      </div>
-    </div>
+  const panel = (isDesktop: boolean) => (
+    <BotEditorPanel
+      isDesktop={isDesktop}
+      readOnly={readOnly}
+      showInvalidNotice={invalidNotice && Object.keys(errors).length > 0}
+      errorNotice={errorNotice}
+      openTask={openTask}
+      tasksWithErrors={tasksWithErrors}
+      renderSection={renderSection}
+      onSelectTask={setTask}
+      onPreview={() => setPreviewOpen(true)}
+    />
   );
+
+  const canvas = () => <BotEditorCanvas values={values} chat={chat} chatSlots={chatSlots} onEditField={handleEditField} />;
 
   return (
     <>
@@ -403,91 +267,29 @@ const BotEditorContent: React.FC<BotEditorContentProps> = ({ state, canEdit, cha
         backFallback={panelPath.botConfig()}
         backLabel={t('botEditor.back')}
         status={
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Badge variant={isPublishedStatus ? 'success' : 'warning'}>{statusBadge}</Badge>
-            <p id={STATUS_ID} role="status" className="sr-only text-xs text-[var(--color-text-muted)] sm:not-sr-only">
-              {statusCopy}
-            </p>
-          </div>
+          <BotEditorStatus
+            isDirty={isDirty}
+            hasUnpublished={hasUnpublished}
+            isSaving={save.isPending}
+            publishedNotice={publishedNotice}
+            restoredNotice={restoredNotice}
+          />
         }
         actions={
-          <div role="toolbar" aria-label={t('botEditor.toolbarLabel')} className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" className="lg:hidden" {...botTourTarget(BOT_TOUR_TARGETS.preview)} onClick={() => setPreviewOpen(true)}>
-              <Icon name="Eye" size={14} />
-              <span>{t('botEditor.previewOpen')}</span>
-            </Button>
-            <div className="flex items-center">
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label={t('botEditor.history.undo')}
-                aria-keyshortcuts={UNDO_SHORTCUT}
-                disabled={!history.canUndo}
-                onClick={history.undo}
-                icon={<Icon name="Undo2" size={16} />}
-              />
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label={t('botEditor.history.redo')}
-                aria-keyshortcuts={REDO_SHORTCUT}
-                disabled={!history.canRedo}
-                onClick={history.redo}
-                icon={<Icon name="Redo2" size={16} />}
-              />
-            </div>
-            {canEdit && (
-              <IconButton
-                size="sm"
-                variant="ghost"
-                {...botTourTarget(BOT_TOUR_TARGETS.ai)}
-                aria-label={t('botEditor.suggestions.open')}
-                onClick={() => setSuggestionsOpen(true)}
-                icon={<Icon name="Sparkles" size={16} />}
-              />
-            )}
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label={t('botEditor.tour.open')}
-              onClick={startTour}
-              icon={<Icon name="CircleQuestionMark" size={16} />}
-            />
-            {canEdit && (
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label={t('botEditor.versions.open')}
-                onClick={() => setVersionsOpen(true)}
-                icon={<Icon name="History" size={16} />}
-              />
-            )}
-            <Button
-              type="button"
-              size="sm"
-              {...botTourTarget(BOT_TOUR_TARGETS.save)}
-              variant={isDirty ? 'primary' : 'outline'}
-              onClick={() => void saveDraft()}
-              isLoading={save.isPending}
-              disabled={!canEdit || !isDirty}
-            >
-              <Icon name="Save" size={14} />
-              <span>{t('botEditor.saveDraft')}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              {...botTourTarget(BOT_TOUR_TARGETS.publish)}
-              variant={!isDirty && hasUnpublished ? 'primary' : 'outline'}
-              onClick={() => void handlePublish()}
-              isLoading={publish.isPending}
-              disabled={!canEdit || isDirty || !hasUnpublished}
-              {...(isDirty ? { 'aria-describedby': STATUS_ID } : {})}
-            >
-              <Icon name="Upload" size={14} />
-              <span>{t('botEditor.publish')}</span>
-            </Button>
-          </div>
+          <BotEditorToolbar
+            canEdit={canEdit}
+            isDirty={isDirty}
+            hasUnpublished={hasUnpublished}
+            isSaving={save.isPending}
+            isPublishing={publish.isPending}
+            history={history}
+            onPreview={() => setPreviewOpen(true)}
+            onSuggestions={() => setSuggestionsOpen(true)}
+            onTour={startTour}
+            onVersions={() => setVersionsOpen(true)}
+            onSave={() => void saveDraft()}
+            onPublish={() => void handlePublish()}
+          />
         }
       >
         <EditorWorkspace

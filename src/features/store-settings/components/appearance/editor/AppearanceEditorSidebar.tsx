@@ -2,42 +2,27 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertBanner, Button, ErrorState, Icon, Switch } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import {
-  SECTION_SCHEMAS,
-  STOREFRONT_LAYOUTS,
-  hasTemplateErrors,
-  previewAppearanceDocumentSchema,
-  resolveTemplateDocument,
-  validateTemplateDocument,
-  type StoreSectionKey,
-} from '@/shared/storefront-theme';
+import { STOREFRONT_LAYOUTS, type StoreSectionKey } from '@/shared/storefront-theme';
 import type { StoreSettings } from '../../../api/useStoreSettings';
 import type { AppearanceImagesState } from '../../../hooks/useAppearanceImages';
 import { useAppearanceValue, type SettingsForm } from '../../../hooks/useAppearanceValue';
 import { isSameAppearance } from '../../../model/appearanceForm';
+import { computeOs2TemplateStats } from '../../../model/os2TemplateStats';
 import { OS2_HOME_SECTION_TYPES } from '../../../model/appearanceOs2.constants';
 import { TASK_PARAM, parseTask, type TaskId } from '../../../model/appearanceTasks.constants';
 import { ColorFields } from '../ColorFields';
 import { ContentFields, type ContentSection } from '../ContentFields';
 import { GlobalFields } from '../GlobalFields';
-import { DENSITY_LABELS, FontFields, RADIUS_LABELS, ShapeFields } from '../FontAndShapeFields';
+import { FontFields, ShapeFields } from '../FontAndShapeFields';
 import { ImageFields } from '../ImageFields';
 import { Os2SectionsEditor } from '../os2/Os2SectionsEditor';
 import { SectionToggles } from '../SectionToggles';
 import { TemplatePicker } from '../TemplatePicker';
 import { AppearanceStarterBand } from './AppearanceStarterBand';
-import { AppearanceTaskList, type AppearancePublishControls, type AppearanceTaskState } from './AppearanceTaskList';
+import { AppearanceTaskList, type AppearancePublishControls } from './AppearanceTaskList';
 import { AppearanceTaskPanel } from './AppearanceTaskPanel';
+import { buildAppearanceTaskStates } from './appearanceTaskStates';
 
-/** Separa los valores resumidos de una fila (no es texto de la interfaz). */
-const SUMMARY_SEPARATOR = ' · ';
-const SWATCH = 'h-4 w-4 shrink-0 rounded-full border border-[var(--color-border)]';
-const SORT_SUMMARY_KEYS = {
-  popular: 'storefront.sort.popular',
-  newest: 'storefront.sort.newest',
-  price_asc: 'storefront.sort.priceAsc',
-  price_desc: 'storefront.sort.priceDesc',
-} as const;
 
 /** Secciones del inicio que tienen textos o imágenes propios; el resto solo se activa y se ordena. */
 const CONTENT_SECTIONS: readonly ContentSection[] = ['hero', 'banners', 'story', 'how_it_works', 'testimonials', 'partners', 'faq'];
@@ -80,70 +65,8 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
 }) => {
   const { t } = useTranslation();
   const { appearance, update, errors } = useAppearanceValue(form);
-  const hasOs2Document = appearance.document !== undefined;
-  const os2Template = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'home', { allowLocalImages: true })
-    : null;
-  const os2ProductTemplate = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'product', { allowLocalImages: true })
-    : null;
-  const os2CollectionTemplate = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'collection', { allowLocalImages: true })
-    : null;
-  const os2CartTemplate = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'cart', { allowLocalImages: true })
-    : null;
-  const os2NotFoundTemplate = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'not_found', { allowLocalImages: true })
-    : null;
-  const os2SearchTemplate = appearance.document
-    ? resolveTemplateDocument(appearance.document, 'search', { allowLocalImages: true })
-    : null;
-  const countEnabled = (template: typeof os2ProductTemplate): number =>
-    template ? template.order.filter((sectionId) => template.sections[sectionId]?.enabled).length : 0;
-  const hasErrorsIn = (template: typeof os2ProductTemplate): boolean =>
-    template
-      ? hasTemplateErrors(
-          validateTemplateDocument(template, SECTION_SCHEMAS, {
-            allowLocalImages: true,
-            allowBlobImages: false,
-            requireAlt: true,
-          }),
-        )
-      : false;
-  const os2DocumentValid =
-    appearance.document === undefined || previewAppearanceDocumentSchema.safeParse(appearance.document).success;
-  const os2Invalid = hasOs2Document && !os2DocumentValid;
-  const os2Issues = os2Template
-    ? validateTemplateDocument(os2Template, SECTION_SCHEMAS, {
-        allowLocalImages: true,
-        allowBlobImages: false,
-        requireAlt: true,
-      })
-    : [];
-  const os2ProductIssues = os2ProductTemplate
-    ? validateTemplateDocument(os2ProductTemplate, SECTION_SCHEMAS, {
-        allowLocalImages: true,
-        allowBlobImages: false,
-        requireAlt: true,
-      })
-    : [];
-  const os2HasErrors = os2Template ? hasTemplateErrors(os2Issues) : false;
-  const os2ProductHasErrors = os2ProductTemplate ? hasTemplateErrors(os2ProductIssues) : false;
-  const os2ErrorCount = os2Issues.filter((issue) => issue.severity === 'error').length;
-  const os2ActiveSections = os2Template
-    ? os2Template.order.filter((sectionId) => os2Template.sections[sectionId]?.enabled).length
-    : 0;
-  const os2HomeSections = os2Template
-    ? os2Template.order.filter((sectionId) => {
-        const section = os2Template.sections[sectionId];
-        const type = section?.type;
-        return section?.enabled === true && (type === 'hero' || type === 'image_banner');
-      }).length
-    : 0;
-  const os2ProductSections = os2ProductTemplate
-    ? os2ProductTemplate.order.filter((sectionId) => os2ProductTemplate.sections[sectionId]?.enabled).length
-    : 0;
+  const stats = computeOs2TemplateStats(appearance);
+  const { hasOs2Document, os2Template, os2Invalid, os2HasErrors, os2ErrorCount } = stats;
   const [searchParams, setSearchParams] = useSearchParams();
   const [starterDismissed, setStarterDismissed] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<TaskId>>(() => new Set());
@@ -181,154 +104,7 @@ export const AppearanceEditorSidebar: React.FC<AppearanceEditorSidebarProps> = (
   const banners = appearance.sections.find((section) => section.key === 'banners');
   const setBannersEnabled = (enabled: boolean) =>
     update({ ...appearance, sections: appearance.sections.map((section) => (section.key === 'banners' ? { ...section, enabled } : section)) });
-  const announcement = appearance.content.announcement ?? '';
-  const activeSections = os2Template ? os2ActiveSections : appearance.sections.filter((section) => section.enabled).length;
-
-  const templateName = t(`storeSettings.appearanceTemplate.${appearance.layoutId ?? appearance.templateId}Name`);
-  const fontName = t(`storeSettings.appearanceFonts.${appearance.fontPairId}Name`);
-  const hasContentErrors = os2Template
-    ? os2HasErrors
-    : os2Invalid
-      ? true
-      : Boolean(
-          errors?.sections ||
-            errors?.partners ||
-            (errors?.content && Object.keys(errors.content).some((key) => key !== 'announcement')) ||
-            errors?.story,
-        );
-
-  const states: Record<TaskId, AppearanceTaskState> = {
-    template: { summary: <span className="truncate">{templateName}</span>, hasErrors: false, visited: visited.has('template') },
-    colors: {
-      summary: (
-        <>
-          <span aria-hidden="true" className="flex items-center gap-1">
-            <span className={SWATCH} style={{ backgroundColor: appearance.colors.primary }} />
-            {appearance.colors.accent && <span className={SWATCH} style={{ backgroundColor: appearance.colors.accent }} />}
-          </span>
-          <span className="truncate">{appearance.colors.primary}</span>
-        </>
-      ),
-      hasErrors: Boolean(errors?.colors),
-      visited: visited.has('colors'),
-    },
-    type: {
-      summary: <span className="truncate">{[fontName, t(RADIUS_LABELS[appearance.radius]), t(DENSITY_LABELS[appearance.density])].join(SUMMARY_SEPARATOR)}</span>,
-      hasErrors: false,
-      visited: visited.has('type'),
-    },
-    logo: {
-      summary: <span className="truncate">{t(appearance.logo ? 'storeSettings.appearanceImages.summarySet' : 'storeSettings.appearanceImages.summaryNone')}</span>,
-      hasErrors: Boolean(errors?.logo),
-      visited: visited.has('logo'),
-    },
-    home: {
-      summary: (
-        <span className="truncate">
-          {os2Template
-            ? t('storeSettings.appearanceTasks.sectionsActive', { count: os2HomeSections })
-            : t(banners?.enabled ? 'storeSettings.appearanceTasks.bannersOn' : 'storeSettings.appearanceTasks.bannersOff')}
-        </span>
-      ),
-      hasErrors: os2Invalid ? true : os2Template ? os2HasErrors : Boolean(errors?.hero || errors?.banners),
-      visited: visited.has('home'),
-    },
-    announcement: {
-      summary: (
-        <span className="truncate">
-          {announcement === '' ? t('storeSettings.appearanceTasks.announcementNone') : announcement}
-        </span>
-      ),
-      hasErrors: Boolean(errors?.content?.announcement),
-      visited: visited.has('announcement'),
-    },
-    sections: {
-      summary: <span className="truncate">{t('storeSettings.appearanceTasks.sectionsActive', { count: activeSections })}</span>,
-      hasErrors: hasContentErrors,
-      visited: visited.has('sections'),
-    },
-    product: {
-      summary: (
-        <span className="truncate">
-          {!hasOs2Document
-            ? t('storeSettings.appearanceTasks.productLegacy')
-            : os2ProductTemplate
-              ? t('storeSettings.appearanceTasks.sectionsActive', { count: os2ProductSections })
-              : t('storeSettings.appearanceTasks.productMissing')}
-        </span>
-      ),
-      hasErrors: os2Invalid || os2ProductHasErrors,
-      visited: visited.has('product'),
-    },
-    collection: {
-      summary: (
-        <span className="truncate">
-          {!hasOs2Document
-            ? t('storeSettings.appearanceTasks.productLegacy')
-            : os2CollectionTemplate
-              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2CollectionTemplate) })
-              : t('storeSettings.appearanceTasks.collectionMissing')}
-        </span>
-      ),
-      hasErrors: os2Invalid || hasErrorsIn(os2CollectionTemplate),
-      visited: visited.has('collection'),
-    },
-    search: {
-      summary: (
-        <span className="truncate">
-          {!hasOs2Document
-            ? t('storeSettings.appearanceTasks.productLegacy')
-            : os2SearchTemplate
-              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2SearchTemplate) })
-              : t('storeSettings.appearanceTasks.searchMissing')}
-        </span>
-      ),
-      hasErrors: os2Invalid || hasErrorsIn(os2SearchTemplate),
-      visited: visited.has('search'),
-    },
-    cart: {
-      summary: (
-        <span className="truncate">
-          {!hasOs2Document
-            ? t('storeSettings.appearanceTasks.productLegacy')
-            : os2CartTemplate
-              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2CartTemplate) })
-              : t('storeSettings.appearanceTasks.cartMissing')}
-        </span>
-      ),
-      hasErrors: os2Invalid || hasErrorsIn(os2CartTemplate),
-      visited: visited.has('cart'),
-    },
-    not_found: {
-      summary: (
-        <span className="truncate">
-          {!hasOs2Document
-            ? t('storeSettings.appearanceTasks.productLegacy')
-            : os2NotFoundTemplate
-              ? t('storeSettings.appearanceTasks.sectionsActive', { count: countEnabled(os2NotFoundTemplate) })
-              : t('storeSettings.appearanceTasks.notFoundMissing')}
-        </span>
-      ),
-      hasErrors: os2Invalid || hasErrorsIn(os2NotFoundTemplate),
-      visited: visited.has('not_found'),
-    },
-    purchase: {
-      summary: (
-        <span className="truncate">
-          {t('storeSettings.appearanceTasks.purchaseSummary', {
-            sort: t(SORT_SUMMARY_KEYS[appearance.listing.defaultSort]),
-            suggestions: t(
-              appearance.cart.showSuggestions
-                ? 'storeSettings.appearanceTasks.purchaseSuggestionsOn'
-                : 'storeSettings.appearanceTasks.purchaseSuggestionsOff',
-            ),
-          })}
-        </span>
-      ),
-      hasErrors: false,
-      visited: visited.has('purchase'),
-    },
-  };
+  const states = buildAppearanceTaskStates({ t, appearance, errors, visited, stats, banners });
 
   const aiButton = (promptKey: 'storeSettings.appearanceTasks.aiHomePrompt' | 'storeSettings.appearanceTasks.aiSectionsPrompt') =>
     canEdit && (

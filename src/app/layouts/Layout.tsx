@@ -6,13 +6,10 @@ import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
-import { requestDevPanelToggle } from '@/shared/config/devPanel';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { useTheme, type ThemeMode } from '@/shared/theme';
-import { TrialManagerBanner, TrialStatus, Sheet, Avatar, Icon, NoticeBar, TextLink } from '@/shared/ui';
+import { TrialManagerBanner, Icon, NoticeBar, TextLink } from '@/shared/ui';
 import { useTrial } from '@/shared/entitlements';
 import { BusinessSwitcher, useAuth } from '@/features/auth';
-import { SetupGuideMenuLink } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
 import { useMaintenance } from '@/app/providers';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
@@ -24,6 +21,9 @@ import { DesktopSidebar } from './DesktopSidebar';
 import { NavSearch } from './NavSearch';
 import { isNavItemActive } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
+import { MobileBottomNav } from './MobileBottomNav';
+import { MobileMoreSheet } from './MobileMoreSheet';
+import { UserMenu } from './UserMenu';
 
 /** Enlaces de la barra inferior móvil, en el orden del catálogo de navegación. */
 const PRIMARY_MOBILE_PATHS = new Set([
@@ -41,13 +41,6 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   viewer: 'layout.roles.viewer',
 };
 
-/** El tema tiene tres estados; alternar solo claro/oscuro perdería «Automático». */
-const THEME_OPTIONS: { value: ThemeMode; labelKey: TranslationKey }[] = [
-  { value: 'light', labelKey: 'layout.themeLight' },
-  { value: 'dark', labelKey: 'layout.themeDark' },
-  { value: 'auto', labelKey: 'layout.themeAuto' },
-];
-
 interface AppLayoutProps {
   children?: ReactNode;
 }
@@ -56,7 +49,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { themeMode, setThemeMode } = useTheme();
   const { logout, user, clearPostAuthPath } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
   const isDevEnvironment = useIsDevEnvironmentActive();
@@ -88,8 +80,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   }, [clearPostAuthPath]);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
 
   // eslint-disable-next-line i18next/no-literal-string -- identificador de rol (mínimo privilegio), no es texto visible
   const currentUserRole: string = user?.role ?? 'viewer';
@@ -97,34 +87,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const roleLabel = roleLabelKey ? t(roleLabelKey) : currentUserRole;
   const userName = user?.fullName || t('layout.userFallback');
 
-  // Close user dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-        setIsUserMenuOpen(false);
-      }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsUserMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, []);
-
-  // Divulgación del menú: al salir con el teclado, se cierra.
-  useEffect(() => {
-    const node = userMenuRef.current;
-    if (!node) return undefined;
-    const handleFocusOut = (event: FocusEvent) => {
-      if (!node.contains(event.relatedTarget as Node | null)) setIsUserMenuOpen(false);
-    };
-    node.addEventListener('focusout', handleFocusOut);
-    return () => node.removeEventListener('focusout', handleFocusOut);
-  }, []);
 
   const isRoleAllowed = (allowedRoles?: string[]) => {
     if (!allowedRoles || allowedRoles.length === 0) return true;
@@ -161,7 +123,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
   const handleLogout = async () => {
     setIsMoreOpen(false);
-    setIsUserMenuOpen(false);
     await logout();
     navigate(authPath.login());
   };
@@ -230,123 +191,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <NavSearch items={filteredNavItems} className="order-3 w-full sm:order-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:max-w-md" />
 
             <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:gap-3">
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  aria-expanded={isUserMenuOpen}
-                  aria-controls="user-menu"
-                  aria-label={`${userName}. ${t('layout.userMenu')}`}
-                  className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors bg-[var(--color-surface)]"
-                >
-                  <Avatar name={userName} size="sm" />
-                  <div className="hidden lg:block text-left min-w-0 pr-1">
-                    <p className="text-xs font-bold text-[var(--color-text)] truncate max-w-[120px]">
-                      {userName}
-                    </p>
-                    <p className="text-[10px] font-semibold text-[var(--color-primary)] capitalize">
-                      {roleLabel}
-                    </p>
-                  </div>
-                </button>
-
-                {/* User Dropdown */}
-                {isUserMenuOpen && (
-                  <div id="user-menu" className="absolute right-0 mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl p-2 z-50 space-y-1">
-                    <div className="p-2.5 bg-[var(--color-surface-subtle)] rounded-xl border border-[var(--color-border)] mb-1">
-                      <p className="text-xs font-bold text-[var(--color-text)] truncate">{user?.fullName}</p>
-                      <p className="text-[11px] text-[var(--color-text-muted)] truncate">{user?.email}</p>
-                    </div>
-
-                    {/* Tres estados: claro, oscuro y automático (sistema). */}
-                    <div className="px-1 pb-1">
-                      <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                        {t('layout.theme')}
-                      </p>
-                      <div
-                        role="group"
-                        aria-label={t('layout.theme')}
-                        className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-1"
-                      >
-                        {THEME_OPTIONS.map((option) => {
-                          const isSelected = themeMode === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => setThemeMode(option.value)}
-                              className={`min-h-11 rounded-lg px-1 text-[11px] font-semibold transition-colors ${
-                                isSelected
-                                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]'
-                                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-                              }`}
-                            >
-                              {t(option.labelKey)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {canOpenPlan && (
-                      <SmartLink
-                        to={panelPath.billing()}
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                      >
-                        <Icon name="CreditCard" size="sm" variant="muted" />
-                        <span>{t('layout.planAndBilling')}</span>
-                      </SmartLink>
-                    )}
-
-                    <SetupGuideMenuLink
-                      onNavigate={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    />
-
-                    <SmartLink
-                      to={panelPath.accessMethods()}
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    >
-                      <Icon name="KeyRound" size="sm" variant="muted" />
-                      <span>{t('layout.accessMethods')}</span>
-                    </SmartLink>
-
-                    <SmartLink
-                      to={panelPath.help()}
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                    >
-                      <Icon name="CircleQuestionMark" size="sm" variant="muted" />
-                      <span>{t('layout.helpCenter')}</span>
-                    </SmartLink>
-
-                    {isDevEnvironment && (
-                      <SmartLink
-                        to={panelPath.designSystem()}
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                      >
-                        <Icon name="Palette" size="sm" variant="muted" />
-                        <span className="min-w-0 flex-1 truncate">{t('layout.nav.designSystem')}</span>
-                      </SmartLink>
-                    )}
-
-                    <div className="pt-1 border-t border-[var(--color-border)] mt-1">
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] rounded-xl transition-colors"
-                      >
-                        <Icon name="LogOut" size="sm" />
-                        <span>{t('layout.logout')}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <UserMenu
+                userName={userName}
+                fullName={user?.fullName}
+                email={user?.email}
+                roleLabel={roleLabel}
+                canOpenPlan={canOpenPlan}
+                isDevEnvironment={isDevEnvironment}
+                onLogout={handleLogout}
+              />
             </div>
           </header>
 
@@ -368,102 +221,25 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       </div>
 
       {/* Hoja «Más»: navegación secundaria; las acciones de cuenta viven en el menú del avatar. */}
-      <Sheet
+      <MobileMoreSheet
         isOpen={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
-        title={t('layout.moreOptions')}
-        ariaLabel={t('layout.moreOptions')}
-        {...(subscriptionStatus ? { footer: <TrialStatus /> } : {})}
-      >
-        <div className="space-y-4 pt-1">
-          {/* Identidad y rol: en móvil el nombre no cabe en la cabecera. */}
-          <div className="p-3.5 bg-[var(--color-surface-subtle)] rounded-2xl border border-[var(--color-border)] flex items-center justify-between">
-            <div className="flex items-center gap-3 min-w-0">
-              <Avatar name={userName} size="md" />
-              <div className="min-w-0">
-                <p className="font-bold text-sm text-[var(--color-text)] truncate">{userName}</p>
-                <p className="text-xs text-[var(--color-text-muted)] truncate">{user?.email}</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] rounded-full text-xs font-bold shrink-0">
-              {roleLabel}
-            </span>
-          </div>
-
-          {/* Navegación secundaria: lo que no cabe en la barra inferior. */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            {secondaryMobileItems.map((item) => {
-              const isActive = isNavItemActive(item.path, location.pathname);
-              return (
-                <SmartLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setIsMoreOpen(false)}
-                  className={`flex items-center gap-3 p-3 rounded-xl border transition-colors min-h-[44px] ${
-                    isActive
-                      ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]/20 text-[var(--color-primary)] font-semibold'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'
-                  }`}
-                >
-                  <Icon name={item.icon} size="md" variant="muted" className="shrink-0" />
-                  <span className="text-xs font-semibold truncate">{t(item.labelKey)}</span>
-                </SmartLink>
-              );
-            })}
-          </div>
-
-          {isDevEnvironment && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsMoreOpen(false);
-                requestDevPanelToggle();
-              }}
-              className="flex w-full items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
-            >
-              <Icon name="Cog" size="md" variant="muted" className="shrink-0" />
-              <span className="truncate">{t('layout.badge.devPanel')}</span>
-            </button>
-          )}
-        </div>
-      </Sheet>
+        hasSubscription={Boolean(subscriptionStatus)}
+        userName={userName}
+        email={user?.email}
+        roleLabel={roleLabel}
+        items={secondaryMobileItems}
+        pathname={location.pathname}
+        isDevEnvironment={isDevEnvironment}
+      />
 
       {/* Mobile Fixed Bottom Navigation Bar (< 1024px) */}
-      <nav
-        aria-label={t('layout.mobileNavLabel')}
-        className="lg:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex justify-around p-2 z-[var(--z-sticky)] shadow-lg safe-padding-bottom"
-      >
-        {primaryMobileItems.map((item) => {
-          const isActive = isNavItemActive(item.path, location.pathname);
-          return (
-            <SmartLink
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl transition-colors ${
-                isActive
-                  ? 'text-[var(--color-primary)] font-extrabold'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
-              }`}
-            >
-              <Icon name={item.icon} size="md" />
-              <span className="text-[11px] leading-none">{t(item.labelKey)}</span>
-            </SmartLink>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setIsMoreOpen(true)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 py-1 rounded-xl transition-colors ${
-            isMoreActive
-              ? 'text-[var(--color-primary)] font-extrabold'
-              : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
-          }`}
-        >
-          <Icon name="Menu" size="md" />
-          <span className="text-[11px] leading-none">{t('layout.more')}</span>
-        </button>
-      </nav>
+      <MobileBottomNav
+        items={primaryMobileItems}
+        pathname={location.pathname}
+        isMoreActive={isMoreActive}
+        onOpenMore={() => setIsMoreOpen(true)}
+      />
     </div>
   );
 };

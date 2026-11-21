@@ -2,21 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckoutLayout } from '@/shared/ui/commerce/templates/CheckoutLayout';
-import { Button, Checkbox, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, Select, Skeleton, TextLink } from '@/shared/ui';
+import { Button, EmptyState, ErrorState, Icon, MoneyText, TextLink } from '@/shared/ui';
 import { useCart, useStoreConfig } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
-import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '@/shared/commerce/policies';
+import { policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
-import type { TranslationKey } from '@/shared/i18n/types';
 import { useCheckout } from '../hooks/useCheckout';
-import { CITY_AUTOCOMPLETE, CITY_FIELD, DEPARTMENT_AUTOCOMPLETE } from '../hooks/departments.constants';
-import { COLOMBIA_DEPARTMENTS } from '../hooks/colombia.constants';
-import { isColombiaDepartment, isMunicipalityOf, municipalitiesOf } from '../hooks/colombia';
+import { municipalitiesOf } from '../hooks/colombia';
+import { CheckoutConsentFields } from '../components/checkout/CheckoutConsentFields';
+import { CheckoutContactAddressFields } from '../components/checkout/CheckoutContactAddressFields';
+import { CheckoutErrorSummary } from '../components/checkout/CheckoutErrorSummary';
+import { CheckoutSkeleton } from '../components/checkout/CheckoutSkeleton';
+import { createCheckoutSchema, FIELD_ORDER, type CheckoutFormValues } from '../model/checkoutForm';
 import { checkoutErrorKey, isCartConflict } from '../hooks/checkoutErrors';
 import { CHECKOUT_FIELD_NAMES } from '../hooks/checkout.constants';
 import { clearIdempotencyKey, useIdempotencyKey } from '../hooks/useIdempotencyKey';
@@ -25,63 +26,9 @@ import { OptionCardGroup, type OptionCard } from '@/shared/ui/commerce/molecules
 import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useMediaQuery } from '@/shared/hooks';
 
-const PAYMENT_KINDS = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'] as const;
 const MOBILE_SUMMARY_PREFIX = 'checkout-mobile';
 const DESKTOP_SUMMARY_PREFIX = 'checkout-desktop';
-const COLOMBIAN_MOBILE = /^(\+?57)?\s?3\d{9}$/;
 
-type Translate = (key: TranslationKey) => string;
-
-const createCheckoutSchema = (t: Translate) =>
-  z.object({
-    fullName: z.string().trim().min(3, t('storefront.checkout.errFullName')),
-    email: z.string().trim().email(t('storefront.checkout.errEmail')),
-    phone: z.string().trim().regex(COLOMBIAN_MOBILE, t('storefront.checkout.errPhone')),
-    addressLine: z.string().trim().min(5, t('storefront.checkout.errAddress')),
-    department: z.string().refine((value: string): boolean => isColombiaDepartment(value), t('storefront.checkout.errDepartment')),
-    city: z.string().min(1, t('storefront.checkout.errCity')),
-    deliveryOptionId: z.string({ message: t('storefront.checkout.errDelivery') }).min(1, t('storefront.checkout.errDelivery')),
-    paymentMethodKind: z.enum(PAYMENT_KINDS, { message: t('storefront.checkout.errPayment') }),
-    acceptTerms: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errTerms') }),
-    acceptDataProcessing: z.boolean().refine((accepted) => accepted, { message: t('storefront.checkout.errDataConsent') }),
-  }).superRefine((values, context) => {
-    if (isColombiaDepartment(values.department) && !isMunicipalityOf(values.department, values.city)) {
-      context.addIssue({ code: 'custom', path: [CITY_FIELD], message: t('storefront.checkout.errCity') });
-    }
-  });
-
-type CheckoutFormValues = z.infer<ReturnType<typeof createCheckoutSchema>>;
-type FieldName = keyof CheckoutFormValues;
-
-const FIELD_ORDER: { name: FieldName; label: TranslationKey }[] = [
-  { name: 'fullName', label: 'storefront.checkout.fullName' },
-  { name: 'email', label: 'storefront.checkout.email' },
-  { name: 'phone', label: 'storefront.checkout.phone' },
-  { name: 'addressLine', label: 'storefront.checkout.addressLine' },
-  { name: 'department', label: 'storefront.checkout.departmentLabel' },
-  { name: 'city', label: 'storefront.checkout.cityLabel' },
-  { name: 'deliveryOptionId', label: 'storefront.checkout.deliverySection' },
-  { name: 'paymentMethodKind', label: 'storefront.checkout.paymentSection' },
-  { name: 'acceptTerms', label: 'storefront.checkout.acceptPrefix' },
-  { name: 'acceptDataProcessing', label: 'storefront.checkout.dataConsentPrefix' },
-];
-
-const CheckoutSkeleton: React.FC = () => {
-  const { t } = useTranslation();
-  return (
-  <div role="status" aria-busy="true" className={RESPONSIVE_GRID.split}>
-    <span className="sr-only">{t('common.loading')}</span>
-    <div className="space-y-4 lg:col-span-2">
-      <Skeleton className="h-8 w-48 max-w-full rounded-lg" />
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-32 w-full rounded-xl" />
-    </div>
-    <Skeleton className="h-96 w-full rounded-2xl" />
-  </div>
-  );
-};
 
 export const CheckoutPage: React.FC = () => {
   const { t } = useTranslation();
@@ -291,85 +238,10 @@ export const CheckoutPage: React.FC = () => {
           )}
 
           {errorFields.length > 0 && (
-            <div
-              ref={errorSummaryRef}
-              tabIndex={-1}
-              role="alert"
-              aria-labelledby="checkout-error-summary-title"
-              className="p-4 bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--color-danger)]"
-            >
-              <h2 id="checkout-error-summary-title" className="font-bold text-[var(--color-danger-text)] text-sm mb-2">
-                {t('storefront.checkout.errorSummaryTitle')}
-              </h2>
-              <ul className="list-disc list-inside text-sm text-[var(--color-danger-text)] space-y-1">
-                {errorFields.map(({ name, label }) => (
-                  <li key={name}>
-                    <TextLink
-                      href={`#${name}`}
-                      tone="inherit"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        setFocus(name);
-                      }}
-                    >
-                      {t(label)}: {errors[name]?.message}
-                    </TextLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <CheckoutErrorSummary summaryRef={errorSummaryRef} errorFields={errorFields} errors={errors} onFocusField={setFocus} />
           )}
 
-          <section aria-labelledby="checkout-contact" className="space-y-4">
-            <h2 id="checkout-contact" className="text-base font-bold text-[var(--color-text)]">
-              {t('storefront.checkout.contactSection')}
-            </h2>
-            <div className={RESPONSIVE_GRID.form}>
-              <FormField label={t('storefront.checkout.fullName')} error={errors.fullName?.message} required>
-                <Input id="fullName" {...register('fullName')} placeholder={t('storefront.checkout.fullNamePlaceholder')} autoComplete="name" />
-              </FormField>
-              <FormField label={t('storefront.checkout.email')} error={errors.email?.message} required>
-                <Input id="email" type="email" {...register('email')} placeholder={t('storefront.checkout.emailPlaceholder')} autoComplete="email" />
-              </FormField>
-            </div>
-            <FormField label={t('storefront.checkout.phone')} error={errors.phone?.message} required>
-              <Input id="phone" type="tel" inputMode="tel" {...register('phone')} placeholder={t('storefront.checkout.phonePlaceholder')} autoComplete="tel" />
-            </FormField>
-          </section>
-
-          <section aria-labelledby="checkout-address" className="space-y-4">
-            <h2 id="checkout-address" className="text-base font-bold text-[var(--color-text)]">
-              {t('storefront.checkout.addressSection')}
-            </h2>
-            <FormField label={t('storefront.checkout.addressLine')} error={errors.addressLine?.message} required>
-              <Input id="addressLine" {...register('addressLine')} placeholder={t('storefront.checkout.addressPlaceholder')} autoComplete="address-line1" />
-            </FormField>
-            <div className={RESPONSIVE_GRID.form}>
-              <FormField label={t('storefront.checkout.departmentLabel')} error={errors.department?.message} required>
-                <Select
-                  id="department"
-                  {...register('department', { onChange: () => setValue('city', '') })}
-                  autoComplete={DEPARTMENT_AUTOCOMPLETE}
-                  defaultValue=""
-                >
-                  <option value="">{t('storefront.checkout.departmentPlaceholder')}</option>
-                  {COLOMBIA_DEPARTMENTS.map((department) => (
-                    <option key={department} value={department}>{department}</option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={t('storefront.checkout.cityLabel')} error={errors.city?.message} required>
-                <Select id="city" {...register('city')} autoComplete={CITY_AUTOCOMPLETE} disabled={municipalities.length === 0} defaultValue="">
-                  <option value="">
-                    {municipalities.length === 0 ? t('storefront.checkout.cityChooseDepartment') : t('storefront.checkout.cityPlaceholder')}
-                  </option>
-                  {municipalities.map((municipality) => (
-                    <option key={municipality} value={municipality}>{municipality}</option>
-                  ))}
-                </Select>
-              </FormField>
-            </div>
-          </section>
+          <CheckoutContactAddressFields register={register} setValue={setValue} errors={errors} municipalities={municipalities} />
 
           {deliveryError ? (
             <ErrorState error={deliveryError} onRetry={() => void refetchDelivery()} />
@@ -414,76 +286,14 @@ export const CheckoutPage: React.FC = () => {
             />
           )}
 
-          <div className="space-y-1">
-            <Checkbox
-              id="acceptTerms"
-              error={Boolean(errors.acceptTerms)}
-              {...register('acceptTerms')}
-              label={
-                <>
-                  {t('storefront.checkout.acceptPrefix')}
-                  {hasTermsPage ? (
-                    <TextLink href={policyPath('terms')} external underline="always">
-                      {t('storefront.checkout.termsLink')}
-                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </TextLink>
-                  ) : termsUrl ? (
-                    <TextLink href={termsUrl} external underline="always">
-                      {t('storefront.checkout.termsLink')}
-                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </TextLink>
-                  ) : (
-                    t('storefront.checkout.termsLink')
-                  )}
-                  .
-                </>
-              }
-            />
-            {errors.acceptTerms && (
-              <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
-                {errors.acceptTerms.message}
-              </p>
-            )}
-            <Checkbox
-              id="acceptDataProcessing"
-              error={Boolean(errors.acceptDataProcessing)}
-              {...register('acceptDataProcessing')}
-              label={
-                <>
-                  {t('storefront.checkout.dataConsentPrefix')}
-                  {hasPrivacyPage ? (
-                    <TextLink href={policyPath('privacy')} external underline="always">
-                      {t('storefront.checkout.dataConsentLink')}
-                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </TextLink>
-                  ) : privacyUrl ? (
-                    <TextLink href={privacyUrl} external underline="always">
-                      {t('storefront.checkout.dataConsentLink')}
-                      <span className="sr-only"> {t('storefront.footer.opensInNewTab')}</span>
-                    </TextLink>
-                  ) : (
-                    t('storefront.checkout.dataConsentLink')
-                  )}
-                  .
-                </>
-              }
-            />
-            {errors.acceptDataProcessing && (
-              <p role="alert" className="text-xs font-medium text-[var(--color-danger)]">
-                {errors.acceptDataProcessing.message}
-              </p>
-            )}
-            <p className="text-xs text-[var(--color-text-muted)]">
-              {t('storefront.checkout.sicBefore')}{' '}
-              <TextLink href={CONSUMER_AUTHORITY_URL} external underline="always">
-                {t('storefront.checkout.sicLink')}
-              </TextLink>
-              {t('storefront.checkout.sicAfter')}
-            </p>
-            <TextLink href={storePath.policies()} external standalone className="text-xs">
-              {t('storefront.checkout.legalCenterLink')}
-            </TextLink>
-          </div>
+          <CheckoutConsentFields
+            register={register}
+            errors={errors}
+            hasTermsPage={hasTermsPage}
+            hasPrivacyPage={hasPrivacyPage}
+            termsUrl={termsUrl}
+            privacyUrl={privacyUrl}
+          />
 
           {submitError !== null && submitError !== undefined && (
             <div>
