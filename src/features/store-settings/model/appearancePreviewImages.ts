@@ -1,14 +1,11 @@
+import { readLocalBlob } from '@/shared/api/localBlob';
 import type { StoreAppearance, StoreAppearanceImage } from '@/shared/storefront-theme';
 import { STORE_PREVIEW_BLOB_PREFIX } from './appearancePreview.constants';
 
 /** Archivos locales por URL `blob:`; se conservan para que deshacer pueda volver a una imagen recién elegida. */
 export type LocalPreviewFiles = Map<string, File>;
 
-const blobToDataUrl = async (url: string): Promise<string> => {
-  const response = await fetch(url);
-  const blob = await response.blob();
-  return fileToDataUrl(blob);
-};
+const blobToDataUrl = async (url: string): Promise<string> => fileToDataUrl(await readLocalBlob(url));
 
 const fileToDataUrl = (file: Blob): Promise<string> =>
   new Promise((resolve, reject) => {

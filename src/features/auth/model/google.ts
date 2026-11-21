@@ -1,8 +1,8 @@
-import { z } from 'zod';
-import { fallbackMockFetch, getBaseUrl } from '@/shared/api/client';
+import { getBaseUrl } from '@/shared/api/client';
+import { requestMockGoogleStart } from '@/shared/api/googleStart';
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { authPath, goToThisApp } from '@/shared/navigation';
-import { GOOGLE_INTENT_PARAM, JSON_ACCEPT, MOCK_GOOGLE_START_PATH, RETURN_PARAMS } from './auth.constants';
+import { RETURN_PARAMS } from './auth.constants';
 
 export type GoogleIntent = 'login' | 'signup';
 
@@ -21,38 +21,15 @@ export const startGoogleAuth = (intent: GoogleIntent): void => {
   window.location.assign(`${getBaseUrl()}/auth/google/start?intent=${intent}`);
 };
 
-const mockStartSchema = z.object({ returnUrl: z.string().startsWith(authPath.accessReturn()) });
-
 /**
  * Con mocks activos una navegación completa a /api/v1 no pasa por MSW (llegaría al servidor de desarrollo).
- * Se pide el retorno con fetch, que sí intercepta el mock, y se vuelve a la pantalla de retorno de esta app.
+ * El puerto `requestMockGoogleStart` pide el retorno; un fallo de red o de contrato no se esconde con los
+ * mocks: se vuelve a la pantalla de retorno con el error.
  */
 const startMockGoogleAuth = async (intent: GoogleIntent): Promise<void> => {
   const failedReturn = `${authPath.accessReturn()}?${RETURN_PARAMS.status}=error&${RETURN_PARAMS.reason}=oauth_failed`;
-  const url = `${getBaseUrl()}${MOCK_GOOGLE_START_PATH}?${GOOGLE_INTENT_PARAM}=${intent}`;
-  const init: RequestInit = {
-    headers: { Accept: JSON_ACCEPT },
-    credentials: 'include',
-  };
-
-  try {
-    let response = await fetch(url, init);
-
-    // En una IP LAN por HTTP el Service Worker de MSW no puede registrarse (contexto no seguro).
-    // Vite responde la SPA en HTML; se reintenta con el fallback en memoria para que el login funcione igual.
-    // eslint-disable-next-line i18next/no-literal-string -- nombre de cabecera HTTP, no texto visible
-    const contentType = response.headers.get('content-type') ?? '';
-    if (!response.ok || contentType.includes('text/html')) {
-      const mocked = await fallbackMockFetch(url, init);
-      if (mocked) response = mocked;
-    }
-
-    const parsed = mockStartSchema.safeParse(await response.json().catch(() => null));
-    goToThisApp(response.ok && parsed.success ? parsed.data.returnUrl : failedReturn);
-  } catch {
-    // Fallo de red: no se esconde con los mocks; se vuelve a la pantalla de retorno con el error.
-    goToThisApp(failedReturn);
-  }
+  const returnUrl = await requestMockGoogleStart(intent, authPath.accessReturn());
+  goToThisApp(returnUrl ?? failedReturn);
 };
 
 /** Navega a la URL de autorización que dio el servidor (solo https o esta misma app). Vive en shared/navigation. */

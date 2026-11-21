@@ -56,8 +56,3 @@ export const SET_PASSWORD_ACTION = 'set_password';
 
 /** Protocolo permitido para la URL de autorización del proveedor. */
 export const PROVIDER_URL_PROTOCOL = 'https:';
-
-/** Con mocks activos el "proveedor" vive en esta misma app: ninguna petición sale a la red. */
-export const MOCK_GOOGLE_START_PATH = '/auth/google/start';
-export const GOOGLE_INTENT_PARAM = 'intent';
-export const JSON_ACCEPT = 'application/json';
