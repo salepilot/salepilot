@@ -1,7 +1,7 @@
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defaultBotConfig } from '../../modules/bot/domain/defaults.js';
 import { createMongoBotStore } from '../../modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoCartStore } from '../../modules/cart/infrastructure/mongoCartStore.js';
@@ -36,18 +36,27 @@ const A = 'tnt_a';
 const B = 'tnt_b';
 
 describe('aislamiento por tenant (Mongo en memoria)', { timeout: 120_000 }, () => {
-  let server: MongoMemoryServer;
-  let client: MongoClient;
+  let server: MongoMemoryServer | undefined;
+  let client: MongoClient | undefined;
   let db: Db;
 
+  // Con TEST_MONGODB_URI se usa ese servidor (p. ej. donde no arranca mongod) con una base temporal que se borra al terminar.
+  const externalUri = process.env['TEST_MONGODB_URI'];
+
   beforeAll(async () => {
+    if (externalUri) {
+      client = await MongoClient.connect(externalUri);
+      db = client.db(`salepilot_isolation_${Date.now()}`);
+      return;
+    }
     server = await MongoMemoryServer.create();
     client = await MongoClient.connect(server.getUri());
     db = client.db('isolation');
   });
   afterAll(async () => {
-    await client.close();
-    await server.stop();
+    if (externalUri) await db?.dropDatabase();
+    await client?.close();
+    await server?.stop();
   });
 
   for (const [moduleName, names] of Object.entries(MODULE_COLLECTIONS)) {
@@ -99,8 +108,8 @@ describe('aislamiento por tenant (Mongo en memoria)', { timeout: 120_000 }, () =
   it('rechaza reescribir el tenantId, las etapas que salen del alcance y un tenantId vacío', async () => {
     const col = tenantCollection<Document>(db, 'orders');
     const a = col.forTenant(A);
-    await expect(a.updateOne({}, { $set: { tenantId: B } })).rejects.toBeInstanceOf(TenantScopeError);
-    await expect(a.updateOne({}, { $unset: { tenantId: '' } })).rejects.toBeInstanceOf(TenantScopeError);
+    expect(() => a.updateOne({}, { $set: { tenantId: B } })).toThrow(TenantScopeError);
+    expect(() => a.updateOne({}, { $unset: { tenantId: '' } })).toThrow(TenantScopeError);
     expect(() => a.aggregate([{ $lookup: { from: 'users', localField: 'a', foreignField: 'b', as: 'x' } }])).toThrow(TenantScopeError);
     expect(() => col.forTenant('')).toThrow(TenantScopeError);
   });
@@ -113,6 +122,11 @@ describe('aislamiento por tenant (Mongo en memoria)', { timeout: 120_000 }, () =
   });
 
   describe('repositorios reales', () => {
+    // Las pruebas de arriba dejan documentos de B en estas colecciones: cada repositorio parte de cero.
+    beforeEach(async () => {
+      for (const name of ['carts', 'bot_configs', 'bot_config_versions', 'bot_config_guidance']) await db.collection(name).deleteMany({});
+    });
+
     it('cart: el carrito del A no se lee ni se toca desde el B', async () => {
       const store = createMongoCartStore(db);
       const now = new Date();
